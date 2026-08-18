@@ -18,6 +18,17 @@ export const processEmCellMeshWorkflow = defineScanConfigWorkflow({
       return await SkeletonizationCampaign.api.query.resolve!({ id, context });
     },
   },
+  editor: {
+    className: 'px-4',
+  },
+  i18n: {
+    resultsTab: 'skeletonizations',
+    generate: 'Generate skeletonization(s)',
+    new: 'New skeletonization campaign',
+    copyCampaignId: 'Copy skeletonization campaign ID',
+    launch: 'Launch skeletonizations',
+    workflowLabel: 'skeletonizations',
+  },
   taskTypeBindings: {
     obiOne: ObiOneTaskTypeDict.Skeletonization,
     configGeneration: TaskActivityType.SkeletonizationConfigGeneration,

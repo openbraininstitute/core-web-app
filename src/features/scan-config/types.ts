@@ -157,6 +157,7 @@ export const SchemaNameDict = {
   MEModelBuildScanConfig: 'MEModelBuildScanConfig',
   // processing
   SkeletonizationScanConfig: 'SkeletonizationScanConfig',
+  CircuitSimplificationScanConfig: 'CircuitSimplificationScanConfig',
   // optimization
   EModelOptimizationScanConfig: 'EModelOptimizationScanConfig',
   // validation

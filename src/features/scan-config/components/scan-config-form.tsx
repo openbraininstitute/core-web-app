@@ -30,7 +30,7 @@ import type { Config, ConfigSchema, ICampaignInfo } from '@/features/scan-config
 const LOW_CREDITS_SUBJECT: Record<TScanConfigActivity, string> = {
   [ScanConfigActivity.Simulate]: 'run the simulation',
   [ScanConfigActivity.Extract]: 'run the extraction',
-  [ScanConfigActivity.Process]: 'run the skeletonization',
+  [ScanConfigActivity.Process]: 'run the processing',
   [ScanConfigActivity.Build]: 'build the model',
   [ScanConfigActivity.Optimize]: 'run the optimization',
   [ScanConfigActivity.Validate]: 'run the validation',

@@ -50,6 +50,7 @@ export const VALID_AI_CONFIG_KEYS = [
   'me_model_with_synapses_simulation_config',
   'ion_channel_model_simulation_config',
   'skeletonization_config',
+  'circuit_simplification_config',
   'em_synapse_mapping_config',
   // Appended rather than inserted: findConfigKeyInState returns the FIRST non-null match,
   // so the order of this list decides which key wins if more than one is ever present.
@@ -99,7 +100,11 @@ export function getConfigKeyForEntity(
   entity?: { scale?: string },
   schemaName?: SchemaName
 ): TAIConfigKey | null {
-  if (activity === ScanConfigActivity.Process) return 'skeletonization_config';
+  if (activity === ScanConfigActivity.Process) {
+    return entityType === ExtendedEntitiesTypeDict.Circuit
+      ? 'circuit_simplification_config'
+      : 'skeletonization_config';
+  }
   if (activity === ScanConfigActivity.Optimize) return 'emodel_optimization_config';
   if (activity === ScanConfigActivity.Build) {
     return (schemaName && BUILD_CONFIG_KEY_BY_SCHEMA[schemaName]) ?? null;

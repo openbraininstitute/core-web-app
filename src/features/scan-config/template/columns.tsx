@@ -71,6 +71,7 @@ export function LeftColumn({ props, state, formShown }: ColumnProps & { formShow
       selectedMechanismsTab={state.selectedMechanismsTab}
       setSelectedMechanismsTab={state.setSelectedMechanismsTab}
       formShown={formShown ?? state.editing}
+      i18n={props.i18n}
     />
   );
 }
