@@ -46,7 +46,7 @@ describe('workflow activity "View results" action', () => {
     [
       ExtendedEntitiesTypeDict.CircuitSimplificationCampaign,
       ActivityValues['Process Data'],
-      'skeletonizations',
+      'simplifications',
     ],
     [
       ExtendedEntitiesTypeDict.SkeletonizationCampaign,

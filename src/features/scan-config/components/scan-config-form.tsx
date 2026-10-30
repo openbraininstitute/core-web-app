@@ -26,6 +26,7 @@ import { assertErrorMessage } from '@/util/utils';
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { Config, ConfigSchema, ICampaignInfo } from '@/features/scan-config/types';
+import type { TScanConfigWorkflowI18n } from '@/features/scan-config/workflow/types';
 
 const LOW_CREDITS_SUBJECT: Record<TScanConfigActivity, string> = {
   [ScanConfigActivity.Simulate]: 'run the simulation',
@@ -74,6 +75,7 @@ export function ScanConfigForm({
   entityType,
   campaignEntityType,
   schema,
+  i18n,
   className,
   children,
 }: {
@@ -87,6 +89,7 @@ export function ScanConfigForm({
   entityType: TSupportedEntityTypesForScanConfiguration;
   campaignEntityType?: TExtendedEntitiesTypeDict;
   schema: ConfigSchema;
+  i18n?: TScanConfigWorkflowI18n;
   className?: string;
   children: ReactNode;
 }) {
@@ -111,7 +114,11 @@ export function ScanConfigForm({
     campaignEntityType,
     onSuccess: (newCampaignId) => {
       setCampaignId(newCampaignId);
-      setTab(ScanConfigResultsTab[activity]);
+      setTab(
+        i18n?.resultsTabId
+          ? ({ id: i18n.resultsTabId, __activity: activity } as TScanConfigTabs)
+          : ScanConfigResultsTab[activity]
+      );
     },
     onError: (error) => {
       if (!(error instanceof ScanConfigGenerationError)) {

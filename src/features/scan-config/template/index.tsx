@@ -148,6 +148,8 @@ function ScanConfigTemplateContent(props: ScanConfigTemplateProps) {
             // an invalid config never reaches the editor, even hidden
             configuration={invalidConfig ? null : configurationContent}
             results={resultsContent}
+            resultsTabId={props.i18n?.resultsTabId}
+            resultsTabLabel={props.i18n?.resultsTab}
             // the centre copy button exists only once a campaign has been generated (its id is known)
             railCenter={
               state.campaignId ? <CampaignCopyChip campaignId={state.campaignId} /> : undefined

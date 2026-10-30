@@ -70,6 +70,7 @@ export type TBuildScanConfigTabs = {
 export const ProcessScanConfigTabs = {
   ...BaseScanConfigTabs,
   skeletonizations: 'skeletonizations',
+  simplifications: 'simplifications',
 } as const;
 
 export type TProcessScanConfigTabs = {
