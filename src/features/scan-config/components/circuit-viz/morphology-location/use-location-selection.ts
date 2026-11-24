@@ -53,6 +53,8 @@ interface Options extends IFormBindingOptions {
   showLabels?: boolean;
   /** Locations previewed from the generated blocks, drawn beside the stored ones but read-only. */
   generatedLocations?: ITaggedLocation[];
+  /** Blocks whose stored markers are not drawn, so the legend can hide them. Picks keep their row indices. */
+  hiddenEntries?: ReadonlySet<string>;
 }
 
 const NO_LOCATIONS: ITaggedLocation[] = [];
@@ -132,6 +134,7 @@ export function useLocationSelection({
   markerRadius = DEFAULT_MORPHOLOGY_LOCATION_RADIUS,
   showLabels = false,
   generatedLocations = NO_LOCATIONS,
+  hiddenEntries,
 }: Options): {
   locations: ViewLocations | undefined;
   hover: LocationHover | null;
@@ -164,8 +167,12 @@ export function useLocationSelection({
   // Read through the dictionary, not `config`: an edit elsewhere in the form must not rebuild the markers.
   const dictionary = readLocationsDictionary(config);
   const storedLocations = useMemo<ITaggedLocation[]>(
-    () => [...collectLocations(dictionary), ...generatedLocations],
-    [dictionary, generatedLocations]
+    () => [
+      // Filtered before the markers are numbered, so a marker's index still finds its own row.
+      ...collectLocations(dictionary).filter(({ entry }) => !hiddenEntries?.has(entry)),
+      ...generatedLocations,
+    ],
+    [dictionary, generatedLocations, hiddenEntries]
   );
   // The strategy to draw in full colour: the open block, or the one the open synapse group places on.
   const emphasized = emphasizedLocationEntry(binding);

@@ -13,11 +13,14 @@ import { DEFAULT_ELECTRODE_RADIUS } from '@/features/scan-config/components/colo
 import { useMorphologyLocationPreviews } from '@/features/scan-config/components/hooks/use-morphology-location-previews';
 import { usePublishAnchor } from '@/features/scan-config/components/model-preview/circuit-scene-anchor';
 import {
+  collectLocations,
+  EXPLICIT_BLOCK_TYPE,
   emphasizedLocationEntry,
   hiddenLocationNodesAtom,
   isExplicitLocationsBlockType,
   MORPHOLOGY_LOCATIONS_CONFIG_KEY,
   readEntry,
+  readLocationsDictionary,
 } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 import { NoPositionsNotice } from '@/features/scan-config/components/shared/no-positions-notice';
 import { UnplacedPopulationsNotice } from '@/features/scan-config/components/shared/unplaced-populations-notice';
@@ -269,6 +272,24 @@ function CircuitVizView({
     (entry: string) => setHiddenLocationBlocks((current) => toggled(current, entry)),
     []
   );
+  // Explicit blocks are listed beside the generated ones, in config order, with their stored rows as the count.
+  const locationDictionary = readLocationsDictionary(morphologyLocations?.config);
+  const legendBlocks = useMemo(() => {
+    const explicit = new Set<string>();
+    const entries: string[] = [];
+    const previewed = new Set(locationPreviews.entries);
+    for (const [entry, block] of Object.entries(locationDictionary ?? {})) {
+      const isExplicit = (block as { type?: unknown } | null)?.type === EXPLICIT_BLOCK_TYPE;
+      if (isExplicit) explicit.add(entry);
+      if (isExplicit || previewed.has(entry)) entries.push(entry);
+    }
+    const rows = collectLocations(locationDictionary).filter(({ entry }) => explicit.has(entry));
+    return {
+      entries,
+      explicit,
+      locations: [...rows, ...locationPreviews.locations],
+    };
+  }, [locationDictionary, locationPreviews.entries, locationPreviews.locations]);
   const visibleGeneratedLocations = useMemo(
     () =>
       hiddenLocationBlocks.size === 0
@@ -294,6 +315,7 @@ function CircuitVizView({
     firstCell: locationFirstCell,
     backgroundColor,
     generatedLocations: visibleGeneratedLocations,
+    hiddenEntries: hiddenLocationBlocks,
   });
   // A tap on a ball is told as its pick first, then as a click on the cell under it or on empty
   // space: the ball's own is then the only click. The next press forgets it, should none follow.
@@ -370,8 +392,9 @@ function CircuitVizView({
         theme={theme}
       />
       <GeneratedLocationsLegend
-        entries={locationPreviews.entries}
-        locations={locationPreviews.locations}
+        entries={legendBlocks.entries}
+        explicit={legendBlocks.explicit}
+        locations={legendBlocks.locations}
         drawn={drawnGeneratedLocations}
         errors={locationPreviews.errors}
         pending={locationPreviews.pending}

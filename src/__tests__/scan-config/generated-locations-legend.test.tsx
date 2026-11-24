@@ -75,6 +75,57 @@ describe('GeneratedLocationsLegend', () => {
     );
   });
 
+  it('lists an explicit block among the others, in the order given, with its stored count', () => {
+    render(
+      <GeneratedLocationsLegend
+        entries={['random', 'picked', 'clustered']}
+        explicit={new Set(['picked'])}
+        locations={[
+          location('random', 0),
+          { section_id: 1, offset: 0.2, entry: 'picked', index: 0 },
+          { section_id: 2, offset: 0.2, entry: 'picked', index: 1 },
+          location('clustered', 0),
+        ]}
+        backgroundColor={BACKGROUND}
+      />
+    );
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'random1',
+      'picked2',
+      'clustered1',
+    ]);
+    expect(screen.getByText('Morphology locations')).toBeInTheDocument();
+    expect(screen.queryByText('Generated locations')).not.toBeInTheDocument();
+  });
+
+  it('shows an empty explicit block with a zero count and no warning', () => {
+    render(
+      <GeneratedLocationsLegend
+        entries={['fresh']}
+        explicit={new Set(['fresh'])}
+        locations={[]}
+        backgroundColor={BACKGROUND}
+      />
+    );
+    expect(screen.getByRole('listitem')).toHaveTextContent('fresh0');
+    expect(screen.queryByText('These parameters place no locations.')).not.toBeInTheDocument();
+  });
+
+  it('toggles an explicit row like a generated one', () => {
+    const onToggle = vi.fn();
+    render(
+      <GeneratedLocationsLegend
+        entries={['picked']}
+        explicit={new Set(['picked'])}
+        locations={[{ section_id: 1, offset: 0.2, entry: 'picked', index: 0 }]}
+        backgroundColor={BACKGROUND}
+        onToggle={onToggle}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Hide picked locations' }));
+    expect(onToggle).toHaveBeenCalledWith('picked');
+  });
+
   it('draws nothing before any block has been previewed', () => {
     render(<GeneratedLocationsLegend entries={[]} locations={[]} backgroundColor={BACKGROUND} />);
 

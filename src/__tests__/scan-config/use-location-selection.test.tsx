@@ -206,6 +206,45 @@ describe('a location picked', () => {
   });
 });
 
+describe('the hidden explicit locations', () => {
+  it('are not drawn, while the other blocks keep theirs', () => {
+    const { result } = render({
+      config: { morphology_locations: TWO_BLOCKS } as unknown as Config,
+      hiddenEntries: new Set(['first']),
+    });
+    expect(result.current.locations?.markers).toEqual([
+      expect.objectContaining({ sonataId: 1, offset: 0.2 }),
+    ]);
+  });
+
+  it('leave the picks of the shown markers on their own rows', () => {
+    const onConfigChange = vi.fn();
+    const config = {
+      morphology_locations: {
+        first: { type: 'ExplicitMorphologyLocations', locations: [{ section_id: 3, offset: 0.1 }] },
+        block: {
+          type: 'ExplicitMorphologyLocations',
+          locations: [
+            { section_id: 5, offset: 0.3 },
+            { section_id: 6, offset: 0.4 },
+          ],
+        },
+      },
+    } as unknown as Config;
+    const { result } = render({
+      config,
+      hiddenEntries: new Set(['first']),
+      onConfigChange,
+    });
+    act(() => result.current.locations?.onPick?.(marker(1)));
+    const update = onConfigChange.mock.calls[0][0] as (previous: Config) => Config;
+    expect(
+      (update(config) as unknown as { morphology_locations: { block: { locations: unknown[] } } })
+        .morphology_locations.block.locations
+    ).toEqual([{ section_id: 5, offset: 0.3 }]);
+  });
+});
+
 describe('the generated locations', () => {
   const SAMPLED = {
     morphology_locations: { sampled: { type: 'RandomMorphologyLocations' } },
