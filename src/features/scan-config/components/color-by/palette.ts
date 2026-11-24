@@ -449,11 +449,15 @@ export function recedeMarkerColor(color: string, background: string): string {
  * of its hue and sits lighter than the soma. On a dark canvas the result is already far from any soma colour.
  * Tuning knobs: the desaturation and the mix, per background.
  */
+const MUTED_DESATURATE_LIGHT = 1;
+const MUTED_MIX_LIGHT = 0.7;
+const MUTED_DESATURATE_DARK = 1.2;
+const MUTED_MIX_DARK = 0.5;
 export function dimMarkerColor(color: string, background: string): string {
   try {
     const light = !backgroundIsDark(background);
-    const faded = chroma(color).desaturate(light ? 1 : 2.2);
-    return chroma.mix(faded, background, light ? 0.7 : 0.5, 'oklab').hex();
+    const faded = chroma(color).desaturate(light ? MUTED_DESATURATE_LIGHT : MUTED_DESATURATE_DARK);
+    return chroma.mix(faded, background, light ? MUTED_MIX_LIGHT : MUTED_MIX_DARK, 'oklab').hex();
   } catch {
     return color;
   }
@@ -509,12 +513,15 @@ export function morphologyLocationsNeuronColor(nodeId: number): string {
   return categoricalColor(1 + (nodeId % (MORPHOLOGY_LOCATION_COLOR_SLOTS - 1)));
 }
 
-/** A block's markers as drawn: its own colour while it is the open block, receded otherwise. */
+/**
+ * A block's markers as drawn: its own colour while it is the emphasised block, or while no block is
+ * (`emphasized` undefined: idle), and the muted, hue-keeping colour otherwise. The legend and the viewer both use this.
+ */
 export function morphologyLocationMarkerColor(
   entry: string,
   openEntry: string | undefined,
   background: string
 ): string {
   const color = morphologyLocationsColor(entry);
-  return entry === openEntry ? color : dimMarkerColor(color, background);
+  return openEntry === undefined || entry === openEntry ? color : dimMarkerColor(color, background);
 }

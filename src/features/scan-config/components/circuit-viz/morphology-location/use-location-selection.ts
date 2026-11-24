@@ -195,7 +195,7 @@ export function useLocationSelection({
         color =
           nodeId === undefined
             ? morphologyLocationMarkerColor(entry, emphasized, backgroundColor)
-            : entry === selectedEntry
+            : emphasized === undefined || entry === selectedEntry
               ? morphologyLocationsNeuronColor(nodeId)
               : dimMarkerColor(morphologyLocationsNeuronColor(nodeId), backgroundColor);
         colors.set(key, color);
