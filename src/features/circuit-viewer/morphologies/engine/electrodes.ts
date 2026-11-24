@@ -41,6 +41,32 @@ export const OVER_SIZES = [1.25, 0.8] as const;
 export const FRONT_DEPTH = 0.001;
 const LEAST_FADE_REACH_UM = 1;
 
+/**
+ * How a location marker is shaded as a sphere, in the Studio look's own lights (`looks.ts`), so that a marker is lit
+ * as the morphology it sits on: each light's direction in view space (x right, y up, z towards the eye), colour and
+ * share; the ambient light and how much brighter the sky side is than the ground side (the hemisphere light); the
+ * specular's strength and sharpness; and how much an emphasised marker is brightened and rimmed. The marker keeps its
+ * own colour as given, in sRGB, without the tone mapping the cells go through, so that it matches its legend swatch.
+ */
+export const SPHERE_KEY = { dir: [-0.55, 0.8, 1.9], color: [1, 0.94, 0.86], share: 0.62 } as const;
+export const SPHERE_FILL = { dir: [0.9, 0.15, 1.5], color: [0.85, 0.9, 1], share: 0.22 } as const;
+export const SPHERE_RIM = { dir: [0.35, 0.7, 0], color: [1, 1, 1], share: 0.3 } as const;
+export const SPHERE_AMBIENT = 0.3;
+export const SPHERE_SKY = 0.1;
+export const SPHERE_SPECULAR = 0.35;
+export const SPHERE_SHININESS = 28;
+export const SPHERE_EMPHASIS_GLOW = 0.3;
+export const SPHERE_EMPHASIS_RIM = 0.65;
+/** A look scale above this marks an emphasised marker, drawn with the rim and glow. */
+export const SPHERE_EMPHASIS_FROM = 1.05;
+/**
+ * A marker on a dendrite or axon is drawn at least this many times as wide as the section there, so that it bulges
+ * out of it like a bead. On the soma it is not widened.
+ */
+export const BEAD_BULGE = 1.15;
+/** The width, in device pixels, of the marker's antialiased edge: the sphere's own edge is at its middle. */
+export const SPHERE_EDGE_PX = 1;
+
 export interface ElectrodeUniforms {
   /** A contact's radius, in µm. */
   uRadius: { value: number };
@@ -170,12 +196,100 @@ export interface IDotOptions {
   opacities?: readonly [number, number];
   sizes?: readonly [number, number];
   front?: boolean;
+  /** Draw shaded spheres with a depth of their own and no ring, as location markers are. */
+  sphere?: boolean;
 }
+
+const f = (value: number) => value.toFixed(3);
+const unit = (v: readonly number[]) => {
+  const length = Math.hypot(...v);
+  return v.map((x) => x / length);
+};
+type Light = { dir: readonly number[]; color: readonly number[]; share: number };
+
+/**
+ * The marker's colour as an expression for GLSL (`vec3`) or WGSL (`vec3f`), from the sRGB colour `c`, the unit normal
+ * `n` in view space and the look scale `emph`: lit by the Studio look's lights, with a highlight from the key light
+ * (the eye is at the headlight's z) and, on an emphasised marker, a glow and a rim.
+ */
+export function sphereShading(vec: 'vec3' | 'vec3f', c: string, n: string, emph: string): string {
+  const term = ({ dir, color, share }: Light) =>
+    `${vec}(${color.map(f).join(', ')}) * (${f(share)} * max(dot(${n}, ${vec}(${unit(dir).map(f).join(', ')})), 0.0))`;
+  const light = `${vec}(${f(SPHERE_AMBIENT)} + ${f(SPHERE_SKY)} * ${n}.y) + ${term(SPHERE_KEY)} + ${term(SPHERE_FILL)} + ${term(SPHERE_RIM)}`;
+  const [kx, ky, kz] = unit(SPHERE_KEY.dir);
+  const half = unit([kx, ky, kz + 1]);
+  const spec = `${f(SPHERE_SPECULAR)} * pow(max(dot(${n}, ${vec}(${half.map(f).join(', ')})), 0.0), ${f(SPHERE_SHININESS)})`;
+  const base = `(${c} * (${light}) + ${vec}(${spec}))`;
+  const emphasised = `mix(${base} + ${c} * ${f(SPHERE_EMPHASIS_GLOW)}, ${vec}(1.0), pow(1.0 - ${n}.z, 2.5) * ${f(SPHERE_EMPHASIS_RIM)})`;
+  return `mix(${base}, ${emphasised}, step(${f(SPHERE_EMPHASIS_FROM)}, ${emph}))`;
+}
+
+// A location marker: a sphere impostor in the Studio look's lights. The quad is `SPHERE_EDGE_PX` wider than the
+// sphere; the fragment shader finds the sphere's normal and depth under each pixel, and fades the edge over one pixel.
+// aBead holds the local section radius in µm (0 where unknown) and 1 for a marker on the soma. Where the cells' own
+// depth is flat across a segment, as on WebGL, a marker is brought nearer by that radius, so that its own dendrite does
+// not hide it.
+const SPHERE_VERTEX = /* glsl */ `
+uniform vec4 uViewport;
+uniform float uRadius;
+uniform float uMinRadius;
+uniform float uRing;
+uniform float uScale;
+in vec3 aContact;
+in vec4 aLook;
+in vec2 aBead;
+out vec3 vColour;
+out vec2 vCorner;
+out float vInner;
+out float vEmph;
+out float vRadiusPx;
+flat out vec3 vSphere;
+${PIXEL_UM}
+void main() {
+	vec3 c = ( modelViewMatrix * vec4( aContact, 1.0 ) ).xyz;
+	float um = pixelUm( c.z ) * uScale;
+	bool soma = aBead.y > 0.5;
+	float r = max( max( uRadius * aLook.a, soma ? 0.0 : ${f(BEAD_BULGE)} * aBead.x ), uMinRadius * um );
+	float outer = r + uRing * um;
+	vInner = r / outer;
+	vRadiusPx = r / um;
+	vColour = aLook.rgb;
+	vEmph = aLook.a;
+	vCorner = position.xy;
+	vSphere = vec3( c.z, r, aBead.x );
+	gl_Position = projectionMatrix * vec4( c.xy + position.xy * outer, c.z, 1.0 );
+}
+`;
+
+const SPHERE_FRAGMENT = /* glsl */ `
+uniform mat4 projectionMatrix;
+in vec3 vColour;
+in vec2 vCorner;
+in float vInner;
+in float vEmph;
+in float vRadiusPx;
+flat in vec3 vSphere;
+void main() {
+	vec2 s = vCorner / vInner;
+	float d = length( s );
+	// How many pixels the point is inside the sphere's edge, so the edge fades over one pixel.
+	float cover = clamp( ( 1.0 - d ) * vRadiusPx / ${f(SPHERE_EDGE_PX)} + 0.5, 0.0, 1.0 );
+	if ( cover <= 0.0 ) discard;
+	float side = min( d, 1.0 );
+	vec3 n = vec3( d > 1.0 ? s / d : s, sqrt( 1.0 - side * side ) );
+	// The sphere's own depth, with the section's radius added where a segment's depth is flat (see above).
+	float z = vSphere.x + vSphere.y * n.z + vSphere.z;
+	float w = projectionMatrix[ 2 ][ 3 ] * z + projectionMatrix[ 3 ][ 3 ];
+	gl_FragDepth = ( projectionMatrix[ 2 ][ 2 ] * z + projectionMatrix[ 3 ][ 2 ] ) / w * 0.5 + 0.5;
+	gl_FragColor = vec4( ${sphereShading('vec3', 'vColour', 'n', 'vEmph')}, cover );
+}
+`;
 
 /**
  * The contacts' material, with a ring one CSS pixel wide on a screen of `pixelRatio`. Dots drawn `among` the cells, as
  * synapses are, have no ring unless `ringed`, and anything nearer the eye hides them. The shader moves them towards the
- * eye by their radius, so that they sit on the surface they lie on.
+ * eye by their radius, so that they sit on the surface they lie on. With `sphere`, they are shaded spheres with a depth
+ * of their own and no ring (location markers).
  */
 export function electrodeMaterial(
   uniforms: ElectrodeUniforms & Pick<ImpostorUniforms, 'uViewport'>,
@@ -186,22 +300,26 @@ export function electrodeMaterial(
     opacities = [1, 1],
     sizes = [1, 1],
     front = false,
+    sphere = false,
   }: IDotOptions = {}
 ): THREE.ShaderMaterial {
   const material = new THREE.ShaderMaterial({
     uniforms: {
       ...uniforms,
-      uRing: { value: ringed ? RING_PX * pixelRatio : 0 },
-      uBand: { value: ringed ? BAND_PX * pixelRatio : 0 },
+      uRing: { value: sphere ? SPHERE_EDGE_PX : ringed ? RING_PX * pixelRatio : 0 },
+      uBand: { value: ringed && !sphere ? BAND_PX * pixelRatio : 0 },
       uLift: { value: among ? 1 : 0 },
       uOpacities: { value: new THREE.Vector2(...opacities) },
       uSizes: { value: new THREE.Vector2(...sizes) },
       uFront: { value: front ? 1 : 0 },
     },
-    vertexShader: VERTEX,
-    fragmentShader: FRAGMENT,
-    depthTest: among,
-    depthWrite: false,
+    vertexShader: sphere ? SPHERE_VERTEX : VERTEX,
+    fragmentShader: sphere ? SPHERE_FRAGMENT : FRAGMENT,
+    // A sphere's edge is blended over one pixel. It writes its own depth, so that it is hidden by what is nearer the
+    // eye and passes through its section (see `SPHERE_VERTEX`).
+    transparent: sphere,
+    depthTest: among || sphere,
+    depthWrite: sphere,
   });
   followViewport(material, uniforms);
   return material;
@@ -240,6 +358,10 @@ export interface DotGroup {
   id?: string;
   color: string;
   band?: string;
+  /** How large the dots are drawn, where not highlighted; 1 by default. */
+  scale?: number;
+  /** For a location marker: the radius in µm of the section it lies on, and whether that is the soma. */
+  section?: { radius: number; soma: boolean };
   coordinates: ArrayLike<number>;
 }
 
@@ -257,7 +379,8 @@ export function fadeAcross(groups: readonly DotGroup[], centre: Vec3, fade: THRE
 /**
  * Writes the dots of `groups` into `contacts`, three floats each with `centre` subtracted, their looks into `looks`,
  * four floats each: the colour in sRGB and the scale, and their bands into `bands`, four floats each: the colour in sRGB
- * and 1, or 0 for none. Returns true where that changed a float.
+ * and 1, or 0 for none. If given, the section's radius and whether it is the soma go into `beads`, two floats each.
+ * Returns true where that changed a float.
  */
 export function writeDots(
   groups: readonly DotGroup[],
@@ -265,7 +388,8 @@ export function writeDots(
   centre: Vec3,
   contacts: Float32Array,
   looks: Float32Array,
-  bands: Float32Array
+  bands: Float32Array,
+  beads?: Float32Array
 ): boolean {
   let changed = false;
   const write = (array: Float32Array, at: number, value: number) => {
@@ -279,7 +403,7 @@ export function writeDots(
     const lit = group.id !== undefined && group.id === highlighted;
     const own = chroma.valid(group.color) ? group.color : UNREADABLE;
     const colour = lit ? chroma.mix(own, '#ffffff', HIGHLIGHT_LIGHTEN, 'rgb') : chroma(own);
-    const look = [...colour.gl().slice(0, 3), lit ? HIGHLIGHT_SCALE : 1];
+    const look = [...colour.gl().slice(0, 3), lit ? HIGHLIGHT_SCALE : (group.scale ?? 1)];
     const band =
       group.band === undefined
         ? [0, 0, 0, 0]
@@ -294,6 +418,10 @@ export function writeDots(
       for (let c = 0; c < 3; c++) write(contacts, 3 * k + c, xyz[i + c] - centre[c]);
       for (let c = 0; c < 4; c++) write(looks, 4 * k + c, look[c]);
       for (let c = 0; c < 4; c++) write(bands, 4 * k + c, band[c]);
+      if (beads) {
+        write(beads, 2 * k, group.section?.radius ?? 0);
+        write(beads, 2 * k + 1, group.section?.soma ? 1 : 0);
+      }
     }
   }
   return changed;

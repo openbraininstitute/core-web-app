@@ -442,6 +442,23 @@ export function recedeMarkerColor(color: string, background: string): string {
 }
 
 /**
+ * Push a location marker back harder than {@link recedeMarkerColor}, so the strategy in focus clearly stands out.
+ *
+ * On a light canvas it is mixed further towards the background with less desaturation: a heavily desaturated mid
+ * tone lands on the neutral grey of a lone cell's soma ({@link SECTION_TYPE_COLORS}.soma), so it keeps a pastel hint
+ * of its hue and sits lighter than the soma. On a dark canvas the result is already far from any soma colour.
+ * Tuning knobs: the desaturation and the mix, per background.
+ */
+export function dimMarkerColor(color: string, background: string): string {
+  try {
+    const light = !backgroundIsDark(background);
+    const faded = chroma(color).desaturate(light ? 1 : 2.2);
+    return chroma.mix(faded, background, light ? 0.7 : 0.5, 'oklab').hex();
+  } catch {
+    return color;
+  }
+}
+/**
  * Colour for a population that is drawn but is not the one on show.
  *
  * The default neuron colour, desaturated and mixed most of the way to the
@@ -499,5 +516,5 @@ export function morphologyLocationMarkerColor(
   background: string
 ): string {
   const color = morphologyLocationsColor(entry);
-  return entry === openEntry ? color : recedeMarkerColor(color, background);
+  return entry === openEntry ? color : dimMarkerColor(color, background);
 }

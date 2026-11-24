@@ -4,13 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAppMessage } from '@/components/notification';
 import {
+  dimMarkerColor,
   morphologyLocationMarkerColor,
   morphologyLocationsNeuronColor,
-  recedeMarkerColor,
 } from '@/features/scan-config/components/color-by/palette';
 import { DEFAULT_MORPHOLOGY_LOCATION_RADIUS } from '@/features/scan-config/components/color-by/use-viewer-config';
 import {
   collectLocations,
+  emphasizedLocationEntry,
   type IFormBindingOptions,
   type IStoredLocation,
   type ITaggedLocation,
@@ -61,6 +62,9 @@ const NO_LOCATIONS: ITaggedLocation[] = [];
  * generated block can reach it on its own, so it takes only its own tags away, not the stored ones.
  */
 const MAX_LABELLED_MARKERS = 200;
+/** How large the markers of the strategy in focus, and of the others, are drawn against the marker radius. */
+const EMPHASIZED_MARKER_SCALE = 1.35;
+const DIMMED_MARKER_SCALE = 0.65;
 
 /** The morphology location under the pointer: one stored, or one a click would add. */
 export interface LocationHover {
@@ -163,6 +167,8 @@ export function useLocationSelection({
     () => [...collectLocations(dictionary), ...generatedLocations],
     [dictionary, generatedLocations]
   );
+  // The strategy to draw in full colour: the open block, or the one the open synapse group places on.
+  const emphasized = emphasizedLocationEntry(binding);
   const ownLocationCount = readLocations(readEntry(config, selectedEntry)).length;
 
   // In step: the view tells of a marker by its index.
@@ -174,6 +180,13 @@ export function useLocationSelection({
     };
     // Once a block, or a block's neuron: a generated block can hold thousands of markers, and receding is not free.
     const colors = new Map<string, string>();
+    // The strategy in focus is drawn larger and the others smaller, where one is in focus.
+    const scaleOf = (entry: string) =>
+      emphasized === undefined
+        ? 1
+        : entry === emphasized
+          ? EMPHASIZED_MARKER_SCALE
+          : DIMMED_MARKER_SCALE;
     const colorOf = (entry: string, nodeId: number | undefined) => {
       const key = nodeId === undefined ? entry : `${entry}\0${nodeId}`;
       let color = colors.get(key);
@@ -181,10 +194,10 @@ export function useLocationSelection({
         // Coloured by neuron where the row names one, so points read as belonging to their cell.
         color =
           nodeId === undefined
-            ? morphologyLocationMarkerColor(entry, selectedEntry, backgroundColor)
+            ? morphologyLocationMarkerColor(entry, emphasized, backgroundColor)
             : entry === selectedEntry
               ? morphologyLocationsNeuronColor(nodeId)
-              : recedeMarkerColor(morphologyLocationsNeuronColor(nodeId), backgroundColor);
+              : dimMarkerColor(morphologyLocationsNeuronColor(nodeId), backgroundColor);
         colors.set(key, color);
       }
       return color;
@@ -202,6 +215,7 @@ export function useLocationSelection({
           sonataId: location.section_id,
           offset: location.offset,
           color: colorOf(location.entry, nodeId),
+          scale: scaleOf(location.entry),
         });
         all.stored.push({
           sonataId: location.section_id,
@@ -215,7 +229,7 @@ export function useLocationSelection({
       }
     }
     return all;
-  }, [storedLocations, cells, firstCell, selectedEntry, backgroundColor]);
+  }, [storedLocations, cells, firstCell, selectedEntry, emphasized, backgroundColor]);
 
   const onPick = useCallback(
     (hit: LocationHit) => {

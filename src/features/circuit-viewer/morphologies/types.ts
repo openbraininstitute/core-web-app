@@ -309,6 +309,8 @@ export interface LocationMarker {
   sonataId: number;
   offset: number;
   color: string;
+  /** How large it is drawn against the marker radius; 1 by default. */
+  scale?: number;
 }
 
 /** Where a marker is drawn, and on what type of section; `visible` false where it is behind the eye. */

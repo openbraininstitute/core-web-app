@@ -2,6 +2,7 @@ import chroma from 'chroma-js';
 import { isEqual } from 'es-toolkit';
 import * as THREE from 'three';
 
+import { SectionType } from '@/features/circuit-viewer/section-type';
 import { DEFAULT_SPIKE_GLOW, SpikeClock } from '@/features/circuit-viewer/spike-clock';
 import { CANVAS_DARK, CANVAS_LIGHT } from '@/features/scan-config/components/color-by/contrast';
 import { DEFAULT_NEURON_COLOR } from '@/features/scan-config/components/color-by/palette';
@@ -20,6 +21,7 @@ import { extentOf, morphologiesExtent, packExtent } from '../extent';
 import {
   morphed,
   pointAtOffset,
+  radiusAtOffset,
   sectionAtSegment,
   sectionNumbered,
   somaSectionOf,
@@ -69,7 +71,6 @@ import {
   writeVoxels,
 } from './voxels';
 
-import type { SectionType } from '@/features/circuit-viewer/section-type';
 import type { CircuitSpikes } from '@/features/circuit-viewer/types';
 import type { Look, ThemeColors } from '@/features/viewer-3d/engine/looks';
 import type { MovingFrame } from '@/features/viewer-3d/engine/scene-viewer';
@@ -114,8 +115,8 @@ const PICK_REACH = 4;
  */
 const CONTACT_REACH = 7;
 /** A location marker's default radius in µm, and the least radius it is drawn with in CSS pixels: morphoviewer's. */
-const MARKER_RADIUS = 3;
-const MARKER_MIN_RADIUS = 3;
+const MARKER_RADIUS = 2;
+const MARKER_MIN_RADIUS = 2;
 /** How far from a marker's centre, in CSS pixels, a point still counts as on it, as in morphoviewer. */
 const MARKER_REACH = 9;
 /** A synapse's radius in µm, and the least radius it is drawn with in device pixels, as in the small-circuit view. */
@@ -501,7 +502,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   private synapseDots: Quads | null = null;
   private markers: readonly LocationMarker[] = [];
   /** Each marker's point in the circuit's frame and its section's type; null for one that is not drawn. */
-  private markerPoints: ({ point: Vec3; type: SectionType } | null)[] = [];
+  private markerPoints: ({ point: Vec3; type: SectionType; radius: number } | null)[] = [];
   protected markerUniforms = {
     ...this.electrodeUniforms,
     uRadius: { value: MARKER_RADIUS },
@@ -1914,15 +1915,29 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
       const section = sectionNumbered(data, cell, sonataId);
       const at = section && pointAtOffset(data, cell, section, offset, this.uniforms.uMix.value);
       if (!section || !at) return null;
-      return { point: at.map((v, k) => v + data.centre[k]) as Vec3, type: section.type };
+      return {
+        point: at.map((v, k) => v + data.centre[k]) as Vec3,
+        type: section.type,
+        radius: radiusAtOffset(data, cell, section, offset) ?? 0,
+      };
     });
     const drawn = this.markerPoints.flatMap((marker, index) =>
-      marker ? [{ color: this.markers[index].color, coordinates: marker.point }] : []
+      marker
+        ? [
+            {
+              color: this.markers[index].color,
+              scale: this.markers[index].scale,
+              coordinates: marker.point,
+              section: { radius: marker.radius, soma: marker.type === SectionType.Soma },
+            },
+          ]
+        : []
     );
     this.markerDots = this.drawDots(this.markerDots, drawn, {
       material: this.materials.marker,
       name: 'location markers',
       order: 2,
+      beaded: true,
     });
   }
 
@@ -1938,7 +1953,15 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
       name,
       order,
       highlighted = null,
-    }: { material: THREE.Material; name: string; order: number; highlighted?: string | null }
+      beaded = false,
+    }: {
+      material: THREE.Material;
+      name: string;
+      order: number;
+      highlighted?: string | null;
+      /** Also give each dot the radius of its section and whether it is the soma, for markers drawn as spheres. */
+      beaded?: boolean;
+    }
   ): Quads | null {
     const count = countDots(groups);
     if (count === 0 && !mesh?.visible) return mesh;
@@ -1947,8 +1970,8 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
       mesh,
       'aContact',
       count,
-      () =>
-        quadGeometry(count)
+      () => {
+        const geometry = quadGeometry(count)
           .setAttribute(
             'aContact',
             new THREE.InstancedBufferAttribute(new Float32Array(3 * count), 3)
@@ -1957,24 +1980,37 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
           .setAttribute(
             'aBand',
             new THREE.InstancedBufferAttribute(new Float32Array(4 * count), 4)
-          ),
+          );
+        if (beaded) {
+          geometry.setAttribute(
+            'aBead',
+            new THREE.InstancedBufferAttribute(new Float32Array(2 * count), 2)
+          );
+        }
+        return geometry;
+      },
       { material, name, order }
     );
     const contacts = dots.geometry.getAttribute('aContact') as THREE.InstancedBufferAttribute;
     const looks = dots.geometry.getAttribute('aLook') as THREE.InstancedBufferAttribute;
     const bands = dots.geometry.getAttribute('aBand') as THREE.InstancedBufferAttribute;
+    const beads = beaded
+      ? (dots.geometry.getAttribute('aBead') as THREE.InstancedBufferAttribute)
+      : undefined;
     const written = writeDots(
       groups,
       highlighted,
       this.centre,
       contacts.array as Float32Array,
       looks.array as Float32Array,
-      bands.array as Float32Array
+      bands.array as Float32Array,
+      beads?.array as Float32Array | undefined
     );
     if (written) {
       contacts.needsUpdate = true;
       looks.needsUpdate = true;
       bands.needsUpdate = true;
+      if (beads) beads.needsUpdate = true;
     }
     if (written || changed) this.invalidate();
     return dots;

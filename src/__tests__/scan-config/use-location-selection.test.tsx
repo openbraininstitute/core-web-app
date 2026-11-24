@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SectionType } from '@/features/circuit-viewer/section-type';
 import { useLocationSelection } from '@/features/scan-config/components/circuit-viz/morphology-location/use-location-selection';
 import {
+  morphologyLocationMarkerColor,
   morphologyLocationsColor,
   morphologyLocationsNeuronColor,
-  recedeMarkerColor,
 } from '@/features/scan-config/components/color-by/palette';
 import {
   MorphologyLocationPickModeDict,
@@ -100,7 +100,7 @@ describe('the location markers', () => {
       expect.objectContaining({ cell: 4, sonataId: 3, offset: 0.5 }),
       expect.objectContaining({ cell: 9, sonataId: 3, offset: 0.5 }),
     ]);
-    expect(result.current.locations?.radius).toBe(3);
+    expect(result.current.locations?.radius).toBe(2);
   });
 
   it('keep the open block bright and mute the others', () => {
@@ -112,7 +112,7 @@ describe('the location markers', () => {
 
     expect(colors).toEqual([
       morphologyLocationsColor('first'),
-      recedeMarkerColor(morphologyLocationsColor('second'), BACKGROUND),
+      morphologyLocationMarkerColor('second', 'first', BACKGROUND),
     ]);
   });
 
@@ -475,7 +475,13 @@ describe('per-neuron explicit locations', () => {
     });
 
     expect(result.current.locations?.markers).toEqual([
-      { cell: FIRST + 7, sonataId: 3, offset: 0.5, color: morphologyLocationsNeuronColor(7) },
+      {
+        cell: FIRST + 7,
+        sonataId: 3,
+        offset: 0.5,
+        color: morphologyLocationsNeuronColor(7),
+        scale: 1.35,
+      },
     ]);
     expect(morphologyLocationsNeuronColor(0)).not.toBe(morphologyLocationsNeuronColor(7));
   });

@@ -2783,7 +2783,7 @@ describe('the markers of morphology locations', () => {
     viewer.setLocationMarkers([MARKER, { ...MARKER, sonataId: 9 }, { ...MARKER, cell: 0 }]);
     const dots = inner.markerDots as Quads;
     expect(dots.renderOrder).toBe(2);
-    expect((dots.material as THREE.ShaderMaterial).depthTest).toBe(false);
+    expect((dots.material as THREE.ShaderMaterial).depthTest).toBe(true);
     expect(dots.geometry.instanceCount).toBe(1);
     expect(rounded(dots.geometry.getAttribute('aContact').array.slice(0, 3))).toEqual([
       111.2, 1.6, 10,

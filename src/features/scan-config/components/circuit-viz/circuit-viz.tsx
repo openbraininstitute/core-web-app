@@ -13,6 +13,7 @@ import { DEFAULT_ELECTRODE_RADIUS } from '@/features/scan-config/components/colo
 import { useMorphologyLocationPreviews } from '@/features/scan-config/components/hooks/use-morphology-location-previews';
 import { usePublishAnchor } from '@/features/scan-config/components/model-preview/circuit-scene-anchor';
 import {
+  emphasizedLocationEntry,
   hiddenLocationNodesAtom,
   isExplicitLocationsBlockType,
   MORPHOLOGY_LOCATIONS_CONFIG_KEY,
@@ -375,7 +376,7 @@ function CircuitVizView({
         errors={locationPreviews.errors}
         pending={locationPreviews.pending}
         // As the markers have it, so each swatch matches its block's markers.
-        openEntry={morphologyLocations?.selectedEntry}
+        openEntry={emphasizedLocationEntry(morphologyLocations ?? {})}
         backgroundColor={backgroundColor}
         hidden={hiddenLocationBlocks}
         onToggle={toggleLocationBlock}
