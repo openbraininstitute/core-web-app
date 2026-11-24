@@ -1,5 +1,8 @@
 import { ELECTRODE_LOCATIONS_CONFIG_KEY } from '@/features/scan-config/components/model-preview/electrode-locations-overlay';
-import { MORPHOLOGY_LOCATIONS_CONFIG_KEY } from '@/features/scan-config/components/model-preview/morphology-locations-block';
+import {
+  MORPHOLOGY_LOCATIONS_CONFIG_KEY,
+  SYNAPSE_GROUPS_CONFIG_KEY,
+} from '@/features/scan-config/components/model-preview/morphology-locations-block';
 import { selectReferencedArrayRefs } from '@/features/scan-config/components/model-preview/referenced-arrays';
 import { useConfigValue } from '@/features/scan-config/use-config-store';
 
@@ -8,6 +11,7 @@ import type { Config } from '@/features/scan-config/types';
 const VIEWER_SECTIONS: readonly string[] = [
   MORPHOLOGY_LOCATIONS_CONFIG_KEY,
   ELECTRODE_LOCATIONS_CONFIG_KEY,
+  SYNAPSE_GROUPS_CONFIG_KEY,
 ];
 
 /**

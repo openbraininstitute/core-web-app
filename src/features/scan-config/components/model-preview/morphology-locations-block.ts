@@ -1,12 +1,17 @@
 import { atom } from 'jotai';
 import { z } from 'zod';
 
+import {
+  resolveScanIndex,
+  type ScanValueSelection,
+} from '@/features/scan-config/components/model-preview/electrode-locations-overlay';
 import { isObject } from '@/util/type-guards';
 
 import type { Config } from '@/features/scan-config/types';
 
 /** Block-dictionary key holding morphology-location blocks in a scan config. */
 export const MORPHOLOGY_LOCATIONS_CONFIG_KEY = 'morphology_locations';
+export const SYNAPSE_GROUPS_CONFIG_KEY = 'synapse_groups';
 
 /** Stores locations outright, as section and offset on the single neuron being configured. */
 export const EXPLICIT_BLOCK_TYPE = 'ExplicitMorphologyLocations';
@@ -218,3 +223,56 @@ export const hiddenLocationNodesAtom = atom<ReadonlySet<number>>(new Set<number>
 
 /** Set while the pointer is on the "add locations from the 3D viewer" hint. */
 export const morphologyLocationsHintHoveredAtom = atom(false);
+
+/** Key of a morphology-location block in the shared sweep selection, apart from electrode blocks. */
+export function locationScanKey(entry: string) {
+  return `${MORPHOLOGY_LOCATIONS_CONFIG_KEY}/${entry}`;
+}
+const isNumberOrNull = (entry: unknown) => entry === null || typeof entry === 'number';
+/**
+ * A generated block with each swept field collapsed to the value the form's eye selected, for a
+ * preview request only: the config used for generation keeps its lists.
+ *
+ * `section_types` is a sweep only when every entry is itself a list (`[[3], [4]]`); `[3, 4]` is a
+ * plain selection and stays as is. A null slot falls back to the first filled value.
+ */
+export function collapseBlockSweeps(
+  entry: string,
+  block: Record<string, unknown>,
+  selection: ScanValueSelection | undefined
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(block)) {
+    const swept =
+      Array.isArray(value) &&
+      value.length > 0 &&
+      (key === 'section_types' ? value.every(Array.isArray) : value.every(isNumberOrNull));
+    if (!swept) {
+      out[key] = value;
+      continue;
+    }
+    const list = value as unknown[];
+    const chosen = list[resolveScanIndex(selection, locationScanKey(entry), key, list.length)];
+    out[key] = chosen ?? list.find((item) => item !== null) ?? null;
+  }
+  return out;
+}
+/**
+ * The generated block to emphasise in the viewer: the open block, or, with a synapse group open,
+ * the one its `placement_strategy` references.
+ */
+export function emphasizedLocationEntry({
+  config,
+  selectedRootElement,
+  selectedEntry,
+}: IFormBindingOptions): string | undefined {
+  if (selectedRootElement === MORPHOLOGY_LOCATIONS_CONFIG_KEY) return selectedEntry;
+  if (selectedRootElement !== SYNAPSE_GROUPS_CONFIG_KEY || !selectedEntry) return undefined;
+  const groups = (config as Record<string, unknown> | null | undefined)?.[
+    SYNAPSE_GROUPS_CONFIG_KEY
+  ];
+  const group = isObject(groups) ? groups[selectedEntry] : null;
+  const reference = isObject(group) ? group.placement_strategy : null;
+  const name = isObject(reference) ? reference.block_name : null;
+  return typeof name === 'string' ? name : undefined;
+}
