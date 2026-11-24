@@ -78,6 +78,14 @@ export function MorphologyLocationPopover({
     >
       <div className="rounded-md bg-neutral-8/95 px-3 py-2 text-white shadow-xl ring-1 ring-white/10">
         <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 whitespace-nowrap text-xs">
+          {hover.entry !== undefined && (
+            <>
+              <dt className="text-neutral-3">Block</dt>
+              <dd className="text-right font-medium">
+                {hover.entry} #{(hover.index ?? 0) + 1}
+              </dd>
+            </>
+          )}
           {hover.nodeId !== undefined && (
             <>
               <dt className="text-neutral-3">Node</dt>

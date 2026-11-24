@@ -37,6 +37,7 @@ import {
   growRoundDots,
   HALO_PX,
   HALOED_LEAST_PX,
+  markerLimits,
   minRadius,
   writeDots,
 } from './electrodes';
@@ -114,9 +115,8 @@ const PICK_REACH = 4;
  * the somas view's 14 device pixels on a screen of pixel ratio 2.
  */
 const CONTACT_REACH = 7;
-/** A location marker's default radius in µm, and the least radius it is drawn with in CSS pixels: morphoviewer's. */
+/** A location marker's default radius in µm: morphoviewer's. Its least on-screen radius is `markerLimits`. */
 const MARKER_RADIUS = 2;
-const MARKER_MIN_RADIUS = 2;
 /** How far from a marker's centre, in CSS pixels, a point still counts as on it, as in morphoviewer. */
 const MARKER_REACH = 9;
 /** A synapse's radius in µm, and the least radius it is drawn with in device pixels, as in the small-circuit view. */
@@ -506,7 +506,8 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   protected markerUniforms = {
     ...this.electrodeUniforms,
     uRadius: { value: MARKER_RADIUS },
-    uMinRadius: { value: MARKER_MIN_RADIUS },
+    uMinRadius: { value: markerLimits(MARKER_RADIUS).minPx },
+    uBulge: { value: markerLimits(MARKER_RADIUS).bulge },
     uHalo: { value: 0 },
   };
   private markerDots: Quads | null = null;
@@ -544,7 +545,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     super(container, canvas);
     this.detailRules = { budget, pixels: DETAIL_PIXELS, wholeFloor: true, culling: true };
     this.pickSide = 2 * Math.ceil(PICK_REACH * pixelRatio) + 1;
-    this.markerUniforms.uMinRadius.value = MARKER_MIN_RADIUS * pixelRatio;
+    this.markerUniforms.uMinRadius.value = markerLimits(MARKER_RADIUS).minPx * pixelRatio;
     this.amongContactUniforms.uHalo.value = HALO_PX * pixelRatio;
     const [look] = createLooks(pixelRatio, ['color'], ['studio']);
     this.look = look;
@@ -1467,6 +1468,10 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   setLocationMarkerRadius(radius: number): void {
     if (radius === this.markerUniforms.uRadius.value) return;
     this.markerUniforms.uRadius.value = radius;
+    // A marker sized below the default also gives up its bulge and its least on-screen radius, or it could not shrink.
+    const { bulge, minPx } = markerLimits(radius);
+    this.markerUniforms.uBulge.value = bulge;
+    this.markerUniforms.uMinRadius.value = minPx * this.pixelRatio;
     if (this.markerDots?.visible) this.invalidate();
   }
 

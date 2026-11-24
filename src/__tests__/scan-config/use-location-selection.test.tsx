@@ -102,6 +102,17 @@ describe('the location markers', () => {
     ]);
     expect(result.current.locations?.radius).toBe(2);
   });
+  it('are drawn within the marker size range, however the radius came', () => {
+    const radiusOf = (markerRadius: number) =>
+      render({ config: configWith([{ section_id: 3, offset: 0.5 }]), markerRadius }).result.current
+        .locations?.radius;
+    expect(radiusOf(0.25)).toBe(0.25);
+    expect(radiusOf(0.01)).toBe(0.25);
+    expect(radiusOf(30)).toBe(2);
+    expect(radiusOf(0)).toBe(0.25);
+    expect(radiusOf(-1)).toBe(0.25);
+    expect(radiusOf(Number.NaN)).toBe(2);
+  });
 
   it('keep the open block bright and mute the others', () => {
     const { result } = render({
@@ -403,6 +414,8 @@ describe('the location under the pointer', () => {
       sonataSectionId: 3,
       offset: 0.5,
       screen: { x: 0.25, y: 0.75 },
+      entry: 'block',
+      index: 0,
     });
   });
 });
@@ -432,7 +445,10 @@ describe('the location labels', () => {
 
     expect(result.current.labels).toEqual([
       {
-        marker: { sectionType: SectionType.ApicalDendrite, sonataSectionId: 3 },
+        marker: { sectionType: SectionType.ApicalDendrite, sonataSectionId: 3, offset: 0.5 },
+        color: expect.any(String),
+        entry: 'block',
+        index: 0,
         screen: { x: 0.1, y: 0.2 },
         visible: true,
       },
@@ -440,7 +456,7 @@ describe('the location labels', () => {
   });
 
   it('keep the stored ones when generated blocks bring too many to label', () => {
-    const generated = Array.from({ length: 250 }, (_, index) => ({
+    const generated = Array.from({ length: 600 }, (_, index) => ({
       section_id: 8,
       offset: 0.5,
       entry: 'sampled',
@@ -466,6 +482,92 @@ describe('the location labels', () => {
     expect(result.current.labels.map(({ marker }) => marker.sonataSectionId)).toEqual([3]);
   });
 
+  const at = (x: number, y: number) => ({
+    type: SectionType.BasalDendrite,
+    screen: { x, y },
+    visible: true,
+  });
+  const tell = (result: ReturnType<typeof render>['result'], onScreen: ReturnType<typeof at>[]) => {
+    act(() => {
+      result.current.locations?.onMarkersOnScreen?.(onScreen);
+      vi.advanceTimersByTime(20);
+    });
+  };
+  it('tag every location in view, each with its row number', () => {
+    const { result } = render({
+      config: configWith([
+        { section_id: 3, offset: 0.1 },
+        { section_id: 3, offset: 0.5 },
+        { section_id: 8, offset: 0.5 },
+      ]),
+      showLabels: true,
+    });
+    tell(result, [at(0.1, 0.1), at(0.5, 0.5), at(0.9, 0.9)]);
+    expect(result.current.labels.map(({ index }) => index)).toEqual([0, 1, 2]);
+    expect(result.current.moreLabels).toBe(0);
+  });
+  it('drop a tag that would sit on another, and count it', () => {
+    const { result } = render({
+      config: configWith([
+        { section_id: 3, offset: 0.1 },
+        { section_id: 3, offset: 0.11 },
+        { section_id: 8, offset: 0.5 },
+      ]),
+      showLabels: true,
+    });
+    tell(result, [at(0.5, 0.5), at(0.51, 0.505), at(0.9, 0.9)]);
+    expect(result.current.labels.map(({ index }) => index)).toEqual([0, 2]);
+    expect(result.current.moreLabels).toBe(1);
+  });
+  it('draw at most 30 tags and say how many more there are', () => {
+    const rows = Array.from({ length: 50 }, (_, i) => ({ section_id: 3, offset: i / 100 }));
+    const { result } = render({ config: configWith(rows), showLabels: true });
+    // On a grid, so none covers another.
+    tell(
+      result,
+      rows.map((_, i) => at(0.05 + (i % 10) * 0.1, 0.05 + Math.floor(i / 10) * 0.18))
+    );
+    expect(result.current.labels).toHaveLength(30);
+    expect(result.current.moreLabels).toBe(20);
+  });
+  it('leave out markers behind the eye', () => {
+    const { result } = render({
+      config: configWith([
+        { section_id: 3, offset: 0.1 },
+        { section_id: 8, offset: 0.5 },
+      ]),
+      showLabels: true,
+    });
+    tell(result, [at(0.2, 0.2), { ...at(0.8, 0.8), visible: false }]);
+    expect(result.current.labels).toHaveLength(1);
+    expect(result.current.moreLabels).toBe(0);
+  });
+  it('tag only the strategy in focus while one is, and not the hidden ones', () => {
+    const { result } = render({
+      config: { morphology_locations: TWO_BLOCKS } as unknown as Config,
+      selectedEntry: 'first',
+      showLabels: true,
+    });
+    tell(result, [at(0.2, 0.2), at(0.8, 0.8)]);
+    expect(result.current.labels.map(({ entry }) => entry)).toEqual(['first']);
+    const hidden = render({
+      config: { morphology_locations: TWO_BLOCKS } as unknown as Config,
+      ...elsewhere,
+      hiddenEntries: new Set(['first']),
+      showLabels: true,
+    });
+    tell(hidden.result, [at(0.8, 0.8)]);
+    expect(hidden.result.current.labels.map(({ entry }) => entry)).toEqual(['second']);
+  });
+  it('tag every block when none is in focus', () => {
+    const { result } = render({
+      config: { morphology_locations: TWO_BLOCKS } as unknown as Config,
+      ...elsewhere,
+      showLabels: true,
+    });
+    tell(result, [at(0.2, 0.2), at(0.8, 0.8)]);
+    expect(result.current.labels.map(({ entry }) => entry)).toEqual(['first', 'second']);
+  });
   it('are not asked for unless shown', () => {
     const { result } = render({ config: configWith([{ section_id: 3, offset: 0.5 }]) });
     expect(result.current.locations?.onMarkersOnScreen).toBeUndefined();

@@ -160,7 +160,11 @@ interface Internals {
   pixelRatio: number;
   spots: THREE.Scene;
   spotUniforms: { uSegments: { value: number } };
-  markerUniforms: { uRadius: { value: number } };
+  markerUniforms: {
+    uRadius: { value: number };
+    uMinRadius: { value: number };
+    uBulge: { value: number };
+  };
   markerDots: Quads | null;
   baseUpTo: number;
   arenaDrawing(): ArenaDrawing | null;
@@ -2857,5 +2861,18 @@ describe('the markers of morphology locations', () => {
     frames(inner);
     viewer.setLocationMarkerRadius(4);
     expect(frames(inner)).toBe(1);
+  });
+  it('give up the bulge and the least radius as they are sized below the default', () => {
+    const { viewer, inner } = make();
+    const { uMinRadius, uBulge } = inner.markerUniforms;
+    const full = [uMinRadius.value, uBulge.value];
+    viewer.setLocationMarkerRadius(2);
+    expect([uMinRadius.value, uBulge.value]).toEqual(full);
+    viewer.setLocationMarkerRadius(1);
+    expect(uBulge.value).toBeCloseTo(full[1] / 2);
+    viewer.setLocationMarkerRadius(0.25);
+    // Never under 1.5 CSS pixels, however small it is asked for.
+    expect(uMinRadius.value).toBe(1.5 * inner.pixelRatio);
+    expect(uBulge.value).toBeLessThan(0.2);
   });
 });

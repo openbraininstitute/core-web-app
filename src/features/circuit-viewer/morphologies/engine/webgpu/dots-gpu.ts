@@ -20,7 +20,6 @@ import * as THREE from 'three/webgpu';
 
 import {
   BAND_PX,
-  BEAD_BULGE,
   contactMaterials,
   FRONT_DEPTH,
   RING_PX,
@@ -76,11 +75,11 @@ const f = (value: number) => value.toFixed(3);
 const sphereQuad = wgslFn(
   /* wgsl */ `
 fn sphereQuad(contact: vec3f, look: vec4f, bead: vec2f, corner: vec2f, modelView: mat4x4f, projection: mat4x4f,
-              vp: vec4f, radius: f32, minRadius: f32, ring: f32, scale: f32) -> mat4x4f {
+              vp: vec4f, radius: f32, minRadius: f32, bulge: f32, ring: f32, scale: f32) -> mat4x4f {
   let c = (modelView * vec4f(contact, 1.0)).xyz;
   let um = pixelUm(c.z, projection, vp) * scale;
   let soma = bead.y > 0.5;
-  let r = max(max(radius * look.a, select(${f(BEAD_BULGE)} * bead.x, 0.0, soma)), minRadius * um);
+  let r = max(max(radius * look.a, select(bulge * bead.x, 0.0, soma)), minRadius * um);
   let outer = r + ring * um;
   return mat4x4f(projection * vec4f(c.xy + corner * outer, c.z, 1.0), vec4f(r / outer, r / um, 0.0, 0.0),
                  vec4f(c.z, r, select(0.0, bead.x, soma), 0.0), vec4f(0.0));
@@ -214,6 +213,7 @@ function sphereMaterial(u: GpuUniforms, dots: DotUniforms): THREE.MeshBasicNodeM
       vp: viewport,
       radius: dots.radius,
       minRadius: dots.minRadius,
+      bulge: dots.bulge,
       ring: SPHERE_EDGE_PX,
       scale: u.dotScale,
     })

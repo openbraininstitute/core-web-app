@@ -8,7 +8,10 @@ import {
   morphologyLocationMarkerColor,
   morphologyLocationsNeuronColor,
 } from '@/features/scan-config/components/color-by/palette';
-import { DEFAULT_MORPHOLOGY_LOCATION_RADIUS } from '@/features/scan-config/components/color-by/use-viewer-config';
+import {
+  clampMorphologyLocationRadius,
+  DEFAULT_MORPHOLOGY_LOCATION_RADIUS,
+} from '@/features/scan-config/components/color-by/use-viewer-config';
 import {
   collectLocations,
   emphasizedLocationEntry,
@@ -63,7 +66,13 @@ const NO_LOCATIONS: ITaggedLocation[] = [];
  * Above this many markers the tags cover the cell, and tracking them costs a pass per frame. A
  * generated block can reach it on its own, so it takes only its own tags away, not the stored ones.
  */
-const MAX_LABELLED_MARKERS = 200;
+const MAX_LABELLED_MARKERS = 500;
+/**
+ * Most tags drawn at once, and the box, as a share of the view, around a drawn tag in which no other is drawn: about
+ * one two-line tag's size on a 1000 by 600 px view.
+ */
+const MAX_SHOWN_LABELS = 30;
+const LABEL_GAP = { x: 0.09, y: 0.05 };
 /** How large the markers of the strategy in focus, and of the others, are drawn against the marker radius. */
 const EMPHASIZED_MARKER_SCALE = 1.35;
 const DIMMED_MARKER_SCALE = 0.65;
@@ -79,17 +88,56 @@ export interface LocationHover {
   generated?: boolean;
   /** The SONATA node id the location is on, where the block stores one per row. */
   nodeId?: number;
+  /** The block a stored location belongs to, and its row there from 0. */
+  entry?: string;
+  index?: number;
   /** On a cell of another population, where a click places nothing. */
   foreign?: boolean;
 }
 
 /** A stored location's tag, where its marker is drawn. */
 export interface LocationLabel {
-  marker: { sectionType?: SectionType; sonataSectionId?: number; nodeId?: number };
+  marker: {
+    sectionType?: SectionType;
+    sonataSectionId?: number;
+    offset?: number;
+    nodeId?: number;
+  };
+  /** The marker's colour, as drawn, for the tag's accent. */
+  color?: string;
+  /** The block the location belongs to and its row there, from 0. */
+  entry: string;
+  index: number;
   screen: ScreenPoint;
   visible: boolean;
 }
 
+/**
+ * The tags to draw out of those of the markers drawn, and how many more would have been drawn.
+ *
+ * Only markers in view count. While a strategy is in focus (`emphasized`) and has markers in view, the others are not
+ * tagged, as their markers are muted. Of the rest, a tag is dropped when an earlier one lies within `LABEL_GAP` of it,
+ * and at most `MAX_SHOWN_LABELS` are drawn; the dropped ones are counted in `more`.
+ */
+export function selectLabels(
+  labels: readonly LocationLabel[],
+  emphasized?: string
+): { shown: LocationLabel[]; more: number } {
+  const inView = labels.filter(({ visible }) => visible);
+  const focused = inView.filter(({ entry }) => entry === emphasized);
+  const candidates = focused.length > 0 ? focused : inView;
+  const shown: LocationLabel[] = [];
+  for (const label of candidates) {
+    if (shown.length >= MAX_SHOWN_LABELS) break;
+    const covered = shown.some(
+      ({ screen }) =>
+        Math.abs(screen.x - label.screen.x) < LABEL_GAP.x &&
+        Math.abs(screen.y - label.screen.y) < LABEL_GAP.y
+    );
+    if (!covered) shown.push(label);
+  }
+  return { shown, more: candidates.length - shown.length };
+}
 /** Pointer rest time before the hover popover appears. The hand cursor waits only on the pick under the pointer. */
 const HOVER_REST_DELAY_IN_MS = 300;
 
@@ -102,6 +150,8 @@ interface Stored {
   generated?: boolean;
   /** The row's `node_id`; unset for a row of a plain explicit block. */
   nodeId?: number;
+  /** The marker's colour as drawn. */
+  color: string;
 }
 
 const pickable: LocationOptions['pickable'] = (spot) => isTargetableSectionType(spot.type);
@@ -139,6 +189,8 @@ export function useLocationSelection({
   locations: ViewLocations | undefined;
   hover: LocationHover | null;
   labels: LocationLabel[];
+  /** Locations in view that have no tag, for want of room. */
+  moreLabels: number;
   pickMode: TMorphologyLocationPickModeDict;
   /** The block type a pick writes, so the popover can name a new one. */
   blockType: TExplicitLocationsBlockType | null;
@@ -217,11 +269,12 @@ export function useLocationSelection({
       const targets = nodeId === undefined ? cells : [firstCell + nodeId];
       for (const cell of targets) {
         if (nodeId !== undefined && !inScene.has(cell)) continue;
+        const color = colorOf(location.entry, nodeId);
         all.markers.push({
           cell,
           sonataId: location.section_id,
           offset: location.offset,
-          color: colorOf(location.entry, nodeId),
+          color,
           scale: scaleOf(location.entry),
         });
         all.stored.push({
@@ -231,6 +284,7 @@ export function useLocationSelection({
           locationIndex: location.index,
           generated: location.generated,
           nodeId,
+          color,
         });
         if (!location.generated) all.ownMarkers++;
       }
@@ -366,8 +420,12 @@ export function useLocationSelection({
                 marker: {
                   sectionType: marker.type,
                   sonataSectionId: stored[index].sonataId,
+                  offset: stored[index].offset,
                   nodeId: stored[index].nodeId,
                 },
+                color: stored[index].color,
+                entry: stored[index].entry,
+                index: stored[index].locationIndex,
                 screen: marker.screen,
                 visible: marker.visible,
               },
@@ -383,6 +441,8 @@ export function useLocationSelection({
     [stored, labelsGenerated]
   );
 
+  // Chosen on every change of focus, which the view does not tell of: the markers have not moved.
+  const tags = useMemo(() => selectLabels(labels, emphasized), [labels, emphasized]);
   useEffect(
     () => () => {
       if (labelFrame.current !== null) cancelAnimationFrame(labelFrame.current);
@@ -398,7 +458,7 @@ export function useLocationSelection({
         ? undefined
         : {
             markers,
-            radius: markerRadius,
+            radius: clampMorphologyLocationRadius(markerRadius),
             onMarkersOnScreen: labelled ? onMarkersOnScreen : undefined,
             onPick: pickMode ? onPick : undefined,
             onHover: pickMode ? onHover : undefined,
@@ -410,7 +470,8 @@ export function useLocationSelection({
   return {
     locations,
     hover: pickMode ? hover : null,
-    labels: labelled ? labels : [],
+    labels: labelled ? tags.shown : [],
+    moreLabels: labelled ? tags.more : 0,
     pickMode,
     blockType,
   };
@@ -446,6 +507,8 @@ function hoverOf(
     screen: hit.screen,
     generated: location.generated,
     nodeId: location.nodeId,
+    entry: location.entry,
+    index: location.locationIndex,
   };
 }
 

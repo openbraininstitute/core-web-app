@@ -34,8 +34,36 @@ export const DEFAULT_SOMA_SIZE_SCALE = 1;
  */
 export const DEFAULT_ELECTRODE_RADIUS = 5;
 
-/** Default radius of a morphology-location marker, in world units. */
+/** Default radius of a morphology-location marker, in world units: the largest the slider offers. */
 export const DEFAULT_MORPHOLOGY_LOCATION_RADIUS = 2;
+/** The smallest and largest morphology-location marker radius, in world units. */
+export const MIN_MORPHOLOGY_LOCATION_RADIUS = 0.25;
+export const MAX_MORPHOLOGY_LOCATION_RADIUS = 2;
+/** A marker radius within the slider's range; the default for anything that is not a finite number (old saved config). */
+export function clampMorphologyLocationRadius(radius: unknown): number {
+  if (typeof radius !== 'number' || !Number.isFinite(radius))
+    return DEFAULT_MORPHOLOGY_LOCATION_RADIUS;
+  return Math.min(Math.max(radius, MIN_MORPHOLOGY_LOCATION_RADIUS), MAX_MORPHOLOGY_LOCATION_RADIUS);
+}
+/** Steps of the marker size slider. It is logarithmic, so each step is the same factor, and 0.25 and 2 are its ends. */
+export const MORPHOLOGY_LOCATION_RADIUS_STEPS = 100;
+/** The slider position (0 to {@link MORPHOLOGY_LOCATION_RADIUS_STEPS}) of a marker radius. */
+export function morphologyLocationRadiusToStep(radius: number): number {
+  const r = clampMorphologyLocationRadius(radius);
+  return Math.round(
+    (Math.log(r / MIN_MORPHOLOGY_LOCATION_RADIUS) /
+      Math.log(MAX_MORPHOLOGY_LOCATION_RADIUS / MIN_MORPHOLOGY_LOCATION_RADIUS)) *
+      MORPHOLOGY_LOCATION_RADIUS_STEPS
+  );
+}
+/** The marker radius of a slider position, to two significant figures; the ends are exactly 0.25 and 2. */
+export function morphologyLocationRadiusFromStep(step: number): number {
+  const t = Math.min(Math.max(step / MORPHOLOGY_LOCATION_RADIUS_STEPS, 0), 1);
+  const radius =
+    MIN_MORPHOLOGY_LOCATION_RADIUS *
+    (MAX_MORPHOLOGY_LOCATION_RADIUS / MIN_MORPHOLOGY_LOCATION_RADIUS) ** t;
+  return clampMorphologyLocationRadius(Number(radius.toPrecision(2)));
+}
 
 /** Baseline viewer defaults (full neuron opacity, electrode size 5). */
 export const DEFAULT_VIEWER_CONFIG: ViewerConfig = {

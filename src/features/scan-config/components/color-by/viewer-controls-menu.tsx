@@ -12,7 +12,12 @@ import { RulerMeasure } from '@/components/icons/RulerMeasure';
 import { SelectionBackground } from '@/components/icons/SelectionBackgroundThin';
 import { TooltipIcon } from '@/components/icons/Tooltip';
 import { ZoomInArea } from '@/components/icons/ZoomInArea';
-import { DEFAULT_ELECTRODE_RADIUS } from '@/features/scan-config/components/color-by/use-viewer-config';
+import {
+  DEFAULT_ELECTRODE_RADIUS,
+  MORPHOLOGY_LOCATION_RADIUS_STEPS,
+  morphologyLocationRadiusFromStep,
+  morphologyLocationRadiusToStep,
+} from '@/features/scan-config/components/color-by/use-viewer-config';
 
 import {
   BackgroundToggle,
@@ -225,11 +230,14 @@ export function ViewerControlsMenu({
             <MenuSlider
               label="Location marker size"
               testId="viewer-slider-location-marker-size"
-              min={1}
-              max={30}
+              min={0}
+              max={MORPHOLOGY_LOCATION_RADIUS_STEPS}
               step={1}
-              value={morphologyLocationRadius}
-              onChange={onMorphologyLocationRadiusChange}
+              value={morphologyLocationRadiusToStep(morphologyLocationRadius)}
+              format={(step) => `${morphologyLocationRadiusFromStep(step).toFixed(2)} µm`}
+              onChange={(step) =>
+                onMorphologyLocationRadiusChange(morphologyLocationRadiusFromStep(step))
+              }
             />
           )}
           {onNeuronOpacityChange && neuronOpacity !== undefined && (

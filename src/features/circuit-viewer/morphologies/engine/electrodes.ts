@@ -64,6 +64,23 @@ export const SPHERE_EMPHASIS_FROM = 1.05;
  * out of it like a bead. On the soma it is not widened.
  */
 export const BEAD_BULGE = 1.15;
+/**
+ * The marker radius, in µm, from which the bead bulge and the least on-screen radius apply in full (the default
+ * radius). Below it both shrink in proportion, so a marker sized down to a speck is drawn as one.
+ */
+export const MARKER_FULL_RADIUS = 2;
+/** The least radius a marker is drawn with at `MARKER_FULL_RADIUS` and above, and the floor below it, in CSS pixels. */
+export const MARKER_MIN_PX = 2;
+export const MARKER_FLOOR_PX = 1.5;
+/**
+ * The bulge factor and the least on-screen radius (CSS px) of a marker of `radius` µm: `BEAD_BULGE` and
+ * `MARKER_MIN_PX` from `MARKER_FULL_RADIUS` up, in proportion below, with the least radius never under
+ * `MARKER_FLOOR_PX`.
+ */
+export function markerLimits(radius: number): { bulge: number; minPx: number } {
+  const t = Math.min(Math.max(radius / MARKER_FULL_RADIUS, 0), 1);
+  return { bulge: BEAD_BULGE * t, minPx: Math.max(MARKER_FLOOR_PX, MARKER_MIN_PX * t) };
+}
 /** The width, in device pixels, of the marker's antialiased edge: the sphere's own edge is at its middle. */
 export const SPHERE_EDGE_PX = 1;
 
@@ -72,6 +89,8 @@ export interface ElectrodeUniforms {
   uRadius: { value: number };
   /** The least radius a contact is drawn with, in device pixels. */
   uMinRadius: { value: number };
+  /** A location marker's bulge factor over its section's radius; `BEAD_BULGE` where absent (see `markerLimits`). */
+  uBulge?: { value: number };
   /** The ring's colour, in sRGB. */
   uRingColour: { value: THREE.Vector3 };
   /**
@@ -233,6 +252,7 @@ const SPHERE_VERTEX = /* glsl */ `
 uniform vec4 uViewport;
 uniform float uRadius;
 uniform float uMinRadius;
+uniform float uBulge;
 uniform float uRing;
 uniform float uScale;
 in vec3 aContact;
@@ -249,7 +269,7 @@ void main() {
 	vec3 c = ( modelViewMatrix * vec4( aContact, 1.0 ) ).xyz;
 	float um = pixelUm( c.z ) * uScale;
 	bool soma = aBead.y > 0.5;
-	float r = max( max( uRadius * aLook.a, soma ? 0.0 : ${f(BEAD_BULGE)} * aBead.x ), uMinRadius * um );
+	float r = max( max( uRadius * aLook.a, soma ? 0.0 : uBulge * aBead.x ), uMinRadius * um );
 	float outer = r + uRing * um;
 	vInner = r / outer;
 	vRadiusPx = r / um;
@@ -306,6 +326,7 @@ export function electrodeMaterial(
   const material = new THREE.ShaderMaterial({
     uniforms: {
       ...uniforms,
+      ...(sphere ? { uBulge: uniforms.uBulge ?? { value: BEAD_BULGE } } : {}),
       uRing: { value: sphere ? SPHERE_EDGE_PX : ringed ? RING_PX * pixelRatio : 0 },
       uBand: { value: ringed && !sphere ? BAND_PX * pixelRatio : 0 },
       uLift: { value: among ? 1 : 0 },

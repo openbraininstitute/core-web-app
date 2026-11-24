@@ -1,9 +1,9 @@
 import { texture, uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 
+import { BEAD_BULGE, type ElectrodeUniforms } from '../electrodes';
 import { HOLE, NO_CELL } from '../impostors';
 
-import type { ElectrodeUniforms } from '../electrodes';
 import type { ImpostorUniforms } from '../impostors';
 import type { SomaCloudUniforms } from '../soma-cloud';
 
@@ -54,6 +54,8 @@ export class DotUniforms {
   readonly minRadius = uniform(0);
   readonly fade = uniform(new THREE.Vector4(0, 0, 0, 0));
   readonly halo = uniform(0);
+  /** Read by the location markers only. */
+  readonly bulge = uniform(BEAD_BULGE);
 
   constructor(private from: Omit<ElectrodeUniforms, 'uRingColour' | 'uHaloColour' | 'uScale'>) {}
 
@@ -62,6 +64,7 @@ export class DotUniforms {
     this.minRadius.value = this.from.uMinRadius.value;
     this.fade.value.copy(this.from.uFade.value);
     this.halo.value = this.from.uHalo.value;
+    this.bulge.value = this.from.uBulge?.value ?? BEAD_BULGE;
   }
 }
 

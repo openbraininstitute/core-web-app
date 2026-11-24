@@ -309,7 +309,7 @@ function CircuitVizView({
     return drawn;
   }, [morphologies, locationPreviews.locations, locationCells]);
   usePublishHiddenLocationNodes(locationCells, locationFirstCell, locationNodeCount);
-  const { locations, hover, labels, pickMode, blockType } = useLocationSelection({
+  const { locations, hover, labels, moreLabels, pickMode, blockType } = useLocationSelection({
     ...morphologyLocations,
     cells: locationCells,
     firstCell: locationFirstCell,
@@ -460,7 +460,7 @@ function CircuitVizView({
       ) : (
         legendTarget && createPortal(legends, legendTarget)
       )}
-      <MorphologyLocationLabels labels={labels} />
+      <MorphologyLocationLabels labels={labels} more={moreLabels} />
       <MorphologyLocationPopover hover={hover} pickMode={pickMode} blockType={blockType} />
       {openLocationBlock && !isExplicitLocationsBlockType(openLocationBlock.type) && (
         <MorphologyLocationPreviewStatus
