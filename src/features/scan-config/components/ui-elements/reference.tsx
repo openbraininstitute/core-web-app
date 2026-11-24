@@ -1,6 +1,10 @@
+import { ArrowRightOutlined } from '@ant-design/icons';
 import { Select } from 'antd';
 import { useId } from 'react';
 
+import { morphologyLocationsColor } from '@/features/scan-config/components/color-by/palette';
+import { useOpenBlock } from '@/features/scan-config/components/hooks/open-block';
+import { MORPHOLOGY_LOCATIONS_CONFIG_KEY } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 import {
   type Reference as ReferenceSchema,
   ScanConfigUIElementDict,
@@ -97,6 +101,18 @@ export function resolveDefaultReferenceLabel(
   );
 }
 
+/** The marker colour of a placement strategy, as a small dot: the same colour its locations have in the 3D view. */
+function StrategyDot({ name }: { name: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid={`scan-config-strategy-colour-${name}`}
+      className="mr-2 inline-block size-2.5 shrink-0 rounded-full align-baseline"
+      style={{ backgroundColor: morphologyLocationsColor(name) }}
+    />
+  );
+}
+
 export function Reference({
   value,
   onChange,
@@ -118,6 +134,7 @@ export function Reference({
    * option in a field filled minutes ago. */
   const dropdownId = useId();
 
+  const openBlock = useOpenBlock();
   const referenceTypeDict = useReferenceTypeDict(schema);
   const allowedByReferenceType = useAllowedBlockTypesByReferenceType(schema);
   const blockTypeToConfigKey = useBlockTypeToConfigKey(schema);
@@ -198,7 +215,14 @@ export function Reference({
     return primaryConfigKey;
   };
 
-  return (
+  // A placement strategy reference shows the colour its locations are drawn in, and opens its block.
+  const isStrategy = (name: unknown): name is string =>
+    typeof name === 'string' &&
+    name !== DEFAULT_SENTINEL &&
+    findConfigKeyForValue(name) === MORPHOLOGY_LOCATIONS_CONFIG_KEY &&
+    !!entriesByDictionary[MORPHOLOGY_LOCATIONS_CONFIG_KEY]?.some((entry) => entry.name === name);
+
+  const select = (
     <Select
       data-testid="scan-config-control"
       data-scan-config-options={dropdownId}
@@ -209,7 +233,10 @@ export function Reference({
         chosen === DEFAULT_SENTINEL ? (
           label
         ) : (
-          <span data-testid={scanConfigHeldTestId(String(chosen))}>{label}</span>
+          <span data-testid={scanConfigHeldTestId(String(chosen))}>
+            {isStrategy(chosen) && <StrategyDot name={chosen} />}
+            {label}
+          </span>
         )
       }
       optionRender={(option) => (
@@ -217,6 +244,7 @@ export function Reference({
           data-testid={`scan-config-option-${String(option.value)}`}
           data-scan-config-option-of={dropdownId}
         >
+          {isStrategy(option.value) && <StrategyDot name={option.value} />}
           {option.label}
         </span>
       )}
@@ -229,6 +257,24 @@ export function Reference({
       value={value ?? DEFAULT_SENTINEL}
       options={options}
     />
+  );
+
+  if (!openBlock || !isStrategy(value)) return select;
+
+  return (
+    <div className="flex w-full items-center gap-1">
+      <div className="min-w-0 flex-1">{select}</div>
+      <button
+        type="button"
+        title={`Open ${value}`}
+        aria-label={`Open placement strategy ${value}`}
+        data-testid={`scan-config-open-reference-${value}`}
+        className="text-primary-8 hover:bg-primary-9/10 flex size-8 shrink-0 items-center justify-center rounded-full"
+        onClick={() => openBlock(MORPHOLOGY_LOCATIONS_CONFIG_KEY, value)}
+      >
+        <ArrowRightOutlined />
+      </button>
+    </div>
   );
 }
 

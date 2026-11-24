@@ -1,5 +1,6 @@
 'use client';
 
+import { OpenBlockProvider } from '@/features/scan-config/components/hooks/open-block';
 import {
   checksMEModelCompatibility,
   MEMODEL_INPUTS_BLOCK,
@@ -95,7 +96,7 @@ export function MiddleColumnContent({
     checksMEModelCompatibility(props) && state.selectedRootElement === MEMODEL_INPUTS_BLOCK;
 
   return (
-    <>
+    <OpenBlockProvider value={state.openBlock}>
       <Middle
         key={`${props.schemaName}_${state.selectedRootElement}_${state.selectedEntry}_${state.selectedMechanismsTab}`}
         schema={props.schema}
@@ -119,7 +120,7 @@ export function MiddleColumnContent({
         onClose={onClose}
       />
       {showsMEModelCompatibility && <MEModelCompatibilityResult />}
-    </>
+    </OpenBlockProvider>
   );
 }
 
