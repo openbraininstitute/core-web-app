@@ -108,7 +108,7 @@ describe('the location markers', () => {
       render({ config: configWith([{ section_id: 3, offset: 0.5 }]), markerSize }).result.current
         .locations?.scale;
     expect(scaleOf()).toBe(1);
-    expect(scaleOf('small')).toBe(0.6);
+    expect(scaleOf('small')).toBe(0.8);
     expect(scaleOf('medium')).toBe(1);
     expect(scaleOf('large')).toBe(1.6);
     expect(scaleOf('huge' as MorphologyLocationSize)).toBe(1);

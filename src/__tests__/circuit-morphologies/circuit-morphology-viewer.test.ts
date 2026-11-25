@@ -2984,7 +2984,7 @@ describe('the markers of morphology locations', () => {
     expect(uMinRadius.value).toBeCloseTo(0.75 * 0.6 * inner.pixelRatio);
     viewer.setLocationMarkerScale(1.6);
     expect(uMarkerPx.value).toBeCloseTo(full * 1.6);
-    expect(uSectionShare.value).toBeCloseTo(share * 1.6);
+    expect(uSectionShare.value).toBeCloseTo(share * Math.sqrt(1.6));
     expect(uMinRadius.value).toBeCloseTo(0.75 * 1.6 * inner.pixelRatio);
   });
   it('outline the hovered marker by its drawn instance, and a frame is drawn for it', () => {

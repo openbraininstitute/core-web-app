@@ -24,6 +24,8 @@ import {
   contactMaterials,
   dotShading,
   FRONT_DEPTH,
+  MARKER_BLEND,
+  MARKER_CAP_SHARPNESS,
   MARKER_EDGE_FROM_PX,
   MARKER_EDGE_MIX,
   MARKER_EDGE_PX,
@@ -35,7 +37,10 @@ import {
   MARKER_LIFT,
   MARKER_LIFT_PX,
   MARKER_RAISE_PX,
+  MARKER_SECTION_CAP_PX,
   MARKER_SECTION_LOOK_MAX,
+  MARKER_SECTION_POWER,
+  MARKER_SECTION_SHARE,
   RING_PX,
 } from '../electrodes';
 import { LEAST_OPACITY, SHADE_LEAST, SHADED_FROM, voxelMaterials } from '../voxels';
@@ -89,8 +94,11 @@ fn markerQuad(contact: vec3f, look: vec4f, bead: vec2f, corner: vec2f, modelView
               vp: vec4f, markerPx: f32, sectionShare: f32, minRadius: f32, hover: f32, instance: f32, scale: f32) -> mat4x4f {
   let c = (modelView * vec4f(contact, 1.0)).xyz;
   let um = pixelUm(c.z, projection, vp) * scale;
-  let onSection = select(bead.x * sectionShare * min(look.a, ${f(MARKER_SECTION_LOOK_MAX)}), 0.0, bead.y > 0.5);
-  let r = max(max(markerPx * look.a, minRadius) * um, onSection);
+  let sectionPx = select(max(bead.x / um, 0.0), 0.0, bead.y > 0.5);
+  let grown = sectionShare * min(look.a, ${f(MARKER_SECTION_LOOK_MAX)}) * pow(sectionPx, ${f(MARKER_SECTION_POWER)});
+  let most = sectionShare * ${f(MARKER_SECTION_CAP_PX / MARKER_SECTION_SHARE)} * min(look.a, ${f(MARKER_SECTION_LOOK_MAX)});
+  let onSection = grown / pow(1.0 + pow(grown / most, ${f(MARKER_CAP_SHARPNESS)}), 1.0 / ${f(MARKER_CAP_SHARPNESS)});
+  let r = pow(pow(max(markerPx * look.a, minRadius), ${f(MARKER_BLEND)}) + pow(onSection, ${f(MARKER_BLEND)}), 1.0 / ${f(MARKER_BLEND)}) * um;
   let hot = instance == hover;
   let outer = r + (${f(MARKER_EDGE_PX)} + select(0.0, ${f(MARKER_HALO_PX)}, hot)) * um;
   let raise = select(select(0.0, ${f(MARKER_RAISE_PX)}, look.a > ${f(MARKER_EMPHASIS_FROM)}), ${f(MARKER_HOVER_RAISE_PX)}, hot) * um;

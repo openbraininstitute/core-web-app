@@ -43,7 +43,7 @@ export const DEFAULT_MORPHOLOGY_LOCATION_SIZE: MorphologyLocationSize = 'medium'
  * Medium on the 2 to 3 px markers). The cap on the section share is on the look scale, so it never levels the steps.
  */
 export const MORPHOLOGY_LOCATION_SIZE_SCALE: Record<MorphologyLocationSize, number> = {
-  small: 0.6,
+  small: 0.8,
   medium: 1,
   large: 1.6,
 };
@@ -54,7 +54,7 @@ export const MORPHOLOGY_LOCATION_SIZES = ['small', 'medium', 'large'] as const;
  * (sqrt(0.6) = 0.77, so a radius of 2 * 0.6 = 1.2 µm); above it is Medium. Old values were clamped to 2, so none
  * was Large.
  */
-export const OLD_RADIUS_SMALL_UP_TO = 1.2;
+export const OLD_RADIUS_SMALL_UP_TO = 1.6;
 /**
  * A marker size from what is saved: a size, an old radius in µm, or anything else (which is Medium). A radius is
  * clamped to the old range of 0.25 to 2 first, as it was then.
