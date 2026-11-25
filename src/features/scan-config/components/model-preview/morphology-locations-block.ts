@@ -356,7 +356,9 @@ export interface ISynapseGroupUse {
 
 /** Whether the config has a `synapse_groups` dictionary (Build Synaptome), even an empty one. */
 export function hasSynapseGroups(config: Config | null | undefined): boolean {
-  return isObject((config as Record<string, unknown> | null | undefined)?.synapse_groups);
+  return isObject(
+    (config as Record<string, unknown> | null | undefined)?.[SYNAPSE_GROUPS_CONFIG_KEY]
+  );
 }
 
 const referencedName = (reference: unknown) =>

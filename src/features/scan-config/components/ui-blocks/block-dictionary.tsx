@@ -20,6 +20,7 @@ import { DESCRIPTION_TOOLTIP_CLASS } from '@/features/scan-config/components/sha
 import { CloseFormButton } from '@/features/scan-config/components/shared/form-header-buttons';
 import { renderMathInText } from '@/features/scan-config/components/shared/render-math-in-text';
 import Block from '@/features/scan-config/components/ui-blocks/block';
+import { CreateSynapseGroup } from '@/features/scan-config/components/ui-blocks/create-synapse-group';
 import { ScanValueSelectorProvider } from '@/features/scan-config/components/ui-elements/parameter-sweep';
 import { isPlainObject } from '@/features/scan-config/components/utils';
 import { resolveScanConfigEditingLocked } from '@/features/scan-config/hooks/use-config-editing-locked';
@@ -147,11 +148,30 @@ export default function BlockDictionary({
       </BlockScopeProvider>
     );
 
+    const withAction = offersLocationSelection ? (
+      <>
+        {block}
+        <CreateSynapseGroup
+          schema={schema}
+          entry={selectedEntry}
+          disabled={resolveScanConfigEditingLocked({
+            campaignId,
+            loading,
+            aiConfig,
+            isChatReady,
+            showingDiffs,
+          })}
+        />
+      </>
+    ) : (
+      block
+    );
+
     return offersScanValueSelection ? (
       <ScanValueSelectorProvider
         blockName={offersLocationSelection ? locationScanKey(selectedEntry) : selectedEntry}
       >
-        {block}
+        {withAction}
       </ScanValueSelectorProvider>
     ) : (
       block
