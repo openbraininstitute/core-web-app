@@ -267,7 +267,7 @@ export function Reference({
       <button
         type="button"
         title={`Open ${value}`}
-        aria-label={`Open placement strategy ${value}`}
+        aria-label={`Open ${value}`}
         data-testid={`scan-config-open-reference-${value}`}
         className="text-primary-8 hover:bg-primary-9/10 flex size-8 shrink-0 items-center justify-center rounded-full"
         onClick={() => openBlock(MORPHOLOGY_LOCATIONS_CONFIG_KEY, value)}

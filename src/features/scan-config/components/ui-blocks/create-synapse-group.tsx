@@ -47,6 +47,7 @@ export function CreateSynapseGroup({
     <button
       type="button"
       data-testid="scan-config-create-synapse-group"
+      title="Assign a synaptic model to these locations"
       className="text-primary-8 hover:bg-primary-9/10 mt-4 flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium"
       onClick={() =>
         createEntry(SYNAPSE_GROUPS_CONFIG_KEY, {
@@ -59,7 +60,7 @@ export function CreateSynapseGroup({
       }
     >
       <PlusOutlined className="text-xs" />
-      Create synapse group
+      Assign synaptic model…
     </button>
   );
 }
