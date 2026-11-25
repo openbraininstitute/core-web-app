@@ -766,3 +766,132 @@ describe('per-neuron explicit locations', () => {
     expect(result.current.pickMode).toBe(null);
   });
 });
+
+describe('a marker clicked that belongs to another block', () => {
+  const GENERATED_CONFIG = {
+    morphology_locations: {
+      sampled: { type: 'RandomMorphologyLocations' },
+      ...TWO_BLOCKS,
+    },
+    synapse_groups: {
+      group: { placement_strategy: { block_name: 'first' } },
+    },
+  } as unknown as Config;
+  // Marker 0 is explicit 'first', 1 is explicit 'second', 2 is generated 'sampled'.
+  const GENERATED = [{ section_id: 3, offset: 0.4, entry: 'sampled', index: 0, generated: true }];
+  const ORDER = { first: 0, second: 1, sampled: 2 };
+
+  const open = (overrides: Partial<TOptions>) => {
+    infos.length = 0;
+    const onOpenBlock = vi.fn();
+    const onConfigChange = vi.fn();
+    const onCreateEntry = vi.fn();
+    const rendered = render({
+      config: GENERATED_CONFIG,
+      generatedLocations: GENERATED,
+      onOpenBlock,
+      onConfigChange,
+      onCreateEntry,
+      ...overrides,
+    });
+    return { ...rendered, onOpenBlock, onConfigChange, onCreateEntry };
+  };
+
+  it('opens a generated block, with the camera, the rows and the toast left alone', () => {
+    const { result, onOpenBlock, onConfigChange } = open({ selectedEntry: 'first' });
+
+    act(() => result.current.locations?.onPick?.(marker(ORDER.sampled)));
+
+    expect(onOpenBlock).toHaveBeenCalledExactlyOnceWith('morphology_locations', 'sampled');
+    expect(onConfigChange).not.toHaveBeenCalled();
+    expect(infos).toEqual([]);
+    // The hook has no camera: a request to frame would be `locations.focus`, which it never sets.
+    expect(result.current.locations).not.toHaveProperty('focus');
+  });
+
+  it('opens an explicit block and never removes its row', () => {
+    const { result, onOpenBlock, onConfigChange } = open({ selectedEntry: 'first' });
+
+    act(() => result.current.locations?.onPick?.(marker(ORDER.second)));
+
+    expect(onOpenBlock).toHaveBeenCalledExactlyOnceWith('morphology_locations', 'second');
+    expect(onConfigChange).not.toHaveBeenCalled();
+    expect(infos).toEqual([]);
+  });
+
+  it('keeps the open generated block open, and its rows as they are', () => {
+    const { result, onOpenBlock, onConfigChange } = open({ selectedEntry: 'sampled' });
+
+    act(() => result.current.locations?.onPick?.(marker(ORDER.sampled)));
+
+    expect(onOpenBlock).not.toHaveBeenCalled();
+    expect(onConfigChange).not.toHaveBeenCalled();
+  });
+
+  it('removes a row of the open explicit block, and adds one from the surface, as before', () => {
+    const config = configWith([
+      { section_id: 3, offset: 0.5 },
+      { section_id: 4, offset: 0.6 },
+    ]);
+    const writes: Config[] = [];
+    const { result, onOpenBlock } = open({
+      config,
+      generatedLocations: [],
+      onConfigChange: (updater) => writes.push(updater(config)),
+    });
+
+    act(() => result.current.locations?.onPick?.(marker(0)));
+    act(() => result.current.locations?.onPick?.(spot()));
+
+    expect(readLocations(readEntry(writes[0], 'block'))).toEqual([{ section_id: 4, offset: 0.6 }]);
+    expect(readLocations(readEntry(writes[1], 'block'))).toHaveLength(3);
+    expect(onOpenBlock).not.toHaveBeenCalled();
+  });
+
+  it('stays on a synapse group for a marker of its referenced strategy', () => {
+    const { result, onOpenBlock, onConfigChange, onCreateEntry } = open({
+      selectedRootElement: 'synapse_groups',
+      selectedEntry: 'group',
+    });
+
+    act(() => result.current.locations?.onPick?.(marker(ORDER.first)));
+
+    expect(onOpenBlock).not.toHaveBeenCalled();
+    expect(onConfigChange).not.toHaveBeenCalled();
+    expect(onCreateEntry).not.toHaveBeenCalled();
+    expect(infos).toEqual([]);
+  });
+
+  it('opens the strategy of a marker that a synapse group does not reference', () => {
+    const { result, onOpenBlock } = open({
+      selectedRootElement: 'synapse_groups',
+      selectedEntry: 'group',
+    });
+
+    act(() => result.current.locations?.onPick?.(marker(ORDER.sampled)));
+    act(() => result.current.locations?.onPick?.(marker(ORDER.second)));
+
+    expect(onOpenBlock).toHaveBeenNthCalledWith(1, 'morphology_locations', 'sampled');
+    expect(onOpenBlock).toHaveBeenNthCalledWith(2, 'morphology_locations', 'second');
+  });
+
+  it('opens the block of a marker clicked with no block or group open', () => {
+    const { result, onOpenBlock, onCreateEntry } = open({ ...elsewhere });
+
+    act(() => result.current.locations?.onPick?.(marker(ORDER.first)));
+
+    expect(onOpenBlock).toHaveBeenCalledExactlyOnceWith('morphology_locations', 'first');
+    expect(onCreateEntry).not.toHaveBeenCalled();
+  });
+
+  it('keeps the toast where the form cannot open blocks', () => {
+    const { result, onConfigChange } = open({ selectedEntry: 'first', onOpenBlock: undefined });
+
+    act(() => result.current.locations?.onPick?.(marker(ORDER.sampled)));
+    act(() => result.current.locations?.onPick?.(marker(ORDER.second)));
+
+    expect(onConfigChange).not.toHaveBeenCalled();
+    expect(infos[0]).toMatch(/change its parameters/i);
+    expect(infos[1]).toMatch(/belongs to "second"/);
+  });
+});

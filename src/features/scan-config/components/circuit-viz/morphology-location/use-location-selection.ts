@@ -194,6 +194,7 @@ export function useLocationSelection({
   selectedRootElement,
   selectedEntry,
   onCreateEntry,
+  onOpenBlock,
   explicitLocationsBlockTypes,
   singleMorphology,
   cells,
@@ -323,15 +324,28 @@ export function useLocationSelection({
       if ('marker' in hit) {
         existing = stored[hit.marker];
         if (!existing) return;
-        // A generated location moves with its block's parameters, so a click has nothing to offer.
-        if (existing.generated) {
-          message.info(
-            `"${existing.entry}" places this location. Change its parameters to move it.`
-          );
+        const owner = existing.entry;
+        const isOpenBlock =
+          selectedRootElement === MORPHOLOGY_LOCATIONS_CONFIG_KEY && owner === selectedEntry;
+        // An open synapse group's own strategy: inspection only, which the hover popover gives.
+        if (
+          !isOpenBlock &&
+          selectedRootElement !== MORPHOLOGY_LOCATIONS_CONFIG_KEY &&
+          owner === emphasized
+        )
+          return;
+        // Another block's marker opens that block, with the camera and every row left as they are.
+        if (!isOpenBlock && onOpenBlock) {
+          onOpenBlock(MORPHOLOGY_LOCATIONS_CONFIG_KEY, owner);
           return;
         }
-        if (existing.entry !== selectedEntry) {
-          message.info(`That location belongs to "${existing.entry}". Open that block to edit it.`);
+        // A generated location moves with its block's parameters, so a click has nothing to offer.
+        if (existing.generated) {
+          message.info(`"${owner}" places this location. Change its parameters to move it.`);
+          return;
+        }
+        if (!isOpenBlock) {
+          message.info(`That location belongs to "${owner}". Open that block to edit it.`);
           return;
         }
         // Open, but of a kind this model's picks cannot fill: plain rows on several neurons, say.
@@ -391,6 +405,9 @@ export function useLocationSelection({
     [
       onConfigChange,
       selectedEntry,
+      selectedRootElement,
+      emphasized,
+      onOpenBlock,
       message,
       ownLocationCount,
       canEdit,
