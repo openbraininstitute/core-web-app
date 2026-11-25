@@ -208,4 +208,77 @@ describe('GeneratedLocationsLegend usage and sweep hints', () => {
     );
     expect(screen.getByRole('listitem').textContent).toBe('random1');
   });
+  describe('focus button', () => {
+    const rows = [location('random', 0), location('clustered', 0)];
+    const button = (name: string) => screen.getByRole('button', { name });
+    it('is not there without a handler', () => {
+      render(
+        <GeneratedLocationsLegend
+          entries={['random']}
+          locations={rows}
+          backgroundColor={BACKGROUND}
+        />
+      );
+      expect(screen.queryByRole('button', { name: /^Focus on/ })).toBeNull();
+    });
+    it('frames the block of its row, beside the eye, with a tooltip and a name', () => {
+      const onFocus = vi.fn();
+      render(
+        <GeneratedLocationsLegend
+          entries={['random', 'clustered']}
+          locations={rows}
+          focusable={new Set(['random', 'clustered'])}
+          onFocus={onFocus}
+          backgroundColor={BACKGROUND}
+        />
+      );
+      const focus = button('Focus on clustered locations');
+      expect(focus).toHaveAttribute('title', 'Focus on these locations');
+      expect(focus).toBeEnabled();
+      expect(focus.nextElementSibling).toBe(button('Hide clustered locations'));
+      fireEvent.click(focus);
+      expect(onFocus).toHaveBeenCalledExactlyOnceWith('clustered');
+    });
+    it('is off for a hidden block, one with no locations, and one with none drawn', () => {
+      const onFocus = vi.fn();
+      render(
+        <GeneratedLocationsLegend
+          entries={['hidden', 'empty', 'offscreen', 'ok']}
+          explicit={new Set(['stored'])}
+          locations={[location('hidden', 0), location('offscreen', 0), location('ok', 0)]}
+          drawn={new Map([['offscreen', 0]])}
+          hidden={new Set(['hidden'])}
+          focusable={new Set(['ok', 'offscreen'])}
+          onFocus={onFocus}
+          backgroundColor={BACKGROUND}
+        />
+      );
+      for (const entry of ['hidden', 'empty', 'offscreen']) {
+        const off = button(`Focus on ${entry} locations`);
+        expect(off).toBeDisabled();
+        fireEvent.click(off);
+      }
+      expect(button('Focus on hidden locations')).toHaveAttribute(
+        'title',
+        'Show these locations to focus on them'
+      );
+      expect(button('Focus on empty locations')).toHaveAttribute(
+        'title',
+        'No locations to focus on'
+      );
+      expect(button('Focus on ok locations')).toBeEnabled();
+      expect(onFocus).not.toHaveBeenCalled();
+    });
+    it('adds no text to the row', () => {
+      render(
+        <GeneratedLocationsLegend
+          entries={['random']}
+          locations={[location('random', 0)]}
+          onFocus={vi.fn()}
+          backgroundColor={BACKGROUND}
+        />
+      );
+      expect(screen.getByRole('listitem').textContent).toBe('random1');
+    });
+  });
 });

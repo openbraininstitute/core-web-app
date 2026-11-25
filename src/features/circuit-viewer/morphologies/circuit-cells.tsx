@@ -312,6 +312,11 @@ export function CircuitCells({
   const markers = locations?.markers ?? NO_MARKERS;
   const markerScale = locations?.scale;
   useEffect(() => viewer?.setLocationMarkers(markers), [viewer, markers]);
+  // After the markers are set: its indices are theirs.
+  const focus = locations?.focus;
+  useEffect(() => {
+    if (focus) viewer?.frameLocations(focus.indices);
+  }, [viewer, focus]);
   useEffect(() => {
     if (markerScale !== undefined) viewer?.setLocationMarkerScale(markerScale);
   }, [viewer, markerScale]);

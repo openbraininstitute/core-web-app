@@ -205,6 +205,8 @@ export function useLocationSelection({
   hiddenEntries,
 }: Options): {
   locations: ViewLocations | undefined;
+  /** The block each marker belongs to, in the markers' order: a marker's index in `locations` finds its block. */
+  markerEntries: readonly string[];
   hover: LocationHover | null;
   labels: LocationLabel[];
   /** Locations in view that have no tag, for want of room. */
@@ -489,8 +491,10 @@ export function useLocationSelection({
     [pickMode, markers, onPick, markerSize, labelled, onMarkersOnScreen, onHover]
   );
 
+  const markerEntries = useMemo(() => stored.map(({ entry }) => entry), [stored]);
   return {
     locations,
+    markerEntries,
     hover: pickMode ? hover : null,
     labels: labelled ? tags.shown : [],
     moreLabels: labelled ? tags.more : 0,

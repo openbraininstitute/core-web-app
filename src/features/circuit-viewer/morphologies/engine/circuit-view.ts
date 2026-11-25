@@ -53,6 +53,7 @@ import {
   segmentAttributes,
   setSectionColours,
 } from './impostors';
+import { easeInOut, locationFrame } from './location-frame';
 import {
   cloudPieces,
   fanGeometry,
@@ -126,6 +127,11 @@ const SYNAPSE_MIN_RADIUS = 2;
 /** How long the nudge lasts, in ms, and how much nearer it brings the view at its peak, as in morphoviewer. */
 const NUDGE_MS = 900;
 const NUDGE_GROWTH = 0.06;
+/** How long the camera takes to frame locations, in ms: a short ease. */
+const FRAME_MS = 400;
+/** How long the framed markers are drawn larger after the framing, in ms, and by how much. */
+const PULSE_MS = 1000;
+const PULSE_SCALE = 1.6;
 /** How long a full morph into the dendrogram, or back, takes in ms, as in morphoviewer. */
 const MORPH_MS = 600;
 /** How many frames on end that drew part of what they saw are each followed by another. */
@@ -277,6 +283,18 @@ function along(a: ScreenPoint, b: ScreenPoint, p: ScreenPoint): number {
   const squared = dx * dx + dy * dy;
   if (squared === 0) return 0;
   return Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / squared));
+}
+
+/** The camera's orbit target, its offset from it, and the orthographic zoom. */
+interface CameraView {
+  target: THREE.Vector3;
+  offset: THREE.Vector3;
+  zoom: number;
+}
+
+/** What names a marker across changes of the markers' array: its cell, section and offset. */
+function markerKey({ cell, sonataId, offset }: LocationMarker): string {
+  return `${cell}:${sonataId}:${offset}`;
 }
 
 function drawnAlike(
@@ -521,6 +539,17 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   /** Each marker's instance in `markerDots`, -1 for one that is not drawn. */
   private markerInstances: number[] = [];
   private hoveredMarker: number | null = null;
+  /** The camera on its way to frame markers: where it set off from and goes to, and which markers it frames. */
+  private framing: {
+    start: number;
+    from: CameraView;
+    to: CameraView;
+    indices: readonly number[];
+  } | null = null;
+  /** Markers to frame once one of them is drawn (their morphology still on its way), by `markerKey`. */
+  private pendingFrame: ReadonlySet<string> | null = null;
+  /** The markers drawn larger for a moment after a framing, and when that ends. */
+  private pulse: { indices: ReadonlySet<number>; until: number } | null = null;
   private markerListeners = new Set<(markers: readonly (MarkerOnScreen | null)[]) => void>();
   /** Where the listeners were last told the markers are; null to tell them again. */
   private told: readonly (MarkerOnScreen | null)[] | null = null;
@@ -583,6 +612,8 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     // A gesture takes over the view: otherwise the nudge's zoom would stop the gesture's glide every frame.
     this.controls.addEventListener('start', () => {
       this.nudging = null;
+      this.framing = null;
+      this.pendingFrame = null;
     });
   }
 
@@ -1473,6 +1504,9 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
 
   setLocationMarkers(markers: readonly LocationMarker[]): void {
     this.markers = markers;
+    // Their indices belong to the markers told of before.
+    this.pulse = null;
+    if (this.framing) this.framing = { ...this.framing, indices: [] };
     this.drawMarkers();
   }
 
@@ -1699,7 +1733,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   protected override work(): boolean {
     const placing = this.placeBoxes();
     const morphing = this.morphFrame();
-    const moving = this.nudgeFrame() || morphing || placing;
+    const moving = this.nudgeFrame() || this.framingFrame() || morphing || placing;
     if (!this.spiking.playing) return moving;
     const ended = this.spiking.advance();
     this.spikeFrame();
@@ -1739,6 +1773,95 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     this.drawMarkers();
     this.invalidate();
     return done < 1;
+  }
+
+  frameLocations(indices: readonly number[]): boolean {
+    this.pendingFrame = null;
+    const drawn = indices.filter((index) => this.markerPoints[index]);
+    if (drawn.length === 0) {
+      const keys = new Set(
+        indices.flatMap((index) => (this.markers[index] ? [markerKey(this.markers[index])] : []))
+      );
+      if (keys.size > 0) this.pendingFrame = keys;
+      return false;
+    }
+    this.startFraming(drawn);
+    return true;
+  }
+
+  /** Frames the markers asked for before they were drawn, as the first of them is. */
+  private frameWaiting(): void {
+    const keys = this.pendingFrame;
+    if (!keys) return;
+    const drawn = this.markers.flatMap((marker, index) =>
+      this.markerPoints[index] && keys.has(markerKey(marker)) ? [index] : []
+    );
+    if (drawn.length === 0) return;
+    this.pendingFrame = null;
+    this.startFraming(drawn);
+  }
+
+  /**
+   * Sets the camera to show the sphere of the markers `indices` (all drawn): about the middle of their box, its radius
+   * padded, at least `MIN_FRAME_RADIUS` and at most the whole-cell fit (`locationFrame`). The view direction is kept.
+   * It eases over `FRAME_MS`, or jumps for a user who prefers less motion, and the markers pulse once it is there.
+   */
+  private startFraming(indices: readonly number[]): void {
+    const drawn = indices.flatMap((index) => {
+      const marker = this.markerPoints[index];
+      return marker ? [marker] : [];
+    });
+    const whole = this.wholeFitRadius;
+    const frame = locationFrame(
+      drawn.map(({ point }) => this.inView(point)),
+      {
+        maxRadius: whole > 0 ? whole : undefined,
+        sectionRadius: Math.max(...drawn.map(({ radius }) => radius)),
+      }
+    );
+    if (!frame) return;
+    const to = this.viewOfSphere(new THREE.Vector3(...frame.center), frame.radius);
+    const from = this.currentView();
+    const still =
+      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.nudging = null;
+    if (still) {
+      this.framing = null;
+      this.setView(to.target, to.offset, to.zoom);
+      this.startPulse(indices);
+      return;
+    }
+    this.framing = { start: performance.now(), from, to, indices };
+    this.invalidate();
+  }
+
+  /** Moves the camera along its framing for this frame. Returns whether the framing or its pulse goes on. */
+  private framingFrame(): boolean {
+    const framing = this.framing;
+    if (framing) {
+      const done = Math.min(1, (performance.now() - framing.start) / FRAME_MS);
+      const eased = easeInOut(done);
+      const { from, to } = framing;
+      this.setView(
+        from.target.clone().lerp(to.target, eased),
+        from.offset.clone().lerp(to.offset, eased),
+        from.zoom * (to.zoom / from.zoom) ** eased
+      );
+      if (done < 1) return true;
+      this.framing = null;
+      this.startPulse(framing.indices);
+    }
+    if (this.pulse && performance.now() >= this.pulse.until) {
+      this.pulse = null;
+      this.drawMarkers();
+    }
+    return this.pulse !== null;
+  }
+
+  private startPulse(indices: readonly number[]): void {
+    this.pulse = { indices: new Set(indices), until: performance.now() + PULSE_MS };
+    this.drawMarkers();
+    this.invalidate();
   }
 
   nudge(): void {
@@ -1958,7 +2081,9 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
         ? [
             {
               color: this.markers[index].color,
-              scale: this.markers[index].scale,
+              scale: this.pulse?.indices.has(index)
+                ? (this.markers[index].scale ?? 1) * PULSE_SCALE
+                : this.markers[index].scale,
               coordinates: marker.point,
               section: { radius: marker.radius, soma: marker.type === SectionType.Soma },
             },
@@ -1984,6 +2109,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
       this.scene.add(this.markerGhost);
     }
     if (this.markerGhost && dots) this.markerGhost.visible = dots.visible;
+    this.frameWaiting();
   }
 
   /**

@@ -141,6 +141,8 @@ export interface IFormBindingOptions {
   selectedEntry?: string;
   /** Add a block and open it. Without it, a pick with no block open does nothing. */
   onCreateEntry?: (rootElement: string, block: Record<string, unknown>) => void;
+  /** Open a block in the form, as picking it in the block list does. Without it, the viewer cannot open blocks. */
+  onOpenBlock?: (rootElement: string, entry: string) => void;
   /** The block types the form's morphology-locations dictionary accepts, from its schema. */
   locationBlockTypes?: readonly string[];
   /**

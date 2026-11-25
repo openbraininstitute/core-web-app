@@ -1,6 +1,12 @@
 'use client';
 
-import { RiArrowDownSLine, RiErrorWarningLine, RiEyeLine, RiEyeOffLine } from '@remixicon/react';
+import {
+  RiArrowDownSLine,
+  RiErrorWarningLine,
+  RiEyeLine,
+  RiEyeOffLine,
+  RiFocus3Line,
+} from '@remixicon/react';
 import { useState } from 'react';
 
 import { cn } from '@/utils/css-class';
@@ -22,6 +28,8 @@ export interface IViewerLegendEntry {
   /** A second, muted line under the label, truncated to the legend's width. `noteTitle` has the full text. */
   note?: string;
   noteTitle?: string;
+  /** The row's focus button is off: nothing of it is drawn to frame. Only read where the legend has `onFocus`. */
+  focusDisabled?: boolean;
 }
 
 /**
@@ -39,6 +47,7 @@ export function ViewerLegend({
   entries,
   hidden,
   onToggle,
+  onFocus,
   theme,
 }: {
   title: string;
@@ -49,6 +58,8 @@ export function ViewerLegend({
   entries: readonly IViewerLegendEntry[];
   hidden?: ReadonlySet<string>;
   onToggle?: (key: string) => void;
+  /** Adds a focus button before each row's toggle, which frames the row's markers in the view. */
+  onFocus?: (key: string) => void;
   /** Background-derived theme (adaptive mode); null keeps the fixed light styling. */
   theme?: ViewerTheme | null;
 }) {
@@ -107,7 +118,7 @@ export function ViewerLegend({
       </button>
       {open && (
         <ul className={cn(styles.panelReveal, 'flex flex-col gap-0.5 px-2 pt-0.5 pb-1.5')}>
-          {entries.map(({ key, label, color, detail, warning, note, noteTitle }) => {
+          {entries.map(({ key, label, color, detail, warning, note, noteTitle, focusDisabled }) => {
             const isHidden = hidden?.has(key) ?? false;
             const EyeIcon = isHidden ? RiEyeOffLine : RiEyeLine;
             return (
@@ -157,6 +168,28 @@ export function ViewerLegend({
                     </span>
                   )}
                 </span>
+                {onFocus && (
+                  <button
+                    type="button"
+                    aria-label={`Focus on ${label} ${noun}`}
+                    title={
+                      isHidden
+                        ? `Show these ${noun} to focus on them`
+                        : focusDisabled
+                          ? `No ${noun} to focus on`
+                          : `Focus on these ${noun}`
+                    }
+                    disabled={isHidden || focusDisabled}
+                    onClick={() => onFocus(key)}
+                    className={cn(
+                      'inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 disabled:opacity-30',
+                      !(isHidden || focusDisabled) && hoverClass
+                    )}
+                    style={mutedStyle}
+                  >
+                    <RiFocus3Line className={cn('size-3.5', !theme && 'text-neutral-500')} />
+                  </button>
+                )}
                 <button
                   type="button"
                   aria-label={`${isHidden ? 'Show' : 'Hide'} ${label} ${noun}`}

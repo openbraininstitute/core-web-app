@@ -196,6 +196,7 @@ function RightColumn({ props, state, inset }: Props & { inset: boolean }) {
       selectedEntry={state.selectedEntry}
       selectedRootElement={state.selectedRootElement}
       onCreateEntry={state.createEntry}
+      onOpenBlock={state.openBlock}
       setConfig={state.setConfig}
       schema={props.schema}
       schemaMappingConfig={props.schemaMappingConfig}

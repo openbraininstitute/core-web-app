@@ -35,6 +35,7 @@ import { GeneratedLocationsLegend } from './morphology-location/generated-legend
 import { MorphologyLocationLabels } from './morphology-location/labels';
 import { MorphologyLocationPopover } from './morphology-location/popover';
 import { MorphologyLocationPreviewStatus } from './morphology-location/preview-status';
+import { useLocationFocus } from './morphology-location/use-location-focus';
 import { useLocationSelection } from './morphology-location/use-location-selection';
 import {
   circuitDrawsSynapses,
@@ -333,14 +334,32 @@ function CircuitVizView({
     return drawn;
   }, [morphologies, locationPreviews.locations, locationCells]);
   usePublishHiddenLocationNodes(locationCells, locationFirstCell, locationNodeCount);
-  const { locations, hover, labels, moreLabels, pickMode, blockType } = useLocationSelection({
-    ...morphologyLocations,
-    cells: locationCells,
-    firstCell: locationFirstCell,
-    backgroundColor,
-    generatedLocations: visibleGeneratedLocations,
-    hiddenEntries: hiddenLocationBlocks,
+  const { locations, markerEntries, hover, labels, moreLabels, pickMode, blockType } =
+    useLocationSelection({
+      ...morphologyLocations,
+      cells: locationCells,
+      firstCell: locationFirstCell,
+      backgroundColor,
+      generatedLocations: visibleGeneratedLocations,
+      hiddenEntries: hiddenLocationBlocks,
+    });
+  // Every block of the config, to tell those added since the viewer opened from those it opened with.
+  const configEntries = useMemo(() => Object.keys(locationDictionary ?? {}), [locationDictionary]);
+  const {
+    focus,
+    showEntry,
+    located: locatedEntries,
+  } = useLocationFocus(configEntries, markerEntries, {
+    onOpenBlock: morphologyLocations?.onOpenBlock,
+    openEntry:
+      morphologyLocations?.selectedRootElement === MORPHOLOGY_LOCATIONS_CONFIG_KEY
+        ? morphologyLocations.selectedEntry
+        : undefined,
   });
+  const focusedLocations = useMemo(
+    () => (locations && focus ? { ...locations, focus } : locations),
+    [locations, focus]
+  );
   const hoveredUsedBy = useMemo(
     () =>
       hasSynapseGroups(locationsConfig) && hover?.entry !== undefined
@@ -435,6 +454,8 @@ function CircuitVizView({
         backgroundColor={backgroundColor}
         hidden={hiddenLocationBlocks}
         onToggle={toggleLocationBlock}
+        onFocus={showEntry}
+        focusable={locatedEntries}
         theme={theme}
         groupCounts={groupCounts}
         sweeps={sweepSummaries}
@@ -469,7 +490,7 @@ function CircuitVizView({
           electrodeRadius={electrodeRadius}
           selectedElectrode={highlightedOverlayId}
           onElectrodeTransform={overlaysInteractive ? onOverlayTransform : undefined}
-          locations={ballLocations ?? locations}
+          locations={ballLocations ?? focusedLocations}
           synapses={visibleSynapses}
           spikes={spikes}
           onGlowAvailable={onGlowAvailableChange}

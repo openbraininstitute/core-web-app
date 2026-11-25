@@ -2533,6 +2533,109 @@ describe("the circuit viewer's nudge", () => {
   });
 });
 
+describe("the circuit viewer's location framing", () => {
+  const MARKER = { cell: 1, sonataId: 1, offset: 6 / 9, color: '#ff0000' };
+  /** Where `MARKER` is drawn, in the view's frame. */
+  const AT = [111.2, 1.6, 10];
+  let now = 0;
+  beforeEach(() => {
+    now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+  });
+  afterEach(() => vi.mocked(performance.now).mockRestore());
+  const turnAt = (inner: Internals, ms: number) => {
+    now = 1000 + ms;
+    return frames(inner);
+  };
+  const scaleOf = (inner: Internals) =>
+    inner.markerDots?.geometry.getAttribute('aLook').array[3] as number;
+  const topOf = (inner: Internals) => (inner.camera as THREE.OrthographicCamera).top;
+  /** A viewer with the neuron drawn, framed whole, and the marker on it. */
+  function framed() {
+    const made = make();
+    made.viewer.setData(neuron());
+    made.viewer.resetView();
+    made.viewer.setLocationMarkers([MARKER, { ...MARKER, sonataId: 9 }]);
+    frames(made.inner);
+    return made;
+  }
+  it('frames a marker: the target on it, the direction kept, not zoomed out beyond the whole-cell fit', () => {
+    const { viewer, inner } = framed();
+    const camera = inner.camera as THREE.OrthographicCamera;
+    camera.position.set(30, 40, 200);
+    inner.controls.target.set(0, 0, 0);
+    const direction = camera.position.clone().sub(inner.controls.target).normalize();
+    expect(viewer.frameLocations([0])).toBe(true);
+    turnAt(inner, 500);
+    expect(rounded(inner.controls.target.toArray())).toEqual(rounded(AT));
+    const after = camera.position.clone().sub(inner.controls.target).normalize();
+    expect(rounded(after.toArray())).toEqual(rounded(direction.toArray()));
+    // One location is shown at the least radius, 30 µm, as the whole cell is wider.
+    expect(viewer.zoom).toBeGreaterThanOrEqual(1);
+    expect(viewer.zoom).toBeCloseTo(topOf(inner) / 30, 6);
+  });
+  it('eases there over 0.4 s, and a marker not drawn is left out', () => {
+    const { viewer, inner } = framed();
+    const from = inner.controls.target.clone();
+    expect(viewer.frameLocations([0, 1])).toBe(true);
+    expect(turnAt(inner, 0)).toBeGreaterThan(0);
+    expect(inner.controls.target.distanceTo(from)).toBe(0);
+    turnAt(inner, 200);
+    const half = inner.controls.target.distanceTo(from);
+    const whole = new THREE.Vector3(...AT).distanceTo(from);
+    expect(half).toBeGreaterThan(0);
+    expect(half).toBeLessThan(whole);
+    turnAt(inner, 400);
+    expect(inner.controls.target.distanceTo(new THREE.Vector3(...AT))).toBeCloseTo(0, 5);
+  });
+  it('draws the framed markers larger for a second after it, and no others', () => {
+    const { viewer, inner } = framed();
+    expect(scaleOf(inner)).toBe(1);
+    viewer.frameLocations([0]);
+    turnAt(inner, 400);
+    expect(scaleOf(inner)).toBeCloseTo(1.6);
+    turnAt(inner, 1000);
+    expect(scaleOf(inner)).toBeCloseTo(1.6);
+    turnAt(inner, 1500);
+    expect(scaleOf(inner)).toBe(1);
+  });
+  it('is left by a gesture of the user, which the pulse does not follow', () => {
+    const { viewer, inner } = framed();
+    viewer.frameLocations([0]);
+    turnAt(inner, 100);
+    const at = inner.controls.target.clone();
+    (inner.controls as unknown as THREE.EventDispatcher<{ start: object }>).dispatchEvent({
+      type: 'start',
+    });
+    turnAt(inner, 500);
+    expect(rounded(inner.controls.target.toArray())).toEqual(rounded(at.toArray()));
+    expect(scaleOf(inner)).toBe(1);
+  });
+  it('waits for a marker whose morphology is not in, and frames it once drawn', () => {
+    const { viewer, inner } = make();
+    viewer.setLocationMarkers([MARKER]);
+    expect(viewer.frameLocations([0])).toBe(false);
+    // Another set of markers: it finds its marker again by its place, not its index.
+    viewer.setLocationMarkers([{ ...MARKER, sonataId: 9 }, MARKER]);
+    viewer.setData(neuron());
+    frames(inner);
+    turnAt(inner, 500);
+    expect(rounded(inner.controls.target.toArray())).toEqual(rounded(AT));
+  });
+  it('frames nothing where none of the markers is drawn, and nothing waits after a gesture', () => {
+    const { viewer, inner } = make();
+    viewer.setLocationMarkers([MARKER]);
+    expect(viewer.frameLocations([])).toBe(false);
+    viewer.frameLocations([0]);
+    (inner.controls as unknown as THREE.EventDispatcher<{ start: object }>).dispatchEvent({
+      type: 'start',
+    });
+    viewer.setData(neuron());
+    frames(inner);
+    turnAt(inner, 500);
+    expect(inner.controls.target.toArray()).not.toEqual(rounded(AT));
+  });
+});
 describe("the circuit viewer's dendrogram", () => {
   let now = 0;
   beforeEach(() => {

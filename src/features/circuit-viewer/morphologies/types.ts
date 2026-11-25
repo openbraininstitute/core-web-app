@@ -313,6 +313,11 @@ export interface LocationMarker {
   scale?: number;
 }
 
+/** A request to frame some of the markers (`ViewLocations.focus`). */
+export interface LocationFocus {
+  indices: readonly number[];
+}
+
 /** Where a marker is drawn, and on what type of section; `visible` false where it is behind the eye. */
 export interface MarkerOnScreen {
   type: SectionType;
@@ -323,6 +328,11 @@ export interface MarkerOnScreen {
 /** Morphology locations: the markers the view draws, and what the pointer does over them and the sections. */
 export interface ViewLocations extends LocationOptions {
   markers: readonly LocationMarker[];
+  /**
+   * Frames these markers (indices into `markers`) when the object is new: a request, not state, so a new object with
+   * the same indices frames them again.
+   */
+  focus?: LocationFocus;
   /** The marker size setting: a multiplier on the automatic dot sizes, 1 for Medium. */
   scale: number;
   onMarkersOnScreen?: (markers: readonly (MarkerOnScreen | null)[]) => void;
@@ -383,6 +393,14 @@ export interface CircuitMorphologyView extends ViewControls {
   setLocationMarkers(markers: readonly LocationMarker[]): void;
   /** The marker size setting: a multiplier on the automatic dot sizes, 1 for Medium. */
   setLocationMarkerScale(scale: number): void;
+  /**
+   * Frame the markers with these indices that are drawn: the camera moves its target and distance, not its direction,
+   * to show their box with some room round it, never nearer than a few tens of µm across and never farther than the
+   * whole-cell fit; it eases there (or jumps, for those who prefer less motion) and the markers are drawn larger for
+   * a second. Returns whether any is drawn; if none is yet, whose morphology is on its way, the framing waits for the
+   * first of them and a gesture of the user's cancels it.
+   */
+  frameLocations(indices: readonly number[]): boolean;
   /** Outline the marker with this index, which the pointer is on; null outlines none. */
   setHoveredMarker(index: number | null): void;
   /** The marker drawn at a point of the view, in CSS pixels, or the nearest within a few pixels: its index and where it is. */

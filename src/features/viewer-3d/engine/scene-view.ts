@@ -552,9 +552,11 @@ export abstract class SceneView implements ViewControls {
     if (this.projection === 'perspective') {
       const dist = fitDistance(points, tanY * aspect, tanY, FIT_FILL, r * 0.02) || r / tanY;
       camera.position.set(0, 0, dist);
+      this.fitHalf = halfHeightAt(dist, FOV);
     } else {
       const o = this.orthographic;
       const half = fitHalfHeight(points, aspect, FIT_FILL) || r;
+      this.fitHalf = half;
       o.top = half;
       o.bottom = -half;
       o.left = -half * aspect;
@@ -568,6 +570,55 @@ export abstract class SceneView implements ViewControls {
     this.stopCamera();
     this.viewSet();
     this.controls.target.set(0, 0, 0);
+    this.controls.update();
+    this.invalidate();
+    this.updatePixelScale();
+  }
+
+  /**
+   * Half the height, µm, that the whole-cell fit (`resetView`) shows. Orthographic: the camera's own, at zoom 1.
+   * Perspective: what the camera saw at the target when it was last framed.
+   */
+  private fitHalf = 0;
+
+  /** The radius, µm, of the largest sphere about the target the view shows whole when framed as `resetView` does; 0 if unknown. */
+  protected get wholeFitRadius(): number {
+    const half = this.projection === 'orthographic' ? this.orthographic.top : this.fitHalf;
+    return half * Math.min(1, this.width / this.height);
+  }
+
+  /**
+   * The view that shows the sphere about `center` of `radius` µm, as seen from the direction the camera looks from now:
+   * the orbit target, the camera's offset from it (its length only changes in perspective) and the orthographic zoom.
+   */
+  protected viewOfSphere(
+    center: THREE.Vector3,
+    radius: number
+  ): { target: THREE.Vector3; offset: THREE.Vector3; zoom: number } {
+    const half = radius / Math.min(1, this.width / this.height);
+    const offset = this.camera.position.clone().sub(this.controls.target);
+    if (this.projection === 'perspective') offset.setLength(distanceFor(half, FOV));
+    return { target: center.clone(), offset, zoom: this.orthographic.top / half };
+  }
+
+  /** The view as `viewOfSphere` tells it now, to start a move from. */
+  protected currentView(): { target: THREE.Vector3; offset: THREE.Vector3; zoom: number } {
+    return {
+      target: this.controls.target.clone(),
+      offset: this.camera.position.clone().sub(this.controls.target),
+      zoom: this.orthographic.zoom,
+    };
+  }
+
+  /** Puts the view where `viewOfSphere` says, at once, taking the camera from any glide. */
+  protected setView(target: THREE.Vector3, offset: THREE.Vector3, zoom: number): void {
+    this.stopCamera();
+    this.controls.target.copy(target);
+    this.camera.position.copy(target).add(offset);
+    if (this.projection === 'orthographic' && zoom !== this.orthographic.zoom) {
+      this.orthographic.zoom = zoom;
+      this.orthographic.updateProjectionMatrix();
+    }
     this.controls.update();
     this.invalidate();
     this.updatePixelScale();

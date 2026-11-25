@@ -30,6 +30,8 @@ export function GeneratedLocationsLegend({
   backgroundColor,
   hidden,
   onToggle,
+  onFocus,
+  focusable,
   theme,
   groupCounts,
   sweeps,
@@ -52,6 +54,10 @@ export function GeneratedLocationsLegend({
   /** Blocks whose locations are hidden. */
   hidden?: ReadonlySet<string>;
   onToggle?: (entry: string) => void;
+  /** Adds a button to each row that frames its markers in the view. */
+  onFocus?: (entry: string) => void;
+  /** The blocks with markers in the view, which the focus button can frame; omit to leave it to the counts. */
+  focusable?: ReadonlySet<string>;
   theme?: ViewerTheme | null;
   /**
    * How many synapse groups reference each block. Pass only in forms with synapse groups: it adds
@@ -103,6 +109,7 @@ export function GeneratedLocationsLegend({
           : baseWarning,
         note: sweep,
         noteTitle: sweep,
+        focusDisabled: (focusable !== undefined && !focusable.has(entry)) || placed === 0,
       };
     });
   }, [
@@ -116,6 +123,7 @@ export function GeneratedLocationsLegend({
     backgroundColor,
     groupCounts,
     sweeps,
+    focusable,
   ]);
 
   return (
@@ -126,6 +134,7 @@ export function GeneratedLocationsLegend({
       entries={rows}
       hidden={hidden}
       onToggle={onToggle}
+      onFocus={onFocus}
       theme={theme}
     />
   );
