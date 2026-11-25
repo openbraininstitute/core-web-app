@@ -49,6 +49,7 @@ import type {
   ViewLocations,
 } from '@/features/circuit-viewer/morphologies/types';
 import type { ViewerTheme } from '@/features/scan-config/components/color-by/contrast';
+import type { MorphologyLocationSize } from '@/features/scan-config/components/color-by/types';
 import type { IFormBindingOptions } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 import type { SmallCircuitSource } from './sources';
 
@@ -102,12 +103,9 @@ export type SceneLocationMarker = {
 /** A ball as the view draws it, on the scene's cell, its key along. */
 type SceneBall = LocationMarker & { key: number };
 
-/** The balls' radius in world units, µm: large enough to read a colour off with a whole cell in view. */
-const LOCATION_BALL_RADIUS = 10;
-
 export interface IMorphologyLocationsBinding extends IFormBindingOptions {
-  /** Marker radius in world units, from the viewer settings slider. */
-  markerRadius?: number;
+  /** Marker size, from the viewer settings control. */
+  markerSize?: MorphologyLocationSize;
   /** Show a `Type[section]` tag beside each location, from the viewer settings toggle. */
   showLabels?: boolean;
 }
@@ -347,7 +345,8 @@ function CircuitVizView({
       hit && 'marker' in hit ? balls[hit.marker]?.key : undefined;
     return {
       markers: balls,
-      radius: LOCATION_BALL_RADIUS,
+      // The balls are not the markers the size setting is for: always at the automatic sizes.
+      scale: 1,
       // A ball is there to be read and picked, not a place to add another.
       pickable: () => false,
       onPick: onBallClick

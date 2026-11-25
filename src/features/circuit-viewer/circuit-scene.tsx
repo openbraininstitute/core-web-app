@@ -812,7 +812,7 @@ export function CircuitScene({
         onCreateEntry,
         explicitLocationsBlockTypes,
         singleMorphology,
-        markerRadius: config.morphologyLocationRadius,
+        markerSize: config.morphologyLocationSize,
         showLabels: config.showMorphologyLocationLabels,
       },
     }),
@@ -827,7 +827,7 @@ export function CircuitScene({
       onCreateEntry,
       explicitLocationsBlockTypes,
       singleMorphology,
-      config.morphologyLocationRadius,
+      config.morphologyLocationSize,
       config.showMorphologyLocationLabels,
     ]
   );

@@ -310,11 +310,11 @@ export function CircuitCells({
   useEffect(() => viewer?.setVoxels(voxels), [viewer, voxels]);
 
   const markers = locations?.markers ?? NO_MARKERS;
-  const markerRadius = locations?.radius;
+  const markerScale = locations?.scale;
   useEffect(() => viewer?.setLocationMarkers(markers), [viewer, markers]);
   useEffect(() => {
-    if (markerRadius !== undefined) viewer?.setLocationMarkerRadius(markerRadius);
-  }, [viewer, markerRadius]);
+    if (markerScale !== undefined) viewer?.setLocationMarkerScale(markerScale);
+  }, [viewer, markerScale]);
   const markersOnScreen = useLatest(locations?.onMarkersOnScreen);
   const labelled = locations?.onMarkersOnScreen !== undefined;
   useEffect(() => {
@@ -342,7 +342,12 @@ export function CircuitCells({
       locations:
         previewing || picking
           ? {
-              onHover: previewing ? (hit) => located.current?.onHover?.(hit) : undefined,
+              onHover: previewing
+                ? (hit) => {
+                    viewer.setHoveredMarker(hit && 'marker' in hit ? hit.marker : null);
+                    located.current?.onHover?.(hit);
+                  }
+                : undefined,
               onPick: picking ? (hit) => located.current?.onPick?.(hit) : undefined,
               pickable: (spot) => located.current?.pickable(spot) ?? false,
             }

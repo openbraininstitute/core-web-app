@@ -323,8 +323,8 @@ export interface MarkerOnScreen {
 /** Morphology locations: the markers the view draws, and what the pointer does over them and the sections. */
 export interface ViewLocations extends LocationOptions {
   markers: readonly LocationMarker[];
-  /** A marker's radius, µm. */
-  radius: number;
+  /** The marker size setting: a multiplier on the automatic dot sizes, 1 for Medium. */
+  scale: number;
   onMarkersOnScreen?: (markers: readonly (MarkerOnScreen | null)[]) => void;
 }
 
@@ -381,8 +381,10 @@ export interface CircuitMorphologyView extends ViewControls {
   pickSection(x: number, y: number): Promise<SectionSpot | null>;
   /** Mark these locations in front of the cells; a marker whose cell's morphology is not in, or has no such section, waits. */
   setLocationMarkers(markers: readonly LocationMarker[]): void;
-  /** A marker's radius, in µm. */
-  setLocationMarkerRadius(radius: number): void;
+  /** The marker size setting: a multiplier on the automatic dot sizes, 1 for Medium. */
+  setLocationMarkerScale(scale: number): void;
+  /** Outline the marker with this index, which the pointer is on; null outlines none. */
+  setHoveredMarker(index: number | null): void;
   /** The marker drawn at a point of the view, in CSS pixels, or the nearest within a few pixels: its index and where it is. */
   markerAt(x: number, y: number): ({ index: number } & MarkerOnScreen) | null;
   /** Told where each marker is drawn after every frame, null for one that is not; a frame is drawn for a new listener. */

@@ -1,9 +1,9 @@
 import { texture, uniform } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 
-import { BEAD_BULGE, type ElectrodeUniforms } from '../electrodes';
 import { HOLE, NO_CELL } from '../impostors';
 
+import type { ElectrodeUniforms } from '../electrodes';
 import type { ImpostorUniforms } from '../impostors';
 import type { SomaCloudUniforms } from '../soma-cloud';
 
@@ -54,8 +54,11 @@ export class DotUniforms {
   readonly minRadius = uniform(0);
   readonly fade = uniform(new THREE.Vector4(0, 0, 0, 0));
   readonly halo = uniform(0);
-  /** Read by the location markers only. */
-  readonly bulge = uniform(BEAD_BULGE);
+  /** Read by the location markers only: their radius at a look scale of 1, in device pixels, the share of
+   * their section's radius they are at least, and the one hovered. */
+  readonly markerPx = uniform(0);
+  readonly sectionShare = uniform(0);
+  readonly hover = uniform(-1);
 
   constructor(private from: Omit<ElectrodeUniforms, 'uRingColour' | 'uHaloColour' | 'uScale'>) {}
 
@@ -64,7 +67,9 @@ export class DotUniforms {
     this.minRadius.value = this.from.uMinRadius.value;
     this.fade.value.copy(this.from.uFade.value);
     this.halo.value = this.from.uHalo.value;
-    this.bulge.value = this.from.uBulge?.value ?? BEAD_BULGE;
+    this.markerPx.value = this.from.uMarkerPx?.value ?? 0;
+    this.sectionShare.value = this.from.uSectionShare?.value ?? 0;
+    this.hover.value = this.from.uHover?.value ?? -1;
   }
 }
 

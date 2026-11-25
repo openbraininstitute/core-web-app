@@ -57,7 +57,8 @@ const h = vi.hoisted(() => {
     setDendrogram = vi.fn();
     setAxons = vi.fn();
     setLocationMarkers = vi.fn();
-    setLocationMarkerRadius = vi.fn();
+    setLocationMarkerScale = vi.fn();
+    setHoveredMarker = vi.fn();
     markerAt = vi.fn((_x: number, _y: number) => null);
     /** Every point is a quarter of the way along basal dendrite 12 of cell 4. */
     pickSection = vi.fn(async (_x: number, _y: number) => SPOT);
@@ -576,17 +577,17 @@ describe('CircuitCells', () => {
     expect(viewer.setSynapses).toHaveBeenLastCalledWith(synapses);
   });
 
-  it('draws the location markers at their radius, and tells where they are where labels want it', () => {
+  it('draws the location markers at their size scale, and tells where they are where labels want it', () => {
     const markers = [{ cell: 4, sonataId: 12, offset: 0.25, color: '#ff0000' }];
     const onMarkersOnScreen = vi.fn();
     const { viewer, update } = view({
-      locations: { markers, radius: 4, pickable: () => true },
+      locations: { markers, scale: 1.5, pickable: () => true },
     });
     expect(viewer.setLocationMarkers).toHaveBeenLastCalledWith(markers);
-    expect(viewer.setLocationMarkerRadius).toHaveBeenLastCalledWith(4);
+    expect(viewer.setLocationMarkerScale).toHaveBeenLastCalledWith(1.5);
     expect(viewer.markersOnScreen.size).toBe(0);
 
-    update({ locations: { markers, radius: 4, pickable: () => true, onMarkersOnScreen } });
+    update({ locations: { markers, scale: 1.5, pickable: () => true, onMarkersOnScreen } });
     const onScreen = [{ type: 2, screen: { x: 0.1, y: 0.2 }, visible: true }];
     for (const listener of viewer.markersOnScreen) listener(onScreen);
     expect(onMarkersOnScreen).toHaveBeenCalledExactlyOnceWith(onScreen);
@@ -601,7 +602,7 @@ describe('CircuitCells', () => {
     const onPick = vi.fn();
     const onHover = vi.fn();
     const { viewer } = view({
-      locations: { markers: [], radius: 3, pickable: () => true, onPick, onHover },
+      locations: { markers: [], scale: 1, pickable: () => true, onPick, onHover },
     });
 
     click(viewer.host);

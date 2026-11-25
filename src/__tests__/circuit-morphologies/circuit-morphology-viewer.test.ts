@@ -12,6 +12,7 @@ import {
   BAND_PX,
   HALO_PX,
   HALOED_LEAST_PX,
+  MARKER_BASE_PX,
   minRadius,
   OVER_OPACITIES,
   OVER_SIZES,
@@ -163,7 +164,9 @@ interface Internals {
   markerUniforms: {
     uRadius: { value: number };
     uMinRadius: { value: number };
-    uBulge: { value: number };
+    uMarkerPx: { value: number };
+    uSectionShare: { value: number };
+    uHover: { value: number };
   };
   markerDots: Quads | null;
   baseUpTo: number;
@@ -2853,26 +2856,44 @@ describe('the markers of morphology locations', () => {
   it('are as large as told, a frame drawn only where one is on show', () => {
     const { viewer, inner } = make();
     frames(inner);
-    viewer.setLocationMarkerRadius(5);
-    expect(inner.markerUniforms.uRadius.value).toBe(5);
+    viewer.setLocationMarkerScale(1.6);
+    expect(inner.markerUniforms.uMarkerPx.value).toBeCloseTo(
+      MARKER_BASE_PX * 1.6 * inner.pixelRatio
+    );
     expect(frames(inner)).toBe(0);
     viewer.setData(neuron());
     viewer.setLocationMarkers([MARKER]);
     frames(inner);
-    viewer.setLocationMarkerRadius(4);
+    viewer.setLocationMarkerScale(0.6);
     expect(frames(inner)).toBe(1);
   });
-  it('give up the bulge and the least radius as they are sized below the default', () => {
+  it('scale their dot size on screen with the size setting, and the floor with it', () => {
     const { viewer, inner } = make();
-    const { uMinRadius, uBulge } = inner.markerUniforms;
-    const full = [uMinRadius.value, uBulge.value];
-    viewer.setLocationMarkerRadius(2);
-    expect([uMinRadius.value, uBulge.value]).toEqual(full);
-    viewer.setLocationMarkerRadius(1);
-    expect(uBulge.value).toBeCloseTo(full[1] / 2);
-    viewer.setLocationMarkerRadius(0.25);
-    // Never under 1.5 CSS pixels, however small it is asked for.
-    expect(uMinRadius.value).toBe(1.5 * inner.pixelRatio);
-    expect(uBulge.value).toBeLessThan(0.2);
+    const { uMinRadius, uMarkerPx } = inner.markerUniforms;
+    const full = uMarkerPx.value;
+    const { uSectionShare } = inner.markerUniforms;
+    const share = uSectionShare.value;
+    viewer.setLocationMarkerScale(1);
+    expect(uMarkerPx.value).toBe(full);
+    viewer.setLocationMarkerScale(0.6);
+    expect(uMarkerPx.value).toBeCloseTo(full * 0.6);
+    expect(uSectionShare.value).toBeCloseTo(share * 0.6);
+    expect(uMinRadius.value).toBeCloseTo(0.75 * 0.6 * inner.pixelRatio);
+    viewer.setLocationMarkerScale(1.6);
+    expect(uMarkerPx.value).toBeCloseTo(full * 1.6);
+    expect(uSectionShare.value).toBeCloseTo(share * 1.6);
+    expect(uMinRadius.value).toBeCloseTo(0.75 * 1.6 * inner.pixelRatio);
+  });
+  it('outline the hovered marker by its drawn instance, and a frame is drawn for it', () => {
+    const { viewer, inner } = make();
+    viewer.setData(neuron());
+    viewer.setLocationMarkers([MARKER]);
+    frames(inner);
+    expect(inner.markerUniforms.uHover.value).toBe(-1);
+    viewer.setHoveredMarker(0);
+    expect(inner.markerUniforms.uHover.value).toBe(0);
+    expect(frames(inner)).toBe(1);
+    viewer.setHoveredMarker(null);
+    expect(inner.markerUniforms.uHover.value).toBe(-1);
   });
 });

@@ -9,8 +9,9 @@ import {
   morphologyLocationsNeuronColor,
 } from '@/features/scan-config/components/color-by/palette';
 import {
-  clampMorphologyLocationRadius,
-  DEFAULT_MORPHOLOGY_LOCATION_RADIUS,
+  DEFAULT_MORPHOLOGY_LOCATION_SIZE,
+  MORPHOLOGY_LOCATION_SIZE_SCALE,
+  normalizeMorphologyLocationSize,
 } from '@/features/scan-config/components/color-by/use-viewer-config';
 import {
   collectLocations,
@@ -41,6 +42,7 @@ import type {
   ViewLocations,
 } from '@/features/circuit-viewer/morphologies/types';
 import type { SectionType } from '@/features/circuit-viewer/section-type';
+import type { MorphologyLocationSize } from '@/features/scan-config/components/color-by/types';
 import type { Config } from '@/features/scan-config/types';
 
 interface Options extends IFormBindingOptions {
@@ -50,8 +52,8 @@ interface Options extends IFormBindingOptions {
   firstCell: number;
   /** Canvas background, so a marker that recedes stays visible against it. */
   backgroundColor: string;
-  /** Marker radius in µm, from the viewer settings slider. */
-  markerRadius?: number;
+  /** Marker size, from the viewer settings control. */
+  markerSize?: MorphologyLocationSize;
   /** Whether to tag each location with its section, from the viewer settings toggle. */
   showLabels?: boolean;
   /** Locations previewed from the generated blocks, drawn beside the stored ones but read-only. */
@@ -73,9 +75,25 @@ const MAX_LABELLED_MARKERS = 500;
  */
 const MAX_SHOWN_LABELS = 30;
 const LABEL_GAP = { x: 0.09, y: 0.05 };
-/** How large the markers of the strategy in focus, and of the others, are drawn against the marker radius. */
-const EMPHASIZED_MARKER_SCALE = 1.35;
-const DIMMED_MARKER_SCALE = 0.65;
+/**
+ * How large the dots of the strategy in focus, and of the others, are drawn against an idle dot (2.5 px across). The
+ * strategy in focus is drawn at `EMPHASIZED_MARKER_SCALE` (about 6 px) up to `EMPHASIS_FULL_UP_TO` markers, and less
+ * by `EMPHASIS_DROP_PER_DECADE` for each tenfold more, down to `EMPHASIZED_MARKER_SCALE_DENSE` (about 3.25 px), so that
+ * a dense strategy in focus does not bury its morphology. Its colour against the others' muted one does the rest.
+ */
+const EMPHASIZED_MARKER_SCALE = 2.4;
+const EMPHASIZED_MARKER_SCALE_DENSE = 1.3;
+const EMPHASIS_FULL_UP_TO = 50;
+const EMPHASIS_DROP_PER_DECADE = 0.6;
+const DIMMED_MARKER_SCALE = 0.85;
+/** The scale of the markers of a strategy in focus that has `count` of them. */
+export function emphasizedMarkerScale(count: number): number {
+  const decades = Math.log10(Math.max(count, EMPHASIS_FULL_UP_TO) / EMPHASIS_FULL_UP_TO);
+  return Math.max(
+    EMPHASIZED_MARKER_SCALE_DENSE,
+    EMPHASIZED_MARKER_SCALE - EMPHASIS_DROP_PER_DECADE * decades
+  );
+}
 
 /** The morphology location under the pointer: one stored, or one a click would add. */
 export interface LocationHover {
@@ -181,7 +199,7 @@ export function useLocationSelection({
   cells,
   firstCell,
   backgroundColor,
-  markerRadius = DEFAULT_MORPHOLOGY_LOCATION_RADIUS,
+  markerSize = DEFAULT_MORPHOLOGY_LOCATION_SIZE,
   showLabels = false,
   generatedLocations = NO_LOCATIONS,
   hiddenEntries,
@@ -239,13 +257,17 @@ export function useLocationSelection({
     };
     // Once a block, or a block's neuron: a generated block can hold thousands of markers, and receding is not free.
     const colors = new Map<string, string>();
-    // The strategy in focus is drawn larger and the others smaller, where one is in focus.
+    // The strategy in focus is drawn larger, the less so the more markers it has, and the others smaller.
+    let focused = 0;
+    if (emphasized !== undefined) {
+      for (const location of storedLocations) {
+        if (location.entry === emphasized)
+          focused += location.node_id === undefined ? cells.length : 1;
+      }
+    }
+    const emphasizedScale = emphasizedMarkerScale(focused);
     const scaleOf = (entry: string) =>
-      emphasized === undefined
-        ? 1
-        : entry === emphasized
-          ? EMPHASIZED_MARKER_SCALE
-          : DIMMED_MARKER_SCALE;
+      emphasized === undefined ? 1 : entry === emphasized ? emphasizedScale : DIMMED_MARKER_SCALE;
     const colorOf = (entry: string, nodeId: number | undefined) => {
       const key = nodeId === undefined ? entry : `${entry}\0${nodeId}`;
       let color = colors.get(key);
@@ -458,13 +480,13 @@ export function useLocationSelection({
         ? undefined
         : {
             markers,
-            radius: clampMorphologyLocationRadius(markerRadius),
+            scale: MORPHOLOGY_LOCATION_SIZE_SCALE[normalizeMorphologyLocationSize(markerSize)],
             onMarkersOnScreen: labelled ? onMarkersOnScreen : undefined,
             onPick: pickMode ? onPick : undefined,
             onHover: pickMode ? onHover : undefined,
             pickable,
           },
-    [pickMode, markers, onPick, markerRadius, labelled, onMarkersOnScreen, onHover]
+    [pickMode, markers, onPick, markerSize, labelled, onMarkersOnScreen, onHover]
   );
 
   return {

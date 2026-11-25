@@ -15,7 +15,7 @@
 import chroma from 'chroma-js';
 import * as THREE from 'three';
 
-import { followViewport, type ImpostorUniforms, PIXEL_UM } from './impostors';
+import { followViewport, type ImpostorUniforms, LIFTED, PIXEL_UM } from './impostors';
 
 import type { Vec3 } from '../types';
 
@@ -42,55 +42,91 @@ export const FRONT_DEPTH = 0.001;
 const LEAST_FADE_REACH_UM = 1;
 
 /**
- * How a location marker is shaded as a sphere, in the Studio look's own lights (`looks.ts`), so that a marker is lit
- * as the morphology it sits on: each light's direction in view space (x right, y up, z towards the eye), colour and
- * share; the ambient light and how much brighter the sky side is than the ground side (the hemisphere light); the
- * specular's strength and sharpness; and how much an emphasised marker is brightened and rimmed. The marker keeps its
- * own colour as given, in sRGB, without the tone mapping the cells go through, so that it matches its legend swatch.
+ * How a location marker is drawn: a camera-facing dot of a fixed size on screen, not a sphere in the scene. It is a flat
+ * disc with a faint shade (a little lighter towards the upper left, a little darker at the rim) in the colour it was
+ * given, in sRGB, so that it matches its legend swatch.
+ *
+ * Sizes are radii in CSS pixels. `MARKER_BASE_PX` is the radius of a marker with no emphasis (a 2.5 px dot); the look
+ * scale a marker comes with (`aLook.a`: 1 when nothing is emphasised, more for the emphasised strategy, less for the
+ * others) multiplies it. The marker size setting (Small, Medium, Large) scales it (`markerLimits`), and `MARKER_FLOOR_PX` is the least.
  */
-export const SPHERE_KEY = { dir: [-0.55, 0.8, 1.9], color: [1, 0.94, 0.86], share: 0.62 } as const;
-export const SPHERE_FILL = { dir: [0.9, 0.15, 1.5], color: [0.85, 0.9, 1], share: 0.22 } as const;
-export const SPHERE_RIM = { dir: [0.35, 0.7, 0], color: [1, 1, 1], share: 0.3 } as const;
-export const SPHERE_AMBIENT = 0.3;
-export const SPHERE_SKY = 0.1;
-export const SPHERE_SPECULAR = 0.35;
-export const SPHERE_SHININESS = 28;
-export const SPHERE_EMPHASIS_GLOW = 0.3;
-export const SPHERE_EMPHASIS_RIM = 0.65;
-/** A look scale above this marks an emphasised marker, drawn with the rim and glow. */
-export const SPHERE_EMPHASIS_FROM = 1.05;
+export const MARKER_BASE_PX = 1.25;
+export const MARKER_FLOOR_PX = 0.75;
+/** The width, in device pixels, of the marker's antialiased edge. */
+export const MARKER_EDGE_PX = 1;
+/** The width, in device pixels, of the outline of the marker the pointer is on. */
+export const MARKER_HALO_PX = 1.5;
+/** A look scale above this marks an emphasised marker. */
+export const MARKER_EMPHASIS_FROM = 1.05;
 /**
- * A marker on a dendrite or axon is drawn at least this many times as wide as the section there, so that it bulges
- * out of it like a bead. On the soma it is not widened.
+ * A marker is brought this many times its section's radius nearer the eye, so that it is in front of its own dendrite
+ * and not hidden inside it, without moving on screen. An emphasised marker is brought nearer by `MARKER_RAISE_PX`
+ * more, and the one under the pointer by `MARKER_HOVER_RAISE_PX`, in device pixels' worth of depth, so that they win
+ * over the markers beside them.
  */
-export const BEAD_BULGE = 1.15;
+export const MARKER_LIFT = 2.2;
+export const MARKER_LIFT_PX = 2;
+export const MARKER_RAISE_PX = 2;
+export const MARKER_HOVER_RAISE_PX = 6;
 /**
- * The marker radius, in µm, from which the bead bulge and the least on-screen radius apply in full (the default
- * radius). Below it both shrink in proportion, so a marker sized down to a speck is drawn as one.
+ * Where a marker is behind the cells' surfaces it is still drawn, faintly, so that a location is never lost to
+ * occlusion: with this opacity, and this one if it is emphasised.
  */
-export const MARKER_FULL_RADIUS = 2;
-/** The least radius a marker is drawn with at `MARKER_FULL_RADIUS` and above, and the floor below it, in CSS pixels. */
-export const MARKER_MIN_PX = 2;
-export const MARKER_FLOOR_PX = 1.5;
+export const MARKER_GHOST_ALPHA = 0.3;
+export const MARKER_GHOST_EMPHASISED_ALPHA = 0.55;
 /**
- * The bulge factor and the least on-screen radius (CSS px) of a marker of `radius` µm: `BEAD_BULGE` and
- * `MARKER_MIN_PX` from `MARKER_FULL_RADIUS` up, in proportion below, with the least radius never under
- * `MARKER_FLOOR_PX`.
+ * The marker's radius in CSS pixels at a look scale of 1, and the least radius, for a marker size setting that scales
+ * the automatic sizes by `scale` (1 is Medium: `MARKER_BASE_PX` and `MARKER_SECTION_SHARE` as they are), and the share
+ * of its section's radius it is at least. The floor scales too, so the setting changes every marker by the same factor, whatever its state.
  */
-export function markerLimits(radius: number): { bulge: number; minPx: number } {
-  const t = Math.min(Math.max(radius / MARKER_FULL_RADIUS, 0), 1);
-  return { bulge: BEAD_BULGE * t, minPx: Math.max(MARKER_FLOOR_PX, MARKER_MIN_PX * t) };
+export function markerLimits(scale: number): {
+  basePx: number;
+  floorPx: number;
+  sectionShare: number;
+} {
+  const k = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  return {
+    basePx: MARKER_BASE_PX * k,
+    floorPx: MARKER_FLOOR_PX * k,
+    sectionShare: MARKER_SECTION_SHARE * k,
+  };
 }
-/** The width, in device pixels, of the marker's antialiased edge: the sphere's own edge is at its middle. */
-export const SPHERE_EDGE_PX = 1;
+/**
+ * A marker's drawn radius in CSS pixels, as `MARKER_VERTEX` (and its WGSL twin) compute it: `look` is its look scale,
+ * `sectionPx` the radius of its section on screen (0 on the soma, or where the section is not known). For the tests and
+ * for reading the sizes; the shaders do not call it.
+ */
+export function markerRadiusPx(scale: number, look: number, sectionPx: number): number {
+  const { basePx, floorPx, sectionShare } = markerLimits(scale);
+  return Math.max(
+    Math.max(basePx * look, floorPx),
+    sectionShare * Math.min(look, MARKER_SECTION_LOOK_MAX) * sectionPx
+  );
+}
+/**
+ * Zoomed in on a branch, a dot of a few pixels would be lost on a section many pixels wide, so a marker on a dendrite
+ * or axon is also at least this share of its section's radius (times its look scale), but never more than
+ * `MARKER_SECTION_MOST` of it: it reads as a spot on the section, not a bead around it. On the soma it is not widened.
+ */
+export const MARKER_SECTION_SHARE = 0.6;
+export const MARKER_SECTION_MOST = 0.85;
+/**
+ * The look scale up to which the share grows (`MARKER_SECTION_MOST / MARKER_SECTION_SHARE`). The cap is on the look scale
+ * and not on the final size, so the marker size setting (which scales the share) still scales an emphasised marker.
+ */
+export const MARKER_SECTION_LOOK_MAX = MARKER_SECTION_MOST / MARKER_SECTION_SHARE;
 
 export interface ElectrodeUniforms {
   /** A contact's radius, in µm. */
   uRadius: { value: number };
   /** The least radius a contact is drawn with, in device pixels. */
   uMinRadius: { value: number };
-  /** A location marker's bulge factor over its section's radius; `BEAD_BULGE` where absent (see `markerLimits`). */
-  uBulge?: { value: number };
+  /** A location marker's radius at a look scale of 1, in device pixels (see `markerLimits`). */
+  uMarkerPx?: { value: number };
+  /** The share of its section's radius a location marker is at least (see `MARKER_SECTION_SHARE`). */
+  uSectionShare?: { value: number };
+  /** The instance of the location marker the pointer is on, -1 for none. */
+  uHover?: { value: number };
   /** The ring's colour, in sRGB. */
   uRingColour: { value: THREE.Vector3 };
   /**
@@ -215,101 +251,99 @@ export interface IDotOptions {
   opacities?: readonly [number, number];
   sizes?: readonly [number, number];
   front?: boolean;
-  /** Draw shaded spheres with a depth of their own and no ring, as location markers are. */
-  sphere?: boolean;
+  /** Draw flat dots of a size on screen with a depth of their own and no ring, as location markers are. */
+  marker?: boolean;
+  /** With `marker`: draw only where the marker is hidden, faintly, writing no depth. */
+  ghost?: boolean;
 }
 
 const f = (value: number) => value.toFixed(3);
-const unit = (v: readonly number[]) => {
-  const length = Math.hypot(...v);
-  return v.map((x) => x / length);
-};
-type Light = { dir: readonly number[]; color: readonly number[]; share: number };
 
 /**
- * The marker's colour as an expression for GLSL (`vec3`) or WGSL (`vec3f`), from the sRGB colour `c`, the unit normal
- * `n` in view space and the look scale `emph`: lit by the Studio look's lights, with a highlight from the key light
- * (the eye is at the headlight's z) and, on an emphasised marker, a glow and a rim.
+ * The marker's colour as an expression for GLSL or WGSL (the same in both), from the sRGB colour `c` and the position
+ * `s` in the disc, from -1 to 1 each way: a faint shade, lighter towards the upper left, darker at the rim. The
+ * darker rim is what sets a dot apart from a section of a near colour (a pink dot on a magenta apical dendrite).
  */
-export function sphereShading(vec: 'vec3' | 'vec3f', c: string, n: string, emph: string): string {
-  const term = ({ dir, color, share }: Light) =>
-    `${vec}(${color.map(f).join(', ')}) * (${f(share)} * max(dot(${n}, ${vec}(${unit(dir).map(f).join(', ')})), 0.0))`;
-  const light = `${vec}(${f(SPHERE_AMBIENT)} + ${f(SPHERE_SKY)} * ${n}.y) + ${term(SPHERE_KEY)} + ${term(SPHERE_FILL)} + ${term(SPHERE_RIM)}`;
-  const [kx, ky, kz] = unit(SPHERE_KEY.dir);
-  const half = unit([kx, ky, kz + 1]);
-  const spec = `${f(SPHERE_SPECULAR)} * pow(max(dot(${n}, ${vec}(${half.map(f).join(', ')})), 0.0), ${f(SPHERE_SHININESS)})`;
-  const base = `(${c} * (${light}) + ${vec}(${spec}))`;
-  const emphasised = `mix(${base} + ${c} * ${f(SPHERE_EMPHASIS_GLOW)}, ${vec}(1.0), pow(1.0 - ${n}.z, 2.5) * ${f(SPHERE_EMPHASIS_RIM)})`;
-  return `mix(${base}, ${emphasised}, step(${f(SPHERE_EMPHASIS_FROM)}, ${emph}))`;
+export const MARKER_SHADE_CENTRE = 1.2;
+export const MARKER_SHADE_RIM = 0.95;
+export const MARKER_SHADE_TILT = 0.06;
+/** How far the dot's last pixel inside its edge goes to the theme's foreground colour. */
+export const MARKER_EDGE_MIX = 0.25;
+/** The dot radius, in device pixels, from which the hairline starts, in full a pixel later. */
+export const MARKER_EDGE_FROM_PX = 1.75;
+export function dotShading(c: string, s: string): string {
+  const r2 = `min(dot(${s}, ${s}), 1.0)`;
+  const shade = `(${f(MARKER_SHADE_CENTRE)} - ${f(MARKER_SHADE_CENTRE - MARKER_SHADE_RIM)} * ${r2} * ${r2} + ${f(MARKER_SHADE_TILT)} * (0.7 * ${s}.y - 0.5 * ${s}.x))`;
+  return `(${c} * ${shade})`;
 }
 
-// A location marker: a sphere impostor in the Studio look's lights. The quad is `SPHERE_EDGE_PX` wider than the
-// sphere; the fragment shader finds the sphere's normal and depth under each pixel, and fades the edge over one pixel.
-// aBead holds the local section radius in µm (0 where unknown) and 1 for a marker on the soma. Where the cells' own
-// depth is flat across a segment, as on WebGL, a marker is brought nearer by that radius, so that its own dendrite does
-// not hide it.
-const SPHERE_VERTEX = /* glsl */ `
+// A location marker: a flat dot facing the camera, of a size in device pixels. Its quad is wider than the disc by the
+// antialiased edge, and by the outline where the pointer is on it. aBead holds the local section radius in µm (0 where
+// unknown) and 1 on the soma. The marker is brought nearer the eye by that radius (see `MARKER_LIFT`), which does not move it on screen.
+// vDisc: the disc's share of the quad's radius, the quad's radius in pixels, and 1 where the outline is drawn.
+const MARKER_VERTEX = /* glsl */ `
 uniform vec4 uViewport;
-uniform float uRadius;
+uniform float uMarkerPx;
+uniform float uSectionShare;
 uniform float uMinRadius;
-uniform float uBulge;
-uniform float uRing;
+uniform float uHover;
 uniform float uScale;
 in vec3 aContact;
 in vec4 aLook;
 in vec2 aBead;
 out vec3 vColour;
 out vec2 vCorner;
-out float vInner;
+out vec3 vDisc;
 out float vEmph;
-out float vRadiusPx;
-flat out vec3 vSphere;
 ${PIXEL_UM}
+${LIFTED}
 void main() {
 	vec3 c = ( modelViewMatrix * vec4( aContact, 1.0 ) ).xyz;
 	float um = pixelUm( c.z ) * uScale;
-	bool soma = aBead.y > 0.5;
-	float r = max( max( uRadius * aLook.a, soma ? 0.0 : uBulge * aBead.x ), uMinRadius * um );
-	float outer = r + uRing * um;
-	vInner = r / outer;
-	vRadiusPx = r / um;
+	float onSection = aBead.y > 0.5 ? 0.0 : aBead.x * uSectionShare * min( aLook.a, ${f(MARKER_SECTION_LOOK_MAX)} );
+	float r = max( max( uMarkerPx * aLook.a, uMinRadius ) * um, onSection );
+	bool hot = float( gl_InstanceID ) == uHover;
+	float outer = r + ( ${f(MARKER_EDGE_PX)} + ( hot ? ${f(MARKER_HALO_PX)} : 0.0 ) ) * um;
+	float raise = ( hot ? ${f(MARKER_HOVER_RAISE_PX)} : aLook.a > ${f(MARKER_EMPHASIS_FROM)} ? ${f(MARKER_RAISE_PX)} : 0.0 ) * um;
+	vec3 p = lifted( c, ${f(MARKER_LIFT)} * aBead.x + ${f(MARKER_LIFT_PX)} * um + raise );
+	vDisc = vec3( r / outer, outer / um, hot ? 1.0 : 0.0 );
 	vColour = aLook.rgb;
 	vEmph = aLook.a;
 	vCorner = position.xy;
-	vSphere = vec3( c.z, r, aBead.x );
-	gl_Position = projectionMatrix * vec4( c.xy + position.xy * outer, c.z, 1.0 );
+	gl_Position = projectionMatrix * vec4( p.xy + position.xy * outer * ( p.z / c.z ), p.z, 1.0 );
 }
 `;
 
-const SPHERE_FRAGMENT = /* glsl */ `
-uniform mat4 projectionMatrix;
+const MARKER_FRAGMENT = /* glsl */ `
+uniform vec3 uRingColour;
+uniform float uGhost;
 in vec3 vColour;
 in vec2 vCorner;
-in float vInner;
+in vec3 vDisc;
 in float vEmph;
-in float vRadiusPx;
-flat in vec3 vSphere;
 void main() {
-	vec2 s = vCorner / vInner;
-	float d = length( s );
-	// How many pixels the point is inside the sphere's edge, so the edge fades over one pixel.
-	float cover = clamp( ( 1.0 - d ) * vRadiusPx / ${f(SPHERE_EDGE_PX)} + 0.5, 0.0, 1.0 );
+	float d = length( vCorner );
+	// How many pixels the point is past the disc's edge: the edge fades over one pixel, the outline lies outside it.
+	float past = ( d - vDisc.x ) * vDisc.y;
+	float disc = clamp( 0.5 - past, 0.0, 1.0 );
+	float cover = max( disc, vDisc.z * clamp( ${f(MARKER_HALO_PX)} + 0.5 - past, 0.0, 1.0 ) );
 	if ( cover <= 0.0 ) discard;
-	float side = min( d, 1.0 );
-	vec3 n = vec3( d > 1.0 ? s / d : s, sqrt( 1.0 - side * side ) );
-	// The sphere's own depth, with the section's radius added where a segment's depth is flat (see above).
-	float z = vSphere.x + vSphere.y * n.z + vSphere.z;
-	float w = projectionMatrix[ 2 ][ 3 ] * z + projectionMatrix[ 3 ][ 3 ];
-	gl_FragDepth = ( projectionMatrix[ 2 ][ 2 ] * z + projectionMatrix[ 3 ][ 2 ] ) / w * 0.5 + 0.5;
-	gl_FragColor = vec4( ${sphereShading('vec3', 'vColour', 'n', 'vEmph')}, cover );
+	vec2 s = vCorner / vDisc.x;
+	// On a dot of more than MARKER_EDGE_FROM_PX, the last pixel inside the edge is drawn part of the way to the theme's
+	// foreground: a hairline that sets the dot apart from a section of a near colour. A smaller dot would be all edge.
+	float edge = clamp( past + 1.5, 0.0, 1.0 ) * clamp( vDisc.x * vDisc.y - ${f(MARKER_EDGE_FROM_PX)}, 0.0, 1.0 ) * ${f(MARKER_EDGE_MIX)};
+	vec3 rgb = mix( uRingColour, mix( ${dotShading('vColour', 's')}, uRingColour, edge ), disc );
+	float fade = uGhost > 0.5 ? ( vEmph > ${f(MARKER_EMPHASIS_FROM)} ? ${f(MARKER_GHOST_EMPHASISED_ALPHA)} : ${f(MARKER_GHOST_ALPHA)} ) : 1.0;
+	gl_FragColor = vec4( rgb, cover * fade );
 }
 `;
 
 /**
  * The contacts' material, with a ring one CSS pixel wide on a screen of `pixelRatio`. Dots drawn `among` the cells, as
  * synapses are, have no ring unless `ringed`, and anything nearer the eye hides them. The shader moves them towards the
- * eye by their radius, so that they sit on the surface they lie on. With `sphere`, they are shaded spheres with a depth
- * of their own and no ring (location markers).
+ * eye by their radius, so that they sit on the surface they lie on. With `marker`, they are flat dots of a size on
+ * screen, in front of their own section, hidden by what is nearer the eye and writing their own depth (location
+ * markers). With `ghost` too, they are drawn only where they are hidden, faintly, and write no depth.
  */
 export function electrodeMaterial(
   uniforms: ElectrodeUniforms & Pick<ImpostorUniforms, 'uViewport'>,
@@ -320,27 +354,36 @@ export function electrodeMaterial(
     opacities = [1, 1],
     sizes = [1, 1],
     front = false,
-    sphere = false,
+    marker = false,
+    ghost = false,
   }: IDotOptions = {}
 ): THREE.ShaderMaterial {
   const material = new THREE.ShaderMaterial({
-    uniforms: {
-      ...uniforms,
-      ...(sphere ? { uBulge: uniforms.uBulge ?? { value: BEAD_BULGE } } : {}),
-      uRing: { value: sphere ? SPHERE_EDGE_PX : ringed ? RING_PX * pixelRatio : 0 },
-      uBand: { value: ringed && !sphere ? BAND_PX * pixelRatio : 0 },
-      uLift: { value: among ? 1 : 0 },
-      uOpacities: { value: new THREE.Vector2(...opacities) },
-      uSizes: { value: new THREE.Vector2(...sizes) },
-      uFront: { value: front ? 1 : 0 },
-    },
-    vertexShader: sphere ? SPHERE_VERTEX : VERTEX,
-    fragmentShader: sphere ? SPHERE_FRAGMENT : FRAGMENT,
-    // A sphere's edge is blended over one pixel. It writes its own depth, so that it is hidden by what is nearer the
-    // eye and passes through its section (see `SPHERE_VERTEX`).
-    transparent: sphere,
-    depthTest: among || sphere,
-    depthWrite: sphere,
+    uniforms: marker
+      ? {
+          ...uniforms,
+          uMarkerPx: uniforms.uMarkerPx ?? { value: MARKER_BASE_PX },
+          uSectionShare: uniforms.uSectionShare ?? { value: MARKER_SECTION_SHARE },
+          uHover: uniforms.uHover ?? { value: -1 },
+          uGhost: { value: ghost ? 1 : 0 },
+        }
+      : {
+          ...uniforms,
+          uRing: { value: ringed ? RING_PX * pixelRatio : 0 },
+          uBand: { value: ringed ? BAND_PX * pixelRatio : 0 },
+          uLift: { value: among ? 1 : 0 },
+          uOpacities: { value: new THREE.Vector2(...opacities) },
+          uSizes: { value: new THREE.Vector2(...sizes) },
+          uFront: { value: front ? 1 : 0 },
+        },
+    vertexShader: marker ? MARKER_VERTEX : VERTEX,
+    fragmentShader: marker ? MARKER_FRAGMENT : FRAGMENT,
+    // A marker's edge is blended over one pixel. A marker is hidden by what is nearer the eye; its ghost shows only
+    // where it is hidden.
+    transparent: marker,
+    depthTest: among || marker,
+    depthWrite: marker && !ghost,
+    depthFunc: ghost ? THREE.GreaterDepth : THREE.LessEqualDepth,
   });
   followViewport(material, uniforms);
   return material;

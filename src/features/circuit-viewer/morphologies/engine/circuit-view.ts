@@ -115,8 +115,8 @@ const PICK_REACH = 4;
  * the somas view's 14 device pixels on a screen of pixel ratio 2.
  */
 const CONTACT_REACH = 7;
-/** A location marker's default radius in µm: morphoviewer's. Its least on-screen radius is `markerLimits`. */
-const MARKER_RADIUS = 2;
+/** The marker size setting's default multiplier (Medium) on the automatic dot sizes (`markerLimits`). */
+const MARKER_SCALE = 1;
 /** How far from a marker's centre, in CSS pixels, a point still counts as on it, as in morphoviewer. */
 const MARKER_REACH = 9;
 /** A synapse's radius in µm, and the least radius it is drawn with in device pixels, as in the small-circuit view. */
@@ -348,6 +348,8 @@ export interface CircuitMaterials {
   voxelHidden: THREE.Material;
   synapse: THREE.Material;
   marker: THREE.Material;
+  /** The markers again, drawn before them and only where something nearer the eye hides them. */
+  markerGhost: THREE.Material;
 }
 
 /**
@@ -503,14 +505,22 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   private markers: readonly LocationMarker[] = [];
   /** Each marker's point in the circuit's frame and its section's type; null for one that is not drawn. */
   private markerPoints: ({ point: Vec3; type: SectionType; radius: number } | null)[] = [];
+  private markerScale = MARKER_SCALE;
   protected markerUniforms = {
     ...this.electrodeUniforms,
-    uRadius: { value: MARKER_RADIUS },
-    uMinRadius: { value: markerLimits(MARKER_RADIUS).minPx },
-    uBulge: { value: markerLimits(MARKER_RADIUS).bulge },
+    uRadius: { value: 0 },
+    uMinRadius: { value: markerLimits(MARKER_SCALE).floorPx },
+    uMarkerPx: { value: markerLimits(MARKER_SCALE).basePx },
+    uSectionShare: { value: markerLimits(MARKER_SCALE).sectionShare },
+    uHover: { value: -1 },
     uHalo: { value: 0 },
   };
   private markerDots: Quads | null = null;
+  /** The markers' dots again, where they are hidden (`CircuitMaterials.markerGhost`): the same instances as `markerDots`. */
+  private markerGhost: Quads | null = null;
+  /** Each marker's instance in `markerDots`, -1 for one that is not drawn. */
+  private markerInstances: number[] = [];
+  private hoveredMarker: number | null = null;
   private markerListeners = new Set<(markers: readonly (MarkerOnScreen | null)[]) => void>();
   /** Where the listeners were last told the markers are; null to tell them again. */
   private told: readonly (MarkerOnScreen | null)[] | null = null;
@@ -545,7 +555,8 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     super(container, canvas);
     this.detailRules = { budget, pixels: DETAIL_PIXELS, wholeFloor: true, culling: true };
     this.pickSide = 2 * Math.ceil(PICK_REACH * pixelRatio) + 1;
-    this.markerUniforms.uMinRadius.value = markerLimits(MARKER_RADIUS).minPx * pixelRatio;
+    this.markerUniforms.uMinRadius.value = markerLimits(MARKER_SCALE).floorPx * pixelRatio;
+    this.markerUniforms.uMarkerPx.value = markerLimits(MARKER_SCALE).basePx * pixelRatio;
     this.amongContactUniforms.uHalo.value = HALO_PX * pixelRatio;
     const [look] = createLooks(pixelRatio, ['color'], ['studio']);
     this.look = look;
@@ -1465,13 +1476,29 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     this.drawMarkers();
   }
 
-  setLocationMarkerRadius(radius: number): void {
-    if (radius === this.markerUniforms.uRadius.value) return;
-    this.markerUniforms.uRadius.value = radius;
-    // A marker sized below the default also gives up its bulge and its least on-screen radius, or it could not shrink.
-    const { bulge, minPx } = markerLimits(radius);
-    this.markerUniforms.uBulge.value = bulge;
-    this.markerUniforms.uMinRadius.value = minPx * this.pixelRatio;
+  setLocationMarkerScale(scale: number): void {
+    if (scale === this.markerScale) return;
+    this.markerScale = scale;
+    // The marker size setting scales the dots' size on screen and their least share of their section (`markerLimits`).
+    const { basePx, floorPx, sectionShare } = markerLimits(scale);
+    this.markerUniforms.uMarkerPx.value = basePx * this.pixelRatio;
+    this.markerUniforms.uSectionShare.value = sectionShare;
+    this.markerUniforms.uMinRadius.value = floorPx * this.pixelRatio;
+    if (this.markerDots?.visible) this.invalidate();
+  }
+
+  setHoveredMarker(index: number | null): void {
+    if (index === this.hoveredMarker) return;
+    this.hoveredMarker = index;
+    this.showHoveredMarker();
+  }
+
+  /** Tells the shaders which instance the pointer is on, where that marker is drawn. */
+  private showHoveredMarker(): void {
+    const instance =
+      this.hoveredMarker === null ? -1 : (this.markerInstances[this.hoveredMarker] ?? -1);
+    if (instance === this.markerUniforms.uHover.value) return;
+    this.markerUniforms.uHover.value = instance;
     if (this.markerDots?.visible) this.invalidate();
   }
 
@@ -1938,12 +1965,25 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
           ]
         : []
     );
+    let instance = 0;
+    this.markerInstances = this.markerPoints.map((marker) => (marker ? instance++ : -1));
     this.markerDots = this.drawDots(this.markerDots, drawn, {
       material: this.materials.marker,
       name: 'location markers',
       order: 2,
       beaded: true,
     });
+    this.showHoveredMarker();
+    // The ghost draws the same instances before the markers, over only what hides them.
+    const dots = this.markerDots;
+    if (dots && this.markerGhost?.geometry !== dots.geometry) {
+      this.markerGhost?.removeFromParent();
+      this.markerGhost = quads(dots.geometry, this.materials.markerGhost);
+      this.markerGhost.name = 'location markers hidden';
+      this.markerGhost.renderOrder = 1.9;
+      this.scene.add(this.markerGhost);
+    }
+    if (this.markerGhost && dots) this.markerGhost.visible = dots.visible;
   }
 
   /**

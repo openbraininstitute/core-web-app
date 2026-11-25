@@ -86,7 +86,11 @@ export class CircuitMorphologyViewer extends CircuitView {
       ),
       ...voxelMaterials(voxelMaterial),
       synapse: electrodeMaterial(this.synapseUniforms, pixelRatio, { among: true }),
-      marker: electrodeMaterial(this.markerUniforms, pixelRatio, { sphere: true }),
+      marker: electrodeMaterial(this.markerUniforms, pixelRatio, { marker: true }),
+      markerGhost: electrodeMaterial(this.markerUniforms, pixelRatio, {
+        marker: true,
+        ghost: true,
+      }),
     };
     this.start();
   }

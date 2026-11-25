@@ -16,6 +16,7 @@ import {
 
 import type { LocationHit } from '@/features/circuit-viewer/morphologies/pointer';
 import type { SectionSpot } from '@/features/circuit-viewer/morphologies/types';
+import type { MorphologyLocationSize } from '@/features/scan-config/components/color-by/types';
 import type { Config } from '@/features/scan-config/types';
 
 const infos: string[] = [];
@@ -100,20 +101,18 @@ describe('the location markers', () => {
       expect.objectContaining({ cell: 4, sonataId: 3, offset: 0.5 }),
       expect.objectContaining({ cell: 9, sonataId: 3, offset: 0.5 }),
     ]);
-    expect(result.current.locations?.radius).toBe(2);
+    expect(result.current.locations?.scale).toBe(1);
   });
-  it('are drawn within the marker size range, however the radius came', () => {
-    const radiusOf = (markerRadius: number) =>
-      render({ config: configWith([{ section_id: 3, offset: 0.5 }]), markerRadius }).result.current
-        .locations?.radius;
-    expect(radiusOf(0.25)).toBe(0.25);
-    expect(radiusOf(0.01)).toBe(0.25);
-    expect(radiusOf(30)).toBe(2);
-    expect(radiusOf(0)).toBe(0.25);
-    expect(radiusOf(-1)).toBe(0.25);
-    expect(radiusOf(Number.NaN)).toBe(2);
+  it('are drawn at the scale of the size, Medium unless told, Medium as the old default', () => {
+    const scaleOf = (markerSize?: MorphologyLocationSize) =>
+      render({ config: configWith([{ section_id: 3, offset: 0.5 }]), markerSize }).result.current
+        .locations?.scale;
+    expect(scaleOf()).toBe(1);
+    expect(scaleOf('small')).toBe(0.6);
+    expect(scaleOf('medium')).toBe(1);
+    expect(scaleOf('large')).toBe(1.6);
+    expect(scaleOf('huge' as MorphologyLocationSize)).toBe(1);
   });
-
   it('keep the open block bright and mute the others', () => {
     const { result } = render({
       config: { morphology_locations: TWO_BLOCKS } as unknown as Config,
@@ -621,7 +620,7 @@ describe('per-neuron explicit locations', () => {
         sonataId: 3,
         offset: 0.5,
         color: morphologyLocationsNeuronColor(7),
-        scale: 1.35,
+        scale: 2.4,
       },
     ]);
     expect(morphologyLocationsNeuronColor(0)).not.toBe(morphologyLocationsNeuronColor(7));

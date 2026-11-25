@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { CANVAS_LIGHT, normalizeCanvasBackground } from './contrast';
 
-import type { CircuitRepresentation, ViewerConfig } from './types';
+import type { CircuitRepresentation, MorphologyLocationSize, ViewerConfig } from './types';
 
 // v2: `colorByProperty` went from `string | null` to a per-population record.
 const STORAGE_PREFIX = 'obi:circuit-viewer-config:v2:';
@@ -34,35 +34,38 @@ export const DEFAULT_SOMA_SIZE_SCALE = 1;
  */
 export const DEFAULT_ELECTRODE_RADIUS = 5;
 
-/** Default radius of a morphology-location marker, in world units: the largest the slider offers. */
-export const DEFAULT_MORPHOLOGY_LOCATION_RADIUS = 2;
-/** The smallest and largest morphology-location marker radius, in world units. */
-export const MIN_MORPHOLOGY_LOCATION_RADIUS = 0.25;
-export const MAX_MORPHOLOGY_LOCATION_RADIUS = 2;
-/** A marker radius within the slider's range; the default for anything that is not a finite number (old saved config). */
-export function clampMorphologyLocationRadius(radius: unknown): number {
-  if (typeof radius !== 'number' || !Number.isFinite(radius))
-    return DEFAULT_MORPHOLOGY_LOCATION_RADIUS;
-  return Math.min(Math.max(radius, MIN_MORPHOLOGY_LOCATION_RADIUS), MAX_MORPHOLOGY_LOCATION_RADIUS);
-}
-/** Steps of the marker size slider. It is logarithmic, so each step is the same factor, and 0.25 and 2 are its ends. */
-export const MORPHOLOGY_LOCATION_RADIUS_STEPS = 100;
-/** The slider position (0 to {@link MORPHOLOGY_LOCATION_RADIUS_STEPS}) of a marker radius. */
-export function morphologyLocationRadiusToStep(radius: number): number {
-  const r = clampMorphologyLocationRadius(radius);
-  return Math.round(
-    (Math.log(r / MIN_MORPHOLOGY_LOCATION_RADIUS) /
-      Math.log(MAX_MORPHOLOGY_LOCATION_RADIUS / MIN_MORPHOLOGY_LOCATION_RADIUS)) *
-      MORPHOLOGY_LOCATION_RADIUS_STEPS
-  );
-}
-/** The marker radius of a slider position, to two significant figures; the ends are exactly 0.25 and 2. */
-export function morphologyLocationRadiusFromStep(step: number): number {
-  const t = Math.min(Math.max(step / MORPHOLOGY_LOCATION_RADIUS_STEPS, 0), 1);
-  const radius =
-    MIN_MORPHOLOGY_LOCATION_RADIUS *
-    (MAX_MORPHOLOGY_LOCATION_RADIUS / MIN_MORPHOLOGY_LOCATION_RADIUS) ** t;
-  return clampMorphologyLocationRadius(Number(radius.toPrecision(2)));
+/** The size a morphology-location marker is drawn at unless the user picks another. */
+export const DEFAULT_MORPHOLOGY_LOCATION_SIZE: MorphologyLocationSize = 'medium';
+/**
+ * What each marker size does to the automatic dot sizes (screen pixels by state and density, and the least share of
+ * the section when zoomed in, and the floor). Medium is today's sizes exactly. Small and Large are 0.6 and 1.6 times
+ * every marker's size, selected or not: steps of -40 % and +60 % are clearly apart (0.7 / 1.5 were hard to tell from
+ * Medium on the 2 to 3 px markers). The cap on the section share is on the look scale, so it never levels the steps.
+ */
+export const MORPHOLOGY_LOCATION_SIZE_SCALE: Record<MorphologyLocationSize, number> = {
+  small: 0.6,
+  medium: 1,
+  large: 1.6,
+};
+export const MORPHOLOGY_LOCATION_SIZES = ['small', 'medium', 'large'] as const;
+/**
+ * Up to this radius, an old saved marker radius (µm, 0.25 to 2, default 2, read by the old setting as a multiplier of
+ * sqrt(radius / 2) on the dot size) is Small. It is where that multiplier is the geometric mean of Small and Medium
+ * (sqrt(0.6) = 0.77, so a radius of 2 * 0.6 = 1.2 µm); above it is Medium. Old values were clamped to 2, so none
+ * was Large.
+ */
+export const OLD_RADIUS_SMALL_UP_TO = 1.2;
+/**
+ * A marker size from what is saved: a size, an old radius in µm, or anything else (which is Medium). A radius is
+ * clamped to the old range of 0.25 to 2 first, as it was then.
+ */
+export function normalizeMorphologyLocationSize(value: unknown): MorphologyLocationSize {
+  if (typeof value === 'string')
+    return (MORPHOLOGY_LOCATION_SIZES as readonly string[]).includes(value)
+      ? (value as MorphologyLocationSize)
+      : DEFAULT_MORPHOLOGY_LOCATION_SIZE;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_MORPHOLOGY_LOCATION_SIZE;
+  return Math.min(Math.max(value, 0.25), 2) <= OLD_RADIUS_SMALL_UP_TO ? 'small' : 'medium';
 }
 
 /** Baseline viewer defaults (full neuron opacity, electrode size 5). */
@@ -78,7 +81,7 @@ export const DEFAULT_VIEWER_CONFIG: ViewerConfig = {
   somaSizeScale: DEFAULT_SOMA_SIZE_SCALE,
   showElectrodes: true,
   electrodeRadius: DEFAULT_ELECTRODE_RADIUS,
-  morphologyLocationRadius: DEFAULT_MORPHOLOGY_LOCATION_RADIUS,
+  morphologyLocationSize: DEFAULT_MORPHOLOGY_LOCATION_SIZE,
   // Off by default: the tags are useful when reading a selection back, and clutter while
   // placing one. Re-projecting them costs a little work on every frame, so leaving them off
   // also keeps orbiting free for anyone who does not want them.
@@ -115,10 +118,16 @@ function readConfig(circuitId: string, defaults: ViewerConfig): ViewerConfig | n
   try {
     const raw = globalThis.localStorage?.getItem(storageKey(circuitId));
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<ViewerConfig>;
+    const { morphologyLocationRadius, ...parsed } = JSON.parse(raw) as Partial<ViewerConfig> & {
+      /** Saved before the marker size was Small / Medium / Large: a radius in µm. */
+      morphologyLocationRadius?: unknown;
+    };
     return {
       ...defaults,
       ...parsed,
+      morphologyLocationSize: normalizeMorphologyLocationSize(
+        parsed.morphologyLocationSize ?? morphologyLocationRadius
+      ),
       backgroundColor: normalizeCanvasBackground(parsed.backgroundColor ?? CANVAS_LIGHT),
     };
   } catch {

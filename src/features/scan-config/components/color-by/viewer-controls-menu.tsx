@@ -12,12 +12,7 @@ import { RulerMeasure } from '@/components/icons/RulerMeasure';
 import { SelectionBackground } from '@/components/icons/SelectionBackgroundThin';
 import { TooltipIcon } from '@/components/icons/Tooltip';
 import { ZoomInArea } from '@/components/icons/ZoomInArea';
-import {
-  DEFAULT_ELECTRODE_RADIUS,
-  MORPHOLOGY_LOCATION_RADIUS_STEPS,
-  morphologyLocationRadiusFromStep,
-  morphologyLocationRadiusToStep,
-} from '@/features/scan-config/components/color-by/use-viewer-config';
+import { DEFAULT_ELECTRODE_RADIUS } from '@/features/scan-config/components/color-by/use-viewer-config';
 
 import {
   BackgroundToggle,
@@ -25,8 +20,11 @@ import {
   MenuButton,
   MenuRow,
   MenuSlider,
+  SegmentedToggle,
   ViewerSwitch,
 } from './chrome-menu';
+
+import type { MorphologyLocationSize } from './types';
 
 export interface ViewerControlsMenuProps {
   /** capture a PNG of the circuit canvas (excludes gizmo, scalebar, chrome) */
@@ -59,9 +57,9 @@ export interface ViewerControlsMenuProps {
   /** electrode marker radius (world units); omit when electrodes unavailable */
   electrodeRadius?: number;
   onElectrodeRadiusChange?: (value: number) => void;
-  /** morphology-location marker radius (world units); omit when picking is not active */
-  morphologyLocationRadius?: number;
-  onMorphologyLocationRadiusChange?: (value: number) => void;
+  /** morphology-location marker size (a multiplier on the automatic sizes); omit when picking is not active */
+  morphologyLocationSize?: MorphologyLocationSize;
+  onMorphologyLocationSizeChange?: (value: MorphologyLocationSize) => void;
   /** `Type[section]` tags beside each location; omit when picking is not active */
   showMorphologyLocationLabels?: boolean;
   onToggleMorphologyLocationLabels?: (value: boolean) => void;
@@ -105,8 +103,8 @@ export function ViewerControlsMenu({
   showElectrodes,
   onToggleElectrodes,
   electrodeRadius,
-  morphologyLocationRadius,
-  onMorphologyLocationRadiusChange,
+  morphologyLocationSize,
+  onMorphologyLocationSizeChange,
   showMorphologyLocationLabels,
   onToggleMorphologyLocationLabels,
   showZoomSlider,
@@ -226,19 +224,22 @@ export function ViewerControlsMenu({
               />
             </MenuRow>
           )}
-          {onMorphologyLocationRadiusChange && morphologyLocationRadius !== undefined && (
-            <MenuSlider
-              label="Location marker size"
-              testId="viewer-slider-location-marker-size"
-              min={0}
-              max={MORPHOLOGY_LOCATION_RADIUS_STEPS}
-              step={1}
-              value={morphologyLocationRadiusToStep(morphologyLocationRadius)}
-              format={(step) => `${morphologyLocationRadiusFromStep(step).toFixed(2)} µm`}
-              onChange={(step) =>
-                onMorphologyLocationRadiusChange(morphologyLocationRadiusFromStep(step))
-              }
-            />
+          {onMorphologyLocationSizeChange && morphologyLocationSize !== undefined && (
+            <div
+              data-testid="viewer-location-marker-size"
+              className="flex w-full flex-col gap-1 rounded-lg px-2 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100"
+            >
+              <span>Location marker size</span>
+              <SegmentedToggle
+                value={morphologyLocationSize}
+                onChange={onMorphologyLocationSizeChange}
+                options={[
+                  { value: 'small', label: 'Small marker size', text: 'Small' },
+                  { value: 'medium', label: 'Medium marker size', text: 'Medium' },
+                  { value: 'large', label: 'Large marker size', text: 'Large' },
+                ]}
+              />
+            </div>
           )}
           {onNeuronOpacityChange && neuronOpacity !== undefined && (
             <MenuSlider
