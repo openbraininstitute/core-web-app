@@ -19,6 +19,9 @@ export interface IViewerLegendEntry {
   detail?: string;
   /** Why the row draws less than it should, shown as a warning icon after the label. */
   warning?: string;
+  /** A second, muted line under the label, truncated to the legend's width. `noteTitle` has the full text. */
+  note?: string;
+  noteTitle?: string;
 }
 
 /**
@@ -104,7 +107,7 @@ export function ViewerLegend({
       </button>
       {open && (
         <ul className={cn(styles.panelReveal, 'flex flex-col gap-0.5 px-2 pt-0.5 pb-1.5')}>
-          {entries.map(({ key, label, color, detail, warning }) => {
+          {entries.map(({ key, label, color, detail, warning, note, noteTitle }) => {
             const isHidden = hidden?.has(key) ?? false;
             const EyeIcon = isHidden ? RiEyeOffLine : RiEyeLine;
             return (
@@ -119,7 +122,7 @@ export function ViewerLegend({
                 />
                 <span
                   className={cn(
-                    'mr-auto text-xs font-medium whitespace-nowrap',
+                    'mr-auto min-w-0 text-xs font-medium whitespace-nowrap',
                     isHidden && 'opacity-50'
                   )}
                 >
@@ -139,6 +142,18 @@ export function ViewerLegend({
                     <span title={warning} className="ml-1.5 inline-flex align-[-2px]">
                       <RiErrorWarningLine aria-hidden className="size-3.5 text-amber-500" />
                       <span className="sr-only">{warning}</span>
+                    </span>
+                  )}
+                  {note && (
+                    <span
+                      title={noteTitle ?? note}
+                      className={cn(
+                        'block max-w-56 truncate text-[11px] font-normal tabular-nums',
+                        !theme && 'text-neutral-400'
+                      )}
+                      style={mutedStyle}
+                    >
+                      {note}
                     </span>
                   )}
                 </span>

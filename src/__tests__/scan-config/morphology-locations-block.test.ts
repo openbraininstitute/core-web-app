@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import { morphologyLocationsColor } from '@/features/scan-config/components/color-by/palette';
 import {
+  collapseBlockSweeps,
   collectLocations,
+  groupsUsingBlock,
   hasGeneratedBlock,
+  hasSynapseGroups,
   isStoredLocationsBlockOpen,
   locationPickBlockType,
   MorphologyLocationPickModeDict,
   morphologyLocationPickMode,
   readGeneratedBlocks,
+  sweptValuesSummary,
 } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 
 import type { Config } from '@/features/scan-config/types';
@@ -165,5 +169,65 @@ describe('morphologyLocationsColor', () => {
 
   it('gives different blocks different colours', () => {
     expect(morphologyLocationsColor('block-a')).not.toBe(morphologyLocationsColor('block-b'));
+  });
+});
+
+describe('groupsUsingBlock / hasSynapseGroups', () => {
+  const config = {
+    synapse_groups: {
+      exc: {
+        placement_strategy: { block_name: 'a' },
+        synaptic_model: { block_name: 'AMPA_NMDA' },
+      },
+      inh: { placement_strategy: { block_name: 'b' }, synaptic_model: { block_name: 'GABA' } },
+      other: { placement_strategy: { block_name: 'a' } },
+    },
+  } as unknown as Config;
+  it('lists groups referencing the block, in config order, with their model', () => {
+    expect(groupsUsingBlock(config, 'a')).toEqual([
+      { group: 'exc', model: 'AMPA_NMDA' },
+      { group: 'other', model: undefined },
+    ]);
+    expect(groupsUsingBlock(config, 'b')).toEqual([{ group: 'inh', model: 'GABA' }]);
+    expect(groupsUsingBlock(config, 'c')).toEqual([]);
+  });
+  it('is empty and absent without synapse_groups', () => {
+    expect(groupsUsingBlock({ morphology_locations: {} } as Config, 'a')).toEqual([]);
+    expect(hasSynapseGroups({} as Config)).toBe(false);
+    expect(hasSynapseGroups({ synapse_groups: {} } as Config)).toBe(true);
+  });
+});
+
+describe('sweptValuesSummary', () => {
+  const selection = (values: Record<string, number>) => ({ ...values }) as never;
+  it('is undefined without a sweep', () => {
+    expect(
+      sweptValuesSummary(
+        'b',
+        { type: 'RandomMorphologyLocations', number_of_locations: 100 },
+        undefined
+      )
+    ).toBeUndefined();
+    // A plain section selection is not a sweep.
+    expect(sweptValuesSummary('b', { section_types: [3, 4] }, undefined)).toBeUndefined();
+  });
+  it('names the previewed value of a swept field, matching the collapsed request', () => {
+    const block = { number_of_locations: [100, 200], random_seed: 0, n_clusters: [5, 8] };
+    const summary = sweptValuesSummary('b', block, undefined);
+    const collapsed = collapseBlockSweeps('b', block, undefined);
+    expect(summary).toBe(
+      `locations ${collapsed.number_of_locations} · clusters ${collapsed.n_clusters}`
+    );
+    expect(summary).not.toContain('seed');
+  });
+  it('covers section_types sweeps and a swept seed', () => {
+    const summary = sweptValuesSummary(
+      'b',
+      { section_types: [[3], [4]], random_seed: [1, 2], cluster_max_distance: [12.3456] },
+      selection({})
+    );
+    expect(summary).toContain('sections basal');
+    expect(summary).toContain('seed 1');
+    expect(summary).toContain('cluster dist 12.3');
   });
 });

@@ -9,6 +9,7 @@ import { cn } from '@/utils/css-class';
 import { isTargetableSectionType, sectionTypeLabel } from '../section-type-label';
 
 import type {
+  ISynapseGroupUse,
   TExplicitLocationsBlockType,
   TMorphologyLocationPickModeDict,
 } from '@/features/scan-config/components/model-preview/morphology-locations-block';
@@ -16,6 +17,18 @@ import type { LocationHover } from './use-location-selection';
 
 /** Gap between the point and the popover, so the dot stays visible under it. */
 const OFFSET_PX = 14;
+/** Synapse groups named in the "Used by" row before the rest are counted. */
+const MAX_GROUPS_SHOWN = 3;
+
+/** `exc (AMPA_NMDA), inh (GABA), +2 more`, or null with no group. */
+export function usedByText(uses: readonly ISynapseGroupUse[]): string | null {
+  if (uses.length === 0) return null;
+  const shown = uses
+    .slice(0, MAX_GROUPS_SHOWN)
+    .map(({ group, model }) => (model ? `${group} (${model})` : group));
+  const more = uses.length - MAX_GROUPS_SHOWN;
+  return more > 0 ? `${shown.join(', ')}, +${more} more` : shown.join(', ');
+}
 
 /** What a click here would do. */
 function clickPrompt(
@@ -42,8 +55,11 @@ export function MorphologyLocationPopover({
   hover,
   pickMode,
   blockType,
+  usedBy,
 }: {
   hover: LocationHover | null;
+  /** Synapse groups using the hovered block; undefined in forms without synapse groups, which show no row. */
+  usedBy?: readonly ISynapseGroupUse[];
   pickMode: TMorphologyLocationPickModeDict;
   /** The block a pick writes, which a new one is named after. */
   blockType: TExplicitLocationsBlockType | null;
@@ -90,6 +106,19 @@ export function MorphologyLocationPopover({
             <>
               <dt className="text-neutral-3">Node</dt>
               <dd className="text-right font-medium tabular-nums">{hover.nodeId}</dd>
+            </>
+          )}
+          {hover.entry !== undefined && usedBy && (
+            <>
+              <dt className="text-neutral-3">Used by</dt>
+              <dd
+                className={cn(
+                  'max-w-64 text-right font-medium whitespace-normal',
+                  usedBy.length === 0 && 'font-normal text-neutral-3'
+                )}
+              >
+                {usedByText(usedBy) ?? 'No synapse group'}
+              </dd>
             </>
           )}
           {typeLabel && (

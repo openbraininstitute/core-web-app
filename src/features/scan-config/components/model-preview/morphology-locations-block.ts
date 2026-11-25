@@ -229,12 +229,26 @@ export function locationScanKey(entry: string) {
   return `${MORPHOLOGY_LOCATIONS_CONFIG_KEY}/${entry}`;
 }
 const isNumberOrNull = (entry: unknown) => entry === null || typeof entry === 'number';
+
+/**
+ * Whether a field of a generated block is a sweep: a list of several candidates.
+ *
+ * `section_types` is a sweep only when every entry is itself a list (`[[3], [4]]`); `[3, 4]` is a
+ * plain selection. A single-item list counts, as the preview request collapses it the same way.
+ */
+function isSweptField(key: string, value: unknown): value is unknown[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    (key === 'section_types' ? value.every(Array.isArray) : value.every(isNumberOrNull))
+  );
+}
+
 /**
  * A generated block with each swept field collapsed to the value the form's eye selected, for a
  * preview request only: the config used for generation keeps its lists.
  *
- * `section_types` is a sweep only when every entry is itself a list (`[[3], [4]]`); `[3, 4]` is a
- * plain selection and stays as is. A null slot falls back to the first filled value.
+ * A null slot falls back to the first filled value.
  */
 export function collapseBlockSweeps(
   entry: string,
@@ -243,20 +257,105 @@ export function collapseBlockSweeps(
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(block)) {
-    const swept =
-      Array.isArray(value) &&
-      value.length > 0 &&
-      (key === 'section_types' ? value.every(Array.isArray) : value.every(isNumberOrNull));
-    if (!swept) {
+    if (!isSweptField(key, value)) {
       out[key] = value;
       continue;
     }
-    const list = value as unknown[];
-    const chosen = list[resolveScanIndex(selection, locationScanKey(entry), key, list.length)];
-    out[key] = chosen ?? list.find((item) => item !== null) ?? null;
+    const chosen = value[resolveScanIndex(selection, locationScanKey(entry), key, value.length)];
+    out[key] = chosen ?? value.find((item) => item !== null) ?? null;
   }
   return out;
 }
+
+/** Short legend labels for the sweepable fields; other fields fall back to their own name. */
+const SWEEP_LABELS: Record<string, string> = {
+  number_of_locations: 'locations',
+  n_clusters: 'clusters',
+  cluster_max_distance: 'cluster dist',
+  n_groups: 'groups',
+  n_groups_per_cluster: 'groups/cluster',
+  path_dist_mean: 'path mean',
+  path_dist_sd: 'path sd',
+  path_dist_tolerance: 'path tol',
+  random_seed: 'seed',
+  section_types: 'sections',
+};
+const SECTION_TYPE_NAMES: Record<number, string> = {
+  1: 'soma',
+  2: 'axon',
+  3: 'basal',
+  4: 'apical',
+};
+
+function formatSweepValue(key: string, value: unknown): string {
+  if (Array.isArray(value))
+    return value.map((item) => SECTION_TYPE_NAMES[item as number] ?? String(item)).join('+');
+  if (typeof value === 'number')
+    return key === 'random_seed' || Number.isInteger(value)
+      ? String(value)
+      : String(Number(value.toPrecision(3)));
+  return String(value ?? '—');
+}
+
+/**
+ * The previewed value of each swept field of a generated block, e.g. `locations 100 · clusters 5`,
+ * or `undefined` with no sweep. Uses `collapseBlockSweeps`, so it always names what the preview
+ * request holds. `random_seed` appears only when it is itself swept.
+ */
+export function sweptValuesSummary(
+  entry: string,
+  block: Record<string, unknown> | null | undefined,
+  selection: ScanValueSelection | undefined
+): string | undefined {
+  if (!block) return undefined;
+  const swept = Object.entries(block)
+    .filter(([key, value]) => isSweptField(key, value))
+    .map(([key]) => key);
+  if (swept.length === 0) return undefined;
+  const collapsed = collapseBlockSweeps(entry, block, selection);
+  return swept
+    .map(
+      (key) =>
+        `${SWEEP_LABELS[key] ?? key.replace(/_/g, ' ')} ${formatSweepValue(key, collapsed[key])}`
+    )
+    .join(' · ');
+}
+
+/** A synapse group that references a placement strategy, with its synaptic model's name. */
+export interface ISynapseGroupUse {
+  group: string;
+  model?: string;
+}
+
+/** Whether the config has a `synapse_groups` dictionary (Build Synaptome), even an empty one. */
+export function hasSynapseGroups(config: Config | null | undefined): boolean {
+  return isObject((config as Record<string, unknown> | null | undefined)?.synapse_groups);
+}
+
+const referencedName = (reference: unknown) =>
+  isObject(reference) && typeof reference.block_name === 'string'
+    ? reference.block_name
+    : undefined;
+
+/**
+ * The synapse groups whose `placement_strategy` references the morphology-location block `entry`,
+ * in config order, each with its `synaptic_model` reference's block name. Empty when none, or
+ * when the config has no `synapse_groups`.
+ */
+export function groupsUsingBlock(
+  config: Config | null | undefined,
+  entry: string
+): ISynapseGroupUse[] {
+  const groups = (config as Record<string, unknown> | null | undefined)?.synapse_groups;
+  if (!isObject(groups)) return [];
+  const uses: ISynapseGroupUse[] = [];
+  for (const [group, value] of Object.entries(groups)) {
+    if (!isObject(value) || referencedName(value.placement_strategy) !== entry) continue;
+    uses.push({ group, model: referencedName(value.synaptic_model) });
+  }
+  return uses;
+}
+
 /**
  * The generated block to emphasise in the viewer: the open block, or, with a synapse group open,
  * the one its `placement_strategy` references.

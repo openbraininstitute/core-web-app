@@ -132,3 +132,80 @@ describe('GeneratedLocationsLegend', () => {
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
   });
 });
+
+describe('GeneratedLocationsLegend usage and sweep hints', () => {
+  const one = [location('random', 0)];
+  it('says how many synapse groups use a block, singular and plural', () => {
+    render(
+      <GeneratedLocationsLegend
+        entries={['a', 'b']}
+        locations={[location('a', 0), location('b', 0)]}
+        groupCounts={
+          new Map([
+            ['a', 1],
+            ['b', 2],
+          ])
+        }
+        backgroundColor={BACKGROUND}
+      />
+    );
+    const [a, b] = screen.getAllByRole('listitem');
+    expect(a).toHaveTextContent('1 · 1 group');
+    expect(a).not.toHaveTextContent('1 groups');
+    expect(b).toHaveTextContent('1 · 2 groups');
+    expect(screen.queryByText('Not used by any synapse group')).not.toBeInTheDocument();
+  });
+  it('warns when no group uses a block, and joins it to an existing warning', () => {
+    render(
+      <GeneratedLocationsLegend
+        entries={['random', 'empty']}
+        locations={one}
+        groupCounts={
+          new Map([
+            ['random', 0],
+            ['empty', 0],
+          ])
+        }
+        backgroundColor={BACKGROUND}
+      />
+    );
+    const [random, empty] = screen.getAllByRole('listitem');
+    expect(random).toHaveTextContent('Not used by any synapse group');
+    expect(empty).toHaveTextContent(
+      'These parameters place no locations. Not used by any synapse group'
+    );
+  });
+  it('lets a preview error lead, with the unused note after it', () => {
+    render(
+      <GeneratedLocationsLegend
+        entries={['broken']}
+        locations={[]}
+        errors={new Map([['broken', 'Bad parameters']])}
+        groupCounts={new Map([['broken', 0]])}
+        backgroundColor={BACKGROUND}
+      />
+    );
+    expect(screen.getByRole('listitem').textContent).toContain(
+      'Bad parameters Not used by any synapse group'
+    );
+  });
+  it('shows the swept values on a second line with the full text as title', () => {
+    render(
+      <GeneratedLocationsLegend
+        entries={['random']}
+        locations={one}
+        sweeps={new Map([['random', 'locations 100 · clusters 5']])}
+        backgroundColor={BACKGROUND}
+      />
+    );
+    expect(screen.getByTitle('locations 100 · clusters 5')).toHaveTextContent(
+      'locations 100 · clusters 5'
+    );
+  });
+  it('is unchanged without synapse groups', () => {
+    render(
+      <GeneratedLocationsLegend entries={['random']} locations={one} backgroundColor={BACKGROUND} />
+    );
+    expect(screen.getByRole('listitem').textContent).toBe('random1');
+  });
+});

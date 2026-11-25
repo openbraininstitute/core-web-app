@@ -10,6 +10,8 @@ import { ViewerLegend } from '../viewer-legend';
 import type { ViewerTheme } from '@/features/scan-config/components/color-by/contrast';
 import type { ITaggedLocation } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 
+const UNUSED_WARNING = 'Not used by any synapse group';
+
 /**
  * Key for the morphology locations, one row per block with its count: generated blocks, previewed,
  * and explicit blocks, with their stored rows.
@@ -29,6 +31,8 @@ export function GeneratedLocationsLegend({
   hidden,
   onToggle,
   theme,
+  groupCounts,
+  sweeps,
 }: {
   /** The blocks listed, generated and explicit, in config order. */
   entries: readonly string[];
@@ -49,6 +53,13 @@ export function GeneratedLocationsLegend({
   hidden?: ReadonlySet<string>;
   onToggle?: (entry: string) => void;
   theme?: ViewerTheme | null;
+  /**
+   * How many synapse groups reference each block. Pass only in forms with synapse groups: it adds
+   * a usage hint to each row, and a warning when a block is used by none.
+   */
+  groupCounts?: ReadonlyMap<string, number>;
+  /** Previewed values of each block's swept fields, e.g. `locations 100 · clusters 5`. */
+  sweeps?: ReadonlyMap<string, string>;
 }) {
   const rows = useMemo(() => {
     const counts = new Map<string, number>();
@@ -59,26 +70,53 @@ export function GeneratedLocationsLegend({
       // Not told for explicit rows: whether they sit on a drawn section is not counted.
       const placed = isExplicit ? count : (drawn?.get(entry) ?? count);
       const busy = pending?.has(entry) ?? false;
+      const used = groupCounts?.get(entry) ?? 0;
+      const unused = groupCounts !== undefined && used === 0;
+      const sweep = sweeps?.get(entry);
+      const baseCount =
+        placed < count
+          ? `${placed.toLocaleString()} of ${count.toLocaleString()}`
+          : count.toLocaleString();
+      const baseWarning =
+        errors?.get(entry) ??
+        (busy || isExplicit
+          ? undefined
+          : count === 0
+            ? 'These parameters place no locations.'
+            : placed < count
+              ? `${(count - placed).toLocaleString()} sit on sections not drawn, such as the axon while axons are hidden.`
+              : undefined);
       return {
         key: entry,
         label: entry,
         color: morphologyLocationMarkerColor(entry, openEntry, backgroundColor),
+        // The usage hint rides on the count, so it stays beside the label.
         detail:
-          placed < count
-            ? `${placed.toLocaleString()} of ${count.toLocaleString()}`
-            : count.toLocaleString(),
-        warning:
-          errors?.get(entry) ??
-          (busy || isExplicit
-            ? undefined
-            : count === 0
-              ? 'These parameters place no locations.'
-              : placed < count
-                ? `${(count - placed).toLocaleString()} sit on sections not drawn, such as the axon while axons are hidden.`
-                : undefined),
+          groupCounts !== undefined && used > 0
+            ? `${baseCount} · ${used} ${used === 1 ? 'group' : 'groups'}`
+            : baseCount,
+        // A failure or empty preview comes first; "not used" joins it rather than hiding behind it.
+        warning: unused
+          ? baseWarning
+            ? `${baseWarning} ${UNUSED_WARNING}`
+            : UNUSED_WARNING
+          : baseWarning,
+        note: sweep,
+        noteTitle: sweep,
       };
     });
-  }, [entries, explicit, locations, drawn, errors, pending, openEntry, backgroundColor]);
+  }, [
+    entries,
+    explicit,
+    locations,
+    drawn,
+    errors,
+    pending,
+    openEntry,
+    backgroundColor,
+    groupCounts,
+    sweeps,
+  ]);
 
   return (
     <ViewerLegend

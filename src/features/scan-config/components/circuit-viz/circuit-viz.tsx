@@ -1,4 +1,4 @@
-import { useSetAtom } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -12,15 +12,20 @@ import { DEFAULT_NEURON_COLOR } from '@/features/scan-config/components/color-by
 import { DEFAULT_ELECTRODE_RADIUS } from '@/features/scan-config/components/color-by/use-viewer-config';
 import { useMorphologyLocationPreviews } from '@/features/scan-config/components/hooks/use-morphology-location-previews';
 import { usePublishAnchor } from '@/features/scan-config/components/model-preview/circuit-scene-anchor';
+import { scanValueSelectionAtom } from '@/features/scan-config/components/model-preview/electrode-locations-overlay';
 import {
   collectLocations,
   EXPLICIT_BLOCK_TYPE,
   emphasizedLocationEntry,
+  groupsUsingBlock,
+  hasSynapseGroups,
   hiddenLocationNodesAtom,
   isExplicitLocationsBlockType,
   MORPHOLOGY_LOCATIONS_CONFIG_KEY,
   readEntry,
+  readGeneratedBlocks,
   readLocationsDictionary,
+  sweptValuesSummary,
 } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 import { NoPositionsNotice } from '@/features/scan-config/components/shared/no-positions-notice';
 import { UnplacedPopulationsNotice } from '@/features/scan-config/components/shared/unplaced-populations-notice';
@@ -288,6 +293,27 @@ function CircuitVizView({
       locations: [...rows, ...locationPreviews.locations],
     };
   }, [locationDictionary, locationPreviews.entries, locationPreviews.locations]);
+  // Usage and sweep hints for the legend, from the same selection the preview request uses.
+  const locationsConfig = morphologyLocations?.config;
+  const scanSelection = useAtomValue(scanValueSelectionAtom);
+  const groupCounts = useMemo(() => {
+    // No usage hints until a group exists: in a new config every block is unused by design.
+    const groups = (locationsConfig as Record<string, unknown> | null | undefined)?.synapse_groups;
+    if (!hasSynapseGroups(locationsConfig) || Object.keys(groups as object).length === 0) {
+      return undefined;
+    }
+    return new Map(
+      legendBlocks.entries.map((entry) => [entry, groupsUsingBlock(locationsConfig, entry).length])
+    );
+  }, [locationsConfig, legendBlocks.entries]);
+  const sweepSummaries = useMemo(() => {
+    const summaries = new Map<string, string>();
+    for (const [entry, block] of readGeneratedBlocks(locationDictionary)) {
+      const summary = sweptValuesSummary(entry, block, scanSelection);
+      if (summary) summaries.set(entry, summary);
+    }
+    return summaries;
+  }, [locationDictionary, scanSelection]);
   const visibleGeneratedLocations = useMemo(
     () =>
       hiddenLocationBlocks.size === 0
@@ -315,6 +341,13 @@ function CircuitVizView({
     generatedLocations: visibleGeneratedLocations,
     hiddenEntries: hiddenLocationBlocks,
   });
+  const hoveredUsedBy = useMemo(
+    () =>
+      hasSynapseGroups(locationsConfig) && hover?.entry !== undefined
+        ? groupsUsingBlock(locationsConfig, hover.entry)
+        : undefined,
+    [locationsConfig, hover?.entry]
+  );
   // A tap on a ball is told as its pick first, then as a click on the cell under it or on empty
   // space: the ball's own is then the only click. The next press forgets it, should none follow.
   const ballPicked = useRef(false);
@@ -403,6 +436,8 @@ function CircuitVizView({
         hidden={hiddenLocationBlocks}
         onToggle={toggleLocationBlock}
         theme={theme}
+        groupCounts={groupCounts}
+        sweeps={sweepSummaries}
       />
     </>
   );
@@ -460,7 +495,12 @@ function CircuitVizView({
         legendTarget && createPortal(legends, legendTarget)
       )}
       <MorphologyLocationLabels labels={labels} more={moreLabels} />
-      <MorphologyLocationPopover hover={hover} pickMode={pickMode} blockType={blockType} />
+      <MorphologyLocationPopover
+        hover={hover}
+        pickMode={pickMode}
+        blockType={blockType}
+        usedBy={hoveredUsedBy}
+      />
       {openLocationBlock && !isExplicitLocationsBlockType(openLocationBlock.type) && (
         <MorphologyLocationPreviewStatus
           pending={locationPreviews.pending.has(morphologyLocations?.selectedEntry ?? '')}
