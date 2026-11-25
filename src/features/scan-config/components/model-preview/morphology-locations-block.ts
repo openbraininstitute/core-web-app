@@ -269,19 +269,20 @@ export function collapseBlockSweeps(
   return out;
 }
 
-/** Short legend labels for the sweepable fields; other fields fall back to their own name. */
+/** Readable names of the sweepable fields; other fields fall back to their own name. */
 const SWEEP_LABELS: Record<string, string> = {
-  number_of_locations: 'locations',
-  n_clusters: 'clusters',
-  cluster_max_distance: 'cluster dist',
-  n_groups: 'groups',
-  n_groups_per_cluster: 'groups/cluster',
-  path_dist_mean: 'path mean',
-  path_dist_sd: 'path sd',
-  path_dist_tolerance: 'path tol',
-  random_seed: 'seed',
-  section_types: 'sections',
+  number_of_locations: 'Number of locations',
+  n_clusters: 'Number of clusters',
+  cluster_max_distance: 'Cluster max distance',
+  n_groups: 'Number of groups',
+  n_groups_per_cluster: 'Groups per cluster',
+  path_dist_mean: 'Path distance mean',
+  path_dist_sd: 'Path distance SD',
+  path_dist_tolerance: 'Path distance tolerance',
+  random_seed: 'Random seed',
+  section_types: 'Section types',
 };
+
 const SECTION_TYPE_NAMES: Record<number, string> = {
   1: 'soma',
   2: 'axon',
@@ -293,34 +294,58 @@ function formatSweepValue(key: string, value: unknown): string {
   if (Array.isArray(value))
     return value.map((item) => SECTION_TYPE_NAMES[item as number] ?? String(item)).join('+');
   if (typeof value === 'number')
-    return key === 'random_seed' || Number.isInteger(value)
+    return key === 'random_seed'
       ? String(value)
-      : String(Number(value.toPrecision(3)));
+      : Number.isInteger(value)
+        ? value.toLocaleString('en-US')
+        : String(Number(value.toPrecision(3)));
   return String(value ?? '—');
 }
 
+/** One swept field of a generated block: its candidates and the one the preview holds. */
+export interface ISweepDimension {
+  key: string;
+  label: string;
+  /** Every candidate, formatted, in config order. */
+  values: string[];
+  /** Index in `values` of the previewed one. */
+  selected: number;
+}
+
 /**
- * The previewed value of each swept field of a generated block, e.g. `locations 100 · clusters 5`,
- * or `undefined` with no sweep. Uses `collapseBlockSweeps`, so it always names what the preview
- * request holds. `random_seed` appears only when it is itself swept.
+ * The swept fields of a generated block, each with its values and the previewed one; empty without
+ * a sweep. The index comes from the same `resolveScanIndex` call as `collapseBlockSweeps`, so it
+ * always names what the preview request holds. `random_seed` appears only when it is itself swept.
  */
-export function sweptValuesSummary(
+export function sweepDimensions(
   entry: string,
   block: Record<string, unknown> | null | undefined,
   selection: ScanValueSelection | undefined
-): string | undefined {
-  if (!block) return undefined;
-  const swept = Object.entries(block)
-    .filter(([key, value]) => isSweptField(key, value))
-    .map(([key]) => key);
-  if (swept.length === 0) return undefined;
-  const collapsed = collapseBlockSweeps(entry, block, selection);
-  return swept
-    .map(
-      (key) =>
-        `${SWEEP_LABELS[key] ?? key.replace(/_/g, ' ')} ${formatSweepValue(key, collapsed[key])}`
-    )
-    .join(' · ');
+): ISweepDimension[] {
+  if (!block) return [];
+  const dimensions: ISweepDimension[] = [];
+  for (const [key, value] of Object.entries(block)) {
+    if (!isSweptField(key, value)) continue;
+    let selected = resolveScanIndex(selection, locationScanKey(entry), key, value.length);
+    // A null slot falls back to the first filled value, as in `collapseBlockSweeps`.
+    if (value[selected] == null)
+      selected = Math.max(
+        0,
+        value.findIndex((item) => item != null)
+      );
+    dimensions.push({
+      key,
+      label: SWEEP_LABELS[key] ?? key.replace(/_/g, ' '),
+      values: value.map((item) => formatSweepValue(key, item)),
+      selected,
+    });
+  }
+  return dimensions;
+}
+
+/** How many configurations a sweep spans: the product of its dimensions' value counts. */
+export function sweepConfigurationCount(dimensions: readonly ISweepDimension[]): number {
+  return dimensions.reduce((total, { values }) => total * values.length, 1);
 }
 
 /** A synapse group that references a placement strategy, with its synaptic model's name. */

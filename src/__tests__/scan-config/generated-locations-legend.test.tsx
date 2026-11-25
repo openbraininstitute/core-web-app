@@ -189,18 +189,102 @@ describe('GeneratedLocationsLegend usage and sweep hints', () => {
       'Bad parameters Not used by any synapse group'
     );
   });
-  it('shows the swept values on a second line with the full text as title', () => {
-    render(
-      <GeneratedLocationsLegend
-        entries={['random']}
-        locations={one}
-        sweeps={new Map([['random', 'locations 100 · clusters 5']])}
-        backgroundColor={BACKGROUND}
-      />
-    );
-    expect(screen.getByTitle('locations 100 · clusters 5')).toHaveTextContent(
-      'locations 100 · clusters 5'
-    );
+  describe('sweep indicator and row navigation', () => {
+    const dim = (label: string, values: string[], selected = 0) => ({
+      key: label,
+      label,
+      values,
+      selected,
+    });
+    const locations = [location('random', 0)];
+    const renderLegend = (props: Record<string, unknown> = {}) =>
+      render(
+        <GeneratedLocationsLegend
+          entries={['random']}
+          locations={locations}
+          backgroundColor={BACKGROUND}
+          {...props}
+        />
+      );
+    const indicator = () => screen.getByRole('note');
+
+    it('has no indicator without a sweep', () => {
+      renderLegend({ sweeps: new Map() });
+      expect(screen.queryByRole('note')).toBeNull();
+    });
+    it('shows the configuration count beside the count, and lists values in the tooltip', async () => {
+      renderLegend({
+        sweeps: new Map([['random', [dim('Number of locations', ['2,000', '40', '20'])]]]),
+      });
+      expect(screen.getByRole('listitem')).toHaveTextContent('random13');
+      fireEvent.focus(indicator());
+      const tip = (await screen.findAllByText('Parameter sweep'))[0];
+      expect(tip).toBeInTheDocument();
+      const selected = (await screen.findAllByText('2,000'))[0];
+      expect(selected).toHaveAttribute('aria-current', 'true');
+      expect(screen.queryAllByText('40')[0]).not.toHaveAttribute('aria-current');
+    });
+    it('follows the selection and multiplies dimensions', async () => {
+      const sweeps = (selected: number) =>
+        new Map([
+          [
+            'random',
+            [
+              dim('Number of locations', ['2,000', '40', '20'], selected),
+              dim('Clusters', ['1', '2']),
+            ],
+          ],
+        ]);
+      const { rerender } = renderLegend({ sweeps: sweeps(0) });
+      expect(indicator()).toHaveTextContent('6');
+      rerender(
+        <GeneratedLocationsLegend
+          entries={['random']}
+          locations={locations}
+          backgroundColor={BACKGROUND}
+          sweeps={sweeps(1)}
+        />
+      );
+      fireEvent.focus(indicator());
+      expect((await screen.findAllByText('40'))[0]).toHaveAttribute('aria-current', 'true');
+      expect(screen.getAllByText(/Number of locations:/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Clusters:/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText('6 configurations in total').length).toBeGreaterThan(0);
+    });
+    it('shows no stale count while pending or after a failure, and keeps the warning', () => {
+      renderLegend({ errors: new Map([['random', 'Bad parameters']]) });
+      expect(screen.getByRole('listitem').textContent).toContain('random–');
+      expect(screen.getByRole('listitem').textContent).toContain('Bad parameters');
+    });
+    it('shows a dash while pending', () => {
+      renderLegend({ pending: new Set(['random']) });
+      expect(screen.getByRole('listitem').textContent).toContain('random–');
+    });
+    it('opens the block from the name only, without framing or toggling', async () => {
+      const onOpen = vi.fn();
+      const onFocus = vi.fn();
+      const onToggle = vi.fn();
+      renderLegend({
+        onOpen,
+        onFocus,
+        onToggle,
+        focusable: new Set(['random']),
+        sweeps: new Map([['random', [dim('Number of locations', ['2,000', '40'])]]]),
+      });
+      fireEvent.click(indicator());
+      fireEvent.focus(indicator());
+      expect(onOpen).not.toHaveBeenCalled();
+      expect(onFocus).not.toHaveBeenCalled();
+      expect(onToggle).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Open random' }));
+      expect(onOpen).toHaveBeenCalledWith('random');
+      expect(onFocus).not.toHaveBeenCalled();
+      expect(onToggle).not.toHaveBeenCalled();
+    });
+    it('keeps the name plain without onOpen', () => {
+      renderLegend();
+      expect(screen.queryByRole('button', { name: 'Open random' })).toBeNull();
+    });
   });
   it('is unchanged without synapse groups', () => {
     render(

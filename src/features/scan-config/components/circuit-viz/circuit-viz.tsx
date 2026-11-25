@@ -20,12 +20,13 @@ import {
   groupsUsingBlock,
   hasSynapseGroups,
   hiddenLocationNodesAtom,
+  type ISweepDimension,
   isExplicitLocationsBlockType,
   MORPHOLOGY_LOCATIONS_CONFIG_KEY,
   readEntry,
   readGeneratedBlocks,
   readLocationsDictionary,
-  sweptValuesSummary,
+  sweepDimensions,
 } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 import { NoPositionsNotice } from '@/features/scan-config/components/shared/no-positions-notice';
 import { UnplacedPopulationsNotice } from '@/features/scan-config/components/shared/unplaced-populations-notice';
@@ -307,13 +308,13 @@ function CircuitVizView({
       legendBlocks.entries.map((entry) => [entry, groupsUsingBlock(locationsConfig, entry).length])
     );
   }, [locationsConfig, legendBlocks.entries]);
-  const sweepSummaries = useMemo(() => {
-    const summaries = new Map<string, string>();
+  const sweepsByEntry = useMemo(() => {
+    const sweeps = new Map<string, ISweepDimension[]>();
     for (const [entry, block] of readGeneratedBlocks(locationDictionary)) {
-      const summary = sweptValuesSummary(entry, block, scanSelection);
-      if (summary) summaries.set(entry, summary);
+      const dimensions = sweepDimensions(entry, block, scanSelection);
+      if (dimensions.length > 0) sweeps.set(entry, dimensions);
     }
-    return summaries;
+    return sweeps;
   }, [locationDictionary, scanSelection]);
   const visibleGeneratedLocations = useMemo(
     () =>
@@ -356,6 +357,12 @@ function CircuitVizView({
         ? morphologyLocations.selectedEntry
         : undefined,
   });
+  // The legend's name: opens the block in the form, with no camera move.
+  const onOpenBlock = morphologyLocations?.onOpenBlock;
+  const openEntryInForm = useCallback(
+    (entry: string) => onOpenBlock?.(MORPHOLOGY_LOCATIONS_CONFIG_KEY, entry),
+    [onOpenBlock]
+  );
   const focusedLocations = useMemo(
     () => (locations && focus ? { ...locations, focus } : locations),
     [locations, focus]
@@ -455,10 +462,11 @@ function CircuitVizView({
         hidden={hiddenLocationBlocks}
         onToggle={toggleLocationBlock}
         onFocus={showEntry}
+        onOpen={morphologyLocations?.onOpenBlock ? openEntryInForm : undefined}
         focusable={locatedEntries}
         theme={theme}
         groupCounts={groupCounts}
-        sweeps={sweepSummaries}
+        sweeps={sweepsByEntry}
       />
     </>
   );

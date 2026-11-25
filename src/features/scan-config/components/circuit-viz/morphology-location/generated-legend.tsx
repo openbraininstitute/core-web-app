@@ -4,11 +4,15 @@ import { useMemo } from 'react';
 
 import { MorphologyLocationsIcon } from '@/components/icons/MorphologyLocations';
 import { morphologyLocationMarkerColor } from '@/features/scan-config/components/color-by/palette';
+import { sweepConfigurationCount } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 
 import { ViewerLegend } from '../viewer-legend';
 
 import type { ViewerTheme } from '@/features/scan-config/components/color-by/contrast';
-import type { ITaggedLocation } from '@/features/scan-config/components/model-preview/morphology-locations-block';
+import type {
+  ISweepDimension,
+  ITaggedLocation,
+} from '@/features/scan-config/components/model-preview/morphology-locations-block';
 
 const UNUSED_WARNING = 'Not used by any synapse group';
 
@@ -31,6 +35,7 @@ export function GeneratedLocationsLegend({
   hidden,
   onToggle,
   onFocus,
+  onOpen,
   focusable,
   theme,
   groupCounts,
@@ -56,6 +61,8 @@ export function GeneratedLocationsLegend({
   onToggle?: (entry: string) => void;
   /** Adds a button to each row that frames its markers in the view. */
   onFocus?: (entry: string) => void;
+  /** Makes each row's name open its block in the form, without framing it. */
+  onOpen?: (entry: string) => void;
   /** The blocks with markers in the view, which the focus button can frame; omit to leave it to the counts. */
   focusable?: ReadonlySet<string>;
   theme?: ViewerTheme | null;
@@ -64,8 +71,8 @@ export function GeneratedLocationsLegend({
    * a usage hint to each row, and a warning when a block is used by none.
    */
   groupCounts?: ReadonlyMap<string, number>;
-  /** Previewed values of each block's swept fields, e.g. `locations 100 · clusters 5`. */
-  sweeps?: ReadonlyMap<string, string>;
+  /** Swept fields of each generated block, as the preview request holds them; a block with any gets the sweep indicator. */
+  sweeps?: ReadonlyMap<string, readonly ISweepDimension[]>;
 }) {
   const rows = useMemo(() => {
     const counts = new Map<string, number>();
@@ -79,10 +86,13 @@ export function GeneratedLocationsLegend({
       const used = groupCounts?.get(entry) ?? 0;
       const unused = groupCounts !== undefined && used === 0;
       const sweep = sweeps?.get(entry);
+      // A count from before the edit, or none after a failure, is not the block's current one.
       const baseCount =
-        placed < count
-          ? `${placed.toLocaleString()} of ${count.toLocaleString()}`
-          : count.toLocaleString();
+        !isExplicit && (busy || errors?.has(entry))
+          ? '–'
+          : placed < count
+            ? `${placed.toLocaleString()} of ${count.toLocaleString()}`
+            : count.toLocaleString();
       const baseWarning =
         errors?.get(entry) ??
         (busy || isExplicit
@@ -107,8 +117,13 @@ export function GeneratedLocationsLegend({
             ? `${baseWarning} ${UNUSED_WARNING}`
             : UNUSED_WARNING
           : baseWarning,
-        note: sweep,
-        noteTitle: sweep,
+        sweep:
+          sweep && sweep.length > 0
+            ? {
+                count: sweepConfigurationCount(sweep),
+                lines: sweep.map(({ label, values, selected }) => ({ label, values, selected })),
+              }
+            : undefined,
         focusDisabled: (focusable !== undefined && !focusable.has(entry)) || placed === 0,
       };
     });
@@ -135,6 +150,7 @@ export function GeneratedLocationsLegend({
       hidden={hidden}
       onToggle={onToggle}
       onFocus={onFocus}
+      onOpen={onOpen}
       theme={theme}
     />
   );

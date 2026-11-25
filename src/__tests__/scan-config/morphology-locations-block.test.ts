@@ -12,7 +12,8 @@ import {
   MorphologyLocationPickModeDict,
   morphologyLocationPickMode,
   readGeneratedBlocks,
-  sweptValuesSummary,
+  sweepConfigurationCount,
+  sweepDimensions,
 } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 
 import type { Config } from '@/features/scan-config/types';
@@ -198,36 +199,40 @@ describe('groupsUsingBlock / hasSynapseGroups', () => {
   });
 });
 
-describe('sweptValuesSummary', () => {
-  const selection = (values: Record<string, number>) => ({ ...values }) as never;
-  it('is undefined without a sweep', () => {
+describe('sweepDimensions', () => {
+  it('is empty without a sweep, and for a plain section selection', () => {
     expect(
-      sweptValuesSummary(
+      sweepDimensions(
         'b',
         { type: 'RandomMorphologyLocations', number_of_locations: 100 },
         undefined
       )
-    ).toBeUndefined();
-    // A plain section selection is not a sweep.
-    expect(sweptValuesSummary('b', { section_types: [3, 4] }, undefined)).toBeUndefined();
+    ).toEqual([]);
+    expect(sweepDimensions('b', { section_types: [3, 4] }, undefined)).toEqual([]);
   });
-  it('names the previewed value of a swept field, matching the collapsed request', () => {
-    const block = { number_of_locations: [100, 200], random_seed: 0, n_clusters: [5, 8] };
-    const summary = sweptValuesSummary('b', block, undefined);
-    const collapsed = collapseBlockSweeps('b', block, undefined);
-    expect(summary).toBe(
-      `locations ${collapsed.number_of_locations} · clusters ${collapsed.n_clusters}`
-    );
-    expect(summary).not.toContain('seed');
+  it('lists the values and the previewed index, matching the collapsed request', () => {
+    const block = { number_of_locations: [2000, 40, 20], random_seed: 0 };
+    const [dimension] = sweepDimensions('b', block, undefined);
+    expect(dimension).toEqual({
+      key: 'number_of_locations',
+      label: 'Number of locations',
+      values: ['2,000', '40', '20'],
+      selected: 0,
+    });
+    const selection = { 'morphology_locations/b': { number_of_locations: 1 } } as never;
+    expect(sweepDimensions('b', block, selection)[0].selected).toBe(1);
+    expect(collapseBlockSweeps('b', block, selection).number_of_locations).toBe(40);
   });
-  it('covers section_types sweeps and a swept seed', () => {
-    const summary = sweptValuesSummary(
+  it('multiplies the dimensions and covers section_types sweeps', () => {
+    const dimensions = sweepDimensions(
       'b',
-      { section_types: [[3], [4]], random_seed: [1, 2], cluster_max_distance: [12.3456] },
-      selection({})
+      { section_types: [[3], [4]], n_clusters: [1, 2, 3] },
+      undefined
     );
-    expect(summary).toContain('sections basal');
-    expect(summary).toContain('seed 1');
-    expect(summary).toContain('cluster dist 12.3');
+    expect(dimensions.map(({ values }) => values)).toEqual([
+      ['basal', 'apical'],
+      ['1', '2', '3'],
+    ]);
+    expect(sweepConfigurationCount(dimensions)).toBe(6);
   });
 });
