@@ -53,7 +53,34 @@ function Page() {
   return <DefaultConfigColumns props={{} as ScanConfigTemplateProps} state={state} />;
 }
 
+/** A dictionary picked without a block, nothing being edited: its overview shows where it has a description. */
+function OverviewPage({ description }: { description?: string }) {
+  const [root, setRoot] = useState('info');
+  const [formRevealed, setFormRevealed] = useFormRevealed(root, '');
+  const state = {
+    selectedRootElement: root,
+    setSelectedRootElement: setRoot,
+    selectedEntry: '',
+    setSelectedEntry: () => {},
+    editing: false,
+    selectedSchema: { ui_element: 'block_dictionary', description },
+    formRevealed,
+    setFormRevealed,
+  } as unknown as ScanConfigTemplateState;
+  return <DefaultConfigColumns props={{} as ScanConfigTemplateProps} state={state} />;
+}
+
 describe('DefaultConfigColumns', () => {
+  it('shows the form column for a section overview, though nothing is being edited', () => {
+    render(<OverviewPage description="What this section is for." />);
+    fireEvent.click(screen.getByText('form folded'));
+    expect(screen.getByText('form shown')).toBeInTheDocument();
+  });
+  it('keeps the form column folded for a section with nothing to show', () => {
+    render(<OverviewPage />);
+    fireEvent.click(screen.getByText('form folded'));
+    expect(screen.getByText('form folded')).toBeInTheDocument();
+  });
   it('opens with the form folded, shows it for a block picked, and folds it by its \u00d7', () => {
     render(<Page />);
     expect(screen.getByText('form folded')).toBeInTheDocument();

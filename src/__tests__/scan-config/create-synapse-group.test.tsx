@@ -122,16 +122,7 @@ function Group({
 describe('Create synapse group from a morphology-location block', () => {
   it('is labelled as the next step, not as a creation', () => {
     const { hook } = mountTemplate(baseConfig());
-    render(
-      <CreateEntryProvider value={hook.result.current.createEntry}>
-        <CreateSynapseGroup
-          schema={schema}
-          config={hook.result.current.config}
-          entry="Gen 0"
-          disabled={false}
-        />
-      </CreateEntryProvider>
-    );
+    render(<Group hook={hook} entry="Gen 0" />);
     const button = screen.getByTestId('scan-config-create-synapse-group');
     expect(button).toHaveTextContent('Assign synaptic model…');
     expect(button).toHaveAttribute('title', 'Assign a synaptic model to these locations');

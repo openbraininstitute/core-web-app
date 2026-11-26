@@ -8,6 +8,11 @@ import {
   MEModelCompatibilityResult,
 } from '@/features/scan-config/components/memodel-compatibility';
 import { ScanConfigForm } from '@/features/scan-config/components/scan-config-form';
+import {
+  hasSectionOverview,
+  SectionOverview,
+  showsSectionOverview,
+} from '@/features/scan-config/components/ui-blocks/section-overview';
 import { Left, Middle } from '@/features/scan-config/components/ui-columns';
 import { cn } from '@/utils/css-class';
 
@@ -91,7 +96,22 @@ export function MiddleColumnContent({
   onClose,
 }: ColumnProps & { onClose?: () => void }) {
   const { selectedSchema } = state;
-  if (!state.editing || selectedSchema === undefined) return null;
+  if (selectedSchema === undefined) return null;
+  // A section picked without one of its blocks: describe it, from the schema.
+  if (showsSectionOverview(state) && hasSectionOverview(selectedSchema)) {
+    return (
+      <SectionOverview
+        rootElement={state.selectedRootElement}
+        schema={selectedSchema}
+        campaignId={state.campaignId}
+        loading={state.loading}
+        readOnly={props.readOnly}
+        onAdd={() => state.setEditing(true)}
+        onClose={onClose}
+      />
+    );
+  }
+  if (!state.editing) return null;
 
   const showsMEModelCompatibility =
     checksMEModelCompatibility(props) && state.selectedRootElement === MEMODEL_INPUTS_BLOCK;

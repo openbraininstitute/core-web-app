@@ -194,7 +194,7 @@ export default function BlockDictionaryEntries({
     setNewKey('');
   };
 
-  // folding the form mid-rename keeps the entry lit: the rename input's text is white
+  // folding the form mid-rename keeps the entry selected: the rename input sits in the selected pill
   const litEntry = (isSelected: boolean) => isSelected && (formShown || isEditingKey);
 
   function renderBlockTab(entry: string) {
