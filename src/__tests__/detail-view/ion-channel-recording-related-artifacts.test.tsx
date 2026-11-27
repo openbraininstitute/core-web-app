@@ -22,8 +22,16 @@ vi.mock('@/api/entitycore/queries/model/ion-channel-modeling-execution', () => (
   getIonChannelModelingExecutions: queries.getIonChannelModelingExecutions,
 }));
 vi.mock('@/features/views/listing/browse-entity', () => ({
-  BrowseEntityScope: ({ extraQueryParams }: { extraQueryParams?: { id__in: string[] } }) => (
-    <div data-testid="recordings">{extraQueryParams?.id__in.join(',') ?? 'all'}</div>
+  BrowseEntityScope: ({
+    extraQueryParams,
+    requireMiniDetailView,
+  }: {
+    extraQueryParams?: { id__in: string[] };
+    requireMiniDetailView?: boolean;
+  }) => (
+    <div data-testid="recordings" data-mini-detail-view={String(Boolean(requireMiniDetailView))}>
+      {extraQueryParams?.id__in.join(',') ?? 'all'}
+    </div>
   ),
 }));
 
@@ -57,7 +65,10 @@ describe('IonChannelRecordingRelatedArtifacts', () => {
 
     renderTab();
 
-    expect((await screen.findByTestId('recordings')).textContent).toBe('recording-1,recording-2');
+    const recordings = await screen.findByTestId('recordings');
+    expect(recordings.textContent).toBe('recording-1,recording-2');
+    // a recording opens in the mini detail view beside the list, not on its full page
+    expect(recordings.dataset.miniDetailView).toBe('true');
     expect(queries.getTaskActivities).toHaveBeenCalledWith({
       context,
       filters: {
