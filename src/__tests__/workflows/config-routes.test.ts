@@ -250,3 +250,22 @@ describe('listLaunchActionsFromDataViewEntity: ion channel build', () => {
     ).not.toContain(ExtendedEntitiesTypeDict.IonChannelBuildCampaign);
   });
 });
+
+describe('listLaunchActionsFromDataViewEntity: experimental inputs', () => {
+  it.each([
+    [
+      ExtendedEntitiesTypeDict.ElectricalCellRecording,
+      ExtendedEntitiesTypeDict.EFeatureExtractionCampaign,
+    ],
+    [ExtendedEntitiesTypeDict.EMCellMesh, ExtendedEntitiesTypeDict.SkeletonizationCampaign],
+  ])('starts the %s workflow with the entity pre-selected', (inputType, targetType) => {
+    const action = launch(inputType, {}).find((a) => a.workflow.targetType === targetType);
+    expect(action).toBeDefined();
+
+    const sessionId = action?.buildHref().match(/\/(wf_[a-z0-9]{10})/)?.[1] as string;
+    expect(readWorkflowSessionSelection(sessionId)).toEqual({
+      mode: WorkflowSessionSelectionMode.Single,
+      item: expect.objectContaining({ type: inputType, id: 'entity-id' }),
+    });
+  });
+});
