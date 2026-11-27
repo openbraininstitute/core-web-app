@@ -13,7 +13,6 @@ import { ScanConfigTemplate } from '@/features/scan-config/template';
 import { JsonView } from '@/ui/segments/detail-view/json-view';
 import { cn } from '@/utils/css-class';
 
-import type { ReactNode } from 'react';
 import type { TViewVariant } from '@/constants';
 import type { Config, TScanConfigActivity } from '@/features/scan-config/types';
 import type { Json } from '@/ui/segments/detail-view/json-view';
@@ -32,8 +31,6 @@ type Props = {
   virtualLabId: string;
   projectId: string;
   variant: TViewVariant;
-  /** the workflow's config and output links: shown only once the workflow form opens the config */
-  links: ReactNode;
 };
 
 /**
@@ -126,7 +123,6 @@ function LoadedView({ form, ...props }: Props & { form: Config }) {
         'h-[min(800px,80vh)] min-h-0 rounded-2xl bg-white p-3 text-primary-9'
       )}
     >
-      {props.links}
       <ScanConfigTemplate {...ready} aiEnabled={false} hideTabs singleScanId={props.singleScanId} />
     </div>
   );

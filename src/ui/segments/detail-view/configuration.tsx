@@ -1,5 +1,4 @@
 import { isNil } from 'es-toolkit/compat';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { downloadAsset } from '@/api/entitycore/queries/assets';
@@ -25,15 +24,14 @@ import SynaptomeConfig from '@/features/entities/single-neuron-synaptome/detail-
 import SynapseGroupList from '@/features/entities/single-neuron-synaptome/detail-view/elements/list-synapses-configuration';
 import { ScanConfigConfigSearchParam } from '@/features/scan-config/helpers';
 import { WorkflowConfigView } from '@/features/scan-config/view/workflow-config-view';
-import { Button } from '@/ui/molecules/button';
 import { JsonView } from '@/ui/segments/detail-view/json-view';
 import { detailViewVariantFromGroup } from '@/ui/segments/detail-view/variant-styles';
+import { WorkflowLinks } from '@/ui/segments/detail-view/workflow-links';
 import {
   buildWorkflowActivityConfigurationHref,
   buildWorkflowActivityResultsHref,
 } from '@/ui/segments/workflows/elements/workflow-activity-actions';
 
-import type { ReactNode } from 'react';
 import type {
   IMEModel,
   ISingleNeuronSimulation,
@@ -122,13 +120,16 @@ export default async function Configuration({
   const fieldVariant = detailViewVariantFromGroup(entityType.group);
 
   if (workflowConfigTypes.includes(extendedType)) {
-    const { data: workflow } = await tryCatch(
+    const title = entityType.title.toLowerCase();
+    const { data: workflow, error: workflowError } = await tryCatch(
       resolveGeneratingWorkflow(entity.id, context.virtualLabId, context.projectId)
     );
-    if (!workflow) {
+    if (workflowError || !workflow) {
       return (
         <div className="flex h-full w-full items-center justify-center">
-          No configuration found for this {entityType.title.toLowerCase()}.
+          {workflowError
+            ? `Couldn't load the configuration of this ${title}.`
+            : `No configuration found for this ${title}.`}
         </div>
       );
     }
@@ -139,18 +140,13 @@ export default async function Configuration({
       workspace: context,
       row: workflow.campaign,
     };
-    const configHref = buildWorkflowActivityConfigurationHref(linkOptions);
-    const outputHref = buildWorkflowActivityResultsHref({
-      ...linkOptions,
-      query: { [ScanConfigConfigSearchParam]: workflow.coordinateConfig.id },
-    });
-    const asset = getAsset({
-      assets: workflow.coordinateConfig.assets,
-      label: AssetLabel.task_config,
-    }).getOneOrNull();
     // the download redirects to S3, which serves it as binary/octet-stream, so parse it here
     const { data: config, error: configError } = await tryCatch<Record<string, Json> | null>(
       async () => {
+        const asset = getAsset({
+          assets: workflow.coordinateConfig.assets,
+          label: AssetLabel.task_config,
+        }).getOneOrNull();
         if (!asset) return null;
         const response = await downloadAsset({
           ctx: context,
@@ -163,16 +159,17 @@ export default async function Configuration({
       }
     );
     const { scanConfig } = workflow.workflow;
-    const links = (
-      // pinned to the detail panel (DetailViewBody), level with the entity name above
-      <div className="absolute top-4 right-10 flex gap-2">
-        {configHref && <WorkflowLink href={configHref}>Workflow config</WorkflowLink>}
-        {outputHref && <WorkflowLink href={outputHref}>Workflow output</WorkflowLink>}
-      </div>
-    );
 
     return (
       <div className="w-full">
+        <WorkflowLinks
+          configHref={buildWorkflowActivityConfigurationHref(linkOptions)}
+          outputHref={buildWorkflowActivityResultsHref({
+            ...linkOptions,
+            query: { [ScanConfigConfigSearchParam]: workflow.coordinateConfig.id },
+          })}
+          variant={fieldVariant}
+        />
         {config && scanConfig ? (
           <WorkflowConfigView
             scanConfig={{
@@ -187,15 +184,14 @@ export default async function Configuration({
             virtualLabId={context.virtualLabId}
             projectId={context.projectId}
             variant={fieldVariant}
-            links={links}
           />
         ) : config ? (
           <JsonView value={config} variant={fieldVariant} />
         ) : (
           <div className="flex items-center justify-center py-20">
             {configError
-              ? `Couldn't load the configuration file of this ${entityType.title.toLowerCase()}.`
-              : `The configuration file of this ${entityType.title.toLowerCase()} is missing.`}
+              ? `Couldn't load the configuration file of this ${title}.`
+              : `The configuration file of this ${title} is missing.`}
           </div>
         )}
       </div>
@@ -271,12 +267,4 @@ export default async function Configuration({
   }
 
   notFound();
-}
-
-function WorkflowLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Button asChild variant="outline" size="sm" rounded>
-      <Link href={href}>{children}</Link>
-    </Button>
-  );
 }
