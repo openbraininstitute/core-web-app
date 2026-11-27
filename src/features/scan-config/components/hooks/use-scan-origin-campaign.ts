@@ -10,6 +10,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import { isPlainObject } from '@/features/scan-config/components/utils';
 import { keyBuilder } from '@/ui/use-query-keys/data';
@@ -33,6 +34,30 @@ function formOf(config: unknown): Config | undefined {
   if (!isPlainObject(config)) return undefined;
   const { form } = config;
   return (isPlainObject(form) ? form : config) as Config;
+}
+
+/**
+ * The stored config, with its campaign's name and description as the entity has them now:
+ * a rename changes the entity, not the config it was generated from.
+ */
+export function withCurrentCampaignInfo(form: Config | undefined, campaign: unknown) {
+  const info = form?.info;
+  if (!form || !info || typeof info !== 'object' || Array.isArray(info)) return form;
+  if (!campaign || typeof campaign !== 'object') return form;
+  const { name, description } = campaign as { name?: unknown; description?: unknown };
+  const current: Record<string, string> = {};
+  if ('campaign_name' in info && typeof name === 'string' && name) current.campaign_name = name;
+  if ('campaign_description' in info && typeof description === 'string') {
+    current.campaign_description = description;
+  }
+  return Object.keys(current).length > 0 ? { ...form, info: { ...info, ...current } } : form;
+}
+
+/** The editor's form, renamed like its campaign only when it is the campaign's own `{ form }` config. */
+export function originCampaignForm(config: unknown, campaign: unknown) {
+  const form = formOf(config);
+  const isCampaignConfig = isPlainObject(config) && isPlainObject(config.form);
+  return isCampaignConfig ? withCurrentCampaignInfo(form, campaign) : form;
 }
 
 export type UseScanConfigOriginCampaignParams<T extends CampaignWithFormConfig> = {
@@ -69,12 +94,17 @@ export function useScanConfigOriginCampaign<T extends CampaignWithFormConfig>({
     enabled: enabled && !!origin,
   });
 
-  const form = formOf(data?.config);
-  const shouldRenderScanConfig = !origin || (Boolean(origin) && !isLoading && Boolean(form));
+  const campaign = data && 'campaign' in data ? data.campaign : undefined;
+  const initialConfig = useMemo(
+    () => originCampaignForm(data?.config, campaign),
+    [data?.config, campaign]
+  );
+  const shouldRenderScanConfig =
+    !origin || (Boolean(origin) && !isLoading && Boolean(initialConfig));
 
   return {
     campaignData: data,
-    initialConfig: form,
+    initialConfig,
     error,
     isLoading,
     shouldRenderScanConfig,
