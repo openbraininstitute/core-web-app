@@ -21,15 +21,15 @@ export function RelatedEntities({ morphology, variant = ViewVariant.Light }: Pro
   return (
     <div className={cn({ 'mt-5': variant !== ViewVariant.Default })}>
       <Tabs defaultMessage="No related entities found" variant={variant}>
-        <Tab label="E-models">
+        <Tab label="ME-models">
           <div className={listingAreaClass}>
             <BrowseEntityScope
-              id={`related-morphology-emodel-${morphology.id}`}
+              id={`related-morphology-memodel-${morphology.id}`}
               requireMiniDetailView
               allowFilter={false}
               allowSearch={false}
-              dataType={ExtendedEntitiesTypeDict.Emodel}
-              extraQueryParams={{ exemplar_morphology__id: morphology.id }}
+              dataType={ExtendedEntitiesTypeDict.Memodel}
+              extraQueryParams={{ morphology__id: morphology.id }}
               scope={WorkspaceScope.Combined}
               detailVariant={variant}
               contentOnInsetPanel={variant === ViewVariant.Default}
