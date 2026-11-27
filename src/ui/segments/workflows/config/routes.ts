@@ -391,7 +391,8 @@ type TDataViewLaunchAction = {
   activity: TActivityValue;
   workflow: IWorkflowDescriptor;
   label: string;
-  href: string;
+  /** persists the entity pre-selection to sessionStorage, so call it from an event handler */
+  buildHref: () => string;
 };
 
 /**
@@ -454,21 +455,22 @@ export function listLaunchActionsFromDataViewEntity({
           [activity.label, getWorkflowEntityLabel(inputType)?.toLowerCase()]
             .filter(Boolean)
             .join(' '),
-        href: buildConfigureUrlForEntity({
-          activity: activity.value,
-          targetType: workflow.targetType,
-          workspace,
-          entityId,
-          entityType: type ?? undefined,
-          // the workflow decides what else travels with the entity (see `workflow/seeding`)
-          seed: workflow.scanConfig?.definition.seed?.build(entity as never),
-          query: isSimulate
-            ? {
-                [PanelQueryParam]: WorkflowSimulatePanels.Configuration,
-                [WORKFLOW_SESSION_ID_SEARCH_PARAM]: createWorkflowSessionId(),
-              }
-            : undefined,
-        }),
+        buildHref: () =>
+          buildConfigureUrlForEntity({
+            activity: activity.value,
+            targetType: workflow.targetType,
+            workspace,
+            entityId,
+            entityType: type ?? undefined,
+            // the workflow decides what else travels with the entity (see `workflow/seeding`)
+            seed: workflow.scanConfig?.definition.seed?.build(entity as never),
+            query: isSimulate
+              ? {
+                  [PanelQueryParam]: WorkflowSimulatePanels.Configuration,
+                  [WORKFLOW_SESSION_ID_SEARCH_PARAM]: createWorkflowSessionId(),
+                }
+              : undefined,
+          }),
       }));
   });
 }

@@ -69,7 +69,7 @@ export default function ActionMenu({
   isPublicEntity: boolean;
   variant?: TViewVariant;
 }) {
-  const { replace: navigate } = useRouter();
+  const { replace: navigate, push } = useRouter();
   const queryClient = useQueryClient();
   const [, setCircuit] = useAtom(downloadPanelCircuitAtom);
   const { error: notifyError, success: notifySuccess } = useAppNotification();
@@ -162,34 +162,24 @@ export default function ActionMenu({
             )}
           >
             <div className="px-1 text-base font-bold xl:text-lg">Start workflow</div>
-            {launchActions.map(({ activity, workflow, label, href }) => {
+            {launchActions.map(({ activity, workflow, label, buildHref }) => {
               const isSimulate = activity === WorkflowActivityDictValue.simulate;
               // the e2e suite addresses Simulate by this id, so it stays unsuffixed
               const testId = isSimulate
                 ? 'data-view-action-simulate'
                 : `data-view-action-${activity}-${workflow.targetType}`;
-              const icon = ACTIVITY_LAUNCH_ICON[activity];
 
-              return launchBlockReason ? (
+              return (
                 <Action
                   key={testId}
                   variant={variant}
                   kind={ActionKind.Button}
                   testId={testId}
-                  disabled
+                  // built on click: the URL writes the entity pre-selection to sessionStorage
+                  onClick={() => push(buildHref())}
+                  disabled={Boolean(launchBlockReason)}
                   disabledReason={launchBlockReason}
-                  icon={icon}
-                >
-                  {label}
-                </Action>
-              ) : (
-                <Action
-                  key={testId}
-                  variant={variant}
-                  kind={ActionKind.Link}
-                  testId={testId}
-                  href={href}
-                  icon={icon}
+                  icon={ACTIVITY_LAUNCH_ICON[activity]}
                   prominent
                 >
                   {label}

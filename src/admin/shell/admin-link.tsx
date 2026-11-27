@@ -11,6 +11,10 @@ const ROUTES = {
   project: 'projects',
   user: 'users',
   promotion: 'promotions',
+  course: 'courses',
+  account: 'accounting/accounts',
+  accountingJob: 'accounting/jobs',
+  accountingPrice: 'accounting/prices',
 };
 
 export function adminHref(kind: keyof typeof ROUTES, id: string) {

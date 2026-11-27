@@ -2,11 +2,11 @@ const SERVICES = ['admin', 'services'] as const;
 const TENANCY = ['admin', 'tenancy'] as const;
 const BILLING = ['admin', 'billing'] as const;
 const PROMOTIONS = [...BILLING, 'promotions'] as const;
+const ACCOUNTING = ['admin', 'accounting'] as const;
 
 export const adminQueryKeys = {
   services: () => SERVICES,
   serviceHealth: (key: string) => [...SERVICES, 'health', key] as const,
-  serviceVersion: (key: string) => [...SERVICES, 'version', key] as const,
   tenancy: () => TENANCY,
   labs: () => [...TENANCY, 'labs'] as const,
   lab: (vlabId: string) => [...TENANCY, 'lab', vlabId] as const,
@@ -20,6 +20,10 @@ export const adminQueryKeys = {
   subscriptions: () => [...TENANCY, 'subscriptions'] as const,
   payments: () => [...TENANCY, 'payments'] as const,
   search: (query: string) => [...TENANCY, 'search', query] as const,
+  courses: (query: string) => [...TENANCY, 'courses', query] as const,
+  course: (courseId: string) => [...TENANCY, 'course', courseId] as const,
+  courseBatches: (courseId: string) => [...TENANCY, 'course', courseId, 'batches'] as const,
+  institutions: (query: string) => [...TENANCY, 'institutions', query] as const,
   billing: () => BILLING,
   plans: () => [...BILLING, 'plans'] as const,
   creditRates: () => [...BILLING, 'credit-rates'] as const,
@@ -29,4 +33,21 @@ export const adminQueryKeys = {
   promotion: (promotionId: string) => [...PROMOTIONS, 'code', promotionId] as const,
   // Outside `promotions()`: no promotion write changes the redemptions.
   promotionUsage: (promotionId: string) => [...BILLING, 'promotion-usage', promotionId] as const,
+  accounting: () => ACCOUNTING,
+  accountingLabs: () => [...ACCOUNTING, 'labs'] as const,
+  accountingAccount: (accountId: string) => [...ACCOUNTING, 'account', accountId] as const,
+  accountingProjects: (vlabId: string) => [...ACCOUNTING, 'account', vlabId, 'projects'] as const,
+  accountingProjectOptions: (vlabId: string) =>
+    [...ACCOUNTING, 'account', vlabId, 'project-options'] as const,
+  accountingJobs: () => [...ACCOUNTING, 'jobs'] as const,
+  accountingJob: (jobId: string) => [...ACCOUNTING, 'job', jobId] as const,
+  accountingJournal: () => [...ACCOUNTING, 'journal'] as const,
+  accountingDiscounts: () => [...ACCOUNTING, 'discounts'] as const,
+  accountingLabDiscounts: (vlabId: string) => [...ACCOUNTING, 'discounts', vlabId] as const,
+  accountingPrices: () => [...ACCOUNTING, 'prices'] as const,
+  accountingPrice: (priceId: number) => [...ACCOUNTING, 'price', priceId] as const,
+  accountingPricesFor: (filters: Record<string, unknown>) =>
+    [...ACCOUNTING, 'prices', filters] as const,
+  accountingReport: (path: string) => [...ACCOUNTING, 'report', path] as const,
+  accountingSystemBalance: () => [...ACCOUNTING, 'balance', 'system'] as const,
 };
