@@ -41,6 +41,7 @@ export const IonChannelModel: EntityCoreTypeConfig<IIonChannelModel> = {
     DetailViewSectionsDict.Overview,
     DetailViewSectionsDict.Analysis,
     DetailViewSectionsDict.Configuration,
+    DetailViewSectionsDict.RelatedPublications,
     DetailViewSectionsDict.RelatedArtifacts,
   ],
   isBookmarkable: false,

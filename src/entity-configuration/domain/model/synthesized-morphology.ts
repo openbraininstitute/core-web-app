@@ -71,6 +71,7 @@ export const SynthesizedCellMorphology: EntityCoreTypeConfig<
     DetailViewSectionsDict.Overview,
     DetailViewSectionsDict.Analysis,
     DetailViewSectionsDict.Configuration,
+    DetailViewSectionsDict.RelatedPublications,
     DetailViewSectionsDict.RelatedArtifacts,
   ],
   isDownloadable: true,
