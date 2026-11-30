@@ -72,7 +72,7 @@ import {
 import type { SectionType } from '@/features/circuit-viewer/section-type';
 import type { CircuitSpikes } from '@/features/circuit-viewer/types';
 import type { Look, ThemeColors } from '@/features/viewer-3d/engine/looks';
-import type { PickWindow } from '@/features/viewer-3d/engine/pick';
+import type { IPickWindow } from '@/features/viewer-3d/engine/pick';
 import type { MovingFrame } from '@/features/viewer-3d/engine/scene-viewer';
 import type { MortonSorted } from '../load/morton';
 import type { TreeSection } from '../load/tree';
@@ -613,7 +613,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   protected abstract scaleDrawing(scale: number): void;
 
   /** Draw `scene` into the pick's target (`drawPick`) for `at`, and read the target's pixels, rows top down. */
-  protected abstract readPick(scene: THREE.Scene, at: PickWindow): Promise<Uint8Array>;
+  protected abstract readPick(scene: THREE.Scene, at: IPickWindow): Promise<Uint8Array>;
 
   /**
    * Draws `scene` with `renderer` into `target`, which holds exactly the pick's window `at` of the view. A viewport
@@ -623,7 +623,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     renderer: PickRenderer<T>,
     target: T,
     scene: THREE.Scene,
-    at: PickWindow
+    at: IPickWindow
   ): void {
     const { camera } = this;
     const side = this.pickSide;

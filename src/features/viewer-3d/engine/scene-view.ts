@@ -293,7 +293,10 @@ export abstract class SceneView implements ViewControls {
     const flight = this.flight;
     if (!flight) return;
     const t = Math.min(1, (performance.now() - flight.start) / flight.ms);
-    this.setPose(poseBetween(flight.from, flight.to, t));
+    this.setPose(
+      poseBetween(flight.from, flight.to, t),
+      flight.from.distance !== flight.to.distance
+    );
     this.dirty = true;
     if (t < 1) return;
     this.flight = null;
@@ -310,12 +313,15 @@ export abstract class SceneView implements ViewControls {
     };
   }
 
-  /** The orthographic camera stays as far from the target as it is, and takes the distance as its zoom. */
-  private setPose({ orientation, target, distance }: TCameraPose): void {
+  /**
+   * The orthographic camera stays as far from the target as it is, and takes the distance as its zoom where `zooms`:
+   * a turn alone leaves the zoom exactly as it was.
+   */
+  private setPose({ orientation, target, distance }: TCameraPose, zooms: boolean): void {
     const o = this.orthographic;
     const orthographic = this.projection === 'orthographic';
     const d = orthographic ? o.position.distanceTo(this.controls.target) : distance;
-    if (orthographic) {
+    if (orthographic && zooms) {
       o.zoom = o.top / halfHeightAt(distance, FOV);
       o.updateProjectionMatrix();
     }

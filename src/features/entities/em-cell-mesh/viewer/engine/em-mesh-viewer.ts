@@ -5,7 +5,7 @@ import { GpuTimer, type TimerKind } from '@/features/viewer-3d/engine/gpu-timer'
 import { median, WAKE_FRAMES } from '@/features/viewer-3d/engine/motion-quality';
 import { SceneViewer } from '@/features/viewer-3d/engine/scene-viewer';
 
-import { chunkPlaceholder, EmMeshLayer, type FullCallbacks } from './em-mesh-layer';
+import { chunkPlaceholder, EmMeshLayer, type IFullCallbacks } from './em-mesh-layer';
 import {
   type Choice,
   type ForcedMesh,
@@ -18,8 +18,6 @@ import { DEFAULT_MOTION, type MotionOptions, MotionQuality } from './motion-qual
 
 import type { MovingFrame } from '@/features/viewer-3d/engine/scene-viewer';
 import type { PackedMesh, StandIn } from './types';
-
-export type { FullCallbacks } from './em-mesh-layer';
 
 /**
  * How long the uploads may take of a frame, ms, while the view moves, and while it is still, when no frame is dropped
@@ -157,7 +155,7 @@ export class EmMeshViewer extends SceneViewer {
    * Upload the full mesh over the next frames, and draw it once all of it is up. The stand-in itself, it is whole, and
    * ready at once. Another mesh, `clear` or a lost context drops it, which `on` is told of while it is going up.
    */
-  setFull(mesh: PackedMesh, on: FullCallbacks = {}): void {
+  setFull(mesh: PackedMesh, on: IFullCallbacks = {}): void {
     this.layer.setFull(mesh, {
       ...on,
       ready: () => {
@@ -215,15 +213,13 @@ export class EmMeshViewer extends SceneViewer {
     }
     const rung = this.motion.rung;
     this.motionFrame = rung.ao && rung.scale === 1 && rung.antialias ? null : rung;
-    const shown =
-      this.layer.standInMesh &&
-      this.layer.choose({
-        cssPixel: this.cssPixelNear(this.bounds),
-        pixelRatio: this.renderer.getPixelRatio(),
-        forced: this.forced,
-        moving,
-        slow: this.movingStandIn(),
-      });
+    const shown = this.layer.choose({
+      cssPixel: this.cssPixelNear(this.bounds),
+      pixelRatio: this.renderer.getPixelRatio(),
+      forced: this.forced,
+      moving,
+      slow: this.movingStandIn(),
+    });
     if (!shown) {
       this.choice = null;
       this.errorPx = null;

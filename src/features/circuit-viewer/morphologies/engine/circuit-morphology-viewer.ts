@@ -11,7 +11,7 @@ import { idMaterial, impostor } from './impostors';
 import { somaCloudIdMaterial, somaCloudMaterial } from './soma-cloud';
 import { voxelMaterial, voxelMaterials } from './voxels';
 
-import type { PickWindow } from '@/features/viewer-3d/engine/pick';
+import type { IPickWindow } from '@/features/viewer-3d/engine/pick';
 
 /** Reorders `pixels`, a square `side` wide that WebGL reads bottom row first, to top row first. */
 function topDown(pixels: Uint8Array, side: number): Uint8Array {
@@ -144,7 +144,7 @@ export class CircuitMorphologyViewer extends CircuitView {
     told?.();
   };
 
-  protected override readPick(scene: THREE.Scene, at: PickWindow): Promise<Uint8Array> {
+  protected override readPick(scene: THREE.Scene, at: IPickWindow): Promise<Uint8Array> {
     const { renderer } = this;
     const target = this.pickTarget();
     const side = target.width;

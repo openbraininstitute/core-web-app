@@ -26,7 +26,7 @@ import { somaCloudMaterials } from './soma-cloud-gpu';
 import { SomaCulling } from './soma-culling';
 import { checkHooks, FrameTimes, gpuTexture, threeLoop, trackTimestamps } from './three-hooks';
 
-import type { PickWindow } from '@/features/viewer-3d/engine/pick';
+import type { IPickWindow } from '@/features/viewer-3d/engine/pick';
 import type { GlowRowsWriter } from '../cell-table';
 import type { Lost } from '../create-view';
 
@@ -546,7 +546,7 @@ export class CircuitMorphologyGPU extends CircuitView {
     return pixelSpan(camera.projectionMatrix, this.height) * away;
   }
 
-  protected override readPick(scene: THREE.Scene, at: PickWindow): Promise<Uint8Array> {
+  protected override readPick(scene: THREE.Scene, at: IPickWindow): Promise<Uint8Array> {
     const { renderer } = this;
     const target = this.pickTarget();
     const side = target.width;

@@ -357,6 +357,20 @@ describe('camera flight', () => {
     expect(heard.length).toBeGreaterThan(15);
   });
 
+  it('leaves the orthographic zoom exactly as it was on a turn to an axis', () => {
+    viewer.setProjection('orthographic');
+    const changed = [0.37, 1.7, 2.9, 5.3, 0.123, 7.77].filter((zoom) => {
+      viewer.setZoom(zoom);
+      viewer.viewAlong(0, 1);
+      run();
+      viewer.viewAlong(1, 1);
+      run();
+      return viewer.zoom !== zoom;
+    });
+    expect(facing().y).toBeCloseTo(1, 6);
+    expect(changed).toEqual([]);
+  });
+
   it('says once it has landed, and not where something took over', () => {
     const landed = vi.fn();
     viewer.flyTo(to, landed);

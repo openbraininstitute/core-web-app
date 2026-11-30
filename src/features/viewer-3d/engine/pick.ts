@@ -1,5 +1,5 @@
 /** The pick's window of the view: the whole view's size and the window's top left corner, device pixels, y down. */
-export interface PickWindow {
+export interface IPickWindow {
   width: number;
   height: number;
   left: number;
@@ -7,7 +7,7 @@ export interface PickWindow {
 }
 
 /** Clears the `pixels` of the pick's window `at` (rows top down) past the view's edges: the pick draws past them. */
-export function inView(pixels: Uint8Array, side: number, at: PickWindow): Uint8Array {
+export function inView(pixels: Uint8Array, side: number, at: IPickWindow): Uint8Array {
   for (let row = 0; row < side; row++) {
     for (let column = 0; column < side; column++) {
       const x = at.left + column;

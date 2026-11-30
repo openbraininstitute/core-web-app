@@ -9,7 +9,7 @@ const STAND_IN_BOXES = 0x2ec4ff;
 const FULL_BOXES = 0xff8a00;
 
 /** What `setFull` tells of the full mesh's upload. */
-export interface FullCallbacks {
+export interface IFullCallbacks {
   /** A chunk is up: three is done with its arrays, which `keep` may take. */
   keep?(chunk: PackedChunk, index: number): void;
   /** All of it is up, and can be drawn. */
@@ -19,14 +19,14 @@ export interface FullCallbacks {
 }
 
 /** A mesh's chunks as made, before they go in the scene as a layer: their meshes for each of the host's parents. */
-interface Parts {
+interface IParts {
   meshes: THREE.Mesh[][];
   geometries: THREE.BufferGeometry[];
   boxes: THREE.Box3[];
 }
 
 /** One of the two meshes in the scene: a group in each of the host's parents, and the chunks' boxes. */
-interface Layer {
+interface ILayer {
   groups: THREE.Group[];
   geometries: THREE.BufferGeometry[];
   boxes: THREE.LineSegments;
@@ -140,15 +140,15 @@ export function chunkPlaceholder(): THREE.BufferGeometry {
  * uploaded, the full mesh's arrays are let go of; a lost context drops it, and it must be given again.
  */
 export class EmMeshLayer {
-  private standIn: (Layer & { data: StandIn }) | null = null;
-  private full: Layer | null = null;
+  private standIn: (ILayer & { data: StandIn }) | null = null;
+  private full: ILayer | null = null;
   /**
    * The full mesh's chunks going up, a few a frame, before it can be drawn. Each chunk is let go of as it goes up, so
    * that its arrays go with three's copy of them.
    */
   private pending:
-    | (Parts &
-        FullCallbacks & {
+    | (IParts &
+        IFullCallbacks & {
           grid: Grid;
           chunks: (PackedChunk | null)[];
           bytes: number;
@@ -165,10 +165,6 @@ export class EmMeshLayer {
   private progress: { done: number; total: number; ms: number } | null = null;
 
   constructor(private host: IEmMeshHost) {}
-
-  get standInMesh(): StandIn | null {
-    return this.standIn?.data ?? null;
-  }
 
   /** The full mesh's bounds, in the parents' frame, once all of it is up. */
   get fullBox(): THREE.Box3 | null {
@@ -203,7 +199,7 @@ export class EmMeshLayer {
    * is whole, and ready at once. Another mesh, `clear` or a lost context drops it, which `on` is told of while it is
    * going up.
    */
-  setFull(mesh: PackedMesh, on: FullCallbacks = {}): void {
+  setFull(mesh: PackedMesh, on: IFullCallbacks = {}): void {
     this.dropFull();
     this.whole = mesh === this.standIn?.data;
     if (this.whole) on.ready?.();
@@ -316,12 +312,12 @@ export class EmMeshLayer {
     return had;
   }
 
-  private emptyParts(): Parts {
+  private emptyParts(): IParts {
     return { meshes: this.host.parents.map(() => []), geometries: [], boxes: [] };
   }
 
   /** A mesh's chunks in the scene, hidden until a frame chooses it. */
-  private makeLayer({ meshes, geometries, boxes }: Parts, color: number, bytes: number): Layer {
+  private makeLayer({ meshes, geometries, boxes }: IParts, color: number, bytes: number): ILayer {
     const groups = this.host.parents.map((parent, i) => {
       const group = new THREE.Group();
       group.visible = false;
@@ -343,7 +339,7 @@ export class EmMeshLayer {
     grid: Grid,
     chunk: PackedChunk,
     release: boolean,
-    parts: Parts
+    parts: IParts
   ): THREE.Mesh[][] {
     const geo = chunkGeometry(chunk, release);
     const meshes = this.host.chunkMeshes(geo);
@@ -357,7 +353,7 @@ export class EmMeshLayer {
     return meshes;
   }
 
-  private dropLayer(layer: Layer | null): void {
+  private dropLayer(layer: ILayer | null): void {
     if (!layer) return;
     for (const g of layer.geometries) g.dispose();
     for (const g of layer.groups) g.removeFromParent();
@@ -366,7 +362,7 @@ export class EmMeshLayer {
     layer.boxes.removeFromParent();
   }
 
-  private show(layer: Layer, on: boolean): void {
+  private show(layer: ILayer, on: boolean): void {
     for (const g of layer.groups) g.visible = on;
     layer.boxes.visible = on && this.boxesShown;
   }
