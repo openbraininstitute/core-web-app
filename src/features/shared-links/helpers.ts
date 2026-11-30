@@ -44,9 +44,11 @@ export function readSharedLink(value: string | null): TSharedLink | null {
   return { pathname: url.pathname, search: url.search };
 }
 
-/** The entitycore id of a `data|notebooks|workflows/view/[type]/[id]` link, or null. */
+/** The entitycore id of a `data|notebooks|workflows/view/[type]/[id]` or `logbook/[logId]` link. */
 export function getLinkedEntityId(pathname: string): string | null {
-  const [section, view, , id] = getRouteSegmentsAfterWorkspace(pathname, config.ROOT_ROUTE);
+  const segments = getRouteSegmentsAfterWorkspace(pathname, config.ROOT_ROUTE);
+  if (segments[0] === WorkspaceMainPages.Logbook) return segments[1] ?? null;
+  const [section, view, , id] = segments;
   return section && ENTITY_VIEW_SECTIONS.has(section) && view === DETAIL_VIEW_SEGMENT && id
     ? id
     : null;

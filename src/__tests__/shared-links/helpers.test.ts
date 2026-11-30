@@ -71,10 +71,27 @@ describe('getLinkedEntityId', () => {
 
   it.each([
     '/data/browse/entity/circuit',
-    '/logbook/log-1',
+    '/logbook',
     '/data/view/circuit',
   ])('ignores %s', (path) => {
     expect(getLinkedEntityId(`${ROOT}/v/p${path}`)).toBeNull();
+  });
+});
+
+describe('getLinkedEntityId / logbook', () => {
+  it.each(['/logbook/log-1', '/logbook/log-1/page/page-2'])('reads the log id of %s', (path) => {
+    expect(getLinkedEntityId(`${ROOT}/v/p${path}`)).toBe('log-1');
+  });
+
+  it('opens a public log on the same page in the recent workspace', () => {
+    expect(
+      destination({
+        link: linkOf('/logbook/log-1/page/page-2'),
+        groups: MINE_AND_RECENT,
+        recent: RECENT,
+        entity: { readable: true, isPublic: true, projectId: LINK_PROJECT },
+      })
+    ).toBe(`${ROOT}/${RECENT_VLAB}/${RECENT_PROJECT}/logbook/log-1/page/page-2`);
   });
 });
 
