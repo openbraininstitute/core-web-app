@@ -177,6 +177,10 @@ export const STORAGE_VERSION = '202611201';
 export const CONTROL =
   'inline-flex h-9 flex-none items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold whitespace-nowrap';
 
+/** In a pane 420 px wide or less, a bar control shows only its icon, in a white circle. */
+export const CONTROL_ICON_ONLY =
+  '@max-[420px]/pane:w-9 @max-[420px]/pane:justify-center @max-[420px]/pane:bg-white @max-[420px]/pane:px-0 @max-[420px]/pane:text-primary-9 @max-[420px]/pane:shadow-back-btn';
+
 /** Yjs fragment that holds a page's blocks. */
 export const FRAGMENT = 'default';
 

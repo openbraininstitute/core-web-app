@@ -7,7 +7,7 @@ import { useArtifacts } from '@/features/logbook/api/log-files';
 import { useRenamePage } from '@/features/logbook/api/pages';
 import { useUpdateLog } from '@/features/logbook/api/research-logs';
 import { useCollaboration } from '@/features/logbook/collaboration/notices';
-import { CONTROL, POPOVER_PANEL } from '@/features/logbook/constants';
+import { CONTROL, CONTROL_ICON_ONLY, POPOVER_PANEL } from '@/features/logbook/constants';
 import { FormatBar } from '@/features/logbook/editor/format-bar';
 import { PageLinkMenu } from '@/features/logbook/editor/page-link-menu';
 import { SelectionMenu } from '@/features/logbook/editor/selection-menu';
@@ -274,11 +274,12 @@ export function EditorCard(props: IEditorCardProps) {
         )}
         <button
           type="button"
-          className={cn(CONTROL, 'bg-green-main text-white shadow-green-btn')}
+          className={cn(CONTROL, 'bg-green-main text-white shadow-green-btn', CONTROL_ICON_ONLY)}
+          aria-label="Close"
           onClick={() => props.onMode(ViewMode.Read)}
         >
           <Icon name="check" size={15} stroke={2.6} />
-          Close
+          <span className="@max-[420px]/pane:hidden!">Close</span>
         </button>
         {narrow ? (
           <div
