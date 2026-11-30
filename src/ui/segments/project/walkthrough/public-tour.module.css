@@ -482,7 +482,7 @@
 }
 
 /* The source export paints the video on its tiles; real media still owns playback and accessibility. */
-@media (max-width: 799px) {
+@media (max-width: 799px) and (orientation: portrait) {
   .publicTour [data-feature-tiles] {
     display: none;
   }
@@ -491,7 +491,7 @@
 .publicTour [data-feature-copy-placeholder] {
   visibility: hidden;
 }
-@media (max-width: 799px) {
+@media (max-width: 799px) and (orientation: portrait) {
   .publicTour [data-feature-copy] {
     display: none;
   }
@@ -616,7 +616,7 @@
 }
 
 /* Keep every chapter's actual copy centered on phones, including nested prompt and action wrappers. */
-@media (max-width: 799px) {
+@media (max-width: 799px) and (orientation: portrait) {
   .publicTour .publicText {
     width: 100%;
     align-items: center;

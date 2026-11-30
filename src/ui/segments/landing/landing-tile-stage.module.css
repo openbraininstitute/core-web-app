@@ -293,7 +293,7 @@
     translate: 0 0;
   }
 }
-@media (max-width: 799px) {
+@media (max-width: 799px) and (orientation: portrait) {
   /* Leave room for the top bar and the chapter picker. */
   .host {
     position: relative;
@@ -447,7 +447,7 @@
 }
 /* A phone: the chosen one's name centred under it (the renderer's PHONE_HERO_H: its box down to the stage's foot less
  * 590), plain. */
-@media (max-width: 799px) {
+@media (max-width: 799px) and (orientation: portrait) {
   .heroLabels {
     left: 20px;
     top: calc(var(--canvas-top) + (var(--phone-stage-h) - 582) * var(--stage-scale) * 1px);
@@ -510,7 +510,7 @@
 .tagline[data-shown="true"] {
   opacity: 1;
 }
-@media (max-width: 799px) {
+@media (max-width: 799px) and (orientation: portrait) {
   .tagline {
     display: block;
     left: 20px;

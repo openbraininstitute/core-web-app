@@ -32,7 +32,7 @@ export function ChapterFrameBackground({ active }: { active: boolean }) {
         `${tour.offsetWidth - tour.clientWidth}px`
       );
       const viewport = surface.parentElement!.getBoundingClientRect();
-      const phone = viewport.width < 800;
+      const phone = viewport.width < 800 && viewport.height > viewport.width;
       const fit = Math.min(viewport.width / 1920, viewport.height / 1080);
       const offsetX = phone ? 0 : (viewport.width - 1920 * fit) / 2;
       const offsetY = phone ? 0 : (viewport.height - 1080 * fit) / 2;

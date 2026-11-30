@@ -51,14 +51,15 @@ export function LandingCubeBackdrop({ active }: { active: boolean }) {
           `${tour.offsetWidth - tour.clientWidth}px`
         );
       const { width, height } = container.getBoundingClientRect();
-      const phone = width < 800;
+      const phone = width < 800 && height > width;
       const scale = phone ? Math.min(width / 1000, 0.39) : Math.min(width / 1920, height / 1080);
       composition.style.setProperty('--stage-scale', String(scale));
       composition.style.left = phone ? '0px' : `${(width - 1920 * scale) / 2 / scale}px`;
       composition.style.top = phone ? '0px' : `${(height - 1080 * scale) / 2 / scale}px`;
     });
     resize.observe(container);
-    const phone = container.getBoundingClientRect().width < 800;
+    const opened = container.getBoundingClientRect();
+    const phone = opened.width < 800 && opened.height > opened.width;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     void loadRenderer()
       .then(({ createLandingTileRenderer }) => {

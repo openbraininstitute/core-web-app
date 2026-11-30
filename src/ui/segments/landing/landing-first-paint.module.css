@@ -15,7 +15,7 @@
   display: none;
 }
 /* the live logo and words are under it, in place: unseen until it goes, which shows them in the same frame */
-@media (min-width: 800px) {
+@media (min-width: 800px), (orientation: landscape) {
   :global(body:has([data-landing-first-paint]:not([data-handed-off])) [data-walkthrough-logo]),
   :global(body:has([data-landing-first-paint]:not([data-handed-off])) [data-walkthrough-intro] h1),
   :global(
@@ -108,7 +108,7 @@
     translate: 0 0;
   }
 }
-@media (max-width: 799px) {
+@media (max-width: 799px) and (orientation: portrait) {
   .firstPaint {
     display: none;
   }

@@ -385,7 +385,7 @@
 }
 
 /* One shared information-page text grid, independent of title length. */
-@media (min-width: 800px) {
+@media (min-width: 800px), (orientation: landscape) {
   .immersive.hexagonHero {
     align-items: flex-start;
     padding-top: clamp(150px, 22vh, 230px);

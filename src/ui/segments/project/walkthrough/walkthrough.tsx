@@ -310,7 +310,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   // (on wide screens only: on a phone the landing's words sit under its tiles, and the logo stays in its corner)
   const [wideScreen, setWideScreen] = useState(true);
   useEffect(() => {
-    const media = window.matchMedia('(min-width: 800px)');
+    const media = window.matchMedia('(min-width: 800px), (orientation: landscape)');
     const update = () => setWideScreen(media.matches);
     update();
     media.addEventListener('change', update);

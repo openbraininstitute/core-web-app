@@ -80,7 +80,7 @@ export function FeatureTileBackground({
   const [initialized, setInitialized] = useState(false);
   const current = useRef({ active, chapterId });
   useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 800px)');
+    const desktop = window.matchMedia('(min-width: 800px), (orientation: landscape)');
     const enter = () => {
       if (active && desktop.matches) setInitialized(true);
     };
@@ -105,7 +105,7 @@ export function FeatureTileBackground({
     let wasShown = false;
     let failed = false;
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const desktop = window.matchMedia('(min-width: 800px)');
+    const desktop = window.matchMedia('(min-width: 800px), (orientation: landscape)');
     const clear = () => {
       if (!stationary) tour.removeAttribute('data-feature-canvas-active');
     };

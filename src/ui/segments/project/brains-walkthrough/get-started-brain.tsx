@@ -53,7 +53,7 @@ export function GetStartedBrain({ near = true }: { near?: boolean }) {
         {near && (
           <>
             <source
-              media="(max-width: 799px)"
+              media="(max-width: 799px) and (orientation: portrait)"
               src={optimizedMedia('/images/start/walkthrough/get-started-mosaic.mp4', 'mobile')}
               type="video/mp4"
             />

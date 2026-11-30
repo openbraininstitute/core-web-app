@@ -34,6 +34,9 @@ const FILM_MS = 8000;
 
 /** Reserved space above the mobile artwork for the tagline, CTA and credit message. */
 const PHONE_COPY_HEIGHT = 180;
+/** A phone held upright gets the phone layout; held sideways it gets the wide one, scaled down (user: landscape). */
+const phoneShaped = ({ width, height }: { width: number; height: number }) =>
+  width < 800 && height > width;
 const NO_INTERACTION = () => {};
 
 /** The supplied landing composition, with accessible controls and a stacked phone layout. */
@@ -111,7 +114,7 @@ export function LandingTileStage({
     // (laid out once, when the renderer is made)
     const opened = container.getBoundingClientRect();
     if (phoneLayout === null) {
-      setPhoneLayout(opened.width < 800);
+      setPhoneLayout(phoneShaped(opened));
       return;
     }
     const phone = phoneLayout;
@@ -119,8 +122,8 @@ export function LandingTileStage({
     composition.style.setProperty('--phone-stage-h', String(stageH));
     const fitStage = () => {
       const { width, height } = container.getBoundingClientRect();
-      if (width < 800 !== phone) {
-        setPhoneLayout(width < 800);
+      if (phoneShaped({ width, height }) !== phone) {
+        setPhoneLayout(phoneShaped({ width, height }));
         return;
       }
       // Keep CSS first-paint sizing, then resolve the scale to a number. Safari can

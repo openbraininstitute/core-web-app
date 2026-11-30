@@ -63,7 +63,8 @@ function releaseTiles() {
 function layoutStage(container: HTMLElement, layout: HTMLElement) {
   const width = container.clientWidth;
   const height = container.clientHeight;
-  const phone = width < 800;
+  // a phone held upright; held sideways it is laid out as a wide screen, scaled down
+  const phone = width < 800 && height > width;
   const scale = phone
     ? Math.min(width / 1160, height / 1080)
     : Math.min(width / 1920, height / 1080);
