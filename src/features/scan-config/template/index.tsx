@@ -129,10 +129,13 @@ function ScanConfigTemplateContent(props: ScanConfigTemplateProps) {
     </Activity>
   );
 
+  // an invalid config only feeds the results: no assistant, no default writes, no workflow refs
+  const invalidConfig = state.configurationUnavailableReason === INVALID_CONFIGURATION_ERROR_CODE;
+
   return (
     <ScanConfigStoreProvider store={state.configStore}>
       <ScanConfigErrorsProvider schema={props.schema}>
-        <ScanConfigConfigEffects props={props} />
+        {!invalidConfig && <ScanConfigConfigEffects props={props} />}
         <div className={cn('flex h-full min-h-0 flex-col', props.className)}>
           <ScanConfigTabsPanel
             className="min-h-0 flex-1"
@@ -143,11 +146,7 @@ function ScanConfigTemplateContent(props: ScanConfigTemplateProps) {
             disableConfigurationTab={state.configurationUnavailableReason !== null}
             configurationErrorCode={state.configurationUnavailableReason ?? undefined}
             // an invalid config never reaches the editor, even hidden
-            configuration={
-              state.configurationUnavailableReason === INVALID_CONFIGURATION_ERROR_CODE
-                ? null
-                : configurationContent
-            }
+            configuration={invalidConfig ? null : configurationContent}
             results={resultsContent}
             // the centre copy button exists only once a campaign has been generated (its id is known)
             railCenter={

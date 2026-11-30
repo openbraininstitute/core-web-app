@@ -4,7 +4,7 @@ import {
   INVALID_CONFIGURATION_ERROR_CODE,
   LEGACY_SIMULATION_ERROR_CODE,
 } from '@/features/scan-config/components/utils';
-import { configurationUnavailableReason, hasResultsInstead } from '@/features/scan-config/helpers';
+import { configurationUnavailableReason, hasCampaignTabs } from '@/features/scan-config/helpers';
 
 describe('configurationUnavailableReason', () => {
   it('shows nothing when the configuration is usable', () => {
@@ -27,16 +27,16 @@ describe('configurationUnavailableReason', () => {
   });
 });
 
-describe('hasResultsInstead', () => {
+describe('hasCampaignTabs', () => {
   it('is true for a campaign with tabs', () => {
-    expect(hasResultsInstead({ campaignId: 'campaign-1', hideTabs: false })).toBe(true);
+    expect(hasCampaignTabs({ campaignId: 'campaign-1', hideTabs: false })).toBe(true);
   });
 
   it('is false for a duplicate with no campaign id yet', () => {
-    expect(hasResultsInstead({ campaignId: '', hideTabs: false })).toBe(false);
+    expect(hasCampaignTabs({ campaignId: '', hideTabs: false })).toBe(false);
   });
 
   it('is false when the tab strip is hidden', () => {
-    expect(hasResultsInstead({ campaignId: 'campaign-1', hideTabs: true })).toBe(false);
+    expect(hasCampaignTabs({ campaignId: 'campaign-1', hideTabs: true })).toBe(false);
   });
 });

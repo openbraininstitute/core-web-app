@@ -233,7 +233,7 @@ export function configurationUnavailableReason({
 }
 
 /** An invalid saved config opens on its results only when the campaign has them and tabs are shown. */
-export function hasResultsInstead({
+export function hasCampaignTabs({
   campaignId,
   hideTabs,
 }: {

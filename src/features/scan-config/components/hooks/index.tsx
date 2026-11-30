@@ -1,6 +1,6 @@
 import { captureException } from '@sentry/nextjs';
 import Ajv, { type AnySchema, type ErrorObject } from 'ajv';
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 
 import { log } from '@/utils/logger';
 
@@ -44,44 +44,36 @@ export function createConfigValidator(schema: AnySchema | null): TConfigValidato
   return validator;
 }
 
-/** Reports a saved config that the schema rejects, with the campaign it belongs to. */
+const reportedConfigs = new WeakSet<Config>();
+
+/**
+ * Reports a saved config the schema rejects. Keyed by the loaded config, so a render that is
+ * retried or run twice (StrictMode) reports it once.
+ */
 export function reportInvalidConfig(
+  loadedConfig: Config,
   errors: ErrorObject[],
-  {
-    initialConfig,
-    schema,
-    campaignId,
-    schemaName,
-  }: { initialConfig: Config; schema: AnySchema; campaignId: string; schemaName: string }
+  { schema, campaignId, schemaName }: { schema: AnySchema; campaignId: string; schemaName: string }
 ) {
-  log('error', '[schema validation failed]', { initialConfig, schema }, { errors });
+  if (reportedConfigs.has(loadedConfig)) return;
+  reportedConfigs.add(loadedConfig);
+  log('error', '[schema validation failed]', { initialConfig: loadedConfig, schema }, { errors });
   captureException(new Error('Invalid campaign configuration'), {
     tags: { schemaName },
     extra: { campaignId, errors },
   });
 }
 
-/** Schema errors of a saved config, or null; reported once, the caller decides what to show. */
+/** Schema errors of a saved config, or null. The caller decides what to show and reports it. */
 export function useInitialConfigErrors({
   initialConfig,
   schema,
-  campaignId,
-  schemaName,
 }: {
   initialConfig?: Config;
   schema: AnySchema | null;
-  campaignId: string;
-  schemaName: string;
 }) {
-  const errors = useMemo(
+  return useMemo(
     () => (initialConfig ? createConfigValidator(schema)(initialConfig) : null),
     [schema, initialConfig]
   );
-
-  useEffect(() => {
-    if (!errors || !initialConfig || !schema) return;
-    reportInvalidConfig(errors, { initialConfig, schema, campaignId, schemaName });
-  }, [errors, initialConfig, schema, campaignId, schemaName]);
-
-  return errors;
 }

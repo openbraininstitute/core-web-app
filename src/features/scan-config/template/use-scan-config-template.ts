@@ -17,7 +17,7 @@ import { clearScanValueSelectionAtom } from '@/features/scan-config/components/m
 import { withoutEmptyRegions } from '@/features/scan-config/components/ui-blocks/emodel-optimisation/mechanism-regions';
 import {
   configurationUnavailableReason,
-  hasResultsInstead,
+  hasCampaignTabs,
   resolveScanConfigTab,
   ScanConfigCampaignOriginActionDict,
 } from '@/features/scan-config/helpers';
@@ -84,19 +84,19 @@ export function useScanConfigTemplate({
     () => loadedConfig && withoutEmptyRegions(loadedConfig, schema),
     [loadedConfig, schema]
   );
-  const initialConfigErrors = useInitialConfigErrors({
-    initialConfig,
-    schema,
-    campaignId,
-    schemaName,
-  });
+  const initialConfigErrors = useInitialConfigErrors({ initialConfig, schema });
+  useEffect(() => {
+    if (initialConfigErrors && loadedConfig) {
+      reportInvalidConfig(loadedConfig, initialConfigErrors, { schema, campaignId, schemaName });
+    }
+  }, [initialConfigErrors, loadedConfig, schema, campaignId, schemaName]);
   if (
     initialConfigErrors &&
-    initialConfig &&
-    !hasResultsInstead({ campaignId, hideTabs: Boolean(hideTabs) })
+    loadedConfig &&
+    !hasCampaignTabs({ campaignId, hideTabs: Boolean(hideTabs) })
   ) {
-    // the effect of the hook never commits on a render that throws, so report here
-    reportInvalidConfig(initialConfigErrors, { initialConfig, schema, campaignId, schemaName });
+    // an effect never commits on a render that throws, so report here too (once per config)
+    reportInvalidConfig(loadedConfig, initialConfigErrors, { schema, campaignId, schemaName });
     throw new Error('Invalid campaign configuration', { cause: initialConfigErrors });
   }
   const configStore = useConfigStoreSetup({
@@ -195,7 +195,7 @@ export function useScanConfigTemplate({
   const tab = resolveScanConfigTab(
     urlTab,
     activity,
-    hasResultsInstead({ campaignId, hideTabs: Boolean(hideTabs) }),
+    hasCampaignTabs({ campaignId, hideTabs: Boolean(hideTabs) }),
     unavailableReason !== null
   );
   const isConfigurationTab = tab.id === ScanConfigTabs[activity].configuration;
