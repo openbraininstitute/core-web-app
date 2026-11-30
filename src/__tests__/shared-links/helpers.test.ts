@@ -93,6 +93,28 @@ describe('getLinkedEntityId / logbook', () => {
       })
     ).toBe(`${ROOT}/${RECENT_VLAB}/${RECENT_PROJECT}/logbook/log-1/page/page-2`);
   });
+
+  it('opens a private log in the project of the user that owns it', () => {
+    expect(
+      destination({
+        link: linkOf('/logbook/log-1/page/page-2'),
+        groups: MINE_AND_RECENT,
+        recent: RECENT,
+        entity: { readable: true, isPublic: false, projectId: MY_PROJECT },
+      })
+    ).toBe(`${ROOT}/${MY_VLAB}/${MY_PROJECT}/logbook/log-1/page/page-2`);
+  });
+
+  it('shows the private-item 403 for a private log outside the user projects', () => {
+    expect(
+      destination({
+        link: linkOf('/logbook/log-1'),
+        groups: MINE,
+        recent: null,
+        entity: { readable: true, isPublic: false, projectId: LINK_PROJECT },
+      })
+    ).toBe(`${ROOT}/forbidden?reason=private-entity`);
+  });
 });
 
 describe('pickFallbackWorkspace', () => {
