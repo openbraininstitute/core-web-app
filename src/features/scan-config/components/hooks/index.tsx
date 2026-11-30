@@ -1,5 +1,6 @@
+import { captureException } from '@sentry/nextjs';
 import Ajv, { type AnySchema, type ErrorObject } from 'ajv';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { log } from '@/utils/logger';
 
@@ -7,8 +8,17 @@ import type { Config } from '@/features/scan-config/types';
 
 export { nextEntryName } from '@/features/scan-config/components/hooks/entry-name';
 
-/** Compiles the schema once; the returned function gives the schema errors of a config, or `null`. */
-export function createConfigValidator(schema: AnySchema | null) {
+type TConfigValidator = (config: unknown) => ErrorObject[] | null;
+
+const validators = new WeakMap<object, TConfigValidator>();
+const noSchema: TConfigValidator = () => null;
+
+/** Compiles the schema once per schema object; the returned function gives the schema errors of a config, or `null`. */
+export function createConfigValidator(schema: AnySchema | null): TConfigValidator {
+  if (!schema) return noSchema;
+  const cached = validators.get(schema as object);
+  if (cached) return cached;
+
   const ajv = new Ajv({ strictSchema: false, allErrors: true });
   // ObiOne's custom keyword for arrays whose items must increase, e.g. [lower, upper] bounds:
   // JSON Schema has no keyword that compares items with each other. Only numbers are compared,
@@ -24,34 +34,54 @@ export function createConfigValidator(schema: AnySchema | null) {
         return typeof item !== 'number' || typeof previous !== 'number' || item > previous;
       }),
   });
-  const validate = schema ? ajv.compile(schema) : undefined;
-
-  return (config: unknown): ErrorObject[] | null => {
-    if (!validate) return null;
+  const validate = ajv.compile(schema);
+  const validator: TConfigValidator = (config) => {
     validate(config);
-    return validate.errors ?? null;
+    // ajv overwrites `errors` on its next call, so keep a copy
+    return validate.errors ? [...validate.errors] : null;
   };
+  validators.set(schema as object, validator);
+  return validator;
 }
 
-/** The validator of a schema; throws once if the initial config does not pass it. */
-export function useConfigValidator({
+/** Reports a saved config that the schema rejects, with the campaign it belongs to. */
+export function reportInvalidConfig(
+  errors: ErrorObject[],
+  {
+    initialConfig,
+    schema,
+    campaignId,
+    schemaName,
+  }: { initialConfig: Config; schema: AnySchema; campaignId: string; schemaName: string }
+) {
+  log('error', '[schema validation failed]', { initialConfig, schema }, { errors });
+  captureException(new Error('Invalid campaign configuration'), {
+    tags: { schemaName },
+    extra: { campaignId, errors },
+  });
+}
+
+/** Schema errors of a saved config, or null; reported once, the caller decides what to show. */
+export function useInitialConfigErrors({
   initialConfig,
   schema,
+  campaignId,
+  schemaName,
 }: {
   initialConfig?: Config;
   schema: AnySchema | null;
+  campaignId: string;
+  schemaName: string;
 }) {
-  const initialConfigValidated = useRef(false);
-  const validate = useMemo(() => createConfigValidator(schema), [schema]);
+  const errors = useMemo(
+    () => (initialConfig ? createConfigValidator(schema)(initialConfig) : null),
+    [schema, initialConfig]
+  );
 
-  if (schema && initialConfig && !initialConfigValidated.current) {
-    initialConfigValidated.current = true;
-    const errors = validate(initialConfig);
-    if (errors) {
-      log('error', '[schema validation failed]', { initialConfig, schema }, { errors });
-      throw new Error('Invalid campaign configuration', { cause: errors });
-    }
-  }
+  useEffect(() => {
+    if (!errors || !initialConfig || !schema) return;
+    reportInvalidConfig(errors, { initialConfig, schema, campaignId, schemaName });
+  }, [errors, initialConfig, schema, campaignId, schemaName]);
 
-  return validate;
+  return errors;
 }

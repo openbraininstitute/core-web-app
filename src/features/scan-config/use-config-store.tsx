@@ -12,7 +12,7 @@ import {
 } from 'react';
 
 import { entryNames } from '@/features/scan-config/commands';
-import { useConfigValidator } from '@/features/scan-config/components/hooks';
+import { createConfigValidator } from '@/features/scan-config/components/hooks';
 import { isPlainObject } from '@/features/scan-config/components/utils';
 import { fieldIssuesOf, issueAt } from '@/features/scan-config/issues';
 import {
@@ -94,15 +94,13 @@ const ScanConfigIssuesContext = createContext<IScanConfigIssues | null>(null);
  */
 export function ScanConfigErrorsProvider({
   schema,
-  initialConfig,
   children,
 }: {
   schema: ConfigSchema;
-  initialConfig?: Config;
   children: ReactNode;
 }) {
   const store = useScanConfigStore();
-  const validate = useConfigValidator({ initialConfig, schema });
+  const validate = useMemo(() => createConfigValidator(schema), [schema]);
   const [reported] = useState(createReportedIssues);
   const issues = useMemo(() => {
     const getErrors = createSliceReader(store, validate, isEqual);

@@ -8,10 +8,16 @@ import { showRestoreAtom } from '@/features/ai-assistant/message-item/collapsibl
 import { useScanConfigWorkflowEditorField } from '@/features/scan-config/bridge/editor-context';
 import { useSetScanConfigEntityPreview } from '@/features/scan-config/bridge/entity-preview';
 import { createEntry as createEntryCommand } from '@/features/scan-config/commands';
+import {
+  reportInvalidConfig,
+  useInitialConfigErrors,
+} from '@/features/scan-config/components/hooks';
 import { useConfigStoreSetup } from '@/features/scan-config/components/hooks/schema';
 import { clearScanValueSelectionAtom } from '@/features/scan-config/components/model-preview/electrode-locations-overlay';
 import { withoutEmptyRegions } from '@/features/scan-config/components/ui-blocks/emodel-optimisation/mechanism-regions';
 import {
+  configurationUnavailableReason,
+  hasResultsInstead,
   resolveScanConfigTab,
   ScanConfigCampaignOriginActionDict,
 } from '@/features/scan-config/helpers';
@@ -78,6 +84,21 @@ export function useScanConfigTemplate({
     () => loadedConfig && withoutEmptyRegions(loadedConfig, schema),
     [loadedConfig, schema]
   );
+  const initialConfigErrors = useInitialConfigErrors({
+    initialConfig,
+    schema,
+    campaignId,
+    schemaName,
+  });
+  if (
+    initialConfigErrors &&
+    initialConfig &&
+    !hasResultsInstead({ campaignId, hideTabs: Boolean(hideTabs) })
+  ) {
+    // the effect of the hook never commits on a render that throws, so report here
+    reportInvalidConfig(initialConfigErrors, { initialConfig, schema, campaignId, schemaName });
+    throw new Error('Invalid campaign configuration', { cause: initialConfigErrors });
+  }
   const configStore = useConfigStoreSetup({
     schema,
     initialConfig,
@@ -167,7 +188,16 @@ export function useScanConfigTemplate({
   }, []);
 
   // without the tab strip only the configuration can be shown, whatever `?tab=` says
-  const tab = resolveScanConfigTab(urlTab, activity, Boolean(campaignId) && !hideTabs);
+  const unavailableReason = configurationUnavailableReason({
+    invalid: Boolean(initialConfigErrors),
+    missing: !loadedConfig && Boolean(readOnly),
+  });
+  const tab = resolveScanConfigTab(
+    urlTab,
+    activity,
+    hasResultsInstead({ campaignId, hideTabs: Boolean(hideTabs) }),
+    unavailableReason !== null
+  );
   const isConfigurationTab = tab.id === ScanConfigTabs[activity].configuration;
 
   // a mini detail view belongs to the tab it was opened from; switching any tab closes it, except
@@ -220,6 +250,7 @@ export function useScanConfigTemplate({
     isCampaignIdChanged,
     isConfigurationTab,
     isEModelOptimisationParameters,
+    configurationUnavailableReason: unavailableReason,
   };
 }
 
