@@ -239,7 +239,8 @@ export function EditorCard(props: IEditorCardProps) {
                   type="button"
                   className={cn(
                     CONTROL,
-                    'ml-auto bg-fill-2 text-primary-9 hover:bg-fill-item-hover disabled:cursor-not-allowed disabled:opacity-50'
+                    'ml-auto bg-fill-2 text-primary-9 hover:bg-fill-item-hover disabled:cursor-not-allowed disabled:opacity-50',
+                    CONTROL_ICON_ONLY
                   )}
                   aria-label="Insert"
                   title="Link entities or upload a file"
