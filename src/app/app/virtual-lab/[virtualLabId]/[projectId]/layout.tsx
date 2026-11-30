@@ -6,7 +6,8 @@ import { getProject } from '@/api/virtual-lab-svc/queries/project';
 import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { config } from '@/config';
-import { makeRoles } from '@/hooks/use-user-membership';
+import { resolveSharedLinkRedirect } from '@/features/shared-links/server';
+import { hasWorkspaceAccess, makeRoles } from '@/hooks/use-user-membership';
 import { getQueryClient } from '@/query-provider/server';
 import { ProjectRootLayout } from '@/ui/layouts/project-root-layout';
 import { Container as AiContainer } from '@/ui/segments/ai/container';
@@ -25,25 +26,39 @@ export default async function Layout({ children, params: promisedParams }: Props
   const { virtualLabId, projectId } = await promisedParams;
   const queryClient = getQueryClient();
 
-  const { data, error } = await tryCatch(
-    queryClient.fetchQuery({
-      queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-      queryFn: () => getProject({ virtualLabId, projectId }),
-    })
-  );
+  // independent reads: fetched together, so the guard adds no round trip for members
+  const [{ data, error }, userGroups] = await Promise.all([
+    tryCatch(
+      queryClient.fetchQuery({
+        queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
+        queryFn: () => getProject({ virtualLabId, projectId }),
+      })
+    ),
+    tryCatch(
+      queryClient.fetchQuery({
+        queryKey: keyBuilder.membership(),
+        queryFn: getUserGroups,
+      })
+    ),
+  ]);
+
+  const roles = makeRoles(userGroups.data ?? undefined, virtualLabId, projectId);
+
+  if (userGroups.data && !hasWorkspaceAccess(roles) && !roles.isProjectWaitlisted) {
+    redirect(
+      await resolveSharedLinkRedirect({
+        workspace: { virtualLabId, projectId },
+        groups: userGroups.data,
+      }),
+      RedirectType.replace
+    );
+  }
 
   if (!data || error) {
     redirect(`${config.ROOT_ROUTE}/sync`, RedirectType.replace);
   }
 
-  const userGroups = await tryCatch(
-    queryClient.fetchQuery({
-      queryKey: keyBuilder.membership(),
-      queryFn: getUserGroups,
-    })
-  );
-
-  const { isVirtualLabAdmin } = makeRoles(userGroups.data ?? undefined, virtualLabId, projectId);
+  const { isVirtualLabAdmin } = roles;
 
   if (data.is_waitlisted && !isVirtualLabAdmin) {
     const lab = await getVirtualLab({ id: virtualLabId });

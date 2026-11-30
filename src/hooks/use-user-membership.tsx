@@ -50,6 +50,16 @@ export function makeRoles(
   };
 }
 
+/** Whether the roles let the user enter the workspace: a member or admin of its lab or project. */
+export function hasWorkspaceAccess(roles: ReturnType<typeof makeRoles>) {
+  return (
+    roles.isVirtualLabMember ||
+    roles.isVirtualLabAdmin ||
+    roles.isProjectMember ||
+    roles.isProjectAdmin
+  );
+}
+
 type Props = {
   virtualLabId?: string;
   projectId?: string;
@@ -134,15 +144,11 @@ export function useSuspenseWorkspaceAccessControl({ virtualLabId, projectId }: P
     staleTime: Infinity,
   });
 
-  const { userGroups, isVirtualLabMember, isVirtualLabAdmin, isProjectMember, isProjectAdmin } =
-    makeRoles(data, virtualLabId, projectId);
-
-  const hasWorkspaceAccess =
-    isVirtualLabMember || isVirtualLabAdmin || isProjectMember || isProjectAdmin;
+  const roles = makeRoles(data, virtualLabId, projectId);
 
   return {
     error,
-    userGroups,
-    hasWorkspaceAccess,
+    userGroups: roles.userGroups,
+    hasWorkspaceAccess: hasWorkspaceAccess(roles),
   };
 }
