@@ -50,8 +50,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
 
+      # PRs run only the tests affected by the diff against main (git-based
+      # --changed; a shallow fetch is enough because the diff is tree-to-tree).
+      # Pushes and manual runs keep the full suite.
+      - name: Fetch base branch
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git fetch --no-tags --depth=1 origin "$BASE_REF:refs/remotes/origin/$BASE_REF"
+
       - name: Run unit tests with coverage
-        run: pnpm exec vitest run --coverage --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=default --reporter=blob
+        run: pnpm exec vitest run --coverage --shard=${{ matrix.shard }}/${{ strategy.job-total }} ${{ github.event_name == 'pull_request' && '--changed origin/main --passWithNoTests' || '' }} --reporter=default --reporter=blob
 
       # `.vitest/blob` is a hidden folder, which upload-artifact skips by default
       - name: Upload blob report
