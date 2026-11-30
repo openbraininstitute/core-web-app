@@ -74,18 +74,15 @@ function start(reduced = false) {
   });
 }
 
-it('sends scattered 3D tile turns to the GPU on scroll without moving the field', () => {
-  const renderer = start();
+it('keeps the tiles still when the page scrolls', () => {
+  const renderer = start(false);
   renderer.setVisible(true);
   frames.length = 0;
   host.dispatchEvent(new Event('scroll'));
-  vi.advanceTimersByTime(600);
-  const hasTurn = frames.some((frame) =>
-    frame.some((value, index) => index % 9 === 8 && value > 0 && value < 1)
-  );
-  expect(hasTurn).toBe(true);
-  expect(canvas.width).toBe(960);
-  expect(canvas.height).toBe(540);
+  vi.advanceTimersByTime(1200);
+  expect(
+    frames.every((frame) => frame.every((value, index) => index % 9 !== 8 || value === 0))
+  ).toBe(true);
   renderer.dispose();
 });
 

@@ -552,26 +552,7 @@ void main() {
   };
   host.addEventListener('pointermove', pointerMove, { passive: true });
   host.addEventListener('pointerleave', pointerLeave);
-  let lastScrollFlip = -Infinity;
-  const scrollFlip = () => {
-    if (!visible || reduced) return;
-    const now = performance.now();
-    if (now - lastScrollFlip < 250) return;
-    lastScrollFlip = now;
-    const available = [...frameTiles, ...outTiles].filter(
-      (tile) => tile.h > 0.015 && tile.flipAt === undefined && rectDist(tile.x, tile.y, VIDEO) > R
-    );
-    const count = Math.min(available.length, 4 + Math.floor(Math.random() * 4));
-    for (let index = 0; index < count; index++) {
-      const at = Math.floor(Math.random() * available.length);
-      const [tile] = available.splice(at, 1);
-      tile.flipAt = now + Math.random() * 160;
-      tile.flipDuration = 650 + Math.random() * 350;
-    }
-    canvas.dataset.frameScrollFlips = String(Number(canvas.dataset.frameScrollFlips || 0) + count);
-    wake();
-  };
-  host.addEventListener('scroll', scrollFlip, { passive: true });
+  // (no tiles turn over on scroll: their turning faces showed as grey cubes on phones, user)
 
   // ---------- frame loop ----------
   let forceDraw = true;
@@ -683,7 +664,6 @@ void main() {
       cancelAnimationFrame(request);
       host.removeEventListener('pointermove', pointerMove);
       host.removeEventListener('pointerleave', pointerLeave);
-      host.removeEventListener('scroll', scrollFlip);
       rendering.dispose();
     },
   };
