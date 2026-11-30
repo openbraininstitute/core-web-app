@@ -1,5 +1,6 @@
 import { initial, join, last, split } from 'es-toolkit/compat';
 
+import { ApiError } from '@/api/error';
 import { cn } from '@/utils/css-class';
 
 import type { FormInstance } from 'antd';
@@ -180,6 +181,11 @@ export function parseFileName(fileName: string): { name: string; ext: string } {
     name: join(initial(parts), '.'),
     ext: last(parts) ?? '',
   };
+}
+
+/** True when the server failed (5xx) while checking a file, so the file itself may be fine. */
+export function isServerFailure(error: unknown): boolean {
+  return error instanceof ApiError && (error.cause?.status ?? 0) >= 500;
 }
 
 /**

@@ -17,7 +17,11 @@ import { type FileWithPreview, formatBytes, useFileUpload } from '@/ui/hooks/use
 import { Alert, AlertContent, AlertDescription, AlertIcon, AlertTitle } from '@/ui/molecules/alert';
 import { Button } from '@/ui/molecules/button';
 import { CELL_MORPHOLOGY_FILE_TYPES } from '@/ui/segments/contribute/cell-morphology/schema';
-import { getFileExtension, parseFileName } from '@/ui/segments/contribute/shared/helpers';
+import {
+  getFileExtension,
+  isServerFailure,
+  parseFileName,
+} from '@/ui/segments/contribute/shared/helpers';
 import { cn } from '@/utils/css-class';
 
 import type { TCellMorphologyForm } from '@/ui/segments/contribute/cell-morphology/schema';
@@ -97,7 +101,9 @@ export function AssetUpload({
 
         setState((prev) => ({
           ...prev,
-          errors: [messages.ResolveNeuronFileFailed.replace('$$', file.name), detailMessage],
+          errors: isServerFailure(error)
+            ? [messages.FileCheckUnavailable.replace('$$', file.name)]
+            : [messages.ResolveNeuronFileFailed.replace('$$', file.name), detailMessage],
         }));
         return;
       }
