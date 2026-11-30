@@ -1,4 +1,5 @@
 import { WarningFilled } from '@ant-design/icons';
+import { RiAddLine } from '@remixicon/react';
 import { useSetAtom } from 'jotai';
 import { useCallback, useEffect, useRef } from 'react';
 
@@ -149,11 +150,14 @@ export function RootElement({
   const hasIssues = useHasIssues(`/${rootElement}`);
   // only a dictionary holds sub-entries; the count is what it currently holds
   const entryCount = isBlockDictionary ? entries.length : null;
+  const hasEntries = !!entryCount || hasHighlights;
   // The block picked is one of this dictionary's own.
   const holdsSelected =
     isSelected && !!selectedEntry && entries.some((entry) => entry.name === selectedEntry);
-  // A dictionary is lit only while shut on the block picked: open, that block is lit instead.
-  const lit = isBlockDictionary ? holdsSelected && !isExpanded : isSelected;
+  // The form is showing the kinds of block to add to it.
+  const adding = isBlockDictionary && isSelected && !selectedEntry && formShown;
+  // A dictionary is lit while shut on the block picked (open, that block is lit instead) or added to.
+  const lit = isBlockDictionary ? adding || (holdsSelected && !isExpanded) : isSelected;
 
   if (!schema?.properties) return;
 
@@ -172,126 +176,170 @@ export function RootElement({
     setNewKey('');
   };
 
+  const canAdd =
+    isBlockDictionary &&
+    hasSection &&
+    !campaignId &&
+    !loading &&
+    !readOnly &&
+    isChatReady &&
+    highlights.length === 0;
+
+  const handleAddClick = () => {
+    if (!isExpanded) revealOnOpen();
+    setExpandedRootElements((prev) => new Set(prev).add(rootElement));
+    handleEntryClick('');
+  };
+
   return (
     <div ref={ref} className="w-full flex flex-col gap-0.5">
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span>
-            <LeftMenuTab
-              tab={rootElement}
-              testId={`scan-config-root-element-${rootElement}`}
-              selectedTab={selectedRootElement}
-              selected={lit}
-              onClick={() => {
-                // emodel_optimisation_parameters: always expanded, keeps its inner tab
-                if (
-                  rootElementSchema.ui_element ===
-                  ScanConfigUIElementDict.EModelOptimisationParameters
-                ) {
+      <div className="relative">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span>
+              <LeftMenuTab
+                tab={rootElement}
+                testId={`scan-config-root-element-${rootElement}`}
+                selectedTab={selectedRootElement}
+                selected={lit}
+                onClick={() => {
+                  // emodel_optimisation_parameters: always expanded, keeps its inner tab
+                  if (
+                    rootElementSchema.ui_element ===
+                    ScanConfigUIElementDict.EModelOptimisationParameters
+                  ) {
+                    setSelectedRootElement(rootElement);
+                    setSelectedEntry('');
+                    setEditing(true);
+                    return;
+                  }
+
+                  const isDictionary =
+                    !isRootBlock(schema, rootElement) &&
+                    rootElementSchema.ui_element !== ScanConfigUIElementDict.BlockUnion;
+
+                  // BlockDictionary: a click only opens or shuts it, whichever block is picked.
+                  if (isDictionary) {
+                    // with nothing in it to open onto, it opens onto the kinds of block to add
+                    if (canAdd && !hasEntries) {
+                      handleAddClick();
+                      return;
+                    }
+                    if (isExpanded) {
+                      // Shut, it takes the form with it where the form is one of its own: that
+                      // of a block picked in it, or its kinds of block to add. Another block's
+                      // form is left as it is, and that block picked.
+                      if (isSelected) putAway();
+                      setExpandedRootElements((prev) => {
+                        const newSet = new Set(prev);
+                        newSet.delete(rootElement);
+                        return newSet;
+                      });
+                    } else {
+                      // Opened, it only shows its blocks: the block picked and its form stay as
+                      // they are.
+                      revealOnOpen();
+                      setExpandedRootElements((prev) => {
+                        const newSet = new Set(prev);
+                        newSet.add(rootElement);
+                        return newSet;
+                      });
+                    }
+                    return;
+                  }
+
+                  // What is left has a form of its own. Clicked again while that form is
+                  // showing, the block is put away.
+                  if (isSelected && formShown) {
+                    putAway();
+                    return;
+                  }
+
+                  // Open: add to expanded set and select
+                  setExpandedRootElements((prev) => {
+                    const newSet = new Set(prev);
+                    newSet.add(rootElement);
+                    return newSet;
+                  });
+
                   setSelectedRootElement(rootElement);
                   setSelectedEntry('');
-                  setEditing(true);
-                  return;
-                }
 
-                const isDictionary =
-                  !isRootBlock(schema, rootElement) &&
-                  rootElementSchema.ui_element !== ScanConfigUIElementDict.BlockUnion;
+                  if (
+                    isSingleBlockElement(rootElementSchema) ||
+                    rootElementSchema.ui_element === ScanConfigUIElementDict.BlockUnion
+                  )
+                    setEditing(true);
+                  else setEditing(false);
+                }}
+                extraClass={cn(
+                  'w-full flex text-left justify-between min-h-[50px] items-center drop-shadow ml-0.5',
+                  styles.rootBase,
+                  diffClass
+                )}
+                style={undefined}
+              >
+                <span className="flex items-center gap-2 wrap-break-word min-w-0">
+                  <SelectedUnionVariantLabel
+                    rootElementSchema={rootElementSchema}
+                    rootElement={rootElement}
+                    fallbackTitle={schema.properties?.[rootElement]?.title}
+                  />
+                </span>
+                <div className="flex items-center gap-3">
+                  {/* A warning where the block has a problem; one that is fine needs no tick. */}
+                  {hasIssues && <WarningFilled className="text-yellow-400!" />}
 
-                // BlockDictionary: a click only opens or shuts it, whichever block is picked.
-                if (isDictionary) {
-                  if (isExpanded) {
-                    // Shut, it takes the form with it where the form is one of its own: that
-                    // of a block picked in it, or its kinds of block to add. Another block's
-                    // form is left as it is, and that block picked.
-                    if (isSelected) putAway();
-                    setExpandedRootElements((prev) => {
-                      const newSet = new Set(prev);
-                      newSet.delete(rootElement);
-                      return newSet;
-                    });
-                  } else {
-                    // Opened, it only shows its blocks: the block picked and its form stay as
-                    // they are.
-                    revealOnOpen();
-                    setExpandedRootElements((prev) => {
-                      const newSet = new Set(prev);
-                      newSet.add(rootElement);
-                      return newSet;
-                    });
-                  }
-                  return;
-                }
+                  {entryCount ? <CountBadge count={entryCount} selected={lit} /> : null}
 
-                // What is left has a form of its own. Clicked again while that form is
-                // showing, the block is put away.
-                if (isSelected && formShown) {
-                  putAway();
-                  return;
-                }
+                  {!isBlockDictionary && !isSingleBlockElement(rootElementSchema) && (
+                    <Chevron
+                      // The e-model's is never shut.
+                      rotate={
+                        rootElementSchema.ui_element ===
+                        ScanConfigUIElementDict.EModelOptimisationParameters
+                          ? 90
+                          : 0
+                      }
+                    />
+                  )}
 
-                // Open: add to expanded set and select
-                setExpandedRootElements((prev) => {
-                  const newSet = new Set(prev);
-                  newSet.add(rootElement);
-                  return newSet;
-                });
+                  {/* room for the + drawn over the row's right end */}
+                  {canAdd && <span aria-hidden className="size-6 shrink-0" />}
+                </div>
+              </LeftMenuTab>
+            </span>
+          </TooltipTrigger>
+          <TooltipContent
+            avoidCollisions
+            hideWhenDetached
+            align="center"
+            side="right"
+            showArrow={false}
+            className={DESCRIPTION_TOOLTIP_CLASS}
+          >
+            <MarkdownDescription>{rootElementSchema.description}</MarkdownDescription>
+          </TooltipContent>
+        </Tooltip>
 
-                setSelectedRootElement(rootElement);
-                setSelectedEntry('');
-
-                if (
-                  isSingleBlockElement(rootElementSchema) ||
-                  rootElementSchema.ui_element === ScanConfigUIElementDict.BlockUnion
-                )
-                  setEditing(true);
-                else setEditing(false);
-              }}
-              extraClass={cn(
-                'w-full flex text-left justify-between min-h-[50px] items-center drop-shadow ml-0.5',
-                styles.rootBase,
-                diffClass
-              )}
-              style={undefined}
-            >
-              <span className="flex items-center gap-2 wrap-break-word min-w-0">
-                <SelectedUnionVariantLabel
-                  rootElementSchema={rootElementSchema}
-                  rootElement={rootElement}
-                  fallbackTitle={schema.properties?.[rootElement]?.title}
-                />
-              </span>
-              <div className="flex items-center gap-3">
-                {entryCount ? <CountBadge count={entryCount} selected={lit} /> : null}
-
-                {/* A warning where the block has a problem; one that is fine needs no tick. */}
-                {hasIssues && <WarningFilled className="text-yellow-400!" />}
-
-                <Chevron
-                  // A dictionary's points down while open; the e-model's is never shut.
-                  rotate={
-                    (isBlockDictionary && isExpanded) ||
-                    rootElementSchema.ui_element ===
-                      ScanConfigUIElementDict.EModelOptimisationParameters
-                      ? 90
-                      : 0
-                  }
-                />
-              </div>
-            </LeftMenuTab>
-          </span>
-        </TooltipTrigger>
-        <TooltipContent
-          avoidCollisions
-          hideWhenDetached
-          align="center"
-          side="right"
-          showArrow={false}
-          className={DESCRIPTION_TOOLTIP_CLASS}
-        >
-          <MarkdownDescription>{rootElementSchema.description}</MarkdownDescription>
-        </TooltipContent>
-      </Tooltip>
+        {canAdd && (
+          <button
+            type="button"
+            data-testid={`scan-config-add-entry-${rootElement}`}
+            aria-label={`Add ${rootElementSchema.singular_name.toLowerCase()}`}
+            title={`Add ${rootElementSchema.singular_name.toLowerCase()}`}
+            onClick={handleAddClick}
+            className={cn(
+              'absolute inset-y-0 right-[18px] my-auto flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors',
+              lit
+                ? 'hover:text-primary-8 bottom-1 text-white hover:bg-white'
+                : 'text-primary-8 hover:bg-primary-8 bg-white hover:text-white'
+            )}
+          >
+            <RiAddLine className="size-4" />
+          </button>
+        )}
+      </div>
 
       {rootElementSchema.ui_element === ScanConfigUIElementDict.EModelOptimisationParameters && (
         <EModelMechanismsTabs
@@ -321,13 +369,12 @@ export function RootElement({
             setEditing={setEditing}
             setSelectedEntry={setSelectedEntry}
             setSelectedRootElement={setSelectedRootElement}
-            singularName={rootElementSchema.singular_name}
             newKey={newKey}
             setNewKey={setNewKey}
             isEditingKey={isEditingKey}
             setIsEditingKey={setIsEditingKey}
             highlights={highlights}
-            visible={isExpanded}
+            visible={isExpanded && hasEntries}
             rootElementSchema={rootElementSchema}
           />
         )}

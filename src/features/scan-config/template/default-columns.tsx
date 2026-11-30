@@ -104,8 +104,8 @@ export function DefaultConfigColumns({ props, state }: Props) {
         {shut === 'none' && (
           <div
             className={cn(
-              'h-full min-h-0 min-w-0 transition-opacity duration-650',
-              alone ? 'opacity-0' : 'opacity-100 delay-160'
+              'h-full min-h-0 min-w-0 border-l border-gray-200',
+              alone ? 'opacity-0' : 'opacity-100 transition-opacity delay-160 duration-650'
             )}
             // folded away, it is not there to read, to click or to tab into either
             inert={alone}
@@ -113,7 +113,8 @@ export function DefaultConfigColumns({ props, state }: Props) {
             <MiddleColumn
               props={props}
               state={state}
-              className="border-r-0"
+              // scrolls to the window's edges, over its padding
+              className="-my-3 h-[calc(100%+1.5rem)] border-x-0 py-3"
               // the × at the form's top right folds it away again, until a block is next picked
               onClose={() => state.setFormRevealed(false)}
             />
