@@ -4,7 +4,7 @@ import { config } from '@/config';
 import { WorkspaceMainPages } from '@/constants';
 import { FORBIDDEN_REASON_PARAM, ForbiddenReason } from '@/features/shared-links/constants';
 import { hasWorkspaceAccess, makeRoles } from '@/hooks/use-user-membership';
-import { getRouteSegmentsAfterWorkspace } from '@/utils/path';
+import { getRouteSegmentsAfterWorkspace, parseInternalUrl } from '@/utils/path';
 import { buildWorkspaceSwitchUrl } from '@/utils/workspace-switch-url';
 
 import type { VlmUserGroupsResponse } from '@/api/virtual-lab-svc/queries/types';
@@ -17,7 +17,6 @@ import type {
 } from '@/features/shared-links/types';
 import type { WorkspaceContext } from '@/types/common';
 
-const LINK_ORIGIN = 'http://shared-link.local';
 const DETAIL_VIEW_SEGMENT = 'view';
 const ENTITY_VIEW_SECTIONS = new Set<string>([
   WorkspaceMainPages.Data,
@@ -39,9 +38,8 @@ export function forbiddenUrl(reason: TForbiddenReason) {
 
 /** Parses the proxy's request-url header; only a same-origin workspace path is accepted. */
 export function readSharedLink(value: string | null): TSharedLink | null {
-  if (!value || !URL.canParse(value, LINK_ORIGIN)) return null;
-  const url = new URL(value, LINK_ORIGIN);
-  if (url.origin !== LINK_ORIGIN || !url.pathname.startsWith(`${config.ROOT_ROUTE}/`)) return null;
+  const url = parseInternalUrl(value);
+  if (!url?.pathname.startsWith(`${config.ROOT_ROUTE}/`)) return null;
   return { pathname: url.pathname, search: url.search };
 }
 
