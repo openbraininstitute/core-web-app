@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 
 import { Align, SelectionMode } from '@/features/data-grid/core';
 import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
+import { SegmentedToggle } from '@/features/scan-config/components/color-by/chrome-menu';
 import { Button } from '@/ui/molecules/button';
 import {
   Select,
@@ -58,16 +59,21 @@ const sectionValue = (arbor: IArbor | null, section: number | null) => {
   return section === null ? ALL_SECTIONS : String(section);
 };
 
+const Shown = { All: 'all', Selected: 'selected' } as const;
+
 export function ArborsPane({
   morphology,
   selection,
   colourBy,
   onSelect,
+  onlySelected,
 }: {
   morphology: TSpinyMorphology;
   selection: TSelection;
   colourBy: TColourBy;
   onSelect: (selection: TSelection) => void;
+  /** Whether the 3D view shows the selected arbor alone, where it is open. */
+  onlySelected?: { value: boolean; onChange(only: boolean): void };
 }) {
   const { analysis } = morphology;
   const rows = useMemo<TArborRow[]>(
@@ -84,8 +90,9 @@ export function ArborsPane({
   );
   const arbor = selectedArbor(analysis, selection);
   const selectArbor = (id: string) =>
-    onSelect({ arbor: id === ALL_ARBORS ? null : Number(id), section: null });
-  const selectSection = (section: number | null) => onSelect({ arbor: selection.arbor, section });
+    onSelect({ arbor: id === ALL_ARBORS ? null : Number(id), section: null, spine: null });
+  const selectSection = (section: number | null) =>
+    onSelect({ arbor: selection.arbor, section, spine: null });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3" data-testid="spiny-arbors-pane">
@@ -146,6 +153,19 @@ export function ArborsPane({
         >
           <RiArrowRightSLine />
         </Button>
+        {onlySelected && (
+          <span className="ml-auto flex items-center gap-2">
+            <span className="text-sm text-neutral-4">Show</span>
+            <SegmentedToggle
+              value={onlySelected.value ? Shown.Selected : Shown.All}
+              onChange={(v) => onlySelected.onChange(v === Shown.Selected)}
+              options={[
+                { value: Shown.All, label: 'All arbors', text: 'All arbors' },
+                { value: Shown.Selected, label: 'Selected only', text: 'Selected only' },
+              ]}
+            />
+          </span>
+        )}
       </div>
     </div>
   );

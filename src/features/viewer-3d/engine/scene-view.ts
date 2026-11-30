@@ -17,7 +17,7 @@ import {
 /** Fraction of the way from the centre to the edge of the view that the farthest-reaching side of a cell comes to on reset. */
 const FIT_FILL = 0.92;
 /** Vertical field of view of the perspective camera, degrees. */
-const FOV = 45;
+export const FOV = 45;
 /** How long the camera takes to turn to an axis the gizmo was clicked on, ms. */
 const TURN_MS = 300;
 /** How long a flight to another view takes, ms. */

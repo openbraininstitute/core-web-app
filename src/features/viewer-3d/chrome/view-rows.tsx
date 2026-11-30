@@ -11,7 +11,8 @@ import type { HelpText } from '../help/help-button';
 
 interface ViewSettings {
   spin: boolean;
-  projection: Projection;
+  /** Absent where the viewer has one projection: no Perspective row. */
+  projection?: Projection;
   scalebar: boolean;
   dark: boolean;
 }
@@ -36,14 +37,16 @@ export function ViewRows({
         checked={settings.spin}
         onChange={(spin) => update({ spin })}
       />
-      <ToggleRow
-        title="Perspective"
-        topic="perspective"
-        help={help.perspective}
-        icon={<RiCameraLensLine className={ICON} />}
-        checked={settings.projection === 'perspective'}
-        onChange={(on) => update({ projection: on ? 'perspective' : 'orthographic' })}
-      />
+      {settings.projection && (
+        <ToggleRow
+          title="Perspective"
+          topic="perspective"
+          help={help.perspective}
+          icon={<RiCameraLensLine className={ICON} />}
+          checked={settings.projection === 'perspective'}
+          onChange={(on) => update({ projection: on ? 'perspective' : 'orthographic' })}
+        />
+      )}
       <ToggleRow
         title="Scale bar"
         topic="scale-bar"

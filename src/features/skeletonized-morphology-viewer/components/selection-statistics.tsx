@@ -1,8 +1,11 @@
 'use client';
 
+import { RiCloseLine } from '@remixicon/react';
 import { match, P } from 'ts-pattern';
 
 import { Badge } from '@/ui/molecules/badge';
+import { Button } from '@/ui/molecules/button';
+import { Checkbox } from '@/ui/molecules/checkbox';
 
 import {
   arborColour,
@@ -12,9 +15,17 @@ import {
   selectedArbor,
   spineTypeCounts,
 } from '../helpers';
+import { tableColumn } from '../pack/format';
 
 import type { ReactNode } from 'react';
-import type { TColourBy, TMeasures, TSelection, TSpinyMorphology, TStatisticsRow } from '../types';
+import type {
+  TColourBy,
+  TMeasures,
+  TSelection,
+  TSpinControl,
+  TSpinyMorphology,
+  TStatisticsRow,
+} from '../types';
 
 function Rows({ rows }: { rows: TStatisticsRow[] }) {
   return (
@@ -56,20 +67,86 @@ function Block({ title, children }: { title: ReactNode; children: ReactNode }) {
   );
 }
 
-/** The statistics of what is selected: the section, else the arbor, else the neuron's. */
+const um = (v: number, digits = 2) => (Number.isFinite(v) ? `${formatFixed(v, digits)} µm` : '–');
+
+/** A focused spine: what the pack says of it, where it sits, and the turn about its axis. */
+function SpineCard({
+  morphology,
+  spine,
+  spin,
+}: {
+  morphology: TSpinyMorphology;
+  spine: number;
+  spin: TSpinControl;
+}) {
+  const { analysis: a, index, table } = morphology;
+  const field = (name: string) => tableColumn(index, table, name)(spine);
+  const arbor = a.arbors[a.spineArbor[spine]];
+  const row = a.spineRow[spine];
+  return (
+    <Block
+      title={
+        <>
+          Spine {spine}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto"
+            aria-label="Close the spine"
+            onClick={spin.onClose}
+          >
+            <RiCloseLine />
+          </Button>
+        </>
+      }
+    >
+      <Rows
+        rows={[
+          ['Type', index.typeNames[field('type')] ?? '–'],
+          ['Length', um(field('length'))],
+          ['Head length', um(field('headLength'))],
+          ['Neck length', um(field('neckLength'))],
+          [
+            'Surface',
+            Number.isFinite(field('area')) ? `${formatFixed(field('area'), 3)} µm²` : '–',
+          ],
+          ['Path to the soma', um(field('pathToSoma'), 1)],
+          ['Arbor', arbor?.name ?? '–'],
+          ['Section', row >= 0 ? String(row) : '–'],
+        ]}
+      />
+      <div className="flex items-center gap-2 text-sm text-primary-9">
+        <Checkbox
+          id="spiny-spine-spin"
+          checked={spin.value}
+          onCheckedChange={(on) => spin.onChange(on === true)}
+        />
+        <label htmlFor="spiny-spine-spin">Rotate about the spine's axis</label>
+      </div>
+    </Block>
+  );
+}
+
+/** The statistics of what is selected: the spine in focus, the section, else the arbor, else the neuron's. */
 export function SelectionStatistics({
   morphology,
   selection,
   colourBy,
+  spin,
 }: {
   morphology: TSpinyMorphology;
   selection: TSelection;
   colourBy: TColourBy;
+  /** The focused spine's turn about its axis, and its card's close. */
+  spin?: TSpinControl;
 }) {
   const { analysis: a, index } = morphology;
   const arbor = selectedArbor(a, selection);
   const shareOf = (length: number) => (a.totals.length > 0 ? (length / a.totals.length) * 100 : 0);
 
+  if (selection.spine !== null && spin) {
+    return <SpineCard morphology={morphology} spine={selection.spine} spin={spin} />;
+  }
   return match({ arbor, section: selection.section })
     .with({ arbor: P.nonNullable, section: P.number }, ({ arbor, section: r }) => (
       <Block

@@ -37,7 +37,7 @@ export function readMorphology(bytes: Uint8Array): TSpinyMorphology {
   const points = part.numbers('points', Float32Array);
   const structure = part.numbers('structure', Int32Array);
   const analysis = analyse(points, structure, spineInput(index, table));
-  return { index, table, points, structure, analysis };
+  return { index, base, table, points, structure, analysis };
 }
 
 export function createMorphologyApi(cache: CacheBounds | null) {

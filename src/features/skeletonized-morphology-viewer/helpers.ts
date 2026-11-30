@@ -5,17 +5,37 @@ import {
   SWC_AXON,
   SWC_BASAL,
 } from '@/features/entities/cell-morphology/morpho-viewer/engine/swc';
+import { LIGHT_PALETTE } from '@/features/entities/cell-morphology/morpho-viewer/palettes';
 import { formatNumber } from '@/utils/format';
 
-import type { IArbor, TAnalysis, TColourBy, TMeasureColumn, TMeasures, TSelection } from './types';
+import type {
+  IArbor,
+  TAnalysis,
+  TColourBy,
+  TMeasureColumn,
+  TMeasures,
+  TSelection,
+  TVisibility,
+} from './types';
 
 /** The morphology viewer's neurite colours, by SWC type. */
 export const NEURITE_COLORS: Record<number, string> = {
-  [SWC_AXON]: '#0033aa',
-  [SWC_BASAL]: '#ff0000',
-  [SWC_APICAL]: '#ff00ff',
+  [SWC_AXON]: LIGHT_PALETTE.axon,
+  [SWC_BASAL]: LIGHT_PALETTE.basalDendrite,
+  [SWC_APICAL]: LIGHT_PALETTE.apicalDendrite,
+};
+export const NEURITE_LABELS: Record<number, string> = {
+  [SWC_AXON]: 'Axon',
+  [SWC_BASAL]: 'Basal dendrite',
+  [SWC_APICAL]: 'Apical dendrite',
 };
 export const OTHER_NEURITE = '#8f98a8';
+export const SOMA_COLOR = '#d9925b';
+/** The selected section, on any neurite or arbor colour. */
+export const SECTION_HIGHLIGHT = '#ffd400';
+export const DotKind = { Centre: 'centre', Surface: 'surface' } as const;
+/** The dots at each spine's centre and surface positions. */
+export const DOT_COLORS = { [DotKind.Centre]: '#ffffff', [DotKind.Surface]: '#ffc400' } as const;
 /** One colour per arbor, longest first. */
 export const ARBOR_COLORS = [
   '#3f77c9',
@@ -39,6 +59,16 @@ export const SPINE_TYPE_COLORS: Record<string, string> = {
   undefined: '#b5b9c2',
 };
 export const OTHER_SPINE_TYPE = '#8b93a3';
+
+export const HitKind = { Spine: 'spine', Section: 'section', Soma: 'soma' } as const;
+
+export const ClickKind = { Select: 'select', Focus: 'focus', None: 'none' } as const;
+
+export const LoadState = { Loading: 'loading', Ready: 'ready', Failed: 'failed' } as const;
+
+export const MorphologyMode = { Tube: 'tube', Line: 'line', Off: 'off' } as const;
+
+export const InnerKind = { Plain: 'plain', Spine: 'spine', Section: 'section' } as const;
 
 export const ColourBy = {
   Type: 'type',
@@ -111,6 +141,20 @@ export function spineTypeCounts(
     .sort((a, b) => b.count - a.count);
 }
 
+/** The middle of the box of the morphology's points (x, y, z, diameter): the view's origin, which it orbits. */
+export function viewOrigin(points: Float32Array): [number, number, number] {
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < points.length; i += 4) {
+    for (let k = 0; k < 3; k++) {
+      lo[k] = Math.min(lo[k], points[i + k]);
+      hi[k] = Math.max(hi[k], points[i + k]);
+    }
+  }
+  if (!(lo[0] <= hi[0])) return [0, 0, 0];
+  return [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+}
+
 export const selectedArbor = (analysis: TAnalysis, selection: TSelection): IArbor | null =>
   selection.arbor === null ? null : (analysis.arbors[selection.arbor] ?? null);
 
@@ -120,4 +164,56 @@ export function stepSection(rows: number[], section: number | null, by: 1 | -1):
   const at = section === null ? -1 : rows.indexOf(section);
   if (at < 0) return by > 0 ? rows[0] : rows[rows.length - 1];
   return rows[(at + by + rows.length) % rows.length];
+}
+
+type TKeyArbor = Pick<IArbor, 'index' | 'type'>;
+
+/** An arbor's eye in the key: open where neither it nor its neurite type is hidden. */
+export const arborShown = (visibility: TVisibility, arbor: TKeyArbor) =>
+  !visibility.hiddenArbors.includes(arbor.index) && !visibility.hiddenTypes.includes(arbor.type);
+
+/** A neurite type's eye in the key: open where it is not hidden and one of its arbors is not either. */
+export function typeShown(visibility: TVisibility, arbors: TKeyArbor[], type: number): boolean {
+  const hidden = new Set(visibility.hiddenArbors);
+  return (
+    !visibility.hiddenTypes.includes(type) &&
+    arbors.some((a) => a.type === type && !hidden.has(a.index))
+  );
+}
+
+/** The arbor's eye clicked: showing an arbor whose type was hidden shows it alone of that type. */
+export function toggleArbor(
+  visibility: TVisibility,
+  arbors: TKeyArbor[],
+  arbor: TKeyArbor
+): TVisibility {
+  if (arborShown(visibility, arbor))
+    return { ...visibility, hiddenArbors: [...visibility.hiddenArbors, arbor.index] };
+  const typeHidden = visibility.hiddenTypes.includes(arbor.type);
+  const others = arbors
+    .filter((a) => typeHidden && a.type === arbor.type && a.index !== arbor.index)
+    .map((a) => a.index);
+  return {
+    ...visibility,
+    hiddenTypes: visibility.hiddenTypes.filter((t) => t !== arbor.type),
+    hiddenArbors: [
+      ...new Set([...visibility.hiddenArbors.filter((i) => i !== arbor.index), ...others]),
+    ],
+  };
+}
+
+/** The neurite type's eye clicked: showing a type shows all its arbors. */
+export function toggleType(
+  visibility: TVisibility,
+  arbors: TKeyArbor[],
+  type: number
+): TVisibility {
+  if (typeShown(visibility, arbors, type))
+    return { ...visibility, hiddenTypes: [...visibility.hiddenTypes, type] };
+  const ofType = new Set(arbors.filter((a) => a.type === type).map((a) => a.index));
+  return {
+    ...visibility,
+    hiddenTypes: visibility.hiddenTypes.filter((t) => t !== type),
+    hiddenArbors: visibility.hiddenArbors.filter((i) => !ofType.has(i)),
+  };
 }

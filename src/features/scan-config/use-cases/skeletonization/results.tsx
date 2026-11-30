@@ -2,6 +2,8 @@
 
 import { useMemo } from 'react';
 
+import { EntityTypeDict } from '@/api/entitycore/types';
+import { ActivityStatus } from '@/api/entitycore/types/entities/task-activity';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { ViewVariant, WorkspaceSection } from '@/constants';
 import { useCostConfirmation } from '@/features/scan-config/components/cost-confirmation-modal';
@@ -18,11 +20,14 @@ import { useTaskLaunchMutation } from '@/features/task-runner/hooks/mutations';
 import { useTaskRunner } from '@/features/task-runner/hooks/queries';
 import { messages as textMessages } from '@/i18n/en/scan-config';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
+import { PillSelect } from '@/ui/molecules/select/pill-select';
 import { MiniDetailViewRenderer } from '@/ui/segments/mini-detail-view';
 
 import { InOutFiles } from './in-out-files';
 
 import type { ICellMorphology } from '@/api/entitycore/types/entities/cell-morphology';
+import type { ITaskActivity } from '@/api/entitycore/types/entities/task-activity';
+import type { ITaskConfig } from '@/api/entitycore/types/entities/task-config';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { TSkeletonizationTaskConfigMeta } from '@/entity-configuration/domain/processing/skeletonization-campaign';
 import type { TScanConfigCampaignOriginActionDict } from '@/features/scan-config/helpers';
@@ -35,9 +40,11 @@ const hasSpines = (morphology: ICellMorphology) =>
 function MorphologyResult({
   morphology,
   dataType,
+  meshId,
 }: {
   morphology: ICellMorphology;
   dataType: TExtendedEntitiesTypeDict;
+  meshId: string | null;
 }) {
   const card = (
     <MiniDetailViewRenderer
@@ -50,7 +57,62 @@ function MorphologyResult({
   );
   if (!hasSpines(morphology)) return card;
   return (
-    <SpinyMorphologyPanes key={morphology.id} morphologyId={morphology.id} entityCard={card} />
+    <SpinyMorphologyPanes
+      key={morphology.id}
+      morphologyId={morphology.id}
+      meshId={meshId}
+      entityCard={card}
+    />
+  );
+}
+
+/** The EM mesh a run skeletonizes: its config's mesh input, else its first. */
+function inputMeshId(config: ITaskConfig<TSkeletonizationTaskConfigMeta> | null): string | null {
+  const inputs = config?.inputs ?? [];
+  return (
+    (inputs.find((input) => input.type === EntityTypeDict.EMCellMesh) ?? inputs[0])?.id ?? null
+  );
+}
+
+/** The EM mesh of the run that made the morphology on show, else of the active run. */
+function shownMeshId(
+  configs: ITaskConfig<TSkeletonizationTaskConfigMeta>[],
+  executionByConfigId: Map<string, ITaskActivity | null>,
+  morphologyId: string | undefined,
+  active: ITaskConfig<TSkeletonizationTaskConfigMeta> | null
+): string | null {
+  const made = configs.find((c) =>
+    executionByConfigId.get(c.id)?.generated?.some((g) => g.id === morphologyId)
+  );
+  return inputMeshId(made ?? active);
+}
+
+/** With the side panel up the list is out of view: the bar over it picks among the finished runs, where there are two. */
+function FinishedRunPicker({
+  configs,
+  executionByConfigId,
+  activeId,
+  onChange,
+}: {
+  configs: ITaskConfig<TSkeletonizationTaskConfigMeta>[];
+  executionByConfigId: Map<string, ITaskActivity | null>;
+  activeId: string;
+  onChange(config: ITaskConfig<TSkeletonizationTaskConfigMeta>): void;
+}) {
+  const finished = configs.filter(
+    (c) => executionByConfigId.get(c.id)?.status === ActivityStatus.DONE
+  );
+  if (finished.length < 2 || !finished.some((c) => c.id === activeId)) return null;
+  return (
+    <PillSelect
+      label="Skeletonization"
+      value={activeId}
+      options={finished.map((c) => ({ value: c.id, label: c.name }))}
+      onChange={(id) => {
+        const next = configs.find((c) => c.id === id);
+        if (next) onChange(next);
+      }}
+    />
   );
 }
 
@@ -102,6 +164,12 @@ export function SkeletonizationTab({
   } = useTaskTabState<TSkeletonizationTaskConfigMeta>(campaignId, configs);
 
   const resolvedActiveConfig = activeConfig ?? configs[0] ?? null;
+  const meshId = shownMeshId(
+    configs,
+    executionByConfigId,
+    selectedFile?.entity.id,
+    resolvedActiveConfig
+  );
 
   const activeConfigExecution = useMemo(() => {
     if (!resolvedActiveConfig) return undefined;
@@ -140,10 +208,20 @@ export function SkeletonizationTab({
     : '';
   const loading = configGenerationLoading || configsLoading;
 
+  const configPicker = resolvedActiveConfig && (
+    <FinishedRunPicker
+      configs={configs}
+      executionByConfigId={executionByConfigId}
+      activeId={resolvedActiveConfig.id}
+      onChange={act.onActiveConfigChange}
+    />
+  );
+
   return (
     <>
       <ResultsLayout
         campaignId={campaignId}
+        sidePanelBar={configPicker}
         left={
           <div className="flex h-full flex-col gap-4 overflow-y-hidden w-full">
             <TaskConfigSelectionList
@@ -197,6 +275,7 @@ export function SkeletonizationTab({
                 <MorphologyResult
                   morphology={selectedFile.entity as ICellMorphology}
                   dataType={selectedFile.dataType}
+                  meshId={meshId}
                 />
               </div>
             )}

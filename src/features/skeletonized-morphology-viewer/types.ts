@@ -1,5 +1,16 @@
+import type { Dispatch, SetStateAction } from 'react';
+import type * as THREE from 'three';
 import type { TSpinyMorphologyPackParts } from '@/api/small-scale-simulator/cell-morphology/spiny-morphology-pack-format';
-import type { ColourBy } from './helpers';
+import type {
+  ClickKind,
+  ColourBy,
+  DotKind,
+  HitKind,
+  InnerKind,
+  LoadState,
+  MorphologyMode,
+} from './helpers';
+import type { createViewApi } from './worker/view-api';
 
 export type TVec3 = [number, number, number];
 
@@ -98,6 +109,8 @@ export type TAnalysis = {
 /** The pack's morphology part, read and measured. */
 export type TSpinyMorphology = {
   index: TPackIndex;
+  /** Where the sections start in the file: the end of the index. */
+  base: number;
   /** One row of `index.fields` per spine. */
   table: Float32Array;
   points: Float32Array;
@@ -105,10 +118,11 @@ export type TSpinyMorphology = {
   analysis: TAnalysis;
 };
 
-/** What is selected: an arbor by its place in the list, and a section of it by its row. */
+/** What is selected: an arbor by its place in the list, a section of it by its row, and a spine in focus. */
 export type TSelection = {
   arbor: number | null;
   section: number | null;
+  spine: number | null;
 };
 
 /** A row of the arbor grid: All arbors, or one arbor. */
@@ -123,4 +137,158 @@ export type TMeasureColumn = {
   label: string;
   unit: string;
   show: (m: TMeasures) => string;
+};
+
+/** What the view part is read with: the index, the spine table, and the view's origin in the file's frame. */
+export type TPackLayout = Pick<TSpinyMorphology, 'index' | 'base' | 'table'> & { origin: TVec3 };
+
+/** A mesh in µm around the view's origin, with four 8-bit normals a vertex, the fourth 0. */
+export type TSurface = {
+  positions: Float32Array;
+  normals: Int8Array;
+  indices: Uint16Array | Uint32Array;
+};
+
+/** Spines `first` to `end` in one mesh, each vertex with its spine's number. */
+export type TSpineChunk = TSurface & {
+  spineIds: Float32Array;
+  /** Where each spine's triangles start in `indices`, and where the last ends. */
+  starts: Uint32Array;
+  first: number;
+  end: number;
+  /** Centre and radius. */
+  sphere: [number, number, number, number];
+};
+
+/** The pack's view part, read: the soma, and the spines simplified. */
+export type TSpinyView = { soma: TSurface; chunks: TSpineChunk[] };
+
+export type TFullSpine = { spine: number; surface: TSurface };
+
+/** What the pointer is over. */
+export type THit =
+  | { kind: typeof HitKind.Spine; spine: number }
+  | { kind: typeof HitKind.Section; row: number }
+  | { kind: typeof HitKind.Soma };
+
+export type TMorphologyMode = (typeof MorphologyMode)[keyof typeof MorphologyMode];
+
+/** The 3D view's settings, remembered in this browser. */
+export type TViewSettings = {
+  morphology: TMorphologyMode;
+  meshShown: boolean;
+  meshOpacity: number;
+  meshColor: string;
+  somaShown: boolean;
+  spinesShown: boolean;
+  wireframe: boolean;
+  fullDetail: boolean;
+  sectionLine: boolean;
+  centreDots: boolean;
+  surfaceDots: boolean;
+  ao: boolean;
+  spin: boolean;
+  scalebar: boolean;
+  dark: boolean;
+};
+
+/** What the key hides, and whether the arbors that are not selected leave the view. */
+export type TVisibility = {
+  hiddenTypes: number[];
+  hiddenArbors: number[];
+  hiddenSpineTypes: number[];
+  onlySelected: boolean;
+};
+
+/** What a click does: a new selection, a spine to focus, or nothing. */
+export type TClick =
+  | { kind: typeof ClickKind.Select; selection: TSelection }
+  | { kind: typeof ClickKind.Focus; spine: number; arbor: number | null }
+  | { kind: typeof ClickKind.None };
+
+export type TLoadState = (typeof LoadState)[keyof typeof LoadState];
+
+/** How far the 3D view's two loads are: the view part, and the tube. */
+export type TViewLoad = { view: TLoadState; tube: TLoadState };
+
+/** The pack Bluenaas has ready, under its digest. */
+export type TReadyPack = { sha256: string; parts: TSpinyMorphologyPackParts };
+
+/** A mesh as the pack stores it, positions in its own frame. */
+export type TStoredMesh = {
+  positions: Float32Array;
+  normals: Float32Array | null;
+  indices: Uint32Array;
+};
+
+/** A spine's placement: its rotation (x, y, z, w) and where it goes, in the view's frame. */
+export type TPlacement = { rotation: [number, number, number, number]; at: TVec3 };
+
+/** What the view worker keeps of the view part to fetch full spines: their offsets and codecs, and where they go. */
+export type TFullIndex = {
+  offsets: Uint32Array;
+  codecs: Uint8Array;
+  start: number;
+  where: TPlacement[];
+};
+
+/** "Rotate about the spine's axis" in the spine's card. */
+export type TSpinControl = { value: boolean; onChange(on: boolean): void; onClose(): void };
+
+export type TDotKind = (typeof DotKind)[keyof typeof DotKind];
+
+/** The uniforms every reconstructed layer shares: the occlusion it is darkened by, and the state textures. */
+export type TSharedUniforms = {
+  tForwardAO: { value: THREE.Texture | null };
+  uAOAmount: { value: number };
+  uBufferSize: { value: THREE.Vector2 };
+  uInnerBias: { value: number };
+  tSpineState: { value: THREE.Texture | null };
+  tSwapped: { value: THREE.Texture | null };
+  tSectionState: { value: THREE.Texture | null };
+};
+
+export type TShellUniforms = {
+  uColor: { value: THREE.Color };
+  uOpacity: { value: number };
+  uFresnel: { value: number };
+  uPower: { value: number };
+};
+
+/** Per spine, from the table: what the view reads to place, swap and focus it, in the view's frame. */
+export type TSpineData = {
+  types: Uint8Array;
+  centres: Float32Array;
+  radii: Float32Array;
+  axes: Float32Array;
+  /** Where the spine is placed on the surface, and its centre position, as the file gives them. */
+  positions: Float32Array;
+  centrePositions: Float32Array;
+  fullTriangles: Float32Array;
+};
+
+export type TInnerKind = (typeof InnerKind)[keyof typeof InnerKind];
+
+/** A texel per item, and its bytes. */
+export type TStateTexture = THREE.DataTexture & { image: { data: Uint8Array } };
+
+export type TViewApi = ReturnType<typeof createViewApi>;
+
+export type TUpdateViewSettings = (patch: Partial<TViewSettings>) => void;
+
+export type TSpinyViewProps = {
+  morphologyId: string;
+  morphology: TSpinyMorphology;
+  pack: TReadyPack;
+  /** The EM mesh the morphology was skeletonized from, where the run says. */
+  meshId: string | null;
+  selection: TSelection;
+  onSelect(selection: TSelection): void;
+  colourBy: TColourBy;
+  onColourBy(colourBy: TColourBy): void;
+  visibility: TVisibility;
+  onVisibility: Dispatch<SetStateAction<TVisibility>>;
+  /** Turn about the focused spine's axis once there. */
+  spineSpin: boolean;
+  onSpineSpin(on: boolean): void;
 };

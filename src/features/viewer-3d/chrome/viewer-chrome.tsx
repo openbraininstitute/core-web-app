@@ -25,6 +25,8 @@ export function ViewerChrome({
   settings,
   wheelHint,
   menus,
+  belowRecentre = null,
+  fullscreen = true,
   children,
 }: {
   viewer: SceneViewer;
@@ -34,13 +36,17 @@ export function ViewerChrome({
   settings: { scalebar: boolean; projection: Projection };
   wheelHint: boolean;
   menus: ReactNode;
+  /** Buttons under "Re-centre view". */
+  belowRecentre?: ReactNode;
+  /** Without it where the view has no room to blow up into, as in a results panel. */
+  fullscreen?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
       <div className="pointer-events-auto absolute top-3 left-3 flex flex-col items-start gap-2">
         <div className="flex items-center gap-2">
-          <FullscreenButton target={root} />
+          {fullscreen && <FullscreenButton target={root} />}
           {menus}
         </div>
         <ChromeButton
@@ -50,6 +56,7 @@ export function ViewerChrome({
         >
           <RiFocus3Line className="size-4" />
         </ChromeButton>
+        {belowRecentre}
       </div>
       {children}
       {settings.scalebar && settings.projection === 'orthographic' && (
