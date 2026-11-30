@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import IconPlus from '@/components/icons/Plus';
 import { IconSpinner } from '@/components/icons/spinner';
 import { aiButtonFlag, useFlag } from '@/features/feature-flags';
+import { DISMISSABLE_ATTRIBUTE } from '@/hooks/use-dismiss-on-outside-interaction';
 import { usePanelState } from '@/ui/segments/ai/hooks';
 import { PanelState } from '@/ui/segments/ai/types';
 import { cn } from '@/utils/css-class';
@@ -42,9 +43,10 @@ export function Container() {
   return (
     <motion.div
       id="workspace-ai"
+      {...{ [DISMISSABLE_ATTRIBUTE]: '' }}
       className={cn(
         styles.aiPanel,
-        'text-white [grid-area:ai] z-[30]',
+        'text-white [grid-area:ai] z-[30] mb-2',
         isCollapsed
           ? 'bg-primary-9 border-primary-9 mr-3 shadow-md rounded-full! [transition:background-color_150ms_ease_200ms,border-color_150ms_ease_200ms]'
           : cn(
@@ -52,7 +54,7 @@ export function Container() {
               isFullscreen ? 'rounded-lg!' : 'rounded-2xl!'
             )
       )}
-      animate={{ width: targetWidth, height: 'calc(100vh - 6rem)' }}
+      animate={{ width: targetWidth }}
       initial={false}
       transition={{ duration: 0.3, ease: 'easeInOut' }}
     >

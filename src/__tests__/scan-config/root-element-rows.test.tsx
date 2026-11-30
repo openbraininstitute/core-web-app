@@ -3,6 +3,11 @@ import { createStore, Provider } from 'jotai';
 import { describe, expect, it, vi } from 'vitest';
 
 import { RootElement } from '@/features/scan-config/components/root-element';
+import { createScanConfigStore } from '@/features/scan-config/store';
+import {
+  ScanConfigErrorsProvider,
+  ScanConfigStoreProvider,
+} from '@/features/scan-config/use-config-store';
 import { expandedRootElementsAtom } from '@/state/config-highlights';
 
 import type {
@@ -43,6 +48,8 @@ const STIMULI = {
 
 const ROOTS = { info: INFO, initialize: INITIALIZE, model_type: MODEL, stimuli: STIMULI };
 const SCHEMA = { properties: ROOTS } as unknown as ConfigSchema;
+/** What the form's issues are checked against: none, the rows' kinds having no blocks to check. */
+const ISSUES_SCHEMA = { type: 'object' } as unknown as ConfigSchema;
 const CONFIG: Config = {
   info: {},
   initialize: {},
@@ -69,27 +76,27 @@ function click(
   };
   render(
     <Provider store={store}>
-      <RootElement
-        schema={SCHEMA}
-        rootElement={rootElement}
-        rootElementSchema={ROOTS[rootElement]}
-        selectedRootElement={selectedRootElement}
-        config={CONFIG}
-        setConfig={vi.fn()}
-        campaignId=""
-        loading={false}
-        errors={null}
-        selectedEntry={selectedEntry}
-        allEntries={new Set(['Step'])}
-        newKey=""
-        setNewKey={vi.fn()}
-        isEditingKey={false}
-        setIsEditingKey={vi.fn()}
-        selectedMechanismsTab=""
-        setSelectedMechanismsTab={vi.fn()}
-        formShown={formShown}
-        {...setters}
-      />
+      <ScanConfigStoreProvider store={createScanConfigStore(CONFIG)}>
+        <ScanConfigErrorsProvider schema={ISSUES_SCHEMA}>
+          <RootElement
+            schema={SCHEMA}
+            rootElement={rootElement}
+            rootElementSchema={ROOTS[rootElement]}
+            selectedRootElement={selectedRootElement}
+            campaignId=""
+            loading={false}
+            selectedEntry={selectedEntry}
+            newKey=""
+            setNewKey={vi.fn()}
+            isEditingKey={false}
+            setIsEditingKey={vi.fn()}
+            selectedMechanismsTab=""
+            setSelectedMechanismsTab={vi.fn()}
+            formShown={formShown}
+            {...setters}
+          />
+        </ScanConfigErrorsProvider>
+      </ScanConfigStoreProvider>
     </Provider>
   );
   fireEvent.click(screen.getByTestId(`scan-config-root-element-${rootElement}`));

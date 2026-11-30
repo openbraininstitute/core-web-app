@@ -1,6 +1,10 @@
 'use client';
 
-import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
+import {
+  BLOCKS_AND_FORM_COLUMNS_CLASS,
+  BOX_CLASS,
+  PANE_INSET_CLASS,
+} from '@/features/scan-config/components/shared/box-class';
 import ScanConfigTabsPanel, { toScanConfigTab } from '@/features/scan-config/components/tabs';
 import {
   BaseScanConfigTabs,
@@ -55,13 +59,13 @@ function LeftColumnSkeleton() {
 }
 
 function ModelPreviewSkeleton() {
-  return <div className="h-full rounded-lg bg-gray-100 animate-pulse mr-3" />;
+  return <div className="h-full rounded-lg bg-gray-100 animate-pulse" />;
 }
 
 /** The Simulate page's preview: the 3D view's box over the nodes table's, as `StackedPanes` lays them. */
 function BoxedPreviewSkeleton() {
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 pt-px pr-px pb-3 pl-3">
+    <div className={cn('flex h-full min-h-0 flex-col gap-3', PANE_INSET_CLASS)}>
       <div className={cn(BOX_CLASS, 'min-h-0 flex-[3] p-3')}>
         <div className="h-full animate-pulse rounded-2xl bg-gray-100" />
       </div>
@@ -101,12 +105,13 @@ export function ScanConfigSkeleton({
         configuration={
           // As the configuration first lays out: the blocks' list alone in a slim window, the form
           // folded away, and the preview over the rest, edge to edge with the toolbar's ends.
-          <div className="flex min-h-0 flex-1 flex-col pt-2 pb-2">
+          <div className="flex min-h-0 flex-1 flex-col pt-2">
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,0fr)_minmax(0,3fr)] gap-1.25 overflow-hidden *:min-w-0">
               <div
                 className={cn(
                   BOX_CLASS,
-                  'col-span-2 mt-px mb-3 ml-px grid min-h-0 grid-cols-subgrid grid-rows-1 gap-x-0 overflow-hidden py-3'
+                  BLOCKS_AND_FORM_COLUMNS_CLASS,
+                  'col-span-2 mt-px mb-3 ml-px grid min-h-0 grid-rows-1 gap-x-0 overflow-hidden py-3'
                 )}
               >
                 <LeftColumnSkeleton />
@@ -114,7 +119,12 @@ export function ScanConfigSkeleton({
               {activity === ScanConfigActivity.Simulate ? (
                 <BoxedPreviewSkeleton />
               ) : (
-                <div className="h-full min-w-0 overflow-auto secondary-scrollbar">
+                <div
+                  className={cn(
+                    'h-full min-w-0 overflow-auto secondary-scrollbar',
+                    PANE_INSET_CLASS
+                  )}
+                >
                   <ModelPreviewSkeleton />
                 </div>
               )}

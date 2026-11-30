@@ -5,7 +5,7 @@ import { useState } from 'react';
 import {
   GENERATE_CLICKABLE,
   LAUNCH_GREEN,
-} from '@/features/scan-config/components/shared/task-launch-button';
+} from '@/features/scan-config/components/shared/box-class';
 import { Modal } from '@/ui/molecules/modal';
 import { cn } from '@/utils/css-class';
 
