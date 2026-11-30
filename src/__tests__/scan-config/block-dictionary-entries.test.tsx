@@ -41,6 +41,7 @@ function renderEntries({
     rootElement: ROOT_ELEMENT,
     selectedEntry: ENTRY,
     selectedRootElement: ROOT_ELEMENT,
+    formShown: true,
     handleEntryClick: vi.fn(),
     campaignId: '',
     loading: false,
@@ -163,5 +164,17 @@ describe('BlockDictionaryEntries', () => {
     expect(tab).not.toBeNull();
     expect(tab).toHaveAttribute('data-slot', 'tooltip-trigger');
     expect(container.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it.each([
+    ['its form shows', { formShown: true }, 'true'],
+    ['its form is folded away', { formShown: false }, 'false'],
+    ['it is renamed with the form folded away', { formShown: false, isEditingKey: true }, 'true'],
+  ])('lights the picked entry only while %s', (_, props, lit) => {
+    renderEntries(props);
+    expect(screen.getByTestId(`scan-config-entry-${ROOT_ELEMENT}-${ENTRY}`)).toHaveAttribute(
+      'data-active',
+      lit
+    );
   });
 });

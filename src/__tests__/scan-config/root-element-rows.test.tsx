@@ -117,12 +117,19 @@ function click(
       </ScanConfigStoreProvider>
     </Provider>
   );
+  const litBeforeClick =
+    screen.getByTestId(`scan-config-root-element-${rootElement}`).getAttribute('data-active') ===
+    'true';
   fireEvent.click(
     screen.getByTestId(
       viaAdd ? `scan-config-add-entry-${rootElement}` : `scan-config-root-element-${rootElement}`
     )
   );
-  return { ...setters, isOpen: () => store.get(expandedRootElementsAtom).has(rootElement) };
+  return {
+    ...setters,
+    litBeforeClick,
+    isOpen: () => store.get(expandedRootElementsAtom).has(rootElement),
+  };
 }
 
 describe('a block with a form of its own, in the list', () => {
@@ -198,6 +205,28 @@ describe('a block dictionary in the list', () => {
     expect(row.setEditing).not.toHaveBeenCalled();
     expect(row.setSelectedRootElement).not.toHaveBeenCalled();
     expect(row.setSelectedEntry).not.toHaveBeenCalled();
+  });
+});
+
+describe('a row of the list, lit', () => {
+  it.each([
+    [true, true],
+    [false, false],
+  ])('picked with its form shown %s, is lit %s', (formShown, lit) => {
+    const row = click('info', { selectedRootElement: 'info', formShown });
+    expect(row.litBeforeClick).toBe(lit);
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])('a shut dictionary holding the block picked, its form shown %s, is lit %s', (formShown, lit) => {
+    const row = click('stimuli', {
+      selectedRootElement: 'stimuli',
+      selectedEntry: 'Step',
+      formShown,
+    });
+    expect(row.litBeforeClick).toBe(lit);
   });
 });
 

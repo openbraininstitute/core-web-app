@@ -64,6 +64,7 @@ function EntryTab({
       role="button"
       id={`${kebabCase(entryKey)}-menu-block-dictionary-sub-entry__item`}
       tabIndex={0}
+      data-active={isSelected}
       {...props}
       ref={ref}
       className={cn(
@@ -107,6 +108,7 @@ export default function BlockDictionaryEntries({
   rootElement,
   selectedEntry,
   selectedRootElement,
+  formShown,
   handleEntryClick,
   campaignId,
   loading,
@@ -129,6 +131,8 @@ export default function BlockDictionaryEntries({
   rootElement: string;
   selectedEntry: string;
   selectedRootElement: string;
+  /** Whether the form column shows a form: the picked entry is lit only then, or while renamed. */
+  formShown: boolean;
   handleEntryClick: (entry: string) => void;
   campaignId: string;
   loading: boolean;
@@ -190,9 +194,12 @@ export default function BlockDictionaryEntries({
     setNewKey('');
   };
 
+  // renaming lights the entry even with the form folded, its input being white text
+  const litEntry = (isSelected: boolean) => isSelected && (formShown || isEditingKey);
+
   function renderBlockTab(entry: string) {
     const isSelected = selectedRootElement === rootElement && entry === selectedEntry;
-    const entryDiffClass = getEntryDiffClass(entry, isSelected);
+    const entryDiffClass = getEntryDiffClass(entry, litEntry(isSelected));
 
     // Always use the raw config key — formatting (upperFirst/lowerCase)
     // would turn "my_node_name" into "My node name" which is wrong in diffs.
@@ -202,7 +209,7 @@ export default function BlockDictionaryEntries({
       <EntryTab
         key={entry}
         entryKey={entry}
-        isSelected={isSelected}
+        isSelected={litEntry(isSelected)}
         diffClass={entryDiffClass}
         displayName={displayName}
         onClick={() => handleEntryClick(entry)}
@@ -247,7 +254,7 @@ export default function BlockDictionaryEntries({
                 .map(({ name: subkey, type: blockType }) => {
                   const isSelected =
                     selectedRootElement === rootElement && subkey === selectedEntry;
-                  const entryDiffClass = getEntryDiffClass(subkey, isSelected);
+                  const entryDiffClass = getEntryDiffClass(subkey, litEntry(isSelected));
 
                   return (
                     <Fragment key={subkey}>
@@ -256,7 +263,7 @@ export default function BlockDictionaryEntries({
                           <EntryTab
                             data-testid={`scan-config-entry-${rootElement}-${subkey}`}
                             entryKey={subkey}
-                            isSelected={isSelected}
+                            isSelected={litEntry(isSelected)}
                             diffClass={entryDiffClass}
                             displayName={subkey}
                             onClick={() => handleEntryClick(subkey)}

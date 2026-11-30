@@ -157,8 +157,10 @@ export function RootElement({
     isSelected && !!selectedEntry && entries.some((entry) => entry.name === selectedEntry);
   // The form is showing the kinds of block to add to it.
   const adding = isBlockDictionary && isSelected && !selectedEntry && formShown;
-  // A dictionary is lit while shut on the block picked (open, that block is lit instead) or added to.
-  const lit = isBlockDictionary ? adding || (holdsSelected && !isExpanded) : isSelected;
+  // lit only while its form shows; a shut dictionary stands in for the block picked in it
+  const lit = isBlockDictionary
+    ? adding || (holdsSelected && !isExpanded && formShown)
+    : isSelected && formShown;
 
   if (!schema?.properties) return;
 
@@ -355,6 +357,7 @@ export function RootElement({
             rootElement={rootElement}
             selectedEntry={selectedEntry}
             selectedRootElement={selectedRootElement}
+            formShown={formShown}
             handleEntryClick={handleEntryClick}
             campaignId={campaignId}
             loading={loading}
