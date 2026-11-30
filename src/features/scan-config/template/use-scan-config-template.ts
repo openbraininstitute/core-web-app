@@ -85,18 +85,28 @@ export function useScanConfigTemplate({
     [loadedConfig, schema]
   );
   const initialConfigErrors = useInitialConfigErrors({ initialConfig, schema });
+  // the campaign the config was saved under: a duplicate's own id is still ''
+  const savedUnder = origin ?? '';
   useEffect(() => {
     if (initialConfigErrors && loadedConfig) {
-      reportInvalidConfig(loadedConfig, initialConfigErrors, { schema, campaignId, schemaName });
+      reportInvalidConfig(loadedConfig, initialConfigErrors, {
+        schema,
+        campaignId: savedUnder,
+        schemaName,
+      });
     }
-  }, [initialConfigErrors, loadedConfig, schema, campaignId, schemaName]);
+  }, [initialConfigErrors, loadedConfig, schema, savedUnder, schemaName]);
   if (
     initialConfigErrors &&
     loadedConfig &&
     !hasCampaignTabs({ campaignId, hideTabs: Boolean(hideTabs) })
   ) {
     // an effect never commits on a render that throws, so report here too (once per config)
-    reportInvalidConfig(loadedConfig, initialConfigErrors, { schema, campaignId, schemaName });
+    reportInvalidConfig(loadedConfig, initialConfigErrors, {
+      schema,
+      campaignId: savedUnder,
+      schemaName,
+    });
     throw new Error('Invalid campaign configuration', { cause: initialConfigErrors });
   }
   const configStore = useConfigStoreSetup({

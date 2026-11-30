@@ -232,7 +232,7 @@ export function configurationUnavailableReason({
     .otherwise(() => null);
 }
 
-/** An invalid saved config opens on its results only when the campaign has them and tabs are shown. */
+/** An invalid saved config falls back to the results tab only for a campaign with an id and a tab strip. */
 export function hasCampaignTabs({
   campaignId,
   hideTabs,

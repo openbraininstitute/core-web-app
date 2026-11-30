@@ -85,7 +85,7 @@ export const SCAN_CONFIG_ERRORS = {
   [INVALID_CONFIGURATION_ERROR_CODE]: {
     title: 'Configuration is not available',
     message:
-      'This configuration no longer matches the current platform schema, so it cannot be shown. Its results are still available.',
+      'This configuration no longer matches the current platform schema, so it cannot be shown.',
   },
 };
 export type TScanConfigErrorCode = keyof typeof SCAN_CONFIG_ERRORS;
