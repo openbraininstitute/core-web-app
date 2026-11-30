@@ -16,6 +16,7 @@ export const ProjectDataCache = {
   EmCellMeshStandIn: 'project-data:202611201:cache:em-cell-mesh-stand-in',
   EmCellMeshFull: 'project-data:202611201:cache:em-cell-mesh-full',
   AnalysisAssets: 'project-data:202611201:cache:analysis-assets',
+  SpinyMorphologyPack: 'project-data:202611301:cache:spiny-morphology-pack',
 } as const;
 
 export type TProjectDataCache = (typeof ProjectDataCache)[keyof typeof ProjectDataCache];
