@@ -1,0 +1,87 @@
+{
+  "source": "User-provided ExportImages_V2_261129; matches the nine attached PNG files",
+  "processing": "WebP conversion to the existing 1920 x 1080 information stage, preserving the supplied compositions and ICC profiles",
+  "artworks": [
+    {
+      "page": "about",
+      "src": "/static/hexa-tiles/info/about-v2-59900678ac26.webp",
+      "source": "About.png",
+      "sourceSha256": "3ee00e43ff1bc8f289988b4adda520b827234396c5bcf1c9aa076bf72902fcc4",
+      "bytes": 52450,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "page": "contact",
+      "src": "/static/hexa-tiles/info/contact-v2-8ce318ce809f.webp",
+      "source": "Contact.png",
+      "sourceSha256": "b758c171e1e692efc4c01e05fa30fce46dfae8898234d89539237ecc8c01269e",
+      "bytes": 79658,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "page": "features",
+      "src": "/static/hexa-tiles/info/features-v2-399cdae7cdbb.webp",
+      "source": "Features.png",
+      "sourceSha256": "0dfe2c22cdca594dcb997d7286f9af2173f313f63c5c49ba1280015291bef79c",
+      "bytes": 45236,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "page": "mission",
+      "src": "/static/hexa-tiles/info/mission-v2-d8b1291d67a6.webp",
+      "source": "Mission.png",
+      "sourceSha256": "3d2616540881bef7fc0f953be029be006f05f0927e1b743d53622cf409f1e796",
+      "bytes": 56650,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "page": "news",
+      "src": "/static/hexa-tiles/info/news-v2-9ec2173f4f82.webp",
+      "source": "News.png",
+      "sourceSha256": "b8bb25456a77d82154b91695bb19a00b858868ac36e06e032a1ed28da6c154e9",
+      "bytes": 47952,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "page": "pricing",
+      "src": "/static/hexa-tiles/info/pricing-v2-6cf374f0c513.webp",
+      "source": "Pricing.png",
+      "sourceSha256": "6a5b55aaed27ef9d1405e3da3a3b0cd5cf0b64bf02f7aa5301a9e9f0ff61e828",
+      "bytes": 67556,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "page": "privacy",
+      "src": "/static/hexa-tiles/info/privacy-v2-84e093554852.webp",
+      "source": "Privacy.png",
+      "sourceSha256": "bac90b7d2d19dd1b8d0030351c24ae7dd691f5a7f641e76e00f29a2581228cb6",
+      "bytes": 58532,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "page": "team",
+      "src": "/static/hexa-tiles/info/team-v2-00858f78ec82.webp",
+      "source": "Team.png",
+      "sourceSha256": "b4f6cf5df2c26bc210b41764b99689ed31b31a8ba5b434d132d09ef20dd8f0ec",
+      "bytes": 88962,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "page": "the-real-digital-brain-story",
+      "src": "/static/hexa-tiles/info/the-real-digital-brain-story-v2-dc882dd444f0.webp",
+      "source": "Our_Story.png",
+      "sourceSha256": "900e2d2759b980abccce0aa00b958a875b796b9c27b9f724e07341a786697ceb",
+      "bytes": 50672,
+      "width": 1920,
+      "height": 1080
+    }
+  ]
+}

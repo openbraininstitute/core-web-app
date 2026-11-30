@@ -65,7 +65,7 @@ function layoutStage(container: HTMLElement, layout: HTMLElement) {
   const height = container.clientHeight;
   const phone = width < 800;
   const scale = phone
-    ? Math.max(width / 1160, height / 850)
+    ? Math.min(width / 1160, height / 1080)
     : Math.min(width / 1920, height / 1080);
   if (phone) {
     layout.style.width = '1920px';
@@ -87,7 +87,7 @@ function openingPicture(page: string) {
   try {
     previous = Number(sessionStorage.getItem(PLACEHOLDER_KEY) ?? -1);
   } catch {}
-  const placeholder = randomTileImageOrder(previous)[0];
+  const placeholder = randomTileImageOrder(previous, Math.random, INFO_PICTURES.length)[0];
   const first = pagePicture(page, placeholder);
   if (first === placeholder) {
     try {

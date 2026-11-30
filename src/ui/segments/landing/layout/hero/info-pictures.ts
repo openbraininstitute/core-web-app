@@ -1,30 +1,28 @@
-/**
- * The information pages' pictures, all turned through on every page (as on the supplied infoPage.html). The first
- * three are placeholders, for the pages without a picture of their own yet; the others are each a page's own, a
- * 1920 x 1080 composition, drawn over the whole stage.
- */
+/** Supplied page illustrations open first; automatic rotation only uses artwork with drawings. */
+const PAGE_ARTWORKS: Readonly<Record<string, string>> = {
+  about: '/static/hexa-tiles/info/about-v2-59900678ac26.webp',
+  contact: '/static/hexa-tiles/info/contact-v2-8ce318ce809f.webp',
+  features: '/static/hexa-tiles/info/features-v2-399cdae7cdbb.webp',
+  mission: '/static/hexa-tiles/info/mission-v2-d8b1291d67a6.webp',
+  news: '/static/hexa-tiles/info/news-v2-9ec2173f4f82.webp',
+  pricing: '/static/hexa-tiles/info/pricing-v2-6cf374f0c513.webp',
+  privacy: '/static/hexa-tiles/info/privacy-v2-84e093554852.webp',
+  team: '/static/hexa-tiles/info/team-v2-00858f78ec82.webp',
+  'the-real-digital-brain-story':
+    '/static/hexa-tiles/info/the-real-digital-brain-story-v2-dc882dd444f0.webp',
+};
+
 export const INFO_PICTURES: ReadonlyArray<{ src: string; w?: number; full?: boolean }> = [
-  { src: '/static/hexa-tiles/flywire.png', w: 1000 },
-  { src: '/static/hexa-tiles/full-brain.png', w: 1300 },
-  { src: '/static/hexa-tiles/microcircuit.png', w: 1300 },
+  ...Object.values(PAGE_ARTWORKS).map((src) => ({ src, full: true })),
+  // Keep the earlier illustrated versions as alternatives; plain model pictures are excluded.
   ...['about', 'contact', 'features', 'mission', 'news', 'pricing', 'privacy'].map((page) => ({
     src: `/static/hexa-tiles/info/${page}.webp`,
     full: true,
   })),
 ];
 
-/** The pages with a picture of their own, by slug: its index in INFO_PICTURES. */
-const PAGE_PICTURES: Readonly<Record<string, number>> = {
-  about: 3,
-  contact: 4,
-  features: 5,
-  mission: 6,
-  news: 7,
-  pricing: 8,
-  privacy: 9,
-};
-
-/** The picture a page opens on: its own, or one of the placeholders other than the one the page before opened on. */
+/** Known pages always open on their own illustration; other pages choose from the illustrated pool. */
 export function pagePicture(slug: string, placeholder: number): number {
-  return PAGE_PICTURES[slug] ?? placeholder;
+  const index = Object.keys(PAGE_ARTWORKS).indexOf(slug);
+  return index < 0 ? placeholder : index;
 }
