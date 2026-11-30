@@ -46,7 +46,15 @@ const STIMULI = {
   additionalProperties: { oneOf: [] },
 } as unknown as IBlockDictionary;
 
-const ROOTS = { info: INFO, initialize: INITIALIZE, model_type: MODEL, stimuli: STIMULI };
+const RECORDINGS = { ...STIMULI, title: 'Recordings', singular_name: 'Recording' };
+
+const ROOTS = {
+  info: INFO,
+  initialize: INITIALIZE,
+  model_type: MODEL,
+  stimuli: STIMULI,
+  recordings: RECORDINGS,
+};
 const SCHEMA = { properties: ROOTS } as unknown as ConfigSchema;
 /** What the form's issues are checked against: none, the rows' kinds having no blocks to check. */
 const ISSUES_SCHEMA = { type: 'object' } as unknown as ConfigSchema;
@@ -55,6 +63,7 @@ const CONFIG: Config = {
   initialize: {},
   model_type: {},
   stimuli: { Step: { type: 'Clamp' } },
+  recordings: {},
 };
 
 /** Renders one row of the list and clicks it. */
@@ -147,6 +156,13 @@ describe('a block dictionary in the list', () => {
 
   it('shut while its kinds of block to add are showing, folds those away the same way', () => {
     const row = click('stimuli', { open: true, selectedRootElement: 'stimuli', formShown: true });
+    expect(row.isOpen()).toBe(false);
+    expect(row.setEditing).toHaveBeenCalledWith(false);
+    expect(row.setSelectedRootElement).toHaveBeenCalledWith('');
+  });
+
+  it('with nothing in it, folds its kinds of block to add away when clicked while they show', () => {
+    const row = click('recordings', { selectedRootElement: 'recordings', formShown: true });
     expect(row.isOpen()).toBe(false);
     expect(row.setEditing).toHaveBeenCalledWith(false);
     expect(row.setSelectedRootElement).toHaveBeenCalledWith('');

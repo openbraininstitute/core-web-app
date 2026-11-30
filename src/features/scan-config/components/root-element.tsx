@@ -220,6 +220,16 @@ export function RootElement({
 
                   // BlockDictionary: a click only opens or shuts it, whichever block is picked.
                   if (isDictionary) {
+                    // Clicked while its kinds of block to add are showing, it folds them away.
+                    if (adding) {
+                      putAway();
+                      setExpandedRootElements((prev) => {
+                        const newSet = new Set(prev);
+                        newSet.delete(rootElement);
+                        return newSet;
+                      });
+                      return;
+                    }
                     // with nothing in it to open onto, it opens onto the kinds of block to add
                     if (canAdd && !hasEntries) {
                       handleAddClick();
