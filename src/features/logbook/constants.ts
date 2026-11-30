@@ -21,6 +21,9 @@ export const LOGS_PAGE_SIZE = 10;
 /** Backstop read of the page list: the server's `pages` notice refreshes it at once (useRefreshPages). */
 export const PAGES_REFRESH_MS = 120_000;
 
+/** Quiet time after the last `pages` notice before the list is read again: one read per burst. */
+export const PAGES_NOTICE_DEBOUNCE_MS = 200;
+
 /** Most Yjs client ids asked in one writers request. */
 export const WRITERS_MAX_CLIENTS = 100;
 
