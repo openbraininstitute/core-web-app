@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { ACESFilmicToneMapping, NoToneMapping } from 'three';
+import { ACESFilmicToneMapping, NoToneMapping, Vector3 } from 'three';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { orientationFrom } from '@/features/viewer-3d/engine/gizmo';
 import { MORPHOLOGY_SURFACE } from '@/features/viewer-3d/engine/looks';
 import { SceneViewer } from '@/features/viewer-3d/engine/scene-viewer';
 
@@ -142,11 +143,11 @@ describe('viewer controls', () => {
   });
 
   it('ends a turn to an axis on the axis while the view spins, and spins on from there', () => {
-    const turning = viewer as unknown as { turn: unknown };
+    const turning = viewer as unknown as { flight: unknown };
     viewer.setSpin(true);
     run(5);
     viewer.viewAlong(0, 1);
-    for (let i = 0; i < 100 && turning.turn !== null; i++) run(1);
+    for (let i = 0; i < 100 && turning.flight !== null; i++) run(1);
     expect(facing().x).toBeCloseTo(1, 6);
     run(30);
     expect(facing().x).toBeLessThan(1 - 1e-4);
@@ -210,5 +211,164 @@ describe('viewer controls', () => {
     pointer('pointerup');
     run();
     expect(facing().x).toBeLessThan(0.9);
+  });
+});
+
+function wheel(init: WheelEventInit = {}): WheelEvent {
+  const event = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true, ...init });
+  renderer.domElement.dispatchEvent(event);
+  return event;
+}
+
+const distance = () => camera.position.distanceTo(controls.target);
+
+function setPerspective(): void {
+  viewer.setProjection('perspective');
+  ({ camera } = viewer as unknown as { camera: THREE.Camera });
+  run();
+}
+
+describe('camera flight', () => {
+  const to = {
+    orientation: orientationFrom(new Vector3(1, 0, 0), new Vector3(0, 1, 0)),
+    target: new Vector3(10, 20, 30),
+    distance: 40,
+  };
+  const flying = () => (viewer as unknown as { flight: unknown }).flight !== null;
+  /** The distance a perspective camera would be at for the view, whichever camera draws it. */
+  const reach = () => (viewer as unknown as { pose(): { distance: number } }).pose().distance;
+
+  function expectArrived(): void {
+    expect(camera.quaternion.angleTo(to.orientation)).toBeLessThan(1e-6);
+    expect(controls.target.distanceTo(to.target)).toBeLessThan(1e-6);
+    expect(reach()).toBeCloseTo(to.distance, 6);
+    expect(facing().x).toBeCloseTo(1, 6);
+  }
+
+  beforeEach(() => {
+    viewer.resetView();
+    run();
+  });
+
+  it('is part-way in every part of the pose mid-flight, then lands on it and stays', () => {
+    const from = { orientation: camera.quaternion.clone(), distance: reach() };
+    const scale = viewer.currentPixelScale ?? 0;
+    viewer.flyTo(to);
+    run(15);
+    expect(flying()).toBe(true);
+    const turned = camera.quaternion.angleTo(from.orientation);
+    expect(turned).toBeGreaterThan(0.1);
+    expect(turned).toBeLessThan(from.orientation.angleTo(to.orientation) - 0.1);
+    expect(controls.target.length()).toBeGreaterThan(1);
+    expect(controls.target.distanceTo(to.target)).toBeGreaterThan(1);
+    expect(reach()).toBeLessThan(from.distance - 1);
+    expect(reach()).toBeGreaterThan(to.distance + 1);
+    run();
+    expect(renderer.loop).toBeNull();
+    expect(flying()).toBe(false);
+    expectArrived();
+    expect(viewer.currentPixelScale).toBeCloseTo((scale * to.distance) / from.distance, 6);
+  });
+
+  it('flies the perspective camera to the distance itself', () => {
+    setPerspective();
+    viewer.flyTo(to);
+    run();
+    expectArrived();
+    expect(distance()).toBeCloseTo(to.distance, 6);
+  });
+
+  it('keeps what a flight leaves out', () => {
+    const orientation = camera.quaternion.clone(),
+      far = reach();
+    viewer.flyTo({ target: to.target });
+    run();
+    expect(controls.target.distanceTo(to.target)).toBeLessThan(1e-6);
+    expect(camera.quaternion.angleTo(orientation)).toBeLessThan(1e-6);
+    expect(reach()).toBeCloseTo(far, 6);
+  });
+
+  it('holds the spin while it flies, and spins on from where it lands', () => {
+    viewer.setSpin(true);
+    viewer.flyTo(to);
+    for (let i = 0; i < 100 && flying(); i++) run(1);
+    expectArrived();
+    run(30);
+    expect(facing().x).toBeLessThan(1 - 1e-4);
+  });
+
+  it.each([
+    [
+      'a drag',
+      () => {
+        pointer('pointerdown');
+        pointer('pointerup');
+      },
+    ],
+    ['a wheel that zooms', () => wheel({ ctrlKey: true })],
+  ])('stops where it is at %s', (_name, gesture) => {
+    viewer.flyTo(to);
+    run(15);
+    const target = controls.target.clone();
+    gesture();
+    expect(flying()).toBe(false);
+    run();
+    expect(renderer.loop).toBeNull();
+    expect(controls.target.distanceTo(target)).toBeLessThan(1e-6);
+    expect(controls.target.distanceTo(to.target)).toBeGreaterThan(1);
+  });
+
+  it('flies on past a plain wheel that scrolls the page', () => {
+    viewer.flyTo(to);
+    run(15);
+    expect(wheel().defaultPrevented).toBe(false);
+    run();
+    expectArrived();
+  });
+
+  it('gives way to a turn to an axis and to a reset', () => {
+    viewer.flyTo(to);
+    run(15);
+    const target = controls.target.clone();
+    viewer.viewAlong(2, 1);
+    run();
+    expect(controls.target.distanceTo(target)).toBeLessThan(1e-6);
+    expect(facing().z).toBeCloseTo(1, 6);
+    viewer.flyTo(to);
+    run(15);
+    viewer.resetView();
+    run();
+    expect(flying()).toBe(false);
+    expect(controls.target.length()).toBeLessThan(1e-9);
+  });
+
+  it('turns to an axis clicked on the gizmo as before: in 0.3 s, at the same distance', () => {
+    const heard: THREE.Quaternion[] = [];
+    viewer.onViewChange((orientation) => heard.push(orientation.clone()));
+    const d = distance();
+    viewer.viewAlong(0, 1);
+    run(5);
+    expect(facing().x).toBeGreaterThan(0);
+    expect(facing().x).toBeLessThan(0.9);
+    run(15);
+    expect(flying()).toBe(false);
+    expect(facing().x).toBeCloseTo(1, 6);
+    expect(distance()).toBeCloseTo(d, 6);
+    expect(heard.length).toBeGreaterThan(15);
+  });
+
+  it('says once it has landed, and not where something took over', () => {
+    const landed = vi.fn();
+    viewer.flyTo(to, landed);
+    run(15);
+    expect(landed).not.toHaveBeenCalled();
+    run();
+    expect(landed).toHaveBeenCalledOnce();
+    const cut = vi.fn();
+    viewer.flyTo({ target: new Vector3() }, cut);
+    run(15);
+    viewer.viewAlong(1, 1);
+    run();
+    expect(cut).not.toHaveBeenCalled();
   });
 });

@@ -22,13 +22,15 @@ function decoded(onGrid: boolean): DecodedMesh {
     min: [-49, -49, -9] as [number, number, number],
     max: [49, 49, 9] as [number, number, number],
   };
-  if (!onGrid) return { positions: microns, grid: null, indices, bounds, dracoBits: null };
+  if (!onGrid) {
+    return { positions: microns, grid: null, indices, bounds, dracoBits: null, centre: [1, 2, 3] };
+  }
   const grid = { origin: bounds.min, step: 98 / 65535 };
   const values = new Uint16Array(microns.length);
   for (let i = 0; i < values.length; i++) {
     values[i] = Math.round((microns[i] - grid.origin[i % 3]) / grid.step);
   }
-  return { positions: values, grid, indices, bounds, dracoBits: 16 };
+  return { positions: values, grid, indices, bounds, dracoBits: 16, centre: [1, 2, 3] };
 }
 
 describe('makeStandIn', () => {

@@ -4,17 +4,14 @@ import { GpuTimer } from '@/features/viewer-3d/engine/gpu-timer';
 import { EXPOSURE } from '@/features/viewer-3d/engine/looks';
 import { MAX_PIXEL_RATIO } from '@/features/viewer-3d/engine/scene-view';
 
-import {
-  type CircuitMaterials,
-  CircuitView,
-  type FrameTiming,
-  type PickWindow,
-} from './circuit-view';
+import { type CircuitMaterials, CircuitView, type FrameTiming } from './circuit-view';
 import { SEGMENT_BUDGET } from './detail';
 import { contactMaterials, electrodeMaterial } from './electrodes';
 import { idMaterial, impostor } from './impostors';
 import { somaCloudIdMaterial, somaCloudMaterial } from './soma-cloud';
 import { voxelMaterial, voxelMaterials } from './voxels';
+
+import type { PickWindow } from '@/features/viewer-3d/engine/pick';
 
 /** Reorders `pixels`, a square `side` wide that WebGL reads bottom row first, to top row first. */
 function topDown(pixels: Uint8Array, side: number): Uint8Array {

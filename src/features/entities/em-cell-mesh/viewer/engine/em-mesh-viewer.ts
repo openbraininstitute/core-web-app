@@ -5,13 +5,11 @@ import { GpuTimer, type TimerKind } from '@/features/viewer-3d/engine/gpu-timer'
 import { median, WAKE_FRAMES } from '@/features/viewer-3d/engine/motion-quality';
 import { SceneViewer } from '@/features/viewer-3d/engine/scene-viewer';
 
-import { chunkArrays } from './chunks';
+import { chunkPlaceholder, EmMeshLayer, type FullCallbacks } from './em-mesh-layer';
 import {
   type Choice,
-  errorPixels,
   type ForcedMesh,
   FrameCost,
-  MeshChooser,
   type MeshKind,
   MovingCost,
   type Reason,
@@ -19,7 +17,9 @@ import {
 import { DEFAULT_MOTION, type MotionOptions, MotionQuality } from './motion-quality';
 
 import type { MovingFrame } from '@/features/viewer-3d/engine/scene-viewer';
-import type { Grid, PackedChunk, PackedMesh, StandIn } from './types';
+import type { PackedMesh, StandIn } from './types';
+
+export type { FullCallbacks } from './em-mesh-layer';
 
 /**
  * How long the uploads may take of a frame, ms, while the view moves, and while it is still, when no frame is dropped
@@ -32,8 +32,6 @@ const SAMPLE_POINTS = 16384;
 const INTERVALS = 30;
 /** How often the frame rate is worked out while the view moves, ms: often enough to follow, seldom enough to read. */
 const FPS_EVERY_MS = 250;
-const STAND_IN_BOXES = 0x2ec4ff;
-const FULL_BOXES = 0xff8a00;
 
 /** What the Debug menu shows of the view, as it changes. */
 export interface ViewStatus {
@@ -63,161 +61,19 @@ export interface ViewStatus {
   pixels: number;
 }
 
-/** What `setFull` tells of the full mesh's upload. */
-export interface FullCallbacks {
-  /** A chunk is up: three is done with its arrays, which `keep` may take. */
-  keep?(chunk: PackedChunk, index: number): void;
-  /** All of it is up, and can be drawn. */
-  ready?(): void;
-  /** Dropped before all of it was up: by another mesh, `clear` or a lost context. */
-  dropped?(): void;
-}
-
-/** A mesh's chunks as made, before they go in the scene as a layer. */
-interface Parts {
-  meshes: THREE.Mesh[];
-  outlines: THREE.Mesh[];
-  boxes: THREE.Box3[];
-}
-
-/** One of the two meshes in the scene: a Mesh per chunk, and its outline for the looks that have one. */
-interface Layer {
-  surface: THREE.Group;
-  outline: THREE.Group;
-  boxes: THREE.LineSegments;
-  bytes: number;
-}
-
-function chunkGeometry(chunk: PackedChunk, release: boolean): THREE.BufferGeometry {
-  const geo = new THREE.BufferGeometry();
-  const position = new THREE.BufferAttribute(chunk.positions, 4);
-  const normal = new THREE.BufferAttribute(chunk.normals, 4, true);
-  const index = new THREE.BufferAttribute(chunk.indices, 1);
-  // The full mesh is too large to keep a copy of; three draws from the GPU's.
-  if (release) for (const a of [position, normal, index]) a.onUpload(releaseArray);
-  geo.setAttribute('position', position);
-  geo.setAttribute('normal', normal);
-  geo.setIndex(index);
-  const b = chunk.bounds;
-  geo.boundingBox = new THREE.Box3(
-    new THREE.Vector3(b[0], b[1], b[2]),
-    new THREE.Vector3(b[3], b[4], b[5])
-  );
-  geo.boundingSphere = geo.boundingBox.getBoundingSphere(new THREE.Sphere());
-  return geo;
-}
-
-function releaseArray(this: THREE.BufferAttribute): void {
-  (this as unknown as { array: null }).array = null;
-}
-
-/**
- * The chunk's grid values to µm: one scale for all three axes, so that the normals need no other matrix. Set once:
- * three need not compose it again every frame, for each of hundreds of chunks.
- */
-function place(mesh: THREE.Object3D, grid: Grid, chunk: PackedChunk): void {
-  mesh.matrixAutoUpdate = false;
-  mesh.position.set(
-    grid.origin[0] + grid.step * chunk.origin[0],
-    grid.origin[1] + grid.step * chunk.origin[1],
-    grid.origin[2] + grid.step * chunk.origin[2]
-  );
-  mesh.scale.setScalar(grid.step);
-  mesh.updateMatrix();
-}
-
-function meshBytes(mesh: PackedMesh): number {
-  let bytes = 0;
-  for (const c of mesh.chunks) for (const a of chunkArrays(c)) bytes += a.byteLength;
-  return bytes;
-}
-
-/** The edges of boxes in µm, as line segments. */
-function boxLines(boxes: THREE.Box3[], color: number): THREE.LineSegments {
-  const positions = new Float32Array(boxes.length * 72);
-  let at = 0;
-  for (const { min, max } of boxes) {
-    const corner = (i: number) => [
-      i & 1 ? max.x : min.x,
-      i & 2 ? max.y : min.y,
-      i & 4 ? max.z : min.z,
-    ];
-    for (const [a, b] of [
-      [0, 1],
-      [2, 3],
-      [4, 5],
-      [6, 7],
-      [0, 2],
-      [1, 3],
-      [4, 6],
-      [5, 7],
-      [0, 4],
-      [1, 5],
-      [2, 6],
-      [3, 7],
-    ]) {
-      positions.set(corner(a), at);
-      positions.set(corner(b), at + 3);
-      at += 6;
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color }));
-  lines.visible = false;
-  return lines;
-}
-
-/** A degenerate triangle with a chunk's vertex attributes, to compile the shaders on. */
-function placeholder(): THREE.BufferGeometry {
-  return chunkGeometry(
-    {
-      positions: new Uint16Array(12),
-      normals: new Int8Array(12),
-      indices: new Uint16Array([0, 1, 2]),
-      origin: [0, 0, 0],
-      bounds: [0, 0, 0, 0, 0, 0],
-    },
-    false
-  );
-}
-
 /**
  * An EM cell mesh on the shared scene: a coarse stand-in, drawn at once, and the full mesh, uploaded over several
  * frames. Each frame draws one of them (`MeshChooser`): the stand-in wherever its error is under about a device pixel,
  * and while the view moves where the full mesh is too slow for the GPU. Moving frames still too slow leave out the
- * occlusion, then pixels (`MotionQuality`).
- *
- * Both are in chunks of 16-bit positions on a grid, which each chunk's matrix scales to µm, and 8-bit normals. Once
- * uploaded, the full mesh's arrays are let go of; a lost context drops it, and the content is asked to rebuild it.
+ * occlusion, then pixels (`MotionQuality`). The meshes are an `EmMeshLayer`; a lost context drops the full mesh, and
+ * the content is asked to rebuild it.
  */
 export class EmMeshViewer extends SceneViewer {
-  private standIn: (Layer & { data: StandIn }) | null = null;
-  private full: Layer | null = null;
-  /**
-   * The full mesh's chunks going up, a few a frame, before it can be drawn. Each chunk is let go of as it goes up, so
-   * that its arrays go with three's copy of them.
-   */
-  private pending:
-    | (Parts &
-        FullCallbacks & {
-          grid: Grid;
-          chunks: (PackedChunk | null)[];
-          bytes: number;
-          next: number;
-          started: number | null;
-        })
-    | null = null;
-  /** The stand-in is the whole mesh. */
-  private whole = false;
-  /** A lost context took the full mesh with it. */
-  private lostFull = false;
+  private layer: EmMeshLayer;
   private framed = false;
-  private chooser = new MeshChooser();
   private choice: Choice | null = null;
   private errorPx: number | null = null;
   private forced: ForcedMesh = 'auto';
-  private boxesShown = false;
   private motionOptions: MotionOptions = DEFAULT_MOTION;
   private cost = new FrameCost();
   private motion = new MotionQuality();
@@ -240,7 +96,6 @@ export class EmMeshViewer extends SceneViewer {
   private intervals: number[] = [];
   private movingFps: number | null = null;
   private fpsAt = 0;
-  private upload: ViewStatus['upload'] = null;
   private statusListeners = new Set<(status: ViewStatus) => void>();
   private rebuildListeners = new Set<() => void>();
   private contextListeners = new Set<(lost: boolean) => void>();
@@ -254,6 +109,19 @@ export class EmMeshViewer extends SceneViewer {
       powerPreference: 'high-performance',
     });
     this.chunks.name = 'em mesh';
+    this.layer = new EmMeshLayer({
+      parents: [this.chunks, this.outlines],
+      overlay: this.scene,
+      chunkMeshes: (geometry) => {
+        const outline = this.looks.find((l) => l.outline)?.outline;
+        return [
+          [new THREE.Mesh(geometry, this.look.material)],
+          outline ? [new THREE.Mesh(geometry, outline)] : [],
+        ];
+      },
+      drawUnseen: (objects) => this.drawUnseen(objects),
+      invalidate: () => this.invalidate(),
+    });
     this.makeTimer();
   }
 
@@ -267,7 +135,7 @@ export class EmMeshViewer extends SceneViewer {
 
   /** Compile the look's shaders for a chunk, before the mesh arrives. */
   prepare(): Promise<void> {
-    const geo = placeholder();
+    const geo = chunkPlaceholder();
     return this.warmUp(geo).finally(() => geo.dispose());
   }
 
@@ -276,13 +144,7 @@ export class EmMeshViewer extends SceneViewer {
 
   /** Show the stand-in, framing the view on the first. */
   setStandIn(standIn: StandIn): void {
-    this.dropLayer(this.standIn);
-    const parts: Parts = { meshes: [], outlines: [], boxes: [] };
-    for (const chunk of standIn.chunks) this.chunkMesh(standIn.grid, chunk, false, parts);
-    this.standIn = { ...this.makeLayer(parts, STAND_IN_BOXES, meshBytes(standIn)), data: standIn };
-    this.bounds.makeEmpty();
-    for (const b of parts.boxes) this.bounds.union(b);
-    this.bounds.expandByScalar(standIn.errorUm);
+    this.bounds.copy(this.layer.setStandIn(standIn)).expandByScalar(standIn.errorUm);
     this.fitPoints = this.depthSample = samplePoints(standIn);
     if (!this.framed) {
       this.framed = true;
@@ -296,34 +158,25 @@ export class EmMeshViewer extends SceneViewer {
    * ready at once. Another mesh, `clear` or a lost context drops it, which `on` is told of while it is going up.
    */
   setFull(mesh: PackedMesh, on: FullCallbacks = {}): void {
-    this.dropFull();
-    this.whole = mesh === this.standIn?.data;
-    if (this.whole) on.ready?.();
-    else {
-      this.pending = {
-        ...on,
-        grid: mesh.grid,
-        chunks: [...mesh.chunks],
-        bytes: meshBytes(mesh),
-        next: 0,
-        meshes: [],
-        outlines: [],
-        boxes: [],
-        started: null,
-      };
-    }
-    this.invalidate();
+    this.layer.setFull(mesh, {
+      ...on,
+      ready: () => {
+        // The stand-in's bounds fall short of the mesh's by up to its error.
+        const box = this.layer.fullBox;
+        if (box) {
+          this.bounds.union(box);
+          this.applyLook();
+          this.cost.reset();
+        }
+        on.ready?.();
+      },
+    });
   }
 
   /** Drop both meshes, as for another cell. */
   clear(): void {
-    this.dropFull();
-    this.whole = false;
-    this.lostFull = false;
-    this.dropLayer(this.standIn);
-    this.standIn = null;
+    this.layer.clear();
     this.framed = false;
-    this.chooser.reset();
     this.choice = null;
     this.last = null;
     this.errorPx = null;
@@ -332,104 +185,16 @@ export class EmMeshViewer extends SceneViewer {
     this.tellStatus();
   }
 
-  /** Whether there was a full mesh, or one on its way up. */
-  private dropFull(): boolean {
-    const had = this.full !== null || this.pending !== null;
-    for (const m of this.pending?.meshes ?? []) m.geometry.dispose();
-    this.pending?.dropped?.();
-    this.pending = null;
-    this.dropLayer(this.full);
-    this.full = null;
-    this.upload = null;
-    this.invalidate();
-    return had;
-  }
-
-  // three uploads the stand-in again from the arrays it keeps; the full mesh's are gone.
   protected override contextLost(): void {
-    if (this.dropFull()) this.lostFull = true;
+    this.layer.contextLost();
     for (const listener of this.contextListeners) listener(true);
   }
 
   protected override contextRestored(): void {
     this.makeTimer();
     for (const listener of this.contextListeners) listener(false);
-    if (!this.lostFull) return;
-    this.lostFull = false;
+    if (!this.layer.contextRestored()) return;
     for (const listener of this.rebuildListeners) listener();
-  }
-
-  /** A mesh's chunks in the scene, hidden until a frame chooses it. */
-  private makeLayer({ meshes, outlines, boxes }: Parts, color: number, bytes: number): Layer {
-    const surface = new THREE.Group();
-    const outline = new THREE.Group();
-    surface.visible = outline.visible = false;
-    surface.matrixAutoUpdate = outline.matrixAutoUpdate = false;
-    if (meshes.length > 0) surface.add(...meshes);
-    if (outlines.length > 0) outline.add(...outlines);
-    this.chunks.add(surface);
-    this.outlines.add(outline);
-    const lines = boxLines(boxes, color);
-    this.scene.add(lines);
-    return { surface, outline, boxes: lines, bytes };
-  }
-
-  /** A chunk placed in µm, its outline, and its bounds in µm, added to `parts`. */
-  private chunkMesh(grid: Grid, chunk: PackedChunk, release: boolean, parts: Parts) {
-    const geo = chunkGeometry(chunk, release);
-    const mesh = new THREE.Mesh(geo, this.look.material);
-    place(mesh, grid, chunk);
-    const outlineMaterial = this.looks.find((l) => l.outline)?.outline;
-    const outline = outlineMaterial ? new THREE.Mesh(geo, outlineMaterial) : null;
-    if (outline) place(outline, grid, chunk);
-    parts.meshes.push(mesh);
-    if (outline) parts.outlines.push(outline);
-    parts.boxes.push((geo.boundingBox as THREE.Box3).clone().applyMatrix4(mesh.matrix));
-    return { mesh, outline };
-  }
-
-  private dropLayer(layer: Layer | null): void {
-    if (!layer) return;
-    // The outlines share their chunk's geometry.
-    for (const m of layer.surface.children) (m as THREE.Mesh).geometry.dispose();
-    layer.surface.removeFromParent();
-    layer.outline.removeFromParent();
-    layer.boxes.geometry.dispose();
-    (layer.boxes.material as THREE.Material).dispose();
-    layer.boxes.removeFromParent();
-  }
-
-  /** Upload chunks for up to `budgetMs`; once the last is up, the full mesh can be drawn. */
-  private uploadSome(budgetMs: number): void {
-    const p = this.pending;
-    if (!p) return;
-    const t0 = performance.now();
-    p.started ??= t0;
-    const { chunks, grid } = p;
-    do {
-      const index = p.next++;
-      const chunk = chunks[index] as PackedChunk;
-      chunks[index] = null;
-      const { mesh: m, outline: o } = this.chunkMesh(grid, chunk, true, p);
-      this.chunks.add(m);
-      if (o) this.outlines.add(o);
-      this.drawUnseen(o ? [m, o] : [m]);
-      m.removeFromParent();
-      o?.removeFromParent();
-      p.keep?.(chunk, index);
-    } while (p.next < chunks.length && performance.now() - t0 < budgetMs);
-    const ms = performance.now() - p.started;
-    this.upload = { done: p.next, total: chunks.length, ms };
-    this.tellStatus();
-    if (p.next < chunks.length) return;
-
-    this.pending = null;
-    this.full = this.makeLayer(p, FULL_BOXES, p.bytes);
-    // The stand-in's bounds fall short of the mesh's by up to its error.
-    for (const b of p.boxes) this.bounds.union(b);
-    this.applyLook();
-    this.cost.reset();
-    p.ready?.();
   }
 
   // ---------------------------------------------------------------------------
@@ -437,8 +202,8 @@ export class EmMeshViewer extends SceneViewer {
 
   // Chunks go up whether or not a frame is drawn: while the view is still, nothing on show changes until the last.
   protected override work(moving: boolean): boolean {
-    this.uploadSome(UPLOAD_BUDGET_MS[moving ? 'moving' : 'still']);
-    return this.pending !== null;
+    if (this.layer.uploadSome(UPLOAD_BUDGET_MS[moving ? 'moving' : 'still'])) this.tellStatus();
+    return this.layer.uploading;
   }
 
   protected override beforeDraw(moving: boolean): void {
@@ -450,26 +215,24 @@ export class EmMeshViewer extends SceneViewer {
     }
     const rung = this.motion.rung;
     this.motionFrame = rung.ao && rung.scale === 1 && rung.antialias ? null : rung;
-    const standIn = this.standIn;
-    if (!standIn) {
+    const shown =
+      this.layer.standInMesh &&
+      this.layer.choose({
+        cssPixel: this.cssPixelNear(this.bounds),
+        pixelRatio: this.renderer.getPixelRatio(),
+        forced: this.forced,
+        moving,
+        slow: this.movingStandIn(),
+      });
+    if (!shown) {
       this.choice = null;
       this.errorPx = null;
       return;
     }
-    const cssPixel = this.cssPixelNear(this.bounds);
-    this.errorPx = errorPixels(standIn.data.errorUm, cssPixel, this.renderer.getPixelRatio());
-    const choice = this.chooser.choose({
-      fullReady: this.full !== null,
-      whole: this.whole,
-      forced: this.forced,
-      errorPx: this.errorPx,
-      moving,
-      slow: this.movingStandIn(),
-    });
+    const { choice } = shown;
     this.choice = choice;
+    this.errorPx = shown.errorPx;
     const full = choice.mesh === 'full';
-    this.show(standIn, !full);
-    if (this.full) this.show(this.full, full);
     if (full && this.cost.wantsFrame()) this.invalidate();
     const cut = moving ? this.motionFrame : null;
     const last = this.last;
@@ -536,12 +299,6 @@ export class EmMeshViewer extends SceneViewer {
     this.tellStatus();
   }
 
-  private show(layer: Layer, on: boolean): void {
-    layer.surface.visible = on;
-    layer.outline.visible = on;
-    layer.boxes.visible = on && this.boxesShown;
-  }
-
   private makeTimer(): void {
     this.timer?.dispose();
     const gl = this.renderer.getContext();
@@ -578,8 +335,7 @@ export class EmMeshViewer extends SceneViewer {
   }
 
   showChunkBoxes(on: boolean): void {
-    this.boxesShown = on;
-    this.invalidate();
+    this.layer.showBoxes(on);
   }
 
   // ---------------------------------------------------------------------------
@@ -617,8 +373,8 @@ export class EmMeshViewer extends SceneViewer {
       movingFps: this.movingFps,
       movingPixels: this.movingPixels(),
       timer: this.timer?.kind ?? null,
-      upload: this.upload,
-      gpuBytes: (this.standIn?.bytes ?? 0) + (this.full?.bytes ?? 0),
+      upload: this.layer.upload,
+      gpuBytes: this.layer.bytes,
       pixels: this.renderer.domElement.width * this.renderer.domElement.height,
     };
   }

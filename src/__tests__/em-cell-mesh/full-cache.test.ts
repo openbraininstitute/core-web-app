@@ -13,6 +13,8 @@ import {
 
 import { torus } from './mesh-fixtures';
 
+import type { Vec3 } from '@/features/entities/em-cell-mesh/viewer/engine/types';
+
 beforeAll(async () => {
   await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 });
@@ -30,12 +32,15 @@ function triangles(indices: Uint16Array): string[] {
 
 describe('the full mesh cache', () => {
   const { positions, indices } = torus(200, 100, { centre: [0, 0, 0] });
-  const mesh = packMesh(
-    positions.map((p) => p / 1000),
-    null,
-    indices,
-    { triangles: 8000, vertices: 65535 }
-  ).mesh;
+  const mesh = {
+    ...packMesh(
+      positions.map((p) => p / 1000),
+      null,
+      indices,
+      { triangles: 8000, vertices: 65535 }
+    ).mesh,
+    centre: [512, 300, 81] as Vec3,
+  };
 
   it('gives back the packed mesh it was given, smaller', async () => {
     const { chunks, ...rest } = mesh;
@@ -48,6 +53,7 @@ describe('the full mesh cache', () => {
     expect(buffer.byteLength).toBeLessThan(raw / 2);
     const back = decodeFull(MeshoptDecoder, buffer);
     expect(back).toMatchObject(rest);
+    expect(back?.centre).toEqual([512, 300, 81]);
     back?.chunks.forEach((c, i) => {
       expect(c.origin).toEqual(chunks[i].origin);
       expect(c.bounds).toEqual(chunks[i].bounds);
@@ -55,6 +61,14 @@ describe('the full mesh cache', () => {
       expect(c.normals).toEqual(chunks[i].normals);
       expect(triangles(c.indices)).toEqual(triangles(chunks[i].indices));
     });
+  });
+
+  it('reads an entry stored without the centre, as before it was kept', async () => {
+    const { chunks, centre: _, ...rest } = mesh;
+    const encoded = chunks.map((c) => encodeChunk(MeshoptEncoder, c));
+    const back = decodeFull(MeshoptDecoder, await encodeFull(rest, encoded).arrayBuffer());
+    expect(back?.triangles).toBe(mesh.triangles);
+    expect(back?.centre).toBeUndefined();
   });
 
   it('gives back nothing from an entry of another version', async () => {

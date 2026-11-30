@@ -214,6 +214,8 @@ describe('loadEmMesh', () => {
     expect(events.standIn?.errorUm).toBeGreaterThan(0);
     expect(standIns.read).toHaveBeenCalledWith(URL_A, 2000);
     expect(events.full?.triangles).toBe(120 * 60 * 2);
+    expectCentre(events.standIn);
+    expectCentre(events.full);
     // Encoded for the cache in the stand-in worker, and stored once shown.
     expect(stored).toHaveLength(1);
     expect(standIns.store).toHaveBeenCalledWith(URL_A, 2000, stored[0]);
@@ -338,6 +340,8 @@ describe('loadEmMesh', () => {
     expect(decodeStandIn(await stored[0].arrayBuffer())).toEqual(events.standIn);
     expect(events.reports.at(-1)).toMatchObject({ standInFrom: 'build', fullFrom: 'cache' });
     expect(packedTriangleCount(events.full as PackedMesh)).toBe(triangles);
+    expectCentre(events.standIn);
+    expectCentre(events.full);
   });
 
   it('takes the full mesh from its cache though the mesh is refused at its header, or the download fails', async () => {
@@ -366,10 +370,34 @@ describe('loadEmMesh', () => {
     expect(await promise).toEqual({ kind: 'loaded' });
     expect(events.full).toBe(events.standIn);
     expect(events.standIn?.errorUm).toBe(0);
+    expectCentre(events.full);
     expect(log).not.toContain('standIn.fromFull');
     expect(log).not.toContain('decode.decode');
     // Kept in the full mesh's cache already.
     expect(stored).toHaveLength(0);
+  });
+
+  it('takes a mesh cached without its centre for a miss where the centre is needed, and as it is otherwise', async () => {
+    const { centre: _, ...standIn } = await cachedStandIn();
+    await keptFull({ centre: false });
+    const plain = load({}, standIn);
+    expect(await plain.promise).toEqual({ kind: 'loaded' });
+    expect(log).not.toContain('decode.decode');
+    expect(plain.events.full?.centre).toBeUndefined();
+
+    log = [];
+    const centred = load({ centred: true }, standIn);
+    expect(await centred.promise).toEqual({ kind: 'loaded' });
+    expect(log).toContain('fullCache.restore');
+    expect(log).toContain('decode.decode');
+    expect(log).toContain('standIn.make');
+    expect(centred.events.standIn).not.toBe(standIn);
+    expectCentre(centred.events.standIn);
+    expectCentre(centred.events.full);
+    expect(centred.events.reports.at(-1)).toMatchObject({
+      standInFrom: 'build',
+      fullFrom: 'build',
+    });
   });
 
   it("reads the full mesh's cache in a tab not seen yet, and makes the stand-in from it once it is", async () => {
@@ -514,7 +542,7 @@ describe('loadEmMesh', () => {
  * A load whose full mesh the viewer kept in its cache, handing each chunk over once it is up, as in the browser; the
  * log starts again after it.
  */
-async function keptFull(): Promise<{ built: PackedMesh; triangles: number }> {
+async function keptFull({ centre = true } = {}): Promise<{ built: PackedMesh; triangles: number }> {
   const storage = new FakeCacheStorage();
   vi.stubGlobal('caches', storage);
   fullCache = { name: 'test-full', ttlMs: 1e9, maxBytes: 1e9 };
@@ -523,7 +551,7 @@ async function keptFull(): Promise<{ built: PackedMesh; triangles: number }> {
   await first.promise;
   const built = first.events.full as PackedMesh;
   const triangles = packedTriangleCount(built);
-  const keeper = keepFullMesh(URL_A, built, workers());
+  const keeper = keepFullMesh(URL_A, centre ? built : { ...built, centre: undefined }, workers());
   built.chunks.forEach((chunk, i) => {
     keeper.keep(chunk, i);
   });
@@ -532,6 +560,12 @@ async function keptFull(): Promise<{ built: PackedMesh; triangles: number }> {
   );
   log = [];
   return { built, triangles };
+}
+
+/** The torus's centre, µm: where its GLB's bounds are centred. */
+function expectCentre(mesh: PackedMesh | undefined): void {
+  expect(mesh?.centre).toHaveLength(3);
+  for (const [k, v] of [512, 300, 81].entries()) expect(mesh?.centre?.[k]).toBeCloseTo(v, 3);
 }
 
 const packedTriangleCount = (mesh: PackedMesh) =>

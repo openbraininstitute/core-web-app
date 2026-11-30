@@ -337,7 +337,14 @@ export function unpackMesh(mesh: PackedMesh): DecodedMesh {
       }
     }
   }
-  return { positions, grid: shared ? grid : null, indices, bounds: { min, max }, dracoBits: null };
+  return {
+    positions,
+    grid: shared ? grid : null,
+    indices,
+    bounds: { min, max },
+    dracoBits: null,
+    centre: mesh.centre ?? null,
+  };
 }
 
 /** A chunk's arrays: its positions, normals and indices. */
