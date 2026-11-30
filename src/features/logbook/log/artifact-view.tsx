@@ -11,7 +11,13 @@ import {
   fileTextQuery,
   logFilesQuery,
 } from '@/features/logbook/api/log-files';
-import { CONTROL, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from '@/features/logbook/constants';
+import {
+  CONTROL,
+  CONTROL_ICON_ONLY,
+  ZOOM_MAX,
+  ZOOM_MIN,
+  ZOOM_STEP,
+} from '@/features/logbook/constants';
 import { CodeView, CsvTable } from '@/features/logbook/editor/blocks/file-view';
 import { withViews } from '@/features/logbook/editor/extensions';
 import { LinesSkeleton } from '@/features/logbook/elements/skeletons';
@@ -239,7 +245,12 @@ export function ArtifactBar({
       {isNil(onOpenPage) ? null : (
         <button
           type="button"
-          className={cn(CONTROL, 'bg-primary-0 text-primary-7 hover:bg-primary-1/50')}
+          className={cn(
+            CONTROL,
+            'bg-primary-0 text-primary-7 hover:bg-primary-1/50',
+            CONTROL_ICON_ONLY
+          )}
+          aria-label="Open the page"
           title="Open the live page, where it is edited"
           onClick={onOpenPage}
         >
@@ -249,7 +260,11 @@ export function ArtifactBar({
       )}
       <button
         type="button"
-        className={cn(CONTROL, 'bg-fill-2 text-primary-9 hover:bg-fill-item-hover')}
+        className={cn(
+          CONTROL,
+          'bg-fill-2 text-primary-9 hover:bg-fill-item-hover',
+          CONTROL_ICON_ONLY
+        )}
         aria-label={`Download ${artifact.name}`}
         onClick={() => void download()}
       >

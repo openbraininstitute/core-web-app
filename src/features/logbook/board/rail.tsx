@@ -507,7 +507,7 @@ export function Rail(props: IRailProps) {
         {shown.map((log) => (
           <Fragment key={log.id}>
             <div
-              className="group relative rounded-[12px] bg-neutral-1 transition-[background-color] duration-150 ease-[ease] hover:bg-fill-pill-hover data-[on=true]:bg-primary-9"
+              className="group relative rounded-[12px] bg-fill-card transition-[background-color] duration-150 ease-[ease] hover:bg-fill-card-hover data-[on=true]:bg-primary-9"
               data-on={log.id === activeId}
             >
               <button
