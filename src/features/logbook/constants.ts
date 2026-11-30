@@ -33,6 +33,9 @@ export const ACTIVITY_REMOVED_MAX_CHARS = 1000;
 /** Largest file a log accepts, in bytes. */
 export const UPLOAD_MAX_BYTES = config.LOGBOOK_UPLOAD_MAX_MB * 1024 * 1024;
 
+/** How long a failed upload keeps its block and red ring before the block is removed. */
+export const UPLOAD_FAILED_SHOW_MS = 2400;
+
 /** Code longer than this is shown without highlighting. */
 export const HIGHLIGHT_MAX_CHARS = 200_000;
 

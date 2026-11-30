@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { NodeViewWrapper } from '@tiptap/react';
 import { isNil, isNotNil } from 'es-toolkit';
+import { match, P } from 'ts-pattern';
 
 import {
   fileBlobQuery,
@@ -8,9 +9,10 @@ import {
   logFilesQuery,
   shortPathOf,
 } from '@/features/logbook/api/log-files';
+import { ProgressRing } from '@/features/logbook/elements/progress-ring';
 import { useObjectUrl } from '@/features/logbook/hooks/use-object-url';
 import { useLogContext } from '@/features/logbook/log/context';
-import { useUploading } from '@/features/logbook/log/uploads';
+import { useUpload } from '@/features/logbook/log/uploads';
 import { Icon } from '@/ui/molecules/icon';
 
 import type { NodeViewProps } from '@tiptap/react';
@@ -42,7 +44,7 @@ export function FigureView({ node, selected }: NodeViewProps) {
   const folderId = files.data?.folderId ?? null;
   const file = isNil(files.data) ? null : findLogFile(files.data.files, src);
   const external = /^https?:\/\//.test(src);
-  const uploading = useUploading(src);
+  const upload = useUpload(src);
 
   return (
     <NodeViewWrapper
@@ -57,8 +59,21 @@ export function FigureView({ node, selected }: NodeViewProps) {
         <Picture folderId={folderId} file={file} alt={alt} />
       ) : (
         <div className="flex h-[180px] flex-col items-center justify-center gap-2 bg-[repeating-linear-gradient(45deg,#f5f8fc_0_10px,#eef2f7_10px_20px)] [font:13px_var(--font-mono)] text-neutral-4">
-          <Icon name="image" size={26} />
-          <span>{uploading ? `Uploading ${shortPathOf(src)}…` : shortPathOf(src)}</span>
+          {isNil(upload) ? (
+            <Icon name="image" size={26} />
+          ) : (
+            <ProgressRing
+              progress={upload}
+              label={`Uploading ${shortPathOf(src)}`}
+              className="size-12"
+            />
+          )}
+          <span>
+            {match(upload)
+              .with({ failed: true }, () => `${shortPathOf(src)} was not uploaded`)
+              .with(P.nonNullable, () => `Uploading ${shortPathOf(src)}…`)
+              .otherwise(() => shortPathOf(src))}
+          </span>
         </div>
       )}
       <figcaption className="flex justify-between gap-3 border-t border-rule-soft px-[14px] py-[10px] text-[13px] text-neutral-4">

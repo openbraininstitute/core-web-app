@@ -12,9 +12,10 @@ import {
 } from '@/features/logbook/api/log-files';
 import { fileLangOf, fileLooks } from '@/features/logbook/blocks/kinds';
 import { highlightLines } from '@/features/logbook/editor/shiki';
+import { ProgressRing } from '@/features/logbook/elements/progress-ring';
 import { LinesSkeleton } from '@/features/logbook/elements/skeletons';
 import { useLogContext } from '@/features/logbook/log/context';
-import { useUploading } from '@/features/logbook/log/uploads';
+import { useUpload } from '@/features/logbook/log/uploads';
 import { FileLang } from '@/features/logbook/types';
 import { formatBytes } from '@/utils/format';
 
@@ -145,16 +146,17 @@ export function FileView({ node, selected }: NodeViewProps) {
   const files = useQuery(logFilesQuery(logId, project));
   const folderId = files.data?.folderId ?? null;
   const saved = isNil(files.data) ? null : findLogFile(files.data.files, path);
-  const uploading = useUploading(path);
+  const upload = useUpload(path);
   const [open, setOpen] = useState(false);
   const csv = lang === FileLang.Csv;
-  const viewable = isNotNil(saved) && isNotNil(folderId) && TEXT_LANGS.has(lang);
+  const viewable = isNil(upload) && isNotNil(saved) && isNotNil(folderId) && TEXT_LANGS.has(lang);
 
   const meta = [
     look.name,
-    match({ saved, uploading, pending: files.isPending })
+    match({ saved, upload, pending: files.isPending })
+      .with({ upload: { failed: true } }, () => 'upload failed')
+      .with({ upload: P.nonNullable }, () => 'uploading…')
       .with({ saved: P.nonNullable }, ({ saved: file }) => formatBytes(file.size, 1))
-      .with({ uploading: true }, () => 'uploading…')
       .with({ pending: true }, () => null)
       .otherwise(() => 'not uploaded yet'),
     shortPathOf(path),
@@ -179,6 +181,7 @@ export function FileView({ node, selected }: NodeViewProps) {
           <div className="truncate [font:600_13px/1.4_var(--font-mono)]">{name}</div>
           <div className="text-[12px] leading-[1.4] text-neutral-4">{meta}</div>
         </div>
+        {isNotNil(upload) ? <ProgressRing progress={upload} label={`Uploading ${name}`} /> : null}
         {viewable ? (
           <button
             type="button"

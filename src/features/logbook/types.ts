@@ -845,6 +845,12 @@ export interface IUploadTarget {
   readonly notify: (notice: INotice) => void;
 }
 
+/** A file on its way up: whole percent sent (0 to 100), and whether it failed. */
+export interface IUploadProgress {
+  readonly percent: number;
+  readonly failed: boolean;
+}
+
 export const ViewMode = { Read: 'read', Edit: 'edit' } as const;
 
 export type TViewMode = TValueOf<typeof ViewMode>;
