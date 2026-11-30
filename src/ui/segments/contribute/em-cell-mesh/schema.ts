@@ -31,17 +31,24 @@ export const SetupSchema = z.object({
   published_in: z.string().nullish().or(z.literal('')),
   notice_text: z.string().nullish().or(z.literal('')),
 
-  em_dense_reconstruction_dataset_id: z.uuid({ error: 'Dataset ID is required' }),
-  dense_reconstruction_cell_id: z.coerce.number().int(),
-
-  release_version: z.coerce.number().int().nullish(),
-  level_of_detail: z.coerce.number().int().nullish(),
-
+  em_dense_reconstruction_dataset_id: z.uuid({ error: 'Dataset is required' }),
+  dense_reconstruction_cell_id: z
+    .number({ error: 'Dense reconstruction cell id is required' })
+    .int({ error: 'Dense reconstruction cell id must be a whole number' }),
+  release_version: z
+    .number({ error: 'Release version is required' })
+    .int({ error: 'Release version must be a whole number' }),
+  level_of_detail: z
+    .number({ error: 'Level of detail is required' })
+    .int({ error: 'Level of detail must be a whole number' }),
   generation_method: z
-    .enum(valuesToEnumTuple(EMCellMeshGenerationMethodDictionary))
+    .enum(valuesToEnumTuple(EMCellMeshGenerationMethodDictionary), {
+      error: 'Generation method is required',
+    })
     .prefault(EMCellMeshGenerationMethodDictionary.MarchingCubes),
-  mesh_type: z.enum(valuesToEnumTuple(EMCellMeshTypeDictionary)).nullish(),
-  generation_parameters: z.string().nullish().or(z.literal('')),
+  mesh_type: z.enum(valuesToEnumTuple(EMCellMeshTypeDictionary), {
+    error: 'Mesh type is required',
+  }),
 });
 
 export const MTypeClassIdSchema = z.uuid().nonempty({

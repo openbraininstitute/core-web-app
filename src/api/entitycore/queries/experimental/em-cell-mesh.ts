@@ -1,6 +1,11 @@
 import z from 'zod';
 
+import {
+  EMCellMeshGenerationMethodDictionary,
+  EMCellMeshTypeDictionary,
+} from '@/api/entitycore/types/entities/em-cell-mesh';
 import { entityCoreApi, getEntityCoreContext } from '@/api/entitycore/utils';
+import { valuesToEnumTuple } from '@/utils/array';
 
 import type {
   IEMCellMesh,
@@ -83,10 +88,17 @@ const EMCellMeshSchema = z.object({
   brain_region_id: z.uuid({ error: 'Brain region is required' }),
   subject_id: z.uuid({ error: 'Subject is required' }),
   license_id: z.uuid({ error: 'License is required' }),
-  experiment_date: z.string({ error: 'Experiment date is required' }).nullish(),
-  contact_email: z.string({ error: 'Contact email is required' }).nullish(),
-  published_in: z.string({ error: 'Published in is required' }).nullish(),
-  location: z.object({ x: z.number(), y: z.number(), z: z.number() }).nullable(),
+  experiment_date: z.string().nullish(),
+  contact_email: z.string().nullish(),
+  published_in: z.string().nullish(),
+  notice_text: z.string().nullish(),
+  em_dense_reconstruction_dataset_id: z.uuid({ error: 'Dataset is required' }),
+  release_version: z.number().int(),
+  dense_reconstruction_cell_id: z.number().int(),
+  generation_method: z.enum(valuesToEnumTuple(EMCellMeshGenerationMethodDictionary)),
+  level_of_detail: z.number().int(),
+  generation_parameters: z.record(z.string(), z.unknown()).nullish(),
+  mesh_type: z.enum(valuesToEnumTuple(EMCellMeshTypeDictionary)),
 });
 
 export type TEMCellMeshCreate = z.infer<typeof EMCellMeshSchema>;
