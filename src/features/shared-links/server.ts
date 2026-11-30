@@ -4,10 +4,12 @@ import { headers } from 'next/headers';
 
 import { getEntity } from '@/api/entitycore/queries/general/entity';
 import { tryCatch } from '@/api/utils';
+import { getProject } from '@/api/virtual-lab-svc/queries/project';
 import { getUserRecentWorkspace } from '@/api/virtual-lab-svc/queries/user';
 import { config } from '@/config';
-import { REQUEST_URL_HEADER } from '@/features/shared-links/constants';
+import { ForbiddenReason, REQUEST_URL_HEADER } from '@/features/shared-links/constants';
 import {
+  forbiddenUrl,
   getLinkedEntityId,
   readSharedLink,
   resolveSharedLinkDestination,
@@ -30,7 +32,7 @@ async function readLinkedEntity(id: string | null): Promise<TLinkedEntity | null
   );
 }
 
-/** Destination for a user who cannot enter the workspace of the requested link. */
+/** Redirect for a user who cannot open the requested workspace: no access, or no such project. */
 export async function resolveSharedLinkRedirect({
   workspace,
   groups,
@@ -49,10 +51,19 @@ export async function resolveSharedLinkRedirect({
     readLinkedEntity(getLinkedEntityId(link.pathname)),
   ]);
 
-  return resolveSharedLinkDestination({
+  const destination = resolveSharedLinkDestination({
     link,
     groups,
     recent: recent.data?.data?.recent_workspace.workspace ?? null,
     entity,
+    exclude: workspace,
   });
+  if (!destination.workspace) return destination.url;
+
+  // a stale recent workspace or group can name a deleted project; landing there would redirect again
+  const exists = await getProject(destination.workspace).then(
+    () => true,
+    () => false
+  );
+  return exists ? destination.url : forbiddenUrl(ForbiddenReason.Workspace);
 }

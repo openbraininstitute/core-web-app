@@ -35,6 +35,9 @@ const MINE_AND_RECENT = groupsOf(
   projectGroup(RECENT_VLAB, RECENT_PROJECT)
 );
 const RECENT = { virtual_lab_id: RECENT_VLAB, project_id: RECENT_PROJECT };
+const LINK = { virtualLabId: LINK_VLAB, projectId: LINK_PROJECT };
+const destination = (args: Omit<Parameters<typeof resolveSharedLinkDestination>[0], 'exclude'>) =>
+  resolveSharedLinkDestination({ ...args, exclude: LINK }).url;
 const linkOf = (path: string, search = '') => ({
   pathname: `${ROOT}/${LINK_VLAB}/${LINK_PROJECT}${path}`,
   search,
@@ -77,29 +80,57 @@ describe('getLinkedEntityId', () => {
 
 describe('pickFallbackWorkspace', () => {
   it('prefers the recent workspace when the user can still enter it', () => {
-    expect(pickFallbackWorkspace({ groups: MINE_AND_RECENT, recent: RECENT })).toEqual({
+    expect(
+      pickFallbackWorkspace({ groups: MINE_AND_RECENT, recent: RECENT, exclude: LINK })
+    ).toEqual({
       virtualLabId: RECENT_VLAB,
       projectId: RECENT_PROJECT,
     });
   });
 
   it('skips a recent workspace the user left', () => {
-    expect(pickFallbackWorkspace({ groups: MINE, recent: RECENT })).toEqual({
+    expect(pickFallbackWorkspace({ groups: MINE, recent: RECENT, exclude: LINK })).toEqual({
       virtualLabId: MY_VLAB,
       projectId: MY_PROJECT,
     });
   });
 
+  it('skips the workspace the link failed to open', () => {
+    const groups = groupsOf(
+      { ...projectGroup(MY_VLAB, MY_PROJECT), group_type: 'vlab', project_id: undefined },
+      projectGroup(MY_VLAB, MY_PROJECT)
+    );
+    const broken = { virtualLabId: MY_VLAB, projectId: 'no-such-project' };
+    expect(
+      pickFallbackWorkspace({
+        groups,
+        recent: { virtual_lab_id: MY_VLAB, project_id: 'no-such-project' },
+        exclude: broken,
+      })
+    ).toEqual({ virtualLabId: MY_VLAB, projectId: MY_PROJECT });
+  });
+
   it('skips a waitlisted project', () => {
     const groups = groupsOf(projectGroup(MY_VLAB, MY_PROJECT, 'waitlisted'));
-    expect(pickFallbackWorkspace({ groups, recent: null })).toBeNull();
+    expect(pickFallbackWorkspace({ groups, recent: null, exclude: LINK })).toBeNull();
   });
 });
 
 describe('resolveSharedLinkDestination', () => {
+  it('names the workspace a redirect leads into, and none for the 403', () => {
+    const args = { link: linkOf('/data'), groups: MINE, recent: null, exclude: LINK };
+    expect(resolveSharedLinkDestination({ ...args, entity: null }).workspace).toEqual({
+      virtualLabId: MY_VLAB,
+      projectId: MY_PROJECT,
+    });
+    expect(
+      resolveSharedLinkDestination({ ...args, entity: { readable: false } }).workspace
+    ).toBeNull();
+  });
+
   it('opens a public entity on the same page in the recent workspace', () => {
     expect(
-      resolveSharedLinkDestination({
+      destination({
         link: linkOf(`/data/view/circuit/${ENTITY_ID}/analysis`, '?tab=2'),
         groups: MINE_AND_RECENT,
         recent: RECENT,
@@ -112,7 +143,7 @@ describe('resolveSharedLinkDestination', () => {
 
   it('opens a private entity in the project of the user that owns it', () => {
     expect(
-      resolveSharedLinkDestination({
+      destination({
         link: linkOf(`/data/view/circuit/${ENTITY_ID}/overview`),
         groups: MINE_AND_RECENT,
         recent: RECENT,
@@ -123,7 +154,7 @@ describe('resolveSharedLinkDestination', () => {
 
   it('shows the private-item 403 when the user is not in the entity project', () => {
     expect(
-      resolveSharedLinkDestination({
+      destination({
         link: linkOf(`/data/view/circuit/${ENTITY_ID}/overview`),
         groups: MINE,
         recent: null,
@@ -134,7 +165,7 @@ describe('resolveSharedLinkDestination', () => {
 
   it('shows the private-item 403 when entitycore refuses the entity', () => {
     expect(
-      resolveSharedLinkDestination({
+      destination({
         link: linkOf(`/data/view/circuit/${ENTITY_ID}/overview`),
         groups: MINE,
         recent: null,
@@ -145,7 +176,7 @@ describe('resolveSharedLinkDestination', () => {
 
   it('maps a non-entity page with the workspace-switch rules', () => {
     expect(
-      resolveSharedLinkDestination({
+      destination({
         link: linkOf('/data/browse/entity/circuit', '?scope=public&foo=1'),
         groups: MINE,
         recent: null,
@@ -157,7 +188,7 @@ describe('resolveSharedLinkDestination', () => {
   it('sends a user with no workspace to setup, keeping the link', () => {
     const link = linkOf(`/data/view/circuit/${ENTITY_ID}/overview`);
     expect(
-      resolveSharedLinkDestination({
+      destination({
         link,
         groups: groupsOf(),
         recent: null,
@@ -168,7 +199,7 @@ describe('resolveSharedLinkDestination', () => {
 
   it('shows the workspace 403 when the user has groups but no project to enter', () => {
     expect(
-      resolveSharedLinkDestination({
+      destination({
         link: linkOf('/data'),
         groups: groupsOf(projectGroup(MY_VLAB, MY_PROJECT, 'waitlisted')),
         recent: null,

@@ -57,11 +57,20 @@ const notebooksStrategy: SectionStrategy = (rest, params) => ({
   params: cleanSearchParams({ searchParams: params, keepKeys: [SCOPE_QUERY_PARAMS] }),
 });
 
-// Reports content (Sanity) is global, so path and query are fully portable.
-const reportsStrategy: SectionStrategy = (rest, params) => ({
-  path: [WorkspaceMainPages.Reports, ...rest],
-  params: new URLSearchParams(params),
-});
+// Content that is the same in every project (Sanity reports, get-started pages):
+// path and query are fully portable.
+const samePageStrategy =
+  (section: string): SectionStrategy =>
+  (rest, params) => ({
+    path: [section, ...rest],
+    params: new URLSearchParams(params),
+  });
+
+const GetStartedPages = {
+  AiAssistants: 'ai-assistants',
+  Tutorials: 'tutorials',
+  QuickAccess: 'quick-access',
+} as const;
 
 // Learn's courses are the same in every project, so the course in view comes along.
 const learnStrategy: SectionStrategy = (_rest, params) => ({
@@ -115,7 +124,10 @@ const SECTION_STRATEGIES: Partial<Record<string, SectionStrategy>> = {
   [WorkspaceMainPages.Learn]: learnStrategy,
   [WorkspaceMainPages.Data]: dataStrategy,
   [WorkspaceMainPages.Notebooks]: notebooksStrategy,
-  [WorkspaceMainPages.Reports]: reportsStrategy,
+  [WorkspaceMainPages.Reports]: samePageStrategy(WorkspaceMainPages.Reports),
+  [GetStartedPages.AiAssistants]: samePageStrategy(GetStartedPages.AiAssistants),
+  [GetStartedPages.Tutorials]: samePageStrategy(GetStartedPages.Tutorials),
+  [GetStartedPages.QuickAccess]: samePageStrategy(GetStartedPages.QuickAccess),
   [WorkspaceMainPages.Workflows]: workflowsStrategy,
 };
 
@@ -123,8 +135,8 @@ const SECTION_STRATEGIES: Partial<Record<string, SectionStrategy>> = {
  * Builds the destination URL for switching to another vlab/project while
  * keeping the user on the equivalent page whenever feasible.
  *
- * Data/notebooks/reports preserve their full location (with a per-section
- * query allowlist); workflows are remapped so project-scoped selections are
+ * Data/notebooks/reports/get-started pages preserve their full location (with a
+ * per-section query allowlist); workflows are remapped so project-scoped selections are
  * never carried over; every other page lands on the target project home.
  *
  * @example

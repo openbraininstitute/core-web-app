@@ -44,7 +44,9 @@ export default async function Layout({ children, params: promisedParams }: Props
 
   const roles = makeRoles(userGroups.data ?? undefined, virtualLabId, projectId);
 
-  if (userGroups.data && !hasWorkspaceAccess(roles) && !roles.isProjectWaitlisted) {
+  const canOpen = !!data && (hasWorkspaceAccess(roles) || roles.isProjectWaitlisted);
+
+  if (userGroups.data && !canOpen) {
     redirect(
       await resolveSharedLinkRedirect({
         workspace: { virtualLabId, projectId },
