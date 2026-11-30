@@ -19,7 +19,7 @@ import { Button } from '@/ui/molecules/button';
 import { CELL_MORPHOLOGY_FILE_TYPES } from '@/ui/segments/contribute/cell-morphology/schema';
 import {
   getFileExtension,
-  isServerFailure,
+  isInvalidFileError,
   parseFileName,
 } from '@/ui/segments/contribute/shared/helpers';
 import { cn } from '@/utils/css-class';
@@ -101,9 +101,9 @@ export function AssetUpload({
 
         setState((prev) => ({
           ...prev,
-          errors: isServerFailure(error)
-            ? [messages.FileCheckUnavailable.replace('$$', file.name)]
-            : [messages.ResolveNeuronFileFailed.replace('$$', file.name), detailMessage],
+          errors: isInvalidFileError(error)
+            ? [messages.ResolveNeuronFileFailed.replace('$$', file.name), detailMessage]
+            : [messages.FileCheckUnavailable.replace('$$', file.name)],
         }));
         return;
       }

@@ -183,9 +183,9 @@ export function parseFileName(fileName: string): { name: string; ext: string } {
   };
 }
 
-/** True when the server failed (5xx) while checking a file, so the file itself may be fine. */
-export function isServerFailure(error: unknown): boolean {
-  return error instanceof ApiError && (error.cause?.status ?? 0) >= 500;
+/** True only when obi-one rejected the file (400/422). Any other failure says nothing about the file. */
+export function isInvalidFileError(error: unknown): boolean {
+  return error instanceof ApiError && [400, 422].includes(error.cause?.status ?? 0);
 }
 
 /**

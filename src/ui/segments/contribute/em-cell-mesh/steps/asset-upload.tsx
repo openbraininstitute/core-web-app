@@ -6,7 +6,7 @@ import { resolveMeshFile } from '@/api/one/em-cell-mesh';
 import { tryCatch } from '@/api/utils';
 import { messages } from '@/i18n/en/upload';
 import { AssetUpload } from '@/ui/segments/contribute/shared/components/asset-upload';
-import { isServerFailure } from '@/ui/segments/contribute/shared/helpers';
+import { isInvalidFileError } from '@/ui/segments/contribute/shared/helpers';
 
 import type { FileWithPreview } from '@/ui/hooks/use-file-upload';
 
@@ -42,10 +42,13 @@ export function EMAssetUpload({
 
   const validateMeshFile = async (file: File): Promise<string | null> => {
     const { data: resolution, error } = await tryCatch(resolveMeshFile(file));
-    if (isServerFailure(error)) {
-      return messages.FileCheckUnavailable.replace('$$', file.name);
+    if (error) {
+      const message = isInvalidFileError(error)
+        ? messages.ResolveMeshFileFailed
+        : messages.FileCheckUnavailable;
+      return message.replace('$$', file.name);
     }
-    if (error || !resolution?.isValid) {
+    if (!resolution?.isValid) {
       return messages.ResolveMeshFileFailed.replace('$$', file.name);
     }
     return null;

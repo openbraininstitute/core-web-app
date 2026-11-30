@@ -6,7 +6,7 @@ export const messages = {
   ResolveMeshFileFailed:
     'The mesh file $$ could not be validated. Please ensure it is a valid .obj or .glb file.',
   FileCheckUnavailable:
-    'The file $$ could not be checked because of a server problem. Please try again later.',
+    'The file $$ could not be checked right now. Please try again later.',
   FileSizeExceeded: 'File "$$" exceeds the maximum size of $$$.',
   FileNotAccepted: 'File "$$" is not an accepted file type.',
   MaxFilesExceeded: 'You can only upload a maximum of $$ files.',
