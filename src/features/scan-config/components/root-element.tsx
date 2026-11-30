@@ -2,6 +2,7 @@ import { WarningFilled } from '@ant-design/icons';
 import { RiAddLine } from '@remixicon/react';
 import { useSetAtom } from 'jotai';
 import { useCallback, useEffect, useRef } from 'react';
+import { match } from 'ts-pattern';
 
 import BlockDictionaryEntries from '@/features/scan-config/components/block-dictionary-entries';
 import { Chevron, CountBadge, LeftMenuTab } from '@/features/scan-config/components/components';
@@ -185,11 +186,36 @@ export function RootElement({
     isChatReady &&
     highlights.length === 0;
 
+  const expand = () => setExpandedRootElements((prev) => new Set(prev).add(rootElement));
+  const collapse = () =>
+    setExpandedRootElements((prev) => {
+      const next = new Set(prev);
+      next.delete(rootElement);
+      return next;
+    });
+
   const handleAddClick = () => {
     if (!isExpanded) revealOnOpen();
-    setExpandedRootElements((prev) => new Set(prev).add(rootElement));
+    expand();
     handleEntryClick('');
   };
+
+  /** A dictionary's row opens, shuts or adds to it; a block picked elsewhere keeps its form. */
+  const toggleDictionary = () =>
+    match({ adding, empty: canAdd && !hasEntries, isExpanded })
+      .with({ adding: true }, () => {
+        putAway();
+        collapse();
+      })
+      .with({ empty: true }, handleAddClick)
+      .with({ isExpanded: true }, () => {
+        if (isSelected) putAway();
+        collapse();
+      })
+      .otherwise(() => {
+        revealOnOpen();
+        expand();
+      });
 
   return (
     <div ref={ref} className="w-full flex flex-col gap-0.5">
@@ -218,60 +244,18 @@ export function RootElement({
                     !isRootBlock(schema, rootElement) &&
                     rootElementSchema.ui_element !== ScanConfigUIElementDict.BlockUnion;
 
-                  // BlockDictionary: a click only opens or shuts it, whichever block is picked.
                   if (isDictionary) {
-                    // Clicked while its kinds of block to add are showing, it folds them away.
-                    if (adding) {
-                      putAway();
-                      setExpandedRootElements((prev) => {
-                        const newSet = new Set(prev);
-                        newSet.delete(rootElement);
-                        return newSet;
-                      });
-                      return;
-                    }
-                    // with nothing in it to open onto, it opens onto the kinds of block to add
-                    if (canAdd && !hasEntries) {
-                      handleAddClick();
-                      return;
-                    }
-                    if (isExpanded) {
-                      // Shut, it takes the form with it where the form is one of its own: that
-                      // of a block picked in it, or its kinds of block to add. Another block's
-                      // form is left as it is, and that block picked.
-                      if (isSelected) putAway();
-                      setExpandedRootElements((prev) => {
-                        const newSet = new Set(prev);
-                        newSet.delete(rootElement);
-                        return newSet;
-                      });
-                    } else {
-                      // Opened, it only shows its blocks: the block picked and its form stay as
-                      // they are.
-                      revealOnOpen();
-                      setExpandedRootElements((prev) => {
-                        const newSet = new Set(prev);
-                        newSet.add(rootElement);
-                        return newSet;
-                      });
-                    }
+                    toggleDictionary();
                     return;
                   }
 
-                  // What is left has a form of its own. Clicked again while that form is
-                  // showing, the block is put away.
+                  // clicked again while its form shows, the block is put away
                   if (isSelected && formShown) {
                     putAway();
                     return;
                   }
 
-                  // Open: add to expanded set and select
-                  setExpandedRootElements((prev) => {
-                    const newSet = new Set(prev);
-                    newSet.add(rootElement);
-                    return newSet;
-                  });
-
+                  expand();
                   setSelectedRootElement(rootElement);
                   setSelectedEntry('');
 
@@ -342,7 +326,7 @@ export function RootElement({
             className={cn(
               'absolute inset-y-0 right-[18px] my-auto flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors',
               lit
-                ? 'hover:text-primary-8 bottom-1 text-white hover:bg-white'
+                ? 'hover:text-primary-8 text-white hover:bg-white'
                 : 'text-primary-8 hover:bg-primary-8 bg-white hover:text-white'
             )}
           >

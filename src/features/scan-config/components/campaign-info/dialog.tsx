@@ -59,7 +59,7 @@ export function CampaignInfoDialog({
           onDone({ campaign_name: name.trim(), campaign_description: description.trim() });
         }}
       >
-        <span className="text-xs text-neutral-6">Both are needed before it is generated.</span>
+        <span className="text-xs text-neutral-4">Both are needed before it is generated.</span>
         <label className="flex flex-col gap-1">
           <span className="text-primary-9 text-xs font-semibold">Campaign name</span>
           <input
@@ -87,7 +87,7 @@ export function CampaignInfoDialog({
           <button
             type="button"
             onClick={cancel}
-            className="text-primary-9 rounded-full px-4 py-2 text-sm font-semibold hover:bg-neutral-2"
+            className="text-primary-9 rounded-full px-4 py-2 text-sm font-semibold hover:bg-neutral-1"
           >
             Cancel
           </button>
@@ -100,7 +100,7 @@ export function CampaignInfoDialog({
               'rounded-full px-5 py-2 text-sm font-semibold',
               ready
                 ? `${LAUNCH_GREEN} ${GENERATE_CLICKABLE} text-white`
-                : 'cursor-default bg-neutral-2 text-neutral-4'
+                : 'cursor-default bg-neutral-1 text-neutral-4'
             )}
           >
             {submitLabel}

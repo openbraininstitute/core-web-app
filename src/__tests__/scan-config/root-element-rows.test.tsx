@@ -66,7 +66,7 @@ const CONFIG: Config = {
   recordings: {},
 };
 
-/** Renders one row of the list and clicks it. */
+/** Renders one row of the list and clicks it, or its + with `viaAdd`. */
 function click(
   rootElement: keyof typeof ROOTS,
   {
@@ -74,7 +74,16 @@ function click(
     selectedEntry = '',
     formShown = false,
     open = false,
-  }: { selectedRootElement: string; selectedEntry?: string; formShown?: boolean; open?: boolean }
+    viaAdd = false,
+    campaignId = '',
+  }: {
+    selectedRootElement: string;
+    selectedEntry?: string;
+    formShown?: boolean;
+    open?: boolean;
+    viaAdd?: boolean;
+    campaignId?: string;
+  }
 ) {
   const store = createStore();
   store.set(expandedRootElementsAtom, new Set(open ? [rootElement] : []));
@@ -92,7 +101,7 @@ function click(
             rootElement={rootElement}
             rootElementSchema={ROOTS[rootElement]}
             selectedRootElement={selectedRootElement}
-            campaignId=""
+            campaignId={campaignId}
             loading={false}
             selectedEntry={selectedEntry}
             newKey=""
@@ -108,7 +117,11 @@ function click(
       </ScanConfigStoreProvider>
     </Provider>
   );
-  fireEvent.click(screen.getByTestId(`scan-config-root-element-${rootElement}`));
+  fireEvent.click(
+    screen.getByTestId(
+      viaAdd ? `scan-config-add-entry-${rootElement}` : `scan-config-root-element-${rootElement}`
+    )
+  );
   return { ...setters, isOpen: () => store.get(expandedRootElementsAtom).has(rootElement) };
 }
 
@@ -185,5 +198,29 @@ describe('a block dictionary in the list', () => {
     expect(row.setEditing).not.toHaveBeenCalled();
     expect(row.setSelectedRootElement).not.toHaveBeenCalled();
     expect(row.setSelectedEntry).not.toHaveBeenCalled();
+  });
+});
+
+describe('adding to a block dictionary from the list', () => {
+  it('its + opens it onto its kinds of block to add, whatever is picked', () => {
+    const row = click('stimuli', { selectedRootElement: 'info', formShown: true, viaAdd: true });
+    expect(row.isOpen()).toBe(true);
+    expect(row.setSelectedRootElement).toHaveBeenCalledWith('stimuli');
+    expect(row.setSelectedEntry).toHaveBeenCalledWith('');
+    expect(row.setEditing).toHaveBeenCalledWith(true);
+  });
+
+  it('with nothing in it, a click on its row opens onto its kinds of block to add', () => {
+    const row = click('recordings', { selectedRootElement: 'info', formShown: true });
+    expect(row.isOpen()).toBe(true);
+    expect(row.setSelectedRootElement).toHaveBeenCalledWith('recordings');
+    expect(row.setEditing).toHaveBeenCalledWith(true);
+  });
+
+  it('has no + once the campaign is generated, and its empty row adds nothing', () => {
+    const row = click('recordings', { selectedRootElement: 'info', campaignId: 'campaign-1' });
+    expect(screen.queryByTestId('scan-config-add-entry-recordings')).toBeNull();
+    expect(row.setSelectedRootElement).not.toHaveBeenCalled();
+    expect(row.setEditing).not.toHaveBeenCalled();
   });
 });
