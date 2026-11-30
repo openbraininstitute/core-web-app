@@ -32,20 +32,7 @@ type Props = {
   state: ScanConfigTemplateState;
 };
 
-/**
- * Default scan-config layout: Left tabs, Middle form, Right preview in a
- * `1fr 1fr 2fr` grid.
- *
- * The page opens on the blocks' list alone, in a slim window on the left, the form folded away
- * and the preview spread over the rest. The form opens out beside the list, the preview
- * narrowing to make room, when a block is picked, and folds away again when there is no form to
- * show, or by the × at its top right.
- *
- * Dragging the preview's left edge left narrows the middle column, then shuts it, then shuts the
- * left one too, into a Parameters bar, so the preview, the 3D view and its table, has the width.
- * The form shut alone leaves no bar: picking a block opens it again. The bar opens both. The edge
- * never drags right of the middle, so the preview keeps half the width at least.
- */
+/** Default scan-config layout: list, form and preview in a `1fr 1fr 2fr` grid, the form foldable. */
 export function DefaultConfigColumns({ props, state }: Props) {
   const boxed = props.activity === ScanConfigActivity.Simulate;
   const { gridRef, template, shut, onEdgeDrag, reset } = useCollapsingColumns();
@@ -57,7 +44,6 @@ export function DefaultConfigColumns({ props, state }: Props) {
     lastOpened.current = opened;
     if (shut !== 'none') reset();
   }, [opened, shut, reset]);
-  // A pick in the list counts even where it changes nothing: the block already selected.
   const picking =
     <A extends unknown[]>(set: (...args: A) => void) =>
     (...args: A) => {
@@ -71,8 +57,6 @@ export function DefaultConfigColumns({ props, state }: Props) {
     setSelectedEntry: picking(state.setSelectedEntry),
   };
   const alone = shut === 'none' && (!state.formRevealed || !state.editing);
-  // Folded, the list is alone whatever width the form had been dragged to: that width is back
-  // when it opens again.
   const dragged = template !== null && !alone;
   return (
     <div

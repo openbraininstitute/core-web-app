@@ -25,7 +25,7 @@ import { assertErrorMessage } from '@/util/utils';
 
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import type { Config, ConfigSchema } from '@/features/scan-config/types';
+import type { Config, ConfigSchema, ICampaignInfo } from '@/features/scan-config/types';
 
 const LOW_CREDITS_SUBJECT: Record<TScanConfigActivity, string> = {
   [ScanConfigActivity.Simulate]: 'run the simulation',
@@ -97,7 +97,7 @@ export function ScanConfigForm({
   // The campaign's name and description hold nothing up while the config is edited (their errors
   // are not among the form's issues): Generate shows both first, to fill in or to change.
   const infoKey = infoBlockKey(schema);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<ICampaignInfo | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const notification = useAppNotification();
   // Generation doesn't consume credits (issue #250): don't gate on balance.
@@ -137,7 +137,7 @@ export function ScanConfigForm({
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // the name dialog's own form, drawn through a portal, bubbles its submit up here
+    // the dialog's form bubbles its submit up through the portal
     if (event.target !== event.currentTarget) return;
     if (loading || generateCampaign.isPending || hasBlockingErrors) return;
     if (campaignId) {
@@ -146,14 +146,14 @@ export function ScanConfigForm({
     }
     // every time, filled in or not: the last chance to change them
     if (infoKey) {
-      setAsking(true);
+      setAsking(campaignInfoOf(getConfig(), infoKey));
       return;
     }
     generate(getConfig());
   };
 
   const putAwayDialog = () => {
-    setAsking(false);
+    setAsking(null);
     formRef.current?.querySelector<HTMLButtonElement>('[type="submit"]')?.focus();
   };
 
@@ -170,7 +170,7 @@ export function ScanConfigForm({
       {children}
       {asking && infoKey && (
         <CampaignInfoDialog
-          initial={campaignInfoOf(getConfig(), infoKey)}
+          initial={asking}
           submitLabel={get(messages, `${activity}.Generate`, 'Generate campaign')}
           onCancel={(typed) => {
             // kept in the Info block, to go on with there or the next time
@@ -180,7 +180,7 @@ export function ScanConfigForm({
           onDone={(info) => {
             const named = withCampaignInfo(getConfig(), infoKey, info);
             setConfig(named);
-            setAsking(false);
+            setAsking(null);
             generate(named);
           }}
         />

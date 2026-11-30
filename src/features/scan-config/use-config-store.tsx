@@ -12,7 +12,10 @@ import {
 } from 'react';
 
 import { entryNames } from '@/features/scan-config/commands';
-import { withoutInfoErrors } from '@/features/scan-config/components/campaign-info/info-block';
+import {
+  infoBlockKey,
+  withoutInfoErrors,
+} from '@/features/scan-config/components/campaign-info/info-block';
 import { useConfigValidator } from '@/features/scan-config/components/hooks';
 import { isPlainObject } from '@/features/scan-config/components/utils';
 import { fieldIssuesOf, issueAt } from '@/features/scan-config/issues';
@@ -104,11 +107,12 @@ export function ScanConfigErrorsProvider({
 }) {
   const store = useScanConfigStore();
   const validateAll = useConfigValidator({ initialConfig, schema });
+  const infoKey = useMemo(() => infoBlockKey(schema), [schema]);
   // The campaign's name and description (obi-one's `block_info`) are asked for as it is generated:
   // their being empty is no issue of the config, and holds Generate back nowhere.
   const validate = useCallback(
-    (config: Config) => withoutInfoErrors(validateAll(config), schema),
-    [validateAll, schema]
+    (config: Config) => withoutInfoErrors(validateAll(config), infoKey),
+    [validateAll, infoKey]
   );
   const [reported] = useState(createReportedIssues);
   const issues = useMemo(() => {

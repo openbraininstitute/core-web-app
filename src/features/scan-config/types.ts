@@ -880,6 +880,12 @@ export function isSingleBlockElement(element: { ui_element?: string }): element 
   );
 }
 
+/** The campaign's name and description, asked for as the campaign is generated. */
+export interface ICampaignInfo {
+  campaign_name: string;
+  campaign_description: string;
+}
+
 export interface IBlockDictionary extends TRootElement {
   ui_element: typeof ScanConfigUIElementDict.BlockDictionary;
   reference_types: Array<string>;

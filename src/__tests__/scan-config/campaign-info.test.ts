@@ -42,7 +42,7 @@ describe('the info block', () => {
     } as unknown as ConfigSchema;
     expect(infoBlockKey(old)).toBeUndefined();
     const errors = [error('/info/campaign_name')];
-    expect(withoutInfoErrors(errors, old)).toBe(errors);
+    expect(withoutInfoErrors(errors, infoBlockKey(old))).toBe(errors);
   });
 
   it('has its errors taken out of the config`s, the others kept', () => {
@@ -57,14 +57,16 @@ describe('the info block', () => {
           // not the info block's: a name that only begins the same
           error('/information/x'),
         ],
-        SCHEMA
+        infoBlockKey(SCHEMA)
       )
     ).toEqual([kept, error('/information/x')]);
   });
 
   it('leaves no errors at all where its own were the only ones', () => {
-    expect(withoutInfoErrors([error('/info/campaign_description')], SCHEMA)).toBeNull();
-    expect(withoutInfoErrors(null, SCHEMA)).toBeNull();
+    expect(
+      withoutInfoErrors([error('/info/campaign_description')], infoBlockKey(SCHEMA))
+    ).toBeNull();
+    expect(withoutInfoErrors(null, infoBlockKey(SCHEMA))).toBeNull();
   });
 
   it('reads the name and the description trimmed, empty where the config has none', () => {

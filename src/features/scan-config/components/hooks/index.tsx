@@ -1,9 +1,13 @@
 import Ajv, { type AnySchema, type ErrorObject } from 'ajv';
 import { useMemo, useRef } from 'react';
 
+import {
+  infoBlockKey,
+  withoutInfoErrors,
+} from '@/features/scan-config/components/campaign-info/info-block';
 import { log } from '@/utils/logger';
 
-import type { Config } from '@/features/scan-config/types';
+import type { Config, ConfigSchema } from '@/features/scan-config/types';
 
 export { nextEntryName } from '@/features/scan-config/components/hooks/entry-name';
 
@@ -39,14 +43,16 @@ export function useConfigValidator({
   schema,
 }: {
   initialConfig?: Config;
-  schema: AnySchema | null;
+  schema: ConfigSchema | null;
 }) {
   const initialConfigValidated = useRef(false);
   const validate = useMemo(() => createConfigValidator(schema), [schema]);
+  const infoKey = useMemo(() => infoBlockKey(schema), [schema]);
 
   if (schema && initialConfig && !initialConfigValidated.current) {
     initialConfigValidated.current = true;
-    const errors = validate(initialConfig);
+    // the campaign's name and description are asked for on generate: their errors do not fail the page
+    const errors = withoutInfoErrors(validate(initialConfig), infoKey);
     if (errors) {
       log('error', '[schema validation failed]', { initialConfig, schema }, { errors });
       throw new Error('Invalid campaign configuration', { cause: errors });

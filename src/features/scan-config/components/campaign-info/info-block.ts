@@ -2,16 +2,11 @@ import { isPlainObject } from '@/features/scan-config/components/utils';
 import {
   type Config,
   type ConfigSchema,
+  type ICampaignInfo,
   ScanConfigUIElementDict,
 } from '@/features/scan-config/types';
 
 import type { ErrorObject } from 'ajv';
-
-/** What the campaign is asked for as it is generated. */
-export interface ICampaignInfo {
-  campaign_name: string;
-  campaign_description: string;
-}
 
 /**
  * The root element holding the campaign's name and description: obi-one's `block_info`. Its values
@@ -35,13 +30,12 @@ function isErrorUnder(error: ErrorObject, key: string) {
   );
 }
 
-/** The schema's errors without those of the `block_info`, which holds nothing up. */
+/** The errors without those under the `block_info` `key`, which holds nothing up. */
 export function withoutInfoErrors<T extends ErrorObject>(
   errors: T[] | null | undefined,
-  schema: ConfigSchema | null | undefined
+  key: string | undefined
 ): T[] | null {
   if (!errors) return null;
-  const key = infoBlockKey(schema);
   if (!key) return errors;
   const kept = errors.filter((error) => !isErrorUnder(error, key));
   return kept.length > 0 ? kept : null;
