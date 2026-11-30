@@ -1,6 +1,7 @@
 import { landingModelsForViewport } from './landing-models';
 import { LANDING_SUBJECTS } from './landing-tile-icons';
 import { createLandingPlayback } from './landing-video-playback';
+import { mobileIconLayout } from './mobile-icon-layout';
 import { limitTileOverlap, TILE_AXES } from './tile-overlap';
 
 /**
@@ -1545,30 +1546,15 @@ export function createLandingTileRenderer(
       // while smaller, softer hexagons dissolve toward the phone edges.
       const phoneSpan = Math.max(1000, phoneFieldWidth);
       const modelY = HERO_TILE.y;
-      const iconRadius = Math.max(106, Math.min(165, phoneSpan * 0.103));
-      // Shuffle a balanced range once per layout, keeping the smallest icons as
-      // large as before. Reserve room for the largest tile before filling gaps.
-      const iconScales = [1, 1.06, 1.12, 1.18, 1.24];
-      for (let i = iconScales.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [iconScales[i], iconScales[j]] = [iconScales[j], iconScales[i]];
-      }
-      const iconOffset = Math.max(230, iconRadius * 1.24 * 2 + 6);
-      const rootRadius = iconRadius * iconScales[0];
-      root.home = { x: 930 - phoneSpan * 0.35, y: modelY, k: 1, big: 0 };
+      const [rootPosition, ...positions] = mobileIconLayout(phoneSpan, modelY, FOOT, random);
+      root.home = { x: rootPosition.x, y: rootPosition.y, k: 1, big: 0 };
       root.r0 = R;
-      root.baseR = rootRadius;
+      root.baseR = rootPosition.r;
       root.base = 0;
-      root.lift = hForRadius(rootRadius);
-      const positions = [
-        { x: 930 - phoneSpan * 0.28, y: modelY - iconOffset },
-        { x: 930 + phoneSpan * 0.28, y: modelY - iconOffset },
-        { x: 930 - phoneSpan * 0.28, y: modelY + iconOffset },
-        { x: 930 + phoneSpan * 0.28, y: modelY + iconOffset },
-      ];
+      root.lift = hForRadius(rootPosition.r);
       labelled.forEach((c, i) => {
-        const radius = iconRadius * iconScales[(i + 1) % iconScales.length];
-        c.home = { ...positions[i], k: 1, big: 0 };
+        const { x, y, r: radius } = positions[i];
+        c.home = { x, y, k: 1, big: 0 };
         c.r0 = R;
         c.baseR = radius;
         c.base = 0;
@@ -1608,9 +1594,9 @@ export function createLandingTileRenderer(
           const topEdge = 34 + 26 * Math.sin(across * 12 + topPhase);
           const bottomEdge = FOOT - 34 - 26 * Math.sin(across * 12 + bottomPhase);
           if (
-            Math.abs(p.x - 930) + p.r > phoneSpan / 2 - rand(8, 28) ||
-            p.y - p.r * 1.4 < topEdge ||
-            p.y + p.r * 1.4 > bottomEdge
+            Math.abs(p.x - 930) + p.r * 1.25 + 24 > phoneSpan / 2 - rand(8, 28) ||
+            p.y - p.r * 1.25 - 24 < topEdge ||
+            p.y + p.r * 1.25 + 24 > bottomEdge
           )
             continue;
           const behindModel =
@@ -2060,11 +2046,17 @@ export function createLandingTileRenderer(
       isBig(c) ? Infinity : radiusOf(c) * (c.role === 'feature' ? placeOf(c, now).k : 1);
     const drawn = cells
       .filter((c) => c.h > 0.01 || c.turnStart >= 0)
-      .sort((a, b) =>
-        whiteField
+      .sort((a, b) => {
+        // On phones the model is the back layer. Its encoded white frame must
+        // never paint over the surrounding hexagons and their icons.
+        if (heroAbove && whiteField) {
+          if (a === heroCell) return -1;
+          if (b === heroCell) return 1;
+        }
+        return whiteField
           ? sizeNow(a) - sizeNow(b) || (a.order || 0) - (b.order || 0)
-          : (isBig(a) ? 300 : a.order || 0) - (isBig(b) ? 300 : b.order || 0)
-      );
+          : (isBig(a) ? 300 : a.order || 0) - (isBig(b) ? 300 : b.order || 0);
+      });
     if (whiteField && started && !underDecided) decideUnder();
     if (whiteField && started && !LINKS.lines && runSubjects(now)) active = true;
     const geometry = drawn.map((c) => {

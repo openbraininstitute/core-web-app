@@ -323,11 +323,6 @@
     width: 1920px;
     height: calc(var(--phone-stage-h) * 1px);
   }
-  /* Dissolve the artwork at its limits; never expose a straight canvas edge. */
-  .tiles {
-    -webkit-mask-image: linear-gradient(to bottom, transparent, black 10%, black 88%, transparent);
-    mask-image: linear-gradient(to bottom, transparent, black 10%, black 88%, transparent);
-  }
   .headline {
     left: 20px;
     top: var(--words-at);
