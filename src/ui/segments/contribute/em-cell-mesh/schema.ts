@@ -33,8 +33,8 @@ export const SetupSchema = z.object({
 
   em_dense_reconstruction_dataset_id: z.uuid({ error: 'Dataset is required' }),
   dense_reconstruction_cell_id: z
-    .number({ error: 'Dense reconstruction cell id is required' })
-    .int({ error: 'Dense reconstruction cell id must be a whole number' }),
+    .string({ error: 'Dense reconstruction cell id is required' })
+    .regex(/^\d+$/, { error: 'Dense reconstruction cell id must be a positive whole number' }),
   release_version: z
     .number({ error: 'Release version is required' })
     .int({ error: 'Release version must be a whole number' }),

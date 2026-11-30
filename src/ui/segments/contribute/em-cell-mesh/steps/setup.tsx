@@ -97,7 +97,10 @@ export function Setup() {
           },
         ]}
       >
-        <InputNumber
+        <InputNumber<string>
+          stringMode
+          min="0"
+          precision={0}
           className="h-12 w-full rounded-full flex items-center [&_.ant-input-number-handler-wrap]:hidden"
           placeholder="Enter cell ID (int)"
         />

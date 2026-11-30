@@ -94,7 +94,7 @@ const EMCellMeshSchema = z.object({
   notice_text: z.string().nullish(),
   em_dense_reconstruction_dataset_id: z.uuid({ error: 'Dataset is required' }),
   release_version: z.number().int(),
-  dense_reconstruction_cell_id: z.number().int(),
+  dense_reconstruction_cell_id: z.string().regex(/^\d+$/),
   generation_method: z.enum(valuesToEnumTuple(EMCellMeshGenerationMethodDictionary)),
   level_of_detail: z.number().int(),
   generation_parameters: z.record(z.string(), z.unknown()).nullish(),
