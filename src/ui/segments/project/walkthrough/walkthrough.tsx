@@ -887,12 +887,15 @@ export function Walkthrough<C extends IWalkthroughChapter>({
         const mediaHeight = ai
           ? 0
           : closing
-            ? Math.min(((root.clientWidth - 32) * 1066) / 1633, root.clientHeight * 0.29)
+            ? Math.min(((root.clientWidth - 32) * 1066 * 1.25) / 1633, root.clientHeight * 0.36)
             : Math.min((root.clientWidth - 32) * 0.5625, root.clientHeight * 0.25);
-        const groupHeight = titleHeight + 32 + (ai ? 0 : mediaHeight + 24) + tailHeight;
-        const titleTop = Math.max(104, (root.clientHeight - groupHeight) / 2);
-        const mediaTop = titleTop + titleHeight + 32;
-        const copyTop = mediaTop + (ai ? 0 : mediaHeight + 24);
+        const titleMediaGap = root.clientHeight >= 740 ? 60 : 40;
+        const groupHeight = titleHeight + titleMediaGap + (ai ? 0 : mediaHeight + 32) + tailHeight;
+        // Keep titles higher and centered, with a distinct pause before the
+        // demonstration; compact phones retain a smaller, comfortable gap.
+        const titleTop = Math.max(104, (root.clientHeight - groupHeight) / 2 + 6);
+        const mediaTop = titleTop + titleHeight + titleMediaGap;
+        const copyTop = mediaTop + (ai ? 0 : mediaHeight + 32);
         section.style.setProperty('--mobile-title-top', `${titleTop}px`);
         section.style.setProperty('--mobile-media-top', `${mediaTop}px`);
         section.style.setProperty('--mobile-copy-top', `${copyTop}px`);

@@ -445,7 +445,7 @@
   }
   .publicTour .publicText [data-chapter-action] {
     justify-content: center;
-    margin-top: 8px;
+    margin-top: 24px;
   }
 }
 
@@ -648,7 +648,7 @@
   }
   .publicTour .publicText,
   .publicTour .publicText[data-chapter-text="join"] {
-    padding-top: var(--mobile-copy-top, calc(var(--stage-video-top) + var(--stage-video-h) + 24px));
+    padding-top: var(--mobile-copy-top, calc(var(--stage-video-top) + var(--stage-video-h) + 32px));
   }
   .publicTour .publicText > h1,
   .publicTour .publicText > h2 {
@@ -718,7 +718,7 @@
 @media (max-width: 799px) and (orientation: portrait) {
   .publicTour :global(section#walkthrough-join) {
     /* Keep room for the film's off-center globe without clipping the full source frame. */
-    --stage-video-h: min(calc((100vw - 32px) * 1066 / 1633), calc(var(--chapter-h) * 0.29));
+    --stage-video-h: min(calc((100vw - 32px) * 1066 / 1633 * 1.25), calc(var(--chapter-h) * 0.36));
   }
   .publicTour :global(#walkthrough-join) [data-chapter-media] {
     left: 16px;
@@ -730,6 +730,12 @@
     justify-content: center;
   }
   .publicTour :global(#walkthrough-join) [data-chapter-media] video {
+    /* Enlarge the globe within the source's generous white margins. The media
+       row reserves the enlarged height so copy never overlaps the animation. */
+    width: 125%;
+    margin-inline: -12.5%;
+    max-width: none;
+    flex-shrink: 0;
     object-fit: contain;
     /* The globe is at 56.7% of the 1440 x 1066 film; center the subject within its full, contained frame. */
     object-position: calc(50% - var(--stage-video-h) * 0.090507) center;

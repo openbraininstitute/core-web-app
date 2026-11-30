@@ -303,11 +303,11 @@
   }
   /* Keep the invitation above a compact model and tile field. */
   .stage {
-    --canvas-top: 180px;
+    --canvas-top: calc(180px + var(--words-at) - 24px);
     left: 0;
     top: 0;
     --mobile-title-size: clamp(23px, 6.2vw, 28px);
-    --words-at: 24px;
+    --words-at: clamp(40px, 5.2svh, 48px);
     position: relative;
     width: 100%;
     height: 100%;

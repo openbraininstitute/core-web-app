@@ -1280,7 +1280,7 @@ export function createLandingTileRenderer(
     // (lines hidden) a word only on a tile big enough for it, and well apart from the next word
     labelTile: heroAbove ? 52 : 58, // px, the tile's size at rest (middle to corner) at least
     labelApart: heroAbove ? 140 : 170, // px between the middles of two tiles with words
-    labels: heroAbove ? 4 : 14, // (lines hidden) how many tiles get one
+    labels: heroAbove ? 3 : 14, // (lines hidden) how many tiles get one
   };
   // (with the lines) the words; without them, the subjects, more than there are tiles for them: those not shown wait
   // their turn, a few tiles at a time turning over to one of them (as the information pages' tiles turn over)
@@ -1620,7 +1620,10 @@ export function createLandingTileRenderer(
             Math.abs(p.x - 930) / (phoneSpan / 2),
             Math.abs(p.y - modelY) / (FOOT / 2)
           );
-          c.mobileOpacity = (0.32 + 0.58 * Math.max(0, 1 - edge ** 3)) * rand(0.8, 1);
+          // Fade each complete decorative tile, keeping its outline intact rather
+          // than applying a straight mask across the left/right sides of the canvas.
+          const sideFade = 1 - 0.7 * smooth(Math.abs(p.x - 930) / (phoneSpan / 2), 0.55, 0.95);
+          c.mobileOpacity = (0.32 + 0.58 * Math.max(0, 1 - edge ** 3)) * rand(0.8, 1) * sideFade;
           occupied.push(p);
           added++;
         }

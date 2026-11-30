@@ -180,7 +180,7 @@ export const BRAIN_CHAPTERS: IBrainChapter[] = [
         <p>
           Start free with 100 credits included.
           <br />
-          Create your account, set up your Virtual Lab and begin.
+          Create your account, set up your Virtual Lab and start exploring.
         </p>
         <StartNow />
       </>
