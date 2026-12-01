@@ -57,7 +57,8 @@ export function fieldLimit(field: LfpField): number {
     peaks[c] = top[0];
   }
   peaks.sort();
-  return peaks[Math.floor((contacts - 1) * 0.95)] * scale || 1;
+  const typical = peaks[Math.floor((contacts - 1) * 0.95)];
+  return typical > 0 ? typical * scale : traceLimit(field);
 }
 
 /** |V| the traces' gain is set by: the 99.9th percentile over the whole field. */

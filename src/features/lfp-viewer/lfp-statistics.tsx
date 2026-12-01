@@ -4,6 +4,7 @@ import { Spin } from 'antd';
 import { throttle } from 'es-toolkit';
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState } from 'react';
+import { match } from 'ts-pattern';
 
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import {
@@ -258,11 +259,20 @@ const ROWS_PROBLEMS: Record<RowsProblem, string> = {
 };
 const PICK_A_CONTACT = 'Pick a contact in the table';
 
-/** A contact's name in a note: the selected one says why it is, where it wasn't picked. */
+/** A contact's name in a note: one not picked says why it is shown. */
 const nameIn =
-  (selected: number | null, picked: boolean) =>
+  (selected: number | null, picked: boolean, firstTicked?: number) =>
   (contact: number): string =>
-    contact === selected && !picked ? `e${contact}, where the field swings most` : `e${contact}`;
+    match(contact)
+      .when(
+        (c) => c === firstTicked,
+        () => `e${contact}, the first ticked`
+      )
+      .when(
+        (c) => c === selected && !picked,
+        () => `e${contact}, where the field swings most`
+      )
+      .otherwise(() => `e${contact}`);
 const NO_POSITIONS = 'Needs the contacts’ positions';
 const NO_LINE = 'Needs contacts evenly spaced on a line';
 const NO_SPIKES = 'This simulation has no spikes';
@@ -368,7 +378,7 @@ function SpectrogramPlot({
       note={
         contact === null
           ? undefined
-          : `${byTick ? `e${contact}, the first ticked` : nameIn(selectedContact, contactPicked)(contact)} · as recorded`
+          : `${nameIn(selectedContact, contactPicked, byTick ? contact : undefined)(contact)} · as recorded`
       }
       help="Power at each frequency over time at the picked contact, else the first ticked, else where the field swings most, in dB of µV²/Hz. It follows the field's zoom, and shows the 50 dB below its strongest"
       visible={visible}

@@ -39,13 +39,13 @@ export function togglePickIn(cells: readonly Pick[], nodeId: number, traceIndex?
   return [...cells, traceIndex === undefined ? { nodeId, slot } : { nodeId, slot, traceIndex }];
 }
 
-/** Every cell of `table` ticked, in node order, each taking the next slot free; or, all ticked, unticked. */
 export const pickAllStateOf = (ticked: number, total: number): PickAllState =>
   match(ticked)
     .with(0, () => 'none' as const)
     .with(total, () => 'all' as const)
     .otherwise(() => 'some' as const);
 
+/** Every cell of `table` ticked, in node order, each taking the next slot free; or, all ticked, unticked. */
 export function togglePicksOf(
   cells: readonly Pick[],
   table: readonly number[],

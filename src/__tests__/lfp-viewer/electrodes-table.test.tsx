@@ -107,6 +107,20 @@ describe('ElectrodesTable', () => {
   });
 });
 
+describe('ElectrodesTable as CSV', () => {
+  it('writes statistics as the table shows them', async () => {
+    render(table({ contacts: 1, statNames: ['min'], stats: Float32Array.of(-12.3) }));
+    const parts: string[] = [];
+
+    await lastGrid().exportCsv({ columns: ['contact', 'min'] }, (part) => {
+      parts.push(new TextDecoder().decode(part));
+      return true;
+    });
+
+    expect(parts.join('')).toBe('contact,min\r\n0,-12.3\r\n');
+  });
+});
+
 describe('contactCardRows', () => {
   it("lists a contact's row of the table: where it is, its share and its statistics, in the table's order", () => {
     const rows = contactCardRows(1, {

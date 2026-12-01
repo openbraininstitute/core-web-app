@@ -38,6 +38,24 @@ describe('fieldLimit', () => {
   });
 });
 
+describe('fieldLimit on a field silent at most contacts', () => {
+  it("takes the whole field's loudest instead of the silent typical contact", () => {
+    const data = new Int16Array(10_000);
+    data.fill(3000, 0, 300);
+    const field: LfpField = {
+      contacts: 100,
+      bins: 100,
+      binMs: 1,
+      start: 0,
+      kind: 'value',
+      data,
+      scale: 0.5,
+    };
+
+    expect(fieldLimit(field)).toBe(1500);
+  });
+});
+
 describe('traceLimit', () => {
   it('reads the loudest values over the whole field, wherever they are', () => {
     const data = new Int16Array(10_000).fill(100);

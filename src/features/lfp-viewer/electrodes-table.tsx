@@ -252,14 +252,24 @@ export function ElectrodesTable({
   const exportCsv = useCallback<CsvExport>(
     async ({ sort = [], filter = {}, columns: names }, onPart) => {
       const kept = query(sort, filter);
-      const cells = names.map((name) => [name, ...kept.map((row) => row[name])]);
+      const formats = new Map(pinnedColumns.map((column) => [column.name, column.format]));
+      const cells = names.map((name) => {
+        const format = formats.get(name);
+        return [
+          name,
+          ...kept.map((row) => {
+            const value = row[name];
+            return format && typeof value === 'number' ? format(value) : value;
+          }),
+        ];
+      });
       await onPart(
         new TextEncoder().encode(csvLines(cells, kept.length + 1)),
         kept.length,
         kept.length
       );
     },
-    [query]
+    [query, pinnedColumns]
   );
   const rowIndexOf = useCallback(
     async (contact: number, sort: SortItem[], filter: FilterModel) =>
