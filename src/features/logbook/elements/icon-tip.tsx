@@ -41,7 +41,7 @@ export function IconTip({
       </TooltipTrigger>
       <TooltipContent
         align={left ? 'start' : 'end'}
-        sideOffset={6}
+        sideOffset={-4}
         collisionPadding={8}
         className="z-80 bg-white font-semibold text-primary-9 drop-shadow-[0_2px_8px_rgba(0,39,102,0.18)]"
         arrowClassName="bg-white"
