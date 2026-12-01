@@ -6,6 +6,9 @@ import { getProject } from '@/api/virtual-lab-svc/queries/project';
 import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { config } from '@/config';
+import { PinnedWalkthrough } from '@/features/learn/ui/pinned-walkthrough';
+import { shouldRehome } from '@/features/shared-links/helpers';
+import { resolveSharedLinkRedirect } from '@/features/shared-links/server';
 import { makeRoles } from '@/hooks/use-user-membership';
 import { getQueryClient } from '@/query-provider/server';
 import { ProjectRootLayout } from '@/ui/layouts/project-root-layout';
@@ -25,25 +28,33 @@ export default async function Layout({ children, params: promisedParams }: Props
   const { virtualLabId, projectId } = await promisedParams;
   const queryClient = getQueryClient();
 
-  const { data, error } = await tryCatch(
-    queryClient.fetchQuery({
-      queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-      queryFn: () => getProject({ virtualLabId, projectId }),
-    })
-  );
+  const [{ data, error }, userGroups] = await Promise.all([
+    tryCatch(
+      queryClient.fetchQuery({
+        queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
+        queryFn: () => getProject({ virtualLabId, projectId }),
+      })
+    ),
+    tryCatch(
+      queryClient.fetchQuery({
+        queryKey: keyBuilder.membership(),
+        queryFn: getUserGroups,
+      })
+    ),
+  ]);
+
+  const workspace = { virtualLabId, projectId };
+  const groups = userGroups.data;
+
+  if (groups && shouldRehome({ workspace, groups, hasProject: !!data, projectError: error })) {
+    redirect(await resolveSharedLinkRedirect({ workspace, groups }), RedirectType.replace);
+  }
 
   if (!data || error) {
     redirect(`${config.ROOT_ROUTE}/sync`, RedirectType.replace);
   }
 
-  const userGroups = await tryCatch(
-    queryClient.fetchQuery({
-      queryKey: keyBuilder.membership(),
-      queryFn: getUserGroups,
-    })
-  );
-
-  const { isVirtualLabAdmin } = makeRoles(userGroups.data ?? undefined, virtualLabId, projectId);
+  const { isVirtualLabAdmin } = makeRoles(groups ?? undefined, virtualLabId, projectId);
 
   if (data.is_waitlisted && !isVirtualLabAdmin) {
     const lab = await getVirtualLab({ id: virtualLabId });
@@ -79,6 +90,8 @@ export default async function Layout({ children, params: promisedParams }: Props
         <SpaceManagerContainer />
         <AiContainer />
       </ProjectRootLayout>
+      {/* a walkthrough pinned from Learn or the toolbar, over any of the project's pages */}
+      <PinnedWalkthrough />
     </div>
   );
 }

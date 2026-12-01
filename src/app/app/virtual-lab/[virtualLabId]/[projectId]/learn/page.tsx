@@ -1,5 +1,3 @@
-import { notFound } from 'next/navigation';
-
 import { tryCatch } from '@/api/utils';
 import { config } from '@/config';
 import { getAllFlags, learnFlag } from '@/features/feature-flags';
@@ -25,8 +23,8 @@ export default async function Page({
   params: Promise<{ virtualLabId: string; projectId: string }>;
 }) {
   const { virtualLabId, projectId } = await params;
-  const flags = await getAllFlags();
-  if (!flags[learnFlag.key]) notFound();
+  // Learn is for everyone; its courses, and the sections still being tried, only with the flag on
+  const dev = (await getAllFlags())[learnFlag.key] === true;
 
   // the home page's tutorials, fetched the same way and under the same key, so they are shared
   const { data: tutorials } = await tryCatch(
@@ -38,18 +36,24 @@ export default async function Page({
   return (
     <LearnPage
       // every course: the page leaves off those Learn's settings hide, as they change
-      courseIds={LEARN_COURSES.map((course) => course.id)}
+      courseIds={dev ? LEARN_COURSES.map((course) => course.id) : []}
+      devSections={dev}
       learnPath={learnPagePath(config.ROOT_ROUTE, virtualLabId, projectId)}
       tutorials={tutorials ?? []}
       // and the outside sections' and the workflows', not waited for: each streams in when its
-      // source answers, cached for an hour, and empty if it cannot be read in time
-      lectures={Promise.all([wwnRecordings(), wwnUpcoming()]).then(([recorded, upcoming]) => ({
-        recorded,
-        upcoming,
-      }))}
-      conferences={conferences()}
-      articles={transmitterArticles()}
-      workflows={obiOneWorkflows()}
+      // source answers, cached for an hour, and empty if it cannot be read in time; not asked for
+      // at all without the flag, which leaves their sections out
+      lectures={
+        dev
+          ? Promise.all([wwnRecordings(), wwnUpcoming()]).then(([recorded, upcoming]) => ({
+              recorded,
+              upcoming,
+            }))
+          : Promise.resolve({ recorded: [], upcoming: [] })
+      }
+      conferences={dev ? conferences() : Promise.resolve([])}
+      articles={dev ? transmitterArticles() : Promise.resolve([])}
+      workflows={dev ? obiOneWorkflows() : Promise.resolve({ configs: [], blocks: {} })}
     />
   );
 }

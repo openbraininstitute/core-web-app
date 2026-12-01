@@ -11,6 +11,7 @@ import {
 import {
   BLOCKS_AND_FORM_COLUMNS_CLASS,
   BOX_CLASS,
+  PANE_INSET_CLASS,
 } from '@/features/scan-config/components/shared/box-class';
 import { Right } from '@/features/scan-config/components/ui-columns';
 import { ScanConfigActivity } from '@/features/scan-config/types';
@@ -19,7 +20,7 @@ import { StackedSplit } from '@/features/spike-viewer/types';
 import { cn } from '@/utils/css-class';
 
 import { useCollapsingColumns } from './collapsing-columns';
-import { LeftColumn, MiddleColumn } from './columns';
+import { ConfigForm, LeftColumn, MiddleColumn } from './columns';
 
 import type { ReactNode, RefObject } from 'react';
 import type { TStackedSplit } from '@/features/spike-viewer/types';
@@ -31,14 +32,7 @@ type Props = {
   state: ScanConfigTemplateState;
 };
 
-/**
- * Default scan-config layout: Left tabs, Middle form, Right preview in a
- * `1fr 1fr 2fr` grid. Dragging the preview's left edge left narrows the middle
- * column, then shuts it into a Parameters bar, then shuts the left one into the
- * same bar, so the preview, the 3D view and its table, has the width; the bar
- * opens them again. It never drags right of the middle, so the preview keeps
- * half the width at least.
- */
+/** Default scan-config layout: list, form and preview in a `1fr 1fr 2fr` grid, the form foldable. */
 export function DefaultConfigColumns({ props, state }: Props) {
   const boxed = props.activity === ScanConfigActivity.Simulate;
   const { gridRef, template, shut, onEdgeDrag, reset } = useCollapsingColumns();
@@ -50,19 +44,35 @@ export function DefaultConfigColumns({ props, state }: Props) {
     lastOpened.current = opened;
     if (shut !== 'none') reset();
   }, [opened, shut, reset]);
+  const picking =
+    <A extends unknown[]>(set: (...args: A) => void) =>
+    (...args: A) => {
+      set(...args);
+      state.setFormRevealed(true);
+      if (shut === 'middle') reset();
+    };
+  const listState: ScanConfigTemplateState = {
+    ...state,
+    setSelectedRootElement: picking(state.setSelectedRootElement),
+    setSelectedEntry: picking(state.setSelectedEntry),
+  };
+  const alone = shut === 'none' && (!state.formRevealed || !state.editing);
+  const dragged = template !== null && !alone;
   return (
     <div
       ref={gridRef}
       className={cn(
         'grid h-full min-h-0 w-full gap-1.25 *:min-w-0',
-        !template && DEFAULT_COLUMNS_GRID
+        !dragged && [COLUMNS_EASE, alone ? ALONE_COLUMNS_GRID : DEFAULT_COLUMNS_GRID]
       )}
-      style={template ? { gridTemplateColumns: template } : undefined}
+      style={dragged ? { gridTemplateColumns: template } : undefined}
     >
       {/* The blocks and their form in one window, as the preview's views are: its ring a pixel
           under the page's clip, its foot level with theirs. The form keeps only the rule between
           the two, and a subgrid keeps both on the grid's tracks as they are dragged. */}
-      <div
+      <ConfigForm
+        props={props}
+        state={state}
         className={cn(
           BOX_CLASS,
           // a pixel in for its ring, which then meets the project selector's left edge
@@ -72,34 +82,34 @@ export function DefaultConfigColumns({ props, state }: Props) {
         )}
       >
         <div className="h-full min-h-0">
-          <LeftColumn props={props} state={state} />
+          <LeftColumn props={props} state={listState} formShown={!alone && shut === 'none'} />
         </div>
-        {shut === 'none' && <MiddleColumn props={props} state={state} className="border-r-0" />}
-      </div>
-      {shut !== 'none' && (
-        // Its ring a pixel under the page's clip, and its foot level with the preview's boxes.
-        <ShutPaneBar
-          upright
-          title="Parameters"
-          onOpen={reset}
-          className={cn('mt-px mb-3', shut === 'both' && 'ml-px')}
-        />
+        {shut === 'none' && (
+          <div
+            className={cn(
+              'h-full min-h-0 min-w-0 border-l border-gray-200',
+              alone ? 'opacity-0' : 'opacity-100 transition-opacity delay-160 duration-650'
+            )}
+            inert={alone}
+          >
+            <MiddleColumn
+              props={props}
+              state={state}
+              className="-my-3 h-[calc(100%+1.5rem)] border-x-0 py-3"
+              onClose={() => state.setFormRevealed(false)}
+            />
+          </div>
+        )}
+      </ConfigForm>
+      {shut === 'middle' && (
+        // keeps the form's grid track
+        <div aria-hidden />
+      )}
+      {shut === 'both' && (
+        <ShutPaneBar upright title="Parameters" onOpen={reset} className="mt-px mb-3 ml-px" />
       )}
       <PreviewColumn boxed={boxed} edge={{ gridRef, onDrag: onEdgeDrag, onReset: reset }}>
-        <Right
-          activity={props.activity}
-          entityType={props.entityType}
-          entity={props.entity}
-          selectedEntry={state.selectedEntry}
-          selectedRootElement={state.selectedRootElement}
-          onCreateEntry={state.createEntry}
-          config={state.config}
-          setConfig={state.setConfig}
-          schema={props.schema}
-          schemaMappingConfig={props.schemaMappingConfig}
-          locked={state.editingLocked}
-          inset={boxed}
-        />
+        <RightColumn props={props} state={state} inset={boxed} />
       </PreviewColumn>
     </div>
   );
@@ -129,12 +139,9 @@ export function PreviewColumn({
 }) {
   const table = useSceneTablePaneHost();
   const handle = edge && (
-    // A double click puts the columns back as they were. Boxed, the bar sits halfway between the
-    // column before and the box: past the grid's gap (0.3125rem) the box is inset 0.75rem.
-    <div
-      onDoubleClick={edge.onReset}
-      className={cn('absolute inset-y-0 left-0', boxed && 'left-[0.21875rem]')}
-    >
+    // A double click puts the columns back as they were. The bar sits halfway between the column
+    // before and the pane: past the grid's gap (0.3125rem) the pane is inset 0.75rem.
+    <div onDoubleClick={edge.onReset} className="absolute inset-y-0 left-[0.21875rem]">
       <PaneSideResizeHandle containerRef={edge.gridRef} minWidth={0} onResize={edge.onDrag} />
     </div>
   );
@@ -142,7 +149,7 @@ export function PreviewColumn({
     return (
       <div className="relative h-full min-h-0 min-w-0">
         {handle}
-        <div className="h-full min-h-0 overflow-hidden">{children}</div>
+        <div className={cn('h-full min-h-0 overflow-hidden', PANE_INSET_CLASS)}>{children}</div>
       </div>
     );
   }
@@ -175,3 +182,25 @@ export function PreviewColumn({
 }
 
 export const DEFAULT_COLUMNS_GRID = 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)]';
+/** The same with the form's track folded to nothing and the preview the wider for it. */
+const ALONE_COLUMNS_GRID = 'grid-cols-[minmax(0,1fr)_minmax(0,0fr)_minmax(0,3fr)]';
+const COLUMNS_EASE =
+  'transition-[grid-template-columns] duration-650 ease-[cubic-bezier(0.22,1,0.36,1)]';
+
+function RightColumn({ props, state, inset }: Props & { inset: boolean }) {
+  return (
+    <Right
+      activity={props.activity}
+      entityType={props.entityType}
+      entity={props.entity}
+      selectedEntry={state.selectedEntry}
+      selectedRootElement={state.selectedRootElement}
+      onCreateEntry={state.createEntry}
+      setConfig={state.setConfig}
+      schema={props.schema}
+      schemaMappingConfig={props.schemaMappingConfig}
+      locked={state.editingLocked}
+      inset={inset}
+    />
+  );
+}
