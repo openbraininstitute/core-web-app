@@ -12,7 +12,6 @@ import { createAsset } from '@/api/entitycore/queries/assets';
 import { createContribution } from '@/api/entitycore/queries/general/contribution';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { EntityLifecycleStatus } from '@/api/entitycore/types/shared/global';
-import { ApiError } from '@/api/error';
 import { convertEMCellMesh } from '@/api/one/em-cell-mesh';
 import { tryCatch } from '@/api/utils';
 import { invalidateEntityListings } from '@/features/data-grid/listing-queries';
@@ -25,8 +24,10 @@ import {
 } from '@/ui/segments/contribute/em-cell-mesh/config';
 import {
   describeUploadProgress,
+  isHeldByConversion,
   isObjMeshFile,
   isSameUploadStep,
+  isSettledConversionError,
   toEMCellMeshCreatePayload,
   uploadFraction,
 } from '@/ui/segments/contribute/em-cell-mesh/helpers';
@@ -35,6 +36,7 @@ import {
   type TEMCellMeshForm,
 } from '@/ui/segments/contribute/em-cell-mesh/schema';
 import { ContributionSchema } from '@/ui/segments/contribute/shared/schemas';
+import { MutationStatusDict } from '@/ui/segments/contribute/shared/types';
 
 import type { IUploadProgress } from '@/api/entitycore/queries/assets/multipart';
 import type { TEntityLifecycleStatus } from '@/api/entitycore/types/shared/global';
@@ -42,12 +44,6 @@ import type {
   IMutationKeyConfig,
   IPipelineHookResult,
 } from '@/ui/segments/contribute/shared/types';
-
-const HTTP_CONFLICT = 409;
-
-function isHeldByConversion(error: unknown): boolean {
-  return error instanceof ApiError && error.cause?.status === HTTP_CONFLICT;
-}
 
 export function useEMCellMeshPipeline({
   sessionId,
@@ -180,7 +176,11 @@ export function useEMCellMeshPipeline({
         deleteEMCellMesh({ id: cellMesh.id, context: { projectId, virtualLabId } })
       );
       invalidateEntityListings(queryClient, ExtendedEntitiesTypeDict.EMCellMesh);
-      if (conversionRequested && isHeldByConversion(deleteError)) {
+      if (
+        conversionRequested &&
+        !isSettledConversionError(error) &&
+        isHeldByConversion(deleteError)
+      ) {
         setConversionHeld(true);
         return cellMesh;
       }
@@ -206,7 +206,7 @@ export function useEMCellMeshPipeline({
       createEMCellMeshAssets: createAssetsAsync.status,
       createContribution: createContributionAsync.status,
       createMtypeClassification: createMtypeClassificationAsync.status,
-      [CONVERSION_MUTATION_KEY]: conversionHeld ? 'success' : convertAsync.status,
+      [CONVERSION_MUTATION_KEY]: conversionHeld ? MutationStatusDict.Success : convertAsync.status,
     },
     stepProgress: uploadProgress
       ? {

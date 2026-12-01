@@ -4,6 +4,13 @@ import type { ComponentType, ReactNode } from 'react';
 import type { ZodObject, ZodRawShape, z } from 'zod';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 
+export const MutationStatusDict = {
+  Idle: 'idle',
+  Pending: 'pending',
+  Success: 'success',
+  Error: 'error',
+} as const satisfies Record<string, MutationStatus>;
+
 export type TStepValidationStatus = 'valid' | 'invalid' | 'non-touched';
 
 export type TStepIconRenderer = (status: TStepValidationStatus) => ReactNode;

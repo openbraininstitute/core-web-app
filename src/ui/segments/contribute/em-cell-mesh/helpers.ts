@@ -1,6 +1,7 @@
 import { match } from 'ts-pattern';
 
 import { UploadPhase } from '@/api/entitycore/queries/assets/multipart';
+import { ApiError } from '@/api/error';
 import { DRACO_MAX_TRIANGLES } from '@/features/entities/em-cell-mesh/viewer/engine/budget';
 import {
   GLB_HEADER_BYTES,
@@ -23,6 +24,7 @@ import type { IEMCellMeshCreate } from '@/api/entitycore/types/entities/em-cell-
 import type { TEntityLifecycleStatus } from '@/api/entitycore/types/shared/global';
 import type { MeshHeader } from '@/features/entities/em-cell-mesh/viewer/engine/glb';
 import type { TEMCellMeshForm } from '@/ui/segments/contribute/em-cell-mesh/schema';
+import type { IMeshFileCheck } from '@/ui/segments/contribute/em-cell-mesh/types';
 
 export const OBJ_MAX_BYTES = 6 * 1024 ** 3;
 export const GLB_MAX_BYTES = 500 * 1024 ** 2;
@@ -35,9 +37,16 @@ const GLB_CHUNK_HEADER_BYTES = 8;
 const HASHING_SHARE = 0.1;
 const PROGRESS_STEPS = 100;
 
-export interface IMeshFileCheck {
-  error: string | null;
-  notice: string | null;
+const HTTP_CONFLICT = 409;
+
+/** entitycore refuses to delete a mesh that a conversion activity uses. */
+export function isHeldByConversion(error: unknown): boolean {
+  return error instanceof ApiError && error.cause?.status === HTTP_CONFLICT;
+}
+
+/** obi-one settled the mesh after a failed convert call, so no conversion of it runs. */
+export function isSettledConversionError(error: unknown): boolean {
+  return error instanceof ApiError && error.cause?.details?.mesh_settled === true;
 }
 
 const ACCEPTED: IMeshFileCheck = { error: null, notice: null };

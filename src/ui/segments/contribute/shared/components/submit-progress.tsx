@@ -4,6 +4,7 @@ import { CheckOutlined, CloseOutlined, LoadingOutlined } from '@ant-design/icons
 import { isNil } from 'es-toolkit/compat';
 import { match } from 'ts-pattern';
 
+import { MutationStatusDict } from '@/ui/segments/contribute/shared/types';
 import { cn } from '@/utils/css-class';
 import { HydrateWrapper } from '@/wrappers/hydrate-wrapper';
 
@@ -93,7 +94,7 @@ function StepItem({ step }: IStepItemProps) {
       >
         {step.label || 'Processing...'}
       </span>
-      {step.status === 'pending' && step.progress && (
+      {step.status === MutationStatusDict.Pending && step.progress && (
         <span className="text-neutral-4 text-sm font-normal select-none">
           {step.progress.detail}
         </span>
@@ -104,8 +105,8 @@ function StepItem({ step }: IStepItemProps) {
 
 function stepShare(step: IProgressStep): number {
   return match(step.status)
-    .with('success', () => 1)
-    .with('pending', () => step.progress?.fraction ?? 0)
+    .with(MutationStatusDict.Success, () => 1)
+    .with(MutationStatusDict.Pending, () => step.progress?.fraction ?? 0)
     .otherwise(() => 0);
 }
 

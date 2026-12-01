@@ -220,6 +220,25 @@ describe('useEMCellMeshPipeline', () => {
     expect(result.current.completionNotice).toContain('shows as Draft until it is ready');
   });
 
+  it('reports a launch that obi-one settled even when the delete is refused', async () => {
+    h.convertEMCellMesh.mockRejectedValue(
+      new ApiError('Failed to submit the conversion task', {
+        status: 500,
+        details: { mesh_settled: true },
+      })
+    );
+    h.deleteEMCellMesh.mockRejectedValue(new ApiError('used', { status: 409 }));
+    const { result } = render();
+
+    await act(async () => {
+      await expect(result.current.createEntity({ values: values('neuron.obj') })).rejects.toThrow(
+        'Failed to submit the conversion task'
+      );
+    });
+    expect(result.current.status.convertEMCellMesh).toBe('error');
+    expect(result.current.completionNotice).toBeNull();
+  });
+
   it('reports a failed upload even when the delete is refused', async () => {
     h.createAsset.mockRejectedValue(new Error('upload failed'));
     h.deleteEMCellMesh.mockRejectedValue(new ApiError('used', { status: 409 }));
