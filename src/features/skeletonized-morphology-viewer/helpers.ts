@@ -1,5 +1,10 @@
-import { match } from 'ts-pattern';
+import { match, P } from 'ts-pattern';
 
+import {
+  SpinyMorphologyPackNoPackReason,
+  type TSpinyMorphologyPackStatus,
+} from '@/api/small-scale-simulator/cell-morphology/spiny-morphology-pack';
+import { MorphologyPackState } from '@/api/small-scale-simulator/circuit/morphology-pack';
 import {
   SWC_APICAL,
   SWC_AXON,
@@ -223,4 +228,29 @@ export function toggleType(
     hiddenTypes: visibility.hiddenTypes.filter((t) => t !== type),
     hiddenArbors: visibility.hiddenArbors.filter((i) => !ofType.has(i)),
   };
+}
+
+/** What the panes say where the morphology can't be read yet, or at all; null once it can. */
+export function packNote(
+  status: TSpinyMorphologyPackStatus | undefined,
+  unreadable: boolean
+): string | null {
+  if (unreadable) return "Couldn't read the morphology";
+  return match(status)
+    .with(
+      { state: MorphologyPackState.Building },
+      () => 'Preparing the morphology, this takes a few minutes'
+    )
+    .with({ state: MorphologyPackState.Failed }, () => "Couldn't prepare the morphology")
+    .with(
+      { state: MorphologyPackState.Refused, reason: SpinyMorphologyPackNoPackReason.TooLarge },
+      () => 'This morphology is too large to show'
+    )
+    .with(
+      { state: MorphologyPackState.Refused, reason: SpinyMorphologyPackNoPackReason.NoSpines },
+      () => 'This morphology has no spines to show'
+    )
+    .with({ state: MorphologyPackState.Refused }, () => "This morphology's file can't be read")
+    .with(P.union(undefined, { state: MorphologyPackState.Ready }), () => null)
+    .exhaustive();
 }

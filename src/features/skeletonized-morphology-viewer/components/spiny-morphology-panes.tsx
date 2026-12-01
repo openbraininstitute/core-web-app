@@ -3,12 +3,9 @@
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { ErrorBoundary } from 'react-error-boundary';
 import { match, P } from 'ts-pattern';
 
-import {
-  SpinyMorphologyPackNoPackReason,
-  type TSpinyMorphologyPackStatus,
-} from '@/api/small-scale-simulator/cell-morphology/spiny-morphology-pack';
 import { MorphologyPackState } from '@/api/small-scale-simulator/circuit/morphology-pack';
 import { ShutPaneBar } from '@/features/circuit-viewer/pane-resize-handle';
 import {
@@ -22,8 +19,9 @@ import {
   StackedPanes,
 } from '@/features/spike-viewer/spike-statistics/stacked-panes';
 import { StackedSplit } from '@/features/spike-viewer/types';
+import { logError } from '@/utils/logger';
 
-import { ColourBy } from '../helpers';
+import { ColourBy, packNote } from '../helpers';
 import { useSpinyMorphology, useSpinyPackStatus } from '../hooks';
 import { ArborsPane } from './arbors-pane';
 import { SelectionStatistics } from './selection-statistics';
@@ -46,27 +44,6 @@ const SHOW_ALL: TVisibility = {
 };
 const FILE_TITLES = ['Arbors', 'Selection'] as const;
 const PANEL_TITLES = ['3D View', 'Statistics'] as const;
-
-/** What the Arbors pane says where the pack cannot be read yet, or at all. */
-function packNote(status: TSpinyMorphologyPackStatus | undefined): string | null {
-  return match(status)
-    .with(
-      { state: MorphologyPackState.Building },
-      () => 'Preparing the morphology, this takes a few minutes'
-    )
-    .with({ state: MorphologyPackState.Failed }, () => "Couldn't prepare the morphology")
-    .with(
-      { state: MorphologyPackState.Refused, reason: SpinyMorphologyPackNoPackReason.TooLarge },
-      () => 'This morphology is too large to show'
-    )
-    .with(
-      { state: MorphologyPackState.Refused, reason: SpinyMorphologyPackNoPackReason.NoSpines },
-      () => 'This morphology has no spines to show'
-    )
-    .with({ state: MorphologyPackState.Refused }, () => "This morphology's file can't be read")
-    .with(P.union(undefined, { state: MorphologyPackState.Ready }), () => null)
-    .exhaustive();
-}
 
 function Note({ children }: { children: ReactNode }) {
   return (
@@ -140,7 +117,7 @@ export function SpinyMorphologyPanes({
   const [colourBy, setColourBy] = useState<TColourBy>(ColourBy.Type);
   const [visibility, setVisibility] = useState<TVisibility>(SHOW_ALL);
   const [spineSpin, setSpineSpin] = useState(true);
-  const note = isError ? "Couldn't read the morphology" : packNote(status);
+  const note = packNote(status, isError);
   const ready = status?.state === MorphologyPackState.Ready ? status : null;
   const panelOpen = Boolean(sidePanel?.open);
   const viewMounted = useViewMount(sidePanel);
@@ -166,28 +143,45 @@ export function SpinyMorphologyPanes({
     ))
     .otherwise(() => <PaneSpinner />);
 
-  const view = match({ isError, morphology, ready, viewMounted })
-    .with({ isError: true }, () => <Note>Couldn't read the morphology</Note>)
+  const view = match({ note, morphology, ready, viewMounted })
+    .with({ note: P.string }, ({ note: text }) => <Note>{text}</Note>)
     .with(
       { morphology: P.nonNullable, ready: P.nonNullable, viewMounted: true },
       ({ morphology: m, ready: pack }) => (
-        <SpinyView
+        <ErrorBoundary
           key={pack.sha256}
-          morphologyId={morphologyId}
-          morphology={m}
-          pack={pack}
-          meshId={meshId}
-          selection={selection}
-          onSelect={setSelection}
-          colourBy={colourBy}
-          onColourBy={setColourBy}
-          visibility={visibility}
-          onVisibility={setVisibility}
-          spineSpin={spineSpin}
-          onSpineSpin={setSpineSpin}
-        />
+          fallback={<Note>Couldn't show the 3D view</Note>}
+          onError={(e) => logError('The 3D view of the spiny morphology failed', e)}
+        >
+          <SpinyView
+            morphologyId={morphologyId}
+            morphology={m}
+            pack={pack}
+            meshId={meshId}
+            selection={selection}
+            onSelect={setSelection}
+            colourBy={colourBy}
+            onColourBy={setColourBy}
+            visibility={visibility}
+            onVisibility={setVisibility}
+            spineSpin={spineSpin}
+            onSpineSpin={setSpineSpin}
+          />
+        </ErrorBoundary>
       )
     )
+    .otherwise(() => <PaneSpinner />);
+
+  const statistics = match({ note, morphology })
+    .with({ note: P.string }, ({ note: text }) => <Note>{text}</Note>)
+    .with({ morphology: P.nonNullable }, ({ morphology: m }) => (
+      <StatisticsPane
+        morphology={m}
+        selection={selection}
+        colourBy={colourBy}
+        onSelect={setSelection}
+      />
+    ))
     .otherwise(() => <PaneSpinner />);
 
   return (
@@ -230,24 +224,7 @@ export function SpinyMorphologyPanes({
           ),
         }}
       />
-      {sidePanel && (
-        <PanelPortals
-          sidePanel={sidePanel}
-          view={view}
-          statistics={
-            morphology ? (
-              <StatisticsPane
-                morphology={morphology}
-                selection={selection}
-                colourBy={colourBy}
-                onSelect={setSelection}
-              />
-            ) : (
-              <PaneSpinner />
-            )
-          }
-        />
-      )}
+      {sidePanel && <PanelPortals sidePanel={sidePanel} view={view} statistics={statistics} />}
     </>
   );
 }

@@ -13,6 +13,7 @@ import { TaskConfigSelectionList } from '@/features/scan-config/components/share
 import { TaskLaunchButton } from '@/features/scan-config/components/shared/task-launch-button';
 import { useTaskTabState } from '@/features/scan-config/components/shared/use-task-tab-state';
 import { ActivityCustomFileRenderer, ScanConfigActivity } from '@/features/scan-config/types';
+import { InputMeshPanes } from '@/features/skeletonized-morphology-viewer/components/input-mesh-panes';
 import { SpinyMorphologyPanes } from '@/features/skeletonized-morphology-viewer/components/spiny-morphology-panes';
 import { TaskConfigurationViewer, TaskLogsViewer } from '@/features/task-logs-stream';
 import { isTerminalActivityStatus } from '@/features/task-runner';
@@ -36,7 +37,7 @@ import type { TWorkflowTaskTypeBindings } from '@/features/scan-config/workflow/
 const hasSpines = (morphology: ICellMorphology) =>
   morphology.assets.some((asset) => asset.label === AssetLabel.morphology_with_spines);
 
-/** A skeletonized morphology's card, under its arbors and statistics where it has spines. */
+/** A skeletonized morphology's card, under its arbors and statistics where it has spines, else under its EM mesh. */
 function MorphologyResult({
   morphology,
   dataType,
@@ -55,7 +56,8 @@ function MorphologyResult({
       enableAnimation={false}
     />
   );
-  if (!hasSpines(morphology)) return card;
+  if (!hasSpines(morphology))
+    return <InputMeshPanes key={morphology.id} meshId={meshId} entityCard={card} />;
   return (
     <SpinyMorphologyPanes
       key={morphology.id}

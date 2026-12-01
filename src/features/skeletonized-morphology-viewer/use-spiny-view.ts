@@ -1,15 +1,10 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-import { getEmCellMesh } from '@/api/entitycore/queries/experimental/em-cell-mesh';
-import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { buildSpinyMorphologyPackRequest } from '@/api/small-scale-simulator/cell-morphology/spiny-morphology-pack';
-import { meshAsset } from '@/features/entities/em-cell-mesh/viewer/mesh-asset';
 import { keepWorker, wrapWorker } from '@/features/viewer-3d/load/worker-handle';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
-import { keyBuilder } from '@/ui/use-query-keys/data';
 import { logError } from '@/utils/logger';
 
 import { buildTube } from './engine/tube';
@@ -99,25 +94,4 @@ export function useSpinyViewLoad(
   }, [viewer, morphology, morphologyId, sha256]);
 
   return state;
-}
-
-/** The EM mesh the morphology was skeletonized from, and its GLB; null while it loads, or where it has none. */
-export function useInputMesh(meshId: string | null) {
-  const ctx = useWorkspace();
-  const { data, isError } = useQuery({
-    queryKey: keyBuilder.entity({
-      id: meshId ?? '',
-      context: ctx,
-      type: EntityTypeDict.EMCellMesh,
-    }),
-    queryFn: () => getEmCellMesh({ id: meshId as string, context: ctx }),
-    enabled: meshId !== null,
-    staleTime: Number.POSITIVE_INFINITY,
-    retry: 1,
-  });
-  const asset = data ? meshAsset(data.assets) : null;
-  return {
-    mesh: data && asset ? { id: data.id, asset } : null,
-    missing: meshId === null || isError || (data !== undefined && asset === null),
-  };
 }
