@@ -30,7 +30,7 @@ function ArtifactCard({
     <li>
       <button
         type="button"
-        className="group flex w-full items-center gap-3 rounded-[14px] border border-block-border bg-white p-2.5 pr-3 text-left transition-[box-shadow,border-color] duration-150 ease-[ease] hover:border-primary-1 hover:shadow-card aria-[current=true]:border-primary-4 aria-[current=true]:shadow-card"
+        className="group flex w-full items-center gap-3 rounded-[14px] border border-transparent bg-fill-card p-2.5 pr-3 text-left transition-[background-color,box-shadow,border-color] duration-150 ease-[ease] hover:bg-fill-card-hover aria-[current=true]:border-primary-4 aria-[current=true]:shadow-card"
         aria-current={active}
         title={`Open ${artifact.name}`}
         onClick={onOpen}
@@ -52,7 +52,7 @@ function ArtifactCard({
           </span>
         </span>
         <span
-          className="grid size-8 flex-none place-items-center rounded-full bg-soft text-primary-9 transition-[background-color,color] duration-150 ease-[ease] group-hover:bg-primary-9 group-hover:text-white group-aria-[current=true]:bg-primary-9 group-aria-[current=true]:text-white"
+          className="grid size-8 flex-none place-items-center rounded-full bg-white text-primary-9 transition-[background-color,color] duration-150 ease-[ease] group-hover:bg-primary-9 group-hover:text-white group-aria-[current=true]:bg-primary-9 group-aria-[current=true]:text-white"
           aria-hidden="true"
         >
           <Icon name="arrowUpRight" size={14} stroke={2.2} />
