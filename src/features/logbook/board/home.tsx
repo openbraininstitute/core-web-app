@@ -70,7 +70,7 @@ function LogCard({
   readonly onPick: (id: string) => void;
 }) {
   return (
-    <article className="group relative flex min-h-[188px] flex-col rounded-2xl bg-white p-5 shadow-card transition-[box-shadow,translate] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-pop focus-within:shadow-pop">
+    <article className="group relative flex min-h-[188px] flex-col rounded-2xl bg-fill-card p-5 transition-colors duration-150 hover:bg-fill-card-hover focus-within:bg-fill-card-hover">
       <button
         type="button"
         className="absolute inset-0 rounded-2xl border-0 bg-transparent"

@@ -1,5 +1,6 @@
 import { initial, join, last, split } from 'es-toolkit/compat';
 
+import { ApiError } from '@/api/error';
 import { cn } from '@/utils/css-class';
 
 import type { FormInstance } from 'antd';
@@ -7,6 +8,8 @@ import type { ComponentProps, ReactNode } from 'react';
 import type { ZodSafeParseResult, ZodType } from 'zod';
 import type {
   ICustomFormErrorOptions,
+  IPipelineHookResult,
+  IProgressStep,
   TStepValidationStatus,
 } from '@/ui/segments/contribute/shared/types';
 
@@ -182,6 +185,11 @@ export function parseFileName(fileName: string): { name: string; ext: string } {
   };
 }
 
+/** True only when obi-one rejected the file (400/422). Any other failure says nothing about the file. */
+export function isInvalidFileError(error: unknown): boolean {
+  return error instanceof ApiError && [400, 422].includes(error.cause?.status ?? 0);
+}
+
 /**
  * gets the file extension based on file type config
  */
@@ -239,3 +247,23 @@ export function getNextStepKey(
 }
 
 export const RequiredFieldMarker = <sup className="text-destructive">*</sup>;
+
+/** The steps a submission runs, each with its status and progress. */
+export function toProgressSteps(
+  steps: ReadonlyArray<{ key: string; label: string; mutationKey: string }>,
+  {
+    status,
+    stepProgress,
+    skippedSteps,
+  }: Pick<IPipelineHookResult<unknown>, 'status' | 'stepProgress' | 'skippedSteps'>
+): Array<IProgressStep> {
+  const skipped = new Set(skippedSteps);
+  return steps
+    .filter((step) => !skipped.has(step.mutationKey))
+    .map((step) => ({
+      key: step.key,
+      label: step.label,
+      status: status[step.mutationKey],
+      progress: stepProgress?.[step.mutationKey],
+    }));
+}

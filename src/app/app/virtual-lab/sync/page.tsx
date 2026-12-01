@@ -6,6 +6,7 @@ import { getSession } from '@/auth-fetch';
 import { config } from '@/config';
 import { WorkspaceWizard } from '@/ui/segments/app-setup/bootsync-wizard';
 import { resolveWorkspace, WizardSteps } from '@/ui/segments/app-setup/helpers';
+import { parseInternalUrl } from '@/utils/path';
 
 import type { ServerSideComponentProp } from '@/types/common';
 
@@ -28,6 +29,7 @@ export default async function Page({
   }
 
   const { virtualLab, project } = workspace;
+  const redirectTarget = parseInternalUrl(queryParams.redirectUrl);
 
   if (virtualLab && project) {
     if (queryParams.showcaseSlug) {
@@ -36,8 +38,11 @@ export default async function Page({
         `${config.ROOT_ROUTE}/${virtualLab.id}/${project.id}/reports/obi-showcase/${queryParams.showcaseSlug}?section=${section}`,
         RedirectType.replace
       );
-    } else if (queryParams.redirectUrl) {
-      redirect(queryParams.redirectUrl, RedirectType.replace);
+    } else if (redirectTarget) {
+      redirect(
+        `${redirectTarget.pathname}${redirectTarget.search}${redirectTarget.hash}`,
+        RedirectType.replace
+      );
     } else {
       // if the user has already visited a virtual lab/project and stored
       // then forward it first
