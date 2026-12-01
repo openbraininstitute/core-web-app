@@ -61,6 +61,7 @@ import {
   StackedPanes,
 } from '@/features/spike-viewer/spike-statistics/stacked-panes';
 import { TABLE_BOX_CLASS } from '@/features/spike-viewer/spike-statistics/statistics-plots';
+import { StackedSplit } from '@/features/spike-viewer/types';
 import { Button } from '@/ui/molecules/button';
 import { PillSelect } from '@/ui/molecules/select/pill-select';
 
@@ -419,6 +420,9 @@ function LfpReportView({
                 cells&apos; overview holds means over its bins, the total&apos;s their extremes, so
                 zoomed out the total&apos;s peaks read higher
               </PlotHelp>
+              {circuit && sidePanel && !dockedOpen && (
+                <OpenPanelButton titles={PANEL_TITLES} onOpen={() => sidePanel.setOpen(true)} />
+              )}
             </>
           }
         >
@@ -572,21 +576,14 @@ function LfpReportView({
   return (
     <>
       <StackedPanes
-        split="file"
-        header={
-          !dockedOpen && (
-            <div className="mb-3 flex min-w-0 items-center justify-end">
-              <OpenPanelButton titles={PANEL_TITLES} onOpen={() => sidePanel.setOpen(true)} />
-            </div>
-          )
-        }
+        split={StackedSplit.File}
         top={{ title: TRACES_TITLE, boxClassName: 'p-2', content: tracesPane }}
         bottom={{ title: TABLE_TITLE, boxClassName: 'px-3 pt-1 pb-2', content: table }}
       />
       {sidePanel.target &&
         createPortal(
           <StackedPanes
-            split="panel"
+            split={StackedSplit.Panel}
             floors={PANEL_FLOORS}
             top={{
               title: SCENE_TITLE,
