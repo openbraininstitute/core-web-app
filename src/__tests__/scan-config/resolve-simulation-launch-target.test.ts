@@ -18,7 +18,7 @@ const memodel: TLaunchInput = {
 
 const circuit = (
   scale: TCircuitScaleDictionary | null,
-  targetSimulator: string | null = 'NEURON'
+  targetSimulator: TLaunchInput['targetSimulator'] = 'NEURON'
 ): TLaunchInput => ({ entityType: EntityTypeDict.Circuit, scale, targetSimulator });
 
 describe('resolveSimulationLaunchTarget', () => {

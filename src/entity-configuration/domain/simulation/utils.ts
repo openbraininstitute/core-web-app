@@ -6,6 +6,7 @@ import {
   CircuitScaleDictionary,
   CircuitTargetSimulator,
   type TCircuitScaleDictionary,
+  type TCircuitTargetSimulator,
 } from '@/api/entitycore/types/entities/circuit';
 import { EntityTypeDict, type TEntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
@@ -55,11 +56,20 @@ const ENTITY_TYPE_TARGETS: Partial<Record<TEntityTypeDict, TSimulationLaunchTarg
   },
 };
 
-/** Simulators obi-one routes from `circuit_simulation` to their own task, by the simulation config. */
-const ROUTED_SIMULATORS: ReadonlySet<string> = new Set([
-  CircuitTargetSimulator.LearningEngine.key,
-  CircuitTargetSimulator.Nest.key,
-]);
+// obi-one routes `circuit_simulation` to the LearningEngine and NEST tasks from the simulation config.
+const ROUTED_SIMULATOR_TARGET: TSimulationLaunchTarget = {
+  taskType: ObiOneTaskTypeDict.CircuitSimulation,
+  requiresOfflineTokenConsent: true,
+};
+
+const SIMULATOR_TARGETS: Partial<Record<TCircuitTargetSimulator, TSimulationLaunchTarget>> = {
+  [CircuitTargetSimulator.Brian2.key]: {
+    taskType: ObiOneTaskTypeDict.CircuitSimulationBrian2,
+    requiresOfflineTokenConsent: true,
+  },
+  [CircuitTargetSimulator.LearningEngine.key]: ROUTED_SIMULATOR_TARGET,
+  [CircuitTargetSimulator.Nest.key]: ROUTED_SIMULATOR_TARGET,
+};
 
 export function resolveSimulationLaunchTarget({
   entityType,
@@ -68,22 +78,13 @@ export function resolveSimulationLaunchTarget({
 }: {
   entityType: TEntityTypeDict | null;
   scale: TCircuitScaleDictionary | null;
-  targetSimulator: string | null;
+  targetSimulator: TCircuitTargetSimulator | null;
 }): TSimulationLaunchTarget | null {
   const entityTarget = entityType ? ENTITY_TYPE_TARGETS[entityType] : undefined;
-  if (entityTarget) return entityTarget;
-  if (targetSimulator === 'Brian2') {
-    return {
-      taskType: ObiOneTaskTypeDict.CircuitSimulationBrian2,
-      requiresOfflineTokenConsent: true,
-    };
-  }
-  if (targetSimulator !== null && ROUTED_SIMULATORS.has(targetSimulator)) {
-    return { taskType: ObiOneTaskTypeDict.CircuitSimulation, requiresOfflineTokenConsent: true };
-  }
-  if (scale === null) return null;
+  const simulatorTarget = targetSimulator ? SIMULATOR_TARGETS[targetSimulator] : undefined;
+  const scaleTarget = scale ? SCALE_TARGETS[scale] : undefined;
 
-  return SCALE_TARGETS[scale] ?? null;
+  return entityTarget ?? simulatorTarget ?? scaleTarget ?? null;
 }
 
 // TODO Remove this after the data is migrated

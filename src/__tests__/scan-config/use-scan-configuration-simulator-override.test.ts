@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { CircuitTargetSimulator } from '@/api/entitycore/types/entities/circuit';
 import { useScanConfiguration } from '@/features/scan-config/components/hooks/use-scan-configuration';
 import {
   ScanConfigActivity,
@@ -8,7 +9,10 @@ import {
   type TScanConfigActivity,
   type TSupportedEntitiesForScanConfiguration,
 } from '@/features/scan-config/types';
-import { extractCircuitConfigureBinding } from '@/ui/segments/workflows/config/scan-config-binding';
+import {
+  extractCircuitConfigureBinding,
+  resolveSimulatorScanConfigOverride,
+} from '@/ui/segments/workflows/config/scan-config-binding';
 
 vi.mock('@/features/scan-config/components/atoms', () => ({
   useModelQuery: () => ({ entity: undefined, isLoading: false, error: null }),
@@ -33,6 +37,13 @@ const nestCircuit = {
   type: 'circuit',
   scale: 'small',
   target_simulator: 'NEST',
+} as unknown as TSupportedEntitiesForScanConfiguration;
+
+const neuronCircuit = {
+  id: 'nbs1',
+  type: 'circuit',
+  scale: 'small',
+  target_simulator: 'NEURON',
 } as unknown as TSupportedEntitiesForScanConfiguration;
 
 function render(activity: TScanConfigActivity, entity = brian2Circuit) {
@@ -73,5 +84,29 @@ describe('useScanConfiguration target_simulator override', () => {
   it('keeps the extraction form for a NEST circuit', () => {
     const ready = render(ScanConfigActivity.Extract, nestCircuit);
     expect(ready?.schemaName).toBe(SchemaNameDict.CircuitExtractionScanConfig);
+  });
+
+  it('keeps the default form for a NEURON circuit when simulating', () => {
+    const ready = render(ScanConfigActivity.Simulate, neuronCircuit);
+    expect(ready?.schemaName).toBe(SchemaNameDict.CircuitExtractionScanConfig);
+  });
+});
+
+describe('resolveSimulatorScanConfigOverride', () => {
+  it('gives the NEST form to NEST circuits only', () => {
+    for (const { key } of Object.values(CircuitTargetSimulator)) {
+      const schemaName = resolveSimulatorScanConfigOverride(key)?.schemaName;
+      expect(schemaName === SchemaNameDict.NestCircuitSimulationScanConfig).toBe(
+        key === CircuitTargetSimulator.Nest.key
+      );
+    }
+  });
+
+  it.each([
+    CircuitTargetSimulator.Neuron.key,
+    null,
+    undefined,
+  ])('keeps the default form for %s', (targetSimulator) => {
+    expect(resolveSimulatorScanConfigOverride(targetSimulator)).toBeNull();
   });
 });
