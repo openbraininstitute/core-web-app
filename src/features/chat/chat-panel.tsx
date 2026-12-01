@@ -125,39 +125,39 @@ export function ChatPanel({
   return (
     <div className="flex h-full min-h-0">
       {!conversationOnly && (
-      <ConversationRail
-        wide={listOnly}
-        conversations={conversations}
-        loading={isLoading}
-        error={isError ? String(error) : undefined}
-        selectedId={selectedId}
-        projectId={projectId}
-        onSelect={(id) => {
-          setFocus(null);
-          onSelect(id);
-        }}
-        onOpenResult={({ message }) => {
-          onSelect(message.conversationId);
-          setFocus({ messageId: message.id, threadId: message.threadId, at: Date.now() });
-        }}
-        onNew={() => setNewOpen(true)}
-      />
+        <ConversationRail
+          wide={listOnly}
+          conversations={conversations}
+          loading={isLoading}
+          error={isError ? error.message : undefined}
+          selectedId={selectedId}
+          projectId={projectId}
+          onSelect={(id) => {
+            setFocus(null);
+            onSelect(id);
+          }}
+          onOpenResult={({ message }) => {
+            onSelect(message.conversationId);
+            setFocus({ messageId: message.id, threadId: message.threadId, at: Date.now() });
+          }}
+          onNew={() => setNewOpen(true)}
+        />
       )}
       {!listOnly && (
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {selected ? (
-          <ConversationView
-            key={selected.id}
-            conversation={selected}
-            focus={focus}
-            onBack={conversationOnly ? onBack : undefined}
-          />
-        ) : isLoading ? (
-          <Skeleton className="m-6 h-40 rounded-xl" />
-        ) : (
-          <p className="text-neutral-5 p-6">Pick a conversation, or start one with New.</p>
-        )}
-      </section>
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {selected ? (
+            <ConversationView
+              key={selected.id}
+              conversation={selected}
+              focus={focus}
+              onBack={conversationOnly ? onBack : undefined}
+            />
+          ) : isLoading ? (
+            <Skeleton className="m-6 h-40 rounded-xl" />
+          ) : (
+            <p className="text-neutral-5 p-6">Pick a conversation, or start one with New.</p>
+          )}
+        </section>
       )}
       <NewChatDialog
         open={newOpen}

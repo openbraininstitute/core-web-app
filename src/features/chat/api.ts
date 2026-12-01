@@ -70,6 +70,9 @@ export async function chatFetch<T>(
       ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  }).catch(() => {
+    // the chat is a separate service: down or unreachable reads as such, not as a fetch error
+    throw new Error('The chat server cannot be reached just now.');
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error ?? `The chat server answered ${res.status}`);

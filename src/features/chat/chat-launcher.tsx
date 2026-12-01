@@ -20,7 +20,8 @@ const GAP = 12;
 /** A press that moves less than this is a click, not a drag. */
 const DRAG_PX = 5;
 const DOCK_KEY = 'obi-chat-dock';
-const DEFAULT_DOCK: Dock = { edge: 'right', at: 0.62 };
+// the bottom right corner
+const DEFAULT_DOCK: Dock = { edge: 'bottom', at: 1 };
 
 function readDock(): Dock {
   try {
@@ -107,8 +108,8 @@ export function ChatLauncher() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const { unread, mentions } = useUnreadTotals();
-  // On a phone the button stays just over the tabs along the foot, a finger's press opening the chat over the whole
-  // screen, its list first and a conversation in its place (the user asked for the chat made for a phone).
+  // On a phone the button stays at the bottom right, a finger's press opening the chat over the whole screen, its
+  // list first and a conversation in its place.
   const phone = useMediaQuery('(max-width: 767px)', false);
 
   // the place it was left in, once in the browser
@@ -125,8 +126,7 @@ export function ChatLauncher() {
 
   if (!CHAT_URL || !w) return null;
 
-  // over the tabs (3.5rem, and the phone's own inset under them) on the right
-  const docked = phone ? { left: w - SIZE - MARGIN, top: h - SIZE - MARGIN - 56 - 8 } : place(dock, w, h);
+  const docked = phone ? { left: w - SIZE - MARGIN, top: h - SIZE - MARGIN } : place(dock, w, h);
   const button = dragAt
     ? {
         left: clamp(dragAt.x - SIZE / 2, MARGIN, w - SIZE - MARGIN),
