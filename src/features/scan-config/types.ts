@@ -863,10 +863,7 @@ export type TBlock = {
 };
 
 export interface IBlockSingle extends TRootElement, TBlock {
-  /**
-   * `block_info`, the campaign's name and description, is laid out and edited as a `block_single`.
-   * Its values are not needed while the config is edited: they are asked for as it is generated.
-   */
+  /** `block_info` is laid out and edited as a `block_single`. */
   ui_element: typeof ScanConfigUIElementDict.BlockSingle | typeof ScanConfigUIElementDict.BlockInfo;
   additionalProperties: false;
   required?: string[];

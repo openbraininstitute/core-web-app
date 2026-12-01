@@ -31,14 +31,33 @@ const SCHEMA = {
   },
 } as unknown as ConfigSchema;
 
+const INFO_SCHEMA = {
+  type: 'object',
+  properties: {
+    info: {
+      ui_element: 'block_info',
+      type: 'object',
+      required: ['campaign_name', 'campaign_description'],
+      properties: {
+        campaign_name: { type: 'string', minLength: 1, maxLength: 10 },
+        campaign_description: { type: 'string', minLength: 1 },
+      },
+    },
+  },
+} as unknown as ConfigSchema;
+
+const EMPTY_INFO = { info: { campaign_name: null, campaign_description: null } } as Config;
+
 function renderForm({
   config = { info: { campaign_name: 'name' } },
   campaignId = '',
   extra,
+  schema = SCHEMA,
 }: {
   config?: Config;
   campaignId?: string;
   extra?: ReactNode;
+  schema?: ConfigSchema;
 } = {}) {
   const store = createScanConfigStore(config);
   const setCampaignId = vi.fn();
@@ -47,7 +66,7 @@ function renderForm({
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ScanConfigStoreProvider store={store}>
-        <ScanConfigErrorsProvider schema={SCHEMA}>
+        <ScanConfigErrorsProvider schema={schema}>
           <ScanConfigForm
             loading={false}
             campaignId={campaignId}
@@ -57,7 +76,7 @@ function renderForm({
             activity={ScanConfigActivity.Simulate}
             generatedApiUrl="/generate"
             entityType="circuit"
-            schema={SCHEMA}
+            schema={schema}
           >
             {extra}
             <input aria-label="Campaign name" />
@@ -162,5 +181,82 @@ describe('ScanConfigForm', () => {
 
     expect(setCampaignId).toHaveBeenCalledWith('');
     expect(generateScanConfigCampaign).not.toHaveBeenCalled();
+  });
+
+  describe('with a block_info', () => {
+    const nameField = () => screen.getByTestId('scan-config-campaign-info-name');
+    const descriptionField = () => screen.getByTestId('scan-config-campaign-info-description');
+    const dialogSubmit = () => screen.getByTestId('scan-config-campaign-info-submit');
+    const fill = (name: string, description: string) => {
+      fireEvent.change(nameField(), { target: { value: name } });
+      fireEvent.change(descriptionField(), { target: { value: description } });
+    };
+
+    it('opens the dialog on Generate instead of generating, even with the info empty', () => {
+      renderForm({ config: EMPTY_INFO, schema: INFO_SCHEMA });
+
+      expect(submitButton()).not.toBeDisabled();
+      fireEvent.click(submitButton());
+
+      expect(screen.getByRole('dialog', { name: 'Name your campaign' })).toBeInTheDocument();
+      expect(generateScanConfigCampaign).not.toHaveBeenCalled();
+    });
+
+    it('offers what the config holds, and generates once with it as named in the dialog', async () => {
+      const { store, setCampaignId } = renderForm({
+        config: { info: { campaign_name: 'old', campaign_description: null } } as Config,
+        schema: INFO_SCHEMA,
+      });
+
+      fireEvent.click(submitButton());
+      expect(nameField()).toHaveValue('old');
+      fill('  New  ', ' What for ');
+      fireEvent.click(dialogSubmit());
+
+      await waitFor(() => expect(setCampaignId).toHaveBeenCalledWith('campaign-1'));
+      const named = { info: { campaign_name: 'New', campaign_description: 'What for' } };
+      expect(generateScanConfigCampaign).toHaveBeenCalledTimes(1);
+      expect(generateScanConfigCampaign.mock.calls[0]?.[0]).toMatchObject({ config: named });
+      expect(store.getSnapshot()).toMatchObject(named);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('keeps what was typed in the info block on Cancel, and does not generate', () => {
+      const { store } = renderForm({ config: EMPTY_INFO, schema: INFO_SCHEMA });
+
+      fireEvent.click(submitButton());
+      fill('Half', '');
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(store.getSnapshot()).toMatchObject({
+        info: { campaign_name: 'Half', campaign_description: null },
+      });
+      expect(generateScanConfigCampaign).not.toHaveBeenCalled();
+      expect(submitButton()).toHaveFocus();
+    });
+
+    it('does not generate on its own from the dialog being submitted', () => {
+      renderForm({ config: EMPTY_INFO, schema: INFO_SCHEMA });
+
+      fireEvent.click(submitButton());
+      fireEvent.submit(screen.getByTestId('scan-config-campaign-info'));
+
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(generateScanConfigCampaign).not.toHaveBeenCalled();
+    });
+
+    it('still holds Generate back for an error of the info block that is not an empty field', () => {
+      renderForm({
+        config: { info: { campaign_name: 'a name too long', campaign_description: 'x' } } as Config,
+        schema: INFO_SCHEMA,
+      });
+
+      expect(submitButton()).toBeDisabled();
+      fireEvent.submit(screen.getByRole('form'));
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(generateScanConfigCampaign).not.toHaveBeenCalled();
+    });
   });
 });

@@ -48,10 +48,7 @@ export function ConfigForm({
   );
 }
 
-/**
- * Left tab/tree column, identical across every layout. `formShown` is for a layout that can have
- * a block picked with its form folded away; elsewhere a form is showing whenever one is open.
- */
+/** Left tab/tree column, identical across every layout. */
 export function LeftColumn({ props, state, formShown }: ColumnProps & { formShown?: boolean }) {
   return (
     <Left
@@ -126,10 +123,7 @@ const MIDDLE_WRAPPER_BASE = cn(
   'h-full min-w-0 overflow-x-hidden overflow-y-auto no-scrollbar border-r border-l border-gray-200 px-3'
 );
 
-/**
- * Standard scrollable middle wrapper used by the default layout. `onClose`, where the layout can
- * fold the column away, puts an × at the top right of what it shows.
- */
+/** Standard scrollable middle wrapper used by the default layout. */
 export function MiddleColumn({
   props,
   state,

@@ -27,8 +27,12 @@ const CONFIG = {
   stimuli: {},
 } as unknown as Config;
 
-const error = (instancePath: string, params: Record<string, unknown> = {}) =>
-  ({ instancePath, params, keyword: 'x', schemaPath: '#' }) as ErrorObject;
+const error = (instancePath: string, keyword = 'x', params: Record<string, unknown> = {}) =>
+  ({ instancePath, params, keyword, schemaPath: '#' }) as ErrorObject;
+
+const notString = (field: string) => error(`/info/${field}`, 'type', { type: 'string' });
+const missing = (instancePath: string, missingProperty: string) =>
+  error(instancePath, 'required', { missingProperty });
 
 describe('the info block', () => {
   it('is the root element obi-one declares a block_info', () => {
@@ -41,31 +45,48 @@ describe('the info block', () => {
       properties: { info: { ui_element: 'block_single' } },
     } as unknown as ConfigSchema;
     expect(infoBlockKey(old)).toBeUndefined();
-    const errors = [error('/info/campaign_name')];
+    const errors = [notString('campaign_name')];
     expect(withoutInfoErrors(errors, infoBlockKey(old))).toBe(errors);
   });
 
-  it('has its errors taken out of the config`s, the others kept', () => {
+  it('drops the errors that only say the name or description is not filled in', () => {
     const kept = error('/initialize/simulation_length');
     expect(
       withoutInfoErrors(
         [
-          error('/info/campaign_name'),
-          error('/info'),
-          error('', { missingProperty: 'info' }),
+          notString('campaign_name'),
+          notString('campaign_description'),
+          missing('/info', 'campaign_name'),
+          missing('/info', 'campaign_description'),
+          missing('', 'info'),
           kept,
-          // not the info block's: a name that only begins the same
-          error('/information/x'),
         ],
         infoBlockKey(SCHEMA)
       )
-    ).toEqual([kept, error('/information/x')]);
+    ).toEqual([kept]);
+  });
+
+  it('keeps the other errors of the info block, so a value the schema refuses is still flagged', () => {
+    const tooLong = error('/info/campaign_name', 'maxLength', { limit: 80 });
+    const badPattern = error('/info/campaign_name', 'pattern', { pattern: '^[a-z]+$' });
+    const otherField = notString('owner');
+    const otherRequired = missing('/info', 'owner');
+    const otherRoot = missing('', 'initialize');
+    const lookalike = error('/information/x');
+    const errors = [
+      tooLong,
+      badPattern,
+      otherField,
+      otherRequired,
+      otherRoot,
+      lookalike,
+      notString('campaign_name'),
+    ];
+    expect(withoutInfoErrors(errors, infoBlockKey(SCHEMA))).toEqual(errors.slice(0, -1));
   });
 
   it('leaves no errors at all where its own were the only ones', () => {
-    expect(
-      withoutInfoErrors([error('/info/campaign_description')], infoBlockKey(SCHEMA))
-    ).toBeNull();
+    expect(withoutInfoErrors([notString('campaign_description')], infoBlockKey(SCHEMA))).toBeNull();
     expect(withoutInfoErrors(null, infoBlockKey(SCHEMA))).toBeNull();
   });
 

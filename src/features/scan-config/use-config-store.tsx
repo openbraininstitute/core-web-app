@@ -108,8 +108,7 @@ export function ScanConfigErrorsProvider({
   const store = useScanConfigStore();
   const validateAll = useConfigValidator({ initialConfig, schema });
   const infoKey = useMemo(() => infoBlockKey(schema), [schema]);
-  // The campaign's name and description (obi-one's `block_info`) are asked for as it is generated:
-  // their being empty is no issue of the config, and holds Generate back nowhere.
+  // an empty `block_info` is asked for on Generate, not an issue of the config
   const validate = useCallback(
     (config: Config) => withoutInfoErrors(validateAll(config), infoKey),
     [validateAll, infoKey]

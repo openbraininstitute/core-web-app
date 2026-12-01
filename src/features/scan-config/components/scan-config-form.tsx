@@ -94,8 +94,6 @@ export function ScanConfigForm({
   const hasBlockingErrors = useHasIssues('');
   const getConfig = useGetConfig();
   const setConfig = useSetConfig();
-  // The campaign's name and description hold nothing up while the config is edited (their errors
-  // are not among the form's issues): Generate shows both first, to fill in or to change.
   const infoKey = infoBlockKey(schema);
   const [asking, setAsking] = useState<ICampaignInfo | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -137,14 +135,13 @@ export function ScanConfigForm({
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // the dialog's form bubbles its submit up through the portal
+    // the dialog's submit bubbles up through its portal
     if (event.target !== event.currentTarget) return;
     if (loading || generateCampaign.isPending || hasBlockingErrors) return;
     if (campaignId) {
       setCampaignId('');
       return;
     }
-    // every time, filled in or not: the last chance to change them
     if (infoKey) {
       setAsking(campaignInfoOf(getConfig(), infoKey));
       return;
@@ -173,7 +170,6 @@ export function ScanConfigForm({
           initial={asking}
           submitLabel={get(messages, `${activity}.Generate`, 'Generate campaign')}
           onCancel={(typed) => {
-            // kept in the Info block, to go on with there or the next time
             setConfig((config) => withCampaignInfo(config, infoKey, typed));
             putAwayDialog();
           }}

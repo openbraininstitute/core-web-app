@@ -14,21 +14,15 @@ import type { ICampaignInfo } from '@/features/scan-config/types';
 const FIELD_CLASS =
   'w-full rounded-xl border border-neutral-3 bg-white px-3 py-2 text-sm text-primary-9 outline-none placeholder:text-neutral-4 focus:border-primary-7';
 
-/**
- * The campaign's name and description, shown in the middle of the page as it is generated, to
- * fill in or to change, the page blurred behind. Both are needed. Cancel, Escape or a click
- * beside it puts it away, keeping what was typed.
- */
+/** Asks for the campaign's name and description as it is generated; cancelling keeps what was typed. */
 export function CampaignInfoDialog({
   initial,
   submitLabel,
   onCancel,
   onDone,
 }: {
-  /** What the config holds of the two already. */
   initial: ICampaignInfo;
   submitLabel: string;
-  /** Put away without generating: what was typed is handed over, to be kept. */
   onCancel: (typed: ICampaignInfo) => void;
   onDone: (info: ICampaignInfo) => void;
 }) {
@@ -45,8 +39,8 @@ export function CampaignInfoDialog({
       title={<span className="text-primary-9 text-base font-bold">Name your campaign</span>}
       closable={false}
       size="auto"
-      className="ring-primary-9/5 w-[460px] max-w-[calc(100vw-2rem)] rounded-3xl shadow-[0_24px_60px_-16px_rgb(0_39_102/0.35)] ring-1"
-      overlayClassName="bg-[rgb(240_243_248/0.45)] backdrop-blur-md"
+      className="ring-primary-9/5 shadow-primary-9/35 w-[460px] max-w-[calc(100vw-2rem)] rounded-3xl shadow-[0_24px_60px_-16px] ring-1"
+      overlayClassName="bg-neutral-1/45 backdrop-blur-md"
       headerClassName="px-6 pt-6 pb-0"
       bodyClassName="max-h-[calc(100vh-4rem)] px-6 pt-0 pb-6"
     >
@@ -63,7 +57,6 @@ export function CampaignInfoDialog({
         <label className="flex flex-col gap-1">
           <span className="text-primary-9 text-xs font-semibold">Campaign name</span>
           <input
-            // spelled out for the modal, which gives its first control the focus as it opens
             type="text"
             data-testid="scan-config-campaign-info-name"
             value={name}
@@ -94,12 +87,11 @@ export function CampaignInfoDialog({
           <button
             type="submit"
             data-testid="scan-config-campaign-info-submit"
-            // not `disabled`, which would leave the modal's focus trap without its last stop
             aria-disabled={!ready}
             className={cn(
               'rounded-full px-5 py-2 text-sm font-semibold',
               ready
-                ? `${LAUNCH_GREEN} ${GENERATE_CLICKABLE} text-white`
+                ? cn(LAUNCH_GREEN, GENERATE_CLICKABLE, 'text-white')
                 : 'cursor-default bg-neutral-1 text-neutral-4'
             )}
           >

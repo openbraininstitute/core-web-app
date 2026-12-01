@@ -41,7 +41,6 @@ import type React from 'react';
 
 import styles from './root-element.module.css';
 
-/** The nearest ancestor that scrolls up and down. */
 function scrollParent(element: HTMLElement): HTMLElement | null {
   for (let at = element.parentElement; at; at = at.parentElement) {
     if (/auto|scroll/.test(getComputedStyle(at).overflowY)) return at;
@@ -130,11 +129,7 @@ export function RootElement({
   setIsEditingKey: (k: boolean) => void;
   selectedMechanismsTab: string;
   setSelectedMechanismsTab: (tab: string) => void;
-  /**
-   * Whether the form column is showing a form at the moment: a block picked can be picked with
-   * its form folded away, and a click on it then opens the form where it would otherwise put the
-   * block away.
-   */
+  /** Whether the form column shows a form: a click on the picked block then puts it away. */
   formShown?: boolean;
 }) {
   const { isChatReady } = useAIConfig();
@@ -155,7 +150,6 @@ export function RootElement({
   // The block picked is one of this dictionary's own.
   const holdsSelected =
     isSelected && !!selectedEntry && entries.some((entry) => entry.name === selectedEntry);
-  // The form is showing the kinds of block to add to it.
   const adding = isBlockDictionary && isSelected && !selectedEntry && formShown;
   // lit only while its form shows; a shut dictionary stands in for the block picked in it
   const lit = isBlockDictionary
@@ -164,7 +158,7 @@ export function RootElement({
 
   if (!schema?.properties) return;
 
-  /** Folds the form away and leaves nothing picked: no block, and no dictionary lit for one. */
+  /** Folds the form away and leaves nothing picked. */
   const putAway = () => {
     setSelectedRootElement('');
     setSelectedEntry('');
@@ -202,7 +196,6 @@ export function RootElement({
     handleEntryClick('');
   };
 
-  /** A dictionary's row opens, shuts or adds to it; a block picked elsewhere keeps its form. */
   const toggleDictionary = () =>
     match({ adding, empty: canAdd && !hasEntries, isExpanded })
       .with({ adding: true }, () => {
@@ -251,7 +244,6 @@ export function RootElement({
                     return;
                   }
 
-                  // clicked again while its form shows, the block is put away
                   if (isSelected && formShown) {
                     putAway();
                     return;

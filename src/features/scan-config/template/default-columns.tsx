@@ -82,7 +82,6 @@ export function DefaultConfigColumns({ props, state }: Props) {
         )}
       >
         <div className="h-full min-h-0">
-          {/* folded, a form is not showing even for a block picked: a click on it opens it */}
           <LeftColumn props={props} state={listState} formShown={!alone && shut === 'none'} />
         </div>
         {shut === 'none' && (
@@ -91,27 +90,22 @@ export function DefaultConfigColumns({ props, state }: Props) {
               'h-full min-h-0 min-w-0 border-l border-gray-200',
               alone ? 'opacity-0' : 'opacity-100 transition-opacity delay-160 duration-650'
             )}
-            // folded away, it is not there to read, to click or to tab into either
             inert={alone}
           >
             <MiddleColumn
               props={props}
               state={state}
-              // scrolls to the window's edges, over its padding
               className="-my-3 h-[calc(100%+1.5rem)] border-x-0 py-3"
-              // the × at the form's top right folds it away again, until a block is next picked
               onClose={() => state.setFormRevealed(false)}
             />
           </div>
         )}
       </ConfigForm>
       {shut === 'middle' && (
-        // the form's track with nothing in it, so the preview keeps its own
+        // keeps the form's grid track
         <div aria-hidden />
       )}
       {shut === 'both' && (
-        // Its ring a pixel under the page's clip, and its foot level with the preview's boxes:
-        // with the list shut too, the one way back.
         <ShutPaneBar upright title="Parameters" onOpen={reset} className="mt-px mb-3 ml-px" />
       )}
       <PreviewColumn boxed={boxed} edge={{ gridRef, onDrag: onEdgeDrag, onReset: reset }}>
@@ -190,7 +184,6 @@ export function PreviewColumn({
 export const DEFAULT_COLUMNS_GRID = 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)]';
 /** The same with the form's track folded to nothing and the preview the wider for it. */
 const ALONE_COLUMNS_GRID = 'grid-cols-[minmax(0,1fr)_minmax(0,0fr)_minmax(0,3fr)]';
-/** The form opening out beside the list, and folding away. */
 const COLUMNS_EASE =
   'transition-[grid-template-columns] duration-650 ease-[cubic-bezier(0.22,1,0.36,1)]';
 

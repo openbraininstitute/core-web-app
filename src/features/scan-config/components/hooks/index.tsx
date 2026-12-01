@@ -51,7 +51,6 @@ export function useConfigValidator({
 
   if (schema && initialConfig && !initialConfigValidated.current) {
     initialConfigValidated.current = true;
-    // the campaign's name and description are asked for on generate: their errors do not fail the page
     const errors = withoutInfoErrors(validate(initialConfig), infoKey);
     if (errors) {
       log('error', '[schema validation failed]', { initialConfig, schema }, { errors });
