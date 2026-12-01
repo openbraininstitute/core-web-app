@@ -14,10 +14,23 @@ function minMaxField(pairs: number, low: number, high: number): LfpField {
 }
 
 describe('fieldLimit', () => {
-  // These give strides of 2 and 6 before they are made odd.
+  // These give even strides before they are made odd.
   it.each([250_000, 700_000])('reads both ends of %i min/max bins', (pairs) => {
     expect(fieldLimit(minMaxField(pairs, -100, 3000))).toBe(1500);
     expect(fieldLimit(minMaxField(pairs, -3000, 100))).toBe(1500);
+  });
+
+  it("takes the typical contact's peak, so the few far louder saturate", () => {
+    const contacts = 100;
+    const bins = 50;
+    const data = new Int16Array(contacts * bins);
+    for (let c = 0; c < contacts; c++) {
+      const peak = c < 3 ? 3000 : 100 + c;
+      for (let b = 0; b < bins; b++) data[c * bins + b] = b % 2 === 0 ? peak : -peak / 2;
+    }
+    const field: LfpField = { contacts, bins, binMs: 1, start: 0, kind: 'value', data, scale: 0.5 };
+
+    expect(fieldLimit(field)).toBe(197 * 0.5);
   });
 
   it('falls back on 1 µV for a silent field', () => {

@@ -31,15 +31,30 @@ export function colourScale(limit: number): ColourScale {
   };
 }
 
-/** The 99.9th percentile of |V| over a field, sampled where it is large. */
+/** Values of each contact sampled for its peak. */
+const SAMPLES_PER_CONTACT = 2_048;
+
+/**
+ * |V| at the scale's ends: the 95th percentile over the contacts of each one's own 99.9th, so
+ * the few beside a soma saturate rather than leave the rest pale.
+ */
 export function fieldLimit(field: LfpField): number {
-  const { data, scale } = field;
+  const { data, scale, contacts } = field;
+  const perContact = data.length / contacts;
   // Odd: min/max data alternates lows and highs, and an even stride would read one of them only.
-  const stride = Math.max(1, Math.floor(data.length / 200_000)) | 1;
-  const sample = new Float32Array(Math.ceil(data.length / stride));
-  for (let i = 0, j = 0; i < data.length; i += stride, j++) sample[j] = Math.abs(data[i]);
-  sample.sort();
-  return sample[Math.floor((sample.length - 1) * 0.999)] * scale || 1;
+  const stride = Math.max(1, Math.floor(perContact / SAMPLES_PER_CONTACT)) | 1;
+  const sample = new Float32Array(Math.ceil(perContact / stride));
+  const peaks = new Float32Array(contacts);
+  for (let c = 0; c < contacts; c++) {
+    let n = 0;
+    for (let i = c * perContact; i < (c + 1) * perContact; i += stride) {
+      sample[n++] = Math.abs(data[i]);
+    }
+    const own = sample.subarray(0, n).sort();
+    peaks[c] = own[Math.floor((n - 1) * 0.999)];
+  }
+  peaks.sort();
+  return peaks[Math.floor((contacts - 1) * 0.95)] * scale || 1;
 }
 
 export function formatUv(uv: number): string {
