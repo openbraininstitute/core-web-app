@@ -539,20 +539,16 @@ export function useWindowRows(
   // Kept while the window moves within the same tiles, so the field isn't put together again
   const inWindow = fromOverview ? [] : windowTiles(index, axis, levelAt, [from, to]);
   const [firstTile, tileCount] = [inWindow[0], inWindow.length];
-  const tiles = useMemo(
-    () => Array.from({ length: tileCount }, (_, t) => firstTile + t),
-    [firstTile, tileCount]
-  );
-  const tooMany = windowBytes(index, axis, rowsRead ?? 0, levelAt, tiles.length) > MAX_WINDOW_BYTES;
+  const tooMany = windowBytes(index, axis, rowsRead ?? 0, levelAt, tileCount) > MAX_WINDOW_BYTES;
   const queryClient = useQueryClient();
   const at = { queryClient, source, sha256, index, axis };
   const read = useQueries({
     queries:
-      tooMany || tiles.length === 0
+      tooMany || tileCount === 0
         ? []
         : contacts.flatMap((contact) =>
             choice.groups.flatMap((group) =>
-              tiles.map((tile) => tileQuery(at, group, contact, levelAt, tile))
+              inWindow.map((tile) => tileQuery(at, group, contact, levelAt, tile))
             )
           ),
     combine: allRead<Int16Array>,
@@ -560,6 +556,7 @@ export function useWindowRows(
   const wanted = useMemo(() => {
     if (!read.data) return null;
     const data = read.data;
+    const tiles = Array.from({ length: tileCount }, (_, t) => firstTile + t);
     const perContact = choice.groups.length * tiles.length;
     const fields = choice.groups.map((group, g) =>
       windowField(
@@ -573,7 +570,7 @@ export function useWindowRows(
     );
     const rows = new Map(contacts.map((contact, row) => [contact, row]));
     return { field: sumFields(fields), rows };
-  }, [read.data, choice.groups, tiles, index, axis, levelAt, contacts]);
+  }, [read.data, choice.groups, firstTile, tileCount, index, axis, levelAt, contacts]);
   const [shown, setShown] = useState<{ of: LfpField; rows: TraceRows } | null>(null);
   if (wanted && shown?.rows !== wanted) setShown({ of: overview, rows: wanted });
   const none = { rows: null, finestBinMs, tooMany, failed: false };

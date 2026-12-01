@@ -280,9 +280,10 @@ export function CircuitCells({
   // After the spikes are handed over, as they start the replay again: subscribing brings it back to the cursor.
   useEffect(() => {
     if (!viewer || !timeCursor || !spikeData) return;
-    return timeCursor.subscribe((t) => {
+    const unsubscribe = timeCursor.subscribe((t) => {
       if (t !== null) viewer.seekSpikes(t);
     });
+    return unsubscribe;
   }, [viewer, timeCursor, spikeData]);
 
   const [electrodeTracker, setElectrodeTracker] = useState<ElectrodeTracker | null>(null);

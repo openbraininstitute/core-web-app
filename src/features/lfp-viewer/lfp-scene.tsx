@@ -1,6 +1,7 @@
 'use client';
 
 import { Slider } from 'antd';
+import { throttle } from 'es-toolkit';
 import { useEffect, useMemo, useState } from 'react';
 
 import { CircuitScene } from '@/features/circuit-viewer/circuit-scene';
@@ -186,27 +187,20 @@ export function LfpScene({
   // Recoloured only while on screen, and drawn again only where a contact's colour changed.
   useEffect(() => {
     if (!active) return;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let recoloredAt = 0;
     let pending: number | null = null;
+    const recolor = throttle(() => {
+      if (pending === null) return;
+      const next = levelsAt(field, scale, pending, hideBelow);
+      setLevels((shown) => (shown && sameLevels(shown, next) ? shown : next));
+    }, RECOLOR_MS);
     const unsubscribe = timeCursor.subscribe((t) => {
       if (t === null) return;
       pending = binAt(field, t);
-      if (timer) return;
-      timer = setTimeout(
-        () => {
-          timer = null;
-          recoloredAt = performance.now();
-          if (pending === null) return;
-          const next = levelsAt(field, scale, pending, hideBelow);
-          setLevels((shown) => (shown && sameLevels(shown, next) ? shown : next));
-        },
-        Math.max(0, RECOLOR_MS - (performance.now() - recoloredAt))
-      );
+      recolor();
     });
     return () => {
       unsubscribe();
-      if (timer) clearTimeout(timer);
+      recolor.cancel();
     };
   }, [active, timeCursor, field, scale, hideBelow]);
 
