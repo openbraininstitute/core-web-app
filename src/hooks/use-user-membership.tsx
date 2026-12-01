@@ -50,7 +50,6 @@ export function makeRoles(
   };
 }
 
-/** Whether the roles let the user enter the workspace: a member or admin of its lab or project. */
 export function hasWorkspaceAccess(roles: ReturnType<typeof makeRoles>) {
   return (
     roles.isVirtualLabMember ||

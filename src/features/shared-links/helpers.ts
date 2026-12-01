@@ -72,8 +72,8 @@ export function shouldRehome({
   hasProject: boolean;
   projectError: unknown;
 }): boolean {
-  // a user with no groups (a new user) keeps the /sync flow and its setup wizard
-  if (!groups.data?.groups.length) return false;
+  const isNewUser = !groups.data?.groups.length;
+  if (isNewUser) return false;
   if (!hasProject) return isForbiddenOrNotFound(projectError);
   const roles = makeRoles(groups, workspace.virtualLabId, workspace.projectId);
   return !hasWorkspaceAccess(roles) && !roles.isProjectWaitlisted;

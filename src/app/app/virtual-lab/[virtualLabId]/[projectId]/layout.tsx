@@ -27,7 +27,6 @@ export default async function Layout({ children, params: promisedParams }: Props
   const { virtualLabId, projectId } = await promisedParams;
   const queryClient = getQueryClient();
 
-  // independent reads: fetched together, so the guard adds no round trip for members
   const [{ data, error }, userGroups] = await Promise.all([
     tryCatch(
       queryClient.fetchQuery({

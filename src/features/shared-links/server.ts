@@ -30,7 +30,6 @@ async function readLinkedEntity(id: string | null): Promise<TLinkedEntity | null
     const e = await getEntity({ id });
     return { readable: true, isPublic: e.authorized_public, projectId: e.authorized_project_id };
   } catch (error) {
-    // only a 403/404 means private or gone; on any other failure the page rules still apply
     return isForbiddenOrNotFound(error) ? { readable: false } : null;
   }
 }
@@ -42,8 +41,6 @@ function workspaceExists(workspace: WorkspaceContext) {
   );
 }
 
-// one at a time: the usual case (the first workspace exists) costs one request
-// ponytail: at most MAX_FALLBACK_CHECKS; more stale entries than that end on the 403
 async function firstExistingWorkspace(candidates: WorkspaceContext[]) {
   for (const workspace of candidates.slice(0, MAX_FALLBACK_CHECKS)) {
     if (await workspaceExists(workspace)) return workspace;
@@ -64,7 +61,6 @@ export async function resolveSharedLinkRedirect({
     search: '',
   };
 
-  // independent reads: one round trip instead of two
   const [recent, entity] = await Promise.all([
     tryCatch(getUserRecentWorkspace()),
     readLinkedEntity(getLinkedEntityId(link.pathname)),
@@ -87,9 +83,8 @@ export async function resolveSharedLinkRedirect({
     entity,
     exclude: workspace,
   });
-  if (!destination.workspace || destination.workspace === fallback) return destination.url;
-
-  // the private entity's project: a stale group can name a deleted project
+  const isEntityProject = !needsFallback(entity);
+  if (!destination.workspace || !isEntityProject) return destination.url;
   return (await workspaceExists(destination.workspace))
     ? destination.url
     : forbiddenUrl(ForbiddenReason.PrivateEntity);

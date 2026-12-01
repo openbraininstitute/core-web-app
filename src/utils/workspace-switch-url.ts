@@ -57,8 +57,6 @@ const notebooksStrategy: SectionStrategy = (rest, params) => ({
   params: cleanSearchParams({ searchParams: params, keepKeys: [SCOPE_QUERY_PARAMS] }),
 });
 
-// Content that is the same in every project (Sanity reports, get-started pages):
-// path and query are fully portable.
 const samePageStrategy =
   (section: string): SectionStrategy =>
   (rest, params) => ({
