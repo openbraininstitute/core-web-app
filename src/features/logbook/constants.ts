@@ -24,6 +24,15 @@ export const PAGES_REFRESH_MS = 120_000;
 /** Quiet time after the last `pages` notice before the list is read again: one read per burst. */
 export const PAGES_NOTICE_DEBOUNCE_MS = 200;
 
+/** First wait before the logs feed opens again after it ended; it doubles up to LOGS_FEED_RETRY_MAX_MS. */
+export const LOGS_FEED_RETRY_MS = 1000;
+
+/** Longest wait between two tries to open the logs feed. */
+export const LOGS_FEED_RETRY_MAX_MS = 30_000;
+
+/** A `logs` event reads the list after a random wait up to this, so every open list does not read at the same instant. */
+export const LOGS_NOTICE_SPREAD_MS = 1000;
+
 /** Most Yjs client ids asked in one writers request. */
 export const WRITERS_MAX_CLIENTS = 100;
 

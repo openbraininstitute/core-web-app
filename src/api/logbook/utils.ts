@@ -13,6 +13,8 @@ export async function logbookApi() {
   return authApiClient(`${logbookBaseUrl()}/v1`);
 }
 
+export const logsFeedUrl = (): string => `${logbookBaseUrl()}/v1/research/feed`;
+
 export function collaborationUrl(pageId: string): string {
   const url = new URL(
     `${logbookBaseUrl()}/v1/collaboration/${encodeURIComponent(pageId)}`,

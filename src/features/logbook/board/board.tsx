@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { PageKind } from '@/api/logbook/types';
+import { useLogsFeed } from '@/features/logbook/api/logs-feed';
 import {
   DEFAULT_ORDER,
   logsOf,
@@ -84,6 +85,7 @@ export function Board({ me, project, logId, pageId }: IBoardProps) {
   useEffect(() => {
     if (logs.isSuccess) void loadLogView();
   }, [logs.isSuccess]);
+  useLogsFeed(project.projectId);
   const create = useCreateLog(project);
   const update = useUpdateLog(project);
   const remove = useDeleteLog(project);
