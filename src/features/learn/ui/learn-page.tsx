@@ -169,11 +169,18 @@ const DEV_DEFAULTS = {
 };
 
 /** The sections everyone sees; the rest only with the `learn` flag on (the courses, and those still being tried). */
-const OPEN_SECTIONS: readonly string[] = ['glossary', 'tutorials', 'walkthroughs', 'ai-tools'];
+const OPEN_SECTIONS: readonly string[] = [
+  'glossary',
+  'tutorials',
+  'walkthroughs',
+  'ai-tools',
+  'standard',
+];
 
 /**
  * Learn: the platform's help, its sections as hexagons along the top of the left column (tutorial
- * videos, walkthroughs, the glossary and the AI assistant's tools), the chosen entry on the right. With the
+ * videos, walkthroughs, the glossary, the AI assistant's tools, and the Data & Workflows Standard:
+ * every entity type and workflow configuration, from the live API), the chosen entry on the right. With the
  * `learn` flag on, the free courses too, listed with how far through each the learner is, and the
  * chosen one on the right, with a way in, one of its figures to try, and what it covers.
  */
@@ -249,7 +256,6 @@ export function LearnPage({
       'conferences',
       'showcases',
       'teach',
-      'standard',
     ])
   );
   // with every course's flag off, no Courses either; and with the `learn` flag off, only the sections everyone sees

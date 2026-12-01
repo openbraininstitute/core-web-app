@@ -41,8 +41,8 @@ export default async function Page({
       learnPath={learnPagePath(config.ROOT_ROUTE, virtualLabId, projectId)}
       tutorials={tutorials ?? []}
       // and the outside sections' and the workflows', not waited for: each streams in when its
-      // source answers, cached for an hour, and empty if it cannot be read in time; not asked for
-      // at all without the flag, which leaves their sections out
+      // source answers, cached for an hour, and empty if it cannot be read in time; the outside
+      // ones not asked for at all without the flag, which leaves their sections out
       lectures={
         dev
           ? Promise.all([wwnRecordings(), wwnUpcoming()]).then(([recorded, upcoming]) => ({
@@ -53,7 +53,7 @@ export default async function Page({
       }
       conferences={dev ? conferences() : Promise.resolve([])}
       articles={dev ? transmitterArticles() : Promise.resolve([])}
-      workflows={dev ? obiOneWorkflows() : Promise.resolve({ configs: [], blocks: {} })}
+      workflows={obiOneWorkflows()}
     />
   );
 }

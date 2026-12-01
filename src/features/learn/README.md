@@ -1,11 +1,12 @@
 # Learn
 
 The platform's help and its free courses, in one page whose sections are hexagons: tutorial videos,
-walkthroughs, a glossary and the AI assistant's chat tools, for everyone; the courses, each one deck of slides,
-behind the `learn` feature flag, off by default. With the flag on, the Dev settings gear also offers
-the sections still being tried out: teaching material and outside sources (lectures from World Wide
-Neuro, literature from Europe PMC, articles from The Transmitter, conferences and workshops), and the
-Data & Workflows Standard. The old Help page is gone: `/help` sends its tutorials, glossary and AI
+walkthroughs, a glossary, the AI assistant's chat tools, and the Data & Workflows Standard (every
+entity type and workflow configuration, from the live API), for everyone; the courses, each one
+deck of slides, behind the `learn` feature flag, off by default. With the flag on, the Dev settings
+gear also offers the sections still being tried out: teaching material and outside sources
+(lectures from World Wide Neuro, literature from Europe PMC, articles from The Transmitter,
+conferences and workshops). The old Help page is gone: `/help` sends its tutorials, glossary and AI
 chat tools links on to the same sections here.
 
 Learn's own settings (`learn-settings.ts`) are set from the Dev settings gear on the Learn page and
