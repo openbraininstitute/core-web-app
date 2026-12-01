@@ -28,6 +28,9 @@ export function CampaignInfoDialog({
 }) {
   const [name, setName] = useState(initial.campaign_name);
   const [description, setDescription] = useState(initial.campaign_description);
+  // On a phone near the top, clear of the keyboard, which waits for a tap. Read as it opens, by a click.
+  const phone =
+    typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 767px)').matches;
   const ready = !!name.trim() && !!description.trim();
   const cancel = () =>
     onCancel({ campaign_name: name.trim(), campaign_description: description.trim() });
@@ -35,6 +38,8 @@ export function CampaignInfoDialog({
   return (
     <Modal
       open
+      position={phone ? 'top' : 'center'}
+      focusTrap={!phone}
       onClose={cancel}
       title={<span className="text-primary-9 text-base font-bold">Name your campaign</span>}
       closable={false}
