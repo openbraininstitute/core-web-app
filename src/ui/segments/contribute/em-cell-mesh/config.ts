@@ -1,4 +1,7 @@
-import { EMCellMeshGenerationMethodDictionary } from '@/api/entitycore/types/entities/em-cell-mesh';
+import {
+  EMCellMeshGenerationMethodDictionary,
+  EMCellMeshTypeDictionary,
+} from '@/api/entitycore/types/entities/em-cell-mesh';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { EMCellMeshSchema } from '@/ui/segments/contribute/em-cell-mesh/schema';
 import { DEFAULT_LICENSE_ID } from '@/ui/segments/contribute/shared/schemas';
@@ -10,16 +13,13 @@ import type {
   IContributionStep,
 } from '@/ui/segments/contribute/shared/types';
 
+export const CONVERSION_MUTATION_KEY = 'convertEMCellMesh';
+
 export const EM_CELL_MESH_PROGRESS_STEPS = [
   {
     key: 'em-cell-mesh',
     label: 'Creating Cell Mesh',
     mutationKey: 'createEMCellMesh',
-  },
-  {
-    key: 'assets',
-    label: 'Uploading Assets',
-    mutationKey: 'createEMCellMeshAssets',
   },
   {
     key: 'contribution',
@@ -30,6 +30,16 @@ export const EM_CELL_MESH_PROGRESS_STEPS = [
     key: 'mtype-classification',
     label: 'Creating M-Type Classification',
     mutationKey: 'createMtypeClassification',
+  },
+  {
+    key: 'assets',
+    label: 'Uploading Assets',
+    mutationKey: 'createEMCellMeshAssets',
+  },
+  {
+    key: 'conversion',
+    label: 'Starting Conversion to GLB',
+    mutationKey: CONVERSION_MUTATION_KEY,
   },
 ];
 
@@ -46,6 +56,7 @@ export function createEMCellMeshConfig(
       setup: {
         brain_region_id: brainRegionId,
         generation_method: EMCellMeshGenerationMethodDictionary.MarchingCubes,
+        mesh_type: EMCellMeshTypeDictionary.Static,
       } as TEMCellMeshForm['setup'],
       contribution: [{}] as unknown as TEMCellMeshForm['contribution'],
       license_id: DEFAULT_LICENSE_ID,

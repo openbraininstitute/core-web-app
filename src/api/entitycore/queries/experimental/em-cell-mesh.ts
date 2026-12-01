@@ -1,14 +1,8 @@
-import z from 'zod';
-
-import {
-  EMCellMeshGenerationMethodDictionary,
-  EMCellMeshTypeDictionary,
-} from '@/api/entitycore/types/entities/em-cell-mesh';
 import { entityCoreApi, getEntityCoreContext } from '@/api/entitycore/utils';
-import { valuesToEnumTuple } from '@/utils/array';
 
 import type {
   IEMCellMesh,
+  IEMCellMeshCreate,
   IEmCellMeshQueryFilters,
 } from '@/api/entitycore/types/entities/em-cell-mesh';
 import type { TMeasurableEntityExpandParam } from '@/api/entitycore/types/shared/expand';
@@ -76,44 +70,12 @@ export async function getEmCellMesh({
   });
 }
 
-///
-
-const EMCellMeshSchema = z.object({
-  name: z
-    .string({ error: 'Cell mesh name is required' })
-    .nonempty({ error: 'Cell mesh name is required' }),
-  description: z
-    .string({ error: 'Cell mesh description is required' })
-    .nonempty({ error: 'Cell mesh description is required' }),
-  brain_region_id: z.uuid({ error: 'Brain region is required' }),
-  subject_id: z.uuid({ error: 'Subject is required' }),
-  license_id: z.uuid({ error: 'License is required' }),
-  experiment_date: z.string().nullish(),
-  contact_email: z.string().nullish(),
-  published_in: z.string().nullish(),
-  notice_text: z.string().nullish(),
-  em_dense_reconstruction_dataset_id: z.uuid({ error: 'Dataset is required' }),
-  release_version: z.number().int(),
-  dense_reconstruction_cell_id: z.string().regex(/^\d+$/),
-  generation_method: z.enum(valuesToEnumTuple(EMCellMeshGenerationMethodDictionary)),
-  level_of_detail: z.number().int(),
-  generation_parameters: z.record(z.string(), z.unknown()).nullish(),
-  mesh_type: z.enum(valuesToEnumTuple(EMCellMeshTypeDictionary)),
-});
-
-export type TEMCellMeshCreate = z.infer<typeof EMCellMeshSchema>;
-
-/**
- * Creates a new cell morphology
- * @param param0
- * @returns A promise that resolves to the created cell morphology
- */
 export async function createEMCellMesh({
   context,
   payload,
 }: {
   context?: WorkspaceContext | null;
-  payload: TEMCellMeshCreate;
+  payload: IEMCellMeshCreate;
 }) {
   const api = await entityCoreApi();
   return await api.post<IEMCellMesh>(baseUri, {
@@ -123,5 +85,22 @@ export async function createEMCellMesh({
       ...getEntityCoreContext(context).headers,
     },
     body: payload,
+  });
+}
+
+/** Deletes the mesh and, with it, its assets and their files. */
+export async function deleteEMCellMesh({
+  id,
+  context,
+}: {
+  id: string;
+  context?: WorkspaceContext | null;
+}) {
+  const api = await entityCoreApi();
+  return await api.delete<void>(`${baseUri}/${id}`, {
+    headers: {
+      accept: 'application/json',
+      ...getEntityCoreContext(context).headers,
+    },
   });
 }

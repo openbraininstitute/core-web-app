@@ -8,12 +8,11 @@ describe('isInvalidFileError', () => {
     expect(isInvalidFileError(new ApiError('bad file', { status }))).toBe(true);
   });
 
-  it.each([401, 403, 429, 500, 502, 503, 504, 507])(
-    'is false for a %i, which says nothing about the file',
-    (status) => {
-      expect(isInvalidFileError(new ApiError('server failed', { status }))).toBe(false);
-    }
-  );
+  it.each([
+    401, 403, 429, 500, 502, 503, 504, 507,
+  ])('is false for a %i, which says nothing about the file', (status) => {
+    expect(isInvalidFileError(new ApiError('server failed', { status }))).toBe(false);
+  });
 
   it('is false without a status, for a network error, or for nothing', () => {
     expect(isInvalidFileError(new ApiError('no status'))).toBe(false);
