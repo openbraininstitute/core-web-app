@@ -395,7 +395,8 @@ export type TNotice =
       readonly actor: IWriterActor;
     }
   | { readonly type: typeof CollaborationNotice.ReadOnly; readonly reason: TReadOnlyReason }
-  | { readonly type: typeof CollaborationNotice.Closing };
+  | { readonly type: typeof CollaborationNotice.Closing }
+  | { readonly type: typeof CollaborationNotice.Pages };
 
 export interface IWriterActor {
   readonly userId: string;
@@ -842,6 +843,12 @@ export interface IUploadTarget {
   readonly project: WorkspaceContext;
   readonly client: QueryClient;
   readonly notify: (notice: INotice) => void;
+}
+
+/** A file on its way up: whole percent sent (0 to 100), and whether it failed. */
+export interface IUploadProgress {
+  readonly percent: number;
+  readonly failed: boolean;
 }
 
 export const ViewMode = { Read: 'read', Edit: 'edit' } as const;

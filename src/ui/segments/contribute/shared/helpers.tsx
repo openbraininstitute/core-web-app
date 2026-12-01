@@ -1,5 +1,6 @@
 import { initial, join, last, split } from 'es-toolkit/compat';
 
+import { ApiError } from '@/api/error';
 import { cn } from '@/utils/css-class';
 
 import type { FormInstance } from 'antd';
@@ -182,6 +183,11 @@ export function parseFileName(fileName: string): { name: string; ext: string } {
     name: join(initial(parts), '.'),
     ext: last(parts) ?? '',
   };
+}
+
+/** True only when obi-one rejected the file (400/422). Any other failure says nothing about the file. */
+export function isInvalidFileError(error: unknown): boolean {
+  return error instanceof ApiError && [400, 422].includes(error.cause?.status ?? 0);
 }
 
 /**

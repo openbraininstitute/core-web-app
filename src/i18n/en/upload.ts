@@ -14,6 +14,7 @@ export const messages = {
     'This mesh has $$ triangles. The viewer shows meshes of up to about $$$ triangles, so it will be stored but not displayed.',
   MeshObjAboveViewerLimit:
     'This OBJ holds about $$ triangles. The viewer shows meshes of up to about $$$ triangles, so the converted mesh will be stored but likely not displayed.',
+  FileCheckUnavailable: 'The file $$ could not be checked right now. Please try again later.',
   FileSizeExceeded: 'File "$$" exceeds the maximum size of $$$.',
   FileNotAccepted: 'File "$$" is not an accepted file type.',
   MaxFilesExceeded: 'You can only upload a maximum of $$ files.',

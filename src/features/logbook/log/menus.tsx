@@ -144,8 +144,8 @@ function SourceChoice({
         <label
           key={source}
           className={cn(
-            'group relative flex flex-col gap-1.5 rounded-xl border border-block-border p-2.5 transition-[background-color,border-color] has-checked:border-primary-4 has-checked:bg-primary-0 has-focus-visible:outline-2 has-focus-visible:outline-primary-4',
-            disabled ? 'cursor-default' : 'cursor-pointer hover:bg-fill-item-hover'
+            'group relative flex flex-col gap-1.5 rounded-xl border border-transparent bg-fill-card p-2.5 transition-[background-color,border-color] has-checked:border-primary-4 has-checked:bg-primary-0 has-focus-visible:outline-2 has-focus-visible:outline-primary-4',
+            disabled ? 'cursor-default' : 'cursor-pointer hover:bg-fill-card-hover'
           )}
         >
           <input

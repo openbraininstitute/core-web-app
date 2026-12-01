@@ -97,8 +97,10 @@ export function Setup() {
           },
         ]}
       >
-        <InputNumber
+        <InputNumber<string>
           stringMode
+          min="0"
+          precision={0}
           className="h-12 w-full rounded-full flex items-center [&_.ant-input-number-handler-wrap]:hidden"
           placeholder="Enter cell ID (int)"
         />
@@ -135,9 +137,10 @@ export function Setup() {
 
       <Form.Item
         name={['setup', 'generation_method']}
-        label={renderLabel('Generation method', 'main')}
+        label={renderLabel('Generation method', 'main', RequiredFieldMarker)}
         rules={[
           {
+            required: true,
             validator: createZodFieldValidator(EMCellMeshSchema, 'setup.generation_method', form),
           },
         ]}

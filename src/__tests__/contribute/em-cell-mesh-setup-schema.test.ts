@@ -57,6 +57,8 @@ describe('EM cell mesh setup schema', () => {
     ['release_version', 2_147_483_648, 'Release version is too large'],
     ['level_of_detail', 2_147_483_648, 'Level of detail is too large'],
     ['dense_reconstruction_cell_id', '1.5', 'Dense reconstruction cell id must be a whole number'],
+    ['dense_reconstruction_cell_id', '-3', 'Dense reconstruction cell id must be a whole number'],
+    ['dense_reconstruction_cell_id', 'abc', 'Dense reconstruction cell id must be a whole number'],
     [
       'dense_reconstruction_cell_id',
       '9223372036854775808',

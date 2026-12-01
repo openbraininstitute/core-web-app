@@ -27,7 +27,7 @@ export function PageSteps({ pages, page, onOpen }: IPageNavProps) {
   const { previous, next } = neighboursOf(pages, page.id);
   if (isNil(previous) && isNil(next)) return null;
   const card =
-    'flex min-w-0 flex-col gap-0.5 rounded-2xl border border-block-border bg-white px-4 py-3 text-left transition-colors hover:border-primary-4 hover:bg-soft';
+    'flex min-w-0 flex-col gap-0.5 rounded-2xl bg-fill-card px-4 py-3 text-left transition-colors hover:bg-fill-card-hover';
   return (
     <nav
       className="mt-10 grid grid-cols-2 gap-3 border-t border-rule pt-6 max-sm:grid-cols-1"
