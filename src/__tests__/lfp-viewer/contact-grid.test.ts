@@ -419,6 +419,16 @@ describe('voxelsOf', () => {
     expect(looks[15]).toBe(0);
   });
 
+  it('keeps a contact one level off zero in sight, and still less opaque than the next', () => {
+    const levels = new Uint8Array(contacts).fill(levelOf(0));
+    levels[0] = levelOf(0) + 1;
+    levels[1] = levelOf(0) - 2;
+    const { looks } = voxelsOf(placeVoxels(grid, null), levels);
+    expect(looks[3]).toBeGreaterThanOrEqual(0.1);
+    expect(looks[7]).toBeGreaterThan(looks[3]);
+    expect(looks[11]).toBe(0);
+  });
+
   it('keeps where the boxes are when only the colours change', () => {
     const placement = placeVoxels(grid, null);
     const quiet = voxelsOf(placement, new Uint8Array(contacts).fill(levelOf(0)));

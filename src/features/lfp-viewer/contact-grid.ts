@@ -19,8 +19,9 @@ const MIN_SLICES = 5;
 const MIN_IN_ROWS = 0.5;
 /** How much of its step a voxel fills, so that those next to it stand apart. */
 const VOXEL_FILL = 0.85;
-/** How opaque a voxel at the scale's limit is, and how fast that falls towards zero, so that the quiet ones clear. */
+/** How opaque a voxel is at the scale's limit and at its first level off zero, and how fast it falls between. */
 const VOXEL_OPACITY = 0.55;
+const VOXEL_MIN_OPACITY = 0.1;
 const VOXEL_OPACITY_POWER = 1.6;
 /** How much of its step a slice's tile fills, across the slice and through it. */
 const TILE_FILL = 0.98;
@@ -38,10 +39,12 @@ const TURNED_AXES = ['a', 'b', 'c'];
 const LEVEL_RGB = Array.from({ length: SCENE_LEVELS }, (_, level) =>
   rgbAt(positionOfLevel(level)).map((channel) => channel / 255)
 );
-const LEVEL_OPACITY = Array.from(
-  { length: SCENE_LEVELS },
-  (_, level) => VOXEL_OPACITY * Math.abs(positionOfLevel(level)) ** VOXEL_OPACITY_POWER
-);
+const LEVEL_OPACITY = Array.from({ length: SCENE_LEVELS }, (_, level) => {
+  const position = Math.abs(positionOfLevel(level));
+  return position === 0
+    ? 0
+    : VOXEL_MIN_OPACITY + (VOXEL_OPACITY - VOXEL_MIN_OPACITY) * position ** VOXEL_OPACITY_POWER;
+});
 
 export type GridSlice = { axis: number; index: number };
 
