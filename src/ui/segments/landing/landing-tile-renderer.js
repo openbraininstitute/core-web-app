@@ -225,7 +225,9 @@ export function createLandingTileRenderer(
   // (a let: a tile fading in or out is drawn into a layer of its own, `ctx` pointed at it meanwhile)
   let ctx = cv.getContext('2d');
   if (!ctx) throw new Error('Canvas rendering is unavailable');
-  const DPR = Math.min(whiteField && !heroAbove ? 2 : 1.5, window.devicePixelRatio || 1);
+  const defaultDPR = Math.min(whiteField && !heroAbove ? 2 : 1.5, window.devicePixelRatio || 1);
+  let DPR = defaultDPR;
+  let artworkLayout = null;
   cv.width = 1920 * DPR;
   cv.height = STAGE_H * DPR;
 
@@ -1064,6 +1066,14 @@ export function createLandingTileRenderer(
     };
   };
   const isBig = (c) => !!c.move || (c.place?.big ?? 0) > 0;
+  const paintedPlace = (c, now) => {
+    const at = c.role === 'feature' ? placeOf(c, now) : homeOf(c);
+    if (!artworkLayout) return at;
+    const big = at.big ?? 0;
+    const offset =
+      (artworkLayout.fieldX - 960) * (1 - big) + (artworkLayout.modelX - HERO_TILE.x) * big;
+    return { ...at, x: at.x + offset };
+  };
   // behind the chapters, the tiles move about on each change of chapter: each glides from where it is to a spot of
   // its own a little way off, staggered (`stir`); `shiftAt` is how far it is from its place
   const STIR = { reach: [60, 190], ms: 1400, stagger: 400 };
@@ -1829,7 +1839,7 @@ export function createLandingTileRenderer(
 
   // where a tile's middle is now (as it wanders)
   const middleOf = (c, now) => {
-    const p = c.role === 'feature' ? placeOf(c, now) : homeOf(c);
+    const p = paintedPlace(c, now);
     const [dx, dy] = driftAt(c, now);
     const [sx, sy] = shiftAt(c, now);
     return [p.x + dx + sx, p.y + dy + sy];
@@ -2063,7 +2073,7 @@ export function createLandingTileRenderer(
     if (whiteField && started && !underDecided) decideUnder();
     if (whiteField && started && !LINKS.lines && runSubjects(now)) active = true;
     const geometry = drawn.map((c) => {
-      const at = c.role === 'feature' ? placeOf(c, now) : homeOf(c);
+      const at = paintedPlace(c, now);
       const [dx, dy] = driftAt(c, now);
       const [sx, sy] = shiftAt(c, now);
       return { c, x: at.x + dx + sx, y: at.y + dy + sy, r: radiusOf(c) * at.k };
@@ -2160,7 +2170,7 @@ export function createLandingTileRenderer(
       }
       if (c.h <= 0.01 || c.displayRadius <= 0.01) continue;
       const rs = c.role === 'feature' ? c.baseR : radiusOf(c);
-      const at = c.role === 'feature' ? placeOf(c, now) : homeOf(c);
+      const at = paintedPlace(c, now);
       const [dx, dy] = driftAt(c, now);
       const [sx, sy] = shiftAt(c, now);
       const ox = dx + sx,
@@ -2235,7 +2245,7 @@ export function createLandingTileRenderer(
   // ---------- hover: every raised tile (big, medium, white) lifts a little under the mouse ----------
   // the tile under the pointer is found on the hexagon itself (highest tile wins where they overlap)
   const insideHex = (c, x, y) => {
-    const at = c.role === 'feature' ? (c.place ?? homeOf(c)) : homeOf(c);
+    const at = paintedPlace(c, performance.now());
     const r = c.displayRadius ?? radiusOf(c) * at.k,
       dx = Math.abs(x - at.x),
       dy = Math.abs(y - at.y);
@@ -2251,7 +2261,7 @@ export function createLandingTileRenderer(
   }
   const pointerMove = (e) => {
     const rect = canvas.getBoundingClientRect(),
-      s = rect.width / 1920;
+      s = rect.width / (artworkLayout?.width ?? 1920);
     const x = (e.clientX - rect.left) / s,
       y = (e.clientY - rect.top) / s;
     let hit = null;
@@ -2274,7 +2284,7 @@ export function createLandingTileRenderer(
   const backdropMove = (e) => {
     if (!visible || reduceMotion) return;
     const rect = canvas.getBoundingClientRect(),
-      s = rect.width / 1920;
+      s = rect.width / (artworkLayout?.width ?? 1920);
     const x = (e.clientX - rect.left) / s,
       y = (e.clientY - rect.top) / s;
     for (const c of cells) {
@@ -2554,6 +2564,21 @@ export function createLandingTileRenderer(
     });
 
   return {
+    setArtworkLayout(layout) {
+      artworkLayout = layout;
+      // The enlarged logical stage still needs only the viewport's physical
+      // pixels, rather than allocating an oversized offscreen bitmap.
+      DPR = layout
+        ? Math.min(defaultDPR, layout.scale * (window.devicePixelRatio || 1))
+        : defaultDPR;
+      const width = Math.ceil((layout?.width ?? 1920) * DPR);
+      const height = Math.ceil(STAGE_H * DPR);
+      if (cv.width !== width || cv.height !== height) {
+        cv.width = width;
+        cv.height = height;
+      }
+      kick();
+    },
     selectFeature(index) {
       if (heroCell?.feature === index) return;
       // (whiteField) no tile holds a film: the one beside the field changes over to it

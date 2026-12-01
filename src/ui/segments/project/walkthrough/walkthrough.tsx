@@ -37,6 +37,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { IDummyAccount } from './account-flow';
 
 import pills from '@/ui/segments/landing/cta-pill.module.css';
+import compactHeader from '@/ui/segments/landing/layout/compact-header.module.css';
 import publicTour from './public-tour.module.css';
 
 /** Run a render slot without evaluating its event callbacks in the parent's render scope. */
@@ -900,18 +901,29 @@ export function Walkthrough<C extends IWalkthroughChapter>({
         const titleHeight = title.getBoundingClientRect().height;
         const ai = text.dataset.chapterText === 'agents';
         const closing = text.dataset.chapterText === 'join';
+        const compact = root.clientHeight < 650;
         const mediaHeight = ai
           ? 0
           : closing
-            ? Math.min(((root.clientWidth - 32) * 1066 * 1.25) / 1633, root.clientHeight * 0.36)
-            : Math.min((root.clientWidth - 32) * 0.5625, root.clientHeight * 0.25);
-        const titleMediaGap = root.clientHeight >= 740 ? 60 : 40;
-        const groupHeight = titleHeight + titleMediaGap + (ai ? 0 : mediaHeight + 32) + tailHeight;
+            ? Math.min(
+                ((root.clientWidth - 32) * 1066 * 1.25) / 1633,
+                root.clientHeight * (compact ? 0.28 : 0.36)
+              )
+            : Math.min(
+                (root.clientWidth - 32) * 0.5625,
+                root.clientHeight * (compact ? 0.2 : 0.25)
+              );
+        const titleMediaGap = compact ? 16 : root.clientHeight >= 740 ? 60 : 40;
+        const mediaCopyGap = compact ? 20 : 32;
+        const groupHeight =
+          titleHeight + titleMediaGap + (ai ? 0 : mediaHeight + mediaCopyGap) + tailHeight;
         // Keep titles higher and centered, with a distinct pause before the
         // demonstration; compact phones retain a smaller, comfortable gap.
-        const titleTop = Math.max(104, (root.clientHeight - groupHeight) / 2 + 6);
+        const titleTop = compact
+          ? Math.max(100, (root.clientHeight - 120 + 100 - groupHeight) / 2)
+          : Math.max(104, (root.clientHeight - groupHeight) / 2 + 6);
         const mediaTop = titleTop + titleHeight + titleMediaGap;
-        const copyTop = mediaTop + (ai ? 0 : mediaHeight + 32);
+        const copyTop = mediaTop + (ai ? 0 : mediaHeight + mediaCopyGap);
         section.style.setProperty('--mobile-title-top', `${titleTop}px`);
         section.style.setProperty('--mobile-media-top', `${mediaTop}px`);
         section.style.setProperty('--mobile-copy-top', `${copyTop}px`);
@@ -1138,7 +1150,8 @@ export function Walkthrough<C extends IWalkthroughChapter>({
             <div
               className={cn(
                 'pointer-events-none fixed inset-x-0 top-0 z-[70] flex items-start justify-between px-[clamp(20px,3vw,40px)] pt-[22px] max-sm:px-[16px] max-sm:pt-[14px] squat:pt-[10px]',
-                introContent && 'bg-transparent pb-[14px]'
+                introContent && 'bg-transparent pb-[14px]',
+                introContent && compactHeader.header
               )}
             >
               <Link
@@ -1190,9 +1203,22 @@ export function Walkthrough<C extends IWalkthroughChapter>({
                 <FindOutMore
                   shown={introDone || !!introContent}
                   informationTypography={!!introContent}
+                  onHome={
+                    introContent
+                      ? () => {
+                          rootRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+                          backToIntro();
+                        }
+                      : undefined
+                  }
                 />
                 {/* For now, the home it leads to, uncovered as the walkthrough lifts away. */}
-                <button type="button" onClick={finish} className={cn(pills.pill, pills.header)}>
+                <button
+                  data-header-platform
+                  type="button"
+                  onClick={finish}
+                  className={cn(pills.pill, pills.header)}
+                >
                   <span className="sm:hidden">Enter platform</span>
                   <span className="max-sm:hidden">Enter the platform</span>
                 </button>

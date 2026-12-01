@@ -9,6 +9,7 @@ import { cn } from '@/utils/css-class';
 import { FindOutMore } from '../find-out-more';
 
 import pills from '../../cta-pill.module.css';
+import compact from '../compact-header.module.css';
 
 /** Transparent top navigation shared by the information pages. */
 export default function Menu({ className }: { className?: string }) {
@@ -18,6 +19,7 @@ export default function Menu({ className }: { className?: string }) {
       data-testid="site-header"
       className={cn(
         'fixed inset-x-0 top-0 z-[999] flex items-start justify-between bg-transparent px-[clamp(20px,3vw,40px)] pt-[22px] pb-[10px] max-sm:px-[16px] max-sm:pt-[14px]',
+        compact.header,
         className
       )}
     >
@@ -33,6 +35,7 @@ export default function Menu({ className }: { className?: string }) {
         <Link
           href="/app/virtual-lab"
           data-testid="header-go-to-platform"
+          data-header-platform
           className={cn(pills.pill, pills.header)}
         >
           <span className="sm:hidden">Enter platform</span>

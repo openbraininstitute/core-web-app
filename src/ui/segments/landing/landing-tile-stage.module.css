@@ -547,8 +547,8 @@
     transform: scale(var(--stage-scale));
     transform-origin: 0 0;
     top: 56px;
-    left: calc(100% - 1920px * var(--stage-scale));
-    width: 1920px;
+    left: 0;
+    width: calc(var(--artwork-width, 1920) * 1px);
     height: 1080px;
   }
   .introCopy {

@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { firstPaintReady, firstPaintShown, wordsBegan } from './first-paint-handoff';
 import { LANDING_MODELS as FEATURES } from './landing-models';
+import { landscapeArtworkLayout } from './landscape-artwork-layout';
 
 import styles from './landing-tile-stage.module.css';
 
@@ -63,6 +64,9 @@ export function LandingTileStage({
     selectFeature: (index: number) => void;
     smallsNow: () => Smalls;
     dispose: () => void;
+    setArtworkLayout: (
+      layout: { width: number; fieldX: number; modelX: number; scale: number } | null
+    ) => void;
   } | null>(null);
   const latest = useRef({ scene, onSelect, onInteraction, visible });
   useLayoutEffect(() => {
@@ -134,18 +138,24 @@ export function LandingTileStage({
       // Keep CSS first-paint sizing, then resolve the scale to a number. Safari can
       // accept the trig expression in CSS.supports while miscomputing container units.
       if (phone) {
+        engine.current?.setArtworkLayout(null);
         composition.style.left = '0px';
         composition.style.top = '0px';
         const scale = Math.min(width / 1000, (height - PHONE_COPY_HEIGHT - 48) / stageH);
         composition.style.setProperty('--stage-scale', String(Math.max(0.01, scale)));
       } else if (width <= 1023 && height <= 500 && width > height) {
-        composition.style.setProperty(
-          '--stage-scale',
-          String(Math.min((width * 0.64) / 1920, (height - 124) / stageH))
-        );
+        const copy = composition.querySelector<HTMLElement>(`.${styles.introCopy}`);
+        const copyRight =
+          (copy?.getBoundingClientRect().right ?? width * 0.4 + 20) -
+          container.getBoundingClientRect().left;
+        const layout = landscapeArtworkLayout(width, height, copyRight);
+        composition.style.setProperty('--stage-scale', String(layout.scale));
+        composition.style.setProperty('--artwork-width', String(layout.width));
+        engine.current?.setArtworkLayout(layout);
         composition.style.left = '0px';
         composition.style.top = '0px';
       } else {
+        engine.current?.setArtworkLayout(null);
         const scale = Math.max(0.01, Math.min(width / 1920, height / stageH));
         composition.style.setProperty('--stage-scale', String(scale));
         composition.style.left = `${(width / scale - 1920) / 2}px`;
@@ -213,6 +223,7 @@ export function LandingTileStage({
               if (!disposed) setFailed(true);
             },
           });
+          fitStage();
           engine.current.setVisible(latest.current.visible && onScreen.current);
           const own = engine.current;
           landingSmalls = () => own.smallsNow();
