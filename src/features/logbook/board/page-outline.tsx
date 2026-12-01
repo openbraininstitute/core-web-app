@@ -1,7 +1,9 @@
 import { isNil, isNotNil } from 'es-toolkit';
+import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 
 import { PageKind } from '@/api/logbook/types';
+import { EASE_OUT } from '@/constants/motion';
 import {
   pageToShow,
   useCreateSection,
@@ -36,6 +38,7 @@ export function PageOutline(props: IPageOutlineProps) {
   const [adding, setAdding] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<IPage | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const reduce = useReducedMotion();
   const list = pages.data ?? [];
   const outline = useRef<HTMLDivElement>(null);
   const shown = list.length > 0;
@@ -70,11 +73,18 @@ export function PageOutline(props: IPageOutlineProps) {
     });
 
   return (
-    <div ref={outline} className="-mt-2 mb-1 flex scroll-mb-2 flex-col">
+    <motion.div
+      ref={outline}
+      className="-mt-2 mb-1 flex flex-none scroll-mb-2 flex-col"
+      initial={{ height: 0, opacity: 0, overflow: 'hidden' }}
+      animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }}
+      exit={{ height: 0, opacity: 0, overflow: 'hidden' }}
+      transition={{ duration: reduce ? 0 : 0.2, ease: EASE_OUT }}
+    >
       <ul className="m-0 ml-[22px] flex list-none flex-col p-0" aria-label={`Pages of ${logName}`}>
-        {list.map((page) => {
-          const isSection = page.kind === PageKind.Section;
-          return (
+        {list
+          .filter((page) => page.kind === PageKind.Section)
+          .map((page) => (
             <li key={page.id} className={BRANCH}>
               {renaming === page.id ? (
                 <RenameField
@@ -90,36 +100,29 @@ export function PageOutline(props: IPageOutlineProps) {
                     type="button"
                     className={ROW}
                     aria-current={page.id === current?.id ? 'page' : undefined}
-                    title={isSection ? page.title : 'The main page of the log'}
+                    title={page.title}
                     onClick={() => props.onOpen(page)}
-                    onDoubleClick={isSection ? () => setRenaming(page.id) : undefined}
+                    onDoubleClick={() => setRenaming(page.id)}
                   >
                     <span className="flex flex-none text-neutral-4">
-                      <Icon name={isSection ? 'page' : 'home'} size={14} />
+                      <Icon name="page" size={14} />
                     </span>
                     <span className="min-w-0 truncate">{page.title}</span>
                   </button>
-                  {isSection ? (
-                    <CardMenu
-                      name={page.title}
-                      deleteLabel="Delete page"
-                      onRename={() => setRenaming(page.id)}
-                      onDelete={() => setDeleting(page)}
-                    >
-                      <button
-                        type="button"
-                        className={DOTS}
-                        aria-label={`Actions for ${page.title}`}
-                      >
-                        <Icon name="dots" size={14} stroke={2.4} />
-                      </button>
-                    </CardMenu>
-                  ) : null}
+                  <CardMenu
+                    name={page.title}
+                    deleteLabel="Delete page"
+                    onRename={() => setRenaming(page.id)}
+                    onDelete={() => setDeleting(page)}
+                  >
+                    <button type="button" className={DOTS} aria-label={`Actions for ${page.title}`}>
+                      <Icon name="dots" size={14} stroke={2.4} />
+                    </button>
+                  </CardMenu>
                 </>
               )}
             </li>
-          );
-        })}
+          ))}
         <li className={BRANCH}>
           {isNil(adding) ? (
             <button
@@ -158,6 +161,6 @@ export function PageOutline(props: IPageOutlineProps) {
           onClose={() => setDeleting(null)}
         />
       )}
-    </div>
+    </motion.div>
   );
 }

@@ -1,4 +1,5 @@
-import { isNil, uniqBy } from 'es-toolkit';
+import { isNil, isNotNil, uniqBy } from 'es-toolkit';
+import { AnimatePresence } from 'motion/react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { match } from 'ts-pattern';
@@ -352,7 +353,7 @@ export function LogsEmpty({
 
 const MENU_ITEM = cn(
   DROPDOWN_ITEM,
-  'flex w-full items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-left text-[14px] font-semibold text-primary-9 transition-colors hover:bg-fill-item-hover'
+  'flex w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-left text-[14px] font-semibold text-primary-9 transition-colors hover:bg-fill-item-hover'
 );
 
 export function CardMenu({
@@ -467,6 +468,8 @@ export function Rail(props: IRailProps) {
     run(id, props.onRename(id, name));
   };
   const [deleting, setDeleting] = useState<IResearchLog | null>(null);
+  const [foldedId, setFoldedId] = useState<string | null>(null);
+  const folded = isNotNil(activeId) && foldedId === activeId;
   return (
     <>
       {props.heading === RailHeading.None ? null : (
@@ -518,7 +521,7 @@ export function Rail(props: IRailProps) {
                 onClick={() => props.onPick(log.id)}
               />
               <div className="pointer-events-none relative flex flex-col gap-1 p-[12px_14px_12px_16px]">
-                <span className="flex items-center gap-1.5 pr-[30px]">
+                <span className="flex items-start gap-1.5 pr-[30px] group-data-[on=true]:pr-[66px]">
                   {renaming === log.id ? (
                     <RenameField
                       name={log.name}
@@ -526,13 +529,13 @@ export function Rail(props: IRailProps) {
                       onCancel={() => setRenaming(null)}
                     />
                   ) : (
-                    <span className="min-w-0 truncate text-[15px] font-bold text-primary-9 group-data-[on=true]:text-white">
+                    <span className="line-clamp-2 min-w-0 text-[15px] leading-5 font-bold break-words text-primary-9 group-data-[on=true]:text-white">
                       {log.name}
                     </span>
                   )}
                   {log.authorized_public ? (
                     <span
-                      className="grid size-[18px] flex-none place-items-center rounded-[6px] bg-scope-public-bg text-scope-public-fg"
+                      className="mt-px grid size-[18px] flex-none place-items-center rounded-[6px] bg-scope-public-bg text-scope-public-fg"
                       title="Public"
                     >
                       <Icon name="globe" size={12} stroke={2} />
@@ -545,7 +548,7 @@ export function Rail(props: IRailProps) {
                   </span>
                 ) : null}
                 {log.description.trim().length > 0 ? (
-                  <span className="line-clamp-2 text-[13px] leading-[18px] text-neutral-10 group-data-[on=true]:text-white group-data-[on=true]:opacity-85">
+                  <span className="line-clamp-3 text-[13px] leading-[18px] text-neutral-10 group-data-[on=true]:text-white group-data-[on=true]:opacity-85">
                     {log.description}
                   </span>
                 ) : null}
@@ -564,14 +567,36 @@ export function Rail(props: IRailProps) {
               >
                 <button
                   type="button"
-                  className="absolute top-2 right-2 grid size-7 place-items-center rounded-[8px] border-0 bg-transparent text-neutral-4 opacity-0 transition-opacity duration-150 ease-[ease] group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 group-data-[on=true]:bg-white/14 group-data-[on=true]:text-white"
+                  className="absolute top-2 right-2 grid size-7 place-items-center rounded-full border-0 bg-transparent text-neutral-4 opacity-0 transition-opacity duration-150 ease-[ease] group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 group-data-[on=true]:bg-white/14 group-data-[on=true]:opacity-100 group-data-[on=true]:text-white"
                   aria-label={`Actions for ${log.name}`}
                 >
                   <Icon name="dots" size={16} stroke={2.4} />
                 </button>
               </CardMenu>
+              {log.id === activeId ? (
+                <button
+                  type="button"
+                  className="absolute top-2 right-10 grid size-7 cursor-pointer place-items-center rounded-full border-0 bg-white/14 text-white"
+                  aria-expanded={!folded}
+                  aria-label={
+                    folded ? `Show the pages of ${log.name}` : `Hide the pages of ${log.name}`
+                  }
+                  title={folded ? 'Show pages' : 'Hide pages'}
+                  onClick={() => setFoldedId(folded ? null : log.id)}
+                >
+                  <span
+                    className={cn('flex transition-transform duration-150', folded && '-rotate-90')}
+                  >
+                    <Icon name="chevronDown" size={16} stroke={2.4} />
+                  </span>
+                </button>
+              ) : null}
             </div>
-            {log.id === activeId ? props.outline : null}
+            <AnimatePresence initial={false}>
+              {log.id === activeId && !folded ? (
+                <Fragment key={log.id}>{props.outline}</Fragment>
+              ) : null}
+            </AnimatePresence>
           </Fragment>
         ))}
         <LoadMore more={props.more} skeleton={<PillSkeletons count={2} />} />
