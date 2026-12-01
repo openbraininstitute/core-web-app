@@ -14,13 +14,14 @@ import {
 import {
   CONTROL,
   CONTROL_ICON_ONLY,
+  TIP_LABEL,
   ZOOM_MAX,
   ZOOM_MIN,
   ZOOM_STEP,
 } from '@/features/logbook/constants';
 import { CodeView, CsvTable } from '@/features/logbook/editor/blocks/file-view';
 import { withViews } from '@/features/logbook/editor/extensions';
-import { IconTip, TIP_LABEL } from '@/features/logbook/elements/icon-tip';
+import { IconTip } from '@/features/logbook/elements/icon-tip';
 import { LinesSkeleton } from '@/features/logbook/elements/skeletons';
 import { savedOf } from '@/features/logbook/helpers';
 import { useObjectUrl } from '@/features/logbook/hooks/use-object-url';

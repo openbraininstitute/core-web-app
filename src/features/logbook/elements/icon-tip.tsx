@@ -5,9 +5,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip'
 
 import type { ReactElement } from 'react';
 
-/** Marks a control's text label, so IconTip knows when the control shows its icon alone. */
-export const TIP_LABEL = { 'data-tip-label': true } as const;
-
 const labelShown = (trigger: HTMLElement | null): boolean =>
   trigger?.querySelector('[data-tip-label]')?.checkVisibility() ?? false;
 

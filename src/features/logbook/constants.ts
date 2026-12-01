@@ -198,3 +198,6 @@ export const CONTRIBUTORS_MAX_IDS = 100;
 
 /** Wait before sending a contributors request, so the cards shown together share one request. */
 export const CONTRIBUTORS_BATCH_WAIT_MS = 10;
+
+/** Marks a control's text label, so IconTip knows when the control shows its icon alone. */
+export const TIP_LABEL = { 'data-tip-label': true } as const;

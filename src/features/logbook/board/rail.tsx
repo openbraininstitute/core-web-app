@@ -1,5 +1,4 @@
 import { isNil, isNotNil, uniqBy } from 'es-toolkit';
-import { AnimatePresence } from 'motion/react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { match } from 'ts-pattern';
@@ -9,6 +8,7 @@ import { useContributors } from '@/features/logbook/api/contributors';
 import { colourOf } from '@/features/logbook/blocks/colour';
 import { OrderButton } from '@/features/logbook/board/log-order';
 import { DROPDOWN_ITEM, POPOVER_PANEL } from '@/features/logbook/constants';
+import { Collapse } from '@/features/logbook/elements/collapse';
 import { PillSkeletons } from '@/features/logbook/elements/skeletons';
 import { dateOf } from '@/features/logbook/helpers';
 import { DeleteLogDialog } from '@/features/logbook/log/delete-log-dialog';
@@ -578,6 +578,7 @@ export function Rail(props: IRailProps) {
                   type="button"
                   className="absolute top-2 right-10 grid size-7 cursor-pointer place-items-center rounded-full border-0 bg-white/14 text-white"
                   aria-expanded={!folded}
+                  aria-controls={`pages-${log.id}`}
                   aria-label={
                     folded ? `Show the pages of ${log.name}` : `Hide the pages of ${log.name}`
                   }
@@ -592,11 +593,11 @@ export function Rail(props: IRailProps) {
                 </button>
               ) : null}
             </div>
-            <AnimatePresence initial={false}>
-              {log.id === activeId && !folded ? (
-                <Fragment key={log.id}>{props.outline}</Fragment>
-              ) : null}
-            </AnimatePresence>
+            {log.id === activeId ? (
+              <Collapse open={!folded} id={`pages-${log.id}`} className="-mt-2">
+                {props.outline}
+              </Collapse>
+            ) : null}
           </Fragment>
         ))}
         <LoadMore more={props.more} skeleton={<PillSkeletons count={2} />} />
