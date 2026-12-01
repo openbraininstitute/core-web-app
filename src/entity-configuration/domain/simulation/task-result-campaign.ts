@@ -4,6 +4,8 @@ import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import type { TTaskActivityType } from '@/api/entitycore/types/entities/task-activity';
 import type { WorkspaceContext } from '@/types/common';
 
+// TODO: duplicates `usedTaskConfigId` and `Task.campaignIdOf` in `task-functions.ts`; delete this
+// file and point the extraction, validation and optimisation-target callers there.
 /** id of the task config an activity of `type` used to generate entity `id` */
 export async function usedTaskConfigId(
   id: string,
