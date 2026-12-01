@@ -46,13 +46,13 @@ export const debugFlag = defineFlag<boolean>({
   visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
 });
 
-/** The Data table's mark for a project's own records: two people, or one. */
-export const projectScopeIconFlag = defineFlag<'two' | 'one'>({
-  key: 'project-scope-icon',
-  defaultValue: 'two',
-  values: ['two', 'one'],
-  labels: ['Two people', 'One person'],
-  description: 'Project icon in the Data table',
+/** Learn: its tab in the project's top menu, its page of courses and the courses themselves. Off
+ * unless switched on. */
+export const learnFlag = defineFlag<boolean>({
+  key: 'learn',
+  defaultValue: false,
+  values: [true, false],
+  description: 'Learn: free courses, each a deck of slides',
   visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
 });
 
@@ -109,7 +109,7 @@ export const flags = [
   extracellularRecordingArrayBuildFlag,
   electrodeOverlaysFlag,
   debugFlag,
-  projectScopeIconFlag,
+  learnFlag,
   courseToolbarFlag,
   greyMenuPillsFlag,
   hideHelpFlag,

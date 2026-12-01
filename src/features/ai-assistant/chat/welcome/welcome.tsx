@@ -1,9 +1,26 @@
 import React from 'react';
 
-import { AiSparkles } from '@/ui/segments/project/brains-walkthrough/agent-ready';
 import { classNames } from '@/util/utils';
 
 import styles from './welcome.module.css';
+
+/** A four-pointed star of `r` about (`x`, `y`), its sides drawn in a little towards the middle. */
+const star = (x: number, y: number, r: number) => {
+  const k = r * 0.18;
+  return `M${x} ${y - r}Q${x + k} ${y - k} ${x + r} ${y}Q${x + k} ${y + k} ${x} ${y + r}Q${x - k} ${y + k} ${x - r} ${y}Q${x - k} ${y - k} ${x} ${y - r}Z`;
+};
+
+/** Three stars, a large one and two small, the mark AI goes by. */
+function AiSparkles() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <path
+        fill="currentColor"
+        d={`${star(10.5, 13.5, 8)}${star(19, 5, 3.6)}${star(4.5, 4.5, 2.4)}`}
+      />
+    </svg>
+  );
+}
 
 interface WelcomeProps {
   className?: string;

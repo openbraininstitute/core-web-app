@@ -1,4 +1,5 @@
 import { omit } from 'es-toolkit';
+import { match, P } from 'ts-pattern';
 
 import { getEntityCoreContext } from '@/api/entitycore/utils';
 import { JSON_BODY, logbookApi } from '@/api/logbook/utils';
@@ -98,20 +99,41 @@ export async function createResearchUpload({
   });
 }
 
-/** fetch forbids setting Content-Length; the browser adds it. */
+/** The browser forbids setting Content-Length and adds it itself. */
 export const putHeadersOf = (
   signed: Readonly<Record<string, string>>
 ): Readonly<Record<string, string>> => omit(signed, ['Content-Length']);
 
 const PRECONDITION_FAILED = 412;
 
-/** PUTs a file's bytes to its signed address; a 412 means the same bytes are saved already. */
-export async function putResearchUpload({ target, file }: { target: IUploadTarget; file: File }) {
-  const put = await fetch(target.url, {
-    method: 'PUT',
-    body: file,
-    headers: putHeadersOf(target.headers),
+/**
+ * PUTs a file's bytes to its signed address; a 412 means the same bytes are saved already.
+ * XMLHttpRequest, not fetch: only it reports upload progress. `onProgress` gets 0 to 1.
+ */
+export function putResearchUpload({
+  target,
+  file,
+  onProgress,
+}: {
+  target: IUploadTarget;
+  file: File;
+  onProgress?: (sent: number) => void;
+}): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('PUT', target.url);
+    for (const [name, value] of Object.entries(putHeadersOf(target.headers)))
+      request.setRequestHeader(name, value);
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) onProgress?.(event.loaded / event.total);
+    };
+    request.onload = () =>
+      match(request.status)
+        .with(PRECONDITION_FAILED, P.number.between(200, 299), () => resolve())
+        .otherwise((status) => reject(new Error(`Uploading ${file.name} failed (HTTP ${status})`)));
+    request.onerror = () =>
+      reject(new Error(`Uploading ${file.name} failed: the connection dropped`));
+    request.onabort = () => reject(new Error(`Uploading ${file.name} was stopped`));
+    request.send(file);
   });
-  if (put.status === PRECONDITION_FAILED) return;
-  if (!put.ok) throw new Error(`Uploading ${file.name} failed (HTTP ${put.status})`);
 }

@@ -2,7 +2,6 @@
 
 import { redirect } from 'next/navigation';
 
-import { aiButtonFlag, useFlag } from '@/features/feature-flags';
 import { useSuspenseWorkspaceAccessControl } from '@/hooks/use-user-membership';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { usePanelState } from '@/ui/segments/ai/hooks';
@@ -18,10 +17,8 @@ type Props = {
 export function ProjectRootLayout({ children }: Props) {
   const { virtualLabId, projectId } = useWorkspace();
   useNextStepOnboarding({ condition: true, tour: projectTour });
-  // no rail for the AI assistant while it is closed and the top menu has its button: no column for it
-  const aiButton = useFlag(aiButtonFlag.key);
-  const { isCollapsed } = usePanelState();
-  const noRail = aiButton && isCollapsed;
+  // no column for the AI assistant while it is closed: the top menu's button opens it
+  const { isCollapsed: noRail } = usePanelState();
 
   const { hasWorkspaceAccess, error } = useSuspenseWorkspaceAccessControl({
     virtualLabId,
@@ -40,7 +37,13 @@ export function ProjectRootLayout({ children }: Props) {
         noRail ? 'grid-cols-[1fr_0px] gap-x-0' : 'grid-cols-[1fr_minmax(3rem,auto)]',
         "grid-rows-[5rem_1fr] gap-2 overflow-hidden [grid-template-areas:'header_header''main_ai']",
         // The workflow tabs sit closer under the toolbar than other pages' titles.
-        'has-[.scan-config-tabs]:grid-rows-[4.25rem_1fr]'
+        'has-[.scan-config-tabs]:grid-rows-[4.25rem_1fr]',
+        // On a workflow page the boxes keep their own foot inset, and the assistant spans what they
+        // span: under the tabs rail (40px), its gap (0.5rem) and the boxes' ring (1px).
+        'has-[.scan-config-tabs]:[&>#workspace-body]:pb-0',
+        'has-[.scan-config-tabs]:[&>#workspace-ai]:mt-[calc(40px+0.5rem+1px)] has-[.scan-config-tabs]:[&>#workspace-ai]:mb-3',
+        // on a phone the page has the width to itself: the assistant opens over it as a sheet from the foot
+        'max-md:grid-cols-[minmax(0,1fr)_0px] max-md:gap-x-0'
       )}
     >
       {children}

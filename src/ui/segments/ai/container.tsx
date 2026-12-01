@@ -39,15 +39,15 @@ export function Container() {
   // no rail while it is closed: the top menu's AI button opens it
   if (isCollapsed) return null;
 
-  // On a phone (the user asked): a frosted window floating along the foot, over the page and above the tabs, which
-  // its button (or the assistant's own fullscreen one) grows upwards, still floating, and shrinks back.
+  // On a phone: a frosted sheet floating along the foot, over the page, which its button (or the assistant's own
+  // fullscreen one) grows upwards, still floating, and shrinks back.
   if (phone)
     return (
       <motion.div
         id="workspace-ai"
-        className="text-primary-9 fixed inset-x-2 bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.5rem)] z-[55] flex flex-col overflow-hidden rounded-3xl border border-white/60 bg-white/75 shadow-[0_18px_50px_rgb(20_40_90/0.28)] backdrop-blur-xl"
+        className="text-primary-9 fixed inset-x-2 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-[55] flex flex-col overflow-hidden rounded-3xl border border-white/60 bg-white/75 shadow-[0_18px_50px_rgb(20_40_90/0.28)] backdrop-blur-xl"
         initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0, height: isFullscreen ? 'calc(100dvh - 9rem)' : '46dvh' }}
+        animate={{ opacity: 1, y: 0, height: isFullscreen ? 'calc(100dvh - 5.5rem)' : '46dvh' }}
         transition={{ duration: 0.3, ease: 'easeInOut' }}
       >
         <button
@@ -56,7 +56,11 @@ export function Container() {
           aria-label={isFullscreen ? 'Shrink the assistant' : 'Grow the assistant upwards'}
           className="text-primary-9 mx-auto mt-1.5 flex h-6 w-14 shrink-0 items-center justify-center rounded-full bg-white/70 shadow-sm"
         >
-          {isFullscreen ? <RiArrowDownSLine className="size-5" /> : <RiArrowUpSLine className="size-5" />}
+          {isFullscreen ? (
+            <RiArrowDownSLine className="size-5" />
+          ) : (
+            <RiArrowUpSLine className="size-5" />
+          )}
         </button>
         <div className="relative min-h-0 flex-1">
           <HydrateWrapper key="ai-assistant">
@@ -83,13 +87,12 @@ export function Container() {
       {...{ [DISMISSABLE_ATTRIBUTE]: '' }}
       className={cn(
         styles.aiPanel,
-        '[grid-area:ai] z-[30]',
-        // as the home's cards are (the user asked): white, a hairline round it, flat, its top 12px under the
-        // toolbar and its foot 15px over the window's edge, as the pages' own boxes sit
-        'text-primary-9 mt-[12px] mr-3 outline outline-1 outline-[rgb(19_48_111/0.12)] [outline-offset:-1px] bg-white [transition:none]',
+        '[grid-area:ai] z-[30] mb-2',
+        // as the home's cards are: white, a hairline round it, flat, level with the pages' own boxes
+        'text-primary-9 mr-3 outline outline-1 outline-[rgb(19_48_111/0.12)] [outline-offset:-1px] bg-white [transition:none]',
         isFullscreen ? 'rounded-lg!' : 'rounded-[20px]!'
       )}
-      animate={{ width: '400px', height: 'calc(100vh - 4rem - 27px)' }}
+      animate={{ width: '400px' }}
       initial={false}
       transition={{ duration: 0.3, ease: 'easeInOut' }}
     >

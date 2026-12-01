@@ -81,6 +81,16 @@ describe('buildWorkspaceSwitchUrl / reports', () => {
   });
 });
 
+describe('buildWorkspaceSwitchUrl / get-started pages', () => {
+  it.each([
+    '/ai-assistants/claude',
+    '/tutorials/my-tutorial',
+    '/quick-access/explore',
+  ])('keeps "%s" in the target project', (path) => {
+    expect(build(path)).toBe(`${targetBase}${path}`);
+  });
+});
+
 describe('buildWorkspaceSwitchUrl / learn', () => {
   it('keeps the course in view, and nothing else', () => {
     expect(build('/learn', 'course=python&page=2')).toBe(`${targetBase}/learn?course=python`);
@@ -130,7 +140,13 @@ describe('buildWorkspaceSwitchUrl / workflows', () => {
 });
 
 describe('buildWorkspaceSwitchUrl / fallbacks', () => {
-  it.each(['', '/team', '/help'])('sends "%s" to the target project home', (path) => {
+  it.each([
+    '',
+    '/team',
+    '/credits',
+    '/activities',
+    '/help',
+  ])('sends "%s" to the target project home', (path) => {
     expect(build(path)).toBe(targetBase);
   });
 
