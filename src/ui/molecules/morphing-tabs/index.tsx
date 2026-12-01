@@ -509,7 +509,10 @@ export function MorphingTabs({
             // The one pill the tabs share, the active one raised white inside it.
             <span
               aria-hidden
-              className={cn('absolute top-0 rounded-full', railPill ? 'bg-[#f1f3f7]' : 'bg-white/60')}
+              className={cn(
+                'absolute top-0 rounded-full',
+                railPill ? 'bg-[#f1f3f7]' : 'bg-white/60'
+              )}
               style={{ left: slotStart, width: tabsWidth, height: SHARED_PILL_HEIGHT }}
             />
           )}
@@ -587,7 +590,9 @@ export function MorphingTabs({
                         toolbarTabs
                           ? cn(
                               'pb-2 justify-center',
-                              isActive ? 'text-primary-9 font-semibold' : 'text-neutral-600 hover:text-primary-9'
+                              isActive
+                                ? 'text-primary-9 font-semibold'
+                                : 'text-neutral-600 hover:text-primary-9'
                             )
                           : isActive
                             ? cn('text-primary-8', surfaceless && 'pb-2')
@@ -647,7 +652,12 @@ export function MorphingTabs({
               data-slot="morphing-tabs-rail-slots"
               className="pointer-events-none absolute z-30 flex items-center gap-4 overflow-hidden"
               // in the rail's pill, clear of its rounded end
-              style={{ left: SURFACE_INSET + (railPill ? 14 : 0), right: railRight, top: 0, height: railRoom }}
+              style={{
+                left: SURFACE_INSET + (railPill ? 14 : 0),
+                right: railRight,
+                top: 0,
+                height: railRoom,
+              }}
             >
               <div className={cn('flex min-w-0 [&>*]:pointer-events-auto', classNames?.railStart)}>
                 {railStart}
