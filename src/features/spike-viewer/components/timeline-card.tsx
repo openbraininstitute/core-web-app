@@ -81,7 +81,7 @@ export function TimelineCard({
         ))}
       </div>
       {clickHint && (
-        <div className="mt-2 text-[10px] text-neutral-400">
+        <div className="mt-2 text-[10px] text-neutral-4">
           {blocks.every((e) => e.end === e.start)
             ? 'Click to start the raster’s window here'
             : `Click to set the raster to ${blocks.length > 1 ? 'their window' : 'this window'}`}

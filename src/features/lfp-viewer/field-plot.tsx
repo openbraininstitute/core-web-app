@@ -987,7 +987,7 @@ function ScrollThumb({
         aria-hidden
         className={cn(
           'absolute right-0.5 w-1.5 cursor-grab rounded-full',
-          grab ? 'bg-neutral-400' : 'bg-neutral-300 hover:bg-neutral-400'
+          grab ? 'bg-neutral-3' : 'bg-neutral-2 hover:bg-neutral-3'
         )}
         style={{ top: top + scroll * perPx, height: thumb }}
         onPointerDown={(e) => {

@@ -122,14 +122,14 @@ function GroupPicker({
         title={`Added up, they make ${percent(shareTogether)} of the total's variance`}
       >
         <span className="max-w-40 truncate">{axis.groups[ticked[0]]}</span>
-        {ticked.length > 1 && <span className="text-neutral-400">+{ticked.length - 1}</span>}
+        {ticked.length > 1 && <span className="text-neutral-4">+{ticked.length - 1}</span>}
         <RiArrowDownSLine className="size-4 shrink-0" />
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="max-h-80 w-64 overflow-y-auto rounded-xl border-gray-100 bg-white p-1 shadow-xl"
+        className="max-h-80 w-64 overflow-y-auto rounded-xl border-neutral-2 bg-white p-1 shadow-xl"
       >
-        <div className="text-neutral-500 px-2 py-1 text-xs">
+        <div className="text-neutral-4 px-2 py-1 text-xs">
           Added up. Each with its share of the total&apos;s variance
         </div>
         {listed.map((group) => {
@@ -138,7 +138,7 @@ function GroupPicker({
           return (
             <div
               key={group}
-              className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm hover:bg-neutral-50"
+              className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm hover:bg-neutral-1"
             >
               <Checkbox
                 id={id}
@@ -158,9 +158,7 @@ function GroupPicker({
               <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer truncate select-none">
                 {axis.groups[group]}
               </label>
-              <span className="shrink-0 text-xs text-neutral-400">
-                {percent(axis.shares[group])}
-              </span>
+              <span className="shrink-0 text-xs text-neutral-4">{percent(axis.shares[group])}</span>
             </div>
           );
         })}

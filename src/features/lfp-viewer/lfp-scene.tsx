@@ -331,7 +331,7 @@ export function LfpScene({
           uncolouredCells={NEUTRAL_NEURON_COLOR}
           selection={selection}
           legend={
-            <div className="rounded-lg bg-white/90 px-2.5 py-1.5 text-[10px] text-neutral-500 shadow-sm">
+            <div className="rounded-lg bg-white/90 px-2.5 py-1.5 text-[10px] text-neutral-4 shadow-sm">
               <div className="h-2 w-40 rounded-full" style={{ background: SCALE_GRADIENT }} />
               <div className="mt-0.5 flex justify-between tabular-nums">
                 <span>−{formatUv(scale.limit)}</span>
@@ -405,7 +405,7 @@ export function LfpScene({
                     tooltip={{ open: false }}
                   />
                 </div>
-                <span className="text-xs font-normal whitespace-nowrap text-neutral-600 tabular-nums">
+                <span className="text-xs font-normal whitespace-nowrap text-neutral-4 tabular-nums">
                   {sliceLabel(grid, slice)}
                 </span>
               </div>
@@ -414,12 +414,12 @@ export function LfpScene({
         </div>
       )}
       {spikesOn && spikeRead?.problem && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-8 text-center text-xs text-neutral-500">
+        <div className="pointer-events-none absolute inset-x-0 bottom-8 text-center text-xs text-neutral-4">
           {spikeRead.problem}
         </div>
       )}
       {(contacts.state === 'absent' || contacts.state === 'failed') && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-xs text-neutral-500">
+        <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-xs text-neutral-4">
           {contacts.state === 'failed'
             ? "Where this report's contacts are could not be read"
             : "Where this report's contacts are is not stored with its recording array"}

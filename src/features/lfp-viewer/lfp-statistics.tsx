@@ -153,7 +153,7 @@ function PlotFrame({
           inline
           trailing={
             <>
-              {note && <span className="whitespace-nowrap text-xs text-neutral-400">{note}</span>}
+              {note && <span className="whitespace-nowrap text-xs text-neutral-4">{note}</span>}
               <PlotHelp>{help}</PlotHelp>
             </>
           }
@@ -165,7 +165,7 @@ function PlotFrame({
       <div className="flex min-h-0 flex-1 items-center justify-center">
         {shown && visible && <StatisticsPlot figure={shown} timeline={timeline} />}
         {!figure && empty && (
-          <p className="max-w-sm p-4 text-center text-sm text-neutral-500">{empty}</p>
+          <p className="max-w-sm p-4 text-center text-sm text-neutral-4">{empty}</p>
         )}
         {!figure && !empty && <Spin />}
       </div>

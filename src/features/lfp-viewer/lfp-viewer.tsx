@@ -175,7 +175,7 @@ function Summarising({ queuePosition }: { queuePosition: number | null }) {
     <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
       <Spin />
       <div className="text-primary-9 font-semibold">Summarising this LFP report</div>
-      <p className="max-w-md text-sm text-neutral-500">
+      <p className="max-w-md text-sm text-neutral-4">
         It is summarised once, for this and every later visit, which takes from under a minute to
         several minutes.
         {queuePosition ? ` ${queuePosition} ahead in the queue.` : ''}
@@ -415,7 +415,7 @@ function LfpReportView({
           inline
           trailing={
             <>
-              <span className="whitespace-nowrap text-xs text-neutral-400">
+              <span className="whitespace-nowrap text-xs text-neutral-4">
                 {index.contacts.toLocaleString()} contacts · {index.populations.join(', ')}
                 {tracingTicked && ` · ${ticked.length.toLocaleString()} ticked shown`}
                 {order === RowOrder.Along &&
