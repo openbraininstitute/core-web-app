@@ -35,10 +35,8 @@ import type { TModelIdentifierParsedValue } from '@/features/scan-config/compone
 import type { TFromIdRef } from '@/features/scan-config/helpers';
 
 type Props = {
-  fieldKey: string;
   value: ConfigValue;
-  state: Record<string, ConfigValue>;
-  setState: (nextState: Record<string, ConfigValue>) => void;
+  onChange: (next: ConfigValue) => void;
   paramSchema: TModelIdentifierMultiple | TModelIdentifierGrouped;
   disabled?: boolean;
   /** root-element-scoped path (e.g. `initialize/neurons`) for left-menu field-error matching */
@@ -47,8 +45,10 @@ type Props = {
   className?: string;
   /** max rows before the list scrolls; raise it when the field stands alone in its column */
   visibleItemCount?: number;
-  /** replaces the default "Add <entity> to scan" label of the add button (flat lists only) */
+  /** replaces the default label of the add button (flat lists only) */
   addLabel?: string;
+  /** false when the entities of a flat list are not scanned over (see `ModelIdentifierSummaryView`) */
+  isScan?: boolean;
   /** optional cap on the number of entities the user may select (flat fields only) */
   maxSelections?: number;
   /** value stamped on the container's `data-scan-config-block-element` (the mapped ui_element) */
@@ -69,16 +69,15 @@ function updateParsedValue(
  * right options; the grouped vs flat rendering itself is driven by `parsedValue.storageMode`.
  */
 function ModelIdentifierField({
-  fieldKey,
   value,
-  state,
-  setState,
+  onChange,
   paramSchema,
   disabled = false,
   errorPathPrefix,
   className,
   visibleItemCount,
   addLabel,
+  isScan,
   maxSelections,
   blockElement,
 }: Props) {
@@ -118,12 +117,7 @@ function ModelIdentifierField({
     });
   }, [allRefs, entities]);
 
-  const writeValue = useCallback(
-    (nextValue: ConfigValue) => {
-      setState({ ...state, [fieldKey]: nextValue });
-    },
-    [fieldKey, setState, state]
-  );
+  const writeValue = onChange;
 
   const handleRemoveEntity = useCallback(
     (ref: TFromIdRef, groupIndex?: number) => {
@@ -366,6 +360,7 @@ function ModelIdentifierField({
         onRemoveGroup={handleRemoveGroup}
         visibleItemCount={visibleItemCount}
         addLabel={addLabel}
+        isScan={isScan}
       />
     </div>
   );

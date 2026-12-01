@@ -2,7 +2,7 @@ import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity
 import { config } from '@/config';
 import { PanelState } from '@/ui/segments/ai/types';
 
-import { defineFlag } from './define-flag';
+import { defineFlag, type TDeploymentEnv } from './define-flag';
 
 export const aiPanelStateFlag = defineFlag<PanelState>({
   key: 'aiPanelState',
@@ -10,14 +10,6 @@ export const aiPanelStateFlag = defineFlag<PanelState>({
   values: Object.values(PanelState),
   description: 'State of the AI panel',
   visible: false,
-});
-
-export const extractionActivityFlag = defineFlag<boolean>({
-  key: ExtendedEntitiesTypeDict.CircuitExtractionCampaign,
-  defaultValue: false,
-  values: [true, false],
-  description: 'Full extraction workflow',
-  visible: () => ['local', 'preview'].includes(config.DEPLOYMENT_ENV),
 });
 
 export const brainRegionSimulationFlag = defineFlag<boolean>({
@@ -36,15 +28,6 @@ export const extracellularRecordingArrayBuildFlag = defineFlag<boolean>({
   visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
 });
 
-export const smallScalesViaLaunchSystemFlag = defineFlag<boolean>({
-  key: 'small-scales-via-launch-system',
-  defaultValue: false,
-  values: [true, false],
-  description:
-    'Launch single neuron, synaptome, paired neurons and small microcircuit simulations via the launch system',
-  visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
-});
-
 /** Interactive electrode overlays in circuit preview (independent of the build workflow). */
 export const electrodeOverlaysFlag = defineFlag<boolean>({
   key: 'electrode-overlays',
@@ -54,21 +37,12 @@ export const electrodeOverlaysFlag = defineFlag<boolean>({
   visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
 });
 
-/** The morphology viewer's Debug menu: the statistics of the file and the mesh, and the mesh exports. */
-export const morphologyDebugFlag = defineFlag<boolean>({
-  key: 'morphology-debug',
+/** The 3D viewers' Debug menus, fetched only with this on, and the circuit viewer's diagnostics in the console. */
+export const debugFlag = defineFlag<boolean>({
+  key: 'debug',
   defaultValue: false,
   values: [true, false],
-  description: 'Morphology viewer debug menu (statistics and mesh export)',
-  visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
-});
-
-/** The EM cell mesh viewer's Debug menu: the load's timings and memory, and how the mesh on show is chosen. */
-export const emMeshDebugFlag = defineFlag<boolean>({
-  key: 'em-mesh-debug',
-  defaultValue: false,
-  values: [true, false],
-  description: 'EM cell mesh viewer debug menu (load timings, memory and mesh choice)',
+  description: 'Debug menus in the morphology, EM cell mesh and circuit viewers',
   visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
 });
 
@@ -127,21 +101,40 @@ export const hideHelpFlag = defineFlag<boolean>({
   visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
 });
 
+/** E-model validation: the Validate workflow tab and its results under Data > Simulations. */
+export const emodelValidationFlag = defineFlag<boolean>({
+  key: 'emodel-validation',
+  defaultValue: false,
+  values: [true, false],
+  description: 'E-model validation workflow and results',
+  visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
+});
+
+const LOGBOOK_ENVIRONMENTS: readonly TDeploymentEnv[] = ['local', 'staging'];
+
+export const logbookFlag = defineFlag<boolean>({
+  key: 'logbook',
+  defaultValue: false,
+  values: [true, false],
+  description: 'Logbook: research logs, in the top menu after Reports',
+  environments: LOGBOOK_ENVIRONMENTS,
+  visible: () => LOGBOOK_ENVIRONMENTS.includes(config.DEPLOYMENT_ENV),
+});
+
 export const flags = [
   aiPanelStateFlag,
-  extractionActivityFlag,
   brainRegionSimulationFlag,
   extracellularRecordingArrayBuildFlag,
-  smallScalesViaLaunchSystemFlag,
   electrodeOverlaysFlag,
-  morphologyDebugFlag,
-  emMeshDebugFlag,
+  debugFlag,
   learnFlag,
   aiButtonFlag,
   courseToolbarFlag,
   greyMenuPillsFlag,
   hideHelpFlag,
   campaignStatisticsFlag,
+  emodelValidationFlag,
+  logbookFlag,
 ] as const;
 
 export type FlagKey = (typeof flags)[number]['key'];

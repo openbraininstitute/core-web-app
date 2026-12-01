@@ -3,11 +3,10 @@ import { useAtomValue } from 'jotai';
 
 import { useFlag } from '@/features/feature-flags';
 import { electrodeOverlaysFlag } from '@/features/feature-flags/flags';
-import { nextEntryName } from '@/features/scan-config/components/hooks';
+import { createEntry } from '@/features/scan-config/commands';
 import { buildBlockDefaults } from '@/features/scan-config/components/hooks/block-defaults';
 import {
   getBlockUsabilityConfig,
-  isRootBlock,
   type TSchemaMappingConfiguration,
 } from '@/features/scan-config/components/hooks/schema';
 import { circuitSceneAnchorAtom } from '@/features/scan-config/components/model-preview/circuit-scene-anchor';
@@ -15,12 +14,23 @@ import {
   ELECTRODE_LOCATIONS_CONFIG_KEY,
   seedElectrodeInitialOrigin,
 } from '@/features/scan-config/components/model-preview/electrode-locations-overlay';
+import { DESCRIPTION_TOOLTIP_CLASS } from '@/features/scan-config/components/shared/box-class';
+import { CloseFormButton } from '@/features/scan-config/components/shared/form-header-buttons';
+import { renderMathInText } from '@/features/scan-config/components/shared/render-math-in-text';
 import Block from '@/features/scan-config/components/ui-blocks/block';
 import { ScanValueSelectorProvider } from '@/features/scan-config/components/ui-elements/parameter-sweep';
 import { isPlainObject } from '@/features/scan-config/components/utils';
 import { resolveScanConfigEditingLocked } from '@/features/scan-config/hooks/use-config-editing-locked';
 import { useDiffPreview } from '@/features/scan-config/hooks/use-diff-preview-atom';
 import { useShowingDiffs } from '@/features/scan-config/hooks/use-showing-diffs';
+import { isRootBlock } from '@/features/scan-config/types';
+import {
+  BlockScopeProvider,
+  useBlockProperty,
+  useGetConfig,
+  useHasBlock,
+  useSetConfig,
+} from '@/features/scan-config/use-config-store';
 import { useAIConfig } from '@/services/ai-agent';
 import { configDiffsAtom } from '@/state/config-highlights';
 import { MarkdownDescription } from '@/ui/molecules/markdown-description';
@@ -28,7 +38,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip'
 import { cn } from '@/utils/css-class';
 
 import type {
-  Config,
   ConfigSchema,
   ConfigValue,
   IBlockDictionary,
@@ -45,14 +54,13 @@ type Props = {
   setSelectedEntry: (entry: string) => void;
   campaignId: string;
   loading: boolean;
-  config: Config;
-  setConfig: (newConfig: Config) => void;
   selectedBlockSchema?: TBlock;
   entity: TSupportedEntitiesForScanConfiguration | Nullish;
-  allEntries: Set<string>;
   onNewBlockClick?: () => void;
   schemaMappingConfig: TSchemaMappingConfiguration | undefined;
   errorPathPrefix?: string;
+  /** Folds the form column away. */
+  onClose?: () => void;
 };
 
 export default function BlockDictionary({
@@ -63,26 +71,22 @@ export default function BlockDictionary({
   setSelectedEntry,
   campaignId,
   loading,
-  config,
-  setConfig,
   entity,
-  allEntries,
   onNewBlockClick,
   schemaMappingConfig,
   errorPathPrefix,
+  onClose,
 }: Props) {
   const { aiConfig, isChatReady } = useAIConfig();
   const diffs = useAtomValue(configDiffsAtom);
   const circuitSceneAnchor = useAtomValue(circuitSceneAnchorAtom);
   const showingDiffs = useShowingDiffs();
   const previewData = useDiffPreview(selectedRootElement, selectedEntry);
+  const hasEntry = useHasBlock(selectedRootElement, selectedEntry);
+  const selectedBlockLocal = useBlockProperty(selectedRootElement, selectedEntry, 'type');
   const electrodeOverlaysEnabled = useFlag(electrodeOverlaysFlag.key);
-
-  const selectedBlockLocal =
-    isPlainObject(config[selectedRootElement]) &&
-    isPlainObject(config[selectedRootElement][selectedEntry])
-      ? config[selectedRootElement][selectedEntry]?.type
-      : undefined;
+  const getConfig = useGetConfig();
+  const setConfig = useSetConfig();
 
   const selectedBlockAI =
     aiConfig &&
@@ -107,52 +111,37 @@ export default function BlockDictionary({
       d.path[1] === selectedEntry
   );
 
-  if (
-    selectedBlockSchema &&
-    isPlainObject(config[selectedRootElement]) &&
-    isPlainObject(config[selectedRootElement][selectedEntry])
-  ) {
-    const liveState = config[selectedRootElement]?.[selectedEntry];
-    // Preview atom takes priority when showing diffs so the Block displays
-    // the new/restored values instead of the current live values.
-    const state = previewData ?? liveState ?? {};
-
+  if (selectedBlockSchema && hasEntry) {
     // Electrode sweeps drive a 3D preview that can only draw one coordinate, so
     // their values get per-value eyes; other workflows render sweeps unchanged.
     const offersScanValueSelection =
       electrodeOverlaysEnabled && selectedRootElement === ELECTRODE_LOCATIONS_CONFIG_KEY;
 
     const block = (
-      <Block
-        schema={schema}
+      <BlockScopeProvider
         key={`${selectedRootElement}_${selectedEntry}`}
-        disabled={resolveScanConfigEditingLocked({
-          campaignId,
-          loading,
-          aiConfig,
-          isChatReady,
-          showingDiffs,
-        })}
-        config={config}
-        blockSchema={selectedBlockSchema}
-        state={state}
-        setState={(newState: Record<string, ConfigValue>) => {
-          if (!isPlainObject(config[selectedRootElement])) return;
-
-          setConfig({
-            ...config,
-            [selectedRootElement]: {
-              ...config[selectedRootElement],
-              [selectedEntry]: newState,
-            },
-          });
-        }}
-        entity={entity}
-        schemaMappingConfig={schemaMappingConfig}
         rootElement={selectedRootElement}
-        selectedEntry={selectedEntry}
-        errorPathPrefix={errorPathPrefix}
-      />
+        entry={selectedEntry}
+        preview={previewData}
+      >
+        <Block
+          schema={schema}
+          disabled={resolveScanConfigEditingLocked({
+            campaignId,
+            loading,
+            aiConfig,
+            isChatReady,
+            showingDiffs,
+          })}
+          blockSchema={selectedBlockSchema}
+          entity={entity}
+          schemaMappingConfig={schemaMappingConfig}
+          rootElement={selectedRootElement}
+          selectedEntry={selectedEntry}
+          errorPathPrefix={errorPathPrefix}
+          onClose={onClose}
+        />
+      </BlockScopeProvider>
     );
 
     return offersScanValueSelection ? (
@@ -185,6 +174,12 @@ export default function BlockDictionary({
       className="flex flex-col items-center gap-2"
       data-scan-config-block={blockDictionarySchema.ui_element}
     >
+      <div className="sticky -top-3 z-10 -mx-3 -mt-3 self-stretch bg-white px-3 pt-3 pb-2">
+        <div className="flex h-5 items-center justify-between gap-2">
+          <h3 className="text-primary-9 text-lg leading-5 font-bold">Add new...</h3>
+          {onClose && <CloseFormButton onClose={onClose} />}
+        </div>
+      </div>
       {blockDictionarySchema.additionalProperties.oneOf.map((o) => {
         const usability = getBlockUsabilityConfig({ block: o });
         let disable = false,
@@ -208,7 +203,7 @@ export default function BlockDictionary({
                 type="button"
                 disabled={disable}
                 className={cn(
-                  'min-h-25 w-full cursor-pointer rounded-xl border border-gray-200 p-5 text-left hover:bg-white hover:shadow-xs',
+                  'min-h-25 w-full cursor-pointer rounded-2xl bg-white p-5 text-left drop-shadow transition-[filter] hover:drop-shadow-md',
                   { 'cursor-not-allowed opacity-50': disable }
                 )}
                 onClick={() => {
@@ -234,24 +229,22 @@ export default function BlockDictionary({
                         >)
                       : initial;
 
-                  const newEntry = nextEntryName(schema, selectedRootElement, allEntries, o);
+                  const latest = getConfig();
+                  if (!isPlainObject(latest[selectedRootElement])) return;
 
-                  setSelectedEntry(newEntry);
-                  allEntries.add(newEntry);
-
-                  if (!isPlainObject(config) || !isPlainObject(config[selectedRootElement])) return;
-
-                  setConfig({
-                    ...config,
-                    [selectedRootElement]: {
-                      ...config[selectedRootElement],
-                      [newEntry]: seededInitial,
-                    },
+                  const created = createEntry(latest, schema, {
+                    dictionary: selectedRootElement,
+                    block: seededInitial,
+                    variant: o,
                   });
+                  setSelectedEntry(created.name);
+                  setConfig(created.config);
                 }}
                 data-scan-config-block-element-item={`${blockDictionarySchema.ui_element}_item`}
               >
-                <span className="text-primary-9 block text-lg font-bold">{o.title}</span>
+                <span className="text-primary-9 block text-lg font-bold">
+                  {renderMathInText(o.title)}
+                </span>
                 <MarkdownDescription className="mt-3">{o.description}</MarkdownDescription>
               </button>
             </TooltipTrigger>
@@ -261,12 +254,8 @@ export default function BlockDictionary({
                 hideWhenDetached
                 align="center"
                 side="right"
-                className={cn(
-                  'text-white shadow-bnb max-w-2xs min-w-2xs rounded-md ',
-                  'bg-primary-8 px-4 py-2 text-base text-wrap ',
-                  'overflow-y-auto max-h-50 primary-scrollbar'
-                )}
-                arrowClassName="bg-primary-8"
+                showArrow={false}
+                className={DESCRIPTION_TOOLTIP_CLASS}
               >
                 {message}
               </TooltipContent>
@@ -274,6 +263,11 @@ export default function BlockDictionary({
           </Tooltip>
         );
       })}
+      {/* Fades the cards out at the column's foot; at the list's end it lies under the last one. */}
+      <div
+        aria-hidden
+        className="pointer-events-none sticky -bottom-3 z-10 -mx-3 -mt-2 -mb-3 h-10 shrink-0 self-stretch bg-linear-to-t from-white to-transparent"
+      />
     </div>
   );
 }

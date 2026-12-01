@@ -9,7 +9,14 @@ import {
   KeptNodesGrid,
   KeptNodesGridPlaceholder,
 } from '@/features/circuit-nodes/components/kept-nodes-grid';
+import {
+  KeptTablePlaceholder,
+  TableOrMatrix,
+  useTableMatrixView,
+} from '@/features/circuit-nodes/connectivity/table-matrix';
+import { useMatrixPin } from '@/features/circuit-nodes/connectivity/use-matrix-pin';
 import { nodesSessionKey, useNodesWorker } from '@/features/circuit-nodes/hooks/use-nodes-worker';
+import { useTableTicks } from '@/features/circuit-nodes/hooks/use-table-ticks';
 import { useNeuronSetColumns } from '@/features/spike-viewer/neuron-set-columns';
 import { pcaBins } from '@/features/spike-viewer/spike-statistics/pca';
 import { pcaFigure } from '@/features/spike-viewer/spike-statistics/pca-figure';
@@ -33,11 +40,20 @@ import {
 } from '@/features/spike-viewer/spike-statistics/statistics-plots';
 import { psthSeriesFigure } from '@/features/spike-viewer/spike-statistics/time-course-figures';
 import { WindowChip } from '@/features/spike-viewer/spike-statistics/window-chip';
+import { PILL_CLASS } from '@/ui/molecules/select/pill-select';
 
 import type { IDatasource } from 'ag-grid-community';
+import type { ReactNode } from 'react';
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
 import type { QuickFilter } from '@/features/circuit-nodes/components/nodes-grid';
-import type { FilterModel, ParsedCircuitConfig, SortItem } from '@/features/circuit-nodes/types';
+import type { SceneMatrix } from '@/features/circuit-nodes/connectivity/table-matrix';
+import type { ScopedFilter, ScopedTicks } from '@/features/circuit-nodes/hooks/use-table-ticks';
+import type {
+  CsvExport,
+  FilterModel,
+  ParsedCircuitConfig,
+  SortItem,
+} from '@/features/circuit-nodes/types';
 import type { TimeCursor } from '@/features/sonata-viewer/time-cursor';
 import type { TimelineEvent } from '@/features/spike-viewer/config-timeline';
 import type { SpikeSession } from '@/features/spike-viewer/hooks/use-spike-session';
@@ -46,8 +62,6 @@ import type {
   CellPlot,
   TimeCourse,
 } from '@/features/spike-viewer/spike-statistics/statistics-plots';
-
-const EMPTY_FILTER: FilterModel = {};
 
 type Props = {
   circuit: ICircuit;
@@ -87,6 +101,10 @@ type Props = {
   /** The config's timings and the player's time, marked over the PSTHs as over the raster. */
   events?: readonly TimelineEvent[];
   timeCursor?: TimeCursor;
+  /** At the start of the table's header, such as the population on show. */
+  headerStart?: ReactNode;
+  /** Told of a connectivity matrix in the table's place, for the scene beside it. */
+  onMatrixChange?: (matrix: SceneMatrix | undefined) => void;
 };
 
 /** The raster window's cells, as a column of the session's, filtered on out of sight. */
@@ -94,8 +112,6 @@ const WINDOW_COLUMN = 'raster:window';
 const IN_WINDOW: FilterModel = {
   [WINDOW_COLUMN]: { filterType: 'number', type: 'equals', filter: '1' },
 };
-
-const NO_TICKS: ReadonlySet<number> = new Set();
 
 /** The statistics, held against the table's right edge. */
 const PINNED_COLUMNS = pinnedStatisticColumns(SPIKE_STATISTICS);
@@ -119,8 +135,8 @@ const SPIKING_FILTER: readonly QuickFilter[] = [
  * The ticks and the filter outlive the view, tagged with their session: picking
  * another simulation of the campaign mounts it anew over the same cells.
  */
-const ticksAtom = atom<{ session: string; cells: ReadonlySet<number> } | undefined>(undefined);
-const filterAtom = atom<{ session: string; model: FilterModel } | undefined>(undefined);
+const ticksAtom = atom<ScopedTicks | undefined>(undefined);
+const filterAtom = atom<ScopedFilter | undefined>(undefined);
 
 /**
  * A population's spiking, cell by cell: distributions grouped by a node
@@ -150,7 +166,12 @@ export function SpikeStatisticsView({
   resetRequest,
   events,
   timeCursor,
+  headerStart,
+  onMatrixChange,
 }: Props) {
+  const matrixView = useTableMatrixView(circuit);
+  // The matrix's way back to every neuron: the table's own reset, which it is still there for.
+  const [matrixResets, setMatrixResets] = useState(0);
   const nodePopulation = circuitConfig?.nodes.find((n) => n.name === populationName);
   // What everything read from the session is tagged with, so nothing a previous
   // population left behind - a column, a filter, its rows - is read against this one.
@@ -163,11 +184,13 @@ export function SpikeStatisticsView({
     filteredCount,
     columns,
     datasource,
+    exportCsv,
     error,
     getColumn,
     setDerivedColumns,
     getFilteredIndices,
     getRowIndex,
+    retry: retryNodes,
   } = useNodesWorker({
     enabled: nodePopulation !== undefined,
     circuitId: circuit.id,
@@ -310,6 +333,15 @@ export function SpikeStatisticsView({
     });
   }, [settled, registered, tableSource, sessionKey, windowReady, windowCount, rowCount]);
   const tableShown = shownTable?.session === sessionKey ? shownTable : null;
+  const tableWindowed = tableShown?.windowed ?? false;
+  const exportShown = useCallback<CsvExport>(
+    (request, onPart) =>
+      exportCsv(
+        tableWindowed ? { ...request, filter: { ...request.filter, ...IN_WINDOW } } : request,
+        onPart
+      ),
+    [exportCsv, tableWindowed]
+  );
 
   // The config's neuron sets as columns of their own, ahead of the file's, so
   // they list right after its preferred ones, and offered to group by.
@@ -328,75 +360,57 @@ export function SpikeStatisticsView({
   );
 
   // A new population gets a new grid, whose filters start empty; so does this.
-  // The same cells again, in another simulation, get theirs back.
-  const [filter, setFilter] = useAtom(filterAtom);
-  const filterModel = filter?.session === sessionKey ? filter.model : EMPTY_FILTER;
-  const [rows, setRows] = useState<{
-    session: string;
-    filter: FilterModel;
-    indices: Uint32Array | null;
-  }>();
-  useEffect(() => {
-    if (!statsReady) return;
-    let cancelled = false;
-    getFilteredIndices(filterModel)
-      .then((indices) => {
-        if (!cancelled) setRows({ session: sessionKey, filter: filterModel, indices });
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [statsReady, filterModel, getFilteredIndices, sessionKey]);
-  const currentRows = rows?.session === sessionKey && rows.filter === filterModel ? rows : null;
-
-  // Ticked rows, as in the voltage viewer's table: a click ticks a row or
-  // unticks it, and the tick atop the column takes every row the filter keeps.
-  const [ticks, setTicks] = useAtom(ticksAtom);
-  const ticked = ticks?.session === sessionKey ? ticks.cells : NO_TICKS;
-  const toggleTick = useCallback(
-    (nodeId: number) => {
-      setTicks((previous) => {
-        const cells = new Set(previous?.session === sessionKey ? previous.cells : NO_TICKS);
-        if (cells.has(nodeId)) cells.delete(nodeId);
-        else cells.add(nodeId);
-        return { session: sessionKey, cells };
-      });
-    },
-    [sessionKey, setTicks]
-  );
-  // The rows the table shows: the filter's, within the raster window's cells.
-  const tableRows = useMemo(() => {
-    if (!currentRows) return undefined;
-    if (!windowCells) return currentRows.indices;
-    const source = currentRows.indices ?? Uint32Array.from({ length: rowCount }, (_, i) => i);
-    return source.filter((cell) => windowCells[cell] === 1);
-  }, [currentRows, windowCells, rowCount]);
-  let tickedInTable = 0;
-  if (tableRows) for (const row of tableRows) tickedInTable += ticked.has(row) ? 1 : 0;
-  else for (const cell of ticked) tickedInTable += cell < rowCount ? 1 : 0;
-  const rowsInTable = tableRows ? tableRows.length : rowCount;
-  const tickAllState =
-    tickedInTable === 0 ? 'none' : tickedInTable === rowsInTable ? 'all' : 'some';
-  const toggleTickAll = () => {
-    setTicks((previous) => {
-      const cells = new Set(previous?.session === sessionKey ? previous.cells : NO_TICKS);
-      const every = tableRows ?? Array.from({ length: rowCount }, (_, i) => i);
-      if (tickAllState === 'all') for (const row of every) cells.delete(row);
-      else for (const row of every) cells.add(row);
-      return { session: sessionKey, cells };
-    });
-  };
-
-  // What a raster and replay beside the table show: the ticked cells, else the
-  // filter's. Only settled rows: between a filter and its rows, the last stands.
-  const cellsOnShow = useMemo(() => {
-    if (ticked.size > 0) return Uint32Array.from([...ticked].sort((a, b) => a - b));
-    return currentRows ? currentRows.indices : undefined;
-  }, [ticked, currentRows]);
+  // The same cells again, in another simulation, get theirs back. A click ticks
+  // a row or unticks it, and the tick atop the column takes every row the table
+  // lists: the filter's, within the raster window's cells.
+  const ticksState = useAtom(ticksAtom);
+  const filterState = useAtom(filterAtom);
+  const {
+    filterModel,
+    setFilterModel,
+    filterRows,
+    filterError,
+    ticked,
+    toggleTick,
+    pickAll,
+    clearTicks,
+    // What a raster and replay beside the table show: the ticked cells, else
+    // the filter's. Only settled rows: between a filter and its rows, the last stands.
+    shown: cellsOnShow,
+  } = useTableTicks({
+    scope: sessionKey,
+    ready: statsReady,
+    rowCount,
+    getFilteredIndices,
+    within: windowCells,
+    ticksState,
+    filterState,
+  });
   useEffect(() => {
     if (cellsOnShow !== undefined) onShownCellsChange?.(cellsOnShow);
   }, [cellsOnShow, onShownCellsChange]);
+  const matrixPin = useMatrixPin({
+    scope: sessionKey,
+    ready,
+    rowCount,
+    filterModel,
+    setFilterModel,
+    clearTicks,
+    setDerivedColumns,
+  });
+  const gridColumns = useMemo(
+    () =>
+      tableColumns && matrixPin.columns.length > 0
+        ? [...matrixPin.columns, ...tableColumns]
+        : tableColumns,
+    [tableColumns, matrixPin.columns]
+  );
+  // Another pathway under the same filter means other rows, which are paged in again.
+  const statisticsVersion = tableShown?.version;
+  const gridVersion = useMemo(
+    () => ({ statistics: statisticsVersion, pathway: matrixPin.pinned }),
+    [statisticsVersion, matrixPin.pinned]
+  );
 
   // The plots are over the same cells as the raster and replay - the ticked
   // ones, else those the filter keeps - within the raster window's.
@@ -474,7 +488,7 @@ export function SpikeStatisticsView({
 
   if (!circuitConfig) {
     return (
-      <KeptNodesGridPlaceholder
+      <KeptTablePlaceholder
         fallback={
           <Centered>
             <Empty description="Reading the circuit’s node populations…" />
@@ -501,19 +515,41 @@ export function SpikeStatisticsView({
       {shownCells.toLocaleString()} {shownCells === 1 ? 'cell' : 'cells'}
       {ticked.size > 0
         ? ' ticked'
-        : currentRows?.indices
+        : filterRows
           ? ' in the table’s filter'
           : windowCells
             ? ' in the raster window'
             : ''}
+      {filterError && (
+        <span className="text-amber-700" title={filterError.message}>
+          {' '}
+          (the table’s filter could not be applied)
+        </span>
+      )}
     </span>
   );
 
   const table = (
-    <div className="flex h-full min-h-0 flex-col">
+    <TableOrMatrix
+      view={matrixView}
+      session={sessionKey}
+      circuit={circuit}
+      population={nodePopulation.name}
+      rowCount={rowCount}
+      cells={plotCells}
+      nodeColumns={columns && { columns, getColumn }}
+      onReset={() => setMatrixResets((n) => n + 1)}
+      onMatrixChange={onMatrixChange}
+      pin={matrixPin}
+      headerStart={headerStart}
+    >
       {error ? (
         <Centered>
-          <Empty description={`The nodes could not be read: ${error.message}`} />
+          <Empty description={`The nodes could not be read: ${error.message}`}>
+            <button type="button" className={PILL_CLASS} onClick={retryNodes}>
+              Try again
+            </button>
+          </Empty>
         </Centered>
       ) : !tableShown || !columns ? (
         // The table kept from the view before, over the same cells, until this one's is ready.
@@ -530,26 +566,34 @@ export function SpikeStatisticsView({
       ) : (
         <KeptNodesGrid
           session={sessionKey}
-          filterScope="spikes"
-          columns={tableColumns ?? columns}
+          downloadName={`${nodePopulation.name}-spike-statistics`}
+          filterScope={`spikes:${matrixPin.key}`}
+          columns={gridColumns ?? columns}
           rowCount={tableShown.rowCount}
           filteredCount={Object.keys(filterModel).length > 0 ? filteredCount : null}
           datasource={tableShown.source}
+          exportCsv={exportShown}
           pinnedColumns={PINNED_COLUMNS}
-          pinnedVersion={tableShown.version}
-          onFilterModelChange={(model) => setFilter({ session: sessionKey, model })}
+          pinnedVersion={gridVersion}
+          onFilterModelChange={setFilterModel}
           initialFilterModel={filterModel}
           onRowClick={toggleTick}
           selectedNodeIds={ticked}
           pickColumn
-          pickAll={{ state: tickAllState, onToggle: toggleTickAll }}
+          pickAll={pickAll}
           reset={{
             picked: ticked.size > 0 || windowOn,
             onReset: () => {
-              setTicks(undefined);
+              clearTicks();
               if (windowOn) onClearWindow?.();
             },
           }}
+          headerStart={
+            <>
+              {matrixView.menu}
+              {headerStart}
+            </>
+          }
           headerExtra={
             windowOn && (
               <WindowChip
@@ -566,10 +610,10 @@ export function SpikeStatisticsView({
           focusRow={focusedCell}
           rowIndexOf={tableShown.windowed ? rowInWindow : getRowIndex}
           markedNodeId={heldCell}
-          resetRequest={resetRequest}
+          resetRequest={(resetRequest ?? 0) + matrixResets}
         />
       )}
-    </div>
+    </TableOrMatrix>
   );
 
   const plots = (

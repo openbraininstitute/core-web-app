@@ -7,9 +7,10 @@ import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { DetailViewSectionsDict } from '@/entity-configuration/definitions/types';
 import { EntityTypeGroup } from '@/entity-configuration/domain/group';
-import { resolveTaskResultCampaignId } from '@/entity-configuration/domain/simulation/task-result-campaign';
 import { EntitySlug } from '@/entity-configuration/domain/slug';
+import { Task } from '@/entity-configuration/domain/task-functions';
 import { EModelValidationCampaign } from '@/entity-configuration/domain/validation/emodel-validation-campaign';
+import { emodelValidationFlag } from '@/features/feature-flags/flags';
 
 import type { ITaskResult, ITaskResultFilter } from '@/api/entitycore/types/entities/task-result';
 import type { EntityCoreTypeConfig } from '@/entity-configuration/domain/types';
@@ -44,9 +45,11 @@ async function one(params: { id: string; context?: WorkspaceContext | null }) {
 export const resolveEModelValidationResultCampaign = cache(
   async (id: string, virtualLabId: string, projectId: string) => {
     const context = { virtualLabId, projectId };
-    const campaignId = await resolveTaskResultCampaignId(id, context, {
-      execution: TaskActivityType.EModelValidationExecution,
-      configGeneration: TaskActivityType.EModelValidationConfigGeneration,
+    const campaignId = await Task.campaignIdOf({
+      id,
+      executionType: TaskActivityType.EModelValidationExecution,
+      configGenerationType: TaskActivityType.EModelValidationConfigGeneration,
+      context,
     });
     if (!campaignId) return null;
     // biome-ignore lint/style/noNonNullAssertion: resolve is defined on the campaign config
@@ -62,6 +65,7 @@ export const EModelValidationResult: EntityCoreTypeConfig<TEModelValidationResul
   group: EntityTypeGroup.Simulations,
   title: 'E-model validation',
   extendedType: ExtendedEntitiesTypeDict.EModelValidationResult,
+  requiredFeatures: [emodelValidationFlag.key],
   type: EntityTypeDict.TaskResult,
   slug: EntitySlug.EModelValidationResult,
   api: {

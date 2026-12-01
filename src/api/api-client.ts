@@ -34,7 +34,15 @@ type RequestOptions = {
   headers?: Record<string, string | undefined>;
   queryParams?: Record<
     string,
-    string | number | string[] | number[] | null | undefined | boolean | Date | (string | null)[]
+    | string
+    | number
+    | ReadonlyArray<string>
+    | ReadonlyArray<number>
+    | null
+    | undefined
+    | boolean
+    | Date
+    | ReadonlyArray<string | null>
   >;
   body?: any;
   signal?: AbortSignal;
@@ -96,7 +104,10 @@ class ApiClient {
       return response as unknown as T;
     }
     const contentType = response.headers.get('Content-Type') || '';
-    if (contentType.includes('application/json')) {
+    if (
+      contentType.includes('application/json') ||
+      contentType.includes('application/problem+json')
+    ) {
       return response.json();
     }
     if (contentType.includes('text')) {
@@ -124,8 +135,13 @@ class ApiClient {
         if (!options.body) {
           return undefined;
         }
-        if (options.body instanceof FormData) {
-          return options.body;
+        if (
+          options.body instanceof FormData ||
+          options.body instanceof Blob ||
+          options.body instanceof ArrayBuffer ||
+          ArrayBuffer.isView(options.body)
+        ) {
+          return options.body as BodyInit;
         }
         return JSON.stringify(options.body);
       })(),

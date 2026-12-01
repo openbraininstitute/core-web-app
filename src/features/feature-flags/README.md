@@ -91,6 +91,7 @@ Defines a new feature flag.
 - `labels`: Optional display labels for values
 - `description`: Optional description
 - `visible`: Whether to show in the Experimental Features panel in user profile, allowing users to toggle the flag
+- `environments`: Optional list of deployments (`local`, `staging`, ...) where the flag can leave its default. Anywhere else `getAllFlags()` returns the default, whatever the cookie holds, so the feature cannot be switched on there. Not set: every deployment
 
 Note: Environment-specific behavior can be achieved by combining `defaultValue` with custom visibility logic based on deployment environment.
 
@@ -120,6 +121,13 @@ Client hook that returns a single flag value.
 - Persist UI preferences (panel states, view modes) across reloads
 - A/B testing different implementations
 - Enable alpha/beta features (combine `defaultValue` and `visible` with environment-based logic)
+
+## Debug
+
+`debugFlag` turns on the Debug menus of the morphology, EM cell mesh and circuit viewers, whose code is fetched only with it on. It is not listed in production, where adding `"debug": true` to the JSON in the `feature-flags` cookie by hand has the same effect.
+
+- It also runs the synapses' diagnostics when a circuit's synapses load, up to 256 distance queries that each walk every segment of a cell. Synapses load more slowly with it on, so don't leave it on to look at something else.
+- It doesn't turn on the old neuron viewer's debug panel or the morphoviewer library's debug mode. They still read the `@openbraininstitute/morphoviewer:debug` key in localStorage.
 
 ## Examples
 

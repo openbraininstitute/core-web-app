@@ -2,10 +2,9 @@ import { z } from 'zod';
 
 // biome-ignore lint/style/useImportType: biome hallucination
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-// Past the package barrel: `SectionSchema` needs the enum as a runtime value,
-// and the barrel would cost this module a WebGL renderer.
-import { MorphoViewerTreeItemType } from '@/morpho-viewer/tree-item-type';
+import { SectionType } from '@/features/circuit-viewer/section-type';
 
+import type { ErrorObject } from 'ajv';
 import type {
   ICellMorphology,
   ICircuit,
@@ -20,7 +19,6 @@ import type { IEntity } from '@/api/entitycore/types/entities/entity';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { ActivityStatus } from '@/api/entitycore/types/shared/activity';
 import type { AssetContentType, IAsset } from '@/api/entitycore/types/shared/global';
-import type { MorphoViewerTreeItem } from '@/morpho-viewer/tree-item-type';
 import type { Prettify } from '@/utils/type';
 
 export type SetAtom<Args extends unknown[], Result> = (...args: Args) => Result;
@@ -156,6 +154,7 @@ export const SchemaNameDict = {
   BuildSynaptomeScanConfig: 'MEModelSynapticModelPlacementScanConfig',
   SynapseParameterizationScanConfig: 'SynapseParameterizationScanConfig',
   IonChannelFittingScanConfig: 'IonChannelFittingScanConfig',
+  MEModelBuildScanConfig: 'MEModelBuildScanConfig',
   // processing
   SkeletonizationScanConfig: 'SkeletonizationScanConfig',
   // optimization
@@ -179,6 +178,7 @@ export const ScanConfigUIElementDict = {
   // blocks
   BlockUnion: 'block_union',
   BlockSingle: 'block_single',
+  BlockInfo: 'block_info',
   BlockDictionary: 'block_dictionary',
   // components
   StringInput: 'string_input',
@@ -211,6 +211,7 @@ export const ScanConfigUIElementDict = {
   FloatOptional: 'float_optional',
   SelectEFeaturesByProtocol: 'select_efeatures_by_protocol',
   MorphologyLocationSelection: 'morphology_location_selection',
+  PerNeuronMorphologyLocationSelection: 'per_neuron_morphology_location_selection',
   TaskResultSelector: 'task_result_selector',
   EtypeSelector: 'etype_selector',
   EModelOptimisationParameters: 'emodel_optimisation_parameters',
@@ -231,6 +232,58 @@ export const NeuronalManipulationTypeDict = {
 } as const;
 
 export const CIRCUIT_NEURONAL_MANIPULATION_SOURCE_FIELD = 'neuron_set';
+
+/** The root section that holds the neuron sets. */
+export const NEURON_SETS_SECTION = 'neuron_sets';
+
+/** The part of the schema that the config commands read. */
+export type TConfigSchemaProperties = Pick<ConfigSchema, 'properties'>;
+
+export type TConfigUpdate = Config | ((previous: Config) => Config);
+
+export interface IScanConfigStore {
+  getSnapshot: () => Config;
+  subscribe: (listener: () => void) => () => void;
+  /** An updater runs on the latest config, so updates made in a row never overwrite each other. */
+  set: (update: TConfigUpdate) => void;
+}
+
+/** The schema errors of the config, or `null` when it is valid. */
+export type TConfigErrors = ErrorObject[] | null;
+
+export type TBlockState = Record<string, ConfigValue>;
+
+/** One block of the config, as a store of its own: what the fields of that block read and write. */
+export interface IBlockScope {
+  getSnapshot: () => TBlockState;
+  subscribe: (listener: () => void) => () => void;
+  /** The updater runs on the latest block, so updates made in a row never overwrite each other. */
+  update: (updater: (previous: TBlockState) => TBlockState) => void;
+}
+
+/** Sets the value of one field; `undefined` removes its key. */
+export type TSetFieldValue = (next: ConfigValue | undefined) => void;
+
+/** The name and block type of one entry of a section. */
+export type TEntrySummary = { name: string; type: string | undefined };
+
+/** The issues that fields report themselves, by path (`/section/entry/field`). */
+export interface IReportedIssues {
+  getSnapshot: () => ReadonlyMap<string, string>;
+  subscribe: (listener: () => void) => () => void;
+  /** Sets the message of a path, or removes the path when there is no message. */
+  report: (path: string, message: string | undefined) => void;
+}
+
+/** One issue of the form at a field (`/section/field`, `/section/entry/field`) or at an entry. */
+export type TFieldIssue = { path: string; message: string };
+
+/** Every issue of the form: the schema errors, per field too, and the issues that fields report. */
+export interface IScanConfigIssues {
+  getErrors: () => TConfigErrors;
+  getFieldIssues: () => TFieldIssue[];
+  reported: IReportedIssues;
+}
 
 const CircuitNeuronalManipulationTypes: ReadonlySet<string> = new Set([
   NeuronalManipulationTypeDict.CircuitByNeuron,
@@ -624,6 +677,21 @@ export interface IMorphologyLocationSelection extends TBlockElement {
   };
 }
 
+/**
+ * A list of `{ node_id, section_id, offset }` rows: one location each, on the neuron it names.
+ *
+ * The multi-neuron counterpart of {@link IMorphologyLocationSelection}. `node_id` is the SONATA
+ * node id within the population on show, taken from the cell the viewer pick landed on.
+ */
+export interface IPerNeuronMorphologyLocationSelection extends TBlockElement {
+  ui_element: typeof ScanConfigUIElementDict.PerNeuronMorphologyLocationSelection;
+  items: {
+    properties: IMorphologyLocationSelection['items']['properties'] & {
+      node_id: { title?: string; description?: string; minimum?: number };
+    };
+  };
+}
+
 export interface DiscreteProbabilities extends TBlockElement {
   ui_element: typeof ScanConfigUIElementDict.DiscreteProbabilities;
   items: { type: 'integer' };
@@ -765,6 +833,7 @@ export type ParamSchema =
   | SelectRecordableIonChannelVariable
   | MorphologySectionTypeSelection
   | IMorphologyLocationSelection
+  | IPerNeuronMorphologyLocationSelection
   | VoltageDuration
   | StringSelection
   | DiscreteProbabilities
@@ -794,9 +863,24 @@ export type TBlock = {
 };
 
 export interface IBlockSingle extends TRootElement, TBlock {
-  ui_element: typeof ScanConfigUIElementDict.BlockSingle;
+  /** `block_info` is laid out and edited as a `block_single`. */
+  ui_element: typeof ScanConfigUIElementDict.BlockSingle | typeof ScanConfigUIElementDict.BlockInfo;
   additionalProperties: false;
   required?: string[];
+}
+
+/** Whether a root element holds one block with a form of its own: a `block_single` or a `block_info`. */
+export function isSingleBlockElement(element: { ui_element?: string }): element is IBlockSingle {
+  return (
+    element.ui_element === ScanConfigUIElementDict.BlockSingle ||
+    element.ui_element === ScanConfigUIElementDict.BlockInfo
+  );
+}
+
+/** The campaign's name and description, asked for as the campaign is generated. */
+export interface ICampaignInfo {
+  campaign_name: string;
+  campaign_description: string;
 }
 
 export interface IBlockDictionary extends TRootElement {
@@ -832,6 +916,12 @@ type Type = {
 
 export function isType(v: TRootElement | Type | TBlockElement): v is Type {
   return 'const' in v;
+}
+
+/** Whether a root section is one block (`block_single`, `block_info`), not a dictionary or a union. */
+export function isRootBlock(schema: TConfigSchemaProperties, key: string): boolean {
+  const element = schema.properties?.[key];
+  return !!element && isSingleBlockElement(element);
 }
 
 export const ActivityCustomFileRenderer = {
@@ -882,11 +972,6 @@ export function isAssetBackedFile(file: TActivityCustomFile): file is TAssetBack
   return file.renderer !== ActivityCustomFileRenderer.MiniDetailView && 'asset' in file;
 }
 
-// Re-exported rather than re-declared: a structurally identical enum is still a
-// *different* enum to TypeScript, so two copies never compare equal.
-export type { MorphoViewerTreeItem };
-export { MorphoViewerTreeItemType };
-
 const Point3DSchema = z.tuple([z.number(), z.number(), z.number()]);
 
 export const SectionSchema = z.object({
@@ -903,7 +988,7 @@ export const SectionSchema = z.object({
    */
   sonata_section_id: z.number().int().optional(),
   parent_id: z.string().nullable(),
-  type: z.enum(MorphoViewerTreeItemType),
+  type: z.enum(SectionType),
   points: z.array(Point3DSchema),
   radii: z.array(z.number()),
 });

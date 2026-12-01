@@ -1,5 +1,6 @@
 import { BoutonDensity } from '@/entity-configuration/domain/experimental/bouton-density';
 import { CellMorphology } from '@/entity-configuration/domain/experimental/cell-morphology';
+import { EFeatureExtractionResult } from '@/entity-configuration/domain/experimental/efeature-extraction-result';
 import { ElectricalCellRecording } from '@/entity-configuration/domain/experimental/electrical-cell-recording';
 import { EmCellMesh } from '@/entity-configuration/domain/experimental/em-cell-mesh';
 import { IonChannelRecording } from '@/entity-configuration/domain/experimental/ion-channel-recording';
@@ -13,8 +14,6 @@ import { MEmodel } from '@/entity-configuration/domain/model/me-model';
 import { SingleNeuronCircuit } from '@/entity-configuration/domain/model/single-neuron-circuit';
 import { SingleNeuronSynaptome } from '@/entity-configuration/domain/model/single-neuron-synaptome';
 import { SynthesizedCellMorphology } from '@/entity-configuration/domain/model/synthesized-morphology';
-import { EModelOptimizationCampaign } from '@/entity-configuration/domain/optimization/emodel-optimization-campaign';
-import { EFeatureExtractionResult } from '@/entity-configuration/domain/simulation/efeature-extraction-result';
 import { EModelValidationResult } from '@/entity-configuration/domain/simulation/emodel-validation-result';
 import { IonChannelModelSimulation } from '@/entity-configuration/domain/simulation/ion-channel-model-simulation';
 import { MEModelCircuitSimulation } from '@/entity-configuration/domain/simulation/memodel-circuit-simulation';
@@ -26,6 +25,8 @@ import { SingleNeuronSimulation } from '@/entity-configuration/domain/simulation
 import { SingleNeuronSynaptomeSimulation } from '@/entity-configuration/domain/simulation/single-neuron-synaptome-simulation';
 import { SmallMicrocircuitSimulation } from '@/entity-configuration/domain/simulation/small-microcircuit-simulation';
 import { WholeBrainCircuitSimulation } from '@/entity-configuration/domain/simulation/whole-brain-circuit-simulation';
+
+import type { FeatureFlags, FlagKey } from '@/features/feature-flags';
 
 export const ExploreDataTypeTabs = {
   Experimental: 'experimental',
@@ -61,6 +62,7 @@ export const BrowseExperimentalDataExtendedTypes = {
   BoutonDensity,
   SynapsesPerConnection,
   EmCellMesh,
+  EFeatureExtractionResult,
 } as const;
 
 /**
@@ -87,12 +89,16 @@ export const SimulationDataExtendedTypes = {
   MicrocircuitSimulation,
   RegionCircuitSimulation,
   WholeBrainCircuitSimulation,
-  EModelOptimizationCampaign,
   EModelValidationResult,
-  EFeatureExtractionResult,
   SingleNeuronSimulation,
   SingleNeuronSynaptomeSimulation,
 } as const;
+
+/** A Data nav entry is shown only when every feature flag it requires is on. */
+export const isShownInData = (
+  config: { readonly requiredFeatures?: readonly FlagKey[] },
+  flags: FeatureFlags
+): boolean => !config.requiredFeatures || config.requiredFeatures.every((flag) => flags[flag]);
 
 export function getEntityTypeFromUrlOnEntityScope(url: string) {
   const match = url.match(/\/browse\/entity\/([^/?]+)/);

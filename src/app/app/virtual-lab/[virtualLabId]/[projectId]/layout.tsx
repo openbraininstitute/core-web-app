@@ -1,26 +1,19 @@
 import { RedirectType, redirect } from 'next/navigation';
 
-import { getBrainAtlases } from '@/api/entitycore/queries/general/brain-atlas';
-import {
-  getBrainRegionHierarchiesWithSpecies,
-  getBrainRegionHierarchy,
-} from '@/api/entitycore/queries/general/brain-region';
 import { tryCatch } from '@/api/utils';
 import { activateEnrolment } from '@/api/virtual-lab-svc/queries/course';
 import { getProject } from '@/api/virtual-lab-svc/queries/project';
-import {
-  getUserGroups,
-  getWorkspaceHierarchySpeciesPreference,
-} from '@/api/virtual-lab-svc/queries/user';
+import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { config } from '@/config';
+import { shouldRehome } from '@/features/shared-links/helpers';
+import { resolveSharedLinkRedirect } from '@/features/shared-links/server';
 import { makeRoles } from '@/hooks/use-user-membership';
 import { getQueryClient } from '@/query-provider/server';
 import { ProjectRootLayout } from '@/ui/layouts/project-root-layout';
 import { Container as AiContainer } from '@/ui/segments/ai/container';
 import { SpaceManagerContainer } from '@/ui/segments/workspaces/space-manager';
 import { WorkspaceTopMenu } from '@/ui/segments/workspaces/top-menu';
-import { keyBuilderAtlas, keyBuilderHierarchy } from '@/ui/use-query-keys/atlas';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { ReactNode } from 'react';
@@ -34,25 +27,33 @@ export default async function Layout({ children, params: promisedParams }: Props
   const { virtualLabId, projectId } = await promisedParams;
   const queryClient = getQueryClient();
 
-  const { data, error } = await tryCatch(
-    queryClient.fetchQuery({
-      queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-      queryFn: () => getProject({ virtualLabId, projectId }),
-    })
-  );
+  const [{ data, error }, userGroups] = await Promise.all([
+    tryCatch(
+      queryClient.fetchQuery({
+        queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
+        queryFn: () => getProject({ virtualLabId, projectId }),
+      })
+    ),
+    tryCatch(
+      queryClient.fetchQuery({
+        queryKey: keyBuilder.membership(),
+        queryFn: getUserGroups,
+      })
+    ),
+  ]);
+
+  const workspace = { virtualLabId, projectId };
+  const groups = userGroups.data;
+
+  if (groups && shouldRehome({ workspace, groups, hasProject: !!data, projectError: error })) {
+    redirect(await resolveSharedLinkRedirect({ workspace, groups }), RedirectType.replace);
+  }
 
   if (!data || error) {
     redirect(`${config.ROOT_ROUTE}/sync`, RedirectType.replace);
   }
 
-  const userGroups = await tryCatch(
-    queryClient.fetchQuery({
-      queryKey: keyBuilder.membership(),
-      queryFn: getUserGroups,
-    })
-  );
-
-  const { isVirtualLabAdmin } = makeRoles(userGroups.data ?? undefined, virtualLabId, projectId);
+  const { isVirtualLabAdmin } = makeRoles(groups ?? undefined, virtualLabId, projectId);
 
   if (data.is_waitlisted && !isVirtualLabAdmin) {
     const lab = await getVirtualLab({ id: virtualLabId });
@@ -71,37 +72,7 @@ export default async function Layout({ children, params: promisedParams }: Props
     }
   }
 
-  queryClient.prefetchQuery({
-    queryKey: keyBuilderHierarchy.hierarchies(),
-    queryFn: getBrainRegionHierarchiesWithSpecies,
-    staleTime: Infinity,
-    gcTime: Infinity,
-  });
-
-  // Default species tree only. Prefetching all of them cost one request each, on
-  // every server render. Another species is fetched when the user picks it.
-  const defaultHierarchyId = config.APP_DEFAULT__BRAIN_REGION_HIERARCHY_ID;
-  if (!config.EXCLUDED_HIERARCHY_IDS.includes(defaultHierarchyId)) {
-    queryClient.prefetchQuery({
-      queryKey: keyBuilderHierarchy.hierarchy({ id: defaultHierarchyId }),
-      queryFn: () => getBrainRegionHierarchy({ id: defaultHierarchyId }),
-      staleTime: Infinity,
-      gcTime: Infinity,
-    });
-  }
-
-  queryClient.prefetchQuery({
-    queryKey: keyBuilderAtlas.all(),
-    queryFn: () => getBrainAtlases({}),
-    staleTime: Infinity,
-    gcTime: Infinity,
-  });
-
-  queryClient.prefetchQuery({
-    queryKey: keyBuilderHierarchy.hierarchyPreference(),
-    queryFn: () => getWorkspaceHierarchySpeciesPreference(),
-    staleTime: Infinity,
-  });
+  // Prefetch here only together with `HydrateClient` (`@/query-provider/server`).
 
   return (
     <div className="h-screen w-full">

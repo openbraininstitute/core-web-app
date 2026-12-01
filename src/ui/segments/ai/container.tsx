@@ -1,16 +1,28 @@
 'use client';
 
 import { AnimatePresence, motion } from 'motion/react';
+import dynamic from 'next/dynamic';
 
 import IconPlus from '@/components/icons/Plus';
-import AiAssistant from '@/features/ai-assistant';
+import { IconSpinner } from '@/components/icons/spinner';
 import { aiButtonFlag, useFlag } from '@/features/feature-flags';
+import { DISMISSABLE_ATTRIBUTE } from '@/hooks/use-dismiss-on-outside-interaction';
 import { usePanelState } from '@/ui/segments/ai/hooks';
 import { PanelState } from '@/ui/segments/ai/types';
 import { cn } from '@/utils/css-class';
 import { HydrateWrapper } from '@/wrappers/hydrate-wrapper';
 
 import styles from '@/ui/segments/ai/container.module.css';
+
+// loaded when the panel opens: the chat stack (KaTeX, markdown, AI SDK) is ~245 KiB gz and the panel starts collapsed
+const AiAssistant = dynamic(() => import('@/features/ai-assistant'), {
+  ssr: false,
+  loading: () => (
+    <div className="grid h-full place-items-center" data-testid="ai-assistant-loading">
+      <IconSpinner size="2em" />
+    </div>
+  ),
+});
 
 export function Container() {
   const { state, setState } = usePanelState();
@@ -31,9 +43,10 @@ export function Container() {
   return (
     <motion.div
       id="workspace-ai"
+      {...{ [DISMISSABLE_ATTRIBUTE]: '' }}
       className={cn(
         styles.aiPanel,
-        'text-white [grid-area:ai] z-[30]',
+        'text-white [grid-area:ai] z-[30] mb-2',
         isCollapsed
           ? 'bg-primary-9 border-primary-9 mr-3 shadow-md rounded-full! [transition:background-color_150ms_ease_200ms,border-color_150ms_ease_200ms]'
           : cn(
@@ -41,7 +54,7 @@ export function Container() {
               isFullscreen ? 'rounded-lg!' : 'rounded-2xl!'
             )
       )}
-      animate={{ width: targetWidth, height: 'calc(100vh - 6rem)' }}
+      animate={{ width: targetWidth }}
       initial={false}
       transition={{ duration: 0.3, ease: 'easeInOut' }}
     >
@@ -71,7 +84,7 @@ export function Container() {
                   updateState(isFullscreen ? PanelState.Expanded : PanelState.Fullscreen)
                 }
                 aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                onCollapse={() => updateState(PanelState.Collapsed)}
+                onClose={() => updateState(PanelState.Collapsed)}
               />
             </HydrateWrapper>
           </div>

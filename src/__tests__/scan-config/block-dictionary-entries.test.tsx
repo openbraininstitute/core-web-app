@@ -1,9 +1,15 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import BlockDictionaryEntries from '@/features/scan-config/components/block-dictionary-entries';
+import { createScanConfigStore } from '@/features/scan-config/store';
+import {
+  ScanConfigErrorsProvider,
+  ScanConfigStoreProvider,
+} from '@/features/scan-config/use-config-store';
 
-import type { Config, IBlockDictionary } from '@/features/scan-config/types';
+import type { ReactNode } from 'react';
+import type { Config, ConfigSchema, IBlockDictionary } from '@/features/scan-config/types';
 
 // the component only reads `additionalProperties.oneOf` off the schema, so a stub does
 const ROOT_ELEMENT_SCHEMA = {
@@ -13,16 +19,29 @@ const ROOT_ELEMENT_SCHEMA = {
 const ROOT_ELEMENT = 'stimuli';
 const ENTRY = 'entry_a';
 
-function renderEntries(overrides: Record<string, unknown> = {}) {
-  const config: Config = { [ROOT_ELEMENT]: { [ENTRY]: { type: 'block_type' } } };
+const SCHEMA = { properties: {} } as ConfigSchema;
+
+function renderEntries({
+  config = { [ROOT_ELEMENT]: { [ENTRY]: { type: 'block_type' } } },
+  ...overrides
+}: { config?: Config } & Record<string, unknown> = {}) {
+  const store = createScanConfigStore(config);
+  const withProviders = (children: ReactNode) => (
+    <ScanConfigStoreProvider store={store}>
+      <ScanConfigErrorsProvider schema={SCHEMA}>
+        <input data-testid="outside" />
+        {children}
+      </ScanConfigErrorsProvider>
+    </ScanConfigStoreProvider>
+  );
 
   const props = {
-    config,
-    setConfig: vi.fn(),
+    schema: SCHEMA,
     rootElementSchema: ROOT_ELEMENT_SCHEMA,
     rootElement: ROOT_ELEMENT,
     selectedEntry: ENTRY,
     selectedRootElement: ROOT_ELEMENT,
+    formShown: true,
     handleEntryClick: vi.fn(),
     campaignId: '',
     loading: false,
@@ -31,33 +50,23 @@ function renderEntries(overrides: Record<string, unknown> = {}) {
     setEditing: vi.fn(),
     setSelectedEntry: vi.fn(),
     setSelectedRootElement: vi.fn(),
-    singularName: 'stimulus',
-    allEntries: new Set([ENTRY]),
     newKey: ENTRY,
     setNewKey: vi.fn(),
     isEditingKey: false,
     setIsEditingKey: vi.fn(),
-    errors: null,
     highlights: [],
     visible: true,
     ...overrides,
   } as React.ComponentProps<typeof BlockDictionaryEntries>;
 
-  const utils = render(
-    <>
-      <input data-testid="outside" />
-      <BlockDictionaryEntries {...props} />
-    </>
-  );
+  const utils = render(withProviders(<BlockDictionaryEntries {...props} />));
 
   return {
     ...utils,
+    store,
     rerenderWith: (next: Record<string, unknown> = {}) =>
       utils.rerender(
-        <>
-          <input data-testid="outside" />
-          <BlockDictionaryEntries {...({ ...props, ...next } as typeof props)} />
-        </>
+        withProviders(<BlockDictionaryEntries {...({ ...props, ...next } as typeof props)} />)
       ),
   };
 }
@@ -84,9 +93,70 @@ describe('BlockDictionaryEntries', () => {
     expect(document.activeElement).toBe(outside);
   });
 
+  it('renames every reference to the entry, in `initialize` and in every section', () => {
+    const ref = (name: string) => ({ block_dict_name: 'neuron_sets', block_name: name });
+    const config: Config = {
+      neuron_sets: { BioAll: { type: 'PredefinedNeuronSet' }, Other: { type: 'IDNeuronSet' } },
+      initialize: {
+        circuit: { id_str: 'circuit-1' },
+        node_set: ref('BioAll'),
+        neuron_set: ref('BioAll'),
+        include_virtual_populations: true,
+      },
+      stimuli: {
+        s1: {
+          neuron_set: ref('BioAll'),
+          targeted: ref('Other'),
+          timestamps: { block_dict_name: 'timestamps', block_name: 'BioAll' },
+        },
+        s2: {
+          combined_with: [
+            [ref('BioAll'), 'union'],
+            [null, 'difference'],
+          ],
+        },
+      },
+    };
+    const before = structuredClone(config);
+
+    const { store } = renderEntries({
+      config,
+      rootElement: 'neuron_sets',
+      selectedRootElement: 'neuron_sets',
+      selectedEntry: 'BioAll',
+      newKey: 'AllBio123',
+      isEditingKey: true,
+    });
+
+    fireEvent.keyDown(screen.getByDisplayValue('AllBio123'), { key: 'Enter' });
+
+    expect(store.getSnapshot()).toEqual({
+      neuron_sets: { AllBio123: { type: 'PredefinedNeuronSet' }, Other: { type: 'IDNeuronSet' } },
+      initialize: {
+        circuit: { id_str: 'circuit-1' },
+        node_set: ref('AllBio123'),
+        neuron_set: ref('AllBio123'),
+        include_virtual_populations: true,
+      },
+      stimuli: {
+        s1: {
+          neuron_set: ref('AllBio123'),
+          targeted: ref('Other'),
+          timestamps: { block_dict_name: 'timestamps', block_name: 'BioAll' },
+        },
+        s2: {
+          combined_with: [
+            [ref('AllBio123'), 'union'],
+            [null, 'difference'],
+          ],
+        },
+      },
+    });
+    expect(config).toEqual(before);
+  });
+
   it('renders the tooltip trigger as the tab itself, without nesting a button', () => {
-    // `campaignId` hides the "Add stimulus" button, so any <button> left is the trigger
-    const { container } = renderEntries({ campaignId: 'campaign-1' });
+    const { container } = renderEntries();
 
     const tab = container.querySelector(
       `#${ENTRY.replace(/_/g, '-')}-menu-block-dictionary-sub-entry__item`
@@ -94,5 +164,17 @@ describe('BlockDictionaryEntries', () => {
     expect(tab).not.toBeNull();
     expect(tab).toHaveAttribute('data-slot', 'tooltip-trigger');
     expect(container.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it.each([
+    ['its form shows', { formShown: true }, 'true'],
+    ['its form is folded away', { formShown: false }, 'false'],
+    ['it is renamed with the form folded away', { formShown: false, isEditingKey: true }, 'true'],
+  ])('lights the picked entry only while %s', (_, props, lit) => {
+    renderEntries(props);
+    expect(screen.getByTestId(`scan-config-entry-${ROOT_ELEMENT}-${ENTRY}`)).toHaveAttribute(
+      'data-active',
+      lit
+    );
   });
 });

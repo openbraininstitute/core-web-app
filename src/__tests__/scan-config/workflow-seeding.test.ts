@@ -2,9 +2,9 @@ import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import { useEntries } from '@/features/scan-config/components/hooks';
+import { entryNames } from '@/features/scan-config/commands';
 import { nextEntryName } from '@/features/scan-config/components/hooks/entry-name';
-import { useConfig } from '@/features/scan-config/components/hooks/schema';
+import { useConfigStoreSetup } from '@/features/scan-config/components/hooks/schema';
 import { ScanConfigFromIdType } from '@/features/scan-config/workflow/scan-config-from-id-type';
 import { WorkflowSeed } from '@/features/scan-config/workflow/seeding/workflow-seed';
 import { WorkflowSessionSelectionMode } from '@/features/scan-config/workflow/workflow-session-selection';
@@ -147,6 +147,24 @@ const initializeModelSchema = {
       properties: {
         type: { const: 'MEModelSimulationScanConfig.Initialize', default: '' },
         circuit: { ui_element: 'model_identifier', title: 'Circuit' },
+      },
+    },
+  },
+} as unknown as ConfigSchema;
+
+const RECORDING_ID = '0198f7f5-3bd0-7a2a-9c6f-1f6f2b1c9a22';
+
+/** Ion channel build shape: `initialize.recordings` is a `model_identifier_multiple` array */
+const ionChannelFittingSchema = {
+  title: 'IonChannelFittingScanConfig',
+  properties: {
+    type: { const: 'IonChannelFittingScanConfig', default: '' },
+    initialize: {
+      ui_element: 'block_single',
+      title: 'Initialization',
+      properties: {
+        type: { const: 'IonChannelFittingScanConfig.Initialize', default: '' },
+        recordings: { ui_element: 'model_identifier_multiple', type: 'array', maxItems: 3 },
       },
     },
   },
@@ -320,6 +338,22 @@ describe('WorkflowSeed.applyTo', () => {
       circuit: { type: ScanConfigFromIdType.MEModelFromID, id_str: ION_CHANNEL_ID },
     });
   });
+
+  it('writes a single selection as a list when the initialize field takes several entities', () => {
+    const patched = workflowSeed.applyTo({
+      config: { type: 'IonChannelFittingScanConfig', initialize: { recordings: [] } },
+      schema: ionChannelFittingSchema,
+      sessionSelection: singleSelection({
+        type: ExtendedEntitiesTypeDict.IonChannelRecording,
+        id: RECORDING_ID,
+      }),
+      resolveFromIdType: () => ScanConfigFromIdType.IonChannelRecordingFromID,
+    });
+
+    expect(patched.initialize).toEqual({
+      recordings: [{ type: ScanConfigFromIdType.IonChannelRecordingFromID, id_str: RECORDING_ID }],
+    });
+  });
 });
 
 describe('editor state built from a seeded session', () => {
@@ -337,7 +371,7 @@ describe('editor state built from a seeded session', () => {
 
   it('opens the editor with the model and its recording already configured', () => {
     const { result } = renderHook(() =>
-      useConfig({
+      useConfigStoreSetup({
         schema: ionChannelSimulationSchema,
         model: null,
         workflowSessionSelection: seededSelection,
@@ -345,7 +379,7 @@ describe('editor state built from a seeded session', () => {
       })
     );
 
-    const [config] = result.current;
+    const config = result.current.getSnapshot();
 
     expect(config.ion_channel_models).toHaveProperty('Ion channel model 0');
     expect(config.recordings).toHaveProperty(['Recording 0', 'variable'], {
@@ -357,13 +391,13 @@ describe('editor state built from a seeded session', () => {
 
   it('reserves the seeded entry names, so the next block the user adds does not overwrite one', () => {
     const { result } = renderHook(() => {
-      const [config] = useConfig({
+      const store = useConfigStoreSetup({
         schema: ionChannelSimulationSchema,
         model: null,
         workflowSessionSelection: seededSelection,
         resolveFromIdType: resolveIonChannelFromIdType,
       });
-      return useEntries({ config, schema: ionChannelSimulationSchema });
+      return entryNames(store.getSnapshot(), ionChannelSimulationSchema);
     });
 
     expect(result.current).toEqual(new Set(['Ion channel model 0', 'Recording 0']));
@@ -385,13 +419,13 @@ describe('editor state built from a seeded session', () => {
     };
 
     const { result } = renderHook(() => {
-      const [config] = useConfig({
+      const store = useConfigStoreSetup({
         schema: ionChannelSimulationSchema,
         initialConfig,
         model: null,
         origin: 'campaign-id',
       });
-      return useEntries({ config, schema: ionChannelSimulationSchema });
+      return entryNames(store.getSnapshot(), ionChannelSimulationSchema);
     });
 
     expect(result.current).toEqual(new Set(['Ion channel model 0', 'Recording 0', 'Recording 1']));
@@ -407,7 +441,7 @@ describe('editor state built from a seeded session', () => {
     };
 
     const { result } = renderHook(() =>
-      useConfig({
+      useConfigStoreSetup({
         schema: ionChannelSimulationSchema,
         initialConfig,
         model: null,
@@ -417,7 +451,7 @@ describe('editor state built from a seeded session', () => {
       })
     );
 
-    const [config] = result.current;
+    const config = result.current.getSnapshot();
 
     expect(config.ion_channel_models).toEqual({});
     expect(config.recordings).toEqual(initialConfig.recordings);

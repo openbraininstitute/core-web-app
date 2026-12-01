@@ -10,7 +10,7 @@ import {
   withEmptyPlaceholder,
 } from '@/features/data-grid/renderers/aggrid/empty-cell';
 import { registerDataGridModules } from '@/features/data-grid/renderers/aggrid/register-modules';
-import { DATA_GRID_LOCALE_TEXT, dataGridTheme } from '@/features/data-grid/renderers/aggrid/theme';
+import { dataGridLocaleText, dataGridTheme } from '@/features/data-grid/renderers/aggrid/theme';
 import { cn } from '@/utils/css-class';
 
 import type { UseQueryOptions } from '@tanstack/react-query';
@@ -22,6 +22,7 @@ import type {
   ICellRendererParams,
   IHeaderParams,
   RowSelectionOptions,
+  RowStyle,
   SelectionChangedEvent,
 } from 'ag-grid-community';
 import type { ReactNode } from 'react';
@@ -138,6 +139,7 @@ export interface ISimpleGridProps<Row> {
   loadingLabel?: string;
   /** Extra classes for the grid wrapper. */
   className?: string;
+  onRowClick?: (row: Row) => void;
 
   /**
    * Enable per-column header filter popovers; only columns declaring a `filter` show
@@ -148,6 +150,8 @@ export interface ISimpleGridProps<Row> {
   showColumnChooser?: boolean;
   /** Default sort applied (enhanced engine only) when the user has set none. */
   defaultSort?: TSortModel;
+  /** Empty-state text, for rows that aren't entities. */
+  noRowsText?: string;
   /** Page-size choices for the enhanced engine's pagination size changer. */
   pageSizeOptions?: number[];
   /** Operator catalog for the filter editors (default: the standard registry). */
@@ -297,6 +301,8 @@ function SimpleGridBasic<Row>({
   rowSelection,
   pinnedColumnBorder = true,
   className,
+  onRowClick,
+  noRowsText,
 }: ISimpleGridProps<Row>) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -371,7 +377,7 @@ function SimpleGridBasic<Row>({
     <div className={simpleGridWrapperClass(className, pinnedColumnBorder)}>
       <AgGridReact<Row>
         theme={dataGridTheme}
-        localeText={DATA_GRID_LOCALE_TEXT}
+        localeText={dataGridLocaleText(noRowsText)}
         defaultColDef={DEFAULT_COL_DEF}
         columnDefs={colDefs}
         rowData={rows}
@@ -392,6 +398,8 @@ function SimpleGridBasic<Row>({
           applySelection();
         }}
         onRowDataUpdated={applySelection}
+        onRowClicked={onRowClick ? (e) => e.data && onRowClick(e.data) : undefined}
+        getRowStyle={(): RowStyle | undefined => (onRowClick ? { cursor: 'pointer' } : undefined)}
       />
     </div>
   );
@@ -430,6 +438,7 @@ export function SimpleGrid<Row>(props: ISimpleGridProps<Row>) {
       showColumnChooser={props.showColumnChooser}
       sortable={props.sortable}
       defaultSort={props.defaultSort}
+      noRowsText={props.noRowsText}
       pagination={props.pagination}
       pageSize={props.pageSize}
       pageSizeOptions={props.pageSizeOptions}
@@ -439,6 +448,7 @@ export function SimpleGrid<Row>(props: ISimpleGridProps<Row>) {
       rowSelection={props.rowSelection}
       operators={props.operators}
       cellRenderers={props.cellRenderers}
+      onRowClick={props.onRowClick}
       className={cn(
         props.className,
         props.pinnedColumnBorder === false ? NO_PINNED_BORDER_CLASS : undefined

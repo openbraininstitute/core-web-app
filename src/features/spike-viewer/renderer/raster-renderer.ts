@@ -10,6 +10,7 @@ import {
 import { InteractionManager } from '@/features/spike-viewer/renderer/interaction';
 import { WebGLPoints } from '@/features/spike-viewer/renderer/webgl-points';
 import { spikesByCell } from '@/features/spike-viewer/spike-trace';
+import { lowerBound, upperBound } from '@/utils/sorted';
 
 import type { TimelineEvent } from '@/features/spike-viewer/config-timeline';
 import type {
@@ -117,6 +118,8 @@ export class RasterRenderer {
   private plotRect: PlotRect = { x: 0, y: 0, width: 1, height: 1 };
   private pops: PlottedPopulation[] = [];
   private dataBounds: ViewBounds = { xMin: 0, xMax: 1, yMin: 0, yMax: 1 };
+  /** The bounds `setData` was last given: `dataBounds` takes `setYBounds`' rows over them. */
+  private givenBounds: ViewBounds = { xMin: 0, xMax: 1, yMin: 0, yMax: 1 };
   private visibleSpikes = 0;
   private baseSize = 6;
   private dirty = true;
@@ -207,10 +210,13 @@ export class RasterRenderer {
 
   setData(populations: SpikePopulation[], dataBounds: ViewBounds) {
     // The same span again - the same spikes cut to fewer cells, say - keeps the
-    // zoom, which may be what cut them.
-    const sameSpan = this.hasData && sameBounds(this.dataBounds, dataBounds);
-    this.dataBounds = dataBounds;
+    // zoom, which may be what cut them, and the rows `setYBounds` gave the
+    // population on show. Against those rows rather than the bounds given here,
+    // every cut looked like a new span and zoomed back out.
+    const sameSpan = this.hasData && sameBounds(this.givenBounds, dataBounds);
+    this.givenBounds = dataBounds;
     if (!sameSpan) {
+      this.dataBounds = dataBounds;
       this.initialView = paddedView(dataBounds);
       this.view = { ...this.initialView };
       this.interaction.setInitialView(this.initialView);
@@ -913,28 +919,4 @@ function paddedView(bounds: ViewBounds): ViewBounds {
     yMin: bounds.yMin - yPad,
     yMax: bounds.yMax + yPad,
   };
-}
-
-/** Find first index where arr[i] >= value (lower bound). */
-function lowerBound(arr: Float32Array, value: number): number {
-  let lo = 0;
-  let hi = arr.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    if (arr[mid] < value) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
-
-/** Find first index where arr[i] > value (upper bound). */
-function upperBound(arr: Float32Array, value: number): number {
-  let lo = 0;
-  let hi = arr.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    if (arr[mid] <= value) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
 }

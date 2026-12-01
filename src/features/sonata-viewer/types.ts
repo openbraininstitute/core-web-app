@@ -2,14 +2,42 @@ export type SonataReportMetadata = {
   populations: PopulationMetadata[];
 };
 
+/**
+ * Where each of a report's compartments is on its cell, by trace: how far along its
+ * neurites from the soma, in µm, and its section's type.
+ */
+export type TCompartmentPlaces = {
+  distances: ReadonlyMap<number, number>;
+  types: ReadonlyMap<number, string>;
+};
+
+/** Which limit left a report's compartments unmeasured. */
+export const UnmeasuredBy = {
+  Report: 'report',
+  ReportInContainer: 'report-in-container',
+  Container: 'container',
+} as const;
+export type TUnmeasuredBy = (typeof UnmeasuredBy)[keyof typeof UnmeasuredBy];
+
+export type TCompartmentPlacesState = {
+  places: TCompartmentPlaces | null;
+  /** Set where a limit is passed, so none were measured: the morphologies counted against it. */
+  unmeasured: { by: TUnmeasuredBy; morphologies: number; limit: number } | null;
+};
+
 /** One recorded column of the data matrix. */
 export type TraceMeta = {
   /** The cell this column belongs to. */
   nodeId: number;
   /** Value from `mapping/element_ids` for this column, when the file carries one. */
   elementId: number | null;
-  /** Unique label: the node id, plus a per-cell ordinal when the cell spans columns. */
+  /**
+   * Unique label: the node id, and where the cell spans columns its compartment, or a
+   * per-cell ordinal when the file does not say which section a column is in.
+   */
   label: string;
+  /** Where the cell spans columns, this one's name among them: its section, or its number. */
+  compartment?: string;
 };
 
 export type PopulationMetadata = {
@@ -38,8 +66,16 @@ export type CellFrames = {
  * its first column, the soma in a compartment report. `spikes` counts upward
  * crossings of a threshold, where one was given.
  */
-export type CellValueStatistics = {
-  nodeIds: Uint32Array;
+/** Some traces' values over the run, thinned as {@link CellFrames} are: a value per trace per frame. */
+export type TraceFrames = {
+  times: Float64Array;
+  values: Float32Array;
+};
+
+export type CellValueStatistics = TraceValueStatistics & { nodeIds: Uint32Array };
+
+/** Each column's statistics over the run, in column order: a compartment report's compartments each. */
+export type TraceValueStatistics = {
   mean: Float64Array;
   sd: Float64Array;
   min: Float64Array;

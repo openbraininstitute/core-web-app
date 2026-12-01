@@ -23,6 +23,7 @@
  */
 
 import { isPlainObject } from '@/features/scan-config/components/utils';
+import { hasErrorAt } from '@/features/scan-config/store';
 import {
   type Config,
   type ConfigSchema,
@@ -90,6 +91,35 @@ export function readRegions(mechanisms: Record<string, ConfigValue>): Record<str
   return asRecord(mechanisms[MECHANISM_REGIONS_KEY]);
 }
 
+/** Number of ion channel models selected for optimisation (`mechanisms.ion_channel_models`). */
+export function selectedModelCount(value: ConfigValue): number {
+  const list = readMechanisms(value)[ION_CHANNEL_MODELS_KEY];
+  return Array.isArray(list) ? list.length : 0;
+}
+
+/** Total ion channel model assignments across every region (each region row counts once; a model assigned to several regions, or twice within one, counts each time). */
+export function totalAssignedModelCount(value: ConfigValue): number {
+  return Object.values(readRegions(readMechanisms(value))).reduce<number>(
+    (total, region) => total + (Array.isArray(region) ? region.length : 0),
+    0
+  );
+}
+
+/** Total parameter selections across every region entry (each key in every entry's `parameters` dict, in every region). */
+export function totalAssignedParameterCount(value: ConfigValue): number {
+  return Object.values(readRegions(readMechanisms(value))).reduce<number>((total, region) => {
+    if (!Array.isArray(region)) return total;
+    return (
+      total +
+      region.reduce<number>(
+        (sum, entry) =>
+          sum + (isPlainObject(entry) ? Object.keys(entryParameters(entry)).length : 0),
+        0
+      )
+    );
+  }, 0);
+}
+
 /** The MechanismRegionSelection entry array for one region choice. */
 export function readRegionEntries(
   mechanisms: Record<string, ConfigValue>,
@@ -145,6 +175,23 @@ export function readOptimizationValue(parameterSelection: ConfigValue): TOptimiz
   return { mode, value, bounds };
 }
 
+/** Count of fixed vs. optimized (bounds) parameters assigned to a region choice. */
+export function regionParameterCounts(
+  mechanisms: Record<string, ConfigValue>,
+  choiceName: string
+): { fixed: number; optimized: number } {
+  return readRegionEntries(mechanisms, choiceName).reduce<{ fixed: number; optimized: number }>(
+    (counts, entry) => {
+      Object.values(entryParameters(entry)).forEach((selection) => {
+        if (readOptimizationValue(selection).mode === ParameterMode.Bounds) counts.optimized += 1;
+        else counts.fixed += 1;
+      });
+      return counts;
+    },
+    { fixed: 0, optimized: 0 }
+  );
+}
+
 /** Reads a stored `ParameterSelection.distribution`; `null` when unset (the default: no distribution). */
 export function readDistribution(parameterSelection: ConfigValue): string | null {
   const selection = asRecord(parameterSelection);
@@ -171,27 +218,6 @@ export function availableDistributions(config: Config): TDistributionOption[] {
 // Schema errors: ajv errors whose `instancePath` is made relative to the value being rendered
 // (the emodel config value, or one parameter's OptimizationValue)
 // ---------------------------------------------------------------------------
-
-function isAtOrBelow(instancePath: string, path: string): boolean {
-  return instancePath === path || instancePath.startsWith(`${path}/`);
-}
-
-/** The errors at or below `path`, with their `instancePath` made relative to it. */
-export function errorsUnder(
-  errors: readonly ErrorObject[] | null | undefined,
-  path: string
-): ErrorObject[] {
-  return (errors ?? []).flatMap((error) =>
-    isAtOrBelow(error.instancePath, path)
-      ? [{ ...error, instancePath: error.instancePath.slice(path.length) }]
-      : []
-  );
-}
-
-/** True when `path` or anything below it has an error. */
-export function hasErrorAt(errors: readonly ErrorObject[], path: string): boolean {
-  return errors.some((error) => isAtOrBelow(error.instancePath, path));
-}
 
 /** Path of a region choice's entry array. */
 export function regionPath(choiceName: string): string {
@@ -334,7 +360,7 @@ export function pruneRegionsToModelIds(
  */
 export function remapParameterDistributions(
   config: Config,
-  schema: ConfigSchema,
+  schema: Pick<ConfigSchema, 'properties'>,
   oldName: string,
   newName: string | null
 ): Config {

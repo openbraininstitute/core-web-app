@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  errorsUnder,
   ParameterMode,
   type TBounds,
   type TOptimizationValue,
@@ -9,6 +8,7 @@ import {
 import { ParameterRow } from '@/features/scan-config/components/ui-blocks/emodel-optimisation/parameter-row';
 import { SectionHeader } from '@/features/scan-config/components/ui-blocks/emodel-optimisation/section-header';
 import { isPlainObject } from '@/features/scan-config/components/utils';
+import { errorsUnder } from '@/features/scan-config/store';
 
 import type { ErrorObject } from 'ajv';
 import type { ConfigValue, IEModelOptimisationParameters } from '@/features/scan-config/types';
@@ -22,6 +22,9 @@ type Props = {
   /** ajv errors inside `value` (paths relative to it), to flag the rows that fail */
   errors: readonly ErrorObject[];
 };
+
+/** The keys this tab renders; any other key in a stored `global_parameters` dict stays hidden. */
+export const GLOBAL_PARAMETER_KEYS = ['v_init', 'celsius'] as const;
 
 /**
  * "Global Parameters" tab (step 4) of the E-Model optimisation parameters: the simulation

@@ -1,11 +1,11 @@
-import z from 'zod';
-
 import { entityCoreApi, getEntityCoreContext } from '@/api/entitycore/utils';
 
 import type {
   IEMCellMesh,
+  IEMCellMeshCreate,
   IEmCellMeshQueryFilters,
 } from '@/api/entitycore/types/entities/em-cell-mesh';
+import type { TMeasurableEntityExpandParam } from '@/api/entitycore/types/shared/expand';
 import type { EntityCoreResponse } from '@/api/entitycore/types/shared/response';
 import type { WorkspaceContext } from '@/types/common';
 
@@ -21,14 +21,17 @@ export async function getEmCellMeshes({
   withFacets,
   filters,
   context,
+  expand,
 }: {
   withFacets?: boolean;
   filters?: IEmCellMeshQueryFilters;
   context?: WorkspaceContext | null;
+  expand?: ReadonlyArray<TMeasurableEntityExpandParam>;
 }) {
   const api = await entityCoreApi();
   return await api.get<EntityCoreResponse<IEMCellMesh>>(baseUri, {
     queryParams: {
+      expand,
       ...filters,
       with_facets: withFacets,
     },
@@ -50,12 +53,15 @@ export async function getEmCellMeshes({
 export async function getEmCellMesh({
   id,
   context,
+  expand,
 }: {
   id: string;
   context?: WorkspaceContext | null;
+  expand?: ReadonlyArray<TMeasurableEntityExpandParam>;
 }) {
   const api = await entityCoreApi();
   return await api.get<IEMCellMesh>(`${baseUri}/${id}`, {
+    queryParams: { expand },
     headers: {
       accept: 'application/json',
       'content-type': 'application/json',
@@ -64,37 +70,12 @@ export async function getEmCellMesh({
   });
 }
 
-///
-
-const EMCellMeshSchema = z.object({
-  name: z
-    .string({ error: 'Cell mesh name is required' })
-    .nonempty({ error: 'Cell mesh name is required' }),
-  description: z
-    .string({ error: 'Cell mesh description is required' })
-    .nonempty({ error: 'Cell mesh description is required' }),
-  brain_region_id: z.uuid({ error: 'Brain region is required' }),
-  subject_id: z.uuid({ error: 'Subject is required' }),
-  license_id: z.uuid({ error: 'License is required' }),
-  experiment_date: z.string({ error: 'Experiment date is required' }).nullish(),
-  contact_email: z.string({ error: 'Contact email is required' }).nullish(),
-  published_in: z.string({ error: 'Published in is required' }).nullish(),
-  location: z.object({ x: z.number(), y: z.number(), z: z.number() }).nullable(),
-});
-
-export type TEMCellMeshCreate = z.infer<typeof EMCellMeshSchema>;
-
-/**
- * Creates a new cell morphology
- * @param param0
- * @returns A promise that resolves to the created cell morphology
- */
 export async function createEMCellMesh({
   context,
   payload,
 }: {
   context?: WorkspaceContext | null;
-  payload: TEMCellMeshCreate;
+  payload: IEMCellMeshCreate;
 }) {
   const api = await entityCoreApi();
   return await api.post<IEMCellMesh>(baseUri, {
@@ -104,5 +85,22 @@ export async function createEMCellMesh({
       ...getEntityCoreContext(context).headers,
     },
     body: payload,
+  });
+}
+
+/** Deletes the mesh and, with it, its assets and their files. */
+export async function deleteEMCellMesh({
+  id,
+  context,
+}: {
+  id: string;
+  context?: WorkspaceContext | null;
+}) {
+  const api = await entityCoreApi();
+  return await api.delete<void>(`${baseUri}/${id}`, {
+    headers: {
+      accept: 'application/json',
+      ...getEntityCoreContext(context).headers,
+    },
   });
 }

@@ -21,6 +21,10 @@ import {
   NotebookCellsPreview,
   NotebookGalleryPreview,
 } from '@/features/notebooks/renderer/notebook-viewer';
+import {
+  DISMISSABLE_ATTRIBUTE,
+  useDismissOnOutsideInteraction,
+} from '@/hooks/use-dismiss-on-outside-interaction';
 import { Card, CardTitle } from '@/ui/molecules/card';
 import { ExpandableText } from '@/ui/molecules/more-less-text';
 import {
@@ -29,6 +33,7 @@ import {
   useSelectEntityClickEvent,
 } from '@/ui/segments/mini-detail-view/event';
 import { CircuitPreview } from '@/ui/segments/mini-detail-view/previews/circuit-preview';
+import { EFeatureExtractionResultPreview } from '@/ui/segments/mini-detail-view/previews/efeature-extraction-result-preview';
 import { ExtracellularRecordingArrayPreview } from '@/ui/segments/mini-detail-view/previews/extracellular-recording-array-preview';
 import { MEModelPreview } from '@/ui/segments/mini-detail-view/previews/me-model-preview';
 import { SingleNeuronSimulationPreview } from '@/ui/segments/mini-detail-view/previews/single-neuron-simulation-preview';
@@ -50,10 +55,20 @@ import type {
 import type { IAnalysisNotebookTemplate } from '@/api/entitycore/types/entities/analysis-notebook-template';
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
 import type { ISimulatableExtracellularRecordingArray } from '@/api/entitycore/types/entities/simulatable-extracellular-recording-array';
+import type { ITaskResult } from '@/api/entitycore/types/entities/task-result';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { EntityCoreResource } from '@/api/entitycore/types/shared/global';
 import type { TVirtualLab } from '@/api/virtual-lab-svc/queries/types';
 import type { TWorkspaceSection } from '@/constants';
+
+// The listing beside the panel: picking another row swaps the record, the toolbar and pager
+// keep the panel open while paging or filtering.
+const LISTING_CHROME_SELECTOR = [
+  '.ag-row',
+  '[data-testid="data-grid-toolbar"]',
+  '[data-testid="data-grid-search"]',
+  '[data-testid="data-grid-pagination"]',
+].join(',');
 
 type Props = {
   section?: TWorkspaceSection;
@@ -107,6 +122,7 @@ export function MiniDetailView<T extends EntityCoreObjectTypes>({
       record={record}
       dataType={dataType}
       onClose={onClose}
+      dismissOnOutsideInteraction
       hideUseModelAction={hideUseModelAction}
       openDetailsInNewTab={openDetailsInNewTab}
       workflowTargetType={workflowTargetType}
@@ -129,6 +145,8 @@ export function MiniDetailViewRenderer<T extends EntityCoreObjectTypes>({
   isPrivate = true,
   virtualLabData,
   interactive,
+  bare,
+  dismissOnOutsideInteraction = false,
 }: {
   section: TWorkspaceSection;
   record: T | null;
@@ -143,12 +161,22 @@ export function MiniDetailViewRenderer<T extends EntityCoreObjectTypes>({
   virtualLabData?: TVirtualLab;
   /** The host has room for a live viewer, for entity types that have one. */
   interactive?: boolean;
+  /** In a box of the host's own: no border or shadow of a card around it. */
+  bare?: boolean;
+  /** Close the panel on click outside it or Esc. */
+  dismissOnOutsideInteraction?: boolean;
 }) {
+  const panelRef = useDismissOnOutsideInteraction<HTMLDivElement>({
+    enabled: dismissOnOutsideInteraction && Boolean(record),
+    onDismiss: onClose,
+    ignoreSelector: LISTING_CHROME_SELECTOR,
+  });
+
   if (!record) return null;
   const interactiveViewer = interactive ? resolveInteractiveViewer(dataType ?? record.type) : null;
   const viewConfig = getViewDefinitionByExtendedType(dataType ?? record.type);
   const miniConfig = withLifecycleStatusLast(viewConfig?.miniDetailView);
-  const preview = match({ type: record.type })
+  const typePreview = match({ type: record.type })
     .with({ type: P.nullish }, () => null)
     .with(
       {
@@ -317,9 +345,22 @@ export function MiniDetailViewRenderer<T extends EntityCoreObjectTypes>({
     )
     .otherwise(() => null);
 
+  // task results share the generic `task_result` type; only the listing type tells them apart
+  const preview =
+    dataType === ExtendedEntitiesTypeDict.EFeatureExtractionResult ? (
+      <EFeatureExtractionResultPreview key={record.id} record={record as unknown as ITaskResult} />
+    ) : (
+      typePreview
+    );
+
   const actions = match({ section })
     .with({ section: WorkspaceSection.Data }, () => (
-      <DataActions record={record} dataType={dataType} theme={theme} />
+      <DataActions
+        record={record}
+        dataType={dataType}
+        theme={theme}
+        openDetailsInNewTab={openDetailsInNewTab}
+      />
     ))
     .with({ section: WorkspaceSection.Notebooks }, () => (
       <NotebookActions
@@ -373,6 +414,8 @@ export function MiniDetailViewRenderer<T extends EntityCoreObjectTypes>({
       {record && (
         <motion.div
           key="mini-detail-view"
+          ref={panelRef}
+          {...{ [DISMISSABLE_ATTRIBUTE]: '' }}
           initial={enableAnimation ? { x: 300, opacity: 0 } : undefined}
           animate={enableAnimation ? { x: 0, opacity: 1 } : undefined}
           exit={enableAnimation ? { x: 300, opacity: 0 } : undefined}
@@ -393,6 +436,8 @@ export function MiniDetailViewRenderer<T extends EntityCoreObjectTypes>({
           <Card
             id="mini-viewer"
             data-testid="mini-viewer"
+            borderless={bare}
+            shadowless={bare}
             className={cn(
               'bg-primary-9 relative h-full gap-0.5 rounded-2xl py-0 pr-1 pl-2 text-white',
               {

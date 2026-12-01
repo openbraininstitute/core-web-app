@@ -5,6 +5,8 @@ export interface ApiErrorCause {
   details?: any;
   /** FastAPI `HTTPException` reason, from a `{ detail }` body. */
   detail?: string;
+  /** RFC 9457 problem type, from a `{ type }` body (the logbook server). */
+  type?: string;
 }
 
 /*
@@ -25,6 +27,10 @@ export class ApiError extends Error {
 /** The backend's "not a member of this project" signal, as opposed to a real failure. */
 export function isNotAuthorizedError(error: unknown): boolean {
   return error instanceof ApiError && error.cause?.code === 'NOT_AUTHORIZED';
+}
+
+export function isForbiddenOrNotFound(error: unknown): boolean {
+  return error instanceof ApiError && [403, 404].includes(error.cause?.status ?? 0);
 }
 
 export default ApiError;
