@@ -532,15 +532,18 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     const scroller = fullscreen ? root : root?.closest<HTMLElement>(SCROLLER);
     if (!scroller) return;
     scroller.scrollTo({ top: 0, behavior: 'instant' });
-    let landscape = scroller.clientWidth > scroller.clientHeight;
+    let previousHeight = scroller.clientHeight;
+    let previousWidth = scroller.clientWidth;
     const sized = new ResizeObserver(() => {
-      const nextLandscape = scroller.clientWidth > scroller.clientHeight;
-      if (ownLanding && !introSpace.current && nextLandscape !== landscape) {
+      const resized =
+        scroller.clientHeight !== previousHeight || scroller.clientWidth !== previousWidth;
+      if (ownLanding && !introSpace.current && resized) {
         rotationChapter.current = currentChapter.current;
         glide.current?.stop();
         glideTarget.current = null;
       }
-      landscape = nextLandscape;
+      previousHeight = scroller.clientHeight;
+      previousWidth = scroller.clientWidth;
       setHeight(scroller.clientHeight);
     });
     sized.observe(scroller);
@@ -561,7 +564,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     };
   }, [rootVersion, fullscreen, ownLanding]);
 
-  // Rotation changes every chapter's offset. Keep the current chapter at the
+  // Rotation and browser toolbar changes alter chapter offsets. Keep the current chapter at the
   // top after its new height has been committed, rather than keeping old pixels.
   useLayoutEffect(() => {
     if (height === null) return;

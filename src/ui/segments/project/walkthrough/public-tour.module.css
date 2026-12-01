@@ -1,6 +1,8 @@
 .publicTour {
   font-weight: 300;
   overflow-anchor: none;
+  height: 100dvh;
+  bottom: auto;
   --chapter-text-inset: clamp(32px, 5vw, 88px);
   --chapter-title-size: clamp(30px, 3.2vw, 50px);
   --chapter-copy-size: clamp(15px, 1.15vw, 17px);
@@ -779,11 +781,15 @@
   .publicTour .publicText,
   .publicTour .publicText[data-chapter-text] {
     width: 43%;
-    min-height: var(--chapter-h);
-    padding: 76px 12px 72px max(20px, env(safe-area-inset-left));
+    height: calc(var(--chapter-h) - 56px - max(72px, calc(env(safe-area-inset-bottom) + 64px)));
+    min-height: 0;
+    margin-top: 56px;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding: 8px 12px 8px max(20px, env(safe-area-inset-left));
     gap: 12px;
     align-items: flex-start;
-    justify-content: center;
+    justify-content: safe center;
     text-align: left;
   }
   .publicTour .publicText h1,
@@ -809,7 +815,7 @@
     top: 64px;
     left: 46%;
     right: max(16px, env(safe-area-inset-right));
-    bottom: 72px;
+    bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
     width: auto;
     height: auto;
     max-width: none;
@@ -820,7 +826,25 @@
     justify-content: center;
     transform: none;
   }
+  .publicTour .publicText > * {
+    flex-shrink: 0;
+  }
+  .publicTour [data-chapter-media] {
+    overflow: hidden;
+  }
+  .publicTour [data-chapter-media] > figure,
+  .publicTour [data-chapter-media] > div:only-child {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    margin: 0;
+  }
   .publicTour [data-chapter-media] video {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
     object-fit: contain;
     opacity: 1;
   }
@@ -829,7 +853,7 @@
   }
   .publicTour :global(#walkthrough-join) [data-chapter-media] {
     bottom: auto;
-    height: calc(var(--chapter-h) - 136px);
+    height: calc(var(--chapter-h) - 64px - max(72px, calc(env(safe-area-inset-bottom) + 64px)));
   }
   .publicTour .publicText[data-chapter-text="agents"] [data-agent-prompts] {
     display: none;
@@ -891,5 +915,24 @@
     bottom: 0;
     align-items: flex-end;
     padding-right: max(12px, env(safe-area-inset-right));
+  }
+}
+
+/* Safari's visible bars leave less height after rotation. Keep the copy
+   in its own bounded reading area above the chapter picker. */
+@media (max-width: 1023px) and (max-height: 350px) and (orientation: landscape) {
+  .publicTour {
+    --chapter-title-size: 22px;
+    --chapter-copy-size: 12px;
+  }
+  .publicTour .publicText,
+  .publicTour .publicText[data-chapter-text] {
+    gap: 8px;
+    padding-block: 0;
+  }
+  .publicTour [data-chapter-action] > a,
+  .publicTour [data-chapter-action] > button {
+    height: 36px;
+    min-height: 36px;
   }
 }
