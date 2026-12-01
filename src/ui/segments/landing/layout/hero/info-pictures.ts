@@ -1,4 +1,4 @@
-/** Supplied page illustrations open first; automatic rotation only uses artwork with drawings. */
+/** Each page's own illustration, from the latest batch; a page opens on its own and the rotation goes through them all. */
 const PAGE_ARTWORKS: Readonly<Record<string, string>> = {
   about: '/static/hexa-tiles/info/about-v2-59900678ac26.webp',
   contact: '/static/hexa-tiles/info/contact-v2-8ce318ce809f.webp',
@@ -12,14 +12,9 @@ const PAGE_ARTWORKS: Readonly<Record<string, string>> = {
     '/static/hexa-tiles/info/the-real-digital-brain-story-v2-dc882dd444f0.webp',
 };
 
-export const INFO_PICTURES: ReadonlyArray<{ src: string; w?: number; full?: boolean }> = [
-  ...Object.values(PAGE_ARTWORKS).map((src) => ({ src, full: true })),
-  // Keep the earlier illustrated versions as alternatives; plain model pictures are excluded.
-  ...['about', 'contact', 'features', 'mission', 'news', 'pricing', 'privacy'].map((page) => ({
-    src: `/static/hexa-tiles/info/${page}.webp`,
-    full: true,
-  })),
-];
+/** The rotation, desktop and phone: the latest batch alone (ExportImages_V2_261129, user), no earlier versions. */
+export const INFO_PICTURES: ReadonlyArray<{ src: string; w?: number; full?: boolean }> =
+  Object.values(PAGE_ARTWORKS).map((src) => ({ src, full: true }));
 
 /** Known pages always open on their own illustration; other pages choose from the illustrated pool. */
 export function pagePicture(slug: string, placeholder: number): number {

@@ -17,17 +17,17 @@ it('opens each named information page on its supplied illustration', () => {
     'team',
     'the-real-digital-brain-story',
   ]) {
-    const picture = INFO_PICTURES[pagePicture(slug, 15)];
+    const picture = INFO_PICTURES[pagePicture(slug, 8)];
     expect(picture.src).toContain(`/${slug}-v2-`);
     expect(picture.full).toBe(true);
   }
 });
 
-it('retains the earlier illustrated alternatives but excludes all plain models from rotation', () => {
-  expect(INFO_PICTURES).toHaveLength(16);
-  expect(new Set(INFO_PICTURES.map(({ src }) => src)).size).toBe(16);
+it('rotates through the latest batch alone, with no earlier versions', () => {
+  expect(INFO_PICTURES).toHaveLength(9);
+  expect(new Set(INFO_PICTURES.map(({ src }) => src)).size).toBe(9);
   for (const picture of INFO_PICTURES) {
-    expect(picture.src).toMatch(/^\/static\/hexa-tiles\/info\/.+\.webp$/);
+    expect(picture.src).toMatch(/^\/static\/hexa-tiles\/info\/.+-v2-[0-9a-f]{12}\.webp$/);
     expect(existsSync(`public${picture.src}`)).toBe(true);
     expect(picture.full).toBe(true);
   }
