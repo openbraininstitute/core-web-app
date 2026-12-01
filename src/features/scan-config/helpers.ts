@@ -27,10 +27,16 @@ export {
 } from '@/features/task-runner/status';
 
 import { get } from 'es-toolkit/compat';
+import { match } from 'ts-pattern';
 import z from 'zod';
 
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
-import { isPlainObject } from '@/features/scan-config/components/utils';
+import {
+  INVALID_CONFIGURATION_ERROR_CODE,
+  isPlainObject,
+  LEGACY_SIMULATION_ERROR_CODE,
+  type TScanConfigErrorCode,
+} from '@/features/scan-config/components/utils';
 import { EntityTypeCatalog } from '@/ui/segments/workflows/config/entity-types';
 
 import { entityTypeForScanConfigFromIdType } from './workflow/workflow-schema-selection';
@@ -196,14 +202,45 @@ export const ScanConfigConfigurationTab = {
 } as const satisfies Record<TScanConfigActivity, TScanConfigTabs>;
 
 /**
- * The tab to actually render, given the campaign the editor holds.
+ * The tab to actually render, given the campaign the editor holds. A campaign whose configuration
+ * cannot be shown opens on its results instead.
  */
 export function resolveScanConfigTab(
   tab: TScanConfigTabs,
   activity: TScanConfigActivity,
-  hasCampaign: boolean
+  hasCampaign: boolean,
+  configurationUnavailable = false
 ): TScanConfigTabs {
-  return hasCampaign ? tab : ScanConfigConfigurationTab[activity];
+  if (!hasCampaign) return ScanConfigConfigurationTab[activity];
+  if (configurationUnavailable && tab.id === ScanConfigConfigurationTab[activity].id) {
+    return ScanConfigResultsTab[activity];
+  }
+  return tab;
+}
+
+/** Why a campaign's configuration can't be shown, or null when it can. An invalid saved config wins. */
+export function configurationUnavailableReason({
+  invalid,
+  missing,
+}: {
+  invalid: boolean;
+  missing: boolean;
+}): TScanConfigErrorCode | null {
+  return match({ invalid, missing })
+    .with({ invalid: true }, () => INVALID_CONFIGURATION_ERROR_CODE)
+    .with({ missing: true }, () => LEGACY_SIMULATION_ERROR_CODE)
+    .otherwise(() => null);
+}
+
+/** An invalid saved config falls back to the results tab only for a campaign with an id and a tab strip. */
+export function hasCampaignTabs({
+  campaignId,
+  hideTabs,
+}: {
+  campaignId: string;
+  hideTabs: boolean;
+}): boolean {
+  return Boolean(campaignId) && !hideTabs;
 }
 
 export function parseScanConfigMode(

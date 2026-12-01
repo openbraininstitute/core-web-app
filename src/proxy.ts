@@ -1,6 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import nextAuthMiddleware, { type NextRequestWithAuth } from 'next-auth/middleware';
 
+import { REQUEST_URL_HEADER } from '@/features/shared-links/constants';
+
 const { PRIMARY_HOSTNAME } = process.env;
 
 const FREE_ACCESS_PAGES = [
@@ -150,5 +152,11 @@ export async function proxy(request: NextRequest) {
 
   // If not authenticated redirect to Keycloak's login and if successful back to the originally requested page
   // Otherwise let them through
-  return nextAuthMiddleware(request as NextRequestWithAuth);
+  const authResponse = await nextAuthMiddleware(request as NextRequestWithAuth);
+  if (authResponse) return authResponse;
+
+  // set, never append: a client-sent value must not reach the server layouts
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(REQUEST_URL_HEADER, `${requestUrl}${request.nextUrl.search}`);
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
