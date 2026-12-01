@@ -39,7 +39,7 @@ export function ChapterAction({ label, destination }: { label: string; destinati
   const href =
     destination === 'learn'
       ? learn
-        ? `/app/learn/brain-modeling?from=${encodeURIComponent(home + (projectId ? '?design=brains' : ''))}`
+        ? `/app/learn/brain-modeling?from=${encodeURIComponent(home)}`
         : config.ROOT_ROUTE
       : projectId
         ? `${home}/${PATHS[destination]}`

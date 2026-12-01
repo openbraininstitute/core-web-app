@@ -7,7 +7,7 @@ import { BrainsWalkthroughPage } from '@/ui/segments/project/brains-walkthrough/
  * platform and its end lead to the app's entry, where signing in picks a lab.
  */
 export function BrainsLandingClient() {
-  return <BrainsWalkthroughPage walking={false} enterHref="/app/virtual-lab" />;
+  return <BrainsWalkthroughPage enterHref="/app/virtual-lab" />;
 }
 
 export default BrainsLandingClient;

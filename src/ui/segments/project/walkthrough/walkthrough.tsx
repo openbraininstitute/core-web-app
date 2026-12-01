@@ -18,16 +18,12 @@ import {
 import { createPortal } from 'react-dom';
 
 import ObiLogo from '@/components/logo/obi-logo';
-import { config } from '@/config';
 import { learnFonts } from '@/features/learn/fonts';
-import { BareViewers } from '@/features/viewer-3d/bare';
 import { useHydrated } from '@/ui/hooks/use-hydrated';
-import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { firstPaintReady, firstPaintShown } from '@/ui/segments/landing/first-paint-handoff';
 import { informationFont } from '@/ui/segments/landing/information-font';
 import { LANDING_LAID_OUT, LANDING_WAY_IN } from '@/ui/segments/landing/landing-tile-stage';
 import { FindOutMore } from '@/ui/segments/landing/layout/find-out-more';
-import { HOME_DESIGNS } from '@/ui/segments/project/home-designs';
 import { cn } from '@/utils/css-class';
 
 import { AccountFlow, Initials, readDummyAccount } from './account-flow';
@@ -38,7 +34,6 @@ import { reverseOf, stopFrom, type TReverse } from './stops';
 import { type ChapterPlayback, useChapterPlayback } from './use-chapter-playback';
 
 import type { CSSProperties, ReactNode } from 'react';
-import type { THomeDesign } from '@/ui/segments/project/home-designs';
 import type { IDummyAccount } from './account-flow';
 
 import pills from '@/ui/segments/landing/cta-pill.module.css';
@@ -170,10 +165,9 @@ function scrollsInside(target: EventTarget | null, root: HTMLElement, way: 1 | -
 }
 
 /**
- * A walkthrough: the project home as a story told while scrolling, after everyneuron.com, a screen
- * per chapter, the words on the left, and on the right its `stage`, the data the platform holds in
- * its own 3D views, set into the page. Colour-by is the only control over them; a click on a neuron
- * tells what it is. Scrolled past its end, or → on its last chapter, it leads to the home of `end`.
+ * A walkthrough: the platform as a story told while scrolling, after everyneuron.com, a screen per
+ * chapter, the words on the left, and on the right its `stage`. Scrolled past its end, or → on its
+ * last chapter, it leads to `enterHref`.
  */
 export function Walkthrough<C extends IWalkthroughChapter>({
   chapters,
@@ -182,8 +176,6 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   fullscreen = false,
   bold = false,
   intro,
-  end = 'main',
-  endUnder,
   enterHref,
   floating,
   introTail,
@@ -219,15 +211,8 @@ export function Walkthrough<C extends IWalkthroughChapter>({
    * them: when it is entered they fade, and its title rises to its place.
    */
   intro?: string;
-  /** The home design it leads to at its end, and that Enter the platform opens; the first, the home itself. */
-  end?: THomeDesign;
-  /** Over the whole window: that home, drawn under it as it ends, so that it is uncovered rather than loaded after. */
-  endUnder?: ReactNode;
-  /**
-   * Where Enter the platform and the end lead, in full: given on the public landing, where there is no
-   * workspace to build the home address from. When set, `end`/`endUnder` are not used.
-   */
-  enterHref?: string;
+  /** Where Enter the platform and the end lead, in full. */
+  enterHref: string;
   /** The numbered rail of chapters down the right edge, full screen; off where the host has its own. */
   pager?: boolean;
   /** Room kept along the foot of the screens for a line of the host's own, the way on above it: a CSS length. */
@@ -638,10 +623,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
 
   // Finished, the walkthrough fades and the home it leads to opens.
   const router = useRouter();
-  const { virtualLabId, projectId } = useWorkspace();
-  const endHref =
-    enterHref ??
-    `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}${end === HOME_DESIGNS[0] ? '' : `?design=${end}`}`;
+  const endHref = enterHref;
   const finishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -952,366 +934,359 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   const page = (
     <EnteredContext.Provider value={introDone || introLeft}>
       <ActionsContext.Provider value={actions}>
-        <BareViewers>
-          <div
-            ref={attachRoot}
-            onWheelCapture={() => {
-              navigationUntil.current = Date.now() + 1000;
-              // Not the tail of the gesture that left the landing: that one starts the tour.
-              if (introDone && performance.now() > wheelHeldUntil.current) playback.hold();
-            }}
-            onTouchStartCapture={(event) => {
-              navigationUntil.current = Date.now() + 1000;
-              const touch = event.touches[0];
-              touchFrom.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
-            }}
-            // An up or down swipe, not a tap (tapping the play button must not first stop it) nor a
-            // sideways one (the chapter bar scrolls sideways on a phone).
-            onTouchMoveCapture={(event) => {
-              const from = touchFrom.current;
-              const touch = event.touches[0];
-              if (!introDone || !from || !touch) return;
-              const dx = Math.abs(touch.clientX - from.x);
-              const dy = Math.abs(touch.clientY - from.y);
-              if (dy > SWIPE_PX && dy > dx) playback.hold();
-            }}
-            onKeyDownCapture={(event) => {
-              navigationUntil.current = Date.now() + 1000;
-              if (introDone && SCROLL_KEYS.has(event.key)) playback.hold();
-            }}
-            className={cn(
-              'text-primary-9 bg-white transition-[opacity,scale] ease-in-out',
-              fullscreen
-                ? 'fixed inset-0 z-[45] overflow-x-hidden overflow-y-auto overscroll-y-contain'
-                : 'relative min-h-full',
-              // Lifted away, the home under it uncovered.
-              finishing && 'pointer-events-none scale-[1.04] opacity-0',
-              learnFonts,
-              introContent && informationFont.variable,
-              introContent && publicTour.publicTour
-            )}
-            data-public-tour={introContent ? true : undefined}
-            data-feature-tour={introContent && wideScreen ? true : undefined}
-            style={
-              {
-                '--chapter-h': height ? `${height}px` : 'calc(100vh - 6rem)',
-                // Held upright, a stage's video across the page, under the top bar, lower the taller the screen.
-                '--stage-video-h':
-                  'min(calc((100vw - 32px) * 0.5625), calc(var(--chapter-h) * 0.32))',
-                '--stage-video-top': 'max(60px, calc(var(--chapter-h) * 0.35 - 160px))',
-                fontFamily: introContent
-                  ? informationFont.style.fontFamily
-                  : 'var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif',
-                transitionDuration: `${FINISH_MS}ms`,
-              } as CSSProperties
-            }
-          >
-            {/* behind the chapters: the first landing's frame of tiles, or, with LANDING_CUBES_BEHIND_CHAPTERS, the
+        <div
+          ref={attachRoot}
+          onWheelCapture={() => {
+            navigationUntil.current = Date.now() + 1000;
+            // Not the tail of the gesture that left the landing: that one starts the tour.
+            if (introDone && performance.now() > wheelHeldUntil.current) playback.hold();
+          }}
+          onTouchStartCapture={(event) => {
+            navigationUntil.current = Date.now() + 1000;
+            const touch = event.touches[0];
+            touchFrom.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+          }}
+          // An up or down swipe, not a tap (tapping the play button must not first stop it) nor a
+          // sideways one (the chapter bar scrolls sideways on a phone).
+          onTouchMoveCapture={(event) => {
+            const from = touchFrom.current;
+            const touch = event.touches[0];
+            if (!introDone || !from || !touch) return;
+            const dx = Math.abs(touch.clientX - from.x);
+            const dy = Math.abs(touch.clientY - from.y);
+            if (dy > SWIPE_PX && dy > dx) playback.hold();
+          }}
+          onKeyDownCapture={(event) => {
+            navigationUntil.current = Date.now() + 1000;
+            if (introDone && SCROLL_KEYS.has(event.key)) playback.hold();
+          }}
+          className={cn(
+            'text-primary-9 bg-white transition-[opacity,scale] ease-in-out',
+            fullscreen
+              ? 'fixed inset-0 z-[45] overflow-x-hidden overflow-y-auto overscroll-y-contain'
+              : 'relative min-h-full',
+            // Lifted away, the home under it uncovered.
+            finishing && 'pointer-events-none scale-[1.04] opacity-0',
+            learnFonts,
+            introContent && informationFont.variable,
+            introContent && publicTour.publicTour
+          )}
+          data-public-tour={introContent ? true : undefined}
+          data-feature-tour={introContent && wideScreen ? true : undefined}
+          style={
+            {
+              '--chapter-h': height ? `${height}px` : 'calc(100vh - 6rem)',
+              // Held upright, a stage's video across the page, under the top bar, lower the taller the screen.
+              '--stage-video-h':
+                'min(calc((100vw - 32px) * 0.5625), calc(var(--chapter-h) * 0.32))',
+              '--stage-video-top': 'max(60px, calc(var(--chapter-h) * 0.35 - 160px))',
+              fontFamily: introContent
+                ? informationFont.style.fontFamily
+                : 'var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif',
+              transitionDuration: `${FINISH_MS}ms`,
+            } as CSSProperties
+          }
+        >
+          {/* behind the chapters: the first landing's frame of tiles, or, with LANDING_CUBES_BEHIND_CHAPTERS, the
                 landing's own tiles where they stood */}
-            {introContent && (
-              <>
-                {LANDING_CUBES_BEHIND_CHAPTERS ? (
-                  <LandingCubeBackdrop active={(introDone || introLeft) && chapter.id !== 'join'} />
-                ) : !wideScreen ? (
-                  <ChapterFrameBackground
-                    active={(introDone || introLeft) && chapter.id !== 'join'}
-                  />
-                ) : (
-                  <FeatureTileBackground
-                    active={(introDone || introLeft) && chapter.id !== 'join'}
-                    chapterId="shared"
-                    stationary
-                  />
-                )}
-                {wideScreen && (introDone || introLeft) && chapter.id === 'join' && (
-                  <FeatureTileBackground active chapterId="join" />
-                )}
-              </>
-            )}
-            {floating && (
-              <RenderContent
-                render={floating}
-                args={[
-                  {
-                    entered: introDone || introLeft,
-                    revealed: introDone,
-                    chapter: on,
-                    enter: askEnter,
-                    ready: floatReady,
-                    // Picking a chapter by hand is taking over the tour.
-                    goTo: (id) => {
-                      playback.hold();
-                      goTo(id);
-                    },
-                    playback,
-                  },
-                ]}
-              />
-            )}
-            {intro && !introDone && !introContent && (
-              <Intro
-                key={introState}
-                title={intro}
-                tail={introTail}
-                foot={introFoot}
-                base={introBase}
-                returning={introState === 'returning'}
-                ready={!floating || floated >= introFloats}
-                asked={enterAsked}
-                stay={accountFlow ? undefined : introStay}
-                onLeave={leaveIntro}
-                onDone={finishIntro}
-              />
-            )}
-            {/* The canvas intro reads browser layout; the static chapter text below does not. */}
-            {inBrowser && intro && !introDone && introContent && (
-              <div
-                className={publicTour.landingTransition}
-                data-leaving={introLeft || undefined}
-                inert={introLeft || undefined}
-              >
-                {
-                  <RenderContent
-                    render={introContent}
-                    args={[
-                      {
-                        continue: () => {
-                          wheelHeldUntil.current = performance.now() + INTRO.scroll + 450;
-                          startTransition(() => {
-                            setIntroState('playing');
-                            setVisualChapter(0);
-                            setIntroLeft(true);
-                          });
-                        },
-                        goTo: (id) => {
-                          pendingIntroChapter.current = id;
-                          // Keep the current screen painted if mounting the first chapter suspends.
-                          // Start the scroll only when that chapter is ready to commit.
-                          startTransition(() => {
-                            setIntroState('playing');
-                            setVisualChapter(
-                              Math.max(
-                                0,
-                                chapters.findIndex((chapter) => chapter.id === id)
-                              )
-                            );
-                            setIntroLeft(true);
-                          });
-                        },
-                      },
-                    ]}
-                  />
-                }
-              </div>
-            )}
-            {ownLanding && !introDone && (
-              <div aria-hidden="true" data-landing-spacer className="h-(--chapter-h)" />
-            )}
-            {/* The stage's scenes take the pointer, unless one lets it through to what floats under it. */}
-            <div
-              ref={stageScrolls ? undefined : stageRef}
-              className="pointer-events-none sticky top-0 h-(--chapter-h) overflow-hidden"
-              style={underIntro}
-            >
-              {!stageScrolls && (
-                <RenderContent render={stage} args={[chapter, colorSlot, goTo, true, true]} />
-              )}
-              {!fullscreen && (
-                <div className="pointer-events-auto">
-                  <Progress chapters={chapters} active={on} onGo={go} />
-                </div>
-              )}
-            </div>
-            {/* Over what floats over the page, so that it is always to hand. */}
-            {fullscreen && pager && (
-              <SidePager chapters={chapters} active={on} onGo={go} shown={introDone} />
-            )}
-            {fullscreen && (
-              <SlideArrows
-                onUp={on > 0 ? () => go(on - 1) : intro ? backToIntro : null}
-                onDown={introContent && on === chapters.length - 1 ? null : () => go(on + 1)}
-                last={on === chapters.length - 1}
-                shown={introDone}
-                bottom={footer}
-              />
-            )}
-            {fullscreen && (
-              <AccountFlow
-                key={accountFlow ?? 'closed'}
-                mode={accountFlow}
-                onClose={closeAccountFlow}
-                onSignedIn={setAccount}
-                onEnter={() => {
-                  setAccountFlow(null);
-                  finish();
-                }}
-                onLearn={() =>
-                  router.push(
-                    `/app/learn/brain-modeling?from=${encodeURIComponent(window.location.href)}`
-                  )
-                }
-              />
-            )}
-            {/* Over the intro too: the ways in are there from the first. */}
-            {fullscreen && (
-              <div
-                className={cn(
-                  'pointer-events-none fixed inset-x-0 top-0 z-[70] flex items-start justify-between px-[clamp(20px,3vw,40px)] pt-[22px] max-sm:px-[16px] max-sm:pt-[14px] squat:pt-[10px]',
-                  introContent && 'bg-transparent pb-[14px]'
-                )}
-              >
-                <Link
-                  ref={logoRef}
-                  href="/"
-                  aria-label="Open Brain Institute homepage"
-                  data-walkthrough-logo
-                  style={
-                    logoPose
-                      ? {
-                          transform: logoPose.transform,
-                          transformOrigin: '0 0',
-                          // it fades in with the landing's words, first of all
-                          transition: logoPose.glide
-                            ? `transform ${INTRO.scroll}ms ${SCROLL_EASE}, opacity 900ms ease`
-                            : logoPose.atOnce
-                              ? 'none'
-                              : 'opacity 900ms ease',
-                        }
-                      : // not shown in the corner for a frame before it is placed over the landing's words; in its
-                        // corner, faded in first of all
-                        {
-                          opacity: placesLogo || !logoIn ? 0 : undefined,
-                          transition: 'opacity 900ms ease',
-                        }
-                  }
-                  onClick={(event) => {
-                    const root = rootVersion === 0 ? null : rootRef.current;
-                    if (!introContent) return;
-                    event.preventDefault();
-                    root?.scrollTo({ top: 0, behavior: 'instant' });
-                    backToIntro();
-                  }}
-                  className={cn(
-                    'pointer-events-auto inline-flex min-h-[44px] shrink-0 items-center rounded-sm transition-opacity duration-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#183f8b]',
-                    introDone || introContent ? 'opacity-100' : 'opacity-0'
-                  )}
-                >
-                  <ObiLogo className="block h-[clamp(44px,5vh,56px)] w-auto text-[#002766] max-sm:h-[38px] squat:h-[36px]" />
-                </Link>
-                <div
-                  className="pointer-events-auto flex items-center gap-[20px] max-sm:gap-[10px]"
-                  style={{
-                    opacity: buttonsWait ? 0 : 1,
-                    transition: 'opacity 700ms ease',
-                    pointerEvents: buttonsWait ? 'none' : undefined,
-                  }}
-                >
-                  <FindOutMore
-                    shown={introDone || !!introContent}
-                    informationTypography={!!introContent}
-                  />
-                  {/* For now, the home it leads to, uncovered as the walkthrough lifts away. */}
-                  <button type="button" onClick={finish} className={cn(pills.pill, pills.header)}>
-                    <span className="sm:hidden">Enter platform</span>
-                    <span className="max-sm:hidden">Enter the platform</span>
-                  </button>
-                  {account && (
-                    <AccountChip
-                      account={account}
-                      onSignOut={() => {
-                        try {
-                          localStorage.removeItem('walkthrough/dummy-account');
-                        } catch {
-                          // Gone from the page, at least.
-                        }
-                        setAccount(null);
-                      }}
-                    />
-                  )}
-                </div>
-              </div>
-            )}
-            <div
-              ref={stageScrolls ? stageRef : undefined}
-              className="pointer-events-none relative z-10"
-              style={{ marginTop: 'calc(var(--chapter-h) * -1)', ...underIntro }}
-            >
-              {chapters.map((chapter, index) => (
-                <section
-                  key={chapter.id}
-                  id={`walkthrough-${chapter.id}`}
-                  data-index={index}
-                  ref={(section) => {
-                    sections.current[index] = section;
-                  }}
-                  className={cn(
-                    'relative flex min-h-(--chapter-h)',
-                    chapter.wide
-                      ? 'items-start'
-                      : chapter.top
-                        ? 'items-end beside:items-start'
-                        : 'items-end beside:items-center'
-                  )}
-                >
-                  {stageScrolls && (
-                    <div
-                      data-chapter-stage
-                      data-feature-media={introContent && wideScreen ? true : undefined}
-                      className="pointer-events-none absolute inset-0 overflow-hidden"
-                    >
-                      {
-                        <RenderContent
-                          render={stage}
-                          args={[
-                            chapter,
-                            index === on ? colorSlot : null,
-                            goTo,
-                            index === on && (!introContent || introDone || introLeft),
-                            introContent
-                              ? index === on && (introDone || introLeft)
-                              : Math.abs(index - on) <= 1,
-                          ]}
-                        />
-                      }
-                    </div>
-                  )}
-                  <ChapterText
-                    chapter={chapter}
-                    on={index === on}
-                    bold={bold}
-                    first={index === 0}
-                    firstClass={firstTitleClass}
-                    onColorSlot={setColorSlot}
-                    publicOpening={!!introContent}
-                    scrollsWithStage={stageScrolls}
-                  />
-                </section>
-              ))}
-              {/* Past the last chapter, the way on to the home. */}
-              {!introContent && (
-                <section
-                  data-index={chapters.length}
-                  ref={(section) => {
-                    sections.current[chapters.length] = section;
-                  }}
-                  className="h-[60vh]"
+          {introContent && (
+            <>
+              {LANDING_CUBES_BEHIND_CHAPTERS ? (
+                <LandingCubeBackdrop active={(introDone || introLeft) && chapter.id !== 'join'} />
+              ) : !wideScreen ? (
+                <ChapterFrameBackground
+                  active={(introDone || introLeft) && chapter.id !== 'join'}
+                />
+              ) : (
+                <FeatureTileBackground
+                  active={(introDone || introLeft) && chapter.id !== 'join'}
+                  chapterId="shared"
+                  stationary
                 />
               )}
+              {wideScreen && (introDone || introLeft) && chapter.id === 'join' && (
+                <FeatureTileBackground active chapterId="join" />
+              )}
+            </>
+          )}
+          {floating && (
+            <RenderContent
+              render={floating}
+              args={[
+                {
+                  entered: introDone || introLeft,
+                  revealed: introDone,
+                  chapter: on,
+                  enter: askEnter,
+                  ready: floatReady,
+                  // Picking a chapter by hand is taking over the tour.
+                  goTo: (id) => {
+                    playback.hold();
+                    goTo(id);
+                  },
+                  playback,
+                },
+              ]}
+            />
+          )}
+          {intro && !introDone && !introContent && (
+            <Intro
+              key={introState}
+              title={intro}
+              tail={introTail}
+              foot={introFoot}
+              base={introBase}
+              returning={introState === 'returning'}
+              ready={!floating || floated >= introFloats}
+              asked={enterAsked}
+              stay={accountFlow ? undefined : introStay}
+              onLeave={leaveIntro}
+              onDone={finishIntro}
+            />
+          )}
+          {/* The canvas intro reads browser layout; the static chapter text below does not. */}
+          {inBrowser && intro && !introDone && introContent && (
+            <div
+              className={publicTour.landingTransition}
+              data-leaving={introLeft || undefined}
+              inert={introLeft || undefined}
+            >
+              {
+                <RenderContent
+                  render={introContent}
+                  args={[
+                    {
+                      continue: () => {
+                        wheelHeldUntil.current = performance.now() + INTRO.scroll + 450;
+                        startTransition(() => {
+                          setIntroState('playing');
+                          setVisualChapter(0);
+                          setIntroLeft(true);
+                        });
+                      },
+                      goTo: (id) => {
+                        pendingIntroChapter.current = id;
+                        // Keep the current screen painted if mounting the first chapter suspends.
+                        // Start the scroll only when that chapter is ready to commit.
+                        startTransition(() => {
+                          setIntroState('playing');
+                          setVisualChapter(
+                            Math.max(
+                              0,
+                              chapters.findIndex((chapter) => chapter.id === id)
+                            )
+                          );
+                          setIntroLeft(true);
+                        });
+                      },
+                    },
+                  ]}
+                />
+              }
             </div>
+          )}
+          {ownLanding && !introDone && (
+            <div aria-hidden="true" data-landing-spacer className="h-(--chapter-h)" />
+          )}
+          {/* The stage's scenes take the pointer, unless one lets it through to what floats under it. */}
+          <div
+            ref={stageScrolls ? undefined : stageRef}
+            className="pointer-events-none sticky top-0 h-(--chapter-h) overflow-hidden"
+            style={underIntro}
+          >
+            {!stageScrolls && (
+              <RenderContent render={stage} args={[chapter, colorSlot, goTo, true, true]} />
+            )}
+            {!fullscreen && (
+              <div className="pointer-events-auto">
+                <Progress chapters={chapters} active={on} onGo={go} />
+              </div>
+            )}
           </div>
-        </BareViewers>
+          {/* Over what floats over the page, so that it is always to hand. */}
+          {fullscreen && pager && (
+            <SidePager chapters={chapters} active={on} onGo={go} shown={introDone} />
+          )}
+          {fullscreen && (
+            <SlideArrows
+              onUp={on > 0 ? () => go(on - 1) : intro ? backToIntro : null}
+              onDown={introContent && on === chapters.length - 1 ? null : () => go(on + 1)}
+              last={on === chapters.length - 1}
+              shown={introDone}
+              bottom={footer}
+            />
+          )}
+          {fullscreen && (
+            <AccountFlow
+              key={accountFlow ?? 'closed'}
+              mode={accountFlow}
+              onClose={closeAccountFlow}
+              onSignedIn={setAccount}
+              onEnter={() => {
+                setAccountFlow(null);
+                finish();
+              }}
+              onLearn={() =>
+                router.push(
+                  `/app/learn/brain-modeling?from=${encodeURIComponent(window.location.href)}`
+                )
+              }
+            />
+          )}
+          {/* Over the intro too: the ways in are there from the first. */}
+          {fullscreen && (
+            <div
+              className={cn(
+                'pointer-events-none fixed inset-x-0 top-0 z-[70] flex items-start justify-between px-[clamp(20px,3vw,40px)] pt-[22px] max-sm:px-[16px] max-sm:pt-[14px] squat:pt-[10px]',
+                introContent && 'bg-transparent pb-[14px]'
+              )}
+            >
+              <Link
+                ref={logoRef}
+                href="/"
+                aria-label="Open Brain Institute homepage"
+                data-walkthrough-logo
+                style={
+                  logoPose
+                    ? {
+                        transform: logoPose.transform,
+                        transformOrigin: '0 0',
+                        // it fades in with the landing's words, first of all
+                        transition: logoPose.glide
+                          ? `transform ${INTRO.scroll}ms ${SCROLL_EASE}, opacity 900ms ease`
+                          : logoPose.atOnce
+                            ? 'none'
+                            : 'opacity 900ms ease',
+                      }
+                    : // not shown in the corner for a frame before it is placed over the landing's words; in its
+                      // corner, faded in first of all
+                      {
+                        opacity: placesLogo || !logoIn ? 0 : undefined,
+                        transition: 'opacity 900ms ease',
+                      }
+                }
+                onClick={(event) => {
+                  const root = rootVersion === 0 ? null : rootRef.current;
+                  if (!introContent) return;
+                  event.preventDefault();
+                  root?.scrollTo({ top: 0, behavior: 'instant' });
+                  backToIntro();
+                }}
+                className={cn(
+                  'pointer-events-auto inline-flex min-h-[44px] shrink-0 items-center rounded-sm transition-opacity duration-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#183f8b]',
+                  introDone || introContent ? 'opacity-100' : 'opacity-0'
+                )}
+              >
+                <ObiLogo className="block h-[clamp(44px,5vh,56px)] w-auto text-[#002766] max-sm:h-[38px] squat:h-[36px]" />
+              </Link>
+              <div
+                className="pointer-events-auto flex items-center gap-[20px] max-sm:gap-[10px]"
+                style={{
+                  opacity: buttonsWait ? 0 : 1,
+                  transition: 'opacity 700ms ease',
+                  pointerEvents: buttonsWait ? 'none' : undefined,
+                }}
+              >
+                <FindOutMore
+                  shown={introDone || !!introContent}
+                  informationTypography={!!introContent}
+                />
+                {/* For now, the home it leads to, uncovered as the walkthrough lifts away. */}
+                <button type="button" onClick={finish} className={cn(pills.pill, pills.header)}>
+                  <span className="sm:hidden">Enter platform</span>
+                  <span className="max-sm:hidden">Enter the platform</span>
+                </button>
+                {account && (
+                  <AccountChip
+                    account={account}
+                    onSignOut={() => {
+                      try {
+                        localStorage.removeItem('walkthrough/dummy-account');
+                      } catch {
+                        // Gone from the page, at least.
+                      }
+                      setAccount(null);
+                    }}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+          <div
+            ref={stageScrolls ? stageRef : undefined}
+            className="pointer-events-none relative z-10"
+            style={{ marginTop: 'calc(var(--chapter-h) * -1)', ...underIntro }}
+          >
+            {chapters.map((chapter, index) => (
+              <section
+                key={chapter.id}
+                id={`walkthrough-${chapter.id}`}
+                data-index={index}
+                ref={(section) => {
+                  sections.current[index] = section;
+                }}
+                className={cn(
+                  'relative flex min-h-(--chapter-h)',
+                  chapter.wide
+                    ? 'items-start'
+                    : chapter.top
+                      ? 'items-end beside:items-start'
+                      : 'items-end beside:items-center'
+                )}
+              >
+                {stageScrolls && (
+                  <div
+                    data-chapter-stage
+                    data-feature-media={introContent && wideScreen ? true : undefined}
+                    className="pointer-events-none absolute inset-0 overflow-hidden"
+                  >
+                    {
+                      <RenderContent
+                        render={stage}
+                        args={[
+                          chapter,
+                          index === on ? colorSlot : null,
+                          goTo,
+                          index === on && (!introContent || introDone || introLeft),
+                          introContent
+                            ? index === on && (introDone || introLeft)
+                            : Math.abs(index - on) <= 1,
+                        ]}
+                      />
+                    }
+                  </div>
+                )}
+                <ChapterText
+                  chapter={chapter}
+                  on={index === on}
+                  bold={bold}
+                  first={index === 0}
+                  firstClass={firstTitleClass}
+                  onColorSlot={setColorSlot}
+                  publicOpening={!!introContent}
+                  scrollsWithStage={stageScrolls}
+                />
+              </section>
+            ))}
+            {/* Past the last chapter, the way on to the home. */}
+            {!introContent && (
+              <section
+                data-index={chapters.length}
+                ref={(section) => {
+                  sections.current[chapters.length] = section;
+                }}
+                className="h-[60vh]"
+              />
+            )}
+          </div>
+        </div>
       </ActionsContext.Provider>
     </EnteredContext.Provider>
   );
   // The public tour can render in place, including its static chapter copy in the
   // initial HTML. Only in-platform fullscreen tours need to escape their app shell.
   if (!fullscreen || introContent) return page;
-  return (
-    <>
-      {finishing && endUnder}
-      {inBrowser && createPortal(page, document.body)}
-    </>
-  );
+  return <>{inBrowser && createPortal(page, document.body)}</>;
 }
 
 /** The test account signed in, by its initials and name; a click shows it, and signs it out. */

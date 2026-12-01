@@ -1,24 +1,10 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { ViewOverlay } from '@/features/viewer-3d/bare';
-import { ModelView } from '@/ui/segments/project/models/model-views';
-import { PackView } from '@/ui/segments/project/models/pack-view';
-import { FLY_PACK } from '@/ui/segments/project/models/repo-packs';
 import { cn } from '@/utils/css-class';
 
-import { CNS_FRAME, CNS_ON_FIRST_SCREEN, FLY_FRAME } from './brains';
-import { NeuronSkeleton } from './neuron-skeleton';
-import { FlyBody, FlyStageProvider } from './walking-fly';
-import { loadActivity, loadBodies } from './walkthrough-data';
-
 import type { CSSProperties, ReactNode } from 'react';
-import type { CircuitSpikes, ISpikeReplayBinding } from '@/features/circuit-viewer/types';
-import type { FramedView } from '@/features/viewer-3d/bare';
-import type { FrameBox } from '@/features/viewer-3d/engine/scene-view';
-import type { RepoPack } from '@/ui/segments/project/models/repo-packs';
 
 import styles from './floating-model.module.css';
 import grid from './opening-grid.module.css';
@@ -56,18 +42,6 @@ const L6_MOVES: Moves = {
   out: { transform: 'translateY(-100vh)', opacity: 1 },
 };
 
-/** A page on, with the first screen, which comes into view as the landing goes. */
-const FLY_BELOW: CSSProperties = {
-  transform: 'translateY(100vh)',
-  opacity: 1,
-};
-const FLY_MOVES: Moves = {
-  building: BUILDING,
-  off: FLY_BELOW,
-  in: IN,
-  out: FLY_BELOW,
-};
-
 /**
  * The Male CNS over the landing too: in its bottom right corner, running a little off it, as the microcircuit
  * runs off the top left, clear of the landing's words, at 0.9 of its size on the first screen, about the same
@@ -84,16 +58,6 @@ const CNS_MOVES: Moves = {
   out: CNS_ON_LANDING,
 };
 
-/** The fly over the landing: its view's middle low on the right, at the size it has on the first screen. */
-const FLY_LANDING_AT = 'translate(calc(72vw - var(--cns-x)), calc(74vh - var(--cns-y)))';
-const FLY_ON_LANDING: CSSProperties = { transform: FLY_LANDING_AT, opacity: 1 };
-const FLY_CNS_MOVES: Moves = {
-  building: { transform: FLY_LANDING_AT, opacity: 0 },
-  // It comes from past the page's edge by walking.
-  off: FLY_ON_LANDING,
-  in: IN,
-  out: FLY_ON_LANDING,
-};
 /**
  * The Male CNS on the landing alone, as the microcircuit is: away with it as it goes on to the first screen, by more
  * than a page, as its view runs off the landing's edge, by a quarter of a page at the most.
@@ -107,25 +71,8 @@ const CNS_LANDING_MOVES: Moves = {
   in: CNS_ON_LANDING,
   out: awayWithTheLanding(CNS_LANDING_AT),
 };
-const FLY_LANDING_MOVES: Moves = {
-  ...FLY_CNS_MOVES,
-  in: FLY_ON_LANDING,
-  out: awayWithTheLanding(FLY_LANDING_AT),
-};
-const FLY_FIRST_IN = 'opacity 0.3s ease-out';
 /** The CNS's drift on the first screen; standing in the fly on the landing, it does not drift. */
 const CNS_DRIFT: CSSProperties = { animationDuration: '13s', animationDelay: '-6s' };
-const FLY_CNS_DRIFT: CSSProperties = { animationDuration: '13s' };
-const STILL: CSSProperties = { animation: 'none' };
-
-/** The mouse's neuron, from MICrONS: in from off the bottom right, past the most it reaches as it turns. */
-const MOUSE_OFF = 'translate(calc(13vw + 26vh + 30px), 20vh)';
-const MOUSE_MOVES: Moves = {
-  building: BUILDING,
-  off: { transform: MOUSE_OFF, opacity: 1 },
-  in: IN,
-  out: { transform: MOUSE_OFF, opacity: 0 },
-};
 
 /** Out of the page, or back in after it went out, as the page scrolls between the landing and the first screen. */
 const GLIDE = 'transform 1000ms cubic-bezier(0.65, 0, 0.35, 1), opacity 0.6s ease-out';
@@ -208,9 +155,6 @@ const CNS_STILL_MOVES: Moves = {
   out: { transform: 'translateY(-125vh)', opacity: 1 },
 };
 
-const NOTHING_OVER = () => null;
-/** How coarse a level of the pack may be, in device pixels: twice the viewer's own, in sooner, the same to see. */
-const DETAIL_PIXELS = 4;
 /** How far the pointer may go between going down and coming up, px, and still have clicked rather than turned. */
 const CLICK_PX = 5;
 
@@ -347,324 +291,6 @@ function Floating({
   );
 }
 
-/** Activity the app serves, `{cells, times, ms}`, as spikes to replay, once it is in. */
-function useActivity(url: string): CircuitSpikes | null {
-  const { data } = useQuery({
-    queryKey: ['walkthrough', 'activity', url],
-    queryFn: ({ signal }) => loadActivity(url, signal),
-    staleTime: Infinity,
-    retry: false,
-  });
-  return data ?? null;
-}
-
-/** The fly's brain in one blue, which its lit groups stand out of, as the viewer lights them in cyan. */
-const FLY_BLUE = '#2558c9';
-/** The cells the pack's neurons are numbered into. */
-const FLY_CELLS = 1379;
-/** How long the made-up activity runs before it starts again, s. */
-const FLASH_SECONDS = 60;
-
-/**
- * Made-up activity for the fly's brain: every second or so, a cell and its neighbours along the pack's curve
- * through space, some hundreds of neighbouring neurons, firing within a few tens of ms of each other.
- */
-function flashes(cells: number): CircuitSpikes {
-  let seed = 11;
-  const random = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-  const spikes: Array<[number, number]> = [];
-  for (let t = 300; t < FLASH_SECONDS * 1000; t += 700 + random() * 900) {
-    const centre = Math.floor(random() * cells);
-    const reach = 2 + Math.floor(random() * 4);
-    for (
-      let cell = Math.max(0, centre - reach);
-      cell <= Math.min(cells - 1, centre + reach);
-      cell++
-    ) {
-      spikes.push([cell, t + random() * 80]);
-    }
-  }
-  spikes.sort((a, b) => a[1] - b[1]);
-  return {
-    cellIndices: Uint32Array.from(spikes, ([cell]) => cell),
-    times: Float32Array.from(spikes, ([, t]) => t),
-    timeMinInMs: 0,
-    timeMaxInMs: FLASH_SECONDS * 1000,
-  };
-}
-const FLY_FLASHES = flashes(FLY_CELLS);
-
-/**
- * A pack in the repo in one colour, shaded as it turns, its cells lighting up as `flashes` has them, round and round,
- * once it is sent in: still until then, as it reads its finest only at rest. All of it is served by the app, so it
- * comes signed out as signed in.
- */
-function FlashingCircuit({
-  started,
-  onBuilt,
-  color,
-  frame,
-  frameZoom,
-  pack,
-  flashes,
-  speed = 1000,
-  afterglow = 0.9,
-  bodies,
-  over,
-}: {
-  started: boolean;
-  onBuilt: () => void;
-  color: string;
-  frame: FrameBox;
-  frameZoom: number;
-  pack: RepoPack;
-  flashes: CircuitSpikes | null;
-  /** Simulated ms played a second. */
-  speed?: number;
-  /** Seconds for a lit cell to fade. */
-  afterglow?: number;
-  /**
-   * Where each cell's Male CNS body id is, little-endian 32-bit, its cells a neuron each: a click on one picks
-   * it, the rest going grey and faint, and its whole skeleton is drawn over them; a click beside it lets it go.
-   */
-  bodies?: string;
-  /** Drawn over the view, in step with it, in place of the picked neuron's catcher. */
-  over?: (view: FramedView) => ReactNode;
-}) {
-  const table = useBodies(bodies);
-  const [picked, setPicked] = useState<number | null>(null);
-  // The view, to draw the picked neuron over from out here, where the view's own fading does not reach.
-  const [view, setView] = useState<FramedView | null>(null);
-  const catchView = useCallback(
-    (seen: FramedView) => <ViewCatcher view={seen} onView={setView} />,
-    []
-  );
-  const body = picked !== null && table ? table[picked] : null;
-  // From the top again each time it runs out: a seek is read only when it changes, and so is playing, which
-  // the end stops in the view and not here, so it is let go of for a frame to be started again.
-  const [round, setRound] = useState(0);
-  const [ended, setEnded] = useState(false);
-  useEffect(() => {
-    if (!ended) return;
-    const frame = requestAnimationFrame(() => setEnded(false));
-    return () => cancelAnimationFrame(frame);
-  }, [ended]);
-  const spikes = useMemo(
-    (): ISpikeReplayBinding | undefined =>
-      flashes
-        ? {
-            data: flashes,
-            timeInMs: round % 2 ? 1e-3 : 0,
-            playing: started && !ended,
-            speed,
-            afterglowInSeconds: afterglow,
-            glow: true,
-            onPlayingChange: (playing) => {
-              // Its own stopping, while let go of, is not an end.
-              if (playing || ended || !started) return;
-              setRound((was) => was + 1);
-              setEnded(true);
-            },
-          }
-        : undefined,
-    [flashes, round, started, ended, speed, afterglow]
-  );
-  return (
-    <div className="relative size-full">
-      <div
-        className="size-full transition-opacity duration-500 ease-out"
-        style={{ opacity: body === null ? 1 : PICKED_REST_OPACITY }}
-      >
-        <ViewOverlay
-          frame={frame}
-          render={over ?? (bodies ? catchView : NOTHING_OVER)}
-          detailPixels={DETAIL_PIXELS}
-          onBuilt={onBuilt}
-        >
-          <PackView
-            pack={pack}
-            color={body === null ? color : PICKED_REST_COLOR}
-            frameZoom={frameZoom}
-            spin={started}
-            aoMoving
-            // Not singled out in the view, which would hide the rest: the skeleton over it is its highlight.
-            onCellPick={bodies ? setPicked : undefined}
-            spikes={spikes}
-          />
-        </ViewOverlay>
-      </div>
-      {view && body !== null && <NeuronSkeleton view={view} body={body} color={color} />}
-    </div>
-  );
-}
-
-/** The rest of a circuit while one of its neurons is picked: light grey, and faint. */
-const PICKED_REST_COLOR = '#9aa4b2';
-const PICKED_REST_OPACITY = 0.45;
-
-/** Hands the view it is drawn over to the host, for it to draw over the view from outside it. */
-function ViewCatcher({ view, onView }: { view: FramedView; onView: (view: FramedView) => void }) {
-  useEffect(() => onView(view), [view, onView]);
-  return null;
-}
-
-/** The body ids of a circuit's cells, from `url`, once they are in. */
-function useBodies(url: string | undefined): Uint32Array | null {
-  const { data } = useQuery({
-    queryKey: ['walkthrough', 'bodies', url],
-    queryFn: ({ signal }) => (url ? loadBodies(url, signal) : null),
-    enabled: !!url,
-    staleTime: Infinity,
-    retry: false,
-  });
-  return data ?? null;
-}
-
-const FLY_VIEW = (started: boolean, onBuilt: () => void) => (
-  <FlashingCircuit
-    started={started}
-    onBuilt={onBuilt}
-    color={FLY_BLUE}
-    frame={FLY_FRAME}
-    // The frame's box, 839 x 411 um from in front, across the brain's width in its view, a quarter wider.
-    frameZoom={0.8}
-    pack={FLY_PACK}
-    flashes={FLY_FLASHES}
-  />
-);
-/**
- * The male fly's whole central nervous system over the whole page behind the words and recording of the screen `at`,
- * faint, in place by the time its own comes. Not on a phone: behind a video there, it would only be in the way.
- */
-export function CnsBackdrop({ chapter, at }: FloatingState & { at: number }) {
-  const small = useSmallScreen();
-  if (small || chapter < at - 1 || chapter > at + 1) return null;
-  return (
-    <div
-      aria-hidden
-      inert
-      className={cn(
-        'pointer-events-none fixed inset-0 z-0 flex items-center justify-center transition-opacity duration-1000 ease-out',
-        chapter === at ? 'opacity-40' : 'opacity-0'
-      )}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element -- Made to size. */}
-      <img
-        src="/images/start/walkthrough/landing-male-cns.webp"
-        srcSet={CNS_SET}
-        sizes="62vh"
-        alt=""
-        className="h-[85%] w-auto object-contain"
-      />
-    </div>
-  );
-}
-
-/**
- * Whether a click on the Male CNS picks a neuron, drawn whole over the rest gone faint. That wants its pack a
- * neuron to a cell; without it, the pack in neighbourhoods, which is lighter.
- */
-const CNS_PICKING = false;
-
-/**
- * The Male CNS's surface, served by the app, from Janelia's Male CNS v1.0 skeletons of the 164,606 neurons of the
- * Male CNS LIF circuit: each cut to what lies within 20 µm of the surface of the brain and nerve cord, at one
- * coarse level (2 µm), its neurites all drawn (fetch_malecns_swc.py, then build_malecns_surface_pack.py, in the
- * home_page group); 1.68M segments, from the 151,787 neurons that reach within 20 µm of the surface. Numbered
- * along a curve through space into 1,379 cells, each a hundred or so neighbouring neurons, under the name and number
- * of the staging FlyWire pilot's population, which used to host it (11.8 MB); or, for picking, a cell to each neuron
- * in the circuit's own order (--per-neuron, 14.2 MB).
- */
-const CNS_PACK: RepoPack = {
-  id: 'male-cns-surface',
-  url: '/static/walkthrough/male-cns-surface.mpack?v=db2ab7db',
-  size: 11821250,
-  sha256: 'db2ab7dba849c67a8a2787f1fc156e6b9188f46e99c36bd900e424da927ac97f',
-  population: { name: 'flywire_brain', cells: 1379 },
-};
-const CNS_NEURON_PACK: RepoPack = {
-  id: 'male-cns-neurons',
-  url: '/static/walkthrough/male-cns-neurons.mpack?v=8ff90a0b',
-  size: 14156003,
-  sha256: '8ff90a0b07e791ed9a9ea5f9d7373c0588f865404b8034cd9eefee157b657598',
-  population: { name: 'drosophila', cells: 164606 },
-};
-/**
- * The Male CNS LIF model's own activity: the paper's canonical run, the left sugar neurons driven at 150 Hz, its
- * first 320 ms, as the activity spreads out from them in two waves to where the brain's mushroom bodies and
- * antennal lobes start to ignite (make_malecns_activity.py, in the home_page group). In the pack's
- * neighbourhoods, a cell firing in a 20 ms bin where its neurons fire 10 spikes or more (--need 10); or, for
- * picking, each spike on its neuron, of 60% of the neurons that fire, for a gentler light (--per-neuron --keep 0.6).
- */
-const CNS_ACTIVITY = '/static/walkthrough/male-cns-activity.json';
-const CNS_NEURON_ACTIVITY = '/static/walkthrough/male-cns-neuron-activity.json';
-/** The circuit's body ids, in its order, for a neuron picked to be drawn whole. */
-const CNS_BODIES = '/static/walkthrough/male-cns-bodies.bin';
-
-/**
- * The Male CNS, lit as its model's neurons fire, some sixteen times slower than they did, round and round;
- * with picking, a click on a neuron picks it, drawn whole over the rest gone faint.
- */
-export function ActiveMaleCns({
-  started,
-  onBuilt,
-  over,
-}: {
-  started: boolean;
-  onBuilt: () => void;
-  over?: (view: FramedView) => ReactNode;
-}) {
-  const flashes = useActivity(CNS_PICKING ? CNS_NEURON_ACTIVITY : CNS_ACTIVITY);
-  return (
-    <FlashingCircuit
-      started={started}
-      onBuilt={onBuilt}
-      color={FLY_BLUE}
-      frame={CNS_FRAME}
-      // The frame's box, 737 x 1015 um from below, up the CNS's height in its view, a quarter taller.
-      frameZoom={0.8}
-      pack={CNS_PICKING ? CNS_NEURON_PACK : CNS_PACK}
-      flashes={flashes}
-      speed={60}
-      afterglow={0.25}
-      bodies={CNS_PICKING ? CNS_BODIES : undefined}
-      over={over}
-    />
-  );
-}
-const CNS_VIEW = (started: boolean, onBuilt: () => void) => (
-  <ActiveMaleCns started={started} onBuilt={onBuilt} />
-);
-
-/** The Male CNS in NeuroMechFly's body over the landing, walking in and turning to face the page. */
-function CnsInFly({
-  started,
-  onBuilt,
-  entered,
-}: {
-  started: boolean;
-  onBuilt: () => void;
-  entered: boolean;
-}) {
-  const walk = useRef<HTMLDivElement>(null);
-  const stage = useMemo(() => ({ entered, started, walk }), [entered, started]);
-  return (
-    <FlyStageProvider stage={stage}>
-      <div ref={walk} className="size-full">
-        <ActiveMaleCns started={started} onBuilt={onBuilt} over={FLY_OVER} />
-      </div>
-    </FlyStageProvider>
-  );
-}
-const FLY_OVER = (view: FramedView) => <FlyBody view={view} />;
-
-const MOUSE_VIEW = (_started: boolean, onBuilt: () => void) => (
-  <ModelView model="mouse" pickable={false} onReady={onBuilt} />
-);
-
 /**
  * The pink cortical microcircuit over the landing, tilted 40 degrees across the top left corner: in from out of that
  * corner once its image is in, taller than the screen, and back into it as the first screen is entered.
@@ -699,56 +325,11 @@ export function FloatingMicrocircuit(state: FloatingState) {
 }
 
 /**
- * The whole FlyWire brain's surface over the first screen, in blue, its neurons turning in their own 3D view
- * from in front and local groups of them lighting up in turn: built unseen over the landing, it comes up over
- * the right with the first screen as the landing scrolls away, and goes back down with it if the landing comes
- * back.
+ * The male fly's whole central nervous system over the landing, as an image, in the bottom right corner: drifting in
+ * once it is in, and up and away with the landing as it goes on to the first screen.
  */
-export function FloatingFlyBrain(state: FloatingState) {
-  return (
-    <Floating
-      {...state}
-      on="first"
-      behind
-      // Up with the first screen as the landing scrolls away: it is built by then.
-      firstIn={GLIDE}
-      moves={FLY_MOVES}
-      // Over the whole of the first screen's right, large.
-      className={cn(grid.grid, grid.brain)}
-      drift={{ animationDuration: '13s', animationDelay: '-6s' }}
-      view={FLY_VIEW}
-    />
-  );
-}
-
-/**
- * The male fly's whole central nervous system over the landing, its surface's neurons in blue, lit as its model's
- * neurons fire: inside NeuroMechFly's body, walking in along the bottom right and turning to face the page, or, without
- * the fly, in the bottom right corner, drifting in once built. It goes up and away with the landing; or, with
- * `CNS_ON_FIRST_SCREEN`, glides as the landing scrolls away to the first screen's right column, standing from the brain
- * down the nerve cord and turning about it, and back as the landing comes again.
- */
-export function FloatingMaleCns({
-  walking,
-  ...state
-}: FloatingState & {
-  /**
-   * Over the landing inside NeuroMechFly's body, walking in along the bottom right and turning to face the page,
-   * the body gone on the first screen; otherwise alone, drifting in and turning.
-   */
-  walking: boolean;
-}) {
-  const { entered } = state;
+export function FloatingMaleCns(state: FloatingState) {
   const small = useSmallScreen();
-  const view = useCallback(
-    (started: boolean, onBuilt: () => void) =>
-      walking ? (
-        <CnsInFly started={started} onBuilt={onBuilt} entered={entered} />
-      ) : (
-        CNS_VIEW(started, onBuilt)
-      ),
-    [walking, entered]
-  );
   if (small) {
     return (
       <Floating
@@ -764,63 +345,16 @@ export function FloatingMaleCns({
       />
     );
   }
-  if (!walking && !CNS_ON_FIRST_SCREEN) {
-    return (
-      <Floating
-        {...state}
-        on="landing"
-        moves={CNS_LANDING_MOVES}
-        turnsOverLanding={false}
-        // In the bottom right corner, as the old live view's square was.
-        className={cn(grid.grid, grid.cns)}
-        drift={CNS_DRIFT}
-        view={CNS_STILL}
-      />
-    );
-  }
   return (
     <Floating
       {...state}
-      on={CNS_ON_FIRST_SCREEN ? 'both' : 'landing'}
-      behind={CNS_ON_FIRST_SCREEN}
-      moves={
-        CNS_ON_FIRST_SCREEN
-          ? walking
-            ? FLY_CNS_MOVES
-            : CNS_MOVES
-          : walking
-            ? FLY_LANDING_MOVES
-            : CNS_LANDING_MOVES
-      }
-      landing={CNS_ON_FIRST_SCREEN ? (walking ? FLY_ON_LANDING : CNS_ON_LANDING) : undefined}
-      firstIn={walking ? FLY_FIRST_IN : undefined}
-      // In the fly's body, the walk has the camera.
-      turnsOverLanding={!walking}
-      // Over the right of the first screen, all but its height.
+      on="landing"
+      moves={CNS_LANDING_MOVES}
+      turnsOverLanding={false}
+      // In the bottom right corner, as the old live view's square was.
       className={cn(grid.grid, grid.cns)}
-      drift={walking ? (entered ? FLY_CNS_DRIFT : STILL) : CNS_DRIFT}
-      view={view}
-    />
-  );
-}
-
-/**
- * A mouse's pyramidal neuron over the first screen, MICrONS' mesh, turning, and by a drag too: built
- * unseen over the landing, it drifts in from off the bottom right as the first screen comes, running off
- * that corner, and goes back out if the landing comes again.
- */
-export function FloatingMouseNeuron(state: FloatingState) {
-  return (
-    <Floating
-      {...state}
-      on="first"
-      behind
-      delay={800}
-      moves={MOUSE_MOVES}
-      // Upright, low in the corner by the first screen's words.
-      className="top-[57vh] left-[calc(87vw-26vh)] h-[70vh] w-[52vh]"
-      drift={{ animationDuration: '13s', animationDelay: '-6s' }}
-      view={MOUSE_VIEW}
+      drift={CNS_DRIFT}
+      view={CNS_STILL}
     />
   );
 }

@@ -32,14 +32,9 @@ import {
   TEACHING_VIDEO,
   VirtualLabsPreview,
 } from './recorded-views';
-import { CNS_ON_FIRST_SCREEN } from './tour-settings';
 
 import type { TBrainScene } from './chapters';
 
-const BrainsOpening = dynamic(() => import('./brain-views').then((m) => m.BrainsOpening));
-const OriginalHomePage = dynamic(() =>
-  import('@/ui/segments/project/original-home').then((m) => m.OriginalHomePage)
-);
 const FloatingMaleCns = dynamic(() => import('./floating-model').then((m) => m.FloatingMaleCns));
 const FloatingMicrocircuit = dynamic(() =>
   import('./floating-model').then((m) => m.FloatingMicrocircuit)
@@ -48,17 +43,14 @@ const FloatingMicrocircuit = dynamic(() =>
 /** How long the landing stands once its words are out before the page scrolls on by itself, ms. */
 const LANDING_STAY_MS = 4000;
 /**
- * The second walkthrough: the brain modeling course's three brains, a fruit fly's, a mouse's and a
- * human's, turning, and inside each what the platform holds of it. Over its landing the fly's nervous
- * system comes in inside the fly's body, walking, or (`walking` false) alone, turning.
+ * The public landing's tour of the platform: over its landing a microcircuit and the fly's nervous system
+ * as images, then a screen at a time, each with its recording.
  */
 export function BrainsWalkthroughPage({
-  walking = true,
   enterHref,
 }: {
-  walking?: boolean;
-  /** Where Enter/the end lead on the public landing, where there is no workspace home to uncover. */
-  enterHref?: string;
+  /** Where Enter and the end lead: the app's entry, as the landing has no workspace of its own. */
+  enterHref: string;
 }) {
   return (
     <Walkthrough
@@ -68,27 +60,23 @@ export function BrainsWalkthroughPage({
       introTail="for everyone."
       introFoot={<AgentReady />}
       introBase={<LandingThemes />}
-      // On to the first screen by itself, but not ahead of the fly, whose walk takes longer.
-      introStay={walking ? undefined : LANDING_STAY_MS}
-      introContent={
-        enterHref
-          ? (actions) => <LivingHero onContinue={actions.continue} onChapter={actions.goTo} />
-          : undefined
-      }
-      // The microcircuit, and the Male CNS where it is the landing's alone: neither would be seen again.
-      introFloats={CNS_ON_FIRST_SCREEN ? 1 : 2}
+      // On to the first screen by itself.
+      introStay={LANDING_STAY_MS}
+      introContent={(actions) => (
+        <LivingHero onContinue={actions.continue} onChapter={actions.goTo} />
+      )}
+      // The microcircuit and the Male CNS: neither would be seen again.
+      introFloats={2}
       // The first screen's title, as the intro's words rise into it.
       firstTitleClass={SERIF_TITLE}
-      // In-app, the home as main has it is uncovered as it ends; on the landing, Enter leads to the app.
-      end="main"
+      // Enter leads to the app.
       enterHref={enterHref}
-      endUnder={enterHref ? undefined : <OriginalHomePage />}
-      floating={(state) => (
-        <>
-          {(!enterHref || state.entered) && <FloatingMicrocircuit {...state} />}
-          {(!enterHref || state.entered) && <FloatingMaleCns {...state} walking={walking} />}
-          {(!enterHref || state.entered) &&
-            (enterHref && state.chapter === BRAIN_CHAPTERS.length - 1 ? (
+      floating={(state) =>
+        state.entered && (
+          <>
+            <FloatingMicrocircuit {...state} />
+            <FloatingMaleCns {...state} />
+            {state.chapter === BRAIN_CHAPTERS.length - 1 ? (
               <PublicTourFooter />
             ) : (
               <ThemeNav
@@ -97,11 +85,12 @@ export function BrainsWalkthroughPage({
                 underlines={BRAIN_THEME_UNDERLINES}
                 links={BRAIN_THEME_LINKS}
                 goTo={state.goTo}
-                playback={enterHref ? state.playback : undefined}
+                playback={state.playback}
               />
-            ))}
-        </>
-      )}
+            )}
+          </>
+        )
+      }
       chapters={BRAIN_CHAPTERS}
       // The landing's words along the foot are its way between the screens, the way on above them.
       pager={false}
@@ -111,10 +100,8 @@ export function BrainsWalkthroughPage({
         <SlidingStage
           scene={chapter.scene}
           active={active}
-          // The first screen, on its grid.
-          full={(scene) => scene === 'join' || (CNS_ON_FIRST_SCREEN && scene === 'opening')}
-          // The first screen's fly brain, under its recording, is turned by hand through it.
-          passThrough={(scene) => CNS_ON_FIRST_SCREEN && scene === 'opening'}
+          // The last screen, on its grid.
+          full={(scene) => scene === 'join'}
           draw={(scene) => <BrainScene scene={scene} near={near} />}
         />
       )}
@@ -123,13 +110,10 @@ export function BrainsWalkthroughPage({
 }
 
 /**
- * A screen's stage, in place on its screen whichever is on; only `near` it does what costs: its video loads, the
- * brains render. Its models are drawn from packs in the repo, the same signed in or not.
+ * A screen's stage, in place on its screen whichever is on; only `near` it does what costs: its video loads.
  */
 function BrainScene({ scene, near }: { scene: TBrainScene; near: boolean }) {
-  if (scene === 'opening') {
-    return CNS_ON_FIRST_SCREEN ? <BrainsOpening /> : <VirtualLabsPreview near={near} />;
-  }
+  if (scene === 'opening') return <VirtualLabsPreview near={near} />;
   if (scene === 'configuration') return <StageVideo video={CONFIGURATION_VIDEO} near={near} />;
   if (scene === 'agents') return near ? <AgentPromptsStage /> : null;
   if (scene === 'teaching') return <StageVideo video={TEACHING_VIDEO} near={near} />;

@@ -68,18 +68,14 @@ interface ViewerConfigDefaults {
   defaultNeuronOpacity?: number;
   /** What the cells are drawn as to begin with, and again on reset. */
   defaultRepresentation?: CircuitRepresentation;
-  /** The host's own settings to begin with and reset to, over all of the above. */
-  viewerDefaults?: Partial<ViewerConfig>;
 }
 
 export function resolveViewerConfigDefaults(options: ViewerConfigDefaults = {}): ViewerConfig {
-  const config: ViewerConfig = {
+  return {
     ...DEFAULT_VIEWER_CONFIG,
     neuronOpacity: options.defaultNeuronOpacity ?? DEFAULT_VIEWER_CONFIG.neuronOpacity,
     representation: options.defaultRepresentation ?? DEFAULT_VIEWER_CONFIG.representation,
-    ...options.viewerDefaults,
   };
-  return { ...config, backgroundColor: normalizeCanvasBackground(config.backgroundColor) };
 }
 
 function storageKey(circuitId: string): string {
@@ -128,11 +124,10 @@ export function useViewerConfig(
   circuitId: string,
   options?: ViewerConfigDefaults
 ): UseViewerConfig {
-  const { defaultNeuronOpacity, defaultRepresentation, viewerDefaults } = options ?? {};
+  const { defaultNeuronOpacity, defaultRepresentation } = options ?? {};
   const defaults = useMemo(
-    () =>
-      resolveViewerConfigDefaults({ defaultNeuronOpacity, defaultRepresentation, viewerDefaults }),
-    [defaultNeuronOpacity, defaultRepresentation, viewerDefaults]
+    () => resolveViewerConfigDefaults({ defaultNeuronOpacity, defaultRepresentation }),
+    [defaultNeuronOpacity, defaultRepresentation]
   );
   const [config, setConfig] = useState<ViewerConfig>(defaults);
   const [hasSavedConfig, setHasSavedConfig] = useState(false);

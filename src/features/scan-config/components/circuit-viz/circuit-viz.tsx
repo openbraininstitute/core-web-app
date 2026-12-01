@@ -208,7 +208,6 @@ function CircuitVizView({
   backgroundColor,
   showScalebar = true,
   spin,
-  aoMoving,
   signals,
   overlays,
   overlaysInteractive = false,
@@ -416,7 +415,6 @@ function CircuitVizView({
           backgroundColor={backgroundColor}
           showScalebar={showScalebar}
           spin={spin}
-          aoMoving={aoMoving}
           signals={signals}
           onZoomChange={onZoomChange}
           debugTarget={debugTarget}
@@ -509,8 +507,7 @@ function usePublishHiddenLocationNodes(
   useEffect(() => () => setHiddenNodes(new Set()), [setHiddenNodes]);
 }
 
-/** A click on the cell comes as cell 0. */
-type TMemodelVizProps = Omit<TCircuitVizViewProps, 'source' | 'entityId'> & {
+type TMemodelVizProps = Omit<TCircuitVizViewProps, 'source' | 'onCellClick' | 'entityId'> & {
   memodelId: string;
 };
 

@@ -53,12 +53,10 @@ const DEFAULT_SETTINGS: Omit<EmViewerSettings, 'color'> = {
 
 export type UpdateEmSettings = (patch: Partial<EmViewerSettings>) => void;
 
-/** `defaults`: the host's settings to begin with, over the viewer's own and the colour last chosen. */
-export function useEmViewerSettings(defaults?: Partial<EmViewerSettings>) {
+export function useEmViewerSettings() {
   const [settings, setSettings] = useState<EmViewerSettings>(() => ({
     ...DEFAULT_SETTINGS,
     color: storedMeshColor(),
-    ...defaults,
   }));
   const update: UpdateEmSettings = (patch) => setSettings((s) => ({ ...s, ...patch }));
   const chooseColor = (color: string) => {

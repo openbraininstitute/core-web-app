@@ -1,14 +1,12 @@
 import { AgentPrompts } from './agent-prompts';
 import { AiSparkles } from './agent-ready';
 import { ChapterAction } from './chapter-action';
-import { ConfigurationRecording, StartNow } from './recorded-views';
-import { CNS_ON_FIRST_SCREEN } from './tour-settings';
+import { StartNow } from './recorded-views';
 
 import type { IWalkthroughChapter } from '@/ui/segments/project/walkthrough/walkthrough';
 
 import getStarted from './get-started.module.css';
 import mosaic from './model-mosaic.module.css';
-import grid from './opening-grid.module.css';
 import labs from './virtual-labs.module.css';
 
 /** What the stage shows beside a chapter: the three brains, or one with what the platform holds of it inside. */
@@ -56,25 +54,10 @@ export const BRAIN_CHAPTERS: IBrainChapter[] = [
     scene: 'opening',
     title: 'Bring your research together',
     hero: true,
-    titleClass: SERIF_TITLE,
-    ...(CNS_ON_FIRST_SCREEN
-      ? {
-          // The left column of the screen's layout: a word on the platform and the recording.
-          column: `${grid.grid} beside:w-[calc(var(--grid-x0)+var(--grid-col))] beside:max-w-none beside:pt-(--grid-y0)`,
-          top: true,
-          body: (
-            <>
-              {VIRTUAL_LABS_WORDS}
-              <ConfigurationRecording className="mt-[6px] w-full max-w-[calc(50vh*1512/948)]" />
-            </>
-          ),
-        }
-      : {
-          titleClass: `${SERIF_TITLE} ${labs.title}`,
-          top: true,
-          column: labs.words,
-          body: VIRTUAL_LABS_WORDS,
-        }),
+    titleClass: `${SERIF_TITLE} ${labs.title}`,
+    top: true,
+    column: labs.words,
+    body: VIRTUAL_LABS_WORDS,
   },
   {
     id: 'analysis',
