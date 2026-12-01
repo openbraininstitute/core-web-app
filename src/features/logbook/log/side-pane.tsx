@@ -28,6 +28,10 @@ import type {
 
 const SUB = 'text-[12px] text-neutral-4';
 const PIECE = 'flex items-start gap-[10px]';
+const ROW =
+  'group relative flex gap-3 rounded-xl p-2 transition-colors duration-150 hover:bg-fill-card-hover';
+const LINE = 'absolute top-10 -bottom-2 left-[21.5px] w-px rounded-full bg-rule group-last:hidden';
+const ROWS = '-mx-2 my-0 flex list-none flex-col gap-1 p-0';
 const SEGMENT =
   'relative h-[30px] rounded-full bg-transparent px-[14px] text-[12px] font-bold tracking-[0.06em] text-neutral-4 uppercase aria-pressed:bg-white aria-pressed:text-primary-9 aria-pressed:shadow-seg-on';
 
@@ -55,8 +59,8 @@ function ActivityRow({
   readonly onShow: () => void;
 }) {
   return (
-    <li className="group relative flex gap-3 pb-4">
-      <span className="absolute top-7 bottom-0 left-[13px] w-0.5 bg-rule-softer group-last:hidden" />
+    <li className={ROW}>
+      <span className={LINE} />
       <Avatar actor={change.actor} size={28} />
       <div className="min-w-0 flex-1 pt-0.5 text-[13px] leading-[1.45]">
         <div>
@@ -97,8 +101,8 @@ function SavedRow({
   const box = useId();
   const removed = run.removed.trim();
   return (
-    <li className="group relative flex gap-3 pb-4">
-      <span className="absolute top-7 bottom-0 left-[13px] w-0.5 bg-rule-softer group-last:hidden" />
+    <li className={ROW}>
+      <span className={LINE} />
       <Avatar actor={peerActor(run)} size={28} />
       <div className="min-w-0 flex-1 pt-0.5 text-[13px] leading-[1.45]">
         <div>
@@ -248,7 +252,7 @@ function HistoryTab(props: ILogShared) {
           {changes.events.length} {changes.events.length === 1 ? 'change' : 'changes'} now
         </span>
       </div>
-      <ol className="m-0 list-none p-0">
+      <ol className={ROWS}>
         {changes.events.map((change) => (
           <ActivityRow
             key={change.id}
@@ -274,7 +278,7 @@ function HistoryTab(props: ILogShared) {
           () => <p className={SUB}>Nothing saved before this visit.</p>
         )
         .otherwise(() => (
-          <ol className="m-0 list-none p-0">
+          <ol className={ROWS}>
             {earlier.map((run) => (
               <SavedRow key={run.key} run={run} me={props.me.userId} now={now} />
             ))}

@@ -1,13 +1,12 @@
 import { WarningFilled } from '@ant-design/icons';
 import { RiAddLine } from '@remixicon/react';
 import { useSetAtom } from 'jotai';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { match } from 'ts-pattern';
 
 import BlockDictionaryEntries from '@/features/scan-config/components/block-dictionary-entries';
 import { Chevron, CountBadge, LeftMenuTab } from '@/features/scan-config/components/components';
 import { EModelOptimisationMechanismsTabList } from '@/features/scan-config/components/emodel-optimisation-mechanisms-tabs';
-import { useFieldErrorsForPath } from '@/features/scan-config/components/hooks/field-errors';
-import { isRootBlock } from '@/features/scan-config/components/hooks/schema';
 import { DESCRIPTION_TOOLTIP_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { renderMathInText } from '@/features/scan-config/components/shared/render-math-in-text';
 import { isPlainObject } from '@/features/scan-config/components/utils';
@@ -19,23 +18,29 @@ import {
   type IBlockSingle,
   type IEModelOptimisationParameters,
   type IRootBlockUnion,
+  isRootBlock,
   isSingleBlockElement,
   isType,
   ScanConfigUIElementDict,
   type TBlock,
 } from '@/features/scan-config/types';
+import {
+  useBlockState,
+  useConfigErrors,
+  useConfigValue,
+  useEntrySummaries,
+  useHasIssues,
+} from '@/features/scan-config/use-config-store';
 import { useAIConfig } from '@/services/ai-agent';
 import { expandedRootElementsAtom } from '@/state/config-highlights';
 import { MarkdownDescription } from '@/ui/molecules/markdown-description';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { cn } from '@/utils/css-class';
 
-import type { ErrorObject } from 'ajv';
 import type React from 'react';
 
 import styles from './root-element.module.css';
 
-/** The nearest ancestor that scrolls up and down. */
 function scrollParent(element: HTMLElement): HTMLElement | null {
   for (let at = element.parentElement; at; at = at.parentElement) {
     if (/auto|scroll/.test(getComputedStyle(at).overflowY)) return at;
@@ -89,16 +94,12 @@ export function RootElement({
   rootElementSchema,
   selectedRootElement,
   setSelectedRootElement,
-  config,
-  setConfig,
   campaignId,
   loading,
-  errors,
   selectedEntry,
   setSelectedEntry,
   setEditing,
   readOnly,
-  allEntries,
   newKey,
   setNewKey,
   isEditingKey,
@@ -116,51 +117,48 @@ export function RootElement({
     | IEModelOptimisationParameters;
   selectedRootElement: string;
   setSelectedRootElement: (configTab: string) => void;
-  config: Config;
-  setConfig: (newConfig: Config) => void;
   campaignId: string;
   loading: boolean;
-  errors: ErrorObject<string, Record<string, any>, unknown>[] | null | undefined;
   selectedEntry: string;
   setSelectedEntry: (selectedEntry: string) => void;
   setEditing: React.Dispatch<React.SetStateAction<boolean>>;
   readOnly?: boolean;
-  allEntries: Set<string>;
   newKey: string;
   setNewKey: (k: string) => void;
   isEditingKey: boolean;
   setIsEditingKey: (k: boolean) => void;
   selectedMechanismsTab: string;
   setSelectedMechanismsTab: (tab: string) => void;
-  /**
-   * Whether the form column is showing a form at the moment: a block picked can be picked with
-   * its form folded away, and a click on it then opens the form where it would otherwise put the
-   * block away.
-   */
+  /** Whether the form column shows a form: a click on the picked block then puts it away. */
   formShown?: boolean;
 }) {
   const { isChatReady } = useAIConfig();
   const setExpandedRootElements = useSetAtom(expandedRootElementsAtom);
   const { highlights, hasHighlights, isExpanded, diffClass } = useRootElementDiff(rootElement);
-  const hasFieldErrors = useFieldErrorsForPath(rootElement);
   const { ref, revealOnOpen } = useRevealOnOpen(isExpanded);
   const isSelected = selectedRootElement === rootElement;
   const isBlockDictionary =
     rootElementSchema.ui_element === ScanConfigUIElementDict.BlockDictionary;
-  const entries = isPlainObject(config[rootElement]) ? (config[rootElement] as object) : {};
+  const entries = useEntrySummaries(rootElement);
+  const hasSection = useConfigValue(
+    useCallback((config: Config) => Boolean(config[rootElement]), [rootElement])
+  );
+  const hasIssues = useHasIssues(`/${rootElement}`);
   // only a dictionary holds sub-entries; the count is what it currently holds
-  const entryCount = isBlockDictionary ? Object.keys(entries).length : null;
+  const entryCount = isBlockDictionary ? entries.length : null;
   const hasEntries = !!entryCount || hasHighlights;
   // The block picked is one of this dictionary's own.
-  const holdsSelected = isSelected && !!selectedEntry && selectedEntry in entries;
-  // The form is showing the kinds of block to add to it.
+  const holdsSelected =
+    isSelected && !!selectedEntry && entries.some((entry) => entry.name === selectedEntry);
   const adding = isBlockDictionary && isSelected && !selectedEntry && formShown;
-  // A dictionary is lit while shut on the block picked (open, that block is lit instead) or added to.
-  const lit = isBlockDictionary ? adding || (holdsSelected && !isExpanded) : isSelected;
+  // lit only while its form shows; a shut dictionary stands in for the block picked in it
+  const lit = isBlockDictionary
+    ? adding || (holdsSelected && !isExpanded && formShown)
+    : isSelected && formShown;
 
   if (!schema?.properties) return;
 
-  /** Folds the form away and leaves nothing picked: no block, and no dictionary lit for one. */
+  /** Folds the form away and leaves nothing picked. */
   const putAway = () => {
     setSelectedRootElement('');
     setSelectedEntry('');
@@ -177,18 +175,42 @@ export function RootElement({
 
   const canAdd =
     isBlockDictionary &&
-    isPlainObject(config[rootElement]) &&
+    hasSection &&
     !campaignId &&
     !loading &&
     !readOnly &&
     isChatReady &&
     highlights.length === 0;
 
+  const expand = () => setExpandedRootElements((prev) => new Set(prev).add(rootElement));
+  const collapse = () =>
+    setExpandedRootElements((prev) => {
+      const next = new Set(prev);
+      next.delete(rootElement);
+      return next;
+    });
+
   const handleAddClick = () => {
     if (!isExpanded) revealOnOpen();
-    setExpandedRootElements((prev) => new Set(prev).add(rootElement));
+    expand();
     handleEntryClick('');
   };
+
+  const toggleDictionary = () =>
+    match({ adding, empty: canAdd && !hasEntries, isExpanded })
+      .with({ adding: true }, () => {
+        putAway();
+        collapse();
+      })
+      .with({ empty: true }, handleAddClick)
+      .with({ isExpanded: true }, () => {
+        if (isSelected) putAway();
+        collapse();
+      })
+      .otherwise(() => {
+        revealOnOpen();
+        expand();
+      });
 
   return (
     <div ref={ref} className="w-full flex flex-col gap-0.5">
@@ -217,49 +239,17 @@ export function RootElement({
                     !isRootBlock(schema, rootElement) &&
                     rootElementSchema.ui_element !== ScanConfigUIElementDict.BlockUnion;
 
-                  // BlockDictionary: a click only opens or shuts it, whichever block is picked.
                   if (isDictionary) {
-                    if (canAdd && !hasEntries) {
-                      handleAddClick();
-                      return;
-                    }
-                    if (isExpanded) {
-                      // Shut, it takes the form with it where the form is one of its own: that
-                      // of a block picked in it, or its kinds of block to add. Another block's
-                      // form is left as it is, and that block picked.
-                      if (isSelected) putAway();
-                      setExpandedRootElements((prev) => {
-                        const newSet = new Set(prev);
-                        newSet.delete(rootElement);
-                        return newSet;
-                      });
-                    } else {
-                      // Opened, it only shows its blocks: the block picked and its form stay as
-                      // they are.
-                      revealOnOpen();
-                      setExpandedRootElements((prev) => {
-                        const newSet = new Set(prev);
-                        newSet.add(rootElement);
-                        return newSet;
-                      });
-                    }
+                    toggleDictionary();
                     return;
                   }
 
-                  // What is left has a form of its own. Clicked again while that form is
-                  // showing, the block is put away.
                   if (isSelected && formShown) {
                     putAway();
                     return;
                   }
 
-                  // Open: add to expanded set and select
-                  setExpandedRootElements((prev) => {
-                    const newSet = new Set(prev);
-                    newSet.add(rootElement);
-                    return newSet;
-                  });
-
+                  expand();
                   setSelectedRootElement(rootElement);
                   setSelectedEntry('');
 
@@ -280,15 +270,13 @@ export function RootElement({
                 <span className="flex items-center gap-2 wrap-break-word min-w-0">
                   <SelectedUnionVariantLabel
                     rootElementSchema={rootElementSchema}
-                    config={config}
                     rootElement={rootElement}
                     fallbackTitle={schema.properties?.[rootElement]?.title}
                   />
                 </span>
                 <div className="flex items-center gap-3">
                   {/* A warning where the block has a problem; one that is fine needs no tick. */}
-                  {(errors?.some((error) => error.instancePath.startsWith(`/${rootElement}`)) ||
-                    hasFieldErrors) && <WarningFilled className="text-yellow-400!" />}
+                  {hasIssues && <WarningFilled className="text-yellow-400!" />}
 
                   {entryCount ? <CountBadge count={entryCount} selected={lit} /> : null}
 
@@ -304,6 +292,7 @@ export function RootElement({
                     />
                   )}
 
+                  {/* room for the + drawn over the row's right end */}
                   {canAdd && <span aria-hidden className="size-6 shrink-0" />}
                 </div>
               </LeftMenuTab>
@@ -321,7 +310,7 @@ export function RootElement({
           </TooltipContent>
         </Tooltip>
 
-        {canAdd && rootElementSchema.ui_element === ScanConfigUIElementDict.BlockDictionary && (
+        {canAdd && (
           <button
             type="button"
             data-testid={`scan-config-add-entry-${rootElement}`}
@@ -331,7 +320,7 @@ export function RootElement({
             className={cn(
               'absolute inset-y-0 right-[18px] my-auto flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors',
               lit
-                ? 'hover:text-primary-8 bottom-1 text-white hover:bg-white'
+                ? 'hover:text-primary-8 text-white hover:bg-white'
                 : 'text-primary-8 hover:bg-primary-8 bg-white hover:text-white'
             )}
           >
@@ -341,7 +330,7 @@ export function RootElement({
       </div>
 
       {rootElementSchema.ui_element === ScanConfigUIElementDict.EModelOptimisationParameters && (
-        <EModelOptimisationMechanismsTabList
+        <EModelMechanismsTabs
           rootElement={rootElement}
           selectedRootElement={selectedRootElement}
           selectedMechanismsTab={selectedMechanismsTab}
@@ -350,20 +339,17 @@ export function RootElement({
             setSelectedMechanismsTab(key);
             setEditing(true);
           }}
-          value={config[rootElement]}
-          errors={errors}
         />
       )}
 
       {rootElementSchema.ui_element === ScanConfigUIElementDict.BlockDictionary &&
-        (config[rootElement] || hasHighlights) && (
+        (hasSection || hasHighlights) && (
           <BlockDictionaryEntries
             schema={schema}
-            config={config}
-            setConfig={setConfig}
             rootElement={rootElement}
             selectedEntry={selectedEntry}
             selectedRootElement={selectedRootElement}
+            formShown={formShown}
             handleEntryClick={handleEntryClick}
             campaignId={campaignId}
             loading={loading}
@@ -372,12 +358,10 @@ export function RootElement({
             setEditing={setEditing}
             setSelectedEntry={setSelectedEntry}
             setSelectedRootElement={setSelectedRootElement}
-            allEntries={allEntries}
             newKey={newKey}
             setNewKey={setNewKey}
             isEditingKey={isEditingKey}
             setIsEditingKey={setIsEditingKey}
-            errors={errors}
             highlights={highlights}
             visible={isExpanded && hasEntries}
             rootElementSchema={rootElementSchema}
@@ -387,9 +371,20 @@ export function RootElement({
   );
 }
 
+type TEModelTabsProps = Omit<
+  React.ComponentProps<typeof EModelOptimisationMechanismsTabList>,
+  'value' | 'errors'
+>;
+
+function EModelMechanismsTabs(props: TEModelTabsProps) {
+  const [value] = useBlockState(props.rootElement);
+  const errors = useConfigErrors();
+
+  return <EModelOptimisationMechanismsTabList {...props} value={value ?? null} errors={errors} />;
+}
+
 function SelectedUnionVariantLabel({
   rootElementSchema,
-  config,
   rootElement,
   fallbackTitle,
 }: {
@@ -398,24 +393,29 @@ function SelectedUnionVariantLabel({
     | IBlockDictionary
     | IRootBlockUnion
     | IEModelOptimisationParameters;
-  config: Config;
   rootElement: string;
   fallbackTitle?: string;
 }) {
-  if (rootElementSchema.ui_element !== ScanConfigUIElementDict.BlockUnion)
-    return fallbackTitle && renderMathInText(fallbackTitle);
-
-  const unionSchema = rootElementSchema as IRootBlockUnion;
-  const discriminatorProp = unionSchema.discriminator
-    ? typeof unionSchema.discriminator === 'string'
-      ? unionSchema.discriminator
-      : (unionSchema.discriminator.propertyName ?? 'type')
-    : 'type';
-  const currentConfig = config[rootElement];
-  const selectedType =
-    isPlainObject(currentConfig) && typeof currentConfig[discriminatorProp] === 'string'
-      ? currentConfig[discriminatorProp]
+  const unionSchema =
+    rootElementSchema.ui_element === ScanConfigUIElementDict.BlockUnion
+      ? (rootElementSchema as IRootBlockUnion)
       : undefined;
+  const discriminator = unionSchema?.discriminator;
+  const discriminatorProp =
+    (typeof discriminator === 'string' ? discriminator : discriminator?.propertyName) ?? 'type';
+  const selectedType = useConfigValue(
+    useCallback(
+      (config: Config) => {
+        const block = config[rootElement];
+        const type = isPlainObject(block) ? block[discriminatorProp] : undefined;
+        return typeof type === 'string' ? type : undefined;
+      },
+      [rootElement, discriminatorProp]
+    )
+  );
+
+  if (!unionSchema) return fallbackTitle && renderMathInText(fallbackTitle);
+
   const selectedVariant = selectedType
     ? unionSchema.oneOf.find((o: TBlock) => {
         const typeProp = o.properties?.[discriminatorProp];

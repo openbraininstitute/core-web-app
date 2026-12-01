@@ -2,49 +2,43 @@ import { isPlainObject } from '@/features/scan-config/components/utils';
 import {
   type Config,
   type ConfigSchema,
+  type ICampaignInfo,
   ScanConfigUIElementDict,
 } from '@/features/scan-config/types';
 
 import type { ErrorObject } from 'ajv';
 
-/** What the campaign is asked for as it is generated. */
-export interface ICampaignInfo {
-  campaign_name: string;
-  campaign_description: string;
-}
-
-/**
- * The root element holding the campaign's name and description: obi-one's `block_info`. Its values
- * are not needed while the config is edited, they are asked for as the campaign is generated.
- * The prototype takes `info` for it against an obi-one that still declares it a `block_single`.
- */
+/** The root element obi-one declares a `block_info`; undefined where it is still a `block_single`. */
 export function infoBlockKey(schema: ConfigSchema | null | undefined): string | undefined {
-  const declared = Object.entries(schema?.properties ?? {}).find(
+  return Object.entries(schema?.properties ?? {}).find(
     ([, element]) =>
       'ui_element' in element && element.ui_element === ScanConfigUIElementDict.BlockInfo
   )?.[0];
-  return declared ?? (schema?.properties?.info ? 'info' : undefined);
 }
 
-/** An ajv error about the root element `key`: one of its fields, or the element missing altogether. */
-function isErrorUnder(error: ErrorObject, key: string) {
+const INFO_FIELDS: ReadonlyArray<keyof ICampaignInfo> = ['campaign_name', 'campaign_description'];
+
+/** An ajv error saying only that the name or description is not filled in: absent, or null. */
+function isUnfilledError(error: ErrorObject, key: string) {
+  const { missingProperty = '' } = error.params as { missingProperty?: string };
+  if (error.keyword === 'type') {
+    return INFO_FIELDS.some((field) => error.instancePath === `/${key}/${field}`);
+  }
   return (
-    error.instancePath === `/${key}` ||
-    error.instancePath.startsWith(`/${key}/`) ||
-    (error.instancePath === '' &&
-      (error.params as { missingProperty?: string }).missingProperty === key)
+    error.keyword === 'required' &&
+    ((error.instancePath === '' && missingProperty === key) ||
+      (error.instancePath === `/${key}` && INFO_FIELDS.some((field) => field === missingProperty)))
   );
 }
 
-/** The schema's errors without those of the `block_info`, which holds nothing up. */
+/** The errors without those that only say the `block_info` `key` is not filled in. */
 export function withoutInfoErrors<T extends ErrorObject>(
   errors: T[] | null | undefined,
-  schema: ConfigSchema | null | undefined
+  key: string | undefined
 ): T[] | null {
   if (!errors) return null;
-  const key = infoBlockKey(schema);
   if (!key) return errors;
-  const kept = errors.filter((error) => !isErrorUnder(error, key));
+  const kept = errors.filter((error) => !isUnfilledError(error, key));
   return kept.length > 0 ? kept : null;
 }
 
@@ -61,10 +55,7 @@ export function campaignInfoOf(config: Config, key: string): ICampaignInfo {
   };
 }
 
-/**
- * The config with the campaign's name and description written into its `block_info`, an empty one
- * as the form leaves it (null). The same config where that changes nothing.
- */
+/** The config with the name and description written into its `block_info`, an empty one as null. */
 export function withCampaignInfo(config: Config, key: string, info: ICampaignInfo): Config {
   const held = config[key];
   const block = isPlainObject(held) ? held : {};

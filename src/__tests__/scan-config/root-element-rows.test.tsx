@@ -3,6 +3,11 @@ import { createStore, Provider } from 'jotai';
 import { describe, expect, it, vi } from 'vitest';
 
 import { RootElement } from '@/features/scan-config/components/root-element';
+import { createScanConfigStore } from '@/features/scan-config/store';
+import {
+  ScanConfigErrorsProvider,
+  ScanConfigStoreProvider,
+} from '@/features/scan-config/use-config-store';
 import { expandedRootElementsAtom } from '@/state/config-highlights';
 
 import type {
@@ -41,16 +46,27 @@ const STIMULI = {
   additionalProperties: { oneOf: [] },
 } as unknown as IBlockDictionary;
 
-const ROOTS = { info: INFO, initialize: INITIALIZE, model_type: MODEL, stimuli: STIMULI };
+const RECORDINGS = { ...STIMULI, title: 'Recordings', singular_name: 'Recording' };
+
+const ROOTS = {
+  info: INFO,
+  initialize: INITIALIZE,
+  model_type: MODEL,
+  stimuli: STIMULI,
+  recordings: RECORDINGS,
+};
 const SCHEMA = { properties: ROOTS } as unknown as ConfigSchema;
+/** What the form's issues are checked against: none, the rows' kinds having no blocks to check. */
+const ISSUES_SCHEMA = { type: 'object' } as unknown as ConfigSchema;
 const CONFIG: Config = {
   info: {},
   initialize: {},
   model_type: {},
   stimuli: { Step: { type: 'Clamp' } },
+  recordings: {},
 };
 
-/** Renders one row of the list and clicks it. */
+/** Renders one row of the list and clicks it, or its + with `viaAdd`. */
 function click(
   rootElement: keyof typeof ROOTS,
   {
@@ -58,7 +74,16 @@ function click(
     selectedEntry = '',
     formShown = false,
     open = false,
-  }: { selectedRootElement: string; selectedEntry?: string; formShown?: boolean; open?: boolean }
+    viaAdd = false,
+    campaignId = '',
+  }: {
+    selectedRootElement: string;
+    selectedEntry?: string;
+    formShown?: boolean;
+    open?: boolean;
+    viaAdd?: boolean;
+    campaignId?: string;
+  }
 ) {
   const store = createStore();
   store.set(expandedRootElementsAtom, new Set(open ? [rootElement] : []));
@@ -69,31 +94,42 @@ function click(
   };
   render(
     <Provider store={store}>
-      <RootElement
-        schema={SCHEMA}
-        rootElement={rootElement}
-        rootElementSchema={ROOTS[rootElement]}
-        selectedRootElement={selectedRootElement}
-        config={CONFIG}
-        setConfig={vi.fn()}
-        campaignId=""
-        loading={false}
-        errors={null}
-        selectedEntry={selectedEntry}
-        allEntries={new Set(['Step'])}
-        newKey=""
-        setNewKey={vi.fn()}
-        isEditingKey={false}
-        setIsEditingKey={vi.fn()}
-        selectedMechanismsTab=""
-        setSelectedMechanismsTab={vi.fn()}
-        formShown={formShown}
-        {...setters}
-      />
+      <ScanConfigStoreProvider store={createScanConfigStore(CONFIG)}>
+        <ScanConfigErrorsProvider schema={ISSUES_SCHEMA}>
+          <RootElement
+            schema={SCHEMA}
+            rootElement={rootElement}
+            rootElementSchema={ROOTS[rootElement]}
+            selectedRootElement={selectedRootElement}
+            campaignId={campaignId}
+            loading={false}
+            selectedEntry={selectedEntry}
+            newKey=""
+            setNewKey={vi.fn()}
+            isEditingKey={false}
+            setIsEditingKey={vi.fn()}
+            selectedMechanismsTab=""
+            setSelectedMechanismsTab={vi.fn()}
+            formShown={formShown}
+            {...setters}
+          />
+        </ScanConfigErrorsProvider>
+      </ScanConfigStoreProvider>
     </Provider>
   );
-  fireEvent.click(screen.getByTestId(`scan-config-root-element-${rootElement}`));
-  return { ...setters, isOpen: () => store.get(expandedRootElementsAtom).has(rootElement) };
+  const litBeforeClick =
+    screen.getByTestId(`scan-config-root-element-${rootElement}`).getAttribute('data-active') ===
+    'true';
+  fireEvent.click(
+    screen.getByTestId(
+      viaAdd ? `scan-config-add-entry-${rootElement}` : `scan-config-root-element-${rootElement}`
+    )
+  );
+  return {
+    ...setters,
+    litBeforeClick,
+    isOpen: () => store.get(expandedRootElementsAtom).has(rootElement),
+  };
 }
 
 describe('a block with a form of its own, in the list', () => {
@@ -145,6 +181,13 @@ describe('a block dictionary in the list', () => {
     expect(row.setSelectedRootElement).toHaveBeenCalledWith('');
   });
 
+  it('with nothing in it, folds its kinds of block to add away when clicked while they show', () => {
+    const row = click('recordings', { selectedRootElement: 'recordings', formShown: true });
+    expect(row.isOpen()).toBe(false);
+    expect(row.setEditing).toHaveBeenCalledWith(false);
+    expect(row.setSelectedRootElement).toHaveBeenCalledWith('');
+  });
+
   it('shut while another block is picked, leaves that block and its form alone', () => {
     const row = click('stimuli', { open: true, selectedRootElement: 'info', formShown: true });
     expect(row.isOpen()).toBe(false);
@@ -162,5 +205,51 @@ describe('a block dictionary in the list', () => {
     expect(row.setEditing).not.toHaveBeenCalled();
     expect(row.setSelectedRootElement).not.toHaveBeenCalled();
     expect(row.setSelectedEntry).not.toHaveBeenCalled();
+  });
+});
+
+describe('a row of the list, lit', () => {
+  it.each([
+    [true, true],
+    [false, false],
+  ])('picked with its form shown %s, is lit %s', (formShown, lit) => {
+    const row = click('info', { selectedRootElement: 'info', formShown });
+    expect(row.litBeforeClick).toBe(lit);
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])('a shut dictionary holding the block picked, its form shown %s, is lit %s', (formShown, lit) => {
+    const row = click('stimuli', {
+      selectedRootElement: 'stimuli',
+      selectedEntry: 'Step',
+      formShown,
+    });
+    expect(row.litBeforeClick).toBe(lit);
+  });
+});
+
+describe('adding to a block dictionary from the list', () => {
+  it('its + opens it onto its kinds of block to add, whatever is picked', () => {
+    const row = click('stimuli', { selectedRootElement: 'info', formShown: true, viaAdd: true });
+    expect(row.isOpen()).toBe(true);
+    expect(row.setSelectedRootElement).toHaveBeenCalledWith('stimuli');
+    expect(row.setSelectedEntry).toHaveBeenCalledWith('');
+    expect(row.setEditing).toHaveBeenCalledWith(true);
+  });
+
+  it('with nothing in it, a click on its row opens onto its kinds of block to add', () => {
+    const row = click('recordings', { selectedRootElement: 'info', formShown: true });
+    expect(row.isOpen()).toBe(true);
+    expect(row.setSelectedRootElement).toHaveBeenCalledWith('recordings');
+    expect(row.setEditing).toHaveBeenCalledWith(true);
+  });
+
+  it('has no + once the campaign is generated, and its empty row adds nothing', () => {
+    const row = click('recordings', { selectedRootElement: 'info', campaignId: 'campaign-1' });
+    expect(screen.queryByTestId('scan-config-add-entry-recordings')).toBeNull();
+    expect(row.setSelectedRootElement).not.toHaveBeenCalled();
+    expect(row.setEditing).not.toHaveBeenCalled();
   });
 });

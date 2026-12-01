@@ -1,38 +1,29 @@
 'use client';
 
 import { useSetAtom } from 'jotai';
-import { type SetStateAction, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { diffBarDataAtom } from '@/features/ai-assistant/chat/use-last-message-diff-bar';
 import { showRestoreAtom } from '@/features/ai-assistant/message-item/collapsible-message/collapsible-message';
 import { useScanConfigWorkflowEditorField } from '@/features/scan-config/bridge/editor-context';
 import { useSetScanConfigEntityPreview } from '@/features/scan-config/bridge/entity-preview';
-import { withoutInfoErrors } from '@/features/scan-config/components/campaign-info/info-block';
+import { createEntry as createEntryCommand } from '@/features/scan-config/commands';
 import {
-  nextEntryName,
-  useEntries,
-  useValidateSchema,
+  reportInvalidConfig,
+  useInitialConfigErrors,
 } from '@/features/scan-config/components/hooks';
-import { useConfig } from '@/features/scan-config/components/hooks/schema';
+import { useConfigStoreSetup } from '@/features/scan-config/components/hooks/schema';
 import { clearScanValueSelectionAtom } from '@/features/scan-config/components/model-preview/electrode-locations-overlay';
-import {
-  coupled,
-  coupledAfterEdit,
-  ScanMode,
-  type TScanMode,
-  withoutTrailingBlanks,
-} from '@/features/scan-config/components/scan-mode/scan-dimensions';
 import { withoutEmptyRegions } from '@/features/scan-config/components/ui-blocks/emodel-optimisation/mechanism-regions';
 import {
-  getConfigKeyForEntity,
+  configurationUnavailableReason,
+  hasCampaignTabs,
   resolveScanConfigTab,
   ScanConfigCampaignOriginActionDict,
 } from '@/features/scan-config/helpers';
 import { useScanConfigEditingLocked } from '@/features/scan-config/hooks/use-config-editing-locked';
-import { useDefaultValidationTargets } from '@/features/scan-config/hooks/use-default-validation-targets';
 import { useScanConfigTab } from '@/features/scan-config/hooks/use-scan-config-tab';
 import {
-  type Config,
   EModelOptimisationMechanismsTabs,
   isType,
   ScanConfigActivity,
@@ -41,11 +32,11 @@ import {
   ScanConfigUIElementDict,
 } from '@/features/scan-config/types';
 import { usePrevious } from '@/hooks/hooks';
-import { useAgentState, useAIConfig } from '@/services/ai-agent';
 import { clearDiffStateAtom, expandedRootElementsAtom } from '@/state/config-highlights';
 
 import { useFormRevealed } from './use-form-revealed';
 
+import type { ConfigValue } from '@/features/scan-config/types';
 import type { ScanConfigTemplateProps } from './types';
 
 /**
@@ -63,8 +54,6 @@ export function useScanConfigTemplate({
   activity = ScanConfigActivity.Simulate,
   schema,
   schemaName,
-  aiEnabled,
-  entityType,
   campaignOriginAction,
   workflowSessionSelection,
   resolveSessionFromIdType,
@@ -98,7 +87,32 @@ export function useScanConfigTemplate({
     () => loadedConfig && withoutEmptyRegions(loadedConfig, schema),
     [loadedConfig, schema]
   );
-  const [config, setRawConfig] = useConfig({
+  const initialConfigErrors = useInitialConfigErrors({ initialConfig, schema });
+  // the campaign the config was saved under: a duplicate's own id is still ''
+  const savedUnder = origin ?? '';
+  useEffect(() => {
+    if (initialConfigErrors && loadedConfig) {
+      reportInvalidConfig(loadedConfig, initialConfigErrors, {
+        schema,
+        campaignId: savedUnder,
+        schemaName,
+      });
+    }
+  }, [initialConfigErrors, loadedConfig, schema, savedUnder, schemaName]);
+  if (
+    initialConfigErrors &&
+    loadedConfig &&
+    !hasCampaignTabs({ campaignId, hideTabs: Boolean(hideTabs) })
+  ) {
+    // an effect never commits on a render that throws, so report here too (once per config)
+    reportInvalidConfig(loadedConfig, initialConfigErrors, {
+      schema,
+      campaignId: savedUnder,
+      schemaName,
+    });
+    throw new Error('Invalid campaign configuration', { cause: initialConfigErrors });
+  }
+  const configStore = useConfigStoreSetup({
     schema,
     initialConfig,
     model: entity,
@@ -107,34 +121,7 @@ export function useScanConfigTemplate({
     resolveFromIdType: resolveSessionFromIdType,
     seed,
   });
-  const [scanMode, setScanModeState] = useState<TScanMode>(ScanMode.Grid);
-  // coupled: the scanned fields are kept at one length through every edit
-  const setConfig = useCallback(
-    (update: SetStateAction<Config>) => {
-      setRawConfig((previous) => {
-        const next = typeof update === 'function' ? update(previous) : update;
-        return scanMode === ScanMode.Coupled ? coupledAfterEdit(previous, next, schema) : next;
-      });
-    },
-    [scanMode, schema, setRawConfig]
-  );
-  const setScanMode = useCallback(
-    (mode: TScanMode) => {
-      setScanModeState(mode);
-      setRawConfig((previous) =>
-        mode === ScanMode.Coupled
-          ? coupled(previous, schema)
-          : withoutTrailingBlanks(previous, schema)
-      );
-    },
-    [schema, setRawConfig]
-  );
-  useDefaultValidationTargets({ schemaName, config, setConfig });
-  const allEntries = useEntries({ config, schema });
-  const schemaErrors = useValidateSchema({ initialConfig, config, schema });
-  // The campaign's name and description (obi-one's `block_info`) are asked for as it is generated,
-  // so their being empty is no error of the config: no warning by the block, no Generate held back.
-  const errors = useMemo(() => withoutInfoErrors(schemaErrors, schema), [schemaErrors, schema]);
+  const setConfig = configStore.set;
   const editingLocked = useScanConfigEditingLocked({
     campaignId,
     loading,
@@ -144,19 +131,12 @@ export function useScanConfigTemplate({
 
   const createEntry = useCallback(
     (rootElement: string, block: Record<string, unknown>) => {
-      const entry = nextEntryName(schema, rootElement, allEntries);
-      allEntries.add(entry);
-
-      setConfig(
-        (previous) =>
-          ({
-            ...previous,
-            [rootElement]: {
-              ...(previous[rootElement] as object),
-              [entry]: block,
-            },
-          }) as Config
-      );
+      const created = createEntryCommand(configStore.getSnapshot(), schema, {
+        dictionary: rootElement,
+        block: block as ConfigValue,
+      });
+      const entry = created.name;
+      setConfig(created.config);
 
       // Selecting alone only highlights the tab; the form opens on `editing`.
       setExpandedRootElements((previous) => new Set(previous).add(rootElement));
@@ -166,7 +146,7 @@ export function useScanConfigTemplate({
       setIsEditingKey(false);
       setNewKey('');
     },
-    [schema, allEntries, setConfig, setExpandedRootElements]
+    [configStore, schema, setConfig, setExpandedRootElements]
   );
 
   const selectedSchema = schema.properties[selectedRootElement];
@@ -213,19 +193,6 @@ export function useScanConfigTemplate({
     [setDiffBarData, setShowRestore]
   );
 
-  useAgentState(
-    aiEnabled
-      ? getConfigKeyForEntity(
-          entityType,
-          activity,
-          entity as { scale?: string } | undefined,
-          schemaName
-        )
-      : null,
-    config
-  );
-  useAIConfig();
-
   // Changing the region choice must drop any model selected under the previous region, so the
   // third (detail) drawer doesn't linger with a stale model when a new region opens.
   const selectRegionChoice = useCallback((choice: string) => {
@@ -234,7 +201,16 @@ export function useScanConfigTemplate({
   }, []);
 
   // without the tab strip only the configuration can be shown, whatever `?tab=` says
-  const tab = resolveScanConfigTab(urlTab, activity, Boolean(campaignId) && !hideTabs);
+  const unavailableReason = configurationUnavailableReason({
+    invalid: Boolean(initialConfigErrors),
+    missing: !loadedConfig && Boolean(readOnly),
+  });
+  const tab = resolveScanConfigTab(
+    urlTab,
+    activity,
+    hasCampaignTabs({ campaignId, hideTabs: Boolean(hideTabs) }),
+    unavailableReason !== null
+  );
   const isConfigurationTab = tab.id === ScanConfigTabs[activity].configuration;
 
   // a mini detail view belongs to the tab it was opened from; switching any tab closes it, except
@@ -280,18 +256,16 @@ export function useScanConfigTemplate({
     setIsEditingKey,
     newKey,
     setNewKey,
-    allEntries,
-    config,
+    initialConfig,
     setConfig,
-    scanMode,
-    setScanMode,
-    errors,
+    configStore,
     editingLocked,
     createEntry,
     selectedSchema,
     isCampaignIdChanged,
     isConfigurationTab,
     isEModelOptimisationParameters,
+    configurationUnavailableReason: unavailableReason,
   };
 }
 

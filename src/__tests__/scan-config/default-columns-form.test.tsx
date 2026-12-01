@@ -4,11 +4,13 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { useFormRevealed } from '@/features/scan-config/template/use-form-revealed';
 
+import type { ReactNode } from 'react';
 import type { ScanConfigTemplateProps } from '@/features/scan-config/template/types';
 import type { ScanConfigTemplateState } from '@/features/scan-config/template/use-scan-config-template';
 
 vi.mock('@/features/scan-config/components/ui-columns', () => ({ Right: () => null }));
 vi.mock('@/features/scan-config/template/columns', () => ({
+  ConfigForm: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   LeftColumn: ({ state, formShown }: { state: ScanConfigTemplateState; formShown: boolean }) => (
     <button type="button" onClick={() => state.setSelectedRootElement('emodel')}>
       {formShown ? 'form shown' : 'form folded'}

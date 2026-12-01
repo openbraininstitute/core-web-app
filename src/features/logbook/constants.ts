@@ -18,8 +18,11 @@ export const CLOCK_MS = 400;
 /** Research logs per list page. */
 export const LOGS_PAGE_SIZE = 10;
 
-/** How often the page list is read again, so pages others add show up. */
-export const PAGES_REFRESH_MS = 30_000;
+/** Backstop read of the page list: the server's `pages` notice refreshes it at once (useRefreshPages). */
+export const PAGES_REFRESH_MS = 120_000;
+
+/** Quiet time after the last `pages` notice before the list is read again: one read per burst. */
+export const PAGES_NOTICE_DEBOUNCE_MS = 200;
 
 /** Most Yjs client ids asked in one writers request. */
 export const WRITERS_MAX_CLIENTS = 100;
@@ -32,6 +35,9 @@ export const ACTIVITY_REMOVED_MAX_CHARS = 1000;
 
 /** Largest file a log accepts, in bytes. */
 export const UPLOAD_MAX_BYTES = config.LOGBOOK_UPLOAD_MAX_MB * 1024 * 1024;
+
+/** How long a failed upload keeps its block and red ring before the block is removed. */
+export const UPLOAD_FAILED_SHOW_MS = 2400;
 
 /** Code longer than this is shown without highlighting. */
 export const HIGHLIGHT_MAX_CHARS = 200_000;
@@ -173,6 +179,10 @@ export const STORAGE_VERSION = '202611201';
 /** Shared look of the pill-shaped controls in the editor and artifact bars. */
 export const CONTROL =
   'inline-flex h-9 flex-none items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold whitespace-nowrap';
+
+/** In a pane 420 px wide or less, a bar control shows only its icon, in a white circle. */
+export const CONTROL_ICON_ONLY =
+  '@max-[420px]/pane:w-9 @max-[420px]/pane:justify-center @max-[420px]/pane:bg-white @max-[420px]/pane:px-0 @max-[420px]/pane:text-primary-9 @max-[420px]/pane:shadow-back-btn';
 
 /** Yjs fragment that holds a page's blocks. */
 export const FRAGMENT = 'default';

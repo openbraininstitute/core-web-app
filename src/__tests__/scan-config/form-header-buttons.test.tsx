@@ -6,6 +6,7 @@ import { FlagsProvider } from '@/features/feature-flags/provider';
 import Block from '@/features/scan-config/components/ui-blocks/block';
 import BlockDictionary from '@/features/scan-config/components/ui-blocks/block-dictionary';
 import BlockUnion from '@/features/scan-config/components/ui-blocks/block-union';
+import { createScanConfigStore } from '@/features/scan-config/store';
 import {
   type Config,
   type ConfigSchema,
@@ -14,6 +15,13 @@ import {
   ScanConfigUIElementDict,
   type TBlock,
 } from '@/features/scan-config/types';
+import {
+  BlockScopeProvider,
+  ScanConfigErrorsProvider,
+  ScanConfigStoreProvider,
+} from '@/features/scan-config/use-config-store';
+
+import type { ReactNode } from 'react';
 
 // The × at the top right of what the form column shows folds the column away. A block picked
 // for a union is thrown away by a dustbin instead, so that the two are not mistaken for each other.
@@ -32,21 +40,34 @@ const VARIANT = {
 
 const SCHEMA = { properties: {}, default_block_reference_labels: {} } as unknown as ConfigSchema;
 
+/** Mounts `children` over a store holding `config`; the store is returned to read what was written. */
+function renderWithConfig(config: Config, children: ReactNode) {
+  const store = createScanConfigStore(config);
+  render(
+    <FlagsProvider flags={defaultFlags}>
+      <ScanConfigStoreProvider store={store}>
+        <ScanConfigErrorsProvider schema={SCHEMA}>{children}</ScanConfigErrorsProvider>
+      </ScanConfigStoreProvider>
+    </FlagsProvider>
+  );
+  return store;
+}
+
 describe('a block`s form', () => {
   const renderBlock = (overrides: Record<string, unknown> = {}) =>
-    render(
-      <Block
-        schema={SCHEMA}
-        disabled={false}
-        config={{}}
-        blockSchema={VARIANT}
-        entity={null}
-        state={{ m_power: '3' }}
-        setState={vi.fn()}
-        schemaMappingConfig={undefined}
-        rootElement="initialize"
-        {...overrides}
-      />
+    renderWithConfig(
+      { initialize: { m_power: '3' } },
+      <BlockScopeProvider rootElement="initialize">
+        <Block
+          schema={SCHEMA}
+          disabled={false}
+          blockSchema={VARIANT}
+          entity={null}
+          schemaMappingConfig={undefined}
+          rootElement="initialize"
+          {...overrides}
+        />
+      </BlockScopeProvider>
     );
 
   it('has an × beside its title that folds the form away', () => {
@@ -71,17 +92,15 @@ describe('a block union', () => {
   } as unknown as IRootBlockUnion;
 
   function renderUnion(config: Config, overrides: Record<string, unknown> = {}) {
-    const setConfig = vi.fn();
     const onClose = vi.fn();
-    render(
+    const store = renderWithConfig(
+      config,
       <BlockUnion
         schema={SCHEMA}
         blockUnionSchema={UNION}
         selectedRootElement="model_type"
         campaignId=""
         loading={false}
-        config={config}
-        setConfig={setConfig}
         entity={null}
         entityType="ion_channel_recording"
         schemaMappingConfig={undefined}
@@ -89,22 +108,22 @@ describe('a block union', () => {
         {...overrides}
       />
     );
-    return { setConfig, onClose };
+    return { store, onClose };
   }
 
   const PICKED = { other: 1, model_type: { type: 'HodgkinHuxley', m_power: '3' } } as Config;
 
   it('takes the pick back with a dustbin, and folds the form with the ×', () => {
-    const { setConfig, onClose } = renderUnion(PICKED);
+    const { store, onClose } = renderUnion(PICKED);
     expect(screen.getByTestId(RESET)).toHaveAccessibleName('Reset block selection');
 
     fireEvent.click(screen.getByTestId(RESET));
-    expect(setConfig).toHaveBeenCalledWith({ other: 1, model_type: {} });
+    expect(store.getSnapshot()).toEqual({ other: 1, model_type: {} });
     expect(onClose).not.toHaveBeenCalled();
 
+    // reset, the union shows its kinds to pick from, with the × still over them
     fireEvent.click(screen.getByTestId(CLOSE));
     expect(onClose).toHaveBeenCalledOnce();
-    expect(setConfig).toHaveBeenCalledOnce();
   });
 
   it('keeps the × and loses the dustbin once the campaign is generated', () => {
@@ -132,24 +151,20 @@ describe('a block dictionary', () => {
 
   function renderDictionary(config: Config, selectedEntry: string) {
     const onClose = vi.fn();
-    render(
-      <FlagsProvider flags={defaultFlags}>
-        <BlockDictionary
-          schema={SCHEMA}
-          blockDictionarySchema={DICTIONARY}
-          selectedRootElement="stimuli"
-          selectedEntry={selectedEntry}
-          setSelectedEntry={vi.fn()}
-          campaignId=""
-          loading={false}
-          config={config}
-          setConfig={vi.fn()}
-          entity={null}
-          allEntries={new Set<string>()}
-          schemaMappingConfig={undefined}
-          onClose={onClose}
-        />
-      </FlagsProvider>
+    renderWithConfig(
+      config,
+      <BlockDictionary
+        schema={SCHEMA}
+        blockDictionarySchema={DICTIONARY}
+        selectedRootElement="stimuli"
+        selectedEntry={selectedEntry}
+        setSelectedEntry={vi.fn()}
+        campaignId=""
+        loading={false}
+        entity={null}
+        schemaMappingConfig={undefined}
+        onClose={onClose}
+      />
     );
     return onClose;
   }

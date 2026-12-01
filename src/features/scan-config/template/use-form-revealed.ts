@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
-/** Whether a block has been picked yet; kept above the layouts, which remount as they are switched. */
+/**
+ * Whether the form is revealed. A change of selection reveals it, derived during render (the
+ * "store the previous prop" pattern) instead of in an effect, so no frame shows it folded.
+ */
 export function useFormRevealed(selectedRootElement: string, selectedEntry: string) {
-  const [revealed, setRevealed] = useState(false);
   const selection = `${selectedRootElement}/${selectedEntry}`;
-  const lastSelection = useRef(selection);
-  useEffect(() => {
-    if (lastSelection.current === selection) return;
-    lastSelection.current = selection;
-    setRevealed(true);
-  }, [selection]);
+  const [held, setHeld] = useState({ selection, revealed: false });
+  const revealed = held.selection === selection ? held.revealed : true;
+  const setRevealed = (next: boolean) => setHeld({ selection, revealed: next });
   return [revealed, setRevealed] as const;
 }

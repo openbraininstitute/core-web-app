@@ -5,9 +5,11 @@ import {
   MEMODEL_INPUTS_BLOCK,
   MEModelCompatibilityResult,
 } from '@/features/scan-config/components/memodel-compatibility';
+import { ScanConfigForm } from '@/features/scan-config/components/scan-config-form';
 import { Left, Middle } from '@/features/scan-config/components/ui-columns';
 import { cn } from '@/utils/css-class';
 
+import type { ReactNode } from 'react';
 import type { ScanConfigTemplateProps } from './types';
 import type { ScanConfigTemplateState } from './use-scan-config-template';
 
@@ -18,39 +20,53 @@ type ColumnProps = {
   state: ScanConfigTemplateState;
 };
 
-/**
- * Left tab/tree column, identical across every layout. `formShown` is for a layout that can have
- * a block picked with its form folded away; elsewhere a form is showing whenever one is open.
- */
+/** The form around the left and middle columns; its submit generates the campaign. A read-only view has nothing to submit. */
+export function ConfigForm({
+  props,
+  state,
+  className,
+  children,
+}: ColumnProps & { className?: string; children: ReactNode }) {
+  if (props.readOnly) return <div className={className}>{children}</div>;
+
+  return (
+    <ScanConfigForm
+      loading={state.loading}
+      campaignId={state.campaignId}
+      setCampaignId={state.setCampaignId}
+      setLoading={state.setLoading}
+      setTab={state.setTab}
+      activity={props.activity}
+      generatedApiUrl={props.generatedEndpoint}
+      entityType={props.entityType}
+      campaignEntityType={props.campaignEntityType}
+      schema={props.schema}
+      className={className}
+    >
+      {children}
+    </ScanConfigForm>
+  );
+}
+
+/** Left tab/tree column, identical across every layout. */
 export function LeftColumn({ props, state, formShown }: ColumnProps & { formShown?: boolean }) {
   return (
     <Left
       schema={props.schema}
       selectedRootElement={state.selectedRootElement}
       setSelectedRootElement={state.setSelectedRootElement}
-      config={state.config}
       setConfig={state.setConfig}
-      scanMode={state.scanMode}
-      setScanMode={state.setScanMode}
       campaignId={state.campaignId}
       loading={state.loading}
       selectedEntry={state.selectedEntry}
       setSelectedEntry={state.setSelectedEntry}
       setEditing={state.setEditing}
       readOnly={props.readOnly}
-      setCampaignId={state.setCampaignId}
-      setLoading={state.setLoading}
-      errors={state.errors}
-      setTab={state.setTab}
-      allEntries={state.allEntries}
       newKey={state.newKey}
       setNewKey={state.setNewKey}
       isEditingKey={state.isEditingKey}
       setIsEditingKey={state.setIsEditingKey}
       activity={props.activity}
-      generatedEndpoint={props.generatedEndpoint}
-      entityType={props.entityType}
-      campaignEntityType={props.campaignEntityType}
       aiEnabled={props.aiEnabled}
       selectedMechanismsTab={state.selectedMechanismsTab}
       setSelectedMechanismsTab={state.setSelectedMechanismsTab}
@@ -85,10 +101,7 @@ export function MiddleColumnContent({
         setSelectedEntry={state.setSelectedEntry}
         campaignId={state.campaignId}
         loading={state.loading}
-        config={state.config}
-        setConfig={state.setConfig}
         entity={props.entity}
-        allEntries={state.allEntries}
         onNewBlockClick={() => {
           state.setNewKey('');
           state.setIsEditingKey(false);
@@ -99,10 +112,9 @@ export function MiddleColumnContent({
         selectedMechanismsTab={state.selectedMechanismsTab}
         selectedRegionChoice={state.selectedRegionChoice}
         setSelectedRegionChoice={state.setSelectedRegionChoice}
-        errors={state.errors}
         onClose={onClose}
       />
-      {showsMEModelCompatibility && <MEModelCompatibilityResult config={state.config} />}
+      {showsMEModelCompatibility && <MEModelCompatibilityResult />}
     </>
   );
 }
@@ -111,10 +123,7 @@ const MIDDLE_WRAPPER_BASE = cn(
   'h-full min-w-0 overflow-x-hidden overflow-y-auto no-scrollbar border-r border-l border-gray-200 px-3'
 );
 
-/**
- * Standard scrollable middle wrapper used by the default layout. `onClose`, where the layout can
- * fold the column away, puts an × at the top right of what it shows.
- */
+/** Standard scrollable middle wrapper used by the default layout. */
 export function MiddleColumn({
   props,
   state,

@@ -162,17 +162,15 @@ export function Board({ me, project, logId, pageId }: IBoardProps) {
       onPick={pick}
       onNew={startNew}
       onClose={() => setDrawerOpen(false)}
-      outline={
-        isNil(logId) ? null : (
-          <PageOutline
-            project={project}
-            logId={logId}
-            logName={active?.name ?? 'this log'}
-            pageId={pageId}
-            onOpen={openPage}
-          />
-        )
-      }
+      outlineOf={(log) => (
+        <PageOutline
+          project={project}
+          logId={log.id}
+          logName={log.name}
+          pageId={log.id === logId ? pageId : null}
+          onOpen={openPage}
+        />
+      )}
       onRename={(id, name) => update.mutateAsync({ id, name })}
       onDelete={(id) =>
         remove.mutateAsync(id).then(() => {

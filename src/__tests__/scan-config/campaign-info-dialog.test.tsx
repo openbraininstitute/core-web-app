@@ -50,12 +50,12 @@ describe('CampaignInfoDialog', () => {
     });
   });
 
-  it('hands what was typed to Cancel, as typed, so that it is kept', () => {
+  it('hands what was typed to Cancel, trimmed, so that it is kept', () => {
     const { name, onCancel, onDone } = renderDialog({
       campaign_name: '',
       campaign_description: 'What it is for',
     });
-    fireEvent.change(name, { target: { value: 'Half a na' } });
+    fireEvent.change(name, { target: { value: 'Half a na  ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalledWith({
       campaign_name: 'Half a na',
