@@ -117,7 +117,7 @@ export function LfpViewer({
   );
   const sidePanel = useResultsSidePanel();
 
-  if (status.error || summary.error) {
+  if ((status.error && !status.data) || summary.error) {
     return (
       <Empty
         className="p-2em"

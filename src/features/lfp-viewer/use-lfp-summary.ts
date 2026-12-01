@@ -1,4 +1,4 @@
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 
 import {
@@ -48,9 +48,10 @@ import type { WorkspaceContext } from '@/types/common';
 
 const BUILDING_POLL_MS = 5000;
 const REGROUP_POLL_MS = 60_000;
+const REGROUP_POLL_FOR_MS = 60 * 60_000;
 
-/** The rows one view may ask for: read together, so what they cost is their bytes, 2 a step. */
-export const MAX_ROW_READS = 256;
+/** The bytes of full rows one view may ask for, 2 a step. */
+export const MAX_ROW_BYTES = 512 * 2 ** 20;
 
 const MAX_WINDOW_BYTES = 64 * 2 ** 20;
 
@@ -86,8 +87,9 @@ export const statsFromOverview = ({ spectra, field }: TChosenField) =>
   !spectra && field.kind !== 'value';
 
 /** Whether its contacts' rows are more than a view may ask for. */
-export const overRowLimit = ({ choice, field }: TChosenField, contacts: number) =>
-  field.kind !== 'value' && contacts * choice.groups.length > MAX_ROW_READS;
+export const overRowLimit = ({ choice, field }: TChosenField, contacts: number, steps: number) =>
+  field.kind !== 'value' &&
+  contacts * choice.groups.length * steps * Int16Array.BYTES_PER_ELEMENT > MAX_ROW_BYTES;
 
 export function askStatusIfChanged(
   queryClient: QueryClient,
@@ -120,19 +122,21 @@ export function useLfpSummary(source: TLfpSummarySource) {
       if (status?.state === 'building') return BUILDING_POLL_MS;
       const open =
         status?.state === 'ready'
-          ? queryClient.getQueryData<TLfpSummary>(
-              keyBuilderLfpSummary.part(source, 'data', status.sha256)
-            )
+          ? queryClient.getQueryState<TLfpSummary>(keyBuilderLfpSummary.data(source, status.sha256))
           : undefined;
-      return open?.index.groups_unavailable ? REGROUP_POLL_MS : false;
+      return open?.data?.index.groups_unavailable &&
+        Date.now() - open.dataUpdatedAt < REGROUP_POLL_FOR_MS
+        ? REGROUP_POLL_MS
+        : false;
     },
     staleTime: Infinity,
   });
   const ready = status.data?.state === 'ready' ? status.data : null;
 
   const summary = useQuery({
-    queryKey: keyBuilderLfpSummary.part(source, 'data', ready?.sha256),
+    queryKey: keyBuilderLfpSummary.data(source, ready?.sha256),
     enabled: ready !== null,
+    placeholderData: keepPreviousData,
     staleTime: Infinity,
     gcTime: 5 * 60_000,
     queryFn: async ({ signal }): Promise<TLfpSummary> => {
@@ -388,7 +392,7 @@ export function useContactRows(
   const { index, sha256 } = summary;
   const { choice, field: overview } = chosen;
   const axis = index.axes[choice.axis];
-  const tooMany = overRowLimit(chosen, contacts.length);
+  const tooMany = overRowLimit(chosen, contacts.length, index.time.steps);
   const queryClient = useQueryClient();
   const combine = useCallback(
     (results: UseQueryResult<Int16Array>[]): TContactRows => ({

@@ -18,6 +18,7 @@ import {
   rowsField,
   sliceOf,
   sumFields,
+  toGroupScale,
 } from '@/features/lfp-viewer/summary';
 
 import { answeringRanges, deflated, rangeReader } from './test-ranges';
@@ -434,6 +435,12 @@ describe('the index', () => {
     expect(parsed.axes_left_out).toEqual({ etype: 'memory' });
   });
 
+  it('refuses a run of no steps', () => {
+    expect(() =>
+      lfpSummaryIndexSchema.parse({ ...index, time: { ...index.time, steps: 0 } })
+    ).toThrow();
+  });
+
   it('takes a summary whose groups could not be built yet', () => {
     const parsed = lfpSummaryIndexSchema.parse({
       ...index,
@@ -554,5 +561,13 @@ describe('contacts', () => {
   it('gives up where the order cannot be trusted or the count differs', () => {
     expect(contactPositions({ '1': { locations: [[0, 0, 0]] } }, 1)).toBeNull();
     expect(contactPositions({ a: { locations: [[0, 0, 0]] } }, 2)).toBeNull();
+  });
+});
+
+describe('toGroupScale', () => {
+  it('holds a block coarser than its group to the int16 range', () => {
+    expect(Array.from(toGroupScale(Int16Array.from([20000, -20000, 100]), 2, 1))).toEqual([
+      32767, -32768, 200,
+    ]);
   });
 });

@@ -11,4 +11,5 @@ const part = (
 export const keyBuilderLfpSummary = {
   part,
   status: (source: TLfpSummarySource) => part(source, 'status'),
+  data: (source: TLfpSummarySource, sha256?: string) => part(source, 'data', sha256),
 };

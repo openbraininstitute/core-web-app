@@ -150,6 +150,9 @@ export function spectrogram(
   if (steps < segment) return null;
   const hop = Math.max(segment / 4, Math.ceil((steps - segment) / (MAX_SPECTROGRAM_COLUMNS - 1)));
   const columns = Math.floor((steps - segment) / hop) + 1;
+  const subHop = segment / 2;
+  const subs = hop > segment ? Math.ceil((hop - segment) / subHop) + 1 : 1;
+  const span = (subs - 1) * subHop + segment;
   const bands = segment / 2 + 1;
   const fs = 1000 / dtMs;
   const window = hann(segment);
@@ -157,19 +160,25 @@ export function spectrogram(
 
   const re = new Float64Array(segment);
   const im = new Float64Array(segment);
+  const power = new Float64Array(bands);
   const decibels = new Float32Array(columns * bands);
   for (let column = 0; column < columns; column++) {
-    loadSegment(row, column * hop, window, re, im);
-    fft(re, im);
+    power.fill(0);
+    for (let sub = 0; sub < subs; sub++) {
+      loadSegment(row, Math.min(column * hop + sub * subHop, steps - segment), window, re, im);
+      fft(re, im);
+      for (let band = 0; band < bands; band++) {
+        power[band] += oneSidedDensity(re, im, band, bands, norm);
+      }
+    }
     for (let band = 0; band < bands; band++) {
-      const power = oneSidedDensity(re, im, band, bands, norm);
-      decibels[band * columns + column] = 10 * Math.log10(Math.max(power, 1e-30));
+      decibels[band * columns + column] = 10 * Math.log10(Math.max(power[band] / subs, 1e-30));
     }
   }
   return {
     times: Float64Array.from(
       { length: columns },
-      (_, column) => start + (column * hop + segment / 2) * dtMs
+      (_, column) => start + (column * hop + span / 2) * dtMs
     ),
     frequencies: Float64Array.from({ length: bands }, (_, band) => (band * fs) / segment),
     decibels,

@@ -51,7 +51,11 @@ export const lfpSummaryIndexSchema = z.object({
   format: z.literal('lfp-summary'),
   version: z.literal(1),
   populations: z.array(z.string()),
-  time: z.object({ start: z.number(), dt: z.number().positive(), steps: z.number().int() }),
+  time: z.object({
+    start: z.number(),
+    dt: z.number().positive(),
+    steps: z.number().int().positive(),
+  }),
   units: z.string(),
   contacts: z.number().int().nonnegative(),
   stats: z.array(z.string()),
@@ -365,7 +369,7 @@ export function blockRange(
 /** A block's values from its own scale to the group's. */
 export function toGroupScale(values: Int16Array, blockScale: number, scale: number): Int16Array {
   const ratio = blockScale / scale;
-  return values.map((v) => Math.round(v * ratio));
+  return values.map((v) => Math.max(-32768, Math.min(32767, Math.round(v * ratio))));
 }
 
 export function undoResiduals(residuals: Int16Array, order: number): Int16Array {

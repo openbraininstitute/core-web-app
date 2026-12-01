@@ -245,9 +245,16 @@ export function LfpScene({
     }
     return groups;
   }, [positions, field.contacts, view === 'points' ? fieldLevels : bandLevels, view, bands, only]);
+  const shown = useMemo(
+    () =>
+      only && hoveredContact !== null && !only.has(hoveredContact)
+        ? new Set([...only.keys(), hoveredContact])
+        : only,
+    [only, hoveredContact]
+  );
   const placement = useMemo(
-    () => (grid && view !== 'points' ? placeVoxels(grid, slice, only) : null),
-    [grid, view, slice, only]
+    () => (grid && view !== 'points' ? placeVoxels(grid, slice, shown) : null),
+    [grid, view, slice, shown]
   );
   const selection = useMemo(
     () =>

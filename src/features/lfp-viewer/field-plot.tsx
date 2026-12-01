@@ -713,7 +713,13 @@ export function FieldPlot({
     onContactHover?.(hoverContact);
     return () => onContactHover?.(null);
   }, [hoverContact, onContactHover]);
-  const lastClickRef = useRef(Number.NEGATIVE_INFINITY);
+  const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (clickTimerRef.current !== null) clearTimeout(clickTimerRef.current);
+    },
+    []
+  );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the plot's edges follow from size
   useEffect(() => {
@@ -814,12 +820,16 @@ export function FieldPlot({
             const y = localY(e);
             const r = rowCount === 0 || y < plot.top || y > plot.bottom ? null : rowOf(y);
             if (r === null) return;
-            if (e.timeStamp - lastClickRef.current < DOUBLE_CLICK_MS) {
-              lastClickRef.current = Number.NEGATIVE_INFINITY;
+            if (clickTimerRef.current !== null) {
+              clearTimeout(clickTimerRef.current);
+              clickTimerRef.current = null;
               return;
             }
-            lastClickRef.current = e.timeStamp;
-            onContactClick(mode === FieldPlotMode.Map ? rows[r].lead : traces[r]);
+            const contact = mode === FieldPlotMode.Map ? rows[r].lead : traces[r];
+            clickTimerRef.current = setTimeout(() => {
+              clickTimerRef.current = null;
+              onContactClick(contact);
+            }, DOUBLE_CLICK_MS);
             return;
           }
           const a = timeOf(Math.min(drag.x0, x1));

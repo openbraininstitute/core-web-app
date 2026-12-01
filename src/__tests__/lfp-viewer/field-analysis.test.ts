@@ -179,6 +179,20 @@ describe('spectrogram', () => {
     expect(result?.decibels.every(Number.isFinite)).toBe(true);
   });
 
+  it('sees a burst between two columns of a run longer than 600 segments', () => {
+    const steps = 2_600_000;
+    const dt = 0.025;
+    const row = new Float64Array(steps);
+    const tone = sine(1000, 220, dt);
+    row.set(tone, 4100);
+    const result = spectrogram(row, 1, dt, 0);
+    if (!result) throw new Error('No spectrogram');
+    const { times, frequencies, decibels } = result;
+    const band = frequencies.findIndex((f) => f >= 1000);
+    expect(decibels[band * times.length]).toBeGreaterThan(-100);
+    expect(decibels[band * times.length + 300]).toBeLessThan(-200);
+  });
+
   it('has nothing to say of a run under a segment', () => {
     expect(spectrogram(new Float64Array(10), 1, 1, 0)).toBeNull();
   });

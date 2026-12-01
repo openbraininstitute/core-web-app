@@ -72,7 +72,6 @@ const DEFAULT_COMPARED = 4;
 const HALF_WINDOWS_MS = [5, 10, 20, 50, 100];
 const DEFAULT_HALF_WINDOW_MS = 20;
 const CURSOR_REDRAW_MS = 100;
-const MAX_LINE_READ_BYTES = 512 * 2 ** 20;
 
 type TPlotKind =
   | 'psd'
@@ -763,21 +762,7 @@ function CsdPlot({
 }: TPlotProps & { lines: TContactLine[] }) {
   const line =
     lines.find((l) => selectedContact !== null && l.contacts.includes(selectedContact)) ?? lines[0];
-  const tooLong =
-    !!line &&
-    chosen.field.kind !== 'value' &&
-    line.contacts.length *
-      chosen.choice.groups.length *
-      summary.index.time.steps *
-      Int16Array.BYTES_PER_ELEMENT >
-      MAX_LINE_READ_BYTES;
-  const { field, problem } = useContactRows(
-    source,
-    summary,
-    chosen,
-    !line || tooLong ? [] : line.contacts,
-    open
-  );
+  const { field, problem } = useContactRows(source, summary, chosen, line?.contacts ?? [], open);
   const result = useMemo(
     () => (field && line ? currentSourceDensity(field, line.spacing) : null),
     [field, line]
@@ -805,8 +790,8 @@ function CsdPlot({
       visible={visible}
       figure={figure}
       empty={match({ line, problem })
-        .when(
-          () => tooLong,
+        .with(
+          { problem: RowsProblem.TooMany },
           () =>
             `${line?.contacts.length} contacts of ${summary.index.time.steps.toLocaleString()} steps are too much to read here`
         )

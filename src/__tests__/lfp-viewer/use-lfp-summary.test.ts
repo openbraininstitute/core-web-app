@@ -5,7 +5,7 @@ import { LfpSummaryChangedError } from '@/features/lfp-viewer/summary';
 import {
   askStatusIfChanged,
   hasStoredCorrelation,
-  MAX_ROW_READS,
+  MAX_ROW_BYTES,
   overRowLimit,
   rowQuery,
   statsFromOverview,
@@ -96,14 +96,22 @@ describe('hasStoredCorrelation', () => {
 });
 
 describe('overRowLimit', () => {
-  it('counts a row per contact per group', () => {
-    expect(overRowLimit(chosenField('mean', [0]), MAX_ROW_READS)).toBe(false);
-    expect(overRowLimit(chosenField('mean', [0, 1]), MAX_ROW_READS / 2)).toBe(false);
-    expect(overRowLimit(chosenField('mean', [0, 1]), MAX_ROW_READS / 2 + 1)).toBe(true);
+  const steps = 2 ** 22;
+  const rows = MAX_ROW_BYTES / (steps * 2);
+
+  it('counts the bytes of a row per contact per group', () => {
+    expect(overRowLimit(chosenField('mean', [0]), rows, steps)).toBe(false);
+    expect(overRowLimit(chosenField('mean', [0]), rows + 1, steps)).toBe(true);
+    expect(overRowLimit(chosenField('mean', [0, 1]), rows / 2, steps)).toBe(false);
+    expect(overRowLimit(chosenField('mean', [0, 1]), rows / 2 + 1, steps)).toBe(true);
+  });
+
+  it('allows more rows of a shorter run', () => {
+    expect(overRowLimit(chosenField('mean', [0]), rows * 4, steps / 4)).toBe(false);
   });
 
   it('never holds where the overview already has every step', () => {
-    expect(overRowLimit(chosenField('value', [0, 1, 2]), MAX_ROW_READS)).toBe(false);
+    expect(overRowLimit(chosenField('value', [0, 1, 2]), rows * 4, steps)).toBe(false);
   });
 });
 
