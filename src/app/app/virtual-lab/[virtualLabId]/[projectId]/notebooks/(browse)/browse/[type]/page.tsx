@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation';
 
-import { DATA_PANEL_MAX_HEIGHT, WorkspaceSection } from '@/constants';
+import { WorkspaceSection } from '@/constants';
 import { EntityTypeGroup } from '@/entity-configuration/domain/group';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
+import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
 import { resolveExtendedTypeFromPathParamUrl } from '@/utils/url-builder';
 
@@ -53,15 +54,14 @@ export default async function NotebooksBrowsePage({
   if (!entity || entity.group !== EntityTypeGroup.Notebooks) notFound();
 
   return (
-    // in Data's white box, as tall as Data's (the user asked them to match)
+    // in a white box beside the left one, the scope tabs in its toolbar
     <BrowseEntityScope
       section={WorkspaceSection.Notebooks}
       dataType={entity.extendedType}
       requireBrainRegion={false}
       requireMiniDetailView
       requireScopeSelector
-      framed
-      classNames={{ container: DATA_PANEL_MAX_HEIGHT, miniView: DATA_PANEL_MAX_HEIGHT }}
+      classNames={{ container: `${BOX_CLASS} p-3` }}
     />
   );
 }

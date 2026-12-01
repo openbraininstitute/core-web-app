@@ -1,6 +1,6 @@
 'use client';
 
-import { DownOutlined, LoadingOutlined } from '@ant-design/icons';
+import { DownOutlined, LoadingOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Dropdown } from 'antd';
 import { domAnimation, LazyMotion, m } from 'framer-motion';
@@ -15,13 +15,16 @@ import { NotebookLeftMenu } from '@/features/notebooks/components/notebook-left-
 import { SessionSizePanel } from '@/features/notebooks/components/session-size-panel';
 import { SyncNotebookModal } from '@/features/notebooks/components/update-notebook-modal';
 import { useNotebookProfiles } from '@/features/notebooks/hooks/use-run-notebook';
-import { startEmptyNotebook } from '@/services/notebooks';
 import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { useMediaQuery } from '@/hooks/use-media-query';
+import { startEmptyNotebook } from '@/services/notebooks';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
-import { useContributionEntityClickEvent } from '@/ui/segments/contribute/event';
+import { Button } from '@/ui/molecules/button';
+import {
+  makeSelectContributionEntityClickEvent,
+  useContributionEntityClickEvent,
+} from '@/ui/segments/contribute/event';
 import { ContributionModal } from '@/ui/segments/contribute/modal';
-import { UploadDataButton } from '@/ui/segments/explore/upload-data-button';
 import { useMiniDetailView, useSelectEntityClickEvent } from '@/ui/segments/mini-detail-view/event';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
@@ -32,7 +35,15 @@ type Props = {
   children: ReactNode;
 };
 
-/** The left box's width, as Reports' (research-logs-layout.tsx). */
+function handleUploadData() {
+  makeSelectContributionEntityClickEvent({
+    display: true,
+    entityType: ExtendedEntitiesTypeDict.AnalysisNotebookTemplate,
+    sessionId: crypto.randomUUID(),
+  });
+}
+
+/** The left box's width. */
 const RAIL_WIDTH = 364;
 
 export function NotebooksLayout({ children }: Props) {
@@ -117,13 +128,25 @@ export function NotebooksLayout({ children }: Props) {
   );
 
   const upload = (!course || course.template_project_id === projectId) && (
-    <UploadDataButton
-      className="min-w-0 flex-1"
-      entityType={ExtendedEntitiesTypeDict.AnalysisNotebookTemplate}
-      // short, to share the box's top with JupyterHub, as Reports' New does with its scope toggles
-      label="Upload"
-      compact
-    />
+    // short, to share the box's top with JupyterHub
+    <Button
+      rounded
+      variant="success"
+      size="md"
+      type="button"
+      onClick={handleUploadData}
+      className={cn(
+        'relative h-10 min-w-0 flex-1 overflow-hidden border border-white/20 px-4 font-semibold',
+        'bg-linear-to-r from-green-600 via-green-700 to-green-700 bg-size-[200%_100%]',
+        'transition-all duration-300 ease-out',
+        'hover:scale-[1.02] active:scale-[0.98]'
+      )}
+    >
+      <div className="flex w-full items-center gap-2">
+        <span className="truncate">Upload</span>
+        <PlusOutlined className="ml-auto text-sm" />
+      </div>
+    </Button>
   );
   const jupyterHub = (
     <Dropdown
@@ -162,7 +185,7 @@ export function NotebooksLayout({ children }: Props) {
       </button>
     </Dropdown>
   );
-  // the left box, as Reports' list of logs: the ways to add one along its top, then the sections as its pills
+  // the left box: the ways to add a notebook along its top, then the sections as pills
   const aside = (
     <aside
       className={cn(
@@ -179,8 +202,8 @@ export function NotebooksLayout({ children }: Props) {
     </aside>
   );
 
-  // Laid out as Reports is (the user asked): the box down the left and the table in its own white box beside it, tops
-  // and feet level with the assistant's panel; on a phone the box over the table, scrolling as one.
+  // The box down the left and the table in its own white box beside it; on a phone the box over the table, scrolling
+  // as one.
   return (
     <LazyMotion features={domAnimation}>
       <div
@@ -200,13 +223,20 @@ export function NotebooksLayout({ children }: Props) {
           <m.div
             id="notebooks-inner-layout"
             className="mx-2 ml-3 grid h-full w-[calc(100%-10px)] grid-rows-[minmax(0,1fr)] gap-4 overflow-hidden p-2"
-            initial={{ gridTemplateColumns: `${RAIL_WIDTH}px 1fr`, gridTemplateAreas: "'aside body'" }}
+            initial={{
+              gridTemplateColumns: `${RAIL_WIDTH}px 1fr`,
+              gridTemplateAreas: "'aside body'",
+            }}
             animate={{
               gridTemplateColumns: mdv ? '3fr 2fr' : `${RAIL_WIDTH}px 1fr`,
               gridTemplateAreas: mdv ? "'body mini-view'" : "'aside body'",
             }}
             transition={{ type: 'spring', stiffness: 320, damping: 30, mass: 0.6 }}
-            style={isGridAnimating ? { willChange: 'grid-template-columns, grid-template-areas' } : undefined}
+            style={
+              isGridAnimating
+                ? { willChange: 'grid-template-columns, grid-template-areas' }
+                : undefined
+            }
             onAnimationStart={() => setIsGridAnimating(true)}
             onAnimationComplete={() => setIsGridAnimating(false)}
           >
@@ -216,17 +246,17 @@ export function NotebooksLayout({ children }: Props) {
         )}
       </div>
 
-        <ContributionModal onCreateSuccess={onNotebookCreateSuccess} />
-        {syncRecord && course && (
-          <SyncNotebookModal
-            open
-            onClose={() => setSyncRecord(null)}
-            record={syncRecord}
-            virtualLabId={virtualLabId}
-            projectId={projectId}
-            courseId={course.id}
-          />
-        )}
+      <ContributionModal onCreateSuccess={onNotebookCreateSuccess} />
+      {syncRecord && course && (
+        <SyncNotebookModal
+          open
+          onClose={() => setSyncRecord(null)}
+          record={syncRecord}
+          virtualLabId={virtualLabId}
+          projectId={projectId}
+          courseId={course.id}
+        />
+      )}
     </LazyMotion>
   );
 }
