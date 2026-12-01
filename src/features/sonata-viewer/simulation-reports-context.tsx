@@ -15,7 +15,9 @@ import type { ReactNode } from 'react';
 export type SimulationReport = {
   variable_name: string;
   unit: string;
+  /** What it records: `compartment_set` for the locations of the set it names. */
   type?: string;
+  compartment_set?: string;
   /** An extracellular report's electrodes file, which obi-one names by its recording array's id. */
   electrodes_file?: string;
 };

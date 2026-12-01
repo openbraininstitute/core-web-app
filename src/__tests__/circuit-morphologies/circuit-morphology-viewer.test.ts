@@ -5,6 +5,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { CircuitMorphologyViewer } from '@/features/circuit-viewer/morphologies/engine/circuit-morphology-viewer';
 import {
+  type DetailStream,
+  SEES_THROUGH,
+} from '@/features/circuit-viewer/morphologies/engine/detail-stream';
+import {
   BAND_PX,
   HALO_PX,
   HALOED_LEAST_PX,
@@ -32,6 +36,7 @@ import { SectionType } from '@/features/circuit-viewer/section-type';
 import { DEFAULT_NEURON_COLOR } from '@/features/scan-config/components/color-by/palette';
 
 import { arrivalOf } from './arrival';
+import { PACKING } from './packed';
 
 import type { ArenaDrawing } from '@/features/circuit-viewer/morphologies/engine/circuit-view';
 import type { ImpostorUniforms } from '@/features/circuit-viewer/morphologies/engine/impostors';
@@ -41,6 +46,7 @@ import type {
   CellColors,
   CircuitMorphologyData,
   CircuitSomas,
+  CullRead,
   ElectrodeGroup,
   MorphologyChunks,
   VoxelFrame,
@@ -102,6 +108,10 @@ vi.mock('three', async (importOriginal) => ({
 
 interface Internals {
   renderer: InstanceType<typeof FakeRenderer>;
+  layer: { detailed: { stream: DetailStream } };
+  tellCulled(read: CullRead): void;
+  restOf(moving: boolean): number;
+  dirty: boolean;
   beforeDraw(moving: boolean): void;
   drawsOpaqueSomas: boolean;
   cullsSomas: boolean;
@@ -121,12 +131,12 @@ interface Internals {
   uniforms: ImpostorUniforms;
   materials: {
     segment: THREE.Material[];
-    soma: THREE.Material;
+    soma: THREE.ShaderMaterial[];
     cloud: THREE.ShaderMaterial;
     wholeCloud: THREE.ShaderMaterial;
     ids: {
       segment: THREE.ShaderMaterial[];
-      soma: THREE.ShaderMaterial;
+      soma: THREE.ShaderMaterial[];
       cloud: THREE.ShaderMaterial;
     };
     electrode: THREE.ShaderMaterial;
@@ -196,7 +206,7 @@ function circuit(): CircuitMorphologyData {
 const segmentsOf = (inner: Internals) => inner.chunks.children[0] as Quads;
 const somasOf = (inner: Internals) =>
   inner.surfaces.children.find(
-    (o) => o instanceof THREE.Mesh && o.material === inner.materials.soma
+    (o) => o instanceof THREE.Mesh && o.material === inner.materials.soma[0]
   ) as Quads;
 /** The cloud's first piece, which holds the few somas of these tests whole. */
 const pieceOf = (inner: Internals) =>
@@ -357,9 +367,10 @@ describe('the circuit morphology viewer', () => {
     const { viewer, inner } = make();
     viewer.setData(circuit());
     const somas = somasOf(inner);
-    expect(somas.material).toBe(inner.materials.soma);
+    expect(inner.materials.soma).toHaveLength(1);
+    expect(somas.material).toBe(inner.materials.soma[0]);
     expect(somas.material).not.toBe(inner.look.material);
-    expect(inner.materials.soma.customProgramCacheKey()).toContain('impostor-soma');
+    expect(inner.materials.soma[0].customProgramCacheKey()).toContain('impostor-soma');
     expect(somas.geometry.instanceCount).toBe(2);
     expect([...somas.geometry.getAttribute('aSoma').array]).toEqual([0, 0, 0, 5, 10, 20, 0, 4]);
     expect([...somas.geometry.getAttribute('aCell').array]).toEqual([0, 2]);
@@ -507,9 +518,9 @@ describe('the circuit morphology viewer', () => {
     expect(segments.geometry).toBe(segmentsOf(inner).geometry);
     expect(inner.materials.ids.segment).toEqual([segments.material]);
     expect(somas.geometry).toBe(somasOf(inner).geometry);
-    expect(somas.material).toBe(inner.materials.ids.soma);
+    expect(inner.materials.ids.soma).toEqual([somas.material]);
     for (const quads of [segments, somas]) expect(quads.frustumCulled).toBe(false);
-    expect(inner.materials.ids.soma.uniforms.uCells).toBe(inner.uniforms.uCells);
+    expect(inner.materials.ids.soma[0].uniforms.uCells).toBe(inner.uniforms.uCells);
     // Built with the data, ahead of the first pick, for the target a pick draws into.
     expect(inner.renderer.compile).toHaveBeenCalledExactlyOnceWith(inner.ids, inner.camera);
     expect(steps).toEqual(['into 9x9', 'build', 'back to the canvas']);
@@ -1132,10 +1143,10 @@ describe('the circuit morphology viewer', () => {
       somasOf(inner).geometry,
       inner.uniforms.uCells.value as THREE.DataTexture,
       inner.uniforms.uGlow.value as THREE.DataTexture,
-      inner.materials.soma,
+      ...inner.materials.soma,
       inner.look.material,
       ...inner.materials.ids.segment,
-      inner.materials.ids.soma,
+      ...inner.materials.ids.soma,
       inner.materials.ids.cloud,
       inner.materials.cloud,
       inner.idTarget as THREE.WebGLRenderTarget,
@@ -2005,14 +2016,17 @@ describe('the morphologies read a box at a time', () => {
           pruneUm: 0,
           segments: Uint32Array.of(COUNTS[level], COUNTS[level]),
         })),
-        read: (wanted) =>
+        packing: PACKING,
+        read: (wanted, packed) =>
           new Promise((resolve) => {
             reads.push({
               wanted,
               resolve: () =>
                 resolve(
                   wanted.map(({ level, box }) => ({
-                    segments: new Float32Array(8 * COUNTS[level]).fill(1),
+                    segments: packed
+                      ? new Uint32Array(5 * COUNTS[level])
+                      : new Float32Array(8 * COUNTS[level]).fill(1),
                     segmentCells: new Uint32Array(COUNTS[level]).fill(2 * box),
                     segmentTypes: new Uint8Array(COUNTS[level]).fill(3),
                   }))
@@ -2126,6 +2140,204 @@ describe('the morphologies read a box at a time', () => {
       (mesh) => mesh instanceof THREE.Mesh && mesh.geometry === segmentsOf(inner).geometry
     );
     expect(picked?.visible).toBe(true);
+  });
+
+  describe('of a frame that saw through', () => {
+    async function drawn() {
+      const made = make();
+      made.viewer.setData(chunked());
+      frames(made.inner);
+      await readAll(made.inner);
+      return { ...made, stream: made.inner.layer.detailed.stream };
+    }
+
+    it('takes no marks, and those of the next frame', async () => {
+      const { inner, stream } = await drawn();
+      const see = vi.spyOn(stream, 'see');
+      const read = (rest: number) => ({
+        tested: 0,
+        kept: 0,
+        drawn: 0,
+        marked: new Uint32Array(1),
+        rest,
+        clamped: false,
+      });
+      inner.tellCulled(read(SEES_THROUGH));
+      expect(see).not.toHaveBeenCalled();
+      inner.tellCulled(read(stream.rest));
+      expect(see).toHaveBeenCalledOnce();
+    });
+
+    it('asks for one more frame at rest, none while moving or where nothing culls', async () => {
+      const { viewer, inner, stream } = await drawn();
+      const frameRest = vi.spyOn(stream, 'frameRest').mockReturnValue(SEES_THROUGH);
+      const asked = (moving: boolean) => {
+        inner.dirty = false;
+        expect(inner.restOf(moving)).toBe(SEES_THROUGH);
+        return inner.dirty;
+      };
+      expect(asked(false)).toBe(true);
+      expect(asked(true)).toBe(false);
+
+      viewer.setDetailRules({ culling: false });
+      frameRest.mockClear();
+      inner.dirty = false;
+      expect(inner.restOf(false)).toBe(stream.rest);
+      expect(inner.restOf(true)).toBe(-1);
+      expect(frameRest).not.toHaveBeenCalled();
+      expect(inner.dirty).toBe(false);
+
+      frameRest.mockReturnValue(stream.rest);
+      viewer.setDetailRules({ culling: true });
+      inner.dirty = false;
+      inner.restOf(false);
+      expect(inner.dirty).toBe(false);
+    });
+
+    it('takes no marks from the first frame tested once culling is back, a box placed while it was off', async () => {
+      const { viewer, inner, stream } = await drawn();
+      const see = vi.spyOn(stream, 'see');
+      viewer.setDetailRules({ culling: false });
+      inner.restOf(false);
+      viewer.setDetailRules({ culling: true });
+
+      const read = (rest: number) => ({
+        tested: 0,
+        kept: 0,
+        drawn: 0,
+        marked: new Uint32Array(1),
+        rest,
+        clamped: false,
+      });
+      const first = inner.restOf(false);
+      expect(first).toBe(SEES_THROUGH);
+      inner.tellCulled(read(first));
+      expect(see).not.toHaveBeenCalled();
+
+      const next = inner.restOf(false);
+      expect(next).toBe(stream.rest);
+      inner.tellCulled(read(next));
+      expect(see).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('draws again after a frame that drew part of what it saw, and gives up, saying so, after 30 on end', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { viewer, inner } = make();
+    viewer.setData(chunked());
+    frames(inner);
+    await readAll(inner);
+    const { stream } = inner.layer.detailed;
+    const asked = (clamped: boolean) => {
+      inner.dirty = false;
+      inner.tellCulled({
+        tested: 0,
+        kept: 0,
+        drawn: 0,
+        marked: new Uint32Array(1),
+        rest: stream.rest,
+        clamped,
+      });
+      return inner.dirty;
+    };
+    expect(asked(false)).toBe(false);
+    for (let frame = 0; frame < 30; frame++) expect(asked(true)).toBe(true);
+    expect(warn).not.toHaveBeenCalled();
+    expect(asked(true)).toBe(false);
+    expect(asked(true)).toBe(false);
+    expect(warn).toHaveBeenCalledOnce();
+
+    expect(asked(false)).toBe(false);
+    expect(asked(true)).toBe(true);
+    warn.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it('counts a frame drawn in part a second after the last as the first of its own', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { viewer, inner } = make();
+    viewer.setData(chunked());
+    frames(inner);
+    await readAll(inner);
+    const { stream } = inner.layer.detailed;
+    const asked = () => {
+      inner.dirty = false;
+      inner.tellCulled({
+        tested: 0,
+        kept: 0,
+        drawn: 0,
+        marked: new Uint32Array(1),
+        rest: stream.rest,
+        clamped: true,
+      });
+      return inner.dirty;
+    };
+    for (let frame = 0; frame < 31; frame++) asked();
+    expect(asked()).toBe(false);
+    vi.advanceTimersByTime(1500);
+    expect(asked()).toBe(true);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it('takes no marks of a frame that drew part of what it saw', async () => {
+    const { viewer, inner } = make();
+    viewer.setData(chunked());
+    frames(inner);
+    await readAll(inner);
+    const { stream } = inner.layer.detailed;
+    const see = vi.spyOn(stream, 'see');
+    const read = (clamped: boolean) => ({
+      tested: 0,
+      kept: 0,
+      drawn: 0,
+      marked: new Uint32Array(1),
+      rest: stream.rest,
+      clamped,
+    });
+    inner.tellCulled(read(true));
+    expect(see).not.toHaveBeenCalled();
+    inner.tellCulled(read(false));
+    expect(see).toHaveBeenCalledOnce();
+  });
+
+  it('takes the read of a frame drawn in part as it is once 30 on end were each followed by another', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { viewer, inner } = make();
+    const told = vi.fn();
+    viewer.onDetail(told);
+    viewer.setData(chunked());
+    frames(inner);
+    await readAll(inner);
+    const { stream } = inner.layer.detailed;
+    const see = vi.spyOn(stream, 'see');
+    const read = (clamped: boolean) => ({
+      tested: 9,
+      kept: 5,
+      drawn: 4,
+      marked: new Uint32Array(1),
+      rest: stream.rest,
+      clamped,
+    });
+    for (let frame = 0; frame < 30; frame++) inner.tellCulled(read(true));
+    expect(see).not.toHaveBeenCalled();
+
+    inner.tellCulled(read(true));
+    expect(see).toHaveBeenCalledOnce();
+    expect(told.mock.lastCall?.[0].culled).toEqual({ tested: 9, kept: 5, drawn: 4, boxes: 0 });
+    inner.tellCulled(read(true));
+    expect(see).toHaveBeenCalledTimes(2);
+
+    // A frame that drew all it saw starts the count again.
+    inner.tellCulled(read(false));
+    inner.tellCulled(read(true));
+    expect(see).toHaveBeenCalledTimes(3);
+    warn.mockRestore();
+    vi.useRealTimers();
   });
 
   it('tells what it draws, the rules included, and null once the morphologies go', async () => {

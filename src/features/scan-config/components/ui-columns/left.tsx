@@ -3,13 +3,7 @@ import { useEffect } from 'react';
 
 import { RootElement } from '@/features/scan-config/components/root-element';
 import { useConfigUpdateFlashes } from '@/features/scan-config/hooks/use-config-update-flashes';
-import {
-  type ConfigSchema,
-  isType,
-  type TScanConfigActivity,
-  type TScanConfigTabs,
-  type TSupportedEntityTypesForScanConfiguration,
-} from '@/features/scan-config/types';
+import { type ConfigSchema, isType, type TScanConfigActivity } from '@/features/scan-config/types';
 import { useAIConfig } from '@/services/ai-agent';
 import { pendingRestoreConfigAtom, restorePreviewActiveAtom } from '@/state/config-highlights';
 
@@ -17,15 +11,12 @@ import { EditWithChatButton } from '../edit-with-chat-button';
 import GenerateConfigButton from '../generate-config-button';
 import GenerateNewCampaignButton from '../generate-new-campaign-button';
 
-import type { ErrorObject } from 'ajv';
-import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { Config } from '@/features/scan-config/types';
 
 export default function Left({
   schema,
   selectedRootElement,
   setSelectedRootElement,
-  config,
   setConfig,
   campaignId,
   loading,
@@ -33,19 +24,11 @@ export default function Left({
   setSelectedEntry,
   setEditing,
   readOnly,
-  setCampaignId,
-  setLoading,
-  errors,
-  setTab,
-  allEntries,
   newKey,
   setNewKey,
   isEditingKey,
   setIsEditingKey,
   activity,
-  generatedEndpoint,
-  entityType,
-  campaignEntityType,
   aiEnabled,
   selectedMechanismsTab,
   setSelectedMechanismsTab,
@@ -53,7 +36,6 @@ export default function Left({
   schema: ConfigSchema;
   selectedRootElement: string;
   setSelectedRootElement: (rootElement: string) => void;
-  config: Config;
   setConfig: (newConfig: Config) => void;
   campaignId: string;
   loading: boolean;
@@ -61,20 +43,11 @@ export default function Left({
   setSelectedEntry: (selectedEntry: string) => void;
   setEditing: React.Dispatch<React.SetStateAction<boolean>>;
   readOnly?: boolean;
-  setCampaignId: React.Dispatch<React.SetStateAction<string>>;
-  setLoading: React.Dispatch<React.SetStateAction<boolean>>;
-  setTab: (tab: TScanConfigTabs) => void;
-  /** ajv schema errors of the whole config */
-  errors: ErrorObject[] | null;
-  allEntries: Set<string>;
   newKey: string;
   setNewKey: (k: string) => void;
   isEditingKey: boolean;
   setIsEditingKey: (k: boolean) => void;
   activity: TScanConfigActivity;
-  generatedEndpoint: string;
-  entityType: TSupportedEntityTypesForScanConfiguration;
-  campaignEntityType?: TExtendedEntitiesTypeDict;
   aiEnabled?: boolean;
   selectedMechanismsTab: string;
   setSelectedMechanismsTab: (tab: string) => void;
@@ -110,7 +83,7 @@ export default function Left({
       data-testid="scan-config-controls-left"
       className="flex h-full min-h-0 flex-col"
     >
-      <div className="secondary-scrollbar flex min-h-0 flex-1 flex-col items-center gap-5 overflow-y-auto overflow-x-hidden px-2 pb-5">
+      <div className="no-scrollbar flex min-h-0 flex-1 flex-col items-center gap-5 overflow-y-auto overflow-x-hidden px-2 pb-5">
         {schema.group_order.map((group, groupIndex) => {
           return (
             <div key={group} className="w-full flex flex-col gap-1.5">
@@ -143,16 +116,12 @@ export default function Left({
                         rootElementSchema={rootElementSchema}
                         selectedRootElement={selectedRootElement}
                         setSelectedRootElement={setSelectedRootElement}
-                        config={config}
-                        setConfig={setConfig}
                         campaignId={campaignId}
                         loading={loading}
-                        errors={errors}
                         selectedEntry={selectedEntry}
                         setSelectedEntry={setSelectedEntry}
                         setEditing={setEditing}
                         readOnly={readOnly}
-                        allEntries={allEntries}
                         newKey={newKey}
                         setNewKey={setNewKey}
                         isEditingKey={isEditingKey}
@@ -168,25 +137,15 @@ export default function Left({
       </div>
 
       {!readOnly && (
-        <div className="mt-auto w-full pl-2 pr-4 pt-2">
-          <GenerateConfigButton
-            loading={loading}
-            campaignId={campaignId}
-            setCampaignId={setCampaignId}
-            errors={errors}
-            config={config}
-            setTab={setTab}
-            setLoading={setLoading}
-            activity={activity}
-            entityType={entityType}
-            campaignEntityType={campaignEntityType}
-            generatedApiUrl={generatedEndpoint}
-          />
+        // Ruled off from the blocks, with room under it for its shadow, its foot level with the
+        // preview's boxes.
+        <div className="mt-auto w-full border-t border-gray-200 px-2 pt-3 pb-3">
+          <GenerateConfigButton loading={loading} campaignId={campaignId} activity={activity} />
         </div>
       )}
 
       {readOnly && !!campaignId && (
-        <div className="mt-auto w-full pr-4 pt-2">
+        <div className="mt-auto w-full border-t border-gray-200 px-2 pt-3 pb-3">
           <GenerateNewCampaignButton campaignId={campaignId} activity={activity} />
         </div>
       )}

@@ -14,6 +14,7 @@ import {
   type MechanismVariablesRoot,
   MechanismVariableTypeDict,
   type SectionListEntry,
+  toSectionValue,
 } from '@/features/scan-config/components/ui-elements/ion-channel-variable-modification/shared/mapping';
 import { ModificationShell } from '@/features/scan-config/components/ui-elements/ion-channel-variable-modification/shared/modification-shell';
 import {
@@ -25,9 +26,8 @@ import { type ConfigValue, ScanConfigUIElementDict } from '@/features/scan-confi
 export interface GlobalModificationBaseProps {
   data: MechanismVariablesRoot | null;
   disabled: boolean;
-  state: Record<string, ConfigValue>;
-  setState: (newState: Record<string, ConfigValue>) => void;
-  fieldKey: string;
+  value: ConfigValue | undefined;
+  onChange: (next: ConfigValue) => void;
   modificationType: string;
   errorPathPrefix?: string;
   /** Whether mechanism variables are still loading. */
@@ -46,15 +46,13 @@ export interface GlobalModificationBaseProps {
 export function GlobalModificationBase({
   data,
   disabled,
-  state,
-  setState,
-  fieldKey,
+  value: currentModification,
+  onChange,
   modificationType,
   errorPathPrefix,
   loading = false,
   reason = null,
 }: GlobalModificationBaseProps) {
-  const currentModification = state[fieldKey];
   const isValidModification =
     !!currentModification &&
     typeof currentModification === 'object' &&
@@ -91,14 +89,10 @@ export function GlobalModificationBase({
     return group?.variables.find((v) => v.neuron_variable === variableName) ?? null;
   }, [currentValue, channelGroups]);
 
-  const newValue: number | null = useMemo(() => {
-    if (!isValidModification) return null;
-    const v = currentModification.new_value;
-    if (typeof v === 'number') return v;
-    // TODO: re-enable array support when multi-value sweep when supported in obi-one
-    // if (Array.isArray(v) && v.every((x) => typeof x === 'number')) return v as number[];
-    return null;
-  }, [isValidModification, currentModification]);
+  const newValue: SectionValue = useMemo(
+    () => (isValidModification ? toSectionValue(currentModification.new_value) : null),
+    [isValidModification, currentModification]
+  );
 
   const sectionLabel = useMemo(
     () =>
@@ -121,29 +115,22 @@ export function GlobalModificationBase({
 
   const editorValues: Record<string, SectionValue> = useMemo(() => {
     if (!isValidModification || !sectionLabel) return {};
-    if (newValue === null) return {};
     return { [sectionLabel]: newValue };
   }, [isValidModification, newValue, sectionLabel]);
 
   const handleVariableChange = (selection: IonChannelSelection) => {
-    setState({
-      ...state,
-      [fieldKey]: {
-        type: modificationType,
-        ion_channel_id: selection.entityId,
-        channel_name: selection.channelName,
-        variable_name: selection.variable.neuron_variable,
-        variable_type: selection.variable.variable_type,
-      },
+    onChange({
+      type: modificationType,
+      ion_channel_id: selection.entityId,
+      channel_name: selection.channelName,
+      variable_name: selection.variable.neuron_variable,
+      variable_type: selection.variable.variable_type,
     });
   };
 
   const handleSectionChange = (_sectionList: string, value: SectionValue) => {
     if (!isValidModification) return;
-    setState({
-      ...state,
-      [fieldKey]: { ...currentModification, new_value: value },
-    });
+    onChange({ ...currentModification, new_value: value });
   };
 
   return (

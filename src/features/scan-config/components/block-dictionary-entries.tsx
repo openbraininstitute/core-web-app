@@ -1,10 +1,9 @@
 import {
-  CheckCircleFilled,
   CheckOutlined,
   CloseOutlined,
   DeleteOutlined,
   EditOutlined,
-  PlusCircleOutlined,
+  PlusOutlined,
   WarningFilled,
 } from '@ant-design/icons';
 import { Input } from 'antd';
@@ -12,27 +11,29 @@ import { kebabCase } from 'es-toolkit/compat';
 import { AnimatePresence, motion } from 'motion/react';
 import { Fragment, memo, useEffect, useMemo, useRef } from 'react';
 
-import { useFieldErrors } from '@/features/scan-config/components/hooks/field-errors';
-import {
-  DISTANCE_DISTRIBUTIONS_KEY,
-  remapParameterDistributions,
-} from '@/features/scan-config/components/ui-blocks/emodel-optimisation/mechanism-regions';
-import { clearDeletedBlockReferences } from '@/features/scan-config/components/ui-elements/ion-channel-variable-modification/circuit/state';
+import { deleteEntry, renameEntry } from '@/features/scan-config/commands';
+import { DESCRIPTION_TOOLTIP_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { useEntryDiff } from '@/features/scan-config/hooks/use-entry-diff';
+import {
+  useEntryNames,
+  useEntrySummaries,
+  useGetConfig,
+  useHasIssues,
+  useSetConfig,
+} from '@/features/scan-config/use-config-store';
 import { MarkdownDescription } from '@/ui/molecules/markdown-description';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { cn } from '@/utils/css-class';
 
-import { RewriteBlockReferencesModeDict, rewriteBlockReferences } from './rewrite-block-references';
-import { isPlainObject } from './utils';
-
-import type { ErrorObject } from 'ajv';
 import type { InputRef } from 'antd';
 import type React from 'react';
-import type { Config, ConfigSchema, IBlockDictionary, TBlock } from '@/features/scan-config/types';
+import type { ConfigSchema, IBlockDictionary, TBlock } from '@/features/scan-config/types';
 import type { ConfigHighlight } from '@/state/config-highlights';
 
 import styles from './block-dictionary-entries.module.css';
+
+/** An entry's own actions: shown only while the pointer is over the entry, or it has keyboard focus. */
+const ENTRY_ACTION_CLASS = 'invisible group-hover/entry:visible group-focus-visible/entry:visible';
 
 type EntryTabProps = Omit<React.ComponentProps<'div'>, 'onClick'> & {
   entryKey: string;
@@ -67,7 +68,7 @@ function EntryTab({
       {...props}
       ref={ref}
       className={cn(
-        'text-primary-8 flex h-12.5 min-h-12.5 min-w-37.5 items-center justify-between ',
+        'group/entry text-primary-8 flex h-12.5 min-h-12.5 min-w-37.5 items-center justify-between ',
         'rounded-full bg-gray-100 px-5 py-2 text-sm drop-shadow ',
         'hover:bg-linear-to-r hover:from-[#003A8C] hover:to-primary-10 hover:text-white gap-1',
         {
@@ -96,9 +97,14 @@ function EntryTab({
   );
 }
 
+/** The warning sign of one entry: shown while the entry has an issue. */
+function EntryWarning({ rootElement, entry }: { rootElement: string; entry: string }) {
+  const hasIssues = useHasIssues(`/${rootElement}/${entry}`);
+
+  return hasIssues ? <WarningFilled className="text-yellow-400!" /> : null;
+}
+
 export default function BlockDictionaryEntries({
-  config,
-  setConfig,
   rootElement,
   selectedEntry,
   selectedRootElement,
@@ -111,19 +117,15 @@ export default function BlockDictionaryEntries({
   setSelectedEntry,
   setSelectedRootElement,
   singularName,
-  allEntries,
   newKey,
   setNewKey,
   isEditingKey,
   setIsEditingKey,
-  errors,
   highlights = [],
   visible,
   rootElementSchema,
   schema,
 }: {
-  config: Config;
-  setConfig: (newConfig: Config) => void;
   schema: ConfigSchema;
   rootElementSchema: IBlockDictionary;
   rootElement: string;
@@ -138,17 +140,18 @@ export default function BlockDictionaryEntries({
   setSelectedEntry: (entry: string) => void;
   setSelectedRootElement: (rootElement: string) => void;
   singularName: string;
-  allEntries: Set<string>;
   newKey: string;
   setNewKey: (k: string) => void;
   isEditingKey: boolean;
   setIsEditingKey: (k: boolean) => void;
-  errors: ErrorObject<string, Record<string, any>, unknown>[] | null | undefined;
   highlights?: ConfigHighlight[];
   visible: boolean;
 }) {
+  const entries = useEntrySummaries(rootElement);
+  const allEntries = useEntryNames(schema);
+  const getConfig = useGetConfig();
+  const setConfig = useSetConfig();
   const newKeyError = allEntries.has(newKey) || !newKey || newKey === selectedEntry;
-  const fieldErrors = useFieldErrors();
 
   const renameInputRef = useRef<InputRef>(null);
   // Keying the focus effect off the renamed entry (not `isEditingKey`) refocuses only
@@ -161,10 +164,7 @@ export default function BlockDictionaryEntries({
     renameInputRef.current?.focus();
   }, [renamingEntryKey]);
 
-  const configKeys = useMemo(
-    () => new Set(Object.keys(config[rootElement] ?? {})),
-    [config, rootElement]
-  );
+  const configKeys = useMemo(() => new Set(entries.map((entry) => entry.name)), [entries]);
   const {
     getEntryDiffClass,
     deletedEntries: deletedEntriesFromHighlights,
@@ -177,53 +177,16 @@ export default function BlockDictionaryEntries({
     e.stopPropagation();
 
     if (newKeyError) return;
-    if (newKey === selectedEntry) return;
-    if (!isPlainObject(config[selectedRootElement])) return;
 
-    const newConfig = structuredClone(config);
-    const targetSection = newConfig[selectedRootElement];
-
-    allEntries.delete(selectedEntry);
-    allEntries.add(newKey);
-
-    if (!isPlainObject(targetSection)) return;
-
-    const targetSectionRenamed = Object.fromEntries(
-      Object.entries(targetSection).map(([k, v]) => (k === selectedEntry ? [newKey, v] : [k, v]))
-    );
-
-    newConfig[selectedRootElement] = targetSectionRenamed;
-
-    const initConfig = newConfig.initialize;
-    if (
-      isPlainObject(initConfig) &&
-      isPlainObject(initConfig.node_set) &&
-      typeof initConfig.node_set.block_name === 'string' &&
-      initConfig.node_set.block_name === selectedEntry
-    ) {
-      initConfig.node_set.block_name = newKey;
-    }
-
-    Object.entries(newConfig).forEach(([configK, configV]) => {
-      if (configK === 'initialize' || !isPlainObject(configV)) return;
-
-      // Rename refs in section entries (incl. nested combination tuples)
-      Object.values(configV).forEach((entryV) => {
-        rewriteBlockReferences(entryV, selectedEntry, {
-          type: RewriteBlockReferencesModeDict.Rename,
-          to: newKey,
-        });
-      });
+    const config = getConfig();
+    const renamed = renameEntry(config, schema, {
+      dictionary: selectedRootElement,
+      from: selectedEntry,
+      to: newKey,
     });
+    if (renamed === config) return;
 
-    // Distributions are referenced by plain string in each parameter's `distribution`, not via
-    // block references, so cascade the rename into every parameter that uses the old name.
-    const afterRename =
-      selectedRootElement === DISTANCE_DISTRIBUTIONS_KEY
-        ? remapParameterDistributions(newConfig, schema, selectedEntry, newKey)
-        : newConfig;
-
-    setConfig(afterRename);
+    setConfig(renamed);
 
     setIsEditingKey(false);
     setSelectedEntry(newKey);
@@ -268,224 +231,186 @@ export default function BlockDictionaryEntries({
             opacity: 0,
           }}
           transition={{ duration: 0.3, ease: 'linear' }}
-          className={cn('flex flex-col w-full items-center z-0 mb-4!')}
+          className={cn('flex flex-col w-full z-0 mb-4!')}
         >
-          <div
-            id={`${rootElement}-menu-block-dictionary-sub-entry__container`}
-            className="flex flex-col w-full gap-1.5 px-4"
-          >
-            {/* Render deleted entries first with red border */}
-            {deletedEntriesFromHighlights.map((entry) => renderBlockTab(entry))}
+          {/* Hung off a rule under the open dictionary, as an open file group's files are. */}
+          <div className="border-neutral-2 mt-1.5 ml-4 flex flex-col gap-1.5 border-l pl-3">
+            <div
+              id={`${rootElement}-menu-block-dictionary-sub-entry__container`}
+              className="flex flex-col w-full gap-1.5"
+            >
+              {/* Render deleted entries first with red border */}
+              {deletedEntriesFromHighlights.map((entry) => renderBlockTab(entry))}
 
-            {/* Render added entries from highlights (restore flow, aiConfig may be null) */}
-            {addedEntriesFromHighlights.map((entry) => renderBlockTab(entry))}
+              {/* Render added entries from highlights (restore flow, aiConfig may be null) */}
+              {addedEntriesFromHighlights.map((entry) => renderBlockTab(entry))}
 
-            {Object.entries(config[rootElement] ?? {})
-              .filter(([block_key]) => {
-                if (deletedConfigKeys.has(block_key)) return false;
-                return true;
-              })
-              .map(([subkey, subValue]) => {
-                const isSelected = selectedRootElement === rootElement && subkey === selectedEntry;
-                const entryDiffClass = getEntryDiffClass(subkey, isSelected);
+              {entries
+                .filter((entry) => !deletedConfigKeys.has(entry.name))
+                .map(({ name: subkey, type: blockType }) => {
+                  const isSelected =
+                    selectedRootElement === rootElement && subkey === selectedEntry;
+                  const entryDiffClass = getEntryDiffClass(subkey, isSelected);
 
-                return (
-                  <Fragment key={subkey}>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <EntryTab
-                          data-testid={`scan-config-entry-${rootElement}-${subkey}`}
-                          entryKey={subkey}
-                          isSelected={isSelected}
-                          diffClass={entryDiffClass}
-                          displayName={subkey}
-                          onClick={() => handleEntryClick(subkey)}
-                        >
-                          <div className="flex-1 min-w-0 text-left">
-                            {isSelected && isEditingKey && !readOnly && (
-                              <>
-                                <Input
-                                  value={newKey}
-                                  className="inline-block h-5 w-[70%] text-sm outline-none"
-                                  classNames={{
-                                    input: 'border-none !bg-transparent text-white',
-                                  }}
-                                  ref={renameInputRef}
-                                  onKeyDown={(e) => {
-                                    e.stopPropagation();
-                                    if (e.key === 'Enter') {
-                                      onNameChangeConfirm(e);
-                                    }
-                                  }}
-                                  maxLength={24}
-                                  onClick={(e) => e.stopPropagation()}
-                                  onChange={(v) => {
-                                    v.stopPropagation();
-                                    setNewKey(v.currentTarget.value);
-                                  }}
-                                  status={newKeyError ? 'error' : undefined}
-                                  size="small"
-                                />
-                                <div className="ml-3 inline-block">
-                                  <CheckOutlined
-                                    className={cn('mr-2', newKeyError && 'opacity-30')}
-                                    disabled={newKeyError}
-                                    onClick={onNameChangeConfirm}
-                                  />
-
-                                  <CloseOutlined
-                                    onClick={() => {
-                                      setIsEditingKey(false);
-                                      setNewKey('');
+                  return (
+                    <Fragment key={subkey}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <EntryTab
+                            data-testid={`scan-config-entry-${rootElement}-${subkey}`}
+                            entryKey={subkey}
+                            isSelected={isSelected}
+                            diffClass={entryDiffClass}
+                            displayName={subkey}
+                            onClick={() => handleEntryClick(subkey)}
+                          >
+                            <div className="flex-1 min-w-0 text-left">
+                              {isSelected && isEditingKey && !readOnly && (
+                                <>
+                                  <Input
+                                    value={newKey}
+                                    className="inline-block h-5 w-[70%] text-sm outline-none"
+                                    classNames={{
+                                      input: 'border-none !bg-transparent text-white',
                                     }}
+                                    ref={renameInputRef}
+                                    onKeyDown={(e) => {
+                                      e.stopPropagation();
+                                      if (e.key === 'Enter') {
+                                        onNameChangeConfirm(e);
+                                      }
+                                    }}
+                                    maxLength={24}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onChange={(v) => {
+                                      v.stopPropagation();
+                                      setNewKey(v.currentTarget.value);
+                                    }}
+                                    status={newKeyError ? 'error' : undefined}
+                                    size="small"
                                   />
-                                </div>
-                              </>
-                            )}
+                                  <div className="ml-3 inline-block">
+                                    <CheckOutlined
+                                      className={cn('mr-2', newKeyError && 'opacity-30')}
+                                      disabled={newKeyError}
+                                      onClick={onNameChangeConfirm}
+                                    />
 
-                            {(!isSelected || (isSelected && !isEditingKey)) && (
-                              <div className="flex items-center">
-                                <div className="inline-block truncate max-w-[24ch]">{subkey}</div>
-                                {!readOnly &&
-                                  !campaignId &&
-                                  isChatReady &&
-                                  highlights.length === 0 && (
-                                    <EditOutlined
-                                      className="ml-3"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setSelectedRootElement(rootElement);
-                                        setSelectedEntry(subkey);
-                                        setIsEditingKey(true);
-                                        setNewKey(subkey);
+                                    <CloseOutlined
+                                      onClick={() => {
+                                        setIsEditingKey(false);
+                                        setNewKey('');
                                       }}
                                     />
-                                  )}
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="flex gap-2 text-[14px]">
-                            {errors?.find((error) =>
-                              error.instancePath.startsWith(`/${rootElement}/${subkey}`)
-                            ) ||
-                            Array.from(fieldErrors.keys()).some((key) =>
-                              key.startsWith(`${rootElement}/${subkey}`)
-                            ) ? (
-                              <WarningFilled className="text-yellow-400!" />
-                            ) : (
-                              <CheckCircleFilled className="text-green-600!" />
-                            )}
-
-                            {!campaignId &&
-                              !loading &&
-                              !readOnly &&
-                              isChatReady &&
-                              highlights.length === 0 && (
-                                <DeleteOutlined
-                                  className="cursor-pointer"
-                                  onClick={(e: React.MouseEvent) => {
-                                    e.stopPropagation();
-
-                                    setEditing(false);
-                                    setSelectedRootElement(rootElement);
-
-                                    if (!isPlainObject(config[rootElement])) return;
-
-                                    const newConfig = structuredClone(config);
-                                    const targetSection = newConfig[rootElement];
-
-                                    if (!isPlainObject(targetSection)) return;
-
-                                    delete targetSection[subkey];
-
-                                    // Schema-aware cleanup: clear refs + dependent manipulation fields
-                                    const cleaned = clearDeletedBlockReferences(
-                                      newConfig,
-                                      schema,
-                                      rootElement,
-                                      subkey
-                                    );
-
-                                    // Also clear nested refs (e.g. combination tuples)
-                                    Object.entries(cleaned).forEach(([configK, configV]) => {
-                                      if (configK === 'initialize' || !isPlainObject(configV))
-                                        return;
-
-                                      Object.values(configV).forEach((entryV) => {
-                                        rewriteBlockReferences(entryV, subkey, {
-                                          type: RewriteBlockReferencesModeDict.Clear,
-                                        });
-                                      });
-                                    });
-
-                                    // Distributions are referenced by plain string, so reset any
-                                    // parameter using the deleted distribution back to uniform.
-                                    const afterDelete =
-                                      rootElement === DISTANCE_DISTRIBUTIONS_KEY
-                                        ? remapParameterDistributions(cleaned, schema, subkey, null)
-                                        : cleaned;
-
-                                    setConfig(afterDelete);
-
-                                    setSelectedEntry('');
-                                    allEntries.delete(subkey);
-                                  }}
-                                />
+                                  </div>
+                                </>
                               )}
+
+                              {(!isSelected || (isSelected && !isEditingKey)) && (
+                                <div className="flex items-center">
+                                  <div className="inline-block truncate max-w-[24ch]">{subkey}</div>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Rename and delete at the pill's end, left of a warning where the entry
+                                has one: an entry that is fine needs no tick. */}
+                            <div className="flex items-center gap-2 text-[14px]">
+                              {!readOnly &&
+                                !campaignId &&
+                                isChatReady &&
+                                highlights.length === 0 &&
+                                !(isSelected && isEditingKey) && (
+                                  <EditOutlined
+                                    className={ENTRY_ACTION_CLASS}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedRootElement(rootElement);
+                                      setSelectedEntry(subkey);
+                                      setIsEditingKey(true);
+                                      setNewKey(subkey);
+                                    }}
+                                  />
+                                )}
+
+                              {!campaignId &&
+                                !loading &&
+                                !readOnly &&
+                                isChatReady &&
+                                highlights.length === 0 && (
+                                  <DeleteOutlined
+                                    className={cn('cursor-pointer', ENTRY_ACTION_CLASS)}
+                                    onClick={(e: React.MouseEvent) => {
+                                      e.stopPropagation();
+
+                                      setEditing(false);
+                                      setSelectedRootElement(rootElement);
+
+                                      const config = getConfig();
+                                      const next = deleteEntry(config, schema, {
+                                        dictionary: rootElement,
+                                        name: subkey,
+                                      });
+                                      if (next === config) return;
+
+                                      setConfig(next);
+                                      setSelectedEntry('');
+                                    }}
+                                  />
+                                )}
+
+                              <EntryWarning rootElement={rootElement} entry={subkey} />
+                            </div>
+                          </EntryTab>
+                        </TooltipTrigger>
+                        <TooltipContent
+                          avoidCollisions
+                          hideWhenDetached
+                          align="end"
+                          side="right"
+                          showArrow={false}
+                          className={DESCRIPTION_TOOLTIP_CLASS}
+                        >
+                          <div className="text-base">
+                            <BlockDictionaryEntryTooltip
+                              blockType={rootElementSchema.additionalProperties.oneOf.find(
+                                (v) =>
+                                  blockType !== undefined && v.properties.type.const === blockType
+                              )}
+                            />
                           </div>
-                        </EntryTab>
-                      </TooltipTrigger>
-                      <TooltipContent
-                        avoidCollisions
-                        hideWhenDetached
-                        align="end"
-                        side="right"
-                        className={cn(
-                          'text-white shadow-bnb max-w-2xs min-w-2xs rounded-md ',
-                          'bg-primary-8 px-4 py-2 text-base text-wrap ',
-                          'overflow-y-auto max-h-50 primary-scrollbar'
-                        )}
-                        arrowClassName="bg-primary-8"
-                      >
-                        <div className="text-base">
-                          <BlockDictionaryEntryTooltip
-                            blockType={rootElementSchema.additionalProperties.oneOf.find((v) => {
-                              if (!isPlainObject(subValue)) return null;
-                              if (typeof subValue.type !== 'string') return null;
+                        </TooltipContent>
+                      </Tooltip>
+                    </Fragment>
+                  );
+                })}
+            </div>
 
-                              return v.properties.type.const === subValue.type;
-                            })}
-                          />
-                        </div>
-                      </TooltipContent>
-                    </Tooltip>
-                  </Fragment>
-                );
-              })}
+            {!campaignId && !loading && !readOnly && isChatReady && highlights.length === 0 && (
+              <button
+                data-testid={`scan-config-add-entry-${rootElement}`}
+                // Set apart from the entries over it: outlined in navy round a navy plus.
+                className={cn(
+                  'group/add text-primary-9 flex h-12.5 min-h-12.5 w-full min-w-37.5 items-center ',
+                  'justify-between rounded-full border-2 border-primary-9/35 bg-white px-5 py-2 text-sm font-semibold',
+                  'hover:border-primary-9 hover:bg-primary-9/5 transition-colors ease-in-out'
+                )}
+                type="button"
+                onClick={() => {
+                  setSelectedRootElement(rootElement);
+                  setEditing(true);
+                  setSelectedEntry('');
+                }}
+              >
+                <span>
+                  Add <span className="lowercase">{singularName}</span>
+                </span>
+                <span className="bg-primary-9 flex size-6 shrink-0 items-center justify-center rounded-full text-white transition-transform group-hover/add:scale-110">
+                  <PlusOutlined className="text-xs" />
+                </span>
+              </button>
+            )}
           </div>
-
-          {!campaignId && !loading && !readOnly && isChatReady && highlights.length === 0 && (
-            <button
-              data-testid={`scan-config-add-entry-${rootElement}`}
-              className={cn(
-                'text-primary-8 flex h-12.5 min-h-12.5 w-90percent min-w-37.5 items-center ',
-                'justify-between rounded-full bg-gray-100 px-5 py-2 text-sm drop-shadow mt-1.5',
-                'hover:bg-gray-100 hover:text-primary-8 hover:shadow-sm hover:[&_svg]:scale-125 transition-all ease-in-out'
-              )}
-              type="button"
-              onClick={() => {
-                setSelectedRootElement(rootElement);
-                setEditing(true);
-                setSelectedEntry('');
-              }}
-            >
-              <span>
-                Add <span className="lowercase">{singularName}</span>
-              </span>
-              <PlusCircleOutlined />
-            </button>
-          )}
         </motion.div>
       )}
     </AnimatePresence>
@@ -498,9 +423,7 @@ const BlockDictionaryEntryTooltip = memo(
     return (
       <div className="flex flex-col gap-2">
         <div className="font-bold">{blockType.title}</div>
-        <MarkdownDescription dark className="max-w-2xs">
-          {blockType.description}
-        </MarkdownDescription>
+        <MarkdownDescription className="max-w-2xs">{blockType.description}</MarkdownDescription>
       </div>
     );
   },

@@ -3,14 +3,15 @@
 import { WarningFilled } from '@ant-design/icons';
 import { RiArrowRightSLine, RiEqualizerLine } from '@remixicon/react';
 
+import { DESCRIPTION_TOOLTIP_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { IonChannelIcon } from '@/features/scan-config/components/ui-blocks/emodel-optimisation/ion-channel-icon';
 import {
   assignedModelIds,
-  hasErrorAt,
   readMechanisms,
   regionParameterCounts,
   regionPath,
 } from '@/features/scan-config/components/ui-blocks/emodel-optimisation/mechanism-regions';
+import { hasErrorAt } from '@/features/scan-config/store';
 import { MarkdownDescription } from '@/ui/molecules/markdown-description';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { cn } from '@/utils/css-class';
@@ -154,12 +155,8 @@ export function RegionChoiceCards({
                 hideWhenDetached
                 align="center"
                 side="right"
-                className={cn(
-                  'text-white shadow-bnb max-w-2xs min-w-2xs rounded-md ',
-                  'bg-primary-8 px-4 py-2 text-base text-wrap ',
-                  'overflow-y-auto max-h-50 primary-scrollbar'
-                )}
-                arrowClassName="bg-primary-8"
+                showArrow={false}
+                className={DESCRIPTION_TOOLTIP_CLASS}
               >
                 {choice.disabled_reason}
               </TooltipContent>

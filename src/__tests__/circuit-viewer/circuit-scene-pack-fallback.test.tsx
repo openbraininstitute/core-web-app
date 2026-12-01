@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CircuitScaleDictionary } from '@/api/entitycore/types/entities/circuit';
 import { CircuitScene } from '@/features/circuit-viewer/circuit-scene';
-import { circuitMorphologiesFlag } from '@/features/feature-flags/flags';
 import { NEUTRAL_NEURON_COLOR } from '@/features/scan-config/components/color-by/palette';
 
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
@@ -48,7 +47,7 @@ vi.mock(
 
 vi.mock('@/features/feature-flags', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/feature-flags')>()),
-  useFlag: (key: string) => key === circuitMorphologiesFlag.key,
+  useFlag: () => false,
 }));
 
 vi.mock('@/features/scan-config/components/model-preview/large-circuit-preview', () => ({

@@ -10,8 +10,9 @@ import {
   windowLevel,
   windowTiles,
 } from '@/features/lfp-viewer/summary';
-import { answeringRanges, deflated, rangeReader } from '@/features/lfp-viewer/test-ranges';
 import { windowReadLevel } from '@/features/lfp-viewer/use-lfp-summary';
+
+import { answeringRanges, deflated, rangeReader } from './test-ranges';
 
 import type { LfpAxis, LfpSummaryIndex } from '@/features/lfp-viewer/summary';
 

@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { useAppNotification } from '@/components/notification';
 import { isLegacyMigratedEmodel } from '@/entity-configuration/domain/optimization/legacy-migrated-emodels';
 import { useFlags } from '@/features/feature-flags';
+import { generateButtonClass } from '@/features/scan-config/components/shared/box-class';
 import { ScanConfigCampaignOriginActionDict } from '@/features/scan-config/helpers';
 import { ScanConfigActivity } from '@/features/scan-config/types';
 import { messages } from '@/i18n/en/scan-config';
@@ -18,7 +19,6 @@ import {
   resolveWorkflowConfigureHrefForEntity,
   WorkflowConfigureOutcomeDict,
 } from '@/ui/segments/workflows/config/entity-entry';
-import { classNames } from '@/util/utils';
 
 import type { TScanConfigActivity } from '@/features/scan-config/types';
 
@@ -84,12 +84,7 @@ export default function GenerateNewCampaignButton({
     <button
       type="button"
       data-testid="scan-config-generate-new-campaign"
-      className={classNames(
-        'flex min-h-12.5 p-2 w-full items-center justify-center rounded-full text-lg drop-shadow',
-        loading
-          ? 'bg-gray-300 text-gray-500'
-          : 'bg-linear-to-r from-[#003A8C] to-primary-10 text-white'
-      )}
+      className={generateButtonClass(loading)}
       onClick={onClick}
       disabled={loading}
     >

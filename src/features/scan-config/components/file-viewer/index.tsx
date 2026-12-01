@@ -6,6 +6,7 @@ import { AssetContentType, AssetLabel } from '@/api/entitycore/types/shared/glob
 import { Loader } from '@/components/loader';
 import { EphysViewer } from '@/features/ephys-viewer';
 import { LfpViewer } from '@/features/lfp-viewer';
+import { BOX_CLASS, PANE_INSET_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { isAssetBackedFile } from '@/features/scan-config/types';
 import { isLfpReport } from '@/features/scan-config/use-cases/simulations/report-picker';
 import { SonataViewer } from '@/features/sonata-viewer';
@@ -171,13 +172,18 @@ export function FileViewer({ file, context, loading = false, className = '' }: F
 
   const viewerContent = renderFileContent(displayFile, context);
 
+  // A report's views lay out their own boxes on the page; any other file sits in one, inset
+  // as theirs are.
+  const boxed = !isSpikeReport && !isVoltageReport;
+
   return (
-    <div
-      className={cn('text-primary-9 relative rounded-2xl bg-white p-6 w-full', className, {
-        'p-0': edgeToEdge,
-      })}
-    >
-      <div className={cn('relative h-full overflow-auto p-6', { 'p-0': edgeToEdge })}>
+    <div className={cn('text-primary-9 relative w-full', className, boxed && PANE_INSET_CLASS)}>
+      <div
+        className={cn('relative h-full overflow-auto p-6', {
+          'p-0': edgeToEdge,
+          [BOX_CLASS]: boxed,
+        })}
+      >
         <Suspense>{viewerContent}</Suspense>
         {loading && !isFilePreloading && (
           <div className="absolute inset-0 z-10 flex h-full cursor-progress items-center justify-center rounded-2xl backdrop-blur-xs">

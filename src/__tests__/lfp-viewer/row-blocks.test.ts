@@ -1,8 +1,9 @@
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { answeringRanges, deflated } from '@/features/lfp-viewer/test-ranges';
 import { rowQuery } from '@/features/lfp-viewer/use-lfp-summary';
+
+import { answeringRanges, deflated } from './test-ranges';
 
 import type { LfpSummarySource } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
 import type { LfpAxis, LfpSummaryIndex } from '@/features/lfp-viewer/summary';

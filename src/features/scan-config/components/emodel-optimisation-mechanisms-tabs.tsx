@@ -1,17 +1,16 @@
-import { CheckCircleFilled, WarningFilled } from '@ant-design/icons';
+import { WarningFilled } from '@ant-design/icons';
 import { match } from 'ts-pattern';
 
 import { CountBadge, LeftMenuTab } from '@/features/scan-config/components/components';
 import { GLOBAL_PARAMETER_KEYS } from '@/features/scan-config/components/ui-blocks/emodel-optimisation/global-parameters-selection';
 import {
-  errorsUnder,
-  hasErrorAt,
   nonParameterErrors,
   parameterErrors,
   selectedModelCount,
   totalAssignedModelCount,
   totalAssignedParameterCount,
 } from '@/features/scan-config/components/ui-blocks/emodel-optimisation/mechanism-regions';
+import { errorsUnder, hasErrorAt } from '@/features/scan-config/store';
 import {
   EMODEL_OPTIMISATION_MECHANISMS_TABS,
   EModelOptimisationMechanismsTabs,
@@ -114,11 +113,7 @@ export function EModelOptimisationMechanismsTabList({
                 selected={isSelected}
                 testId={`scan-config-emodel-mechanisms-tab-count-${key}`}
               />
-              {tabHasErrors(key, emodelErrors) ? (
-                <WarningFilled className="text-yellow-400!" />
-              ) : (
-                <CheckCircleFilled className="text-green-600!" />
-              )}
+              {tabHasErrors(key, emodelErrors) && <WarningFilled className="text-yellow-400!" />}
             </div>
           </LeftMenuTab>
         );

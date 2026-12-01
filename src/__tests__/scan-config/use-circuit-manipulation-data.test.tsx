@@ -1,14 +1,15 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import { Profiler } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/api/error';
 
-import type { MechanismVariablesRoot } from '@/features/scan-config/components/ui-elements/ion-channel-variable-modification/shared/mapping';
+import type { TNeuronalManipulationProperties } from '@/features/scan-config/components/hooks/use-neuronal-manipulation-properties';
 import type { Config, ConfigValue } from '@/features/scan-config/types';
 
 const queryResult = vi.hoisted(() => ({
   value: {
-    data: undefined as MechanismVariablesRoot | undefined,
+    data: undefined as TNeuronalManipulationProperties | undefined,
     isLoading: false,
     isError: false,
     error: undefined as unknown,
@@ -23,20 +24,19 @@ vi.mock('@/features/scan-config/components/hooks/use-neuronal-manipulation-prope
 }));
 
 import { useCircuitManipulationData } from '@/features/scan-config/components/ui-elements/ion-channel-variable-modification/circuit/use-circuit-manipulation-data';
+import { createScanConfigStore } from '@/features/scan-config/store';
+import { ScanConfigStoreProvider } from '@/features/scan-config/use-config-store';
 
 type HarnessProps = {
-  config: Config;
-  state: Record<string, ConfigValue>;
-  setState: (next: Record<string, ConfigValue>) => void;
+  value?: ConfigValue;
+  onChange?: (next: ConfigValue) => void;
 };
 
-function Harness({ config, state, setState }: HarnessProps) {
+function Reader({ value, onChange = () => {} }: HarnessProps) {
   const { data, loading, reason } = useCircuitManipulationData({
-    config,
-    state,
-    setState,
-    sourceField: 'neuron_set',
-    fieldKey: 'manipulation',
+    reference: REFERENCE,
+    value,
+    onChange,
     endpoint: '/circuit-neuronal-manipulation-properties-by-neuron-set',
     entityId: 'circuit-1',
   });
@@ -48,6 +48,25 @@ function Harness({ config, state, setState }: HarnessProps) {
       <div data-testid="reason">{reason}</div>
     </div>
   );
+}
+
+function renderHarness({ config, value, onChange }: HarnessProps & { config: Config }) {
+  const store = createScanConfigStore(config);
+  const commits = { count: 0 };
+  const view = render(
+    <ScanConfigStoreProvider store={store}>
+      <Profiler
+        id="reader"
+        onRender={() => {
+          commits.count += 1;
+        }}
+      >
+        <Reader value={value} onChange={onChange} />
+      </Profiler>
+    </ScanConfigStoreProvider>
+  );
+
+  return { ...view, store, commits };
 }
 
 const REFERENCE: ConfigValue = { block_name: 'exc', block_dict_name: 'neuron_sets' };
@@ -67,9 +86,7 @@ describe('useCircuitManipulationData', () => {
 
   it('reports loading and renders no reason while variables are being fetched', () => {
     queryResult.value = { data: undefined, isLoading: true, isError: false, error: undefined };
-    render(
-      <Harness config={makeConfig([1])} state={{ neuron_set: REFERENCE }} setState={vi.fn()} />
-    );
+    renderHarness({ config: makeConfig([1]) });
 
     expect(screen.getByTestId('loading')).toHaveTextContent('true');
     expect(screen.getByTestId('reason')).toBeEmptyDOMElement();
@@ -84,9 +101,7 @@ describe('useCircuitManipulationData', () => {
         message: 'Neuron set "exc" has no biophysical neurons.',
       }),
     };
-    render(
-      <Harness config={makeConfig([1])} state={{ neuron_set: REFERENCE }} setState={vi.fn()} />
-    );
+    renderHarness({ config: makeConfig([1]) });
 
     expect(
       screen.getByText('Could not load variables for the selected neuron set.')
@@ -101,9 +116,9 @@ describe('useCircuitManipulationData', () => {
       isError: true,
       error: new ApiError('request failed', {}),
     };
-    const { container } = render(
-      <Harness config={makeConfig([1])} state={{ neuron_set: REFERENCE }} setState={vi.fn()} />
-    );
+    const { container } = renderHarness({
+      config: makeConfig([1]),
+    });
 
     expect(
       screen.getByText('Could not load variables for the selected neuron set.')
@@ -114,58 +129,86 @@ describe('useCircuitManipulationData', () => {
   });
 
   it('shows the empty-state note when the endpoint returns no variables', () => {
-    queryResult.value = { data: {}, isLoading: false, isError: false, error: undefined };
-    render(
-      <Harness config={makeConfig([1])} state={{ neuron_set: REFERENCE }} setState={vi.fn()} />
-    );
+    queryResult.value = {
+      data: { variables: {}, warnings: [] },
+      isLoading: false,
+      isError: false,
+      error: undefined,
+    };
+    renderHarness({ config: makeConfig([1]) });
 
     expect(
       screen.getByText('No ion-channel variables are available for the selected neuron set.')
     ).toBeInTheDocument();
   });
 
-  it('exposes data and no reason once variables resolve', () => {
+  it('shows the endpoint warning instead of the empty-state note', () => {
+    const warning =
+      "The neuron set selects no neurons in circuit 'c1' (population 'S1'; node sets SO_BS), so there are no mechanism variables to list.";
     queryResult.value = {
-      data: { NaTg: { section_lists: ['somatic'], entity_id: 'ic', variables: {} } },
+      data: { variables: {}, warnings: [warning] },
       isLoading: false,
       isError: false,
       error: undefined,
     };
-    render(
-      <Harness config={makeConfig([1])} state={{ neuron_set: REFERENCE }} setState={vi.fn()} />
-    );
+    renderHarness({ config: makeConfig([1]) });
+
+    expect(screen.getByText('Nothing to tune here')).toBeInTheDocument();
+    expect(screen.getByText(warning)).toBeInTheDocument();
+    expect(
+      screen.queryByText('No ion-channel variables are available for the selected neuron set.')
+    ).not.toBeInTheDocument();
+  });
+
+  it('exposes data and no reason once variables resolve', () => {
+    queryResult.value = {
+      data: {
+        variables: { NaTg: { section_lists: ['somatic'], entity_id: 'ic', variables: {} } },
+        warnings: [],
+      },
+      isLoading: false,
+      isError: false,
+      error: undefined,
+    };
+    renderHarness({ config: makeConfig([1]) });
 
     expect(screen.getByTestId('hasData')).toHaveTextContent('yes');
     expect(screen.getByTestId('reason')).toBeEmptyDOMElement();
   });
 
   it('resets the modification when the targeted neuron set changes', () => {
-    const setState = vi.fn();
-    const state: Record<string, ConfigValue> = {
-      neuron_set: REFERENCE,
-      manipulation: { type: 'RangeModification', variable_name: 'gbar' },
-    };
-    const { rerender } = render(
-      <Harness config={makeConfig([1, 2])} state={state} setState={setState} />
-    );
+    const onChange = vi.fn();
+    const { store } = renderHarness({
+      config: makeConfig([1, 2]),
+      value: { type: 'RangeModification', variable_name: 'gbar' },
+      onChange,
+    });
 
-    expect(setState).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
 
     // same selected block, different contents -> signature changes -> reset fires
-    rerender(<Harness config={makeConfig([1, 2, 3])} state={state} setState={setState} />);
+    act(() => store.set(makeConfig([1, 2, 3])));
 
-    expect(setState).toHaveBeenCalledWith({ ...state, manipulation: null });
+    expect(onChange).toHaveBeenCalledWith(null);
+  });
+
+  it('does not re-render while another dictionary changes', () => {
+    const { store, commits } = renderHarness({
+      config: { ...makeConfig([1]), stimuli: { S: { amplitude: 1 } } },
+    });
+    const before = commits.count;
+
+    act(() => store.set((previous) => ({ ...previous, stimuli: { S: { amplitude: 2 } } })));
+
+    expect(commits.count).toBe(before);
   });
 
   it('does not reset when there is no modification to clear', () => {
-    const setState = vi.fn();
-    const state: Record<string, ConfigValue> = { neuron_set: REFERENCE };
-    const { rerender } = render(
-      <Harness config={makeConfig([1])} state={state} setState={setState} />
-    );
+    const onChange = vi.fn();
+    const { store } = renderHarness({ config: makeConfig([1]), onChange });
 
-    rerender(<Harness config={makeConfig([1, 2])} state={state} setState={setState} />);
+    act(() => store.set(makeConfig([1, 2])));
 
-    expect(setState).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

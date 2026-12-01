@@ -1,27 +1,47 @@
 'use client';
 
+import { InfoCircleOutlined } from '@ant-design/icons';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 import { getObiOneErrorReason, toObiOneErrorBody } from '@/api/one/utils';
 import { useNeuronalManipulationProperties } from '@/features/scan-config/components/hooks/use-neuronal-manipulation-properties';
 import { resolveNeuronSet } from '@/features/scan-config/components/ui-elements/ion-channel-variable-modification/circuit/state';
+import { isPlainObject } from '@/features/scan-config/components/utils';
+import { useConfigValue } from '@/features/scan-config/use-config-store';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 
 import type { MechanismVariablesRoot } from '@/features/scan-config/components/ui-elements/ion-channel-variable-modification/shared/mapping';
-import type { Config, ConfigValue } from '@/features/scan-config/types';
+import type { ConfigValue } from '@/features/scan-config/types';
 
 const NO_VARIABLES_MESSAGE = 'No ion-channel variables are available for the selected neuron set.';
 const ERROR_MESSAGE = 'Could not load variables for the selected neuron set.';
 
+const WARNINGS_HEADLINE = 'Nothing to tune here';
+
+/** Soft note for an empty result: a friendly headline, then the endpoint's reasons. */
+function WarningsNote({ warnings }: { warnings: string[] }) {
+  return (
+    <div className="flex items-start gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2">
+      <InfoCircleOutlined className="text-primary-8 mt-1" />
+      <div className="flex flex-col gap-1">
+        <span className="text-primary-9 font-medium">{WARNINGS_HEADLINE}</span>
+        {warnings.map((warning) => (
+          <span key={warning} className="text-sm text-gray-500">
+            {warning}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Parameters for {@link useCircuitManipulationData}. */
 export type TUseCircuitManipulationDataParams = {
-  config: Config;
-  state: Record<string, ConfigValue>;
-  setState: (newState: Record<string, ConfigValue>) => void;
-  /** Sibling field holding the neuron-set reference (`property_source_field`). */
-  sourceField: string;
-  /** Modification field key being edited. */
-  fieldKey: string;
+  /** The neuron-set reference held by the sibling field (`property_source_field`). */
+  reference: ConfigValue | undefined;
+  /** The modification being edited. */
+  value: ConfigValue | undefined;
+  onChange: (next: ConfigValue) => void;
   /** Schema `property_endpoints.NeuronalManipulation` path. */
   endpoint: string | undefined;
   /** Target Circuit entity id. */
@@ -32,7 +52,7 @@ export type TUseCircuitManipulationDataParams = {
 export type TCircuitManipulationData = {
   data: MechanismVariablesRoot | null;
   loading: boolean;
-  /** Status note for the picker (error / empty); `null` when usable. */
+  /** Status note for the picker (error / endpoint warnings / empty); `null` when usable. */
   reason: ReactNode | null;
 };
 
@@ -40,34 +60,44 @@ export type TCircuitManipulationData = {
  * Resolves the sibling neuron set, fetches Circuit mechanism variables, and clears
  * the modification when the targeted neuron set changes.
  *
- * @param params - Form config/state, source field, endpoint, and Circuit entity id.
+ * @param params - The neuron-set reference, the modification, endpoint, and Circuit entity id.
  * @returns Mechanism variables, loading flag, and optional status reason.
  */
 export function useCircuitManipulationData({
-  config,
-  state,
-  setState,
-  sourceField,
-  fieldKey,
+  reference,
+  value,
+  onChange,
   endpoint,
   entityId,
 }: TUseCircuitManipulationDataParams): TCircuitManipulationData {
   const workspace = useWorkspace();
-  const { signature: neuronSetSignature, value: neuronSet } = resolveNeuronSet(
-    config,
-    state[sourceField]
+  const dictionaryName =
+    isPlainObject(reference) && typeof reference.block_dict_name === 'string'
+      ? reference.block_dict_name
+      : undefined;
+  const dictionary = useConfigValue((config) =>
+    dictionaryName === undefined ? undefined : config[dictionaryName]
+  );
+  const {
+    signature: neuronSetSignature,
+    value: neuronSet,
+    referencedSets: neuronSets,
+  } = resolveNeuronSet(
+    dictionaryName === undefined || dictionary === undefined
+      ? {}
+      : { [dictionaryName]: dictionary },
+    reference
   );
 
-  const latestRef = useRef({ state, setState, fieldKey });
-  latestRef.current = { state, setState, fieldKey };
+  const latestRef = useRef({ value, onChange });
+  latestRef.current = { value, onChange };
   const previousTargetRef = useRef(neuronSetSignature);
   useEffect(() => {
     if (previousTargetRef.current === neuronSetSignature) return;
     previousTargetRef.current = neuronSetSignature;
 
-    const { state: latestState, setState: applyState, fieldKey: key } = latestRef.current;
-    if (latestState[key] == null) return;
-    applyState({ ...latestState, [key]: null });
+    if (latestRef.current.value == null) return;
+    latestRef.current.onChange(null);
   }, [neuronSetSignature]);
 
   const { data, isLoading, isError, error } = useNeuronalManipulationProperties({
@@ -75,6 +105,7 @@ export function useCircuitManipulationData({
     entityId,
     endpoint,
     neuronSet,
+    neuronSets,
     includeNeuronSet: true,
   });
 
@@ -90,12 +121,14 @@ export function useCircuitManipulationData({
         )}
       </div>
     );
-  } else if (!isLoading && data && Object.keys(data).length === 0) {
-    reason = NO_VARIABLES_MESSAGE;
+  } else if (!isLoading && data && Object.keys(data.variables).length === 0) {
+    // The endpoint says why there is nothing (e.g. the neuron set selects no neurons).
+    reason =
+      data.warnings.length > 0 ? <WarningsNote warnings={data.warnings} /> : NO_VARIABLES_MESSAGE;
   }
 
   return {
-    data: data ?? null,
+    data: data?.variables ?? null,
     loading: isLoading,
     reason,
   };
