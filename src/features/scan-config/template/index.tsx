@@ -15,6 +15,7 @@ import {
 } from '@/features/scan-config/components/memodel-compatibility';
 import { ScanConfigTabsPanel } from '@/features/scan-config/components/tabs';
 import { IonChannelModelPropertiesChecks } from '@/features/scan-config/components/ui-elements/ion-channel-model-properties';
+import { INVALID_CONFIGURATION_ERROR_CODE } from '@/features/scan-config/components/utils';
 import { ScanConfigConfigEffects } from '@/features/scan-config/template/config-effects';
 import { DefaultConfigColumns } from '@/features/scan-config/template/default-columns';
 import {
@@ -128,10 +129,13 @@ function ScanConfigTemplateContent(props: ScanConfigTemplateProps) {
     </Activity>
   );
 
+  // an invalid config only feeds the results: no assistant, no default writes, no workflow refs
+  const invalidConfig = state.configurationUnavailableReason === INVALID_CONFIGURATION_ERROR_CODE;
+
   return (
     <ScanConfigStoreProvider store={state.configStore}>
-      <ScanConfigErrorsProvider schema={props.schema} initialConfig={state.initialConfig}>
-        <ScanConfigConfigEffects props={props} />
+      <ScanConfigErrorsProvider schema={props.schema}>
+        {!invalidConfig && <ScanConfigConfigEffects props={props} />}
         <div className={cn('flex h-full min-h-0 flex-col', props.className)}>
           <ScanConfigTabsPanel
             className="min-h-0 flex-1"
@@ -139,8 +143,10 @@ function ScanConfigTemplateContent(props: ScanConfigTemplateProps) {
             tab={state.tab}
             setTab={state.setTab}
             disableResultsTab={!state.campaignId || state.loading || Boolean(props.hideTabs)}
-            disableConfigurationTab={Boolean(!props.initialConfig && props.readOnly)}
-            configuration={configurationContent}
+            disableConfigurationTab={state.configurationUnavailableReason !== null}
+            configurationErrorCode={state.configurationUnavailableReason ?? undefined}
+            // an invalid config never reaches the editor, even hidden
+            configuration={invalidConfig ? null : configurationContent}
             results={resultsContent}
             // the centre copy button exists only once a campaign has been generated (its id is known)
             railCenter={
