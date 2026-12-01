@@ -4,6 +4,7 @@ import { useRouter } from '@bprogress/next';
 import { useQueryClient } from '@tanstack/react-query';
 import { use, useEffect } from 'react';
 
+import { SCOPE_QUERY_PARAMS, WorkspaceScope } from '@/constants';
 import { fetchObiOneOpenApi } from '@/features/scan-config/components/hooks/schema';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useDisableElementOverflow } from '@/ui/hooks/use-disable-element-overflow';
@@ -40,6 +41,10 @@ export default function Page({ params }: ServerSideComponentProp<WorkspaceContex
       targetType: value,
     });
 
+    const query: Record<string, string | undefined> = {
+      [SCOPE_QUERY_PARAMS]: WorkspaceScope.Public,
+    };
+
     navigate(
       buildWorkflowStartingPageUrl({
         activity,
@@ -48,6 +53,7 @@ export default function Page({ params }: ServerSideComponentProp<WorkspaceContex
         stage,
         workflow,
         schemaSelection,
+        query,
       })
     );
   };
@@ -58,13 +64,19 @@ export default function Page({ params }: ServerSideComponentProp<WorkspaceContex
     fetchObiOneOpenApi().catch(() => {});
   }, []);
   const onPrepareType = (activity: TActivityValue, value: TExtendedEntitiesTypeDict) => {
-    inferWorkflowStartingPageRemoteSchemaBased({ qc: queryClient, activity, targetType: value }).catch(
-      () => {}
-    );
+    inferWorkflowStartingPageRemoteSchemaBased({
+      qc: queryClient,
+      activity,
+      targetType: value,
+    }).catch(() => {});
   };
 
   const table = (
-    <div id="workflow-activity-content" data-testid="workflow-activity-content" className="flex h-full min-h-0 flex-col">
+    <div
+      id="workflow-activity-content"
+      data-testid="workflow-activity-content"
+      className="flex h-full min-h-0 flex-col"
+    >
       <WorkflowActivity framed />
     </div>
   );

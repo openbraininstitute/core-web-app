@@ -22,13 +22,17 @@ import {
 import { cn } from '@/utils/css-class';
 
 import { WORKFLOW_EXAMPLES } from './workflow-examples';
-import { PREVIEW_ASPECT, PREVIEW_CHROME_H, WorkflowPreview, workflowDescription } from './workflow-preview';
-
-import type { IWorkflowExample } from './workflow-examples';
+import {
+  PREVIEW_ASPECT,
+  PREVIEW_CHROME_H,
+  WorkflowPreview,
+  workflowDescription,
+} from './workflow-preview';
 
 import type { ReactNode } from 'react';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { TActivityValue } from '@/ui/segments/workflows/config';
+import type { IWorkflowExample } from './workflow-examples';
 
 /** Laid out this many px across and scaled to the page, as the home is. */
 const STAGE_W = 1600;
@@ -100,7 +104,9 @@ export function WorkflowHexMenu({
       const height = Math.floor((el.clientHeight - PAD - HEAD_H - HEAD_GAP) / scale / 10) * 10;
       const headW = Math.ceil(heading.current?.offsetWidth ?? 0);
       setSize((was) =>
-        was && was.scale === scale && was.height === height && was.headW === headW ? was : { scale, height, headW }
+        was && was.scale === scale && was.height === height && was.headW === headW
+          ? was
+          : { scale, height, headW }
       );
     };
     measure();
@@ -123,20 +129,29 @@ export function WorkflowHexMenu({
   );
   const height = size?.height ?? 0;
   const scale = size?.scale ?? 1;
-  const counts = types.map((t) => t.length);
+  // by value: the types' lists are made afresh on every render
+  const countsKey = types.map((t) => t.length).join();
   // the column centred under its heading, where that is the wider
   const headW = (size?.headW ?? 0) / scale;
   const specs = useMemo(() => {
     if (!height) return [];
-    const laid = columnSpecs(STAGE_W, height, counts);
+    const laid = columnSpecs(STAGE_W, height, countsKey.split(',').map(Number));
     const colW = 2 * laid[0].root.r * APO;
     const dx = Math.max(0, (headW - colW) / 2);
     return laid.map((sp) => ({ ...sp, root: { ...sp.root, x: sp.root.x + dx } }));
-  }, [height, counts.join(), headW]);
+  }, [height, countsKey, headW]);
   const tongues = useMemo(
     () =>
       specs.length
-        ? layTongues({ specs, width: STAGE_W, height, apart: true, along: 2, itemR: TYPE_R, across: 3 })
+        ? layTongues({
+            specs,
+            width: STAGE_W,
+            height,
+            apart: true,
+            along: 2,
+            itemR: TYPE_R,
+            across: 3,
+          })
         : [],
     [specs, height]
   );
@@ -200,7 +215,10 @@ export function WorkflowHexMenu({
     if (!type) return null;
     const tongueRight = Math.max(...tongues[at.t].map((tile) => tile.x + tile.r * APO));
     const x = Math.min(tongueRight + 44, STAGE_W - 32 - 520);
-    const w = Math.max(460, Math.min(STAGE_W - 32 - x - 32, (height - 40 - PREVIEW_CHROME_H) * PREVIEW_ASPECT));
+    const w = Math.max(
+      460,
+      Math.min(STAGE_W - 32 - x - 32, (height - 40 - PREVIEW_CHROME_H) * PREVIEW_ASPECT)
+    );
     const total = w / PREVIEW_ASPECT + 32 + PREVIEW_CHROME_H;
     return {
       key: `${at.t}-${at.i}`,
@@ -242,18 +260,27 @@ export function WorkflowHexMenu({
         if (pinned !== null && !(e.target as Element).closest('[data-hex-stage]')) setPinned(null);
       }}
     >
-      <h2 ref={heading} className={cn(HEADING, 'absolute z-[1]')} style={{ top: PAD, left: EDGE * scale }}>
+      <h2
+        ref={heading}
+        className={cn(HEADING, 'absolute z-[1]')}
+        style={{ top: PAD, left: EDGE * scale }}
+      >
         Start a new workflow
       </h2>
       {size && (
         <>
           {/* the two groups: starting a workflow on the left, the project's own on the right */}
           <div
+            // where the onboarding tour points at the categories
+            id="workflow-scrollable-selector"
             className={cn(PANEL, 'absolute top-0 bottom-0 left-0')}
             style={{ width: (columnRight + EDGE) * scale }}
           />
           <div
-            className={cn(PANEL, 'absolute top-0 right-0 bottom-0 flex flex-col transition-opacity duration-300')}
+            className={cn(
+              PANEL,
+              'absolute top-0 right-0 bottom-0 flex flex-col transition-opacity duration-300'
+            )}
             style={{
               left: (columnRight + EDGE) * scale + GROUP_GAP,
               padding: PAD,
@@ -268,7 +295,12 @@ export function WorkflowHexMenu({
           <div
             data-hex-stage
             className="pointer-events-none absolute left-0 origin-top-left"
-            style={{ top: PAD + HEAD_H + HEAD_GAP, width: STAGE_W, height, transform: `scale(${scale})` }}
+            style={{
+              top: PAD + HEAD_H + HEAD_GAP,
+              width: STAGE_W,
+              height,
+              transform: `scale(${scale})`,
+            }}
           >
             {tongues.map((tiles, t) =>
               tiles.map((tile) => {
@@ -284,7 +316,12 @@ export function WorkflowHexMenu({
                     lift={on ? 1.1 : tile.lift}
                     tone={on ? 'navy' : 'white'}
                     className="pointer-events-auto"
-                    onClick={live ? () => onSelectType(activities[t].value as TActivityValue, type.targetType!) : undefined}
+                    onClick={
+                      live
+                        ? () =>
+                            onSelectType(activities[t].value as TActivityValue, type.targetType!)
+                        : undefined
+                    }
                     onHover={onType(t, tile.item!)}
                     title={type.disabled ? `${type.label}: not available` : type.label}
                     folded={folded}

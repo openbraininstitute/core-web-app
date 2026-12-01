@@ -172,7 +172,9 @@ export function WorkflowActivity({ framed = false }: { framed?: boolean } = {}) 
             className="min-h-0 flex-1"
             framed={framed}
             // on its white card the header is white, as the Data table's is
-            gridClassName={framed ? undefined : '[&_.ag-header]:bg-background [&_.ag-header-cell]:text-neutral-4'}
+            gridClassName={
+              framed ? undefined : '[&_.ag-header]:bg-background [&_.ag-header-cell]:text-neutral-4'
+            }
             toolbarSlots={{
               entityType: (
                 <ActivityAndTypeSelectors

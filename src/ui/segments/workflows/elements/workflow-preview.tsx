@@ -6,8 +6,8 @@ import { useEffect, useState } from 'react';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { cn } from '@/utils/css-class';
 
-import type { IWorkflowExample } from './workflow-examples';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import type { IWorkflowExample } from './workflow-examples';
 
 /**
  * What a workflow looks like, for its type's hexagon: its configuration, its results and its analysis, one fading
@@ -78,7 +78,10 @@ export const workflowDescription = (
   fallback: string | undefined,
   activity: string,
   label: string
-) => DESCRIPTIONS[type] ?? fallback ?? `${activity} a ${label.toLowerCase()}, then look through its results.`;
+) =>
+  DESCRIPTIONS[type] ??
+  fallback ??
+  `${activity} a ${label.toLowerCase()}, then look through its results.`;
 
 /**
  * A workflow type's preview, beside its tongue: the three screenshots fading in turn, the step each shows, what the
@@ -110,9 +113,13 @@ export function WorkflowPreview({
   onHover: (on: boolean) => void;
 }) {
   const [frame, setFrame] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each type's preview starts again from its first frame
   useEffect(() => {
     setFrame(0);
-    const timer = window.setInterval(() => setFrame((f) => (f + 1) % FRAMES.length), HOLD_MS + FADE_MS);
+    const timer = window.setInterval(
+      () => setFrame((f) => (f + 1) % FRAMES.length),
+      HOLD_MS + FADE_MS
+    );
     return () => window.clearInterval(timer);
   }, [id]);
   const imgH = at.w / PREVIEW_ASPECT;
@@ -216,7 +223,9 @@ export function WorkflowPreview({
                     {example.name}
                   </span>
                   {example.about && (
-                    <span className="truncate text-[13px] leading-[17px] text-neutral-500">{example.about}</span>
+                    <span className="truncate text-[13px] leading-[17px] text-neutral-500">
+                      {example.about}
+                    </span>
                   )}
                 </span>
                 <RiArrowRightLine className="text-primary-9 size-[18px] shrink-0 opacity-40 transition-opacity group-hover:opacity-100" />
