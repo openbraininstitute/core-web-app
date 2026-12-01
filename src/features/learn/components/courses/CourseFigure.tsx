@@ -6,8 +6,8 @@
  * and whether the slide was come back to.
  */
 
-import ElecFigure, { type ElecStep } from './elec/Figure';
 import CompartmentalFigure, { type CompartmentalStep } from './compartmental/Figure';
+import ElecFigure, { type ElecStep } from './elec/Figure';
 import JaxleyFigure, { type JaxleyStep } from './jaxley/Figure';
 import MtypesFigure, { type MtypeStep } from './mtypes/Figure';
 import PhysicsFigure, { type PhysicsStep } from './physics/Figure';

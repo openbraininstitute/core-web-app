@@ -42,9 +42,8 @@ export function CourseFigureLive({
 }
 
 /**
- * A course's figure on the Learn page's card: on a white inset in the card's navy, as the mini
- * detail view shows its previews, so the figure keeps the light look it is drawn in (a dark one
- * would be near black, not navy) and the part to play with reads as one thing.
+ * A course's figure on the Learn page's card: on white, inside the card's thin frame, so the figure
+ * keeps the light look it is drawn in and the part to play with reads as one thing.
  */
 export function CoursePreview({ widget }: { widget: LearnCourse['preview'] }) {
   return (

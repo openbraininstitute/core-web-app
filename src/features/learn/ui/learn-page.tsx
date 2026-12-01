@@ -147,7 +147,10 @@ const NO_WORKFLOWS: Workflows = { configs: [], blocks: {} };
 const MINI_FOCUS: Record<string, Focus> = {
   // 120px of the 600 across, centred 67px down: down to 127px, short of the labels under it at ~130
   'brain-modeling': { x: 0.5, y: 0.32, span: 0.2 },
+  'brain-modeling-kids': { x: 0.5, y: 0.32, span: 0.2 },
   'electrical-physics': { x: 0.5, y: 0.5, span: 0.32 },
+  // the cell, on the left of its choices
+  'mtype-game': { x: 0.27, y: 0.5, span: 0.55 },
 };
 /** The rest: the middle half of their figure. */
 const MINI_FOCUS_DEFAULT: Focus = { x: 0.5, y: 0.5, span: 0.5 };
@@ -823,7 +826,7 @@ export function LearnPage({
                                   widget={course.preview}
                                   focus={MINI_FOCUS[course.id] ?? MINI_FOCUS_DEFAULT}
                                   // the brain turns when dragged, as the big one does; a click still picks the course
-                                  interactive={course.id === 'brain-modeling'}
+                                  interactive={course.id === 'brain-modeling' || course.id === 'brain-modeling-kids'}
                                   size={bigCards ? 120 : 58}
                                   className={cn(
                                     'shadow-[inset_0_0_0_1px_#f0f0f0]',

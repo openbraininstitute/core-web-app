@@ -32,8 +32,10 @@ The other platform changes Learn tries out are feature flags of their own, off b
   video (`public/videos/walkthroughs/`) and a PDF made in the browser (`walkthrough-pdf.ts`). One
   pinned from Learn, or from the footprints button in the top menu, floats over every page of the
   project (`ui/pinned-walkthrough.tsx`), kept in the tab's sessionStorage.
-- `catalogue.ts` lists the courses: three in development, and the rest under Rough / Misc.
-  `slides/` holds each one's slides.
+- `catalogue.ts` lists the courses: those in development, and the rest under Rough / Misc.
+  `slides/` holds each one's slides. A course can have a look of its own (`style`): the children's
+  brain-modeling course is set in Fredoka on a warm page (`learn.css`, `data-course-style="kids"`),
+  with Nori the neuron (`ui/buddy.tsx`) beside its slides.
 - `progress.ts` keeps where the learner got to in localStorage (`learn/progress/v1`), until progress
   has a home on the platform.
 - The figures' data (about 7 MB: the 3D figure's meshes and neurons, and the validation course's

@@ -436,7 +436,10 @@ function PhoneTimeline({
   const part = sections.findLastIndex(({ k }) => k <= i);
   // the parts as runs of slides, any before the first part's start a run of its own
   const starts = [...(sections[0]?.k ? [0] : []), ...sections.map(({ k }) => k)];
-  const runs = (starts.length ? starts : [0]).map((start, j, all) => ({ start, end: all[j + 1] ?? n }));
+  const runs = (starts.length ? starts : [0]).map((start, j, all) => ({
+    start,
+    end: all[j + 1] ?? n,
+  }));
   // the slide under `clientX`: in the dash it is over, or the nearest, as far along it as it is
   const at = (clientX: number) => {
     let best = i;
@@ -444,7 +447,8 @@ function PhoneTimeline({
     runs.forEach(({ start, end }, j) => {
       const box = dashRefs.current[j]?.getBoundingClientRect();
       if (!box) return;
-      const off = clientX < box.left ? box.left - clientX : clientX > box.right ? clientX - box.right : 0;
+      const off =
+        clientX < box.left ? box.left - clientX : clientX > box.right ? clientX - box.right : 0;
       if (off >= gap) return;
       gap = off;
       const f = box.width ? Math.min(0.999, Math.max(0, (clientX - box.left) / box.width)) : 0;
@@ -470,7 +474,9 @@ function PhoneTimeline({
             onClick={() => setListOpen(false)}
           />
           <div className="absolute inset-x-3 bottom-full z-50 mb-1 max-h-[60dvh] overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/95 px-2 pt-3 pb-2 shadow-2xl backdrop-blur">
-            <div className="px-3 pb-2 font-mono text-[10px] tracking-widest text-slate-600 uppercase">Parts</div>
+            <div className="px-3 pb-2 font-mono text-[10px] tracking-widest text-slate-600 uppercase">
+              Parts
+            </div>
             {sections.map(({ k, name }, j) => (
               <button
                 type="button"
@@ -483,7 +489,9 @@ function PhoneTimeline({
                   j === part ? 'text-sky-300' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <span className="w-6 shrink-0 font-mono text-[10px] text-slate-600">{pad(j + 1)}</span>
+                <span className="w-6 shrink-0 font-mono text-[10px] text-slate-600">
+                  {pad(j + 1)}
+                </span>
                 <span className="min-w-0 flex-1">{name}</span>
                 <span className="shrink-0 font-mono text-[10px] text-slate-600">{pad(k + 1)}</span>
               </button>
@@ -500,7 +508,10 @@ function PhoneTimeline({
             className="flex min-w-0 items-center gap-1.5 text-[11px] leading-[13px] text-sky-300"
           >
             <span className="truncate">{part >= 0 ? sections[part].name : 'Parts'}</span>
-            <span aria-hidden className={`text-[8px] text-slate-500 transition-transform ${listOpen ? 'rotate-180' : ''}`}>
+            <span
+              aria-hidden
+              className={`text-[8px] text-slate-500 transition-transform ${listOpen ? 'rotate-180' : ''}`}
+            >
               ▲
             </span>
           </button>

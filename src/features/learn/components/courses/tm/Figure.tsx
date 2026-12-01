@@ -10,9 +10,9 @@
  * receptors' kinetics, multivesicular release, and how many vesicles it takes to vary as much as the recordings.
  */
 
-import type { ReactNode } from 'react';
-
 import { mulberry32 } from '@/features/learn/lib/basics/morphologies';
+
+import type { ReactNode } from 'react';
 
 export const TM_STEPS = [
   'train',
