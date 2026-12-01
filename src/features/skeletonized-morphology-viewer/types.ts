@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type * as THREE from 'three';
 import type { TSpinyMorphologyPackParts } from '@/api/small-scale-simulator/cell-morphology/spiny-morphology-pack-format';
 import type {
+  ChartKind,
   ClickKind,
   ColourBy,
   DotKind,
@@ -131,6 +132,18 @@ export type TArborRow = { id: string; name: string; measures: TMeasures; colour:
 export type TStatisticsRow = [label: string, value: string];
 
 export type TColourBy = (typeof ColourBy)[keyof typeof ColourBy];
+
+export type TChartKind = (typeof ChartKind)[keyof typeof ChartKind];
+
+/** What a chart of the Statistics pane is drawn from. */
+export type TChartInput = {
+  morphology: TSpinyMorphology;
+  /** The selected arbor: the others fade, and the spine length is its spines'. */
+  selected: number | null;
+  /** Per arbor index. */
+  colours: string[];
+  measure: TMeasure;
+};
 
 export type TMeasureColumn = {
   key: TMeasure;

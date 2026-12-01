@@ -27,6 +27,7 @@ import { ColourBy } from '../helpers';
 import { useSpinyMorphology, useSpinyPackStatus } from '../hooks';
 import { ArborsPane } from './arbors-pane';
 import { SelectionStatistics } from './selection-statistics';
+import { StatisticsPane } from './statistics-pane';
 
 import type { ReactNode } from 'react';
 import type { TColourBy, TSelection, TVisibility } from '../types';
@@ -85,7 +86,15 @@ function useViewMount(sidePanel: ResultsSidePanel | null): boolean {
 }
 
 /** The panel's 3D view over its statistics, and the bars the columns shut into. */
-function PanelPortals({ sidePanel, view }: { sidePanel: ResultsSidePanel; view: ReactNode }) {
+function PanelPortals({
+  sidePanel,
+  view,
+  statistics,
+}: {
+  sidePanel: ResultsSidePanel;
+  view: ReactNode;
+  statistics: ReactNode;
+}) {
   return (
     <>
       {sidePanel.open &&
@@ -95,7 +104,7 @@ function PanelPortals({ sidePanel, view }: { sidePanel: ResultsSidePanel; view: 
             split={StackedSplit.Panel}
             floors={PANEL_FLOORS}
             top={{ title: PANEL_TITLES[0], keepsSize: true, content: view }}
-            bottom={{ title: PANEL_TITLES[1], boxClassName: 'p-3', content: null }}
+            bottom={{ title: PANEL_TITLES[1], boxClassName: 'p-3', content: statistics }}
           />,
           sidePanel.target
         )}
@@ -221,7 +230,24 @@ export function SpinyMorphologyPanes({
           ),
         }}
       />
-      {sidePanel && <PanelPortals sidePanel={sidePanel} view={view} />}
+      {sidePanel && (
+        <PanelPortals
+          sidePanel={sidePanel}
+          view={view}
+          statistics={
+            morphology ? (
+              <StatisticsPane
+                morphology={morphology}
+                selection={selection}
+                colourBy={colourBy}
+                onSelect={setSelection}
+              />
+            ) : (
+              <PaneSpinner />
+            )
+          }
+        />
+      )}
     </>
   );
 }

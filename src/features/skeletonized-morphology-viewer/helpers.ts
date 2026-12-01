@@ -76,6 +76,13 @@ export const ColourBy = {
   SpineType: 'spine-type',
 } as const;
 
+export const ChartKind = {
+  Arbors: 'arbors',
+  Sholl: 'sholl',
+  SpineTypes: 'spine-types',
+  SpineLength: 'spine-length',
+} as const;
+
 /** The arbor's colour under `colourBy`; grey where the neurites go grey, by spine type. */
 export function arborColour(arbor: Pick<IArbor, 'index' | 'type'>, colourBy: TColourBy): string {
   return match(colourBy)
