@@ -7,6 +7,7 @@ import type {
   EntityCoreOwnership,
   EntityCoreType,
   IContributor,
+  IEntityLifecycleStatus,
   ILicense,
   IMType,
   Subject,
@@ -138,4 +139,20 @@ export interface IEMCellMesh
   brain_region: BrainRegionHierarchyBase;
   mtypes: Array<IMType> | null;
   em_dense_reconstruction_dataset: EntityCoreIdentifiable & EntityCoreType;
+}
+
+export interface IEMCellMeshCreate
+  extends Omit<IEMCellMeshBase, 'dense_reconstruction_cell_id'>,
+    Pick<IEMCellMesh, 'name' | 'description'>,
+    Partial<IEntityLifecycleStatus> {
+  /** Digits as a string, so ids above 2^53 keep their value. */
+  dense_reconstruction_cell_id: string;
+  brain_region_id: string;
+  subject_id: string;
+  license_id: string;
+  em_dense_reconstruction_dataset_id: string;
+  experiment_date?: string | null;
+  contact_email?: string | null;
+  published_in?: string | null;
+  notice_text?: string | null;
 }

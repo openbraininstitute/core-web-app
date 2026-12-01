@@ -3,7 +3,6 @@ import {
   CloseOutlined,
   DeleteOutlined,
   EditOutlined,
-  PlusOutlined,
   WarningFilled,
 } from '@ant-design/icons';
 import { Input } from 'antd';
@@ -11,25 +10,23 @@ import { kebabCase } from 'es-toolkit/compat';
 import { AnimatePresence, motion } from 'motion/react';
 import { Fragment, memo, useEffect, useMemo, useRef } from 'react';
 
-import { useFieldErrors } from '@/features/scan-config/components/hooks/field-errors';
+import { deleteEntry, renameEntry } from '@/features/scan-config/commands';
 import { DESCRIPTION_TOOLTIP_CLASS } from '@/features/scan-config/components/shared/box-class';
-import {
-  DISTANCE_DISTRIBUTIONS_KEY,
-  remapParameterDistributions,
-} from '@/features/scan-config/components/ui-blocks/emodel-optimisation/mechanism-regions';
-import { clearDeletedBlockReferences } from '@/features/scan-config/components/ui-elements/ion-channel-variable-modification/circuit/state';
 import { useEntryDiff } from '@/features/scan-config/hooks/use-entry-diff';
+import {
+  useEntryNames,
+  useEntrySummaries,
+  useGetConfig,
+  useHasIssues,
+  useSetConfig,
+} from '@/features/scan-config/use-config-store';
 import { MarkdownDescription } from '@/ui/molecules/markdown-description';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { cn } from '@/utils/css-class';
 
-import { RewriteBlockReferencesModeDict, rewriteBlockReferences } from './rewrite-block-references';
-import { isPlainObject } from './utils';
-
-import type { ErrorObject } from 'ajv';
 import type { InputRef } from 'antd';
 import type React from 'react';
-import type { Config, ConfigSchema, IBlockDictionary, TBlock } from '@/features/scan-config/types';
+import type { ConfigSchema, IBlockDictionary, TBlock } from '@/features/scan-config/types';
 import type { ConfigHighlight } from '@/state/config-highlights';
 
 import styles from './block-dictionary-entries.module.css';
@@ -67,6 +64,7 @@ function EntryTab({
       role="button"
       id={`${kebabCase(entryKey)}-menu-block-dictionary-sub-entry__item`}
       tabIndex={0}
+      data-active={isSelected}
       {...props}
       ref={ref}
       className={cn(
@@ -99,12 +97,18 @@ function EntryTab({
   );
 }
 
+/** The warning sign of one entry: shown while the entry has an issue. */
+function EntryWarning({ rootElement, entry }: { rootElement: string; entry: string }) {
+  const hasIssues = useHasIssues(`/${rootElement}/${entry}`);
+
+  return hasIssues ? <WarningFilled className="text-yellow-400!" /> : null;
+}
+
 export default function BlockDictionaryEntries({
-  config,
-  setConfig,
   rootElement,
   selectedEntry,
   selectedRootElement,
+  formShown,
   handleEntryClick,
   campaignId,
   loading,
@@ -113,25 +117,22 @@ export default function BlockDictionaryEntries({
   setEditing,
   setSelectedEntry,
   setSelectedRootElement,
-  singularName,
-  allEntries,
   newKey,
   setNewKey,
   isEditingKey,
   setIsEditingKey,
-  errors,
   highlights = [],
   visible,
   rootElementSchema,
   schema,
 }: {
-  config: Config;
-  setConfig: (newConfig: Config) => void;
   schema: ConfigSchema;
   rootElementSchema: IBlockDictionary;
   rootElement: string;
   selectedEntry: string;
   selectedRootElement: string;
+  /** Whether the form column shows a form: the picked entry is lit only then, or while renamed. */
+  formShown: boolean;
   handleEntryClick: (entry: string) => void;
   campaignId: string;
   loading: boolean;
@@ -140,18 +141,18 @@ export default function BlockDictionaryEntries({
   setEditing: (editing: boolean) => void;
   setSelectedEntry: (entry: string) => void;
   setSelectedRootElement: (rootElement: string) => void;
-  singularName: string;
-  allEntries: Set<string>;
   newKey: string;
   setNewKey: (k: string) => void;
   isEditingKey: boolean;
   setIsEditingKey: (k: boolean) => void;
-  errors: ErrorObject<string, Record<string, any>, unknown>[] | null | undefined;
   highlights?: ConfigHighlight[];
   visible: boolean;
 }) {
+  const entries = useEntrySummaries(rootElement);
+  const allEntries = useEntryNames(schema);
+  const getConfig = useGetConfig();
+  const setConfig = useSetConfig();
   const newKeyError = allEntries.has(newKey) || !newKey || newKey === selectedEntry;
-  const fieldErrors = useFieldErrors();
 
   const renameInputRef = useRef<InputRef>(null);
   // Keying the focus effect off the renamed entry (not `isEditingKey`) refocuses only
@@ -164,10 +165,7 @@ export default function BlockDictionaryEntries({
     renameInputRef.current?.focus();
   }, [renamingEntryKey]);
 
-  const configKeys = useMemo(
-    () => new Set(Object.keys(config[rootElement] ?? {})),
-    [config, rootElement]
-  );
+  const configKeys = useMemo(() => new Set(entries.map((entry) => entry.name)), [entries]);
   const {
     getEntryDiffClass,
     deletedEntries: deletedEntriesFromHighlights,
@@ -180,46 +178,28 @@ export default function BlockDictionaryEntries({
     e.stopPropagation();
 
     if (newKeyError) return;
-    if (newKey === selectedEntry) return;
-    if (!isPlainObject(config[selectedRootElement])) return;
 
-    const newConfig = structuredClone(config);
-    const targetSection = newConfig[selectedRootElement];
+    const config = getConfig();
+    const renamed = renameEntry(config, schema, {
+      dictionary: selectedRootElement,
+      from: selectedEntry,
+      to: newKey,
+    });
+    if (renamed === config) return;
 
-    allEntries.delete(selectedEntry);
-    allEntries.add(newKey);
-
-    if (!isPlainObject(targetSection)) return;
-
-    const targetSectionRenamed = Object.fromEntries(
-      Object.entries(targetSection).map(([k, v]) => (k === selectedEntry ? [newKey, v] : [k, v]))
-    );
-
-    newConfig[selectedRootElement] = targetSectionRenamed;
-
-    rewriteBlockReferences(
-      newConfig,
-      { dictionary: selectedRootElement, name: selectedEntry },
-      { type: RewriteBlockReferencesModeDict.Rename, to: newKey }
-    );
-
-    // Distributions are referenced by plain string in each parameter's `distribution`, not via
-    // block references, so cascade the rename into every parameter that uses the old name.
-    const afterRename =
-      selectedRootElement === DISTANCE_DISTRIBUTIONS_KEY
-        ? remapParameterDistributions(newConfig, schema, selectedEntry, newKey)
-        : newConfig;
-
-    setConfig(afterRename);
+    setConfig(renamed);
 
     setIsEditingKey(false);
     setSelectedEntry(newKey);
     setNewKey('');
   };
 
+  // folding the form mid-rename keeps the entry lit: the rename input's text is white
+  const litEntry = (isSelected: boolean) => isSelected && (formShown || isEditingKey);
+
   function renderBlockTab(entry: string) {
     const isSelected = selectedRootElement === rootElement && entry === selectedEntry;
-    const entryDiffClass = getEntryDiffClass(entry, isSelected);
+    const entryDiffClass = getEntryDiffClass(entry, litEntry(isSelected));
 
     // Always use the raw config key — formatting (upperFirst/lowerCase)
     // would turn "my_node_name" into "My node name" which is wrong in diffs.
@@ -229,7 +209,7 @@ export default function BlockDictionaryEntries({
       <EntryTab
         key={entry}
         entryKey={entry}
-        isSelected={isSelected}
+        isSelected={litEntry(isSelected)}
         diffClass={entryDiffClass}
         displayName={displayName}
         onClick={() => handleEntryClick(entry)}
@@ -269,15 +249,12 @@ export default function BlockDictionaryEntries({
               {/* Render added entries from highlights (restore flow, aiConfig may be null) */}
               {addedEntriesFromHighlights.map((entry) => renderBlockTab(entry))}
 
-              {Object.entries(config[rootElement] ?? {})
-                .filter(([block_key]) => {
-                  if (deletedConfigKeys.has(block_key)) return false;
-                  return true;
-                })
-                .map(([subkey, subValue]) => {
+              {entries
+                .filter((entry) => !deletedConfigKeys.has(entry.name))
+                .map(({ name: subkey, type: blockType }) => {
                   const isSelected =
                     selectedRootElement === rootElement && subkey === selectedEntry;
-                  const entryDiffClass = getEntryDiffClass(subkey, isSelected);
+                  const entryDiffClass = getEntryDiffClass(subkey, litEntry(isSelected));
 
                   return (
                     <Fragment key={subkey}>
@@ -286,7 +263,7 @@ export default function BlockDictionaryEntries({
                           <EntryTab
                             data-testid={`scan-config-entry-${rootElement}-${subkey}`}
                             entryKey={subkey}
-                            isSelected={isSelected}
+                            isSelected={litEntry(isSelected)}
                             diffClass={entryDiffClass}
                             displayName={subkey}
                             onClick={() => handleEntryClick(subkey)}
@@ -373,63 +350,20 @@ export default function BlockDictionaryEntries({
                                       setEditing(false);
                                       setSelectedRootElement(rootElement);
 
-                                      if (!isPlainObject(config[rootElement])) return;
-
-                                      const newConfig = structuredClone(config);
-                                      const targetSection = newConfig[rootElement];
-
-                                      if (!isPlainObject(targetSection)) return;
-
-                                      delete targetSection[subkey];
-
-                                      // Schema-aware cleanup: clear refs + dependent manipulation fields
-                                      const cleaned = clearDeletedBlockReferences(
-                                        newConfig,
-                                        schema,
-                                        rootElement,
-                                        subkey
-                                      );
-
-                                      // Also clear nested refs (e.g. combination tuples)
-                                      Object.entries(cleaned).forEach(([configK, configV]) => {
-                                        if (configK === 'initialize' || !isPlainObject(configV))
-                                          return;
-
-                                        Object.values(configV).forEach((entryV) => {
-                                          rewriteBlockReferences(
-                                            entryV,
-                                            { dictionary: rootElement, name: subkey },
-                                            { type: RewriteBlockReferencesModeDict.Clear }
-                                          );
-                                        });
+                                      const config = getConfig();
+                                      const next = deleteEntry(config, schema, {
+                                        dictionary: rootElement,
+                                        name: subkey,
                                       });
+                                      if (next === config) return;
 
-                                      // Distributions are referenced by plain string, so reset any
-                                      // parameter using the deleted distribution back to uniform.
-                                      const afterDelete =
-                                        rootElement === DISTANCE_DISTRIBUTIONS_KEY
-                                          ? remapParameterDistributions(
-                                              cleaned,
-                                              schema,
-                                              subkey,
-                                              null
-                                            )
-                                          : cleaned;
-
-                                      setConfig(afterDelete);
-
+                                      setConfig(next);
                                       setSelectedEntry('');
-                                      allEntries.delete(subkey);
                                     }}
                                   />
                                 )}
 
-                              {(errors?.some((error) =>
-                                error.instancePath.startsWith(`/${rootElement}/${subkey}`)
-                              ) ||
-                                Array.from(fieldErrors.keys()).some((key) =>
-                                  key.startsWith(`${rootElement}/${subkey}`)
-                                )) && <WarningFilled className="text-yellow-400!" />}
+                              <EntryWarning rootElement={rootElement} entry={subkey} />
                             </div>
                           </EntryTab>
                         </TooltipTrigger>
@@ -443,12 +377,10 @@ export default function BlockDictionaryEntries({
                         >
                           <div className="text-base">
                             <BlockDictionaryEntryTooltip
-                              blockType={rootElementSchema.additionalProperties.oneOf.find((v) => {
-                                if (!isPlainObject(subValue)) return null;
-                                if (typeof subValue.type !== 'string') return null;
-
-                                return v.properties.type.const === subValue.type;
-                              })}
+                              blockType={rootElementSchema.additionalProperties.oneOf.find(
+                                (v) =>
+                                  blockType !== undefined && v.properties.type.const === blockType
+                              )}
                             />
                           </div>
                         </TooltipContent>
@@ -457,31 +389,6 @@ export default function BlockDictionaryEntries({
                   );
                 })}
             </div>
-
-            {!campaignId && !loading && !readOnly && isChatReady && highlights.length === 0 && (
-              <button
-                data-testid={`scan-config-add-entry-${rootElement}`}
-                // Set apart from the entries over it: outlined in navy round a navy plus.
-                className={cn(
-                  'group/add text-primary-9 flex h-12.5 min-h-12.5 w-full min-w-37.5 items-center ',
-                  'justify-between rounded-full border-2 border-primary-9/35 bg-white px-5 py-2 text-sm font-semibold',
-                  'hover:border-primary-9 hover:bg-primary-9/5 transition-colors ease-in-out'
-                )}
-                type="button"
-                onClick={() => {
-                  setSelectedRootElement(rootElement);
-                  setEditing(true);
-                  setSelectedEntry('');
-                }}
-              >
-                <span>
-                  Add <span className="lowercase">{singularName}</span>
-                </span>
-                <span className="bg-primary-9 flex size-6 shrink-0 items-center justify-center rounded-full text-white transition-transform group-hover/add:scale-110">
-                  <PlusOutlined className="text-xs" />
-                </span>
-              </button>
-            )}
           </div>
         </motion.div>
       )}

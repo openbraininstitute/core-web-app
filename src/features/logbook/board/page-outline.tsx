@@ -11,6 +11,7 @@ import {
 } from '@/features/logbook/api/pages';
 import { CardMenu, RenameField } from '@/features/logbook/board/rail';
 import { DeletePageDialog } from '@/features/logbook/log/delete-page-dialog';
+import { Collapse } from '@/ui/molecules/collapse';
 import { Icon } from '@/ui/molecules/icon';
 
 import type { IPage } from '@/api/logbook/types';
@@ -70,36 +71,39 @@ export function PageOutline(props: IPageOutlineProps) {
     });
 
   return (
-    <div ref={outline} className="-mt-2 mb-1 flex scroll-mb-2 flex-col">
-      <ul className="m-0 ml-[22px] flex list-none flex-col p-0" aria-label={`Pages of ${logName}`}>
-        {list.map((page) => {
-          const isSection = page.kind === PageKind.Section;
-          return (
-            <li key={page.id} className={BRANCH}>
-              {renaming === page.id ? (
-                <RenameField
-                  name={page.title}
-                  label="Name of the page"
-                  className={FIELD}
-                  onSave={(title) => saveTitle(page, title)}
-                  onCancel={() => setRenaming(null)}
-                />
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className={ROW}
-                    aria-current={page.id === current?.id ? 'page' : undefined}
-                    title={isSection ? page.title : 'The main page of the log'}
-                    onClick={() => props.onOpen(page)}
-                    onDoubleClick={isSection ? () => setRenaming(page.id) : undefined}
-                  >
-                    <span className="flex flex-none text-neutral-4">
-                      <Icon name={isSection ? 'page' : 'home'} size={14} />
-                    </span>
-                    <span className="min-w-0 truncate">{page.title}</span>
-                  </button>
-                  {isSection ? (
+    <Collapse open appear>
+      <div ref={outline} className="flex scroll-mb-2 flex-col pb-1">
+        <ul
+          className="m-0 ml-[22px] flex list-none flex-col p-0"
+          aria-label={`Pages of ${logName}`}
+        >
+          {list
+            .filter((page) => page.kind === PageKind.Section)
+            .map((page) => (
+              <li key={page.id} className={BRANCH}>
+                {renaming === page.id ? (
+                  <RenameField
+                    name={page.title}
+                    label="Name of the page"
+                    className={FIELD}
+                    onSave={(title) => saveTitle(page, title)}
+                    onCancel={() => setRenaming(null)}
+                  />
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className={ROW}
+                      aria-current={page.id === current?.id ? 'page' : undefined}
+                      title={page.title}
+                      onClick={() => props.onOpen(page)}
+                      onDoubleClick={() => setRenaming(page.id)}
+                    >
+                      <span className="flex flex-none text-neutral-4">
+                        <Icon name="page" size={14} />
+                      </span>
+                      <span className="min-w-0 truncate">{page.title}</span>
+                    </button>
                     <CardMenu
                       name={page.title}
                       deleteLabel="Delete page"
@@ -114,50 +118,49 @@ export function PageOutline(props: IPageOutlineProps) {
                         <Icon name="dots" size={14} stroke={2.4} />
                       </button>
                     </CardMenu>
-                  ) : null}
-                </>
-              )}
-            </li>
-          );
-        })}
-        <li className={BRANCH}>
-          {isNil(adding) ? (
-            <button
-              type="button"
-              className={ADD}
-              onClick={() => {
-                setFailed(null);
-                setAdding(crypto.randomUUID());
-              }}
-            >
-              <Icon name="plus" size={14} stroke={2.4} />
-              Add a page
-            </button>
-          ) : (
-            <RenameField
-              name=""
-              label="Name of the new page"
-              placeholder="Page name, then Enter"
-              className={FIELD}
-              onSave={(title) => add(title, adding)}
-              onCancel={() => setAdding(null)}
-            />
-          )}
-        </li>
-      </ul>
-      {isNil(failed) ? null : (
-        <p className="m-0 pl-[42px] text-[12px] font-semibold text-destructive" role="alert">
-          {failed}
-        </p>
-      )}
-      {isNil(deleting) ? null : (
-        <DeletePageDialog
-          page={deleting}
-          logName={logName}
-          onDelete={() => removeSection(deleting)}
-          onClose={() => setDeleting(null)}
-        />
-      )}
-    </div>
+                  </>
+                )}
+              </li>
+            ))}
+          <li className={BRANCH}>
+            {isNil(adding) ? (
+              <button
+                type="button"
+                className={ADD}
+                onClick={() => {
+                  setFailed(null);
+                  setAdding(crypto.randomUUID());
+                }}
+              >
+                <Icon name="plus" size={14} stroke={2.4} />
+                Add a page
+              </button>
+            ) : (
+              <RenameField
+                name=""
+                label="Name of the new page"
+                placeholder="Page name, then Enter"
+                className={FIELD}
+                onSave={(title) => add(title, adding)}
+                onCancel={() => setAdding(null)}
+              />
+            )}
+          </li>
+        </ul>
+        {isNil(failed) ? null : (
+          <p className="m-0 pl-[42px] text-[12px] font-semibold text-destructive" role="alert">
+            {failed}
+          </p>
+        )}
+        {isNil(deleting) ? null : (
+          <DeletePageDialog
+            page={deleting}
+            logName={logName}
+            onDelete={() => removeSection(deleting)}
+            onClose={() => setDeleting(null)}
+          />
+        )}
+      </div>
+    </Collapse>
   );
 }
