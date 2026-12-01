@@ -1,6 +1,6 @@
 'use client';
 
-import { useInView } from 'framer-motion';
+import { useInView } from 'motion/react';
 import { useEffect, useRef } from 'react';
 
 import type { ContentForFeatures } from '@/services/sanity/api/get-features-content';

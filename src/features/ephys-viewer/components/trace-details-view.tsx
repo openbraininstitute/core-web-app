@@ -1,5 +1,4 @@
 import { Spin } from 'antd';
-import DistinctColors from 'distinct-colors';
 import { useAtom } from 'jotai';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -24,6 +23,7 @@ import {
   hasCurrentRecordings,
   isMultiRecordingLayout,
 } from '@/features/ephys-viewer/trace-index';
+import { categoricalColor } from '@/features/scan-config/components/color-by/palette';
 import useResizeObserver from '@/hooks/use-resize-observer-w-ref';
 import { MotionTabs, MotionTabsList, MotionTabsTrigger } from '@/ui/molecules/motion-tabs';
 import { ensureCurrentUnit } from '@/util/explore-section/plotHelpers';
@@ -103,13 +103,14 @@ function CellDetails({
     [index, cellId, selectedProtocol, selectedRepetition]
   );
 
-  const colorMap = useMemo(() => {
-    const colors = DistinctColors({ count: sweeps.length });
-    return sweeps.reduce(
-      (map, sweep, idx) => map.set(sweep, colors[idx].hex()),
-      new Map<string, string>()
-    );
-  }, [sweeps]);
+  const colorMap = useMemo(
+    () =>
+      sweeps.reduce(
+        (map, sweep, idx) => map.set(sweep, categoricalColor(idx)),
+        new Map<string, string>()
+      ),
+    [sweeps]
+  );
 
   const seriesRequest = useMemo(
     () => ({
