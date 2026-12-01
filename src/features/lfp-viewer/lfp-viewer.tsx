@@ -44,7 +44,7 @@ import {
   SceneSpeedSelect,
 } from '@/features/sonata-viewer/components/voltage-scene';
 import { createTimeCursor } from '@/features/sonata-viewer/time-cursor';
-import { togglePickIn } from '@/features/sonata-viewer/trace-picks';
+import { togglePickIn, togglePicksOf } from '@/features/sonata-viewer/trace-picks';
 import { CollapsingControls } from '@/features/spike-viewer/components/collapsing-controls';
 import { PlotHelp } from '@/features/spike-viewer/components/raster-plot-controls';
 import { useSimulation } from '@/features/spike-viewer/simulation-context';
@@ -551,6 +551,7 @@ function LfpReportView({
       blocks={blocks}
       ticked={ticked}
       onTick={(contact) => setPicks((shown) => togglePickIn(shown, contact))}
+      onTickAll={(shown, untick) => setPicks((picks) => togglePicksOf(picks, shown, untick))}
       reset={{
         picked: picks.length > 0 || timeWindow !== null || pickedContact !== null,
         onReset: () => {

@@ -39,7 +39,7 @@ export function togglePickIn(cells: readonly Pick[], nodeId: number, traceIndex?
 }
 
 /** Every cell of `table` ticked, in node order, each taking the next slot free; or, all ticked, unticked. */
-function togglePicksOf(
+export function togglePicksOf(
   cells: readonly Pick[],
   table: readonly number[],
   allTicked: boolean

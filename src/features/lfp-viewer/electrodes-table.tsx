@@ -3,14 +3,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { NodesGrid } from '@/features/circuit-nodes/components/nodes-grid';
+import { csvLines } from '@/features/circuit-nodes/nodes-csv';
 import { combinedTest, numberTest, textTest } from '@/features/circuit-nodes/row-filters';
 import { ColumnKindDict } from '@/features/circuit-nodes/types';
 
 import type { IDatasource } from 'ag-grid-community';
-import type { PinnedColumn } from '@/features/circuit-nodes/components/nodes-grid';
+import type { PickAllState, PinnedColumn } from '@/features/circuit-nodes/components/nodes-grid';
 import type {
   ColumnFilter,
   ColumnMeta,
+  CsvExport,
   FilterModel,
   SortItem,
 } from '@/features/circuit-nodes/types';
@@ -128,6 +130,7 @@ export function ElectrodesTable({
   blocks,
   ticked,
   onTick,
+  onTickAll,
   reset,
   selectedContact,
   onContactHover,
@@ -142,6 +145,7 @@ export function ElectrodesTable({
   blocks: readonly ContactBlock[] | null;
   ticked: readonly number[];
   onTick: (contact: number) => void;
+  onTickAll: (contacts: readonly number[], untick: boolean) => void;
   /** Lit while anything the reset gives back was changed: ticks, a zoom, the selection. */
   reset: { picked: boolean; onReset: () => void };
   selectedContact: number | null;
@@ -222,8 +226,13 @@ export function ElectrodesTable({
       setHiddenColumns(new Set(columns.map((c) => c.name).filter((name) => !shown.has(name)))),
     [columns]
   );
-  const [filteredCount, setFilteredCount] = useState<number | null>(null);
+  const [filterModel, setFilterModel] = useState<FilterModel>({});
   const query = useMemo(() => contactQuery(rows), [rows]);
+  const filtering = Object.keys(filterModel).length > 0;
+  const inTable = useMemo(
+    () => query([], filterModel).map((row) => row.node_id),
+    [query, filterModel]
+  );
   const datasource = useMemo<IDatasource>(
     () => ({
       rowCount: rows.length,
@@ -234,11 +243,22 @@ export function ElectrodesTable({
           direction: item.sort,
         }));
         const kept = query(sort, filter);
-        setFilteredCount(Object.keys(filter).length > 0 ? kept.length : null);
         params.successCallback(kept.slice(params.startRow, params.endRow), kept.length);
       },
     }),
     [rows, query]
+  );
+  const exportCsv = useCallback<CsvExport>(
+    async ({ sort = [], filter = {}, columns: names }, onPart) => {
+      const kept = query(sort, filter);
+      const cells = names.map((name) => [name, ...kept.map((row) => row[name])]);
+      await onPart(
+        new TextEncoder().encode(csvLines(cells, kept.length + 1)),
+        kept.length,
+        kept.length
+      );
+    },
+    [query]
   );
   const rowIndexOf = useCallback(
     async (contact: number, sort: SortItem[], filter: FilterModel) =>
@@ -246,6 +266,9 @@ export function ElectrodesTable({
     [query]
   );
   const selected = useMemo(() => new Set(ticked), [ticked]);
+  const tickedInTable = inTable.filter((contact) => selected.has(contact)).length;
+  const pickAllState: PickAllState =
+    tickedInTable === 0 ? 'none' : tickedInTable === inTable.length ? 'all' : 'some';
 
   // Selected in the traces or the map, so brought into view here.
   const [focusRow, setFocusRow] = useState<{ nodeId: number; key: number }>();
@@ -259,13 +282,20 @@ export function ElectrodesTable({
       <NodesGrid
         columns={columns}
         rowCount={rows.length}
-        filteredCount={filteredCount}
+        filteredCount={filtering ? inTable.length : null}
         datasource={datasource}
+        exportCsv={exportCsv}
+        downloadName="contacts"
+        onFilterModelChange={setFilterModel}
         visibleColumns={visibleColumns}
         onVisibleColumnsChange={showColumns}
         pinnedColumns={pinnedColumns}
         pinnedVersion={rows}
         pickColumn
+        pickAll={{
+          state: pickAllState,
+          onToggle: () => onTickAll(inTable, pickAllState === 'all'),
+        }}
         selectedNodeIds={selected}
         onRowClick={onTick}
         onRowHover={onContactHover}

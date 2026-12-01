@@ -32,6 +32,7 @@ function table(props: Partial<ComponentProps<typeof ElectrodesTable>> = {}) {
       blocks={null}
       ticked={[]}
       onTick={() => {}}
+      onTickAll={() => {}}
       reset={{ picked: false, onReset: () => {} }}
       selectedContact={null}
       {...props}
@@ -62,6 +63,47 @@ describe('ElectrodesTable', () => {
 
     expect(lastGrid().focusRow?.nodeId).toBe(2);
     expect(lastGrid().focusRow?.key).not.toBe(first?.key);
+  });
+  it('ticks every contact the filter shows from the tick atop the column, and unticks them once all are', () => {
+    const onTickAll = vi.fn();
+    const { rerender } = render(table({ onTickAll, ticked: [2] }));
+    expect(lastGrid().pickAll?.state).toBe('some');
+
+    act(() => lastGrid().pickAll?.onToggle());
+    expect(onTickAll).toHaveBeenLastCalledWith([0, 1, 2], false);
+
+    act(() =>
+      lastGrid().onFilterModelChange?.({
+        contact: { filterType: 'number', type: 'lessThan', filter: '2' },
+      })
+    );
+    expect(lastGrid().filteredCount).toBe(2);
+    act(() => lastGrid().pickAll?.onToggle());
+    expect(onTickAll).toHaveBeenLastCalledWith([0, 1], false);
+
+    rerender(table({ onTickAll, ticked: [0, 1] }));
+    expect(lastGrid().pickAll?.state).toBe('all');
+    act(() => lastGrid().pickAll?.onToggle());
+    expect(onTickAll).toHaveBeenLastCalledWith([0, 1], true);
+  });
+
+  it('writes the contacts the filter keeps as CSV, in the sort and columns asked for', async () => {
+    render(table());
+    const parts: string[] = [];
+
+    await lastGrid().exportCsv(
+      {
+        sort: [{ column: 'contact', direction: 'desc' }],
+        filter: { contact: { filterType: 'number', type: 'greaterThan', filter: '0' } },
+        columns: ['contact'],
+      },
+      (part) => {
+        parts.push(new TextDecoder().decode(part));
+        return true;
+      }
+    );
+
+    expect(parts.join('')).toBe('contact\r\n2\r\n1\r\n');
   });
 });
 
