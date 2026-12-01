@@ -16,14 +16,20 @@ const SUBJECT_WORDS = [
   'Ion Channels',
   'Notebooks',
   'Multi-Species',
-  'EM-Microscopy',
+  'Electron Microscopy',
   'Skeletonization',
 ] as const;
+
+/** Labels changed since the artwork was cut: the supplied icon's own filename. */
+const ICON_FILES: Partial<Record<(typeof SUBJECT_WORDS)[number], string>> = {
+  Analyze: 'analyse',
+  'Electron Microscopy': 'em-microscopy',
+};
 
 export const LANDING_SUBJECTS: ReadonlyArray<{ word: string; icon: string }> = SUBJECT_WORDS.map(
   (word) => ({
     word,
     // Retain the supplied artwork's filename while displaying the requested label.
-    icon: `/static/landing-v1/icons/${word === 'Analyze' ? 'analyse' : word.toLowerCase().replace(/ /g, '-')}.png`,
+    icon: `/static/landing-v1/icons/${ICON_FILES[word] ?? word.toLowerCase().replace(/ /g, '-')}.png`,
   })
 );
