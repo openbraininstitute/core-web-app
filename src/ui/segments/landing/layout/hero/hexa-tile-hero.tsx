@@ -59,21 +59,29 @@ function releaseTiles() {
   });
 }
 
+/** A phone held sideways: its own short layout (hero.module.css), the artwork beside the words. */
+const SIDEWAYS_PHONE = '(max-width: 1023px) and (max-height: 500px) and (orientation: landscape)';
+/**
+ * On a phone, upright or sideways, the stage is cropped to the artwork's own part of it, so that it is drawn as large
+ * as the box allows and in its middle, not small and off to the right as the wide screen's composition has it (user).
+ * Every page's artwork lies within x 1020-1800 and y 72-944 of the 1920 x 1080 stage; a little room round that.
+ */
+const PHONE_CROP = { x: 1420, y: 510, w: 900, h: 960 };
+
 /** Scales the 1920 x 1080 stage to the hero; the renderer's view, in stage px. */
 function layoutStage(container: HTMLElement, layout: HTMLElement) {
   const width = container.clientWidth;
   const height = container.clientHeight;
-  // a phone held upright; held sideways it is laid out as a wide screen, scaled down
-  const phone = width < 800 && height > width;
-  const scale = phone
-    ? Math.min(width / 1160, height / 1080)
-    : Math.min(width / 1920, height / 1080);
+  // a phone held upright, or a phone held sideways (laid out as a wide screen, scaled down, but for this crop)
+  const phone = (width < 800 && height > width) || window.matchMedia(SIDEWAYS_PHONE).matches;
   if (phone) {
+    const scale = Math.min(width / PHONE_CROP.w, height / PHONE_CROP.h);
     layout.style.width = '1920px';
     layout.style.height = '1080px';
-    layout.style.transform = `translate(${(width - 1160 * scale) / 2 - 760 * scale}px, ${(height - 1080 * scale) / 2}px) scale(${scale})`;
+    layout.style.transform = `translate(${width / 2 - PHONE_CROP.x * scale}px, ${height / 2 - PHONE_CROP.y * scale}px) scale(${scale})`;
     return { w: 1920, h: 1080, x: 0, y: 0 };
   }
+  const scale = Math.min(width / 1920, height / 1080);
   const w = Math.round(width / scale),
     h = Math.round(height / scale);
   layout.style.width = `${w}px`;

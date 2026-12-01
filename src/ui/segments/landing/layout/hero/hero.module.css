@@ -424,10 +424,11 @@
     font-size: 13px;
     line-height: 1.35;
   }
+  /* the artwork close beside the words and clear of the page's dots along the right edge (user) */
   .immersive.hexagonHero .media.hexagonMedia {
     position: absolute;
-    inset: 64px 0 48px auto;
-    width: 52%;
+    inset: 56px 6% 40px auto;
+    width: 48%;
     height: auto;
     margin: 0;
   }
@@ -446,8 +447,8 @@
     max-width: 56%;
   }
   .immersive.hexagonHero .media.hexagonMedia {
-    inset: 52px 0 40px auto;
-    width: 44%;
+    inset: 44px 6% 32px auto;
+    width: 46%;
   }
   .contactHero .contactEmails {
     gap: 8px;
