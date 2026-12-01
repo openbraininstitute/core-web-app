@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { SectionType } from '@/features/circuit-viewer/section-type';
 
+import type { ErrorObject } from 'ajv';
 import type {
   ICellMorphology,
   ICircuit,
@@ -177,6 +178,7 @@ export const ScanConfigUIElementDict = {
   // blocks
   BlockUnion: 'block_union',
   BlockSingle: 'block_single',
+  BlockInfo: 'block_info',
   BlockDictionary: 'block_dictionary',
   // components
   StringInput: 'string_input',
@@ -230,6 +232,58 @@ export const NeuronalManipulationTypeDict = {
 } as const;
 
 export const CIRCUIT_NEURONAL_MANIPULATION_SOURCE_FIELD = 'neuron_set';
+
+/** The root section that holds the neuron sets. */
+export const NEURON_SETS_SECTION = 'neuron_sets';
+
+/** The part of the schema that the config commands read. */
+export type TConfigSchemaProperties = Pick<ConfigSchema, 'properties'>;
+
+export type TConfigUpdate = Config | ((previous: Config) => Config);
+
+export interface IScanConfigStore {
+  getSnapshot: () => Config;
+  subscribe: (listener: () => void) => () => void;
+  /** An updater runs on the latest config, so updates made in a row never overwrite each other. */
+  set: (update: TConfigUpdate) => void;
+}
+
+/** The schema errors of the config, or `null` when it is valid. */
+export type TConfigErrors = ErrorObject[] | null;
+
+export type TBlockState = Record<string, ConfigValue>;
+
+/** One block of the config, as a store of its own: what the fields of that block read and write. */
+export interface IBlockScope {
+  getSnapshot: () => TBlockState;
+  subscribe: (listener: () => void) => () => void;
+  /** The updater runs on the latest block, so updates made in a row never overwrite each other. */
+  update: (updater: (previous: TBlockState) => TBlockState) => void;
+}
+
+/** Sets the value of one field; `undefined` removes its key. */
+export type TSetFieldValue = (next: ConfigValue | undefined) => void;
+
+/** The name and block type of one entry of a section. */
+export type TEntrySummary = { name: string; type: string | undefined };
+
+/** The issues that fields report themselves, by path (`/section/entry/field`). */
+export interface IReportedIssues {
+  getSnapshot: () => ReadonlyMap<string, string>;
+  subscribe: (listener: () => void) => () => void;
+  /** Sets the message of a path, or removes the path when there is no message. */
+  report: (path: string, message: string | undefined) => void;
+}
+
+/** One issue of the form at a field (`/section/field`, `/section/entry/field`) or at an entry. */
+export type TFieldIssue = { path: string; message: string };
+
+/** Every issue of the form: the schema errors, per field too, and the issues that fields report. */
+export interface IScanConfigIssues {
+  getErrors: () => TConfigErrors;
+  getFieldIssues: () => TFieldIssue[];
+  reported: IReportedIssues;
+}
 
 const CircuitNeuronalManipulationTypes: ReadonlySet<string> = new Set([
   NeuronalManipulationTypeDict.CircuitByNeuron,
@@ -809,9 +863,24 @@ export type TBlock = {
 };
 
 export interface IBlockSingle extends TRootElement, TBlock {
-  ui_element: typeof ScanConfigUIElementDict.BlockSingle;
+  /** `block_info` is laid out and edited as a `block_single`. */
+  ui_element: typeof ScanConfigUIElementDict.BlockSingle | typeof ScanConfigUIElementDict.BlockInfo;
   additionalProperties: false;
   required?: string[];
+}
+
+/** Whether a root element holds one block with a form of its own: a `block_single` or a `block_info`. */
+export function isSingleBlockElement(element: { ui_element?: string }): element is IBlockSingle {
+  return (
+    element.ui_element === ScanConfigUIElementDict.BlockSingle ||
+    element.ui_element === ScanConfigUIElementDict.BlockInfo
+  );
+}
+
+/** The campaign's name and description, asked for as the campaign is generated. */
+export interface ICampaignInfo {
+  campaign_name: string;
+  campaign_description: string;
 }
 
 export interface IBlockDictionary extends TRootElement {
@@ -847,6 +916,12 @@ type Type = {
 
 export function isType(v: TRootElement | Type | TBlockElement): v is Type {
   return 'const' in v;
+}
+
+/** Whether a root section is one block (`block_single`, `block_info`), not a dictionary or a union. */
+export function isRootBlock(schema: TConfigSchemaProperties, key: string): boolean {
+  const element = schema.properties?.[key];
+  return !!element && isSingleBlockElement(element);
 }
 
 export const ActivityCustomFileRenderer = {

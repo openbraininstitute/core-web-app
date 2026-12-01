@@ -7,10 +7,11 @@ import { useArtifacts } from '@/features/logbook/api/log-files';
 import { useRenamePage } from '@/features/logbook/api/pages';
 import { useUpdateLog } from '@/features/logbook/api/research-logs';
 import { useCollaboration } from '@/features/logbook/collaboration/notices';
-import { CONTROL, POPOVER_PANEL } from '@/features/logbook/constants';
+import { CONTROL, CONTROL_ICON_ONLY, POPOVER_PANEL } from '@/features/logbook/constants';
 import { FormatBar } from '@/features/logbook/editor/format-bar';
 import { PageLinkMenu } from '@/features/logbook/editor/page-link-menu';
 import { SelectionMenu } from '@/features/logbook/editor/selection-menu';
+import { IconTip } from '@/features/logbook/elements/icon-tip';
 import { ArtifactIcon } from '@/features/logbook/log/artifact-icon';
 import { ArtifactBar, ArtifactView } from '@/features/logbook/log/artifact-view';
 import { EditorTabs } from '@/features/logbook/log/editor-tabs';
@@ -191,15 +192,16 @@ export function EditorCard(props: IEditorCardProps) {
     >
       <div className="flex items-end gap-1 rounded-t-[24px] bg-soft pt-2 pr-2 pl-2">
         {narrow ? (
-          <button
-            type="button"
-            className="mb-1.5 grid size-9 flex-none place-items-center rounded-full text-primary-9 hover:bg-white"
-            aria-label="Open the list of logs"
-            title="All logs"
-            onClick={props.onOpenList}
-          >
-            <Icon name="menu" size={16} />
-          </button>
+          <IconTip label="All logs">
+            <button
+              type="button"
+              className="mb-1.5 grid size-9 flex-none place-items-center rounded-full text-primary-9 hover:bg-white"
+              aria-label="Open the list of logs"
+              onClick={props.onOpenList}
+            >
+              <Icon name="menu" size={16} />
+            </button>
+          </IconTip>
         ) : null}
         <EditorTabs
           tabs={tabs}
@@ -210,15 +212,16 @@ export function EditorCard(props: IEditorCardProps) {
           onClose={props.onCloseTab}
         />
         {props.canShut ? (
-          <button
-            type="button"
-            className="mb-1.5 grid size-9 flex-none place-items-center rounded-full text-neutral-4 hover:bg-white hover:text-primary-9"
-            aria-label="Close the editor"
-            title="Close the editor"
-            onClick={props.onShut}
-          >
-            <Icon name="close" size={14} stroke={2.4} />
-          </button>
+          <IconTip label="Close the editor">
+            <button
+              type="button"
+              className="mb-1.5 grid size-9 flex-none place-items-center rounded-full text-neutral-4 hover:bg-white hover:text-primary-9"
+              aria-label="Close the editor"
+              onClick={props.onShut}
+            >
+              <Icon name="close" size={14} stroke={2.4} />
+            </button>
+          </IconTip>
         ) : null}
       </div>
       <header
@@ -234,21 +237,25 @@ export function EditorCard(props: IEditorCardProps) {
               open={menu === Menu.Insert}
               onOpenChange={(open) => setMenu(open ? Menu.Insert : Menu.None)}
             >
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className={cn(
-                    CONTROL,
-                    'ml-auto bg-fill-2 text-primary-9 hover:bg-fill-item-hover disabled:cursor-not-allowed disabled:opacity-50'
-                  )}
-                  aria-label="Insert"
-                  title="Link entities or upload a file"
-                  disabled={isNotNil(props.readOnly) || props.outdated || props.deleted}
-                >
-                  <Icon name="plus" size={15} stroke={2.4} />
-                  <span className="@max-[420px]/pane:hidden!">Insert</span>
-                </button>
-              </PopoverTrigger>
+              <IconTip label="Insert: link entities or upload a file" always>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className={cn(
+                      CONTROL,
+                      'ml-auto bg-fill-2 text-primary-9 hover:bg-fill-item-hover disabled:cursor-not-allowed disabled:opacity-50',
+                      CONTROL_ICON_ONLY
+                    )}
+                    aria-label="Insert"
+                    disabled={isNotNil(props.readOnly) || props.outdated || props.deleted}
+                  >
+                    <Icon name="plus" size={15} stroke={2.4} />
+                    <span className="@max-[420px]/pane:hidden!" data-tip-label>
+                      Insert
+                    </span>
+                  </button>
+                </PopoverTrigger>
+              </IconTip>
               <PopoverContent
                 align="end"
                 sideOffset={8}
@@ -272,14 +279,19 @@ export function EditorCard(props: IEditorCardProps) {
             </Popover>
           </>
         )}
-        <button
-          type="button"
-          className={cn(CONTROL, 'bg-green-main text-white shadow-green-btn')}
-          onClick={() => props.onMode(ViewMode.Read)}
-        >
-          <Icon name="check" size={15} stroke={2.6} />
-          Close
-        </button>
+        <IconTip label="Close: back to reading">
+          <button
+            type="button"
+            className={cn(CONTROL, 'bg-green-main text-white shadow-green-btn', CONTROL_ICON_ONLY)}
+            aria-label="Close"
+            onClick={() => props.onMode(ViewMode.Read)}
+          >
+            <Icon name="check" size={15} stroke={2.6} />
+            <span className="@max-[420px]/pane:hidden!" data-tip-label>
+              Close
+            </span>
+          </button>
+        </IconTip>
         {narrow ? (
           <div
             className="flex basis-full gap-0.5 rounded-full bg-fill-2 p-[3px]"

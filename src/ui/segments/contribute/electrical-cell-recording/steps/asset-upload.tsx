@@ -16,7 +16,7 @@ import { type FileWithPreview, formatBytes, useFileUpload } from '@/ui/hooks/use
 import { Alert, AlertContent, AlertDescription, AlertIcon, AlertTitle } from '@/ui/molecules/alert';
 import { Button } from '@/ui/molecules/button';
 import { ELECTRICAL_CELL_RECORDING_FILE_TYPES } from '@/ui/segments/contribute/electrical-cell-recording/schema';
-import { getFileExtension } from '@/ui/segments/contribute/shared/helpers';
+import { getFileExtension, isInvalidFileError } from '@/ui/segments/contribute/shared/helpers';
 import { cn } from '@/utils/css-class';
 
 import type { TElectricalCellRecordingForm } from '@/ui/segments/contribute/electrical-cell-recording/schema';
@@ -89,7 +89,10 @@ export function AssetUpload({
         const { data: resolution, error } = await tryCatch(resolveNWBFile(file));
 
         if (error) {
-          localErrors.push(messages.ResolveNWBFileFailed.replace('$$', file.name));
+          const message = isInvalidFileError(error)
+            ? messages.ResolveNWBFileFailed
+            : messages.FileCheckUnavailable;
+          localErrors.push(message.replace('$$', file.name));
           continue;
         }
 
