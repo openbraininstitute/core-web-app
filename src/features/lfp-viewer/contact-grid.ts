@@ -13,26 +13,18 @@ import type {
 
 type TTriple<T> = [T, T, T];
 
-/** Contacts this close along an axis, in µm, are in one plane. */
 const PLANE_TOLERANCE_UM = 1;
-/** Slices a grid has at least along two axes: fewer is a probe. */
 const MIN_SLICES = 5;
-/** The share of a plane's contacts that have a neighbour along its rows, in a grid. */
 const MIN_IN_ROWS = 0.5;
-/** How much of its step a voxel fills, so that those next to it stand apart. */
 const VOXEL_FILL = 0.85;
-/** How opaque a voxel is at the scale's limit and at its first level off zero, and how fast it falls between. */
 const VOXEL_OPACITY = 0.55;
 const VOXEL_MIN_OPACITY = 0.1;
 const VOXEL_OPACITY_POWER = 1.6;
-/** How much of its step a slice's tile fills, across the slice and through it. */
 const TILE_FILL = 0.98;
 const TILE_THICKNESS = 0.12;
 const TILE_OPACITY = 0.95;
-/** Contacts sampled for the axes of a turned lattice, and neighbours looked at from each. */
 const FRAME_SAMPLES = 64;
 const FRAME_NEIGHBOURS = 18;
-/** Steps within 3° are along one direction, and two directions within 3° of square are at right angles. */
 const SAME_DIRECTION = Math.cos((3 * Math.PI) / 180);
 const AT_RIGHT_ANGLES = Math.sin((3 * Math.PI) / 180);
 const CIRCUIT_AXES = ['x', 'y', 'z'];
@@ -79,7 +71,6 @@ function coordinates(positions: Float32Array, axis: number): Float32Array {
   return Float32Array.from({ length: positions.length / 3 }, (_, c) => positions[c * 3 + axis]);
 }
 
-/** The planes values fall in: the first of each run of values within the tolerance. */
 function planesOf(values: Float32Array): number[] {
   const planes: number[] = [];
   let plane = -Infinity;
@@ -92,7 +83,6 @@ function planesOf(values: Float32Array): number[] {
   return planes;
 }
 
-/** Contacts by the plane they are in along `values`. */
 function membersOfPlanes(values: Float32Array, planes: number[]): number[][] {
   const members: number[][] = planes.map(() => []);
   values.forEach((value, contact) => {
@@ -101,10 +91,6 @@ function membersOfPlanes(values: Float32Array, planes: number[]): number[][] {
   return members;
 }
 
-/**
- * The steps along `along` between neighbours in a row, a row being contacts of one plane that share
- * their place along `across`: each plane has its own offset, so rows hold only within a plane.
- */
 function rowSteps(
   plane: readonly number[],
   along: Float32Array,
@@ -124,11 +110,6 @@ function rowSteps(
   return { steps, inRows };
 }
 
-/**
- * The grid the contacts lie on along x, y and z, or null where they lie on none. The contacts come
- * as a stack of planes along the axis with the fewest, each plane a lattice of its own, which may be
- * offset from the next.
- */
 function gridAlongAxes(positions: Float32Array): TAxisGrid | null {
   const contacts = positions.length / 3;
   if (contacts === 0) return null;
@@ -169,7 +150,6 @@ function gridAlongAxes(positions: Float32Array): TAxisGrid | null {
   const sliceOf = values.map((along, axis) => {
     const ofContact = new Uint16Array(contacts);
     members.forEach((plane, index) => {
-      // Decided once a plane, which may lie half a step between two slices, so that its columns stay whole.
       const start = plane.reduce((least, contact) => Math.min(least, along[contact]), Infinity);
       const offset = Math.round((start - planes[axis][0]) / pitch[axis]);
       for (const contact of plane) {
@@ -195,11 +175,6 @@ const unit = (v: Vec3): Vec3 => {
   return [v[0] / length, v[1] / length, v[2] / length];
 };
 
-/**
- * Directions from sampled contacts to their nearest neighbours, either way along each, the most
- * telling first: a grid has the same steps at every contact, and nearer ones weigh more, so that
- * its axes outrank the diagonals of its cells.
- */
 function neighbourDirections(positions: Float32Array): Vec3[] {
   const contacts = positions.length / 3;
   const directions: { seed: Vec3; sum: Vec3; weight: number }[] = [];
@@ -239,11 +214,6 @@ function neighbourDirections(positions: Float32Array): Vec3[] {
   return directions.sort((a, b) => b.weight - a.weight).map(({ sum }) => unit(sum));
 }
 
-/**
- * The axes of a lattice however it is turned, from the steps between its contacts: its spread will
- * not do, as a cube's is the same every way. Null where no two of them are at right angles. Only a
- * guess: what lies on the frame is for `gridAlongAxes` to say.
- */
 function latticeFrame(positions: Float32Array): TVoxelFrame | null {
   const directions = neighbourDirections(positions);
   if (directions.length === 0) return null;
@@ -257,7 +227,6 @@ function latticeFrame(positions: Float32Array): TVoxelFrame | null {
     square[2] - along * first[2],
   ]);
   const axes = [first, second, cross(first, second)];
-  // Named after the axis each is nearest to, so that the same grid always gets the same frame.
   const x = axes.reduce((a, b) => (Math.abs(b[0]) > Math.abs(a[0]) ? b : a));
   const y = axes
     .filter((axis) => axis !== x)
@@ -277,10 +246,6 @@ function intoFrame(positions: Float32Array, frame: TVoxelFrame): Float32Array {
   return framed;
 }
 
-/**
- * The grid the contacts lie on, in the frame it is square in: x, y and z where it lies along them,
- * or else its own. Null where they lie on none: a probe, or scattered contacts.
- */
 export function contactGrid(positions: Float32Array): TContactGrid | null {
   const alongAxes = gridAlongAxes(positions);
   if (alongAxes) return { ...alongAxes, frame: null, positions };
@@ -321,7 +286,6 @@ export type TVoxelPlacement = Pick<IVoxelLayer, 'centres' | 'sizes' | 'lattice' 
   tiled: boolean;
 };
 
-/** Sorts contacts into planes of rows, and says where each of those starts. */
 function latticeOf(shown: number[], { stack, sliceOf }: TContactGrid): IVoxelLattice {
   const [u, v] = [0, 1, 2].filter((axis) => axis !== stack);
   const [plane, row, along] = [sliceOf[stack], sliceOf[u], sliceOf[v]];
@@ -339,10 +303,6 @@ function latticeOf(shown: number[], { stack, sliceOf }: TContactGrid): IVoxelLat
   return { axes: [stack, u, v], planes: Uint32Array.from(planes), rows: Uint32Array.from(rows) };
 }
 
-/**
- * Where the grid's contacts are drawn as boxes: all of them, or those of one slice as a sheet of
- * tiles, brought onto its plane; of those, `only` the ticked where some are.
- */
 export function placeVoxels(
   grid: TContactGrid,
   slice: TGridSlice | null,

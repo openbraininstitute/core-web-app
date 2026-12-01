@@ -87,7 +87,6 @@ import type { SimulationReport } from '@/features/sonata-viewer/simulation-repor
 import type { Pick } from '@/features/sonata-viewer/trace-picks';
 import type { WorkspaceContext } from '@/types/common';
 
-/** "Hide below" in 3D, as shares of the scale's limit. */
 const HIDE_BELOW_SHARES = [0, 0.05, 0.1, 0.25];
 const GAINS = [0.5, 1, 2, 4, 8];
 const TRACES_TITLE = 'Extracellular field';
@@ -96,11 +95,6 @@ const SCENE_TITLE = '3D Player';
 const STATISTICS_TITLE = 'Statistics';
 const PANEL_TITLES = [SCENE_TITLE, STATISTICS_TITLE];
 
-/**
- * An LFP report, read from the summary Bluenaas builds of it the first time it
- * is opened: the field over time, its contacts, played over the circuit, and
- * its spectra.
- */
 export function LfpViewer({
   entity,
   asset,
@@ -210,7 +204,6 @@ function LfpReportView({
 
   const [choice, setChoice] = useState(TOTAL_FIELD);
   const { chosen, loading, failed } = useChosenField(source, summary, choice);
-  // The controls name what the panes draw: a field that can't be read is let go of, to be read again if picked again.
   const [lastUnread, setLastUnread] = useState(false);
   if (failed && chosen.choice !== choice) {
     setChoice(chosen.choice);
@@ -233,7 +226,6 @@ function LfpReportView({
   const [chosenOrder, setChosenOrder] = useState<TRowOrder | null>(null);
   const order = chosenOrder ?? openingOrder(structure, direction);
   const ptp = index.stats.indexOf('ptp');
-  // Rows stay as the total has them, so that they don't jump about between groups.
   const swing = useCallback(
     (contact: number) => (ptp < 0 ? 0 : summary.stats[contact * index.stats.length + ptp]),
     [index.stats, ptp, summary.stats]
@@ -249,15 +241,11 @@ function LfpReportView({
     () => timeWindow ?? [start, end],
     [timeWindow, start, end]
   );
-  // Each with a colour of its own, kept while others are ticked and unticked, as a voltage report's cells.
   const [picks, setPicks] = useState<Pick[]>([]);
   const ticked = useMemo(() => picks.map((p) => p.nodeId), [picks]);
   const colours = useMemo(() => pickColours(picks), [picks]);
-  // Under the pointer in the table, which the traces and the 3D player show, or in the traces,
-  // which the player shows, as a voltage report's are.
   const [rowHovered, setRowHovered] = useState<number | null>(null);
   const [traceHovered, setTraceHovered] = useState<number | null>(null);
-  // The contact the statistics are about until one is picked: the one the field swings most at.
   const [defaultContact] = useState<number | null>(() =>
     ptp < 0
       ? null
@@ -266,7 +254,6 @@ function LfpReportView({
           swing
         ) ?? null)
   );
-  // Marked in every view only once picked; clicked again, it is let go, as a spike replay's held cell.
   const [pickedContact, setPickedContact] = useState<number | null>(null);
   const statsContact = pickedContact ?? defaultContact;
   const togglePicked = useCallback(
@@ -303,13 +290,7 @@ function LfpReportView({
   const correlationRows =
     ticked.length >= 2 && ticked.length <= MAX_CORRELATION_ROWS ? mapRows : rows;
   const showAll = useCallback(() => setPicks([]), []);
-  // In the selected colour only once picked, as the traces draw it.
   const colourOfLine = useMemo(() => lineColour(colours, pickedContact), [colours, pickedContact]);
-  // The lanes on show and a screen of them either side are read over the window, finer than the
-  // overview: only while drawn, and once positions are in, as they can change which contacts are
-  // traced. A contact's row read so holds nothing of the mean to take off. They move a screen at a
-  // time, so that a scroll of a lane doesn't put the window's field together again: the lanes on
-  // show are within two screens and a lane of the first of theirs.
   const [lanesInView, setLanesInView] = useState<TLanesInView | null>(null);
   const readTraces = useMemo(() => {
     if (!lanesInView) return [];
@@ -330,7 +311,6 @@ function LfpReportView({
   const sharedShare = useMemo(() => sharedShareOf(chosen.field), [chosen.field]);
   const sharedPercent = Math.round(sharedShare * 100);
 
-  // The player: one clock, moving every view's cursor outside React.
   const timeCursor = useMemo(() => createTimeCursor(), []);
   const timeRef = useRef(start);
   const scrubberRef = useRef<((timeInMs: number) => void) | null>(null);
@@ -374,7 +354,6 @@ function LfpReportView({
   const sliding = sidePanel?.sliding ?? false;
   const sceneUp = dockedOpen && shuts?.columns !== 'end' && shuts?.panel !== 'start';
   const plotsUp = dockedOpen && shuts?.columns !== 'end' && shuts?.panel !== 'end';
-  // Once up the scene stays: building it again costs the circuit's download.
   const [sceneMounted, setSceneMounted] = useState(false);
   useEffect(() => {
     if (sceneUp && !sliding) setSceneMounted(true);

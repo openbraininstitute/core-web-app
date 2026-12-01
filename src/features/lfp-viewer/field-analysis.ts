@@ -19,13 +19,11 @@ const MIN_SPECTRUM_SEGMENT = 256;
 const MAX_SPECTRUM_SEGMENT = 1 << 16;
 const MIN_COHERENCE_SEGMENT = 64;
 const MAX_COHERENCE_SEGMENT = 1 << 14;
-/** Coherence is 1 at every frequency from a single segment, so it needs many. */
 const COHERENCE_SEGMENTS = 16;
 const MIN_COHERENCE_AVERAGES = 8;
 const MAX_COHERENCE_AVERAGES = 256;
 const MAX_TRIGGERS = 10_000;
 const MAX_CSD_COLUMNS = 1024;
-/** Fewer contacts on a line leave too few second differences to read a profile from. */
 const MIN_LINE_CONTACTS = 5;
 const ON_LINE_UM = 1;
 const EVEN_GAP_SHARE = 0.05;
@@ -37,7 +35,6 @@ const CIRCUIT_AXES: Vec3[] = [
 const MAX_PROFILE_BINS = 64;
 /** The usual figure for cortex, in S/m. */
 export const CONDUCTIVITY = 0.3;
-/** nA/mm³ per µV/µm² at `CONDUCTIVITY`. */
 const CSD_UNIT = CONDUCTIVITY * 1e6;
 
 const twiddles = new Map<number, { cos: Float64Array; sin: Float64Array }>();
@@ -90,7 +87,6 @@ export function fft(re: Float64Array, im: Float64Array): void {
   }
 }
 
-/** What a squared FFT magnitude is multiplied by for a density in µV²/Hz, under a window. */
 function densityNorm(window: Float64Array, scale: number, fs: number): number {
   let squares = 0;
   for (const w of window) squares += w * w;
@@ -140,11 +136,6 @@ export type TSpectrogram = {
   decibels: Float32Array;
 };
 
-/**
- * One contact's power over time, as the summary's spectra: a one-sided Hann
- * density with each segment's mean off. Segments last about a thirty-second of
- * the run, so the result reads alike at any dt. Null for a run too short for one.
- */
 export function spectrogram(
   row: ArrayLike<number>,
   scale: number,
@@ -185,10 +176,6 @@ export function spectrogram(
   };
 }
 
-/**
- * Each row's power spectrum over the run, as the summary's: a one-sided Hann density with each
- * segment's mean off, half overlapping, over segments of about a quarter of the run.
- */
 export function rowSpectra(field: TLfpField): { frequencies: number[]; psd: Float32Array } {
   const n = powerOfTwoBelow(
     Math.min(
@@ -226,10 +213,6 @@ export type TCoherence = {
   segments: number;
 };
 
-/**
- * How well each of `others` follows `reference` at each frequency: Welch's
- * magnitude-squared coherence, over half-overlapping Hann segments.
- */
 export function coherenceWith(
   reference: ArrayLike<number>,
   others: readonly ArrayLike<number>[],
@@ -300,10 +283,6 @@ export type TTriggeredAverage = {
   events: number;
 };
 
-/**
- * Spikes of one moment share one stretch of the field, so they don't count as
- * independent: a cluster-robust standard error, with each moment a cluster.
- */
 function errorOverEvents(
   field: TLfpField,
   centres: readonly number[],
@@ -377,10 +356,6 @@ export function triggeredAverage(
   };
 }
 
-/**
- * A grid's axes, each with its largest component positive: those with the most slices first, and of
- * those the nearest `towards`, as a cube has no longest.
- */
 function gridAxes({ frame, slices }: TContactGrid, towards: Vec3 | null = null): Vec3[] {
   const nearness = ([x, y, z]: Vec3) =>
     towards ? Math.abs(x * towards[0] + y * towards[1] + z * towards[2]) : 0;
@@ -393,10 +368,6 @@ function gridAxes({ frame, slices }: TContactGrid, towards: Vec3 | null = null):
     });
 }
 
-/**
- * The axis contacts spread along most, its largest component positive: one of a grid's own, as the
- * spread of a cube is the same every way. Null if they don't spread.
- */
 export function arrayAxis(positions: Float32Array, grid: TContactGrid | null = null): Vec3 | null {
   if (grid) return gridAxes(grid)[0];
   const count = positions.length / 3;
@@ -422,12 +393,6 @@ export type TContactLine = {
   spacing: number;
 };
 
-/**
- * The evenly spaced lines of contacts along one axis, as a probe has one of and
- * a grid many: what a second derivative along that axis can be read from. That
- * is the array's main axis, or the first of a grid's to hold any, as the planes
- * of a stack may lie offset from each other. Empty where contacts are scattered.
- */
 export function contactLines(
   positions: Float32Array,
   grid: TContactGrid | null = null,
@@ -492,12 +457,6 @@ export type TCurrentSourceDensity = {
   limit: number;
 };
 
-/**
- * −σ ∂²φ/∂z² along a line of contacts, at full resolution then averaged into
- * columns: `field` holds the line's rows in order. Sinks come out negative.
- * Each contact's mean over the run is left out, as a steady offset between
- * contacts would otherwise read as a current that never changes.
- */
 export function currentSourceDensity(
   field: TLfpField,
   spacing: number
@@ -545,10 +504,6 @@ export function currentSourceDensity(
 
 export type TProfilePoint = { at: number; value: number };
 
-/**
- * A value over positions along an axis, from low to high: each contact's where
- * there are few places, else their means over stretches of the axis.
- */
 export function profileAlong(
   coordinate: ArrayLike<number>,
   value: (contact: number) => number

@@ -40,7 +40,6 @@ fn dotQuad(contact: vec3f, look: vec4f, corner: vec2f, modelView: mat4x4f, proje
   let outer = r + (ring + band + halo) * um;
   let opacity = mix(opacities.x, opacities.y, away);
   let place = projection * vec4f(c.xy + corner * outer, c.z + lift * r, 1.0);
-  // Clip z runs from 0 to w here: squeezed towards 0, keeping the order among the contacts.
   let z = place.z * mix(1.0, ${FRONT_DEPTH.toFixed(4)}, front);
   return mat4x4f(vec4f(place.x, place.y, z, place.w),
                  vec4f(r / outer, opacity, (r + ring * um) / outer, (r + (ring + band) * um) / outer),
@@ -120,7 +119,6 @@ function dotMaterial(
   return material;
 }
 
-/** The boxes of `voxels.ts` on WebGPU, with their colours written as given, in sRGB. */
 function voxelMaterial(share = 1): THREE.MeshBasicNodeMaterial {
   const look = attribute('aLook', 'vec4');
   const shade = float(SHADE_LEAST).add(

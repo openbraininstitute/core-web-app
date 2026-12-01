@@ -103,7 +103,6 @@ import type { UploadsOf } from './segment-arena';
  * colour.
  */
 const FOREGROUND: ThemeColors = { light: '#1a1a1a', dark: '#ffffff' };
-/** The halo round contacts over morphologies. */
 const HALO: ThemeColors = { light: '#ffffff', dark: '#1a1a1a' };
 const NO_DOTS: readonly ElectrodeGroup[] = [];
 
@@ -121,7 +120,6 @@ const MARKER_MIN_RADIUS = 3;
 const MARKER_REACH = 9;
 /** A synapse's radius in µm, and the least radius it is drawn with in device pixels, as in the small-circuit view. */
 const SYNAPSE_RADIUS = 0.5;
-/** How far back an orthographic view sees the boxes from, far past any circuit, as its rays do not meet. */
 const ORTHOGRAPHIC_EYE_UM = 1e8;
 const SYNAPSE_MIN_RADIUS = 2;
 /** How long the nudge lasts, in ms, and how much nearer it brings the view at its peak, as in morphoviewer. */
@@ -1527,7 +1525,6 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   setVoxels(voxels: IVoxelLayer | null): void {
     const before = this.voxelSet;
     const was = before?.layer;
-    // Only its outline moved, as a hover moves it: the boxes stand as they were written.
     if (
       before &&
       voxels &&
@@ -1791,27 +1788,18 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     });
   }
 
-  /**
-   * Sets the halo and the least radius of contacts: those among the cells have both, but for the parts hidden among
-   * somas, which have no halo to read as behind what hides them, and the rest have them if they ask.
-   */
   private styleContacts(): void {
     const { electrodeUniforms: over, fadingContactUniforms: fading, pixelRatio } = this;
     const halo = HALO_PX * pixelRatio;
     const smallest = minRadius(over.uRadius.value);
     const least = Math.max(smallest, HALOED_LEAST_PX * pixelRatio);
     const asked = this.electrodeGroups.some((group) => !group.among && group.halo);
-    // Shared with those among the cells.
     fading.uMinRadius.value = least;
     fading.uHalo.value = this.drawsMorphologies ? halo : 0;
     over.uHalo.value = asked ? halo : 0;
     over.uMinRadius.value = asked ? least : smallest;
   }
 
-  /**
-   * Draws the boxes in a mesh drawn after the synapses and before the contacts, made larger only when they outgrow it.
-   * Asks for a frame only where that changed what is drawn.
-   */
   private drawVoxels(): void {
     const set = this.voxelSet;
     const layer = set?.layer ?? null;
@@ -1846,13 +1834,11 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
       return changed;
     }
     if (!this.voxelOutline) {
-      // Opaque, so that it is drawn in render order with the contacts, which are blended over yet opaque.
       const lines = new THREE.LineSegments(
         new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
         new THREE.LineBasicMaterial({ depthTest: false, depthWrite: false })
       );
       lines.name = 'voxel outline';
-      // After the boxes, before the contacts, whose dot stays on top.
       lines.renderOrder = 0.78;
       this.scene.add(lines);
       this.voxelOutline = lines;

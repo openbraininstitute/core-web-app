@@ -77,7 +77,6 @@ export function isVoltageReportFile(file: TAssetBackedFile): boolean {
   );
 }
 
-/** An extracellular report registered as one; launch-system's runs label theirs voltage reports. */
 function isLfpReportFile(file: TAssetBackedFile): boolean {
   return (
     file.asset.content_type === AssetContentType.h5 && file.asset.label === AssetLabel.lfp_report
@@ -291,7 +290,6 @@ function H5SonataFileViewer({ file, context }: H5FileViewerProps) {
   const { entity, asset } = file;
   const reports = useSimulationReports();
   const report = useSimulationReport(asset.path.split('/').pop());
-  // The runs launch-system registers label an LFP report a voltage report; its config entry says what it is.
   if (isLfpReport(file, reports)) {
     return (
       <LfpViewer

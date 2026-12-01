@@ -246,10 +246,6 @@ export interface ElectrodeTransform {
   rotation: { x: number; y: number; z: number };
 }
 
-/**
- * How a layer's boxes nest, for drawing them far to near: planes of rows of boxes, each ascending along its axis. No
- * two boxes overlap, as far as the order is to hold.
- */
 export interface IVoxelLattice {
   /** The axes along which the planes follow each other, the rows of a plane, and the boxes of a row. */
   axes: Vec3;
@@ -389,10 +385,6 @@ export interface CircuitMorphologyView extends ViewControls {
   markerAt(x: number, y: number): ({ index: number } & MarkerOnScreen) | null;
   /** Told where each marker is drawn after every frame, null for one that is not; a frame is drawn for a new listener. */
   onMarkersOnScreen(listener: (markers: readonly (MarkerOnScreen | null)[]) => void): () => void;
-  /**
-   * Draw these electrodes in front of the cells, whatever is nearer the eye, or `among` them, faint where they are
-   * hidden; the array `highlighted` larger and lighter.
-   */
   setElectrodes(electrodes: readonly ElectrodeGroup[], highlighted: string | null): void;
   /** A contact's radius, in µm. */
   setElectrodeRadius(radius: number): void;

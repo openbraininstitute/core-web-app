@@ -120,7 +120,6 @@ void main() {
 	vCorner = position.xy;
 	vOpacity = mix( uOpacities.x, uOpacities.y, away );
 	gl_Position = projectionMatrix * vec4( c.xy + position.xy * outer, c.z + uLift * r, 1.0 );
-	// Clip z runs from -w to w here: squeezed towards -w, keeping the order among the contacts.
 	gl_Position.z = mix( gl_Position.z, ${FRONT_DEPTH.toFixed(4)} * gl_Position.z - ${(1 - FRONT_DEPTH).toFixed(4)} * gl_Position.w, uFront );
 }
 `;
@@ -147,10 +146,6 @@ void main() {
 }
 `;
 
-/**
- * Blending set out in full on `material`: three blends a material marked transparent only after every opaque one,
- * whatever its order, and the contacts are to be drawn over these boxes.
- */
 export function blendOver(material: THREE.Material): void {
   material.blending = THREE.CustomBlending;
   material.blendEquation = THREE.AddEquation;
@@ -212,17 +207,12 @@ export function electrodeMaterial(
   return material;
 }
 
-/** Has `material` draw in front of all else, blended over it, with the nearest of its own dots over the rest. */
 function drawInFront(material: THREE.Material): void {
   blendOver(material);
   material.depthTest = true;
   material.depthWrite = true;
 }
 
-/**
- * The materials of contacts drawn among the cells, where nothing is nearer the eye and where something is, and over
- * morphologies, each made by the tier's `make`.
- */
 export function contactMaterials<U, M extends THREE.Material>(
   uniforms: U,
   fadingUniforms: U,

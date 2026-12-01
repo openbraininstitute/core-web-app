@@ -1,13 +1,3 @@
-/**
- * Draws boxes of a field among the cells: each has its own size, colour and opacity, and is blended over what is behind
- * it. A box with no opacity draws nothing. Unlike the dots of `electrodes.ts`, a box has its size in µm whatever the
- * zoom, and only the faces towards the eye are drawn, so that a box counts once.
- *
- * There are two passes, whose depth tests are each other's opposite: a face at its own opacity where nothing is nearer
- * the eye, and fainter where something is. The hidden pass goes first, which keeps the blending far to near: at any
- * pixel, what is hidden lies behind the surface there, and the rest in front of it.
- */
-
 import * as THREE from 'three';
 
 import { lowerBound } from '@/utils/sorted';
@@ -42,7 +32,6 @@ void main() {
 }
 `;
 
-// The colours as they came, in sRGB: no tone mapping and no conversion.
 const FRAGMENT = /* glsl */ `
 uniform float uShare;
 in vec4 vLook;
@@ -60,9 +49,6 @@ export function voxelMaterial(share = 1): THREE.ShaderMaterial {
   });
 }
 
-/**
- * The boxes' materials, each made by the tier's `make`: where nothing is nearer the eye and where something is.
- */
 export function voxelMaterials<M extends THREE.Material>(make: (share?: number) => M) {
   const voxel = make();
   blendOver(voxel);
@@ -137,11 +123,6 @@ export function growRoundVoxels(
   }
 }
 
-/**
- * Visits `count` groups, ascending along an axis, far to near from an eye there: those on either side of it from the
- * outside in, then the one it is at. A group's side is told by the middle of the gap to the next, not by its centre, as
- * an eye past the centre of a box is still on that box's side of the gap.
- */
 function farToNear(
   count: number,
   placeOf: (group: number) => number,
@@ -156,11 +137,6 @@ function farToNear(
   visit(nearest);
 }
 
-/**
- * The order to blend a layer's boxes in, far to near. Boxes that do not overlap are separated by a gap along some axis,
- * and the one on the eye's side of it goes later, so this holds whatever their shape, unlike their centres' depth, and
- * changes only as the eye crosses a gap. Walking the lattice takes no sort.
- */
 export class VoxelOrder {
   /** The box to draw at each place. */
   readonly boxes: Uint32Array;
@@ -242,7 +218,6 @@ export class VoxelOrder {
   }
 }
 
-/** Writes values into `attribute`, to be uploaded only if one differs. Says whether one did. */
 function writeChanged(
   attribute: THREE.BufferAttribute,
   order: Uint32Array,
@@ -264,10 +239,6 @@ function writeChanged(
   return changed;
 }
 
-/**
- * Writes the layer's boxes into `geometry` in the given order, with `centre`, in the circuit's frame, taken off where
- * they are. Says whether that changed it.
- */
 export function writeVoxels(
   { centres, sizes, looks, frame }: IVoxelLayer,
   centre: Vec3,

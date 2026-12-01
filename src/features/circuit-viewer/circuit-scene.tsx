@@ -93,10 +93,6 @@ export interface IElectrodeOverlayOptions {
    * then also owns it: the viewer's own show/hide toggle stops gating them.
    */
   visibleIds?: readonly string[];
-  /**
-   * Groups drawn as they are beside the array's, in their own colours, such as
-   * contacts coloured by a recorded field: not scoped, styled or toggled from the menu.
-   */
   drawn?: ICircuitOverlayGroup[];
   /** Boxes of a field, drawn through the cells and under the groups. */
   voxels?: IVoxelLayer | null;

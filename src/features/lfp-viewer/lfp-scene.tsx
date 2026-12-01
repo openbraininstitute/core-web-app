@@ -45,12 +45,9 @@ import type { TimeCursor } from '@/features/sonata-viewer/time-cursor';
 import type { WorkspaceContext } from '@/types/common';
 
 const SCENE_FEATURES: Partial<IEntityViewerFeatures> = { nodesTable: false };
-/** Colours change at most this often while playing. */
 const RECOLOR_MS = 50;
 const HOVERED_COLOR = '#8c8c8c';
-/** Darker than the hovered ring: a line a pixel wide in grey is lost among the boxes. */
 const OUTLINE_COLOR = '#141414';
-/** Shorter than a replay's: at the usual fade, most cells of a busy circuit are lit at any moment, hiding the field. */
 const SPIKE_AFTERGLOW_IN_SECONDS = 0.1;
 const CONTACT_VIEWS = [
   { value: 'voxels', label: 'Voxels' },
@@ -61,7 +58,6 @@ type TContactView = (typeof CONTACT_VIEWS)[number]['value'];
 
 const LEVEL_COLORS = Array.from({ length: SCENE_LEVELS }, (_, i) => hexAt(positionOfLevel(i)));
 
-/** Each contact's colour level at a bin; under `hideBelow` µV, zero's, so its ring still shows it. */
 function levelsAt(
   field: TLfpField,
   scale: TColourScale,
@@ -80,7 +76,6 @@ function sameLevels(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && a.every((level, c) => level === b[c]);
 }
 
-/** The colour of the band round each contact that has one: its trace's, as the traces draw it, or grey under the pointer. */
 function bandsOf(
   colours: ReadonlyMap<number, string>,
   selected: number | null,
@@ -97,7 +92,6 @@ function bandsOf(
 
 type TSpikeRead = { spikes: CircuitSpikes | null; problem: string | null };
 
-/** A spike file read for the scene, for as long as this is mounted. */
 function SpikeFile({
   file,
   ctx,
@@ -154,10 +148,6 @@ type TProps = {
   active: boolean;
 };
 
-/**
- * The circuit with the report's contacts over it, each coloured by the field
- * there at the player's time, on the scale the map uses.
- */
 export function LfpScene({
   circuit,
   populationName,
@@ -191,7 +181,6 @@ export function LfpScene({
     return { axis, index: Math.min(chosenIndex ?? Math.floor(last / 2), last) };
   }, [grid, view, chosenAxis, chosenIndex]);
 
-  // Recoloured only while on screen, and drawn again only where a contact's colour changed.
   useEffect(() => {
     if (!active) return;
     const recolor = throttle((bin: number) => {
@@ -219,7 +208,6 @@ export function LfpScene({
     if (!positions || !fieldLevels) return undefined;
     const xyzOf = (c: number) => [positions[c * 3], positions[c * 3 + 1], positions[c * 3 + 2]];
     const groups: ICircuitOverlayGroup[] = [];
-    // Voxels and slices show the rest; with some ticked, all of those are banded.
     if (view === 'points' && !only) {
       const byLevel: number[][] = LEVEL_COLORS.map(() => []);
       for (let c = 0; c < field.contacts; c++) {
@@ -236,7 +224,6 @@ export function LfpScene({
         });
       });
     }
-    // Filled by the field as the rest are, in a band of their trace's colour, so that a trace is found in the scene.
     const banded = new Map<string, { level: number; band: string; coordinates: number[] }>();
     for (const [c, band] of bands) {
       if (c >= field.contacts) continue;
@@ -273,8 +260,6 @@ export function LfpScene({
     () => (placement && fieldLevels ? voxelsOf(placement, fieldLevels) : null),
     [placement, fieldLevels]
   );
-  // Its box is outlined: more opacity would read as a stronger field.
-  // In its trace's colour, as the traces draw it.
   const outlinedBox = useMemo(
     () => (placement && hoveredContact !== null ? placement.shown.indexOf(hoveredContact) : -1),
     [placement, hoveredContact]
@@ -298,7 +283,6 @@ export function LfpScene({
   const [glow, setGlow] = useState(DEFAULT_SPIKE_GLOW);
   const spikeFile = populationName ? spikeFiles[0] : undefined;
   const shownSpikes = spikesOn ? (spikeRead?.spikes ?? undefined) : undefined;
-  // Follows the player only while on screen, and finds its place again when back.
   const spikes = useMemo<ISpikeReplayBinding | undefined>(
     () =>
       shownSpikes && {
@@ -315,7 +299,6 @@ export function LfpScene({
   const spikesLoading = spikesOn && !shownSpikes && !spikeRead?.problem;
 
   return (
-    // Its panes fill the screen, so a wheel over the scene has no page to scroll.
     <div className="relative h-full min-h-0 overflow-hidden rounded-2xl" {...{ [WHEEL_ZOOMS]: '' }}>
       {drawsEachCell !== undefined && (
         <CircuitScene

@@ -517,8 +517,6 @@ function buildColumnDefs({
       filter: useSetFilter ? CategoricalFilter : isNumeric ? NumericFilter : TextFilter,
       filterParams: useSetFilter ? { library: c.library } : undefined,
       suppressHeaderMenuButton: true,
-      // Columns of a set width share out what the rest leave of the grid, never narrower than set.
-      // The others are sized to their values, which drops a flex.
       ...(preferred === undefined ? { minWidth: 60, width } : { flex: 1, minWidth: width, width }),
       cellClass: isNumeric ? 'ag-right-aligned-cell' : undefined,
       valueFormatter: isNumeric

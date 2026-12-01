@@ -345,10 +345,6 @@ export function drawChangeRules(
   ctx.restore();
 }
 
-/**
- * Sizes `canvas` to a plot of `width` by `height` px showing `from` to `to`, and
- * draws on it each change's rule and the event marks. Returns the groups as drawn.
- */
 export function drawTimelineMarks(
   canvas: HTMLCanvasElement,
   from: number,
@@ -370,10 +366,6 @@ export function drawTimelineMarks(
   return drawEventMarks(ctx, view, width, height, events, hovered);
 }
 
-/**
- * The markers at a point of the plot, in px from its top left: by marker or name
- * along the top or bottom, or - with `alongRules` - anywhere along a change's rule.
- */
 export function markerGroupAt(
   groups: readonly MarkerGroup[],
   x: number,

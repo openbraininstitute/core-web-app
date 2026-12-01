@@ -46,14 +46,12 @@ import type {
 } from '@/features/lfp-viewer/summary';
 import type { WorkspaceContext } from '@/types/common';
 
-/** How often a summary being built is asked after. */
 const BUILDING_POLL_MS = 5000;
 const REGROUP_POLL_MS = 60_000;
 
 /** The rows one view may ask for: read together, so what they cost is their bytes, 2 a step. */
 export const MAX_ROW_READS = 256;
 
-/** The bytes a window of traces may hold at once, decoded: past it the overview is drawn. */
 const MAX_WINDOW_BYTES = 64 * 2 ** 20;
 
 export type TLfpSummary = TGroupStats & {
@@ -91,10 +89,6 @@ export const statsFromOverview = ({ spectra, field }: TChosenField) =>
 export const overRowLimit = ({ choice, field }: TChosenField, contacts: number) =>
   field.kind !== 'value' && contacts * choice.groups.length > MAX_ROW_READS;
 
-/**
- * A read of a summary built again since its status was read asks the status again: once, however
- * many reads of that summary fail, and not after the status has moved on from it.
- */
 export function askStatusIfChanged(
   queryClient: QueryClient,
   source: TLfpSummarySource,
@@ -116,11 +110,6 @@ export function askStatusIfChanged(
   };
 }
 
-/**
- * An LFP report's summary from Bluenaas, which builds it the first time it is
- * asked: its status, asked again while it builds, then, once ready, its index
- * and the total's overview, stats and spectra.
- */
 export function useLfpSummary(source: TLfpSummarySource) {
   const queryClient = useQueryClient();
   const status = useQuery({
@@ -129,7 +118,6 @@ export function useLfpSummary(source: TLfpSummarySource) {
     refetchInterval: (query) => {
       const status = query.state.data;
       if (status?.state === 'building') return BUILDING_POLL_MS;
-      // Asked again while its groups may be on the way, for the summary that has them
       const open =
         status?.state === 'ready'
           ? queryClient.getQueryData<TLfpSummary>(
@@ -167,7 +155,6 @@ export function useLfpSummary(source: TLfpSummarySource) {
   return { status, summary };
 }
 
-/** What a read of a summary holds on to, for as long as the cache keeps it. */
 type TSummaryRead = { queryClient: QueryClient; source: TLfpSummarySource; sha256: string };
 
 type TAxisRead = TSummaryRead & { index: TLfpSummaryIndex; axis: TLfpAxis };
@@ -179,14 +166,12 @@ type TRangeAsked = {
   reject: (error: unknown) => void;
 };
 
-/** By summary, the ranges asked for since it was last read from. */
 const rangesAsked = new Map<string, TRangeAsked[]>();
 
 async function readRangesAsked(
   { queryClient, source, sha256 }: TSummaryRead,
   asked: readonly TRangeAsked[]
 ) {
-  // Read for as long as anyone still wants a part of it
   const reading = new AbortController();
   let wanted = asked.length;
   for (const { signal, reject } of asked) {
@@ -216,10 +201,6 @@ async function readRangesAsked(
   }
 }
 
-/**
- * A summary's bytes, read with every other range of it asked for at the same moment, as a view's
- * are: in one request, so with one check of the reader's access.
- */
 function rangesOf(at: TSummaryRead, signal: AbortSignal): TReadRange {
   const key = keyBuilderLfpSummary.part(at.source, 'ranges', at.sha256).join('/');
   return (range) =>
@@ -265,7 +246,6 @@ const groupSharesQuery = (at: TAxisRead, group: number) =>
     readContactShares(read, at.index, at.axis, group)
   );
 
-/** A group's block coding of a level, read once and kept. */
 const blockCoding = (at: TAxisRead, group: number, levelAt: number) =>
   at.queryClient.fetchQuery(
     groupQuery(at, 'blocks', [group, levelAt], (read) =>
@@ -298,7 +278,6 @@ export const rowQuery = (at: TAxisRead, group: number, contact: number) =>
     ROWS_GC_MS
   );
 
-/** A contact's tile of a level: a block at full resolution, else bins of an overview. */
 const tileQuery = (at: TAxisRead, group: number, contact: number, levelAt: number, tile: number) =>
   groupQuery(
     at,
@@ -338,10 +317,6 @@ const allRead = <T>(results: UseQueryResult<T>[]) => ({
   failed: results.some((r) => r.isError),
 });
 
-/**
- * The field chosen, read once and kept per group. While it is being read the
- * one before stays on show, so that picking a group doesn't blank the panes.
- */
 export function useChosenField(
   source: TLfpSummarySource,
   summary: TLfpSummary,
@@ -363,7 +338,6 @@ export function useChosenField(
     queries: isTotalField(choice) ? [] : choice.groups.map((group) => groupSharesQuery(at, group)),
     combine: allRead<Float32Array>,
   });
-  // Only one group's are shown: a sum's are worked out from its field, so they'd be read for nothing.
   const oneOfAGroup = !isTotalField(choice) && choice.groups.length === 1;
   const groupStats = useQuery({
     ...groupStatsQuery(at, choice.groups[0]),
@@ -372,7 +346,6 @@ export function useChosenField(
   const failed = read.failed || (oneOfAGroup && groupStats.isError);
   const wanted = useMemo<TChosenField | null>(() => {
     if (isTotalField(choice)) return totalField;
-    // The shares are waited for, but the field is shown without them where they can't be read
     if (!read.data || (!shares.data && !shares.failed)) return null;
     if (choice.groups.length > 1) {
       const field = sumFields(read.data);
@@ -405,11 +378,6 @@ type TContactRows = {
 const NO_ROWS: TContactRows = { field: null, problem: null };
 const TOO_MANY_ROWS: TContactRows = { field: null, problem: RowsProblem.TooMany };
 
-/**
- * Contacts at full resolution: from the overview where it is already that,
- * else each contact's own row of each group chosen, read by range once and kept, while `enabled`,
- * unless that is over the limit.
- */
 export function useContactRows(
   source: TLfpSummarySource,
   summary: TLfpSummary,
@@ -472,7 +440,6 @@ type TWindowRows = {
   failed: boolean;
 };
 
-/** The tiles a level's reads must fit in for it to be read at all: a narrow window's, with room to pan. */
 const NARROW_WINDOW_TILES = 3;
 
 function windowBytes(
@@ -486,11 +453,6 @@ function windowBytes(
   return rows * tiles * tileBins * width * 2;
 }
 
-/**
- * The finest level `rows` rows can be read at, the overview where none are, and the level a window
- * of `spanMs` across `width` pixels is read at: the coarsest with a bin a pixel, the finest at most,
- * the overview where that is as fine.
- */
 export function windowReadLevel(
   index: TLfpSummaryIndex,
   axis: TLfpAxis,
@@ -508,19 +470,12 @@ export function windowReadLevel(
             windowBytes(index, axis, rows, at, NARROW_WINDOW_TILES) <= MAX_WINDOW_BYTES
         );
   const at = Math.max(finest, windowLevel(axis, spanMs / index.time.dt, width));
-  // A short run's overview is its values: none finer is read
   return { finest, levelAt: axis.levels[at].step < axis.levels[coarsest].step ? at : coarsest };
 }
 
 const covers = (field: TLfpField, from: number, to: number) =>
   field.start <= from && field.start + field.bins * field.binMs >= to;
 
-/**
- * Contacts over a window of time, at the coarsest level with a bin for each of `width` pixels, or
- * the finest their reads fit in: read in tiles, kept, and shared with the next window. None where
- * the overview already has that, which is then drawn. While a window is read the last one of the
- * same field stays on show, where it covers the window.
- */
 export function useWindowRows(
   source: TLfpSummarySource,
   summary: TLfpSummary,
@@ -538,7 +493,6 @@ export function useWindowRows(
   const finestBinMs = axis.levels[finest].step * index.time.dt;
   const fromOverview = levelAt === axis.levels.length - 1;
   const inWindow = fromOverview ? [] : windowTiles(index, axis, levelAt, [from, to]);
-  // Kept while the window moves within the same tiles, so the field isn't put together again
   const [firstTile, tileCount] = [inWindow[0], inWindow.length];
   const tooMany = windowBytes(index, axis, rowsRead ?? 0, levelAt, tileCount) > MAX_WINDOW_BYTES;
   const queryClient = useQueryClient();
@@ -617,11 +571,6 @@ export type TContactPositions =
 
 const NO_POSITIONS = { positions: null, blocks: null };
 
-/**
- * Where the report's contacts are, from its recording array's stored
- * locations, in the report's order. Absent where the array has none, or they
- * do not match the report.
- */
 export function useContactPositions(
   ctx: WorkspaceContext,
   arrayId: string | null,

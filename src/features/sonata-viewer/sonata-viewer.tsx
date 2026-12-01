@@ -363,8 +363,6 @@ export function SonataReportView({
     (nodeId: number | null, traceIndex?: number) => setHovered(inPopulation(nodeId, traceIndex)),
     [inPopulation]
   );
-  // The cell of the line under the pointer in the traces, which the scene alone shows: the lines
-  // drawn follow `hovered`, and would be drawn anew at every move.
   const [lineHovered, setLineHovered] = useState<THoveredCell | null>(null);
   const handleLineHover = useCallback(
     (nodeId: number | null) => setLineHovered(inPopulation(nodeId)),

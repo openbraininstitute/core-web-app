@@ -21,7 +21,6 @@ import type { TContactBlock } from '@/features/lfp-viewer/contacts';
 
 import styles from '@/features/circuit-nodes/circuit-nodes-table.module.css';
 
-/** A row of the grid, which goes by its node id: here the contact it is. */
 type TContactRow = Record<string, string | number | null> & { node_id: number };
 
 const STAT_COLUMNS: { key: string; short: string; unit: string; digits: number }[] = [
@@ -89,7 +88,6 @@ function compare(a: string | number | null, b: string | number | null): number {
   return String(a).localeCompare(String(b), undefined, { numeric: true });
 }
 
-/** The rows a grid's filters and sort leave, in its order. */
 function queryContacts(
   rows: readonly TContactRow[],
   sort: readonly SortItem[],
@@ -107,7 +105,6 @@ function queryContacts(
   });
 }
 
-/** `queryContacts` over `rows`, keeping the last query's rows for the next block the grid asks for. */
 function contactQuery(rows: readonly TContactRow[]) {
   let last: { key: string; kept: TContactRow[] } | null = null;
   return (sort: readonly SortItem[], filter: FilterModel): TContactRow[] => {
@@ -117,11 +114,6 @@ function contactQuery(rows: readonly TContactRow[]) {
   };
 }
 
-/**
- * The report's contacts, one a row, in the grid the simulations' cells are in: where each is and
- * its field's statistics over the run. A click on a row ticks its contact, as a voltage report's
- * rows tick their cells; the selected contact's row is marked and brought into view.
- */
 export function ElectrodesTable({
   contacts,
   statNames,
@@ -216,7 +208,6 @@ export function ElectrodesTable({
     });
   }, [contacts, statNames, stats, shares, positions, blocks]);
 
-  // The columns hidden, so that those that come in later, as positions do, are shown.
   const [hiddenColumns, setHiddenColumns] = useState<ReadonlySet<string>>(() => new Set());
   const visibleColumns = useMemo(
     () => new Set(columns.map((c) => c.name).filter((name) => !hiddenColumns.has(name))),
@@ -280,7 +271,6 @@ export function ElectrodesTable({
   const tickedInTable = inTable.filter((contact) => selected.has(contact)).length;
   const pickAllState = pickAllStateOf(tickedInTable, inTable.length);
 
-  // Selected in the traces or the map, so brought into view here.
   const [focusRow, setFocusRow] = useState<{ nodeId: number; key: number }>();
   useEffect(() => {
     if (selectedContact === null) return;

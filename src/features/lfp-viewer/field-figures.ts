@@ -24,7 +24,6 @@ import type {
 import type { TFieldRow } from '@/features/lfp-viewer/field-structure';
 import type { Figure } from '@/features/spike-viewer/spike-statistics/figures';
 
-/** One hue, from pale for little power to dark for much. */
 const POWER_COLOURS: TColourStops = [
   [0, '#f0f5ff'],
   [0.25, '#adc6ff'],
@@ -32,7 +31,6 @@ const POWER_COLOURS: TColourStops = [
   [0.75, '#1d39c4'],
   [1, '#002766'],
 ];
-/** The range of power a spectrogram shows below its strongest. */
 const SPECTROGRAM_RANGE_DB = 50;
 const MATRIX_TICKS = 12;
 /** A contact's line, in its colour. */
@@ -88,10 +86,6 @@ function heatmap({
   ] as unknown as Data[];
 }
 
-/**
- * A figure's time axis follows a zoom; its data stays, so Plotly needn't read it
- * again, and a zoom of the plot's other axis stays too.
- */
 export function withTimeWindow(figure: Figure, window: [number, number]): Figure {
   return {
     ...figure,
@@ -253,7 +247,6 @@ export function profileFigure({
     ] as Data[],
     layout: {
       ...BASE_LAYOUT,
-      // Frames at the player's time keep a zoom of the plot; a new measure starts afresh.
       uirevision: range ? 'at-time' : measure,
       xaxis: axis(measure, range ? { range, zeroline: true, zerolinecolor: '#cbd5e1' } : {}),
       yaxis: axis(axisLabel),

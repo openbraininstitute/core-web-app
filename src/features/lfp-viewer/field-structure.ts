@@ -7,22 +7,13 @@ import { computeTicks } from '@/features/spike-viewer/renderer/axis-overlay';
 
 import type { TLfpField } from '@/features/lfp-viewer/summary';
 
-/** Bins the measurements are taken over at most: blocks of the overview's, averaged. */
 const MEASURED_BINS = 512;
 const MODE_ITERATIONS = 50;
 const MODE_TOLERANCE = 1e-6;
-/** Rows a map has at least, where there are as many contacts. */
 const ROWS_AT_LEAST = 64;
-/** A share of the field's variance this small, left once the shared signal is off, is rounding. */
 const ROUNDING_SHARE = 1e-9;
-/**
- * How far above chance a straight line has to explain the contacts' weights: a random pattern fits
- * 3 / (contacts - 1) of its variance to three axes on average, and a few contacts fit anything.
- */
 const LINE_ABOVE_CHANCE = 4;
-/** Rows open along the field where a straight line explains this share of the weights. */
 const LINE_EXPLAINS_MOST = 0.5;
-/** Differences up to this many steps of a stored field are its rounding. */
 const ROUNDING_STEPS = 1;
 
 export const RowOrder = { Along: 'along', Similar: 'similar', Contacts: 'contacts' } as const;
@@ -77,7 +68,6 @@ export function signOfLargest(values: ArrayLike<number>): 1 | -1 {
 }
 
 export function leadingVector(values: Float32Array, contacts: number, bins: number): Float32Array {
-  // Deterministic and with no symmetry the field could share.
   let vector = Float64Array.from({ length: contacts }, (_, c) => 1 + ((c * 7919) % 101) / 101);
   const inBins = new Float64Array(bins);
   for (let iteration = 0; iteration < MODE_ITERATIONS; iteration++) {
@@ -105,7 +95,6 @@ export function leadingVector(values: Float32Array, contacts: number, bins: numb
     vector = next;
     if (change < MODE_TOLERANCE) break;
   }
-  // Its sign is arbitrary: fixed, so that a map does not flip between visits.
   const sign = signOfLargest(vector);
   return Float32Array.from(vector, (v) => v * sign);
 }
@@ -187,7 +176,6 @@ export function fieldDirection(
   }
   const trace = a[0][0] + a[1][1] + a[2][2];
   if (trace === 0) return null;
-  // An array that is a line or a plane gives a line within it: this keeps its missing axes at zero.
   for (let i = 0; i < 3; i++) a[i][i] += trace * 1e-6;
   const solved = solve3(a, b);
   if (!solved) return null;
@@ -286,8 +274,6 @@ export function rowTicks(rows: readonly TFieldRow[], target: number): TRowTick[]
     computeTicks(at[at.length - 1], at[0], count, true)
       .reverse()
       .map((t) => ({ row: rowAt(t), label: signedMicrons(t) }));
-  // Rows hold equal counts of contacts, so round distances bunch where contacts leave a gap:
-  // the finest step whose labels keep at least half the room wanted for each.
   const room = rows.length / target / 2;
   const fits = (ticks: TRowTick[]) =>
     ticks.every((tick, i) => i === 0 || tick.row - ticks[i - 1].row >= room);
@@ -325,7 +311,6 @@ export function traceLabels(traces: readonly number[], along: Float32Array | nul
 /** Each trace's height in px, for those that scroll: Fit has every one in the pane. */
 export const LANE_HEIGHTS = { fit: null, small: 16, medium: 32, large: 64 } as const;
 export type TLaneHeight = keyof typeof LANE_HEIGHTS;
-/** Above this many traces they open at Small, scrolling, as Fit would squeeze them. */
 const FIT_AT_MOST = 64;
 
 /** The height picked, or until one is, Fit for as few traces as it shows well and Small for more. */
@@ -333,8 +318,6 @@ export function laneHeightOf(chosen: TLaneHeight | null, traced: number): TLaneH
   return chosen ?? (traced > FIT_AT_MOST ? 'small' : 'fit');
 }
 
-// The ticked alone, or every contact while none are, as the spike raster and a voltage report draw theirs;
-// in the rows' order, so that both views read from top to bottom alike.
 export function tracedContacts(rows: readonly TFieldRow[], ticked: readonly number[]): number[] {
   const ordered = rows.flatMap((row) => row.contacts);
   if (ticked.length === 0) return ordered;
@@ -349,7 +332,6 @@ export function withoutShared(field: TLfpField): TLfpField {
   for (let c = 0; c < contacts; c++) {
     for (let i = 0; i < perContact; i++) mean[i] += data[c * perContact + i];
   }
-  // Summed first, so that a signal every contact shares leaves an exact zero.
   for (let i = 0; i < perContact; i++) mean[i] /= contacts;
 
   let largest = 0;
@@ -357,14 +339,12 @@ export function withoutShared(field: TLfpField): TLfpField {
     largest = Math.max(largest, Math.abs(data[at] - mean[at % perContact]));
   }
   if (largest <= ROUNDING_STEPS) return { ...field, data: new Int16Array(data.length) };
-  // A scale of its own: what is left can be far smaller than what was shared.
   const stretch = 32767 / largest;
   const residual = new Int16Array(data.length);
   for (let at = 0; at < data.length; at++) {
     residual[at] = Math.round((data[at] - mean[at % perContact]) * stretch);
   }
   if (kind === 'min_max') {
-    // Taken off each end apart, the ends can cross.
     for (let low = 0; low < residual.length; low += 2) {
       if (residual[low] > residual[low + 1]) {
         const swap = residual[low];

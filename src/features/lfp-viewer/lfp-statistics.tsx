@@ -67,14 +67,11 @@ const StatisticsPlot = dynamic(
   { ssr: false, loading: () => <Spin className="m-auto" /> }
 );
 
-/** Contacts drawn at once beside the mean, or with the first. */
 const MAX_COMPARED = 8;
-/** Contacts compared with the selected one until some are ticked. */
 const DEFAULT_COMPARED = 4;
 const HALF_WINDOWS_MS = [5, 10, 20, 50, 100];
 const DEFAULT_HALF_WINDOW_MS = 20;
 const CURSOR_REDRAW_MS = 100;
-/** What reading a line's rows at full resolution may hold in the query cache; it is held twice. */
 const MAX_LINE_READ_BYTES = 512 * 2 ** 20;
 
 type TPlotKind =
@@ -202,10 +199,6 @@ function usePlayerTime(timeCursor: TimeCursor, active: boolean): number | null {
   return time;
 }
 
-/**
- * What the field shows beyond the traces, one plot at a time: each reads what
- * it needs from the summary only once picked.
- */
 export function LfpStatistics(props: TStatisticsProps) {
   const { summary, positions, grid, direction, spikeFiles } = props;
   const [plot, setPlot] = useState<TPlotKind>('psd');
@@ -264,7 +257,6 @@ const ROWS_PROBLEMS: Record<TRowsProblem, string> = {
 };
 const PICK_A_CONTACT = 'Pick a contact in the table';
 
-/** A contact's name in a note: one not picked says why it is shown. */
 const nameIn =
   (selected: number | null, picked: boolean, firstTicked?: number) =>
   (contact: number): string =>
@@ -303,7 +295,6 @@ function SpectrumPlot({
 }: TPlotProps) {
   const { index } = summary;
   const { spectra } = chosen;
-  // The mean alone until a contact is ticked or picked: it needs none to be about.
   const contacts = useMemo(
     () =>
       match({ ticked, picked: contactPicked ? selectedContact : null })
@@ -315,7 +306,6 @@ function SpectrumPlot({
         .otherwise(() => []),
     [ticked, contactPicked, selectedContact]
   );
-  // Groups added up have no stored spectrum, so their contacts' are worked out from their rows.
   const { field, problem } = useContactRows(source, summary, chosen, spectra ? [] : contacts, open);
   const figure = useMemo(() => {
     const dtMs = index.time.dt;
@@ -448,7 +438,6 @@ function TriggeredPlot(props: TPlotProps) {
   );
 }
 
-/** Apart from the controls, as its spikes are downloaded while it is mounted. */
 function TriggeredFigure({
   picker,
   source,
@@ -682,7 +671,6 @@ function ProfilePlot({
   const measures = Object.entries(STORED_MEASURES).filter(([name]) => index.stats.includes(name));
   const first = (measures[0]?.[0] ?? 'at-time') as TProfileMeasure;
   const [picked, setMeasure] = useState(first);
-  // The total's share is all of it, so it is only offered for groups.
   const measure = picked === 'share' && !shares ? first : picked;
   const axis = useMemo(
     () => direction?.axis ?? (positions ? arrayAxis(positions, grid) : null),
@@ -694,7 +682,6 @@ function ProfilePlot({
   );
   const atTime = measure === 'at-time';
   const time = usePlayerTime(timeCursor, atTime && visible);
-  // The field's largest, as its colour scale's limit leaves its peaks off the axis.
   const limit = useMemo(() => {
     if (!atTime) return 0;
     let largest = 0;

@@ -34,7 +34,6 @@ import styles from './chrome-animations.module.css';
 const LEFT_TOP = 12;
 const GAP = 8;
 const LEFT_HEIGHT = 32 + GAP + 32;
-/** What the colour-by column leaves free below it: the axes gizmo, in its corner, and a gap. */
 const ABOVE_GIZMO = LEFT_TOP + GIZMO_SIZE + LEFT_TOP + GAP;
 // `top-3`, a button's `size-8` and `gap-2`, in rem as the root font is not 16px.
 const BESIDE_RECENTRE = '3.25rem';

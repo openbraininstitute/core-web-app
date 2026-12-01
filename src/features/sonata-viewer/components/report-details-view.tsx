@@ -460,7 +460,6 @@ function SharedTracesPlot({
 
   const [tip, setTip] = useState<TraceHover>();
   const tipCell = tip ? (population.traces[tip.traceIndex]?.nodeId ?? null) : null;
-  // Taken back once it moves on, or the plot goes from under the pointer.
   useEffect(() => {
     if (tipCell === null) return;
     onCellHover?.(tipCell);

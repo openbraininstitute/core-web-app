@@ -28,7 +28,6 @@ function contextHeaders(ctx: WorkspaceContext) {
   return { ...getEntityCoreContext(ctx).headers, accept: 'application/json' };
 }
 
-/** Bluenaas answers 412 where the summary built is no longer the one of this sha256. */
 const ifMatch = (sha256: string) => ({ 'If-Match': `"${sha256}"` });
 
 /** The summary's status, its build queued where there is neither a summary nor a build. */

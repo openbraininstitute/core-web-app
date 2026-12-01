@@ -1,6 +1,5 @@
 import type { TLfpField } from '@/features/lfp-viewer/summary';
 
-/** Negative, a sink, in blue; positive, a source, in orange; near zero, pale grey. */
 const STOPS = ['#08306b', '#2171b5', '#9ecae1', '#f2f2f2', '#fdae6b', '#e6550d', '#7f2704'];
 
 /** A colour scale as Plotly takes it: positions from 0 to 1, each with its colour. */
@@ -11,7 +10,6 @@ export const DIVERGING_COLOURS: TColourStops = STOPS.map((colour, i) => [
   colour,
 ]);
 
-/** Below this |V| the scale is close to linear; above it, logarithmic. */
 const CORE_UV = 10;
 /** Colours the contacts of the 3D scene are binned into: odd, so zero has its own. */
 export const SCENE_LEVELS = 17;
@@ -37,7 +35,6 @@ const SAMPLES_PER_CONTACT = 2_048;
 export function fieldLimit(field: TLfpField): number {
   const { data, scale, contacts } = field;
   const perContact = data.length / contacts;
-  // Odd: min/max data alternates lows and highs, and an even stride would read one of them only.
   const stride = Math.max(1, Math.floor(perContact / SAMPLES_PER_CONTACT)) | 1;
   const n = Math.ceil(perContact / stride);
   const top = new Float32Array(n - Math.floor((n - 1) * 0.999));

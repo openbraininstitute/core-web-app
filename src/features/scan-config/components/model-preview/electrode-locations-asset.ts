@@ -43,7 +43,6 @@ export async function downloadElectrodeLocations({
   return (await response.json()) as TElectrodeLocationsDictionarySummary;
 }
 
-/** An array with no stored locations draws nothing, and is not an error. */
 const NO_LOCATIONS: TElectrodeLocationsDictionarySummary = {};
 
 /** A recording array's stored electrode locations: one read and cache entry for every view of it. */

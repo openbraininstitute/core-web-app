@@ -11,12 +11,6 @@ export function recordingArrayId(electrodesFile: unknown): string | null {
 
 export type TContactBlock = { name: string; first: number; count: number };
 
-/**
- * Each contact's position in the report's order: the array's blocks in the order
- * they are stored, each block's contacts in turn. Null when that order gives a
- * different number of contacts than the report has, as when a block's name is a
- * number, which JavaScript lists before the others.
- */
 export function contactPositions(
   locations: TElectrodeLocationsDictionarySummary,
   contacts: number

@@ -30,7 +30,6 @@ export function combinedTest<T>(
 
 export function textTest(f: TextFilter): (value: string) => boolean {
   const q = (f.filter ?? '').toLowerCase();
-  // Text can hold spaces, so only commas part its values.
   const any = new Set(listedValues(q, /,/));
   return match(f.type)
     .with('contains', () => (v: string) => v.toLowerCase().includes(q))

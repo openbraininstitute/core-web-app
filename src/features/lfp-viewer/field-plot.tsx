@@ -30,7 +30,6 @@ import type { EventsHover } from '@/features/spike-viewer/renderer/raster-render
 export const FieldPlotMode = { Traces: 'traces', Map: 'map' } as const;
 export type TFieldPlotMode = (typeof FieldPlotMode)[keyof typeof FieldPlotMode];
 
-/** The traces' lanes on show, [first, end), and the plot's width in px. */
 /** The lanes on show a screen at a time: the first of the screen the top one is in, and how many a screen holds. */
 export type TLanesInView = { first: number; perScreen: number; width: number };
 
@@ -38,23 +37,15 @@ const MARGIN = { left: 52, right: 10, top: 6, bottom: 22 };
 const INK = '#002766';
 const AXIS = '#bfbfbf';
 const LABEL = '#8c8c8c';
-/** Over the other traces while a row of the table is hovered, as a voltage report mutes its other lines. */
 const HOVER_WASH = 'rgba(255, 255, 255, 0.6)';
 const HOVERED_WIDTH = 2.5;
-/** The hovered trace scrolled out of view is drawn at the edge it lies past, in a strip at least this high. */
 const PEEK_PX = 28;
 const PEEK_BACKDROP = 'rgba(255, 255, 255, 0.92)';
-/** A hovered contact that isn't traced, as a voltage report greys its hovered cell's. */
 const PREVIEW_COLOUR = '#8c8c8c';
-/** Above a previewed map row, where it says it isn't ticked. */
 const PREVIEW_TEXT_PX = 13;
-/** A hovered map row is outlined at least this high, however thin its row. */
 const MAP_ROW_MIN_PX = 4;
-/** A drag shorter than this is a click. */
 const DRAG_PX = 4;
-/** A click this soon after another is a double-click's second, which zooms back out. */
 const DOUBLE_CLICK_MS = 500;
-/** A trace's label needs this much height; in lanes lower, only every few are labelled. */
 const LABEL_PX = 11;
 const NO_EVENTS: readonly TimelineEvent[] = [];
 
@@ -103,7 +94,6 @@ type TProps = {
   footer: (left: number, right: number) => ReactNode;
 };
 
-/** A contact's lowest and highest µV over bins [from, to). */
 function extent(field: TLfpField, contact: number, from: number, to: number): [number, number] {
   let low = Infinity;
   let high = -Infinity;
@@ -162,12 +152,10 @@ export function mapRowBand(
   return { top, height };
 }
 
-/** The map row that holds a contact; -1 for none. */
 function rowWith(rows: readonly TFieldRow[], contact: number | null): number {
   return contact === null ? -1 : rows.findIndex((row) => row.contacts.includes(contact));
 }
 
-/** A notch in the left margin at `y`, by a plot whose left edge is `left`. */
 function marginNotch(g: CanvasRenderingContext2D, left: number, y: number, colour: string) {
   g.fillStyle = colour;
   g.beginPath();
@@ -177,7 +165,6 @@ function marginNotch(g: CanvasRenderingContext2D, left: number, y: number, colou
   g.fill();
 }
 
-/** A name in the left margin, on a backdrop over the labels drawn there, from `top` for `height`. */
 function marginName(
   g: CanvasRenderingContext2D,
   left: number,
@@ -194,7 +181,6 @@ function marginName(
   g.fillText(text, left - 6, top + height / 2);
 }
 
-/** A contact's name and notch in the left margin, at `y`. */
 function marginMark(
   g: CanvasRenderingContext2D,
   left: number,
@@ -206,7 +192,6 @@ function marginMark(
   marginNotch(g, left, y, colour);
 }
 
-/** A strip over the plot for what isn't among its lanes or rows, its dashed edge towards them. */
 function peekStrip(
   g: CanvasRenderingContext2D,
   left: number,
@@ -238,7 +223,6 @@ function heatColour(scale: TColourScale, uv: number): number {
   return COLOUR_TABLE[Math.round(((scale.position(uv) + 1) / 2) * 255)];
 }
 
-/** A pixel per row and bin over the whole run, in the map's colours; a window crops it. */
 function heatImage(
   bins: number,
   rows: number,
@@ -257,7 +241,6 @@ function heatImage(
   return canvas;
 }
 
-/** The bins `firstBin` to `lastBin` of a heat image, unsmoothed, into `box`. */
 function drawHeat(
   g: CanvasRenderingContext2D,
   image: HTMLCanvasElement,
@@ -291,7 +274,6 @@ function rowValue(field: TLfpField, row: TFieldRow, bin: number): number {
   return sum / row.contacts.length;
 }
 
-/** A canvas cleared for drawing at `size`, its backing store reallocated only when the size changed. */
 function clearedCanvas(
   canvas: HTMLCanvasElement,
   size: { width: number; height: number }
@@ -308,7 +290,6 @@ function clearedCanvas(
   return g;
 }
 
-/** How the traces are drawn across the plot: from which field and bins, at what scale, between which x. */
 type TTraceDrawing = {
   source: TLfpField;
   first: number;
@@ -319,14 +300,9 @@ type TTraceDrawing = {
   width: number;
 };
 
-/**
- * Strokes row `at` of the drawing's field about `base`: through each bin where bins are wider than
- * pixels, else as each pixel's lowest to highest, so no peak is lost.
- */
 function strokeTrace(g: CanvasRenderingContext2D, d: TTraceDrawing, at: number, base: number) {
   const { source, first, last, pxPerUv, xOf, left, width } = d;
   const binsPerPx = (last - first) / width;
-  // A window can fall between two bin centres: the bins either side carry the line across it.
   const lineFrom = Math.max(0, first - 1);
   const lineEnd = Math.min(source.bins, last + 1);
   g.beginPath();
@@ -353,7 +329,6 @@ function strokeTrace(g: CanvasRenderingContext2D, d: TTraceDrawing, at: number, 
   g.stroke();
 }
 
-/** Where the pointer is over the plot, and what its card says there. */
 type TPlotHover = {
   clientX: number;
   clientY: number;
@@ -369,7 +344,6 @@ type TPlotHover = {
   listed: boolean;
 };
 
-/** The bins of a field over [from, to) ms, clamped to the run. */
 function binRange(field: TLfpField, from: number, to: number): [number, number] {
   return [
     Math.max(0, Math.floor((from - field.start) / field.binMs)),
@@ -377,13 +351,6 @@ function binRange(field: TLfpField, from: number, to: number): [number, number] 
   ];
 }
 
-/**
- * The field over time: stacked traces of a few contacts, each drawn as its
- * lowest-to-highest value per pixel so no peak is lost, or rows of colour, each
- * a contact or the mean of several. Dragging zooms into a span of time, a
- * double-click zooms back out, and a click picks the trace's contact, or the
- * map row's.
- */
 export function FieldPlot({
   mode,
   field,
@@ -446,7 +413,6 @@ export function FieldPlot({
   const xOf = (t: number) => plot.left + ((t - from) / (to - from)) * plot.width;
   const timeOf = (x: number) => from + ((x - plot.left) / plot.width) * (to - from);
   const rowCount = mode === FieldPlotMode.Map ? rows.length : traces.length;
-  // The traces' lanes, which scroll where they don't fit.
   const lane = laneHeight ?? plot.height / Math.max(1, traces.length);
   const lanesHeight = traces.length * lane;
   const maxScroll = mode === FieldPlotMode.Traces ? Math.max(0, lanesHeight - plot.height) : 0;
@@ -454,7 +420,6 @@ export function FieldPlot({
   // biome-ignore lint/correctness/useExhaustiveDependencies: only going between every contact and the ticked
   useEffect(() => setScroll(0), [tracingTicked]);
   const scroll = Math.min(chosenScroll, maxScroll);
-  // Scrolling, the lanes are cut at the plot's edges; all on show, gain may take them past.
   const clipTop = maxScroll > 0 ? plot.top : 0;
   const clipHeight = maxScroll > 0 ? plot.height : size.height;
   const laneY = (row: number) => plot.top + (row + 0.5) * lane - scroll;
@@ -468,14 +433,12 @@ export function FieldPlot({
       source,
       first,
       last,
-      // More gain lets traces overlap, as raw data does.
       pxPerUv: (lane * 0.45 * gain) / traceLimit,
       xOf,
       left: plot.left,
       width: plot.width,
     };
   };
-  /** A contact's lane: its row read over the window where it is in, else the overview's. */
   const laneSource = (contact: number): [TLfpField, number] => {
     const at = traceRows?.rows.get(contact);
     return traceRows && at !== undefined ? [traceRows.field, at] : [field, contact];
@@ -502,7 +465,6 @@ export function FieldPlot({
       onLanesInView({ first: screenFirst, perScreen, width: plot.width });
   }, [mode, screenFirst, perScreen, plot.width, onLanesInView]);
 
-  // None below the last lane, where lanes of a fixed height leave the plot empty.
   const rowOf = (y: number): number | null => {
     if (mode === FieldPlotMode.Map) {
       return Math.min(
@@ -526,7 +488,6 @@ export function FieldPlot({
     return () => box.removeEventListener('wheel', onWheel);
   }, [maxScroll]);
 
-  // A contact picked elsewhere is scrolled into view.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a new pick scrolls, not a scroll of the user's
   useEffect(() => {
     const row = selectedContact === null ? -1 : traces.indexOf(selectedContact);
@@ -546,7 +507,6 @@ export function FieldPlot({
     () => (mode === FieldPlotMode.Map ? rowTicks(rows, plot.height / 40) : []),
     [mode, rows, plot.height]
   );
-  // A contact of the table hovered that the map has no row of, as while others are ticked.
   const previewed =
     mode === FieldPlotMode.Map && hoveredContact !== null && rowWith(rows, hoveredContact) < 0
       ? hoveredContact
@@ -575,7 +535,6 @@ export function FieldPlot({
       for (const tick of mapTicks) {
         g.fillText(tick.label, plot.left - 6, rowY(tick.row));
       }
-      // In a ticked contact's colour, or the selected one's, as the traces draw them.
       rows.forEach((row, r) => {
         const colour = row.contacts
           .map((c) => contactColour(colours, selectedContact, c))
@@ -604,7 +563,6 @@ export function FieldPlot({
       g.beginPath();
       g.rect(plot.left, clipTop, plotWidth, clipHeight);
       g.clip();
-      // The ticked last, so that they lie over the others where gain makes them meet.
       const drawOrder = traces
         .map((_, row) => row)
         .filter(inView)
@@ -618,7 +576,6 @@ export function FieldPlot({
       g.restore();
     }
 
-    // The time axis.
     g.strokeStyle = AXIS;
     g.beginPath();
     g.moveTo(plot.left, plot.bottom + 0.5);
@@ -662,7 +619,6 @@ export function FieldPlot({
     selectedContact,
   ]);
 
-  // On a canvas of its own, so that hovering rows of the table doesn't draw every trace anew.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the drawing and the lanes follow from these
   useEffect(() => {
     const canvas = hoverCanvasRef.current;
@@ -670,13 +626,11 @@ export function FieldPlot({
     const g = clearedCanvas(canvas, size);
     if (!g) return;
     if (mode === FieldPlotMode.Map) {
-      // The table's row hovered, or the map's own under the pointer, as the spike raster marks its cell's.
       const contact = hoveredContact ?? hover?.contact ?? null;
       const row = rowWith(rows, contact);
       if (row < 0) {
         const [firstBin, lastBin] = binRange(field, from, to);
         if (contact === null || !previewImage || lastBin <= firstBin) return;
-        // At the foot, as the traces show a contact they don't draw.
         const strip = Math.min(plot.height / 2, Math.max(PEEK_PX, plot.height / rows.length));
         const top = plot.bottom - strip;
         const heatTop = top + PREVIEW_TEXT_PX;
@@ -692,14 +646,12 @@ export function FieldPlot({
         return;
       }
       const band = mapRowBand(row, rows.length, plot.top, plot.height, MAP_ROW_MIN_PX);
-      // White inside ink, so that it shows on either end of the colour scale.
       g.lineWidth = 1;
       g.strokeStyle = '#ffffff';
       g.strokeRect(plot.left + 1.5, band.top + 1.5, plot.width - 3, band.height - 3);
       g.strokeStyle = INK;
       g.strokeRect(plot.left + 0.5, band.top + 0.5, plot.width - 1, band.height - 1);
       const y = band.top + band.height / 2;
-      // The table's contact by its name; the map's own row by its label, which may be of several.
       const name = hoveredContact !== null ? `e${hoveredContact}` : rows[row].label;
       marginMark(g, plot.left, y, name, INK);
       return;
@@ -707,21 +659,17 @@ export function FieldPlot({
     if (hoveredContact === null) return;
     const row = hoveredLane;
     const contact = hoveredContact;
-    // Not traced, as only the ticked are: shown at the foot, in grey, as a voltage report shows its hovered cell.
     const off = laneOffView(row, lane, scroll, plot.height);
     g.save();
     g.beginPath();
     g.rect(plot.left, clipTop, plot.width, clipHeight);
     g.clip();
-    // Over the plot alone, not its time axis, though the trace may reach past it as on the traces' canvas.
     g.fillStyle = HOVER_WASH;
     g.fillRect(plot.left, plot.top, plot.width, plot.height);
-    // Scrolled out of view, it is drawn at the edge it lies past, and the lanes stay where they are.
     const strip = Math.min(plot.height / 2, Math.max(PEEK_PX, lane));
     const stripTop = off === 'above' ? plot.top : plot.bottom - strip;
     if (off) {
       peekStrip(g, plot.left, plot.width, { top: stripTop, height: strip }, off === 'below');
-      // Kept to its strip, however far gain swings it, so that it reads apart from the lanes.
       g.beginPath();
       g.rect(plot.left, stripTop, plot.width, strip);
       g.clip();
@@ -760,7 +708,6 @@ export function FieldPlot({
   ]);
 
   const hoverContact = hover?.contact ?? null;
-  // Taken back once it moves on, or the plot goes from under the pointer.
   useEffect(() => {
     if (hoverContact === null) return;
     onContactHover?.(hoverContact);
@@ -768,7 +715,6 @@ export function FieldPlot({
   }, [hoverContact, onContactHover]);
   const lastClickRef = useRef(Number.NEGATIVE_INFINITY);
 
-  // On a canvas of their own: a hover draws their bands anew, which needn't draw the traces.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the plot's edges follow from size
   useEffect(() => {
     const canvas = marksRef.current;
@@ -784,7 +730,6 @@ export function FieldPlot({
     );
   }, [size, from, to, events, hoveredEvents]);
 
-  // The player's time, moved outside React.
   // biome-ignore lint/correctness/useExhaustiveDependencies: xOf follows from size, from and to
   useEffect(
     () =>
@@ -864,13 +809,11 @@ export function FieldPlot({
         onPointerUp={(e) => {
           if (!drag) return;
           setDrag(null);
-          // From the event, as the last move may not have been drawn yet.
           const x1 = inPlot(localX(e));
           if (Math.abs(x1 - drag.x0) < DRAG_PX) {
             const y = localY(e);
             const r = rowCount === 0 || y < plot.top || y > plot.bottom ? null : rowOf(y);
             if (r === null) return;
-            // The second of a double-click would take back what the first selected.
             if (e.timeStamp - lastClickRef.current < DOUBLE_CLICK_MS) {
               lastClickRef.current = Number.NEGATIVE_INFINITY;
               return;
@@ -960,7 +903,6 @@ export function FieldPlot({
   );
 }
 
-/** Where the lanes on show lie among all of them, in the plot's right margin: dragged, it scrolls them. */
 function ScrollThumb({
   top,
   height,

@@ -143,7 +143,6 @@ function GroupPicker({
               <Checkbox
                 id={id}
                 checked={on}
-                // One always stays: no cells make no field to draw.
                 disabled={on && choice.groups.length === 1}
                 onCheckedChange={(checked) =>
                   onChange({
