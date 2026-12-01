@@ -5,6 +5,12 @@ import { config } from '@/config';
 
 import type { WorkspaceContext } from '@/types/common';
 
+export const NoSummaryReason = {
+  NotLfpReport: 'not_lfp_report',
+  TooLarge: 'too_large',
+  Unreadable: 'unreadable',
+} as const;
+
 /** Where Bluenaas has an LFP report's summary, which it builds the first time it is asked. */
 export type LfpSummaryStatus =
   | { state: 'ready'; size: number; sha256: string }

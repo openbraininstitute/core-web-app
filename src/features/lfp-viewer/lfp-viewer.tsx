@@ -6,6 +6,7 @@ import { maxBy } from 'es-toolkit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { NoSummaryReason } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
 import { ShutPaneBar } from '@/features/circuit-viewer/pane-resize-handle';
 import { colourScale, fieldLimit, formatUv } from '@/features/lfp-viewer/colour-scale';
 import { lineColour, pickColours } from '@/features/lfp-viewer/contact-colours';
@@ -131,7 +132,7 @@ export function LfpViewer({
     return (
       <Empty
         className="p-2em"
-        description={`This LFP report cannot be summarised: ${status.data.reason}`}
+        description={REFUSALS[status.data.reason] ?? 'This LFP report cannot be summarised.'}
       />
     );
   }
@@ -155,14 +156,20 @@ export function LfpViewer({
   );
 }
 
+const REFUSALS: Record<string, string> = {
+  [NoSummaryReason.TooLarge]: 'This LFP report is too large to summarise.',
+  [NoSummaryReason.Unreadable]: 'This LFP report could not be read.',
+  [NoSummaryReason.NotLfpReport]: 'This file is not an LFP report.',
+};
+
 function Summarising({ queuePosition }: { queuePosition: number | null }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
       <Spin />
       <div className="text-primary-9 font-semibold">Summarising this LFP report</div>
       <p className="max-w-md text-sm text-neutral-500">
-        The report holds every cell&apos;s contribution to every contact. They are summed once, for
-        this and every later visit, which takes a minute or two for a large report.
+        It is summarised once, for this and every later visit, which takes from under a minute to
+        several minutes.
         {queuePosition ? ` ${queuePosition} ahead in the queue.` : ''}
       </p>
     </div>
