@@ -28,7 +28,7 @@ import {
   triggeredFigure,
   withTimeWindow,
 } from '@/features/lfp-viewer/field-figures';
-import { coordinatesAlong } from '@/features/lfp-viewer/field-structure';
+import { coordinatesAlong, tickedRows } from '@/features/lfp-viewer/field-structure';
 import { psdFigure } from '@/features/lfp-viewer/psd-figure';
 import { binAt, fieldValue } from '@/features/lfp-viewer/summary';
 import {
@@ -336,16 +336,15 @@ function SpectrogramPlot({
   chosen,
   selectedContact,
   contactPicked,
+  ticked,
   timeline,
   timeCursor,
   window,
   visible,
   open,
 }: PlotProps) {
-  const contacts = useMemo(
-    () => (selectedContact === null ? [] : [selectedContact]),
-    [selectedContact]
-  );
+  const contact = !contactPicked && ticked.length > 0 ? ticked[0] : selectedContact;
+  const contacts = useMemo(() => (contact === null ? [] : [contact]), [contact]);
   const { field, problem } = useContactRows(source, summary, chosen, contacts, open);
   const result = useMemo(
     () => (field ? spectrogram(field.data, field.scale, field.binMs, field.start) : null),
@@ -353,7 +352,7 @@ function SpectrogramPlot({
   );
   const figure = useMemo(() => (result ? spectrogramFigure({ result }) : null), [result]);
   const empty =
-    selectedContact === null
+    contact === null
       ? PICK_A_CONTACT
       : problem
         ? ROWS_PROBLEMS[problem]
@@ -364,11 +363,11 @@ function SpectrogramPlot({
     <PlotFrame
       picker={picker}
       note={
-        selectedContact === null
+        contact === null
           ? undefined
-          : `${nameIn(selectedContact, contactPicked)(selectedContact)} · as recorded`
+          : `${nameIn(selectedContact, contactPicked)(contact)} · as recorded`
       }
-      help="Power at each frequency over time at the selected contact, in dB of µV²/Hz. It follows the field's zoom, and shows the 50 dB below its strongest"
+      help="Power at each frequency over time at the picked contact, else the first ticked, else where the field swings most, in dB of µV²/Hz. It follows the field's zoom, and shows the 50 dB below its strongest"
       visible={visible}
       figure={figure}
       empty={empty}
@@ -512,10 +511,12 @@ function CorrelationPlot({
   chosen,
   field,
   removeShared,
-  rows,
+  rows: allRows,
+  ticked,
   visible,
 }: PlotProps) {
   const { index } = summary;
+  const rows = useMemo(() => tickedRows(allRows, ticked), [allRows, ticked]);
   const useStored = !removeShared && hasStoredCorrelation(index, chosen.choice);
   const stored = useStoredCorrelation(source, summary, chosen.choice, useStored);
   const matrix = useMemo(() => {
@@ -556,7 +557,7 @@ function CorrelationPlot({
     <PlotFrame
       picker={picker}
       note={note}
-      help="How alike contacts are over the whole run, in the field's rows and order, every row whatever is ticked. It follows Shared signal: where most of the field is shared every pair reads near 1, so remove it to see what differs. Where a row holds several contacts, the recorded matrix averages their pairs and otherwise the rows’ mean signals are compared, which reads higher as noise cancels"
+      help="How alike contacts are over the whole run, in the field's rows and order: the ticked contacts where two or more are, else every row. It follows Shared signal: where most of the field is shared every pair reads near 1, so remove it to see what differs. Where a row holds several contacts, the recorded matrix averages their pairs and otherwise the rows’ mean signals are compared, which reads higher as noise cancels"
       visible={visible}
       figure={figure}
       empty={stored.isError ? FAILED : undefined}
@@ -721,7 +722,7 @@ function ProfilePlot({
             ? 'as recorded'
             : 'from the overview'
       }
-      help="A value against position along the field's direction, or the array's longest axis where no line follows the field, a grid's own if it is one. Many contacts are averaged into stretches of the axis"
+      help="A value against position along the field's direction, or the array's longest axis where no line follows the field, a grid's own if it is one. Many contacts are averaged into stretches of the axis. Every contact counts, whatever is ticked"
       visible={visible}
       figure={figure}
       empty={axis ? undefined : 'The contacts all lie in one place'}
@@ -782,7 +783,7 @@ function CsdPlot({
           ? `${line.contacts.length} contacts, ${Number(line.spacing.toFixed(1))} µm apart${lines.length > 1 ? ` · line ${lines.indexOf(line) + 1} of ${lines.length}` : ''}`
           : undefined
       }
-      help="−σ ∂²φ/∂z² along the line holding the selected contact: sinks in blue, sources in orange. Each contact's mean over the run is taken off first, so this shows changes around it and not steady currents. It has no value at the line's two ends, and follows the field's zoom"
+      help="−σ ∂²φ/∂z² along the line holding the selected contact, whatever is ticked: sinks in blue, sources in orange. Each contact's mean over the run is taken off first, so this shows changes around it and not steady currents. It has no value at the line's two ends, and follows the field's zoom"
       visible={visible}
       figure={figure}
       empty={

@@ -363,3 +363,18 @@ export function withoutShared(field: LfpField): LfpField {
   }
   return { ...field, scale: field.scale / stretch, data: residual };
 }
+
+/** The field's rows narrowed to the ticked contacts, where two or more are. */
+export function tickedRows(
+  rows: readonly FieldRow[],
+  ticked: readonly number[]
+): readonly FieldRow[] {
+  if (ticked.length < 2) return rows;
+  const tickedSet = new Set(ticked);
+  const kept = rows.flatMap((row) => {
+    const contacts = row.contacts.filter((c) => tickedSet.has(c));
+    if (contacts.length === 0) return [];
+    return [{ ...row, contacts, lead: contacts.includes(row.lead) ? row.lead : contacts[0] }];
+  });
+  return kept.length >= 2 ? kept : rows;
+}
