@@ -204,41 +204,6 @@ describe('useEMCellMeshPipeline', () => {
     expect(h.deleteEMCellMesh).toHaveBeenCalledOnce();
   });
 
-  it('counts the conversion as started when its job already holds the mesh', async () => {
-    h.convertEMCellMesh.mockRejectedValue(new Error('gateway timeout'));
-    h.deleteEMCellMesh.mockRejectedValue(new ApiError('used', { status: 409 }));
-    const { result } = render();
-
-    await act(async () => {
-      await expect(result.current.createEntity({ values: values('neuron.obj') })).resolves.toEqual({
-        id: MESH_ID,
-      });
-    });
-
-    expect(result.current.status.convertEMCellMesh).toBe('success');
-    expect(result.current.error).toBeNull();
-    expect(result.current.completionNotice).toContain('shows as Draft until it is ready');
-  });
-
-  it('reports a launch that obi-one settled even when the delete is refused', async () => {
-    h.convertEMCellMesh.mockRejectedValue(
-      new ApiError('Failed to submit the conversion task', {
-        status: 500,
-        details: { mesh_settled: true },
-      })
-    );
-    h.deleteEMCellMesh.mockRejectedValue(new ApiError('used', { status: 409 }));
-    const { result } = render();
-
-    await act(async () => {
-      await expect(result.current.createEntity({ values: values('neuron.obj') })).rejects.toThrow(
-        'Failed to submit the conversion task'
-      );
-    });
-    expect(result.current.status.convertEMCellMesh).toBe('error');
-    expect(result.current.completionNotice).toBeNull();
-  });
-
   it('reports a failed upload even when the delete is refused', async () => {
     h.createAsset.mockRejectedValue(new Error('upload failed'));
     h.deleteEMCellMesh.mockRejectedValue(new ApiError('used', { status: 409 }));
@@ -252,7 +217,7 @@ describe('useEMCellMeshPipeline', () => {
     expect(h.convertEMCellMesh).not.toHaveBeenCalled();
   });
 
-  it('reports the launch error when the delete fails for another reason', async () => {
+  it('reports the launch error when the delete fails', async () => {
     h.convertEMCellMesh.mockRejectedValue(new Error('launch failed'));
     h.deleteEMCellMesh.mockRejectedValue(new ApiError('server error', { status: 500 }));
     const { result } = render();
@@ -262,6 +227,7 @@ describe('useEMCellMeshPipeline', () => {
         'launch failed'
       );
     });
+    expect(result.current.status.convertEMCellMesh).toBe('error');
     expect(result.current.completionNotice).toBeNull();
   });
 });

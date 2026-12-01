@@ -1,7 +1,6 @@
 import { match } from 'ts-pattern';
 
 import { UploadPhase } from '@/api/entitycore/queries/assets/multipart';
-import { ApiError } from '@/api/error';
 import { DRACO_MAX_TRIANGLES } from '@/features/entities/em-cell-mesh/viewer/engine/budget';
 import {
   GLB_HEADER_BYTES,
@@ -36,18 +35,6 @@ const OBJ_BYTES_PER_TRIANGLE = 48;
 const GLB_CHUNK_HEADER_BYTES = 8;
 const HASHING_SHARE = 0.1;
 const PROGRESS_STEPS = 100;
-
-const HTTP_CONFLICT = 409;
-
-/** entitycore refuses to delete a mesh that a conversion activity uses. */
-export function isHeldByConversion(error: unknown): boolean {
-  return error instanceof ApiError && error.cause?.status === HTTP_CONFLICT;
-}
-
-/** obi-one settled the mesh after a failed convert call, so no conversion of it runs. */
-export function isSettledConversionError(error: unknown): boolean {
-  return error instanceof ApiError && error.cause?.details?.mesh_settled === true;
-}
 
 const ACCEPTED: IMeshFileCheck = { error: null, notice: null };
 

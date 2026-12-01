@@ -24,10 +24,8 @@ import {
 } from '@/ui/segments/contribute/em-cell-mesh/config';
 import {
   describeUploadProgress,
-  isHeldByConversion,
   isObjMeshFile,
   isSameUploadStep,
-  isSettledConversionError,
   toEMCellMeshCreatePayload,
   uploadFraction,
 } from '@/ui/segments/contribute/em-cell-mesh/helpers';
@@ -36,7 +34,6 @@ import {
   type TEMCellMeshForm,
 } from '@/ui/segments/contribute/em-cell-mesh/schema';
 import { ContributionSchema } from '@/ui/segments/contribute/shared/schemas';
-import { MutationStatusDict } from '@/ui/segments/contribute/shared/types';
 
 import type { IUploadProgress } from '@/api/entitycore/queries/assets/multipart';
 import type { TEntityLifecycleStatus } from '@/api/entitycore/types/shared/global';
@@ -55,7 +52,6 @@ export function useEMCellMeshPipeline({
   const [uploadProgress, setUploadProgress] = useState<IUploadProgress | null>(null);
   const [isObjSubmission, setIsObjSubmission] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [conversionHeld, setConversionHeld] = useState(false);
 
   const createEMCellMeshAsync = useMutation({
     mutationFn: ({
@@ -140,8 +136,6 @@ export function useEMCellMeshPipeline({
     const isObj = file ? isObjMeshFile(file) : false;
     setIsObjSubmission(isObj);
     setUploadProgress(null);
-    setConversionHeld(false);
-    let conversionRequested = false;
 
     const cellMesh = await createEMCellMeshAsync.mutateAsync({
       values,
@@ -168,22 +162,11 @@ export function useEMCellMeshPipeline({
       }
 
       if (isObj) {
-        conversionRequested = true;
         await convertAsync.mutateAsync(cellMesh.id);
       }
     } catch (error) {
-      const { error: deleteError } = await tryCatch(
-        deleteEMCellMesh({ id: cellMesh.id, context: { projectId, virtualLabId } })
-      );
+      await tryCatch(deleteEMCellMesh({ id: cellMesh.id, context: { projectId, virtualLabId } }));
       invalidateEntityListings(queryClient, ExtendedEntitiesTypeDict.EMCellMesh);
-      if (
-        conversionRequested &&
-        !isSettledConversionError(error) &&
-        isHeldByConversion(deleteError)
-      ) {
-        setConversionHeld(true);
-        return cellMesh;
-      }
       throw error;
     }
 
@@ -200,13 +183,13 @@ export function useEMCellMeshPipeline({
       createAssetsAsync.error ||
       createContributionAsync.error ||
       createMtypeClassificationAsync.error ||
-      (conversionHeld ? null : convertAsync.error)) as Error | null,
+      convertAsync.error) as Error | null,
     status: {
       createEMCellMesh: createEMCellMeshAsync.status,
       createEMCellMeshAssets: createAssetsAsync.status,
       createContribution: createContributionAsync.status,
       createMtypeClassification: createMtypeClassificationAsync.status,
-      [CONVERSION_MUTATION_KEY]: conversionHeld ? MutationStatusDict.Success : convertAsync.status,
+      [CONVERSION_MUTATION_KEY]: convertAsync.status,
     },
     stepProgress: uploadProgress
       ? {
@@ -218,9 +201,7 @@ export function useEMCellMeshPipeline({
       : undefined,
     skippedSteps: isObjSubmission ? [] : [CONVERSION_MUTATION_KEY],
     completionNotice:
-      isObjSubmission && (convertAsync.isSuccess || conversionHeld)
-        ? messages.MeshConversionStarted
-        : null,
+      isObjSubmission && convertAsync.isSuccess ? messages.MeshConversionStarted : null,
     mutationKeys: EM_CELL_MESH_PROGRESS_STEPS.reduce(
       (acc, step) => {
         acc[step.mutationKey] = {
