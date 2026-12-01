@@ -266,7 +266,7 @@ export interface IMore {
 export interface IRailProps extends ILogListProps {
   readonly activeId: string | null;
   readonly heading: TRailHeading;
-  readonly outline?: ReactNode;
+  readonly outlineOf: (log: IResearchLog) => ReactNode;
   readonly onClose: () => void;
   readonly onRename: (id: string, name: string) => Promise<unknown>;
   readonly onDelete: (id: string) => Promise<unknown>;

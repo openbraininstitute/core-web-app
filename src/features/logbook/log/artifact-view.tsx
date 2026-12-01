@@ -20,6 +20,7 @@ import {
 } from '@/features/logbook/constants';
 import { CodeView, CsvTable } from '@/features/logbook/editor/blocks/file-view';
 import { withViews } from '@/features/logbook/editor/extensions';
+import { IconTip } from '@/features/logbook/elements/icon-tip';
 import { LinesSkeleton } from '@/features/logbook/elements/skeletons';
 import { savedOf } from '@/features/logbook/helpers';
 import { useObjectUrl } from '@/features/logbook/hooks/use-object-url';
@@ -243,34 +244,41 @@ export function ArtifactBar({
         {' · read-only'}
       </span>
       {isNil(onOpenPage) ? null : (
+        <IconTip label="Open the live page, where it is edited" always>
+          <button
+            type="button"
+            className={cn(
+              CONTROL,
+              'bg-primary-0 text-primary-7 hover:bg-primary-1/50',
+              CONTROL_ICON_ONLY
+            )}
+            aria-label="Open the page"
+            onClick={onOpenPage}
+          >
+            <Icon name="pencil" size={15} />
+            <span className="@max-[420px]/pane:hidden!" data-tip-label>
+              Open the page
+            </span>
+          </button>
+        </IconTip>
+      )}
+      <IconTip label="Download">
         <button
           type="button"
           className={cn(
             CONTROL,
-            'bg-primary-0 text-primary-7 hover:bg-primary-1/50',
+            'bg-fill-2 text-primary-9 hover:bg-fill-item-hover',
             CONTROL_ICON_ONLY
           )}
-          aria-label="Open the page"
-          title="Open the live page, where it is edited"
-          onClick={onOpenPage}
+          aria-label={`Download ${artifact.name}`}
+          onClick={() => void download()}
         >
-          <Icon name="pencil" size={15} />
-          <span className="@max-[420px]/pane:hidden!">Open the page</span>
+          <Icon name="download" size={15} />
+          <span className="@max-[420px]/pane:hidden!" data-tip-label>
+            Download
+          </span>
         </button>
-      )}
-      <button
-        type="button"
-        className={cn(
-          CONTROL,
-          'bg-fill-2 text-primary-9 hover:bg-fill-item-hover',
-          CONTROL_ICON_ONLY
-        )}
-        aria-label={`Download ${artifact.name}`}
-        onClick={() => void download()}
-      >
-        <Icon name="download" size={15} />
-        <span className="@max-[420px]/pane:hidden!">Download</span>
-      </button>
+      </IconTip>
     </>
   );
 }
