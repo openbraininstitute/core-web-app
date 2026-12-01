@@ -4,7 +4,7 @@ import { Spin } from 'antd';
 import { throttle } from 'es-toolkit';
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState } from 'react';
-import { match } from 'ts-pattern';
+import { match, P } from 'ts-pattern';
 
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import {
@@ -34,6 +34,7 @@ import { psdFigure } from '@/features/lfp-viewer/psd-figure';
 import { binAt, fieldValue } from '@/features/lfp-viewer/summary';
 import {
   hasStoredCorrelation,
+  RowsProblem,
   statsFromOverview,
   useContactRows,
   useStoredCorrelation,
@@ -258,8 +259,8 @@ type TPlotProps = TStatisticsProps & { picker: ReactNode };
 
 const FAILED = 'The summary could not be read';
 const ROWS_PROBLEMS: Record<TRowsProblem, string> = {
-  failed: FAILED,
-  'too-many': 'That is too many rows to read at once: tick fewer contacts or groups',
+  [RowsProblem.Failed]: FAILED,
+  [RowsProblem.TooMany]: 'That is too many rows to read at once: tick fewer contacts or groups',
 };
 const PICK_A_CONTACT = 'Pick a contact in the table';
 
@@ -305,11 +306,13 @@ function SpectrumPlot({
   // The mean alone until a contact is ticked or picked: it needs none to be about.
   const contacts = useMemo(
     () =>
-      ticked.length > 0
-        ? ticked.slice(0, MAX_COMPARED)
-        : contactPicked && selectedContact !== null
-          ? [selectedContact]
-          : [],
+      match({ ticked, picked: contactPicked ? selectedContact : null })
+        .when(
+          ({ ticked }) => ticked.length > 0,
+          ({ ticked }) => ticked.slice(0, MAX_COMPARED)
+        )
+        .with({ picked: P.number }, ({ picked }) => [picked])
+        .otherwise(() => []),
     [ticked, contactPicked, selectedContact]
   );
   // Groups added up have no stored spectrum, so their contacts' are worked out from their rows.
@@ -334,13 +337,13 @@ function SpectrumPlot({
       help="Power at each frequency over the whole run: the mean of all contacts, and the picked contact or those ticked, as recorded. Groups added up show only the picked or ticked, as spectra don't add"
       visible={visible}
       figure={figure}
-      empty={
-        !spectra && contacts.length === 0
-          ? PICK_A_CONTACT
-          : problem
-            ? ROWS_PROBLEMS[problem]
-            : undefined
-      }
+      empty={match(problem)
+        .when(
+          () => !spectra && contacts.length === 0,
+          () => PICK_A_CONTACT
+        )
+        .with(P.nonNullable, (p) => ROWS_PROBLEMS[p])
+        .otherwise(() => undefined)}
     />
   );
 }
@@ -368,14 +371,17 @@ function SpectrogramPlot({
     [field]
   );
   const figure = useMemo(() => (result ? spectrogramFigure({ result }) : null), [result]);
-  const empty =
-    contact === null
-      ? PICK_A_CONTACT
-      : problem
-        ? ROWS_PROBLEMS[problem]
-        : field && !result
-          ? 'This run is too short for a spectrogram'
-          : undefined;
+  const empty = match(problem)
+    .when(
+      () => contact === null,
+      () => PICK_A_CONTACT
+    )
+    .with(P.nonNullable, (p) => ROWS_PROBLEMS[p])
+    .when(
+      () => field && !result,
+      () => 'This run is too short for a spectrogram'
+    )
+    .otherwise(() => undefined);
   return (
     <PlotFrame
       picker={picker}
@@ -492,16 +498,21 @@ function TriggeredFigure({
         : null,
     [result, contacts, lineColour]
   );
-  const empty =
-    contacts.length === 0
-      ? PICK_A_CONTACT
-      : spikesError
-        ? 'These spikes could not be read'
-        : problem
-          ? ROWS_PROBLEMS[problem]
-          : result && result.triggers === 0
-            ? 'No spikes fall with their whole window inside the recording'
-            : undefined;
+  const empty = match(problem)
+    .when(
+      () => contacts.length === 0,
+      () => PICK_A_CONTACT
+    )
+    .when(
+      () => spikesError,
+      () => 'These spikes could not be read'
+    )
+    .with(P.nonNullable, (p) => ROWS_PROBLEMS[p])
+    .when(
+      () => result?.triggers === 0,
+      () => 'No spikes fall with their whole window inside the recording'
+    )
+    .otherwise(() => undefined);
   return (
     <PlotFrame
       picker={picker}
@@ -558,11 +569,10 @@ function CorrelationPlot({
         high = Math.max(high, matrix[a * n + b]);
       }
     }
-    const source = useStored
-      ? 'as recorded'
-      : removeShared
-        ? 'shared signal removed'
-        : 'from the overview';
+    const source = match({ useStored, removeShared })
+      .with({ useStored: true }, () => 'as recorded')
+      .with({ removeShared: true }, () => 'shared signal removed')
+      .otherwise(() => 'from the overview');
     const grouped = rows.some((row) => row.contacts.length > 1);
     const measure = useStored ? 'contact pairs averaged' : 'rows’ mean signals';
     const kept = grouped ? `${measure} · ${source}` : source;
@@ -623,16 +633,21 @@ function CoherencePlot({
         : null,
     [result, others, selectedContact, lineColour]
   );
-  const empty =
-    selectedContact === null
-      ? PICK_A_CONTACT
-      : others.length === 0
-        ? 'Needs another contact'
-        : problem
-          ? ROWS_PROBLEMS[problem]
-          : field && !result
-            ? 'This run is too short for coherence'
-            : undefined;
+  const empty = match(problem)
+    .when(
+      () => selectedContact === null,
+      () => PICK_A_CONTACT
+    )
+    .when(
+      () => others.length === 0,
+      () => 'Needs another contact'
+    )
+    .with(P.nonNullable, (p) => ROWS_PROBLEMS[p])
+    .when(
+      () => field && !result,
+      () => 'This run is too short for coherence'
+    )
+    .otherwise(() => undefined);
   return (
     <PlotFrame
       picker={picker}
@@ -699,12 +714,14 @@ function ProfilePlot({
     if (!coordinate || !axis) return null;
     return profileFigure({
       points: profileAlong(coordinate, value),
-      measure:
-        measure === 'at-time'
-          ? `Field at ${time === null ? 'the start' : `${time.toFixed(1)} ms`} (µV)`
-          : measure === 'share'
-            ? 'Share of the total’s variance (%)'
-            : `${STORED_MEASURES[measure]} (µV)`,
+      measure: match(measure)
+        .with(
+          'at-time',
+          () => `Field at ${time === null ? 'the start' : `${time.toFixed(1)} ms`} (µV)`
+        )
+        .with('share', () => 'Share of the total’s variance (%)')
+        .with('ptp', 'rms', 'min', 'max', (stored) => `${STORED_MEASURES[stored]} (µV)`)
+        .exhaustive(),
       axisLabel: alongLabel(axis),
       selected:
         selectedContact === null
@@ -728,15 +745,14 @@ function ProfilePlot({
           onChange={(v) => setMeasure(v as TProfileMeasure)}
         />
       }
-      note={
-        atTime
-          ? removeShared
-            ? 'shared signal removed'
-            : undefined
-          : measure === 'share' || !statsFromOverview(chosen)
-            ? 'as recorded'
-            : 'from the overview'
-      }
+      note={match({ atTime, removeShared })
+        .with({ atTime: true, removeShared: true }, () => 'shared signal removed')
+        .with({ atTime: true }, () => undefined)
+        .when(
+          () => measure === 'share' || !statsFromOverview(chosen),
+          () => 'as recorded'
+        )
+        .otherwise(() => 'from the overview')}
       help="A value against position along the field's direction, or the array's longest axis where no line follows the field, a grid's own if it is one. Many contacts are averaged into stretches of the axis. Every contact counts, whatever is ticked"
       visible={visible}
       figure={figure}
@@ -801,15 +817,15 @@ function CsdPlot({
       help="−σ ∂²φ/∂z² along the line holding the selected contact, whatever is ticked: sinks in blue, sources in orange. Each contact's mean over the run is taken off first, so this shows changes around it and not steady currents. It has no value at the line's two ends, and follows the field's zoom"
       visible={visible}
       figure={figure}
-      empty={
-        tooLong
-          ? `${line.contacts.length} contacts of ${summary.index.time.steps.toLocaleString()} steps are too much to read here`
-          : problem
-            ? ROWS_PROBLEMS[problem]
-            : line
-              ? undefined
-              : NO_LINE
-      }
+      empty={match({ line, problem })
+        .when(
+          () => tooLong,
+          () =>
+            `${line?.contacts.length} contacts of ${summary.index.time.steps.toLocaleString()} steps are too much to read here`
+        )
+        .with({ problem: P.nonNullable }, ({ problem }) => ROWS_PROBLEMS[problem])
+        .with({ line: P.nullish }, () => NO_LINE)
+        .otherwise(() => undefined)}
       timeline={{ events: timeline, timeCursor }}
       timeWindow={window}
     />

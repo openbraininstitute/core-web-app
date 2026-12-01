@@ -28,6 +28,7 @@ import {
   windowTiles,
 } from '@/features/lfp-viewer/summary';
 import { arrayLocationsQuery } from '@/features/scan-config/components/model-preview/electrode-locations-asset';
+import { keyBuilderLfpSummary } from '@/ui/use-query-keys/lfp-summary';
 
 import type { QueryClient, UseQueryResult } from '@tanstack/react-query';
 import type {
@@ -90,14 +91,6 @@ export const statsFromOverview = ({ spectra, field }: TChosenField) =>
 export const overRowLimit = ({ choice, field }: TChosenField, contacts: number) =>
   field.kind !== 'value' && contacts * choice.groups.length > MAX_ROW_READS;
 
-const summaryKey = (
-  { resultId, assetId }: TLfpSummarySource,
-  kind: string,
-  ...rest: readonly unknown[]
-) => ['lfp-summary', kind, resultId, assetId, ...rest];
-
-export const statusKey = (source: TLfpSummarySource) => summaryKey(source, 'status');
-
 /**
  * A read of a summary built again since its status was read asks the status again: once, however
  * many reads of that summary fail, and not after the status has moved on from it.
@@ -109,9 +102,14 @@ export function askStatusIfChanged(
 ) {
   return (error: unknown): never => {
     if (isLfpSummaryChanged(error)) {
-      const status = queryClient.getQueryData<TLfpSummaryStatus>(statusKey(source));
+      const status = queryClient.getQueryData<TLfpSummaryStatus>(
+        keyBuilderLfpSummary.status(source)
+      );
       if (status?.state === 'ready' && status.sha256 === sha256) {
-        queryClient.invalidateQueries({ queryKey: statusKey(source) }, { cancelRefetch: false });
+        queryClient.invalidateQueries(
+          { queryKey: keyBuilderLfpSummary.status(source) },
+          { cancelRefetch: false }
+        );
       }
     }
     throw error;
@@ -126,7 +124,7 @@ export function askStatusIfChanged(
 export function useLfpSummary(source: TLfpSummarySource) {
   const queryClient = useQueryClient();
   const status = useQuery({
-    queryKey: statusKey(source),
+    queryKey: keyBuilderLfpSummary.status(source),
     queryFn: () => requestLfpSummary(source),
     refetchInterval: (query) => {
       const status = query.state.data;
@@ -134,7 +132,9 @@ export function useLfpSummary(source: TLfpSummarySource) {
       // Asked again while its groups may be on the way, for the summary that has them
       const open =
         status?.state === 'ready'
-          ? queryClient.getQueryData<TLfpSummary>(summaryKey(source, 'data', status.sha256))
+          ? queryClient.getQueryData<TLfpSummary>(
+              keyBuilderLfpSummary.part(source, 'data', status.sha256)
+            )
           : undefined;
       return open?.index.groups_unavailable ? REGROUP_POLL_MS : false;
     },
@@ -143,7 +143,7 @@ export function useLfpSummary(source: TLfpSummarySource) {
   const ready = status.data?.state === 'ready' ? status.data : null;
 
   const summary = useQuery({
-    queryKey: summaryKey(source, 'data', ready?.sha256),
+    queryKey: keyBuilderLfpSummary.part(source, 'data', ready?.sha256),
     enabled: ready !== null,
     staleTime: Infinity,
     gcTime: 5 * 60_000,
@@ -221,7 +221,7 @@ async function readRangesAsked(
  * are: in one request, so with one check of the reader's access.
  */
 function rangesOf(at: TSummaryRead, signal: AbortSignal): TReadRange {
-  const key = summaryKey(at.source, 'ranges', at.sha256).join('/');
+  const key = keyBuilderLfpSummary.part(at.source, 'ranges', at.sha256).join('/');
   return (range) =>
     new Promise((resolve, reject) => {
       const one = { range, signal, resolve, reject };
@@ -246,7 +246,7 @@ const groupQuery = <T>(
   read: (read: TReadRange) => Promise<T>,
   gcTime = 5 * 60_000
 ) => ({
-  queryKey: summaryKey(at.source, kind, at.sha256, at.axis.name, ...key),
+  queryKey: keyBuilderLfpSummary.part(at.source, kind, at.sha256, at.axis.name, ...key),
   staleTime: Infinity,
   gcTime,
   queryFn: ({ signal }: { signal: AbortSignal }) => read(rangesOf(at, signal)),
@@ -393,7 +393,8 @@ export function useChosenField(
   return { chosen: wanted ?? shown, loading: !wanted && !failed, failed };
 }
 
-export type TRowsProblem = 'failed' | 'too-many';
+export const RowsProblem = { Failed: 'failed', TooMany: 'too-many' } as const;
+export type TRowsProblem = (typeof RowsProblem)[keyof typeof RowsProblem];
 
 type TContactRows = {
   /** A row per contact asked for, in that order, once every one is in. */
@@ -402,7 +403,7 @@ type TContactRows = {
 };
 
 const NO_ROWS: TContactRows = { field: null, problem: null };
-const TOO_MANY_ROWS: TContactRows = { field: null, problem: 'too-many' };
+const TOO_MANY_ROWS: TContactRows = { field: null, problem: RowsProblem.TooMany };
 
 /**
  * Contacts at full resolution: from the overview where it is already that,
@@ -435,7 +436,7 @@ export function useContactRows(
               )
             )
           : null,
-      problem: results.some((r) => r.isError) ? 'failed' : null,
+      problem: results.some((r) => r.isError) ? RowsProblem.Failed : null,
     }),
     [index, axis, choice, contacts]
   );

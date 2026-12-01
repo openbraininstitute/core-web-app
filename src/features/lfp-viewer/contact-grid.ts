@@ -1,3 +1,5 @@
+import { match, P } from 'ts-pattern';
+
 import { positionOfLevel, rgbAt, SCENE_LEVELS } from '@/features/lfp-viewer/colour-scale';
 import { median } from '@/features/viewer-3d/engine/motion-quality';
 import { upperBound } from '@/utils/sorted';
@@ -354,8 +356,13 @@ export function placeVoxels(
     if (!slice || grid.sliceOf[slice.axis][contact] === slice.index) shown.push(contact);
   }
   const lattice = latticeOf(shown, grid);
-  const size = grid.pitch.map((step, axis) =>
-    !slice ? step * VOXEL_FILL : step * (axis === slice.axis ? TILE_THICKNESS : TILE_FILL)
+  const size = grid.pitch.map(
+    (step, axis) =>
+      step *
+      match(slice)
+        .with(P.nullish, () => VOXEL_FILL)
+        .with({ axis }, () => TILE_THICKNESS)
+        .otherwise(() => TILE_FILL)
   );
   const centres = new Float32Array(shown.length * 3);
   const sizes = new Float32Array(shown.length * 3);

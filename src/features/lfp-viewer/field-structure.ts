@@ -1,4 +1,5 @@
 import { maxBy } from 'es-toolkit';
+import { match } from 'ts-pattern';
 
 import { extentOf } from '@/features/circuit-viewer/morphologies/extent';
 import { binMiddle } from '@/features/lfp-viewer/summary';
@@ -24,7 +25,8 @@ const LINE_EXPLAINS_MOST = 0.5;
 /** Differences up to this many steps of a stored field are its rounding. */
 const ROUNDING_STEPS = 1;
 
-export type TRowOrder = 'along' | 'similar' | 'contacts';
+export const RowOrder = { Along: 'along', Similar: 'similar', Contacts: 'contacts' } as const;
+export type TRowOrder = (typeof RowOrder)[keyof typeof RowOrder];
 
 export type TFieldRow = {
   contacts: number[];
@@ -204,10 +206,10 @@ export function openingOrder(
   { mode }: TFieldStructure,
   direction: TFieldDirection | null
 ): TRowOrder {
-  if (direction && direction.explained >= LINE_EXPLAINS_MOST) return 'along';
+  if (direction && direction.explained >= LINE_EXPLAINS_MOST) return RowOrder.Along;
   return mode.length > ROWS_AT_LEAST && mode.some((weight) => weight !== 0)
-    ? 'similar'
-    : 'contacts';
+    ? RowOrder.Similar
+    : RowOrder.Contacts;
 }
 
 export function coordinatesAlong(
@@ -224,7 +226,11 @@ export function coordinatesAlong(
 
 function signedMicrons(value: number): string {
   const rounded = Math.round(value);
-  return `${rounded > 0 ? '+' : rounded < 0 ? '−' : ''}${Math.abs(rounded)} µm`;
+  const sign = match(Math.sign(rounded))
+    .with(1, () => '+')
+    .with(-1, () => '−')
+    .otherwise(() => '');
+  return `${sign}${Math.abs(rounded)} µm`;
 }
 
 export function buildRows(
@@ -299,10 +305,10 @@ export function fieldRows(
   direction: TFieldDirection | null,
   swing: (contact: number) => number
 ): TFieldRow[] {
-  if (order === 'along' && positions && direction) {
+  if (order === RowOrder.Along && positions && direction) {
     return buildRows(mode.length, coordinatesAlong(positions, direction.axis), 'microns', swing);
   }
-  return buildRows(mode.length, order === 'similar' ? mode : null, 'place', swing);
+  return buildRows(mode.length, order === RowOrder.Similar ? mode : null, 'place', swing);
 }
 
 /** The map's rows while some are ticked: one of each traced contact, called as its trace is. */

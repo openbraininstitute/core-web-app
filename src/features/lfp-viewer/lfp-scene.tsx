@@ -3,6 +3,7 @@
 import { Slider } from 'antd';
 import { throttle } from 'es-toolkit';
 import { useEffect, useMemo, useState } from 'react';
+import { match } from 'ts-pattern';
 
 import { CircuitScene } from '@/features/circuit-viewer/circuit-scene';
 import { DEFAULT_SPIKE_GLOW } from '@/features/circuit-viewer/spike-clock';
@@ -118,9 +119,10 @@ function SpikeFile({
   });
   const spikes = useViewerSpikes(session, population, undefined, timeRange);
   const absent = data !== null && !data.populations.some((p) => p.name === population);
-  let problem: string | null = null;
-  if (error) problem = 'The spikes could not be read';
-  else if (absent) problem = `The spike file holds no spikes of ${population}`;
+  const problem = match({ failed: Boolean(error), absent })
+    .with({ failed: true }, () => 'The spikes could not be read')
+    .with({ absent: true }, () => `The spike file holds no spikes of ${population}`)
+    .otherwise(() => null);
   useEffect(() => {
     onRead({ spikes, problem });
     return () => onRead(null);

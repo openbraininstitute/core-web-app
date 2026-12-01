@@ -15,6 +15,7 @@ import {
   markerGroupAt,
 } from '@/features/spike-viewer/renderer/axis-overlay';
 import { TooltipCard } from '@/features/spike-viewer/spike-statistics/plot-tooltip';
+import { cn } from '@/utils/css-class';
 
 import type { ReactNode } from 'react';
 import type { TColourScale } from '@/features/lfp-viewer/colour-scale';
@@ -26,7 +27,8 @@ import type { TimelineEvent } from '@/features/spike-viewer/config-timeline';
 import type { MarkerGroup } from '@/features/spike-viewer/renderer/axis-overlay';
 import type { EventsHover } from '@/features/spike-viewer/renderer/raster-renderer';
 
-export type TFieldPlotMode = 'traces' | 'map';
+export const FieldPlotMode = { Traces: 'traces', Map: 'map' } as const;
+export type TFieldPlotMode = (typeof FieldPlotMode)[keyof typeof FieldPlotMode];
 
 /** The traces' lanes on show, [first, end), and the plot's width in px. */
 /** The lanes on show a screen at a time: the first of the screen the top one is in, and how many a screen holds. */
@@ -443,11 +445,11 @@ export function FieldPlot({
   };
   const xOf = (t: number) => plot.left + ((t - from) / (to - from)) * plot.width;
   const timeOf = (x: number) => from + ((x - plot.left) / plot.width) * (to - from);
-  const rowCount = mode === 'map' ? rows.length : traces.length;
+  const rowCount = mode === FieldPlotMode.Map ? rows.length : traces.length;
   // The traces' lanes, which scroll where they don't fit.
   const lane = laneHeight ?? plot.height / Math.max(1, traces.length);
   const lanesHeight = traces.length * lane;
-  const maxScroll = mode === 'traces' ? Math.max(0, lanesHeight - plot.height) : 0;
+  const maxScroll = mode === FieldPlotMode.Traces ? Math.max(0, lanesHeight - plot.height) : 0;
   const [chosenScroll, setScroll] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: only going between every contact and the ticked
   useEffect(() => setScroll(0), [tracingTicked]);
@@ -496,12 +498,13 @@ export function FieldPlot({
     (hoveredLane >= 0 && contactColour(colours, selectedContact, traces[hoveredLane])) || INK;
 
   useEffect(() => {
-    if (mode === 'traces') onLanesInView({ first: screenFirst, perScreen, width: plot.width });
+    if (mode === FieldPlotMode.Traces)
+      onLanesInView({ first: screenFirst, perScreen, width: plot.width });
   }, [mode, screenFirst, perScreen, plot.width, onLanesInView]);
 
   // None below the last lane, where lanes of a fixed height leave the plot empty.
   const rowOf = (y: number): number | null => {
-    if (mode === 'map') {
+    if (mode === FieldPlotMode.Map) {
       return Math.min(
         rowCount - 1,
         Math.max(0, Math.floor(((y - plot.top) / plot.height) * rowCount))
@@ -535,16 +538,17 @@ export function FieldPlot({
   }, [selectedContact]);
 
   const mapImage = useMemo(() => {
-    if (mode !== 'map' || field.bins === 0 || typeof document === 'undefined') return null;
+    if (mode !== FieldPlotMode.Map || field.bins === 0 || typeof document === 'undefined')
+      return null;
     return heatImage(field.bins, rows.length, scale, (r, b) => rowValue(field, rows[r], b));
   }, [mode, field, scale, rows]);
   const mapTicks = useMemo(
-    () => (mode === 'map' ? rowTicks(rows, plot.height / 40) : []),
+    () => (mode === FieldPlotMode.Map ? rowTicks(rows, plot.height / 40) : []),
     [mode, rows, plot.height]
   );
   // A contact of the table hovered that the map has no row of, as while others are ticked.
   const previewed =
-    mode === 'map' && hoveredContact !== null && rowWith(rows, hoveredContact) < 0
+    mode === FieldPlotMode.Map && hoveredContact !== null && rowWith(rows, hoveredContact) < 0
       ? hoveredContact
       : null;
   const previewImage = useMemo(() => {
@@ -562,7 +566,7 @@ export function FieldPlot({
     const { width: plotWidth, height: plotHeight } = plot;
 
     const [firstBin, lastBin] = binRange(field, from, to);
-    if (mode === 'map' && mapImage && lastBin > firstBin) {
+    if (mode === FieldPlotMode.Map && mapImage && lastBin > firstBin) {
       drawHeat(g, mapImage, [firstBin, lastBin], xOfBin, plot);
       g.fillStyle = LABEL;
       g.textAlign = 'right';
@@ -580,7 +584,7 @@ export function FieldPlot({
       });
     }
 
-    if (mode === 'traces' && traces.length > 0) {
+    if (mode === FieldPlotMode.Traces && traces.length > 0) {
       const inView = (row: number) => row >= firstLane && row < endLane;
       g.textAlign = 'right';
       g.textBaseline = 'middle';
@@ -665,7 +669,7 @@ export function FieldPlot({
     if (!canvas || size.width === 0) return;
     const g = clearedCanvas(canvas, size);
     if (!g) return;
-    if (mode === 'map') {
+    if (mode === FieldPlotMode.Map) {
       // The table's row hovered, or the map's own under the pointer, as the spike raster marks its cell's.
       const contact = hoveredContact ?? hover?.contact ?? null;
       const row = rowWith(rows, contact);
@@ -829,7 +833,7 @@ export function FieldPlot({
           }
           const time = timeOf(x);
           const at = { clientX: e.clientX, clientY: e.clientY, time };
-          if (mode === 'map') {
+          if (mode === FieldPlotMode.Map) {
             const row = rows[r];
             setHover({
               ...at,
@@ -872,7 +876,7 @@ export function FieldPlot({
               return;
             }
             lastClickRef.current = e.timeStamp;
-            onContactClick(mode === 'map' ? rows[r].lead : traces[r]);
+            onContactClick(mode === FieldPlotMode.Map ? rows[r].lead : traces[r]);
             return;
           }
           const a = timeOf(Math.min(drag.x0, x1));
@@ -914,7 +918,7 @@ export function FieldPlot({
             total={lanesHeight}
             onScroll={(s) => setScroll(Math.min(maxScroll, Math.max(0, s)))}
             mark={
-              mode === 'traces' && hoveredLane >= 0
+              mode === FieldPlotMode.Traces && hoveredLane >= 0
                 ? { at: (hoveredLane + 0.5) * lane, colour: hoveredColour }
                 : null
             }
@@ -981,7 +985,10 @@ function ScrollThumb({
     <>
       <div
         aria-hidden
-        className={`absolute right-0.5 w-1.5 cursor-grab rounded-full ${grab ? 'bg-neutral-400' : 'bg-neutral-300 hover:bg-neutral-400'}`}
+        className={cn(
+          'absolute right-0.5 w-1.5 cursor-grab rounded-full',
+          grab ? 'bg-neutral-400' : 'bg-neutral-300 hover:bg-neutral-400'
+        )}
         style={{ top: top + scroll * perPx, height: thumb }}
         onPointerDown={(e) => {
           e.stopPropagation();

@@ -7,6 +7,7 @@ import {
   fieldDirection,
   fieldRows,
   openingOrder,
+  RowOrder,
   rowTicks,
   tracedContacts,
   traceLabels,
@@ -318,22 +319,22 @@ describe('openingOrder', () => {
   });
 
   it('follows the field where a straight line explains most of it', () => {
-    expect(openingOrder(structure(16), direction(0.91))).toBe('along');
-    expect(openingOrder(structure(683), direction(0.5))).toBe('along');
+    expect(openingOrder(structure(16), direction(0.91))).toBe(RowOrder.Along);
+    expect(openingOrder(structure(683), direction(0.5))).toBe(RowOrder.Along);
   });
 
   it('groups similar contacts where many have only a weak line, or none', () => {
-    expect(openingOrder(structure(683), direction(0.19))).toBe('similar');
-    expect(openingOrder(structure(683), null)).toBe('similar');
+    expect(openingOrder(structure(683), direction(0.19))).toBe(RowOrder.Similar);
+    expect(openingOrder(structure(683), null)).toBe(RowOrder.Similar);
   });
 
   it('keeps the contacts’ own order where they are few and no line explains them', () => {
-    expect(openingOrder(structure(64), direction(0.3))).toBe('contacts');
-    expect(openingOrder(structure(16), null)).toBe('contacts');
+    expect(openingOrder(structure(64), direction(0.3))).toBe(RowOrder.Contacts);
+    expect(openingOrder(structure(16), null)).toBe(RowOrder.Contacts);
   });
 
   it('has nothing to group by where the field leaves no pattern', () => {
-    expect(openingOrder(structure(683, 0), null)).toBe('contacts');
+    expect(openingOrder(structure(683, 0), null)).toBe(RowOrder.Contacts);
   });
 });
 
@@ -345,13 +346,21 @@ describe('fieldRows', () => {
   const leads = (rows: { lead: number }[]) => rows.map((r) => r.lead);
 
   it('follows the direction, the weights or the contacts’ own order', () => {
-    expect(leads(fieldRows('along', structure, positions, ALONG_Y, noSwing))).toEqual([2, 1, 0]);
-    expect(leads(fieldRows('similar', structure, positions, ALONG_Y, noSwing))).toEqual([1, 2, 0]);
-    expect(leads(fieldRows('contacts', structure, positions, ALONG_Y, noSwing))).toEqual([0, 1, 2]);
+    expect(leads(fieldRows(RowOrder.Along, structure, positions, ALONG_Y, noSwing))).toEqual([
+      2, 1, 0,
+    ]);
+    expect(leads(fieldRows(RowOrder.Similar, structure, positions, ALONG_Y, noSwing))).toEqual([
+      1, 2, 0,
+    ]);
+    expect(leads(fieldRows(RowOrder.Contacts, structure, positions, ALONG_Y, noSwing))).toEqual([
+      0, 1, 2,
+    ]);
   });
 
   it('falls back on the contacts’ order without a direction to follow', () => {
-    expect(leads(fieldRows('along', structure, positions, null, noSwing))).toEqual([0, 1, 2]);
+    expect(leads(fieldRows(RowOrder.Along, structure, positions, null, noSwing))).toEqual([
+      0, 1, 2,
+    ]);
   });
 });
 

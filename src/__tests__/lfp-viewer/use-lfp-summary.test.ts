@@ -9,8 +9,8 @@ import {
   overRowLimit,
   rowQuery,
   statsFromOverview,
-  statusKey,
 } from '@/features/lfp-viewer/use-lfp-summary';
+import { keyBuilderLfpSummary } from '@/ui/use-query-keys/lfp-summary';
 
 import { answeringRanges, deflated } from './test-ranges';
 
@@ -38,9 +38,9 @@ const ready = (sha256: string): TLfpSummaryStatus =>
 function watchedStatus(first: TLfpSummaryStatus, next: () => Promise<TLfpSummaryStatus>) {
   const queryClient = new QueryClient();
   const queryFn = vi.fn(next);
-  queryClient.setQueryData(statusKey(source), first);
+  queryClient.setQueryData(keyBuilderLfpSummary.status(source), first);
   const observer = new QueryObserver(queryClient, {
-    queryKey: statusKey(source),
+    queryKey: keyBuilderLfpSummary.status(source),
     queryFn,
     staleTime: Infinity,
   });
@@ -123,7 +123,7 @@ describe('askStatusIfChanged', () => {
     for (let row = 0; row < 16; row++) failRead(queryClient, 'old');
     answer(ready('new'));
     await vi.waitFor(() =>
-      expect(queryClient.getQueryData(statusKey(source))).toEqual(ready('new'))
+      expect(queryClient.getQueryData(keyBuilderLfpSummary.status(source))).toEqual(ready('new'))
     );
 
     expect(queryFn).toHaveBeenCalledTimes(1);

@@ -5,6 +5,7 @@ import { Empty, Spin } from 'antd';
 import { maxBy } from 'es-toolkit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { match, P } from 'ts-pattern';
 
 import { NoSummaryReason } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
 import { ShutPaneBar } from '@/features/circuit-viewer/pane-resize-handle';
@@ -14,7 +15,7 @@ import { contactGrid } from '@/features/lfp-viewer/contact-grid';
 import { recordingArrayId } from '@/features/lfp-viewer/contacts';
 import { contactCardRows, ElectrodesTable } from '@/features/lfp-viewer/electrodes-table';
 import { FieldFromControls } from '@/features/lfp-viewer/field-from';
-import { FieldPlot } from '@/features/lfp-viewer/field-plot';
+import { FieldPlot, FieldPlotMode } from '@/features/lfp-viewer/field-plot';
 import {
   coordinatesAlong,
   describeField,
@@ -23,6 +24,7 @@ import {
   LANE_HEIGHTS,
   laneHeightOf,
   openingOrder,
+  RowOrder,
   rowsOfTraced,
   sharedShareOf,
   tracedContacts,
@@ -65,6 +67,7 @@ import { TABLE_BOX_CLASS } from '@/features/spike-viewer/spike-statistics/statis
 import { StackedSplit } from '@/features/spike-viewer/types';
 import { Button } from '@/ui/molecules/button';
 import { PillSelect } from '@/ui/molecules/select/pill-select';
+import { cn } from '@/utils/css-class';
 
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
 import type { ISimulationResult } from '@/api/entitycore/types/entities/simulation-result';
@@ -226,7 +229,7 @@ function LfpReportView({
   const gainLimit = useMemo(() => traceLimit(field), [field]);
   const [hideBelowShare, setHideBelowShare] = useState(0);
 
-  const [mode, setMode] = useState<TFieldPlotMode>('traces');
+  const [mode, setMode] = useState<TFieldPlotMode>(FieldPlotMode.Traces);
   const [chosenOrder, setChosenOrder] = useState<TRowOrder | null>(null);
   const order = chosenOrder ?? openingOrder(structure, direction);
   const ptp = index.stats.indexOf('ptp');
@@ -313,7 +316,8 @@ function LfpReportView({
     const { first, perScreen } = lanesInView;
     return traces.slice(Math.max(0, first - perScreen), first + 3 * perScreen + 1);
   }, [traces, lanesInView]);
-  const readsTraces = mode === 'traces' && !removeShared && contacts.state !== 'loading';
+  const readsTraces =
+    mode === FieldPlotMode.Traces && !removeShared && contacts.state !== 'loading';
   const traceRows = useWindowRows(
     source,
     summary,
@@ -414,7 +418,7 @@ function LfpReportView({
               <span className="whitespace-nowrap text-xs text-neutral-400">
                 {index.contacts.toLocaleString()} contacts · {index.populations.join(', ')}
                 {tracingTicked && ` · ${ticked.length.toLocaleString()} ticked shown`}
-                {order === 'along' &&
+                {order === RowOrder.Along &&
                   direction &&
                   ` · along (${direction.axis.map((d) => d.toFixed(2)).join(', ')})`}
                 {statsFromOverview(chosen) &&
@@ -446,8 +450,8 @@ function LfpReportView({
             label="View"
             value={mode}
             options={[
-              { value: 'traces', label: 'Traces' },
-              { value: 'map', label: 'Map' },
+              { value: FieldPlotMode.Traces, label: 'Traces' },
+              { value: FieldPlotMode.Map, label: 'Map' },
             ]}
             onChange={(v) => setMode(v as TFieldPlotMode)}
           />
@@ -456,17 +460,16 @@ function LfpReportView({
             value={order}
             options={[
               {
-                value: 'along',
+                value: RowOrder.Along,
                 label: 'Along the field',
                 disabled: !direction,
-                detail: direction
-                  ? undefined
-                  : positions
-                    ? 'No straight line follows this field'
-                    : 'Needs the contacts’ positions',
+                detail: match({ direction, positions })
+                  .with({ direction: P.nonNullable }, () => undefined)
+                  .with({ positions: P.nonNullable }, () => 'No straight line follows this field')
+                  .otherwise(() => 'Needs the contacts’ positions'),
               },
-              { value: 'similar', label: 'Similar contacts' },
-              { value: 'contacts', label: 'Contact order' },
+              { value: RowOrder.Similar, label: 'Similar contacts' },
+              { value: RowOrder.Contacts, label: 'Contact order' },
             ]}
             onChange={(v) => setChosenOrder(v as TRowOrder)}
           />
@@ -480,7 +483,7 @@ function LfpReportView({
             ]}
             onChange={(v) => setRemoveShared(v === 'removed')}
           />
-          {mode === 'traces' && (
+          {mode === FieldPlotMode.Traces && (
             <PillSelect
               label="Height"
               value={laneHeight}
@@ -493,7 +496,7 @@ function LfpReportView({
               onChange={(v) => setChosenHeight(v as TLaneHeight)}
             />
           )}
-          {mode === 'traces' && (
+          {mode === FieldPlotMode.Traces && (
             <PillSelect
               label="Gain"
               value={String(gain)}
@@ -585,7 +588,7 @@ function LfpReportView({
     return (
       <div className="flex h-full min-h-0 flex-col gap-3 px-4 pt-1.25 pb-4">
         <div className="flex min-h-[320px] flex-[3] flex-col">{tracesPane}</div>
-        <div className={`${TABLE_BOX_CLASS} flex min-h-[200px] flex-[2] flex-col`}>{table}</div>
+        <div className={cn(TABLE_BOX_CLASS, 'flex min-h-[200px] flex-[2] flex-col')}>{table}</div>
       </div>
     );
   }
