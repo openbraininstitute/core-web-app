@@ -6,19 +6,21 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip'
 import type { ReactElement } from 'react';
 
 const labelShown = (trigger: HTMLElement | null): boolean =>
-  trigger?.querySelector('[data-tip-label]')?.checkVisibility() ?? false;
+  (trigger?.querySelector('[data-tip-label]')?.getClientRects().length ?? 0) > 0;
 
 const onLeftHalf = (trigger: HTMLElement | null): boolean => {
   const box = trigger?.getBoundingClientRect();
   return isNil(box) || box.left + box.width / 2 < window.innerWidth / 2;
 };
 
-/** The control's name in a tooltip, only while its text label is hidden (an icon-only control). */
+/** The control's name in a tooltip while its text label is hidden; `always` for a hint that adds to the label. */
 export function IconTip({
   label,
+  always = false,
   children,
 }: {
   readonly label: string;
+  readonly always?: boolean;
   readonly children: ReactElement;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
@@ -28,7 +30,7 @@ export function IconTip({
     <Tooltip
       open={open}
       onOpenChange={(next) => {
-        const show = next && !labelShown(trigger.current);
+        const show = next && (always || !labelShown(trigger.current));
         if (show) setLeft(onLeftHalf(trigger.current));
         setOpen(show);
       }}

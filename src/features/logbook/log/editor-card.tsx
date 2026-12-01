@@ -237,7 +237,7 @@ export function EditorCard(props: IEditorCardProps) {
               open={menu === Menu.Insert}
               onOpenChange={(open) => setMenu(open ? Menu.Insert : Menu.None)}
             >
-              <IconTip label="Insert: link entities or upload a file">
+              <IconTip label="Insert: link entities or upload a file" always>
                 <PopoverTrigger asChild>
                   <button
                     type="button"

@@ -26,7 +26,7 @@ export function Collapse({
   readonly onClosed?: () => void;
   readonly children: ReactNode;
 }) {
-  const [settled, setSettled] = useState(false);
+  const [settled, setSettled] = useState(open && !appear);
   const [lastOpen, setLastOpen] = useState(open);
   if (lastOpen !== open) {
     setLastOpen(open);

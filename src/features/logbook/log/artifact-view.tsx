@@ -244,7 +244,7 @@ export function ArtifactBar({
         {' · read-only'}
       </span>
       {isNil(onOpenPage) ? null : (
-        <IconTip label="Open the live page, where it is edited">
+        <IconTip label="Open the live page, where it is edited" always>
           <button
             type="button"
             className={cn(

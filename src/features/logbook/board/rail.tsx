@@ -1,4 +1,4 @@
-import { isNil, isNotNil, uniqBy } from 'es-toolkit';
+import { isNil, uniqBy } from 'es-toolkit';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { match } from 'ts-pattern';
@@ -468,13 +468,13 @@ export function Rail(props: IRailProps) {
     run(id, props.onRename(id, name));
   };
   const [deleting, setDeleting] = useState<IResearchLog | null>(null);
-  const [foldedId, setFoldedId] = useState<string | null>(null);
-  const folded = isNotNil(activeId) && foldedId === activeId;
+  const [folded, setFolded] = useState(false);
   const [closingId, setClosingId] = useState<string | null>(null);
   const [lastActiveId, setLastActiveId] = useState(activeId);
   if (lastActiveId !== activeId) {
     setLastActiveId(activeId);
-    setClosingId(foldedId === lastActiveId ? null : lastActiveId);
+    setClosingId(folded ? null : lastActiveId);
+    setFolded(false);
   }
   return (
     <>
@@ -589,7 +589,7 @@ export function Rail(props: IRailProps) {
                     folded ? `Show the pages of ${log.name}` : `Hide the pages of ${log.name}`
                   }
                   title={folded ? 'Show pages' : 'Hide pages'}
-                  onClick={() => setFoldedId(folded ? null : log.id)}
+                  onClick={() => setFolded(!folded)}
                 >
                   <span
                     className={cn(
