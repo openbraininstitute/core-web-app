@@ -122,7 +122,8 @@ function ScanConfigTemplateContent(props: ScanConfigTemplateProps) {
         id="scan-config-results"
         data-testid="scan-config-results"
         // Edge to edge, as the configuration's, so its windows meet the toolbar's ends.
-        className="w-full grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] gap-1.25 min-h-0 flex-1 overflow-hidden pt-2"
+        // Clipped, not hidden: what waits past its end must never scroll into view.
+        className="w-full grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)] gap-1.25 min-h-0 flex-1 overflow-clip pt-2"
       >
         <ScanConfigResults props={props} state={state} />
       </div>
