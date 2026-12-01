@@ -6,8 +6,9 @@ import { getProject } from '@/api/virtual-lab-svc/queries/project';
 import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { config } from '@/config';
+import { shouldRehome } from '@/features/shared-links/helpers';
 import { resolveSharedLinkRedirect } from '@/features/shared-links/server';
-import { hasWorkspaceAccess, makeRoles } from '@/hooks/use-user-membership';
+import { makeRoles } from '@/hooks/use-user-membership';
 import { getQueryClient } from '@/query-provider/server';
 import { ProjectRootLayout } from '@/ui/layouts/project-root-layout';
 import { Container as AiContainer } from '@/ui/segments/ai/container';
@@ -42,25 +43,18 @@ export default async function Layout({ children, params: promisedParams }: Props
     ),
   ]);
 
-  const roles = makeRoles(userGroups.data ?? undefined, virtualLabId, projectId);
+  const workspace = { virtualLabId, projectId };
+  const groups = userGroups.data;
 
-  const canOpen = !!data && (hasWorkspaceAccess(roles) || roles.isProjectWaitlisted);
-
-  if (userGroups.data && !canOpen) {
-    redirect(
-      await resolveSharedLinkRedirect({
-        workspace: { virtualLabId, projectId },
-        groups: userGroups.data,
-      }),
-      RedirectType.replace
-    );
+  if (groups && shouldRehome({ workspace, groups, hasProject: !!data, projectError: error })) {
+    redirect(await resolveSharedLinkRedirect({ workspace, groups }), RedirectType.replace);
   }
 
   if (!data || error) {
     redirect(`${config.ROOT_ROUTE}/sync`, RedirectType.replace);
   }
 
-  const { isVirtualLabAdmin } = roles;
+  const { isVirtualLabAdmin } = makeRoles(groups ?? undefined, virtualLabId, projectId);
 
   if (data.is_waitlisted && !isVirtualLabAdmin) {
     const lab = await getVirtualLab({ id: virtualLabId });

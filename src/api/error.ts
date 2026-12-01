@@ -29,4 +29,9 @@ export function isNotAuthorizedError(error: unknown): boolean {
   return error instanceof ApiError && error.cause?.code === 'NOT_AUTHORIZED';
 }
 
+/** A 403 or 404: the resource is not there for this user, as opposed to a failed request. */
+export function isForbiddenOrNotFound(error: unknown): boolean {
+  return error instanceof ApiError && [403, 404].includes(error.cause?.status ?? 0);
+}
+
 export default ApiError;

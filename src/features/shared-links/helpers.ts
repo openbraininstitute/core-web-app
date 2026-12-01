@@ -1,5 +1,7 @@
+import { uniqBy } from 'es-toolkit';
 import { match, P } from 'ts-pattern';
 
+import { isForbiddenOrNotFound } from '@/api/error';
 import { config } from '@/config';
 import { WorkspaceMainPages } from '@/constants';
 import { FORBIDDEN_REASON_PARAM, ForbiddenReason } from '@/features/shared-links/constants';
@@ -58,12 +60,31 @@ function canEnter(groups: VlmUserGroupsResponse, workspace: WorkspaceContext) {
   return hasWorkspaceAccess(makeRoles(groups, workspace.virtualLabId, workspace.projectId));
 }
 
+/** Whether the workspace layout sends the user elsewhere: a 403/404 project, or one they are not in. */
+export function shouldRehome({
+  workspace,
+  groups,
+  hasProject,
+  projectError,
+}: {
+  workspace: WorkspaceContext;
+  groups: VlmUserGroupsResponse;
+  hasProject: boolean;
+  projectError: unknown;
+}): boolean {
+  // a user with no groups (a new user) keeps the /sync flow and its setup wizard
+  if (!groups.data?.groups.length) return false;
+  if (!hasProject) return isForbiddenOrNotFound(projectError);
+  const roles = makeRoles(groups, workspace.virtualLabId, workspace.projectId);
+  return !hasWorkspaceAccess(roles) && !roles.isProjectWaitlisted;
+}
+
 function isSameWorkspace(a: WorkspaceContext, b: WorkspaceContext) {
   return a.virtualLabId === b.virtualLabId && a.projectId === b.projectId;
 }
 
-/** The recent workspace when the user can still enter it, else the first project they belong to. */
-export function pickFallbackWorkspace({
+/** Workspaces to fall back to, best first: the recent one, then each project the user can enter. */
+export function listFallbackWorkspaces({
   groups,
   recent,
   exclude,
@@ -71,18 +92,21 @@ export function pickFallbackWorkspace({
   groups: VlmUserGroupsResponse;
   recent: TRecentWorkspace;
   exclude: WorkspaceContext;
-}): TTargetWorkspace {
+}): WorkspaceContext[] {
   const projectGroups = (groups.data?.groups ?? []).filter((g) => g.group_type === 'project');
   const candidates = [
     toWorkspace(recent?.virtual_lab_id, recent?.project_id),
     ...projectGroups.map((g) => toWorkspace(g.virtual_lab_id, g.project_id)),
-  ];
-  return (
-    candidates.find(
-      (ws): ws is WorkspaceContext =>
-        ws !== null && !isSameWorkspace(ws, exclude) && canEnter(groups, ws)
-    ) ?? null
+  ].filter(
+    (ws): ws is WorkspaceContext =>
+      ws !== null && !isSameWorkspace(ws, exclude) && canEnter(groups, ws)
   );
+  return uniqBy(candidates, (ws) => `${ws.virtualLabId}/${ws.projectId}`);
+}
+
+/** Whether the destination lands in a fallback workspace: any page that is not a private entity. */
+export function needsFallback(entity: TLinkedEntity | null): boolean {
+  return entity === null || (entity.readable && entity.isPublic);
 }
 
 function entityWorkspace(
@@ -101,13 +125,13 @@ function entityWorkspace(
 export function resolveSharedLinkDestination({
   link,
   groups,
-  recent,
+  fallback,
   entity,
   exclude,
 }: {
   link: TSharedLink;
   groups: VlmUserGroupsResponse;
-  recent: TRecentWorkspace;
+  fallback: TTargetWorkspace;
   entity: TLinkedEntity | null;
   exclude: WorkspaceContext;
 }): TSharedLinkDestination {
@@ -116,14 +140,7 @@ export function resolveSharedLinkDestination({
     url: `${workspaceRoot(workspace)}/${segments.join('/')}${link.search}`,
     workspace,
   });
-  const outside = (url: string) => ({ url, workspace: null });
-  const fallback = pickFallbackWorkspace({ groups, recent, exclude });
-  const noWorkspace = () =>
-    outside(
-      groups.data?.groups.length
-        ? forbiddenUrl(ForbiddenReason.Workspace)
-        : `${config.ROOT_ROUTE}/sync?redirectUrl=${encodeURIComponent(`${link.pathname}${link.search}`)}`
-    );
+  const outside = (reason: TForbiddenReason) => ({ url: forbiddenUrl(reason), workspace: null });
 
   return match(entity)
     .with(P.nullish, () =>
@@ -137,15 +154,15 @@ export function resolveSharedLinkDestination({
             }),
             workspace: fallback,
           }
-        : noWorkspace()
+        : outside(ForbiddenReason.Workspace)
     )
-    .with({ readable: false }, () => outside(forbiddenUrl(ForbiddenReason.PrivateEntity)))
-    .with({ isPublic: true }, () => (fallback ? samePageIn(fallback) : noWorkspace()))
+    .with({ readable: false }, () => outside(ForbiddenReason.PrivateEntity))
+    .with({ isPublic: true }, () =>
+      fallback ? samePageIn(fallback) : outside(ForbiddenReason.Workspace)
+    )
     .with({ readable: true, isPublic: false }, ({ projectId }) => {
       const workspace = entityWorkspace(groups, projectId, exclude);
-      return workspace
-        ? samePageIn(workspace)
-        : outside(forbiddenUrl(ForbiddenReason.PrivateEntity));
+      return workspace ? samePageIn(workspace) : outside(ForbiddenReason.PrivateEntity);
     })
     .exhaustive();
 }

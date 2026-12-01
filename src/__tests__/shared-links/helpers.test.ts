@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
+import { ApiError } from '@/api/error';
 import {
   getLinkedEntityId,
-  pickFallbackWorkspace,
+  listFallbackWorkspaces,
+  needsFallback,
   readSharedLink,
   resolveSharedLinkDestination,
+  shouldRehome,
 } from '@/features/shared-links/helpers';
 
 import type { UserGroup, VlmUserGroupsResponse } from '@/api/virtual-lab-svc/queries/types';
@@ -36,6 +39,8 @@ const MINE_AND_RECENT = groupsOf(
 );
 const RECENT = { virtual_lab_id: RECENT_VLAB, project_id: RECENT_PROJECT };
 const LINK = { virtualLabId: LINK_VLAB, projectId: LINK_PROJECT };
+const RECENT_WS = { virtualLabId: RECENT_VLAB, projectId: RECENT_PROJECT };
+const MY_WS = { virtualLabId: MY_VLAB, projectId: MY_PROJECT };
 const destination = (args: Omit<Parameters<typeof resolveSharedLinkDestination>[0], 'exclude'>) =>
   resolveSharedLinkDestination({ ...args, exclude: LINK }).url;
 const linkOf = (path: string, search = '') => ({
@@ -88,7 +93,7 @@ describe('getLinkedEntityId / logbook', () => {
       destination({
         link: linkOf('/logbook/log-1/page/page-2'),
         groups: MINE_AND_RECENT,
-        recent: RECENT,
+        fallback: RECENT_WS,
         entity: { readable: true, isPublic: true, projectId: LINK_PROJECT },
       })
     ).toBe(`${ROOT}/${RECENT_VLAB}/${RECENT_PROJECT}/logbook/log-1/page/page-2`);
@@ -99,7 +104,7 @@ describe('getLinkedEntityId / logbook', () => {
       destination({
         link: linkOf('/logbook/log-1/page/page-2'),
         groups: MINE_AND_RECENT,
-        recent: RECENT,
+        fallback: RECENT_WS,
         entity: { readable: true, isPublic: false, projectId: MY_PROJECT },
       })
     ).toBe(`${ROOT}/${MY_VLAB}/${MY_PROJECT}/logbook/log-1/page/page-2`);
@@ -110,28 +115,31 @@ describe('getLinkedEntityId / logbook', () => {
       destination({
         link: linkOf('/logbook/log-1'),
         groups: MINE,
-        recent: null,
+        fallback: MY_WS,
         entity: { readable: true, isPublic: false, projectId: LINK_PROJECT },
       })
     ).toBe(`${ROOT}/forbidden?reason=private-entity`);
   });
 });
 
-describe('pickFallbackWorkspace', () => {
-  it('prefers the recent workspace when the user can still enter it', () => {
+describe('listFallbackWorkspaces', () => {
+  it('lists the recent workspace first, then the other projects, without duplicates', () => {
     expect(
-      pickFallbackWorkspace({ groups: MINE_AND_RECENT, recent: RECENT, exclude: LINK })
-    ).toEqual({
-      virtualLabId: RECENT_VLAB,
-      projectId: RECENT_PROJECT,
-    });
+      listFallbackWorkspaces({
+        groups: groupsOf(
+          projectGroup(RECENT_VLAB, RECENT_PROJECT),
+          projectGroup(MY_VLAB, MY_PROJECT)
+        ),
+        recent: RECENT,
+        exclude: LINK,
+      })
+    ).toEqual([RECENT_WS, MY_WS]);
   });
 
   it('skips a recent workspace the user left', () => {
-    expect(pickFallbackWorkspace({ groups: MINE, recent: RECENT, exclude: LINK })).toEqual({
-      virtualLabId: MY_VLAB,
-      projectId: MY_PROJECT,
-    });
+    expect(listFallbackWorkspaces({ groups: MINE, recent: RECENT, exclude: LINK })).toEqual([
+      MY_WS,
+    ]);
   });
 
   it('skips the workspace the link failed to open', () => {
@@ -139,25 +147,35 @@ describe('pickFallbackWorkspace', () => {
       { ...projectGroup(MY_VLAB, MY_PROJECT), group_type: 'vlab', project_id: undefined },
       projectGroup(MY_VLAB, MY_PROJECT)
     );
-    const broken = { virtualLabId: MY_VLAB, projectId: 'no-such-project' };
     expect(
-      pickFallbackWorkspace({
+      listFallbackWorkspaces({
         groups,
         recent: { virtual_lab_id: MY_VLAB, project_id: 'no-such-project' },
-        exclude: broken,
+        exclude: { virtualLabId: MY_VLAB, projectId: 'no-such-project' },
       })
-    ).toEqual({ virtualLabId: MY_VLAB, projectId: MY_PROJECT });
+    ).toEqual([MY_WS]);
   });
 
   it('skips a waitlisted project', () => {
     const groups = groupsOf(projectGroup(MY_VLAB, MY_PROJECT, 'waitlisted'));
-    expect(pickFallbackWorkspace({ groups, recent: null, exclude: LINK })).toBeNull();
+    expect(listFallbackWorkspaces({ groups, recent: null, exclude: LINK })).toEqual([]);
+  });
+});
+
+describe('needsFallback', () => {
+  it.each([
+    [null, true],
+    [{ readable: true, isPublic: true, projectId: 'p' } as const, true],
+    [{ readable: true, isPublic: false, projectId: 'p' } as const, false],
+    [{ readable: false } as const, false],
+  ])('%j -> %s', (entity, expected) => {
+    expect(needsFallback(entity)).toBe(expected);
   });
 });
 
 describe('resolveSharedLinkDestination', () => {
   it('names the workspace a redirect leads into, and none for the 403', () => {
-    const args = { link: linkOf('/data'), groups: MINE, recent: null, exclude: LINK };
+    const args = { link: linkOf('/data'), groups: MINE, fallback: MY_WS, exclude: LINK };
     expect(resolveSharedLinkDestination({ ...args, entity: null }).workspace).toEqual({
       virtualLabId: MY_VLAB,
       projectId: MY_PROJECT,
@@ -172,7 +190,7 @@ describe('resolveSharedLinkDestination', () => {
       destination({
         link: linkOf(`/data/view/circuit/${ENTITY_ID}/analysis`, '?tab=2'),
         groups: MINE_AND_RECENT,
-        recent: RECENT,
+        fallback: RECENT_WS,
         entity: { readable: true, isPublic: true, projectId: LINK_PROJECT },
       })
     ).toBe(
@@ -185,7 +203,7 @@ describe('resolveSharedLinkDestination', () => {
       destination({
         link: linkOf(`/data/view/circuit/${ENTITY_ID}/overview`),
         groups: MINE_AND_RECENT,
-        recent: RECENT,
+        fallback: RECENT_WS,
         entity: { readable: true, isPublic: false, projectId: MY_PROJECT },
       })
     ).toBe(`${ROOT}/${MY_VLAB}/${MY_PROJECT}/data/view/circuit/${ENTITY_ID}/overview`);
@@ -196,7 +214,7 @@ describe('resolveSharedLinkDestination', () => {
       destination({
         link: linkOf(`/data/view/circuit/${ENTITY_ID}/overview`),
         groups: MINE,
-        recent: null,
+        fallback: MY_WS,
         entity: { readable: true, isPublic: false, projectId: LINK_PROJECT },
       })
     ).toBe(`${ROOT}/forbidden?reason=private-entity`);
@@ -207,7 +225,7 @@ describe('resolveSharedLinkDestination', () => {
       destination({
         link: linkOf(`/data/view/circuit/${ENTITY_ID}/overview`),
         groups: MINE,
-        recent: null,
+        fallback: MY_WS,
         entity: { readable: false },
       })
     ).toBe(`${ROOT}/forbidden?reason=private-entity`);
@@ -218,32 +236,75 @@ describe('resolveSharedLinkDestination', () => {
       destination({
         link: linkOf('/data/browse/entity/circuit', '?scope=public&foo=1'),
         groups: MINE,
-        recent: null,
+        fallback: MY_WS,
         entity: null,
       })
     ).toBe(`${ROOT}/${MY_VLAB}/${MY_PROJECT}/data/browse/entity/circuit?scope=public`);
   });
 
-  it('sends a user with no workspace to setup, keeping the link', () => {
-    const link = linkOf(`/data/view/circuit/${ENTITY_ID}/overview`);
+  it('shows the workspace 403 for a public entity when no workspace is left to open', () => {
     expect(
       destination({
-        link,
-        groups: groupsOf(),
-        recent: null,
+        link: linkOf(`/data/view/circuit/${ENTITY_ID}/overview`),
+        groups: MINE,
+        fallback: null,
         entity: { readable: true, isPublic: true, projectId: LINK_PROJECT },
       })
-    ).toBe(`${ROOT}/sync?redirectUrl=${encodeURIComponent(link.pathname)}`);
+    ).toBe(`${ROOT}/forbidden?reason=workspace`);
   });
 
-  it('shows the workspace 403 when the user has groups but no project to enter', () => {
+  it('shows the workspace 403 when no fallback workspace exists', () => {
     expect(
       destination({
         link: linkOf('/data'),
         groups: groupsOf(projectGroup(MY_VLAB, MY_PROJECT, 'waitlisted')),
-        recent: null,
+        fallback: null,
         entity: null,
       })
     ).toBe(`${ROOT}/forbidden?reason=workspace`);
+  });
+});
+
+describe('shouldRehome', () => {
+  const base = { workspace: LINK, groups: MINE, hasProject: true, projectError: null };
+
+  it('lets a member in', () => {
+    expect(shouldRehome({ ...base, groups: groupsOf(projectGroup(LINK_VLAB, LINK_PROJECT)) })).toBe(
+      false
+    );
+  });
+
+  it('lets a waitlisted user through to the course flow', () => {
+    expect(
+      shouldRehome({
+        ...base,
+        groups: groupsOf(projectGroup(LINK_VLAB, LINK_PROJECT, 'waitlisted')),
+      })
+    ).toBe(false);
+  });
+
+  it('rehomes a non-member', () => {
+    expect(shouldRehome(base)).toBe(true);
+  });
+
+  it.each([403, 404])('rehomes when the project answers %s', (status) => {
+    expect(
+      shouldRehome({
+        ...base,
+        hasProject: false,
+        projectError: new ApiError('x', { status }),
+      })
+    ).toBe(true);
+  });
+
+  it.each([
+    ['a 502', new ApiError('x', { status: 502 })],
+    ['a network error', new Error('fetch failed')],
+  ])('keeps the /sync fallback on %s', (_, projectError) => {
+    expect(shouldRehome({ ...base, hasProject: false, projectError })).toBe(false);
+  });
+
+  it('keeps the /sync flow for a user with no groups', () => {
+    expect(shouldRehome({ ...base, groups: groupsOf() })).toBe(false);
   });
 });
