@@ -536,8 +536,8 @@ export function useWindowRows(
   const { finest, levelAt } = windowReadLevel(index, axis, rowsRead, to - from, width);
   const finestBinMs = axis.levels[finest].step * index.time.dt;
   const fromOverview = levelAt === axis.levels.length - 1;
-  // Kept while the window moves within the same tiles, so the field isn't put together again
   const inWindow = fromOverview ? [] : windowTiles(index, axis, levelAt, [from, to]);
+  // Kept while the window moves within the same tiles, so the field isn't put together again
   const [firstTile, tileCount] = [inWindow[0], inWindow.length];
   const tooMany = windowBytes(index, axis, rowsRead ?? 0, levelAt, tileCount) > MAX_WINDOW_BYTES;
   const queryClient = useQueryClient();
