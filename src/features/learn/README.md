@@ -1,7 +1,7 @@
 # Learn
 
 The platform's help and its free courses, in one page whose sections are hexagons: tutorial videos,
-a glossary and the AI assistant's chat tools, for everyone; the courses, each one deck of slides,
+walkthroughs, a glossary and the AI assistant's chat tools, for everyone; the courses, each one deck of slides,
 behind the `learn` feature flag, off by default. With the flag on, the Dev settings gear also offers
 the sections still being tried out: teaching material and outside sources (lectures from World Wide
 Neuro, literature from Europe PMC, articles from The Transmitter, conferences and workshops), and the
@@ -28,6 +28,10 @@ The other platform changes Learn tries out are feature flags of their own, off b
   live (`preview` in the catalogue, drawn by `ui/course-preview.tsx`).
 - `/app/learn/<id>?from=<Learn page>&slide=<n>`: a course, full screen, outside the project's
   chrome. `from` is where it leads back to; `slide` resumes it.
+- `walkthroughs.ts` lists the walkthroughs: each a screenshot per step with where to click, a narrated
+  video (`public/videos/walkthroughs/`) and a PDF made in the browser (`walkthrough-pdf.ts`). One
+  pinned from Learn, or from the footprints button in the top menu, floats over every page of the
+  project (`ui/pinned-walkthrough.tsx`), kept in the tab's sessionStorage.
 - `catalogue.ts` lists the courses: three in development, and the rest under Rough / Misc.
   `slides/` holds each one's slides.
 - `progress.ts` keeps where the learner got to in localStorage (`learn/progress/v1`), until progress
