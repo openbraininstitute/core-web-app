@@ -19,6 +19,7 @@ import {
   type Config,
   type ConfigSchema,
   type ConfigValue,
+  isSingleBlockElement,
   isType,
   ScanConfigUIElementDict,
   type SchemaName,
@@ -265,7 +266,7 @@ function buildInitialConfigState(
 
     if (!isPlainObject(initialConfigforKey)) return;
 
-    if (v.ui_element === ScanConfigUIElementDict.BlockSingle) {
+    if (isSingleBlockElement(v)) {
       Object.entries(v.properties).forEach(([subkey, subValue]) => {
         if (subkey in initialConfigforKey) return;
 

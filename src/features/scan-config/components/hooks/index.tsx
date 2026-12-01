@@ -2,9 +2,13 @@ import { captureException } from '@sentry/nextjs';
 import Ajv, { type AnySchema, type ErrorObject } from 'ajv';
 import { useMemo } from 'react';
 
+import {
+  infoBlockKey,
+  withoutInfoErrors,
+} from '@/features/scan-config/components/campaign-info/info-block';
 import { log } from '@/utils/logger';
 
-import type { Config } from '@/features/scan-config/types';
+import type { Config, ConfigSchema } from '@/features/scan-config/types';
 
 export { nextEntryName } from '@/features/scan-config/components/hooks/entry-name';
 
@@ -64,16 +68,19 @@ export function reportInvalidConfig(
   });
 }
 
-/** Schema errors of a saved config, or null. The caller decides what to show and reports it. */
+/** Schema errors of a saved config but an empty `block_info`, or null. The caller decides what to show and reports it. */
 export function useInitialConfigErrors({
   initialConfig,
   schema,
 }: {
   initialConfig?: Config;
-  schema: AnySchema | null;
+  schema: ConfigSchema | null;
 }) {
   return useMemo(
-    () => (initialConfig ? createConfigValidator(schema)(initialConfig) : null),
+    () =>
+      initialConfig
+        ? withoutInfoErrors(createConfigValidator(schema)(initialConfig), infoBlockKey(schema))
+        : null,
     [schema, initialConfig]
   );
 }

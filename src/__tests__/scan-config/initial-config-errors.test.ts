@@ -7,7 +7,7 @@ import {
 } from '@/features/scan-config/components/hooks';
 
 import type { ErrorObject } from 'ajv';
-import type { Config } from '@/features/scan-config/types';
+import type { Config, ConfigSchema } from '@/features/scan-config/types';
 
 const { captureException } = vi.hoisted(() => ({ captureException: vi.fn() }));
 vi.mock('@sentry/nextjs', () => ({ captureException }));
@@ -22,7 +22,7 @@ const schema = {
       },
     },
   },
-};
+} as unknown as ConfigSchema;
 
 describe('useInitialConfigErrors', () => {
   it('returns the schema errors of a saved config that uses a block the schema no longer has', () => {

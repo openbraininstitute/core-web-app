@@ -1,8 +1,15 @@
 import { get } from 'es-toolkit/compat';
+import { useRef, useState } from 'react';
 
 import { ScanConfigGenerationError, ScanConfigGenerationStep } from '@/api/one/utils';
 import { useAppNotification } from '@/components/notification';
 import { useLowCredits } from '@/features/low-credits';
+import { CampaignInfoDialog } from '@/features/scan-config/components/campaign-info/dialog';
+import {
+  campaignInfoOf,
+  infoBlockKey,
+  withCampaignInfo,
+} from '@/features/scan-config/components/campaign-info/info-block';
 import { useGenerateScanConfigCampaign } from '@/features/scan-config/components/hooks/use-generate-scan-config-campaign';
 import { ScanConfigResultsTab } from '@/features/scan-config/helpers';
 import {
@@ -11,13 +18,14 @@ import {
   type TScanConfigTabs,
   type TSupportedEntityTypesForScanConfiguration,
 } from '@/features/scan-config/types';
-import { useGetConfig, useHasIssues } from '@/features/scan-config/use-config-store';
+import { useGetConfig, useHasIssues, useSetConfig } from '@/features/scan-config/use-config-store';
 import { messages } from '@/i18n/en/scan-config';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { assertErrorMessage } from '@/util/utils';
 
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import type { Config, ConfigSchema, ICampaignInfo } from '@/features/scan-config/types';
 
 const LOW_CREDITS_SUBJECT: Record<TScanConfigActivity, string> = {
   [ScanConfigActivity.Simulate]: 'run the simulation',
@@ -53,6 +61,7 @@ function keepEnterFromSubmitting(event: KeyboardEvent<HTMLFormElement>) {
 /**
  * The configuration form. Submitting it generates the campaign from the latest config, or, when a
  * campaign exists, clears it to start a new one. `GenerateConfigButton` is its submit button.
+ * Where the schema has a `block_info`, the campaign's name and description are asked for first.
  */
 export function ScanConfigForm({
   loading,
@@ -64,6 +73,7 @@ export function ScanConfigForm({
   generatedApiUrl,
   entityType,
   campaignEntityType,
+  schema,
   className,
   children,
 }: {
@@ -76,12 +86,17 @@ export function ScanConfigForm({
   generatedApiUrl: string;
   entityType: TSupportedEntityTypesForScanConfiguration;
   campaignEntityType?: TExtendedEntitiesTypeDict;
+  schema: ConfigSchema;
   className?: string;
   children: ReactNode;
 }) {
   const { projectId, virtualLabId } = useWorkspace();
   const hasBlockingErrors = useHasIssues('');
   const getConfig = useGetConfig();
+  const setConfig = useSetConfig();
+  const infoKey = infoBlockKey(schema);
+  const [asking, setAsking] = useState<ICampaignInfo | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const notification = useAppNotification();
   // Generation doesn't consume credits (issue #250): don't gate on balance.
   const { reportError: reportLowCredits, creditsModal } = useLowCredits({
@@ -113,23 +128,35 @@ export function ScanConfigForm({
     },
   });
 
+  const generate = (config: Config) => {
+    setLoading(true);
+    generateCampaign.mutate({ config, generatedApiUrl }, { onSettled: () => setLoading(false) });
+  };
+
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // the dialog's submit bubbles up through its portal
+    if (event.target !== event.currentTarget) return;
     if (loading || generateCampaign.isPending || hasBlockingErrors) return;
     if (campaignId) {
       setCampaignId('');
       return;
     }
+    if (infoKey) {
+      setAsking(campaignInfoOf(getConfig(), infoKey));
+      return;
+    }
+    generate(getConfig());
+  };
 
-    setLoading(true);
-    generateCampaign.mutate(
-      { config: getConfig(), generatedApiUrl },
-      { onSettled: () => setLoading(false) }
-    );
+  const putAwayDialog = () => {
+    setAsking(null);
+    formRef.current?.querySelector<HTMLButtonElement>('[type="submit"]')?.focus();
   };
 
   return (
     <form
+      ref={formRef}
       aria-label="Configuration"
       className={className}
       noValidate
@@ -138,6 +165,22 @@ export function ScanConfigForm({
     >
       {creditsModal}
       {children}
+      {asking && infoKey && (
+        <CampaignInfoDialog
+          initial={asking}
+          submitLabel={get(messages, `${activity}.Generate`, 'Generate campaign')}
+          onCancel={(typed) => {
+            setConfig((config) => withCampaignInfo(config, infoKey, typed));
+            putAwayDialog();
+          }}
+          onDone={(info) => {
+            const named = withCampaignInfo(getConfig(), infoKey, info);
+            setConfig(named);
+            setAsking(null);
+            generate(named);
+          }}
+        />
+      )}
     </form>
   );
 }

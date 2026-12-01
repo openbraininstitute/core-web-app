@@ -12,6 +12,10 @@ import {
 } from 'react';
 
 import { entryNames } from '@/features/scan-config/commands';
+import {
+  infoBlockKey,
+  withoutInfoErrors,
+} from '@/features/scan-config/components/campaign-info/info-block';
 import { createConfigValidator } from '@/features/scan-config/components/hooks';
 import { isPlainObject } from '@/features/scan-config/components/utils';
 import { fieldIssuesOf, issueAt } from '@/features/scan-config/issues';
@@ -100,7 +104,12 @@ export function ScanConfigErrorsProvider({
   children: ReactNode;
 }) {
   const store = useScanConfigStore();
-  const validate = useMemo(() => createConfigValidator(schema), [schema]);
+  const validate = useMemo(() => {
+    const validateAll = createConfigValidator(schema);
+    const infoKey = infoBlockKey(schema);
+    // an empty `block_info` is asked for on Generate, not an issue of the config
+    return (config: Config) => withoutInfoErrors(validateAll(config), infoKey);
+  }, [schema]);
   const [reported] = useState(createReportedIssues);
   const issues = useMemo(() => {
     const getErrors = createSliceReader(store, validate, isEqual);

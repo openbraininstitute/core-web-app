@@ -141,7 +141,7 @@ test('the page left stays mounted with its socket, hidden; the one shown is on s
   expect(offScreen('main')).toBe(true);
   expect(data('main', 'keep')).toBe(String(WARM_KEEP_MS));
   expect(data('a', 'tabs')).toBe('page:a');
-  expect([...state.sockets].toSorted()).toEqual(['a', 'main']);
+  await waitFor(() => expect([...state.sockets].toSorted()).toEqual(['a', 'main']));
 });
 
 test('a tab click shows its page at once and moves the address; cooling frees the page left', async () => {

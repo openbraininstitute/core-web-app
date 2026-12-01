@@ -41,6 +41,7 @@ function renderEntries({
     rootElement: ROOT_ELEMENT,
     selectedEntry: ENTRY,
     selectedRootElement: ROOT_ELEMENT,
+    formShown: true,
     handleEntryClick: vi.fn(),
     campaignId: '',
     loading: false,
@@ -49,7 +50,6 @@ function renderEntries({
     setEditing: vi.fn(),
     setSelectedEntry: vi.fn(),
     setSelectedRootElement: vi.fn(),
-    singularName: 'stimulus',
     newKey: ENTRY,
     setNewKey: vi.fn(),
     isEditingKey: false,
@@ -156,8 +156,7 @@ describe('BlockDictionaryEntries', () => {
   });
 
   it('renders the tooltip trigger as the tab itself, without nesting a button', () => {
-    // `campaignId` hides the "Add stimulus" button, so any <button> left is the trigger
-    const { container } = renderEntries({ campaignId: 'campaign-1' });
+    const { container } = renderEntries();
 
     const tab = container.querySelector(
       `#${ENTRY.replace(/_/g, '-')}-menu-block-dictionary-sub-entry__item`
@@ -165,5 +164,17 @@ describe('BlockDictionaryEntries', () => {
     expect(tab).not.toBeNull();
     expect(tab).toHaveAttribute('data-slot', 'tooltip-trigger');
     expect(container.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it.each([
+    ['its form shows', { formShown: true }, 'true'],
+    ['its form is folded away', { formShown: false }, 'false'],
+    ['it is renamed with the form folded away', { formShown: false, isEditingKey: true }, 'true'],
+  ])('lights the picked entry only while %s', (_, props, lit) => {
+    renderEntries(props);
+    expect(screen.getByTestId(`scan-config-entry-${ROOT_ELEMENT}-${ENTRY}`)).toHaveAttribute(
+      'data-active',
+      lit
+    );
   });
 });
