@@ -31,17 +31,17 @@ import { arrayLocationsQuery } from '@/features/scan-config/components/model-pre
 
 import type { QueryClient, UseQueryResult } from '@tanstack/react-query';
 import type {
-  LfpSummarySource,
-  LfpSummaryStatus,
+  TLfpSummarySource,
+  TLfpSummaryStatus,
 } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
-import type { ContactBlock } from '@/features/lfp-viewer/contacts';
+import type { TContactBlock } from '@/features/lfp-viewer/contacts';
 import type {
-  ByteRange,
-  GroupStats,
-  LfpAxis,
-  LfpField,
-  LfpSummaryIndex,
-  ReadRange,
+  TByteRange,
+  TGroupStats,
+  TLfpAxis,
+  TLfpField,
+  TLfpSummaryIndex,
+  TReadRange,
 } from '@/features/lfp-viewer/summary';
 import type { WorkspaceContext } from '@/types/common';
 
@@ -55,25 +55,25 @@ export const MAX_ROW_READS = 256;
 /** The bytes a window of traces may hold at once, decoded: past it the overview is drawn. */
 const MAX_WINDOW_BYTES = 64 * 2 ** 20;
 
-export type LfpSummary = GroupStats & {
+export type TLfpSummary = TGroupStats & {
   sha256: string;
-  index: LfpSummaryIndex;
+  index: TLfpSummaryIndex;
   /** The total field at its overview level: what the rows' order and the opening view go by. */
-  total: LfpField;
+  total: TLfpField;
 };
 
 /** Which field is drawn: some of an axis's groups, added up. The total is the first axis's only group. */
-export type FieldChoice = { axis: number; groups: readonly number[] };
+export type TFieldChoice = { axis: number; groups: readonly number[] };
 
-export const TOTAL_FIELD: FieldChoice = { axis: 0, groups: [0] };
+export const TOTAL_FIELD: TFieldChoice = { axis: 0, groups: [0] };
 
-export const isTotalField = (choice: FieldChoice) => choice.axis === 0;
+export const isTotalField = (choice: TFieldChoice) => choice.axis === 0;
 
 /** What is known of the field chosen without reading its rows. */
-export type ChosenField = {
-  choice: FieldChoice;
+export type TChosenField = {
+  choice: TFieldChoice;
   /** At its overview level. */
-  field: LfpField;
+  field: TLfpField;
   /** Per contact, the index's `stats` columns: over the overview's bins where groups are added up. */
   stats: Float32Array;
   /** Per contact, stored for one group: the power of a sum is not the sum of the powers. */
@@ -83,20 +83,20 @@ export type ChosenField = {
 };
 
 /** Whether a chosen field's table is worked out from its overview's bins, not its full rows. */
-export const statsFromOverview = ({ spectra, field }: ChosenField) =>
+export const statsFromOverview = ({ spectra, field }: TChosenField) =>
   !spectra && field.kind !== 'value';
 
 /** Whether its contacts' rows are more than a view may ask for. */
-export const overRowLimit = ({ choice, field }: ChosenField, contacts: number) =>
+export const overRowLimit = ({ choice, field }: TChosenField, contacts: number) =>
   field.kind !== 'value' && contacts * choice.groups.length > MAX_ROW_READS;
 
 const summaryKey = (
-  { resultId, assetId }: LfpSummarySource,
+  { resultId, assetId }: TLfpSummarySource,
   kind: string,
   ...rest: readonly unknown[]
 ) => ['lfp-summary', kind, resultId, assetId, ...rest];
 
-export const statusKey = (source: LfpSummarySource) => summaryKey(source, 'status');
+export const statusKey = (source: TLfpSummarySource) => summaryKey(source, 'status');
 
 /**
  * A read of a summary built again since its status was read asks the status again: once, however
@@ -104,12 +104,12 @@ export const statusKey = (source: LfpSummarySource) => summaryKey(source, 'statu
  */
 export function askStatusIfChanged(
   queryClient: QueryClient,
-  source: LfpSummarySource,
+  source: TLfpSummarySource,
   sha256: string
 ) {
   return (error: unknown): never => {
     if (isLfpSummaryChanged(error)) {
-      const status = queryClient.getQueryData<LfpSummaryStatus>(statusKey(source));
+      const status = queryClient.getQueryData<TLfpSummaryStatus>(statusKey(source));
       if (status?.state === 'ready' && status.sha256 === sha256) {
         queryClient.invalidateQueries({ queryKey: statusKey(source) }, { cancelRefetch: false });
       }
@@ -123,7 +123,7 @@ export function askStatusIfChanged(
  * asked: its status, asked again while it builds, then, once ready, its index
  * and the total's overview, stats and spectra.
  */
-export function useLfpSummary(source: LfpSummarySource) {
+export function useLfpSummary(source: TLfpSummarySource) {
   const queryClient = useQueryClient();
   const status = useQuery({
     queryKey: statusKey(source),
@@ -134,7 +134,7 @@ export function useLfpSummary(source: LfpSummarySource) {
       // Asked again while its groups may be on the way, for the summary that has them
       const open =
         status?.state === 'ready'
-          ? queryClient.getQueryData<LfpSummary>(summaryKey(source, 'data', status.sha256))
+          ? queryClient.getQueryData<TLfpSummary>(summaryKey(source, 'data', status.sha256))
           : undefined;
       return open?.index.groups_unavailable ? REGROUP_POLL_MS : false;
     },
@@ -147,7 +147,7 @@ export function useLfpSummary(source: LfpSummarySource) {
     enabled: ready !== null,
     staleTime: Infinity,
     gcTime: 5 * 60_000,
-    queryFn: async ({ signal }): Promise<LfpSummary> => {
+    queryFn: async ({ signal }): Promise<TLfpSummary> => {
       const sha256 = ready?.sha256 ?? '';
       const index = lfpSummaryIndexSchema.parse(
         await getLfpSummaryIndex(source, sha256).catch(
@@ -168,23 +168,23 @@ export function useLfpSummary(source: LfpSummarySource) {
 }
 
 /** What a read of a summary holds on to, for as long as the cache keeps it. */
-type SummaryRead = { queryClient: QueryClient; source: LfpSummarySource; sha256: string };
+type TSummaryRead = { queryClient: QueryClient; source: TLfpSummarySource; sha256: string };
 
-type AxisRead = SummaryRead & { index: LfpSummaryIndex; axis: LfpAxis };
+type TAxisRead = TSummaryRead & { index: TLfpSummaryIndex; axis: TLfpAxis };
 
-type RangeAsked = {
-  range: ByteRange;
+type TRangeAsked = {
+  range: TByteRange;
   signal: AbortSignal;
   resolve: (bytes: Uint8Array<ArrayBuffer>) => void;
   reject: (error: unknown) => void;
 };
 
 /** By summary, the ranges asked for since it was last read from. */
-const rangesAsked = new Map<string, RangeAsked[]>();
+const rangesAsked = new Map<string, TRangeAsked[]>();
 
 async function readRangesAsked(
-  { queryClient, source, sha256 }: SummaryRead,
-  asked: readonly RangeAsked[]
+  { queryClient, source, sha256 }: TSummaryRead,
+  asked: readonly TRangeAsked[]
 ) {
   // Read for as long as anyone still wants a part of it
   const reading = new AbortController();
@@ -220,7 +220,7 @@ async function readRangesAsked(
  * A summary's bytes, read with every other range of it asked for at the same moment, as a view's
  * are: in one request, so with one check of the reader's access.
  */
-function rangesOf(at: SummaryRead, signal: AbortSignal): ReadRange {
+function rangesOf(at: TSummaryRead, signal: AbortSignal): TReadRange {
   const key = summaryKey(at.source, 'ranges', at.sha256).join('/');
   return (range) =>
     new Promise((resolve, reject) => {
@@ -240,10 +240,10 @@ function rangesOf(at: SummaryRead, signal: AbortSignal): ReadRange {
 }
 
 const groupQuery = <T>(
-  at: AxisRead,
+  at: TAxisRead,
   kind: string,
   key: readonly number[],
-  read: (read: ReadRange) => Promise<T>,
+  read: (read: TReadRange) => Promise<T>,
   gcTime = 5 * 60_000
 ) => ({
   queryKey: summaryKey(at.source, kind, at.sha256, at.axis.name, ...key),
@@ -252,21 +252,21 @@ const groupQuery = <T>(
   queryFn: ({ signal }: { signal: AbortSignal }) => read(rangesOf(at, signal)),
 });
 
-const groupFieldQuery = (at: AxisRead, group: number) =>
+const groupFieldQuery = (at: TAxisRead, group: number) =>
   groupQuery(at, 'group', [group], (read) =>
     readField(read, at.index, at.axis, group, overviewAt(at.axis))
   );
 
-const groupStatsQuery = (at: AxisRead, group: number) =>
+const groupStatsQuery = (at: TAxisRead, group: number) =>
   groupQuery(at, 'group-stats', [group], (read) => readGroupStats(read, at.index, at.axis, group));
 
-const groupSharesQuery = (at: AxisRead, group: number) =>
+const groupSharesQuery = (at: TAxisRead, group: number) =>
   groupQuery(at, 'group-shares', [group], (read) =>
     readContactShares(read, at.index, at.axis, group)
   );
 
 /** A group's block coding of a level, read once and kept. */
-const blockCoding = (at: AxisRead, group: number, levelAt: number) =>
+const blockCoding = (at: TAxisRead, group: number, levelAt: number) =>
   at.queryClient.fetchQuery(
     groupQuery(at, 'blocks', [group, levelAt], (read) =>
       readBlockCoding(read, at.index, at.axis.levels[levelAt], group)
@@ -276,7 +276,7 @@ const blockCoding = (at: AxisRead, group: number, levelAt: number) =>
 const ROWS_GC_MS = 60_000;
 
 /** A contact's whole row, its blocks one after another. */
-export const rowQuery = (at: AxisRead, group: number, contact: number) =>
+export const rowQuery = (at: TAxisRead, group: number, contact: number) =>
   groupQuery(
     at,
     'row',
@@ -299,7 +299,7 @@ export const rowQuery = (at: AxisRead, group: number, contact: number) =>
   );
 
 /** A contact's tile of a level: a block at full resolution, else bins of an overview. */
-const tileQuery = (at: AxisRead, group: number, contact: number, levelAt: number, tile: number) =>
+const tileQuery = (at: TAxisRead, group: number, contact: number, levelAt: number, tile: number) =>
   groupQuery(
     at,
     'tile',
@@ -312,12 +312,12 @@ const tileQuery = (at: AxisRead, group: number, contact: number, levelAt: number
   );
 
 const oneGroup = (
-  index: LfpSummaryIndex,
-  choice: FieldChoice,
-  field: LfpField,
-  { stats, psd }: GroupStats,
+  index: TLfpSummaryIndex,
+  choice: TFieldChoice,
+  field: TLfpField,
+  { stats, psd }: TGroupStats,
   shares: Float32Array | null
-): ChosenField => ({
+): TChosenField => ({
   choice,
   field,
   stats,
@@ -343,10 +343,10 @@ const allRead = <T>(results: UseQueryResult<T>[]) => ({
  * one before stays on show, so that picking a group doesn't blank the panes.
  */
 export function useChosenField(
-  source: LfpSummarySource,
-  summary: LfpSummary,
-  choice: FieldChoice
-): { chosen: ChosenField; loading: boolean; failed: boolean } {
+  source: TLfpSummarySource,
+  summary: TLfpSummary,
+  choice: TFieldChoice
+): { chosen: TChosenField; loading: boolean; failed: boolean } {
   const { index, sha256, total, stats, psd } = summary;
   const axis = index.axes[choice.axis];
   const queryClient = useQueryClient();
@@ -357,7 +357,7 @@ export function useChosenField(
   const at = { queryClient, source, sha256, index, axis };
   const read = useQueries({
     queries: isTotalField(choice) ? [] : choice.groups.map((group) => groupFieldQuery(at, group)),
-    combine: allRead<LfpField>,
+    combine: allRead<TLfpField>,
   });
   const shares = useQueries({
     queries: isTotalField(choice) ? [] : choice.groups.map((group) => groupSharesQuery(at, group)),
@@ -370,7 +370,7 @@ export function useChosenField(
     enabled: oneOfAGroup,
   });
   const failed = read.failed || (oneOfAGroup && groupStats.isError);
-  const wanted = useMemo<ChosenField | null>(() => {
+  const wanted = useMemo<TChosenField | null>(() => {
     if (isTotalField(choice)) return totalField;
     // The shares are waited for, but the field is shown without them where they can't be read
     if (!read.data || (!shares.data && !shares.failed)) return null;
@@ -388,21 +388,21 @@ export function useChosenField(
       ? oneGroup(index, choice, read.data[0], groupStats.data, shares.data?.[0] ?? null)
       : null;
   }, [index, choice, totalField, read.data, shares.data, shares.failed, groupStats.data]);
-  const [shown, setShown] = useState<ChosenField>(totalField);
+  const [shown, setShown] = useState<TChosenField>(totalField);
   if (wanted && wanted !== shown) setShown(wanted);
   return { chosen: wanted ?? shown, loading: !wanted && !failed, failed };
 }
 
-export type RowsProblem = 'failed' | 'too-many';
+export type TRowsProblem = 'failed' | 'too-many';
 
-type ContactRows = {
+type TContactRows = {
   /** A row per contact asked for, in that order, once every one is in. */
-  field: LfpField | null;
-  problem: RowsProblem | null;
+  field: TLfpField | null;
+  problem: TRowsProblem | null;
 };
 
-const NO_ROWS: ContactRows = { field: null, problem: null };
-const TOO_MANY_ROWS: ContactRows = { field: null, problem: 'too-many' };
+const NO_ROWS: TContactRows = { field: null, problem: null };
+const TOO_MANY_ROWS: TContactRows = { field: null, problem: 'too-many' };
 
 /**
  * Contacts at full resolution: from the overview where it is already that,
@@ -410,19 +410,19 @@ const TOO_MANY_ROWS: ContactRows = { field: null, problem: 'too-many' };
  * unless that is over the limit.
  */
 export function useContactRows(
-  source: LfpSummarySource,
-  summary: LfpSummary,
-  chosen: ChosenField,
+  source: TLfpSummarySource,
+  summary: TLfpSummary,
+  chosen: TChosenField,
   contacts: readonly number[],
   enabled = true
-): ContactRows {
+): TContactRows {
   const { index, sha256 } = summary;
   const { choice, field: overview } = chosen;
   const axis = index.axes[choice.axis];
   const tooMany = overRowLimit(chosen, contacts.length);
   const queryClient = useQueryClient();
   const combine = useCallback(
-    (results: UseQueryResult<Int16Array>[]): ContactRows => ({
+    (results: UseQueryResult<Int16Array>[]): TContactRows => ({
       field:
         results.length > 0 && results.every((r) => r.data)
           ? sumFields(
@@ -461,10 +461,10 @@ export function useContactRows(
 }
 
 /** Contacts' rows over a window: `rows` has each contact's row of `field`. */
-export type TraceRows = { field: LfpField; rows: ReadonlyMap<number, number> };
+export type TTraceRows = { field: TLfpField; rows: ReadonlyMap<number, number> };
 
-type WindowRows = {
-  rows: TraceRows | null;
+type TWindowRows = {
+  rows: TTraceRows | null;
   /** The finest bin the contacts can be read at: a window of two is as far as a zoom goes. */
   finestBinMs: number;
   tooMany: boolean;
@@ -475,8 +475,8 @@ type WindowRows = {
 const NARROW_WINDOW_TILES = 3;
 
 function windowBytes(
-  index: LfpSummaryIndex,
-  axis: LfpAxis,
+  index: TLfpSummaryIndex,
+  axis: TLfpAxis,
   rows: number,
   levelAt: number,
   tiles: number
@@ -491,8 +491,8 @@ function windowBytes(
  * the overview where that is as fine.
  */
 export function windowReadLevel(
-  index: LfpSummaryIndex,
-  axis: LfpAxis,
+  index: TLfpSummaryIndex,
+  axis: TLfpAxis,
   rows: number | null,
   spanMs: number,
   width: number
@@ -511,7 +511,7 @@ export function windowReadLevel(
   return { finest, levelAt: axis.levels[at].step < axis.levels[coarsest].step ? at : coarsest };
 }
 
-const covers = (field: LfpField, from: number, to: number) =>
+const covers = (field: TLfpField, from: number, to: number) =>
   field.start <= from && field.start + field.bins * field.binMs >= to;
 
 /**
@@ -521,14 +521,14 @@ const covers = (field: LfpField, from: number, to: number) =>
  * same field stays on show, where it covers the window.
  */
 export function useWindowRows(
-  source: LfpSummarySource,
-  summary: LfpSummary,
-  chosen: ChosenField,
+  source: TLfpSummarySource,
+  summary: TLfpSummary,
+  chosen: TChosenField,
   contacts: readonly number[],
   [from, to]: readonly [number, number],
   width: number,
   enabled: boolean
-): WindowRows {
+): TWindowRows {
   const { index, sha256 } = summary;
   const { choice, field: overview } = chosen;
   const axis = index.axes[choice.axis];
@@ -571,7 +571,7 @@ export function useWindowRows(
     const rows = new Map(contacts.map((contact, row) => [contact, row]));
     return { field: sumFields(fields), rows };
   }, [read.data, choice.groups, firstTile, tileCount, index, axis, levelAt, contacts]);
-  const [shown, setShown] = useState<{ of: LfpField; rows: TraceRows } | null>(null);
+  const [shown, setShown] = useState<{ of: TLfpField; rows: TTraceRows } | null>(null);
   if (wanted && shown?.rows !== wanted) setShown({ of: overview, rows: wanted });
   const none = { rows: null, finestBinMs, tooMany, failed: false };
   if (fromOverview || tooMany) return none;
@@ -580,13 +580,13 @@ export function useWindowRows(
 }
 
 /** Whether the field chosen has its correlation stored: groups added up have none. */
-export const hasStoredCorrelation = (index: LfpSummaryIndex, { axis, groups }: FieldChoice) =>
+export const hasStoredCorrelation = (index: TLfpSummaryIndex, { axis, groups }: TFieldChoice) =>
   groups.length === 1 && !!index.axes[axis].correlation;
 
 export function useStoredCorrelation(
-  source: LfpSummarySource,
-  summary: LfpSummary,
-  { axis: axisAt, groups: [group] }: FieldChoice,
+  source: TLfpSummarySource,
+  summary: TLfpSummary,
+  { axis: axisAt, groups: [group] }: TFieldChoice,
   enabled: boolean
 ) {
   const { index, sha256 } = summary;
@@ -610,9 +610,9 @@ export function useStoredCorrelation(
   });
 }
 
-export type ContactPositions =
+export type TContactPositions =
   | { state: 'loading' | 'failed' | 'absent'; positions: null; blocks: null }
-  | { state: 'ready'; positions: Float32Array; blocks: ContactBlock[] };
+  | { state: 'ready'; positions: Float32Array; blocks: TContactBlock[] };
 
 const NO_POSITIONS = { positions: null, blocks: null };
 
@@ -625,7 +625,7 @@ export function useContactPositions(
   ctx: WorkspaceContext,
   arrayId: string | null,
   contacts: number | undefined
-): ContactPositions {
+): TContactPositions {
   const { data, isError, isLoading } = useQuery({
     ...arrayLocationsQuery(ctx, arrayId ?? ''),
     enabled: arrayId !== null,

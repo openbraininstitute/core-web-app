@@ -11,9 +11,13 @@ import {
   writeVoxels,
 } from '@/features/circuit-viewer/morphologies/engine/voxels';
 
-import type { Vec3, VoxelFrame, VoxelLattice } from '@/features/circuit-viewer/morphologies/types';
+import type {
+  IVoxelLattice,
+  TVoxelFrame,
+  Vec3,
+} from '@/features/circuit-viewer/morphologies/types';
 
-const NO_LATTICE: VoxelLattice = {
+const NO_LATTICE: IVoxelLattice = {
   axes: [0, 1, 2],
   planes: new Uint32Array(0),
   rows: new Uint32Array(0),
@@ -54,7 +58,7 @@ describe('the box round what is drawn beside the cells', () => {
     const matrix = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.3, -0.7, 1.1));
     const axes = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     matrix.extractBasis(axes[0], axes[1], axes[2]);
-    const frame = axes.map((axis) => axis.toArray()) as unknown as VoxelFrame;
+    const frame = axes.map((axis) => axis.toArray()) as unknown as TVoxelFrame;
     const layer = {
       centres: Float32Array.of(10, -20, 30),
       sizes: Float32Array.of(4, 10, 6),
@@ -117,7 +121,7 @@ describe('writeVoxels', () => {
     const matrix = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(2.1, 0.4, -0.9));
     const axes = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     matrix.extractBasis(axes[0], axes[1], axes[2]);
-    const frame = axes.map((axis) => axis.toArray()) as unknown as VoxelFrame;
+    const frame = axes.map((axis) => axis.toArray()) as unknown as TVoxelFrame;
     const inLayer = new THREE.Vector3(10, -20, 30);
     const inCircuit = inLayer.clone().applyMatrix4(matrix);
     const centre: Vec3 = [100, 200, 300];
@@ -213,7 +217,7 @@ describe('placeOnBox', () => {
     const matrix = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(2.1, 0.4, -0.9));
     const axes = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     matrix.extractBasis(axes[0], axes[1], axes[2]);
-    const frame = axes.map((axis) => axis.toArray()) as unknown as VoxelFrame;
+    const frame = axes.map((axis) => axis.toArray()) as unknown as TVoxelFrame;
     const centre: Vec3 = [100, 200, 300];
     const layer = {
       centres: Float32Array.of(0, 0, 0, 10, -20, 30),

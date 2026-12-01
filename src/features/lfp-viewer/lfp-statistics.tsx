@@ -45,13 +45,17 @@ import useSpikeTrace from '@/features/spike-viewer/hooks/use-spike-trace';
 import { PillSelect } from '@/ui/molecules/select/pill-select';
 
 import type { ReactNode } from 'react';
-import type { LfpSummarySource } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
-import type { LineColour } from '@/features/lfp-viewer/contact-colours';
-import type { ContactGrid } from '@/features/lfp-viewer/contact-grid';
-import type { ContactLine } from '@/features/lfp-viewer/field-analysis';
-import type { FieldDirection, FieldRow } from '@/features/lfp-viewer/field-structure';
-import type { LfpField } from '@/features/lfp-viewer/summary';
-import type { ChosenField, LfpSummary, RowsProblem } from '@/features/lfp-viewer/use-lfp-summary';
+import type { TLfpSummarySource } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
+import type { TLineColour } from '@/features/lfp-viewer/contact-colours';
+import type { TContactGrid } from '@/features/lfp-viewer/contact-grid';
+import type { TContactLine } from '@/features/lfp-viewer/field-analysis';
+import type { TFieldDirection, TFieldRow } from '@/features/lfp-viewer/field-structure';
+import type { TLfpField } from '@/features/lfp-viewer/summary';
+import type {
+  TChosenField,
+  TLfpSummary,
+  TRowsProblem,
+} from '@/features/lfp-viewer/use-lfp-summary';
 import type { TAssetBackedFile } from '@/features/scan-config/types';
 import type { TimeCursor } from '@/features/sonata-viewer/time-cursor';
 import type { TimelineEvent } from '@/features/spike-viewer/config-timeline';
@@ -72,7 +76,7 @@ const CURSOR_REDRAW_MS = 100;
 /** What reading a line's rows at full resolution may hold in the query cache; it is held twice. */
 const MAX_LINE_READ_BYTES = 512 * 2 ** 20;
 
-type PlotKind =
+type TPlotKind =
   | 'psd'
   | 'spectrogram'
   | 'triggered'
@@ -81,27 +85,27 @@ type PlotKind =
   | 'profile'
   | 'csd';
 const STORED_MEASURES = { ptp: 'Peak-to-peak', rms: 'RMS', min: 'Min', max: 'Max' };
-type ProfileMeasure = keyof typeof STORED_MEASURES | 'share' | 'at-time';
+type TProfileMeasure = keyof typeof STORED_MEASURES | 'share' | 'at-time';
 
-type StatisticsProps = {
-  source: LfpSummarySource;
-  summary: LfpSummary;
-  chosen: ChosenField;
+type TStatisticsProps = {
+  source: TLfpSummarySource;
+  summary: TLfpSummary;
+  chosen: TChosenField;
   /** As the field pane draws it: with its shared signal off, if that is chosen. */
-  field: LfpField;
+  field: TLfpField;
   removeShared: boolean;
-  rows: readonly FieldRow[];
+  rows: readonly TFieldRow[];
   /** The correlation's rows: a row per ticked contact where a few are ticked. */
-  correlationRows: readonly FieldRow[];
+  correlationRows: readonly TFieldRow[];
   positions: Float32Array | null;
-  grid: ContactGrid | null;
-  direction: FieldDirection | null;
+  grid: TContactGrid | null;
+  direction: TFieldDirection | null;
   selectedContact: number | null;
   /** Whether the user picked the selected contact. Else it is the one the field swings most at. */
   contactPicked: boolean;
   ticked: readonly number[];
   /** A contact's line's colour: a ticked one's own, as its trace has it. */
-  lineColour: LineColour;
+  lineColour: TLineColour;
   spikeFiles: readonly TAssetBackedFile[];
   timeline: readonly TimelineEvent[];
   timeCursor: TimeCursor;
@@ -112,7 +116,7 @@ type StatisticsProps = {
   open: boolean;
 };
 
-type FrameProps = {
+type TFrameProps = {
   picker: ReactNode;
   controls?: ReactNode;
   note?: string;
@@ -136,7 +140,7 @@ function PlotFrame({
   empty,
   timeline,
   timeWindow,
-}: FrameProps) {
+}: TFrameProps) {
   const shown = useMemo(
     () => (figure && timeWindow ? withTimeWindow(figure, timeWindow) : figure),
     [figure, timeWindow]
@@ -169,7 +173,7 @@ function PlotFrame({
 }
 
 function comparedContacts(
-  rows: readonly FieldRow[],
+  rows: readonly TFieldRow[],
   ticked: readonly number[],
   except: number | null
 ): number[] {
@@ -201,9 +205,9 @@ function usePlayerTime(timeCursor: TimeCursor, active: boolean): number | null {
  * What the field shows beyond the traces, one plot at a time: each reads what
  * it needs from the summary only once picked.
  */
-export function LfpStatistics(props: StatisticsProps) {
+export function LfpStatistics(props: TStatisticsProps) {
   const { summary, positions, grid, direction, spikeFiles } = props;
-  const [plot, setPlot] = useState<PlotKind>('psd');
+  const [plot, setPlot] = useState<TPlotKind>('psd');
   const lines = useMemo(
     () => (positions ? contactLines(positions, grid, direction?.axis) : []),
     [positions, grid, direction]
@@ -237,7 +241,7 @@ export function LfpStatistics(props: StatisticsProps) {
           ...whyNot(lines.length === 0 && (positions ? NO_LINE : NO_POSITIONS)),
         },
       ]}
-      onChange={(v) => setPlot(v as PlotKind)}
+      onChange={(v) => setPlot(v as TPlotKind)}
     />
   );
   const shared = { ...props, picker };
@@ -250,10 +254,10 @@ export function LfpStatistics(props: StatisticsProps) {
   return <SpectrumPlot {...shared} />;
 }
 
-type PlotProps = StatisticsProps & { picker: ReactNode };
+type TPlotProps = TStatisticsProps & { picker: ReactNode };
 
 const FAILED = 'The summary could not be read';
-const ROWS_PROBLEMS: Record<RowsProblem, string> = {
+const ROWS_PROBLEMS: Record<TRowsProblem, string> = {
   failed: FAILED,
   'too-many': 'That is too many rows to read at once: tick fewer contacts or groups',
 };
@@ -295,7 +299,7 @@ function SpectrumPlot({
   lineColour,
   visible,
   open,
-}: PlotProps) {
+}: TPlotProps) {
   const { index } = summary;
   const { spectra } = chosen;
   // The mean alone until a contact is ticked or picked: it needs none to be about.
@@ -354,7 +358,7 @@ function SpectrogramPlot({
   window,
   visible,
   open,
-}: PlotProps) {
+}: TPlotProps) {
   const byTick = !contactPicked && ticked.length > 0;
   const contact = byTick ? ticked[0] : selectedContact;
   const contacts = useMemo(() => (contact === null ? [] : [contact]), [contact]);
@@ -390,7 +394,7 @@ function SpectrogramPlot({
   );
 }
 
-function TriggeredPlot(props: PlotProps) {
+function TriggeredPlot(props: TPlotProps) {
   const { picker, spikeFiles, visible } = props;
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [halfWindow, setHalfWindow] = useState(DEFAULT_HALF_WINDOW_MS);
@@ -453,7 +457,7 @@ function TriggeredFigure({
   file,
   controls,
   halfWindow,
-}: PlotProps & { file: TAssetBackedFile; controls: ReactNode; halfWindow: number }) {
+}: TPlotProps & { file: TAssetBackedFile; controls: ReactNode; halfWindow: number }) {
   const [spikes, spikesError] = useSpikeTrace({
     entityId: file.entity.id,
     entityType: file.entity.type,
@@ -526,7 +530,7 @@ function CorrelationPlot({
   removeShared,
   correlationRows: rows,
   visible,
-}: PlotProps) {
+}: TPlotProps) {
   const { index } = summary;
   const useStored = !removeShared && hasStoredCorrelation(index, chosen.choice);
   const stored = useStoredCorrelation(source, summary, chosen.choice, useStored);
@@ -588,7 +592,7 @@ function CoherencePlot({
   lineColour,
   visible,
   open,
-}: PlotProps) {
+}: TPlotProps) {
   const others = useMemo(
     () => comparedContacts(rows, ticked, selectedContact),
     [rows, ticked, selectedContact]
@@ -657,11 +661,11 @@ function ProfilePlot({
   selectedContact,
   timeCursor,
   visible,
-}: PlotProps) {
+}: TPlotProps) {
   const { index } = summary;
   const { stats, shares } = chosen;
   const measures = Object.entries(STORED_MEASURES).filter(([name]) => index.stats.includes(name));
-  const first = (measures[0]?.[0] ?? 'at-time') as ProfileMeasure;
+  const first = (measures[0]?.[0] ?? 'at-time') as TProfileMeasure;
   const [picked, setMeasure] = useState(first);
   // The total's share is all of it, so it is only offered for groups.
   const measure = picked === 'share' && !shares ? first : picked;
@@ -721,7 +725,7 @@ function ProfilePlot({
             ...(shares ? [{ value: 'share', label: 'Share of the field' }] : []),
             { value: 'at-time', label: 'At the player’s time' },
           ]}
-          onChange={(v) => setMeasure(v as ProfileMeasure)}
+          onChange={(v) => setMeasure(v as TProfileMeasure)}
         />
       }
       note={
@@ -753,7 +757,7 @@ function CsdPlot({
   window,
   visible,
   open,
-}: PlotProps & { lines: ContactLine[] }) {
+}: TPlotProps & { lines: TContactLine[] }) {
   const line =
     lines.find((l) => selectedContact !== null && l.contacts.includes(selectedContact)) ?? lines[0];
   const tooLong =

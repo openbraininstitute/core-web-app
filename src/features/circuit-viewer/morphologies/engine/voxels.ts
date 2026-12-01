@@ -14,9 +14,9 @@ import { lowerBound } from '@/utils/sorted';
 
 import { blendOver, drawWhereHidden } from './electrodes';
 
-import type { Vec3, VoxelFrame, VoxelLayer } from '../types';
+import type { IVoxelLayer, TVoxelFrame, Vec3 } from '../types';
 
-const IDENTITY_FRAME: VoxelFrame = [
+const IDENTITY_FRAME: TVoxelFrame = [
   [1, 0, 0],
   [0, 1, 0],
   [0, 0, 1],
@@ -88,14 +88,14 @@ export function voxelGeometry(instances: number): THREE.InstancedBufferGeometry 
 }
 
 /** A place in the circuit's frame, in the frame of a layer. */
-export function inVoxelFrame(point: Vec3, frame: VoxelLayer['frame']): Vec3 {
+export function inVoxelFrame(point: Vec3, frame: IVoxelLayer['frame']): Vec3 {
   if (!frame) return point;
   const along = ([x, y, z]: Vec3) => point[0] * x + point[1] * y + point[2] * z;
   return [along(frame[0]), along(frame[1]), along(frame[2])];
 }
 
 /** Turns the mesh of a layer from the circuit's frame to its own. */
-export function turnToVoxelFrame(mesh: THREE.Object3D, frame: VoxelLayer['frame']): void {
+export function turnToVoxelFrame(mesh: THREE.Object3D, frame: IVoxelLayer['frame']): void {
   if (!frame) {
     mesh.quaternion.identity();
     return;
@@ -107,7 +107,7 @@ export function turnToVoxelFrame(mesh: THREE.Object3D, frame: VoxelLayer['frame'
 /** Places a unit box's `object` over box `box` of the layer, with `centre` taken off as `writeVoxels` takes it. */
 export function placeOnBox(
   object: THREE.Object3D,
-  { centres, sizes, frame }: VoxelLayer,
+  { centres, sizes, frame }: IVoxelLayer,
   box: number,
   centre: Vec3
 ): void {
@@ -121,7 +121,7 @@ export function placeOnBox(
 /** Grows `box` round the layer's boxes, with `centre` taken off where they are, however they are turned. */
 export function growRoundVoxels(
   box: THREE.Box3,
-  { centres, sizes, frame }: VoxelLayer,
+  { centres, sizes, frame }: IVoxelLayer,
   centre: Vec3
 ): void {
   const [xAxis, yAxis, zAxis] = frame ?? IDENTITY_FRAME;
@@ -164,13 +164,13 @@ function farToNear(
 export class VoxelOrder {
   /** The box to draw at each place. */
   readonly boxes: Uint32Array;
-  private readonly lattice: VoxelLayer['lattice'];
+  private readonly lattice: IVoxelLayer['lattice'];
   private readonly centres: Float32Array;
   /** Per level of the lattice, the middles of all its gaps, ascending. */
   private readonly gaps: Float64Array[];
   private readonly crossed = [-1, -1, -1];
 
-  constructor({ centres, lattice }: Pick<VoxelLayer, 'centres' | 'lattice'>) {
+  constructor({ centres, lattice }: Pick<IVoxelLayer, 'centres' | 'lattice'>) {
     this.centres = centres;
     this.lattice = lattice;
     this.boxes = new Uint32Array(centres.length / 3);
@@ -269,7 +269,7 @@ function writeChanged(
  * they are. Says whether that changed it.
  */
 export function writeVoxels(
-  { centres, sizes, looks, frame }: VoxelLayer,
+  { centres, sizes, looks, frame }: IVoxelLayer,
   centre: Vec3,
   order: Uint32Array,
   geometry: THREE.InstancedBufferGeometry

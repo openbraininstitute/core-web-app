@@ -5,8 +5,8 @@ import { rowQuery } from '@/features/lfp-viewer/use-lfp-summary';
 
 import { answeringRanges, deflated } from './test-ranges';
 
-import type { LfpSummarySource } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
-import type { LfpAxis, LfpSummaryIndex } from '@/features/lfp-viewer/summary';
+import type { TLfpSummarySource } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
+import type { TLfpAxis, TLfpSummaryIndex } from '@/features/lfp-viewer/summary';
 import type { WorkspaceContext } from '@/types/common';
 
 vi.mock('@/api/small-scale-simulator/simulation-result/lfp-summary', async (importOriginal) => ({
@@ -14,7 +14,7 @@ vi.mock('@/api/small-scale-simulator/simulation-result/lfp-summary', async (impo
   buildLfpSummaryRequest: async () => ({ url: 'u', headers: {} }),
 }));
 
-const source: LfpSummarySource = {
+const source: TLfpSummarySource = {
   ctx: {} as WorkspaceContext,
   resultId: 'result',
   assetId: 'asset',
@@ -56,7 +56,7 @@ describe('a whole row in blocks', () => {
           },
         },
       ],
-    } as unknown as LfpAxis;
+    } as unknown as TLfpAxis;
     const index = {
       contacts: 1,
       time: { start: 0, dt: 0.1, steps: 5 },
@@ -65,7 +65,7 @@ describe('a whole row in blocks', () => {
         '/lfp/total/block_scales': { offset: 40, shape: [1, 1, 2], dtype: '<f4' },
         '/lfp/total/block_predictors': { offset: 48, shape: [1, 1, 2], dtype: '|u1' },
       },
-    } as unknown as LfpSummaryIndex;
+    } as unknown as TLfpSummaryIndex;
     const queryClient = new QueryClient();
 
     const row = await queryClient.fetchQuery(

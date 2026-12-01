@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'react';
 import type { NodesGrid } from '@/features/circuit-nodes/components/nodes-grid';
 
-type GridProps = ComponentProps<typeof NodesGrid>;
+type TGridProps = ComponentProps<typeof NodesGrid>;
 
 const fixtures = vi.hoisted(() => ({ grid: vi.fn() }));
 
@@ -19,7 +19,7 @@ vi.mock('@/features/circuit-nodes/components/nodes-grid', () => ({
 
 import { contactCardRows, ElectrodesTable } from '@/features/lfp-viewer/electrodes-table';
 
-const lastGrid = () => fixtures.grid.mock.calls.at(-1)?.[0] as GridProps;
+const lastGrid = () => fixtures.grid.mock.calls.at(-1)?.[0] as TGridProps;
 
 function table(props: Partial<ComponentProps<typeof ElectrodesTable>> = {}) {
   return (

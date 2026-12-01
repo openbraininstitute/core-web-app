@@ -9,7 +9,7 @@ export function recordingArrayId(electrodesFile: unknown): string | null {
   return UUID.test(stem) ? stem : null;
 }
 
-export type ContactBlock = { name: string; first: number; count: number };
+export type TContactBlock = { name: string; first: number; count: number };
 
 /**
  * Each contact's position in the report's order: the array's blocks in the order
@@ -20,8 +20,8 @@ export type ContactBlock = { name: string; first: number; count: number };
 export function contactPositions(
   locations: TElectrodeLocationsDictionarySummary,
   contacts: number
-): { positions: Float32Array; blocks: ContactBlock[] } | null {
-  const blocks: ContactBlock[] = [];
+): { positions: Float32Array; blocks: TContactBlock[] } | null {
+  const blocks: TContactBlock[] = [];
   const xyz: number[] = [];
   for (const [name, block] of Object.entries(locations)) {
     if (/^\d+$/.test(name)) return null;

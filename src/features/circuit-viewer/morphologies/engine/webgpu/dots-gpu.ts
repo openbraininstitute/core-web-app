@@ -21,7 +21,7 @@ import { BAND_PX, contactMaterials, FRONT_DEPTH, RING_PX } from '../electrodes';
 import { LEAST_OPACITY, SHADE_LEAST, SHADED_FROM, voxelMaterials } from '../voxels';
 import { col, typed, VIEW } from './cells-wgsl';
 
-import type { DotOptions } from '../electrodes';
+import type { IDotOptions } from '../electrodes';
 import type { DotUniforms, GpuUniforms } from './gpu-uniforms';
 
 /**
@@ -72,7 +72,7 @@ function dotMaterial(
     opacities = [1, 1],
     sizes = [1, 1],
     front = false,
-  }: DotOptions = {}
+  }: IDotOptions = {}
 ): THREE.MeshBasicNodeMaterial {
   const look = attribute('aLook', 'vec4');
   const band = attribute('aBand', 'vec4');

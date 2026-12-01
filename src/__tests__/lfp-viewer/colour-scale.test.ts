@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { fieldLimit, traceLimit } from '@/features/lfp-viewer/colour-scale';
 
-import type { LfpField } from '@/features/lfp-viewer/summary';
+import type { TLfpField } from '@/features/lfp-viewer/summary';
 
-function minMaxField(pairs: number, low: number, high: number): LfpField {
+function minMaxField(pairs: number, low: number, high: number): TLfpField {
   const data = new Int16Array(pairs * 2);
   for (let i = 0; i < pairs; i++) {
     data[i * 2] = low;
@@ -28,7 +28,15 @@ describe('fieldLimit', () => {
       const peak = c < 3 ? 3000 : 100 + c;
       for (let b = 0; b < bins; b++) data[c * bins + b] = b % 2 === 0 ? peak : -peak / 2;
     }
-    const field: LfpField = { contacts, bins, binMs: 1, start: 0, kind: 'value', data, scale: 0.5 };
+    const field: TLfpField = {
+      contacts,
+      bins,
+      binMs: 1,
+      start: 0,
+      kind: 'value',
+      data,
+      scale: 0.5,
+    };
 
     expect(fieldLimit(field)).toBe(197 * 0.5);
   });
@@ -42,7 +50,7 @@ describe('fieldLimit on a field silent at most contacts', () => {
   it("takes the whole field's loudest instead of the silent typical contact", () => {
     const data = new Int16Array(10_000);
     data.fill(3000, 0, 300);
-    const field: LfpField = {
+    const field: TLfpField = {
       contacts: 100,
       bins: 100,
       binMs: 1,
@@ -60,7 +68,7 @@ describe('traceLimit', () => {
   it('reads the loudest values over the whole field, wherever they are', () => {
     const data = new Int16Array(10_000).fill(100);
     data.fill(-3000, 0, 20);
-    const field: LfpField = {
+    const field: TLfpField = {
       contacts: 100,
       bins: 100,
       binMs: 1,

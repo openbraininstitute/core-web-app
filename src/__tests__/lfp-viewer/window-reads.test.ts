@@ -14,7 +14,7 @@ import { windowReadLevel } from '@/features/lfp-viewer/use-lfp-summary';
 
 import { answeringRanges, deflated, rangeReader } from './test-ranges';
 
-import type { LfpAxis, LfpSummaryIndex } from '@/features/lfp-viewer/summary';
+import type { TLfpAxis, TLfpSummaryIndex } from '@/features/lfp-viewer/summary';
 
 // 300 contacts at 40 kHz for 100 s: levels of 32 to 2,048 steps
 const STEPS = 4_000_000;
@@ -44,12 +44,12 @@ const axis = {
     minMax(9),
     minMax(11),
   ],
-} as unknown as LfpAxis;
+} as unknown as TLfpAxis;
 const index = {
   contacts: 300,
   time: { start: 0, dt: 0.025, steps: STEPS },
   datasets: {},
-} as unknown as LfpSummaryIndex;
+} as unknown as TLfpSummaryIndex;
 
 const residuals = (values: readonly number[], order: number) => {
   let r = Int16Array.from(values);
@@ -93,7 +93,7 @@ describe('windowReadLevel', () => {
           blocks: { chunks: '/lfp/total/level0_chunks', steps: 1500 },
         },
       ],
-    } as unknown as LfpAxis;
+    } as unknown as TLfpAxis;
 
     expect(windowReadLevel(shortIndex, shortAxis, 10, 10, 1500)).toEqual({
       finest: 0,
@@ -133,7 +133,7 @@ describe('windowField', () => {
     const small = {
       ...index,
       time: { start: 10, dt: 0.025, steps: (TILE_BINS + 3) * 32 },
-    } as unknown as LfpSummaryIndex;
+    } as unknown as TLfpSummaryIndex;
     const tile = (value: number, bins: number) => new Int16Array(bins * 2).fill(value);
 
     const field = windowField(
@@ -186,7 +186,7 @@ describe('blocks', () => {
 
     const values = await readTile(
       rangeReader({ url: 'u', headers: {} }),
-      shortRun as unknown as LfpSummaryIndex,
+      shortRun as unknown as TLfpSummaryIndex,
       axis,
       { group: 0, contact: 0, levelAt: 0, tile: 1 },
       { table, scales: Float32Array.from([1, 1]), predictors: Uint8Array.from([0, 0]) }
@@ -264,7 +264,7 @@ describe('tiles of an overview level', () => {
       contacts: 2,
       time: { start: 0, dt: 0.1, steps: 20 },
       datasets: { '/lfp/mtype/level2_chunks': { offset: 0, shape: [2, 2, 2, 2], dtype: '<u8' } },
-    } as unknown as LfpSummaryIndex;
+    } as unknown as TLfpSummaryIndex;
     const means = {
       ...axis,
       scales: [1, 0.25],
@@ -277,7 +277,7 @@ describe('tiles of an overview level', () => {
           blocks: { chunks: '/lfp/mtype/level2_chunks', steps: 3 },
         },
       ],
-    } as unknown as LfpAxis;
+    } as unknown as TLfpAxis;
     const tiles = [
       [1, 2, 3],
       [4, 5, 0],
@@ -309,7 +309,7 @@ describe('tiles of an overview level', () => {
         '/lfp/mtype/level2_chunks': { offset: 0, shape: [2, 2, 2, 2], dtype: '<u8' },
         '/lfp/mtype/level2_predictors': { offset: 128, shape: [2, 2, 2], dtype: '|u1' },
       },
-    } as unknown as LfpSummaryIndex;
+    } as unknown as TLfpSummaryIndex;
     const means = {
       ...axis,
       scales: [1, 0.25],
@@ -326,7 +326,7 @@ describe('tiles of an overview level', () => {
           },
         },
       ],
-    } as unknown as LfpAxis;
+    } as unknown as TLfpAxis;
     const orders = [1, 0, 2, 1];
     const tiles = [
       [1, 2, 3],

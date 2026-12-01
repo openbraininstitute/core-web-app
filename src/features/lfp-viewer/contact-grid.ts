@@ -3,13 +3,13 @@ import { median } from '@/features/viewer-3d/engine/motion-quality';
 import { upperBound } from '@/utils/sorted';
 
 import type {
+  IVoxelLattice,
+  IVoxelLayer,
+  TVoxelFrame,
   Vec3,
-  VoxelFrame,
-  VoxelLattice,
-  VoxelLayer,
 } from '@/features/circuit-viewer/morphologies/types';
 
-type Triple<T> = [T, T, T];
+type TTriple<T> = [T, T, T];
 
 /** Contacts this close along an axis, in µm, are in one plane. */
 const PLANE_TOLERANCE_UM = 1;
@@ -46,26 +46,26 @@ const LEVEL_OPACITY = Array.from({ length: SCENE_LEVELS }, (_, level) => {
     : VOXEL_MIN_OPACITY + (VOXEL_OPACITY - VOXEL_MIN_OPACITY) * position ** VOXEL_OPACITY_POWER;
 });
 
-export type GridSlice = { axis: number; index: number };
+export type TGridSlice = { axis: number; index: number };
 
-export type ContactGrid = {
+export type TContactGrid = {
   /** The step between voxels along x, y and z, in µm. */
-  pitch: Triple<number>;
+  pitch: TTriple<number>;
   /** Slices along x, y and z. */
-  slices: Triple<number>;
+  slices: TTriple<number>;
   /** The axis the planes are stacked along. */
   stack: number;
   /** Where each slice along x, y and z is, in µm. Along the stack, these are its planes, however far apart. */
-  places: Triple<number[]>;
+  places: TTriple<number[]>;
   /** Per axis, the slice each contact is in. Every contact is in one, whatever its plane's offset. */
-  sliceOf: Triple<Uint16Array>;
+  sliceOf: TTriple<Uint16Array>;
   /** How the grid is turned from the circuit's axes, or null where it lies along them. */
-  frame: VoxelFrame | null;
+  frame: TVoxelFrame | null;
   /** The contacts in the grid's frame, in which the rest of this is. */
   positions: Float32Array;
 };
 
-type AxisGrid = Omit<ContactGrid, 'frame' | 'positions'>;
+type TAxisGrid = Omit<TContactGrid, 'frame' | 'positions'>;
 
 const cross = (a: Vec3, b: Vec3): Vec3 => [
   a[1] * b[2] - a[2] * b[1],
@@ -127,10 +127,10 @@ function rowSteps(
  * as a stack of planes along the axis with the fewest, each plane a lattice of its own, which may be
  * offset from the next.
  */
-function gridAlongAxes(positions: Float32Array): AxisGrid | null {
+function gridAlongAxes(positions: Float32Array): TAxisGrid | null {
   const contacts = positions.length / 3;
   if (contacts === 0) return null;
-  const values: Triple<Float32Array> = [
+  const values: TTriple<Float32Array> = [
     coordinates(positions, 0),
     coordinates(positions, 1),
     coordinates(positions, 2),
@@ -156,7 +156,7 @@ function gridAlongAxes(positions: Float32Array): AxisGrid | null {
   if (alongU.step === null || alongV.step === null) return null;
   if (Math.max(alongU.inRows, alongV.inRows) < contacts * MIN_IN_ROWS) return null;
 
-  const pitch: Triple<number> = [0, 0, 0];
+  const pitch: TTriple<number> = [0, 0, 0];
   pitch[u] = alongU.step;
   pitch[v] = alongV.step;
   pitch[stack] =
@@ -176,15 +176,15 @@ function gridAlongAxes(positions: Float32Array): AxisGrid | null {
       }
     });
     return ofContact;
-  }) as Triple<Uint16Array>;
+  }) as TTriple<Uint16Array>;
   const slices = sliceOf.map((of) => of.reduce((most, slice) => Math.max(most, slice), 0) + 1);
   if (slices.filter((count) => count >= MIN_SLICES).length < 2) return null;
   const places = slices.map((count, axis) =>
     axis === stack
       ? planes[stack]
       : Array.from({ length: count }, (_, index) => planes[axis][0] + index * pitch[axis])
-  ) as Triple<number[]>;
-  return { pitch, slices: slices as Triple<number>, stack, places, sliceOf };
+  ) as TTriple<number[]>;
+  return { pitch, slices: slices as TTriple<number>, stack, places, sliceOf };
 }
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -242,7 +242,7 @@ function neighbourDirections(positions: Float32Array): Vec3[] {
  * not do, as a cube's is the same every way. Null where no two of them are at right angles. Only a
  * guess: what lies on the frame is for `gridAlongAxes` to say.
  */
-function latticeFrame(positions: Float32Array): VoxelFrame | null {
+function latticeFrame(positions: Float32Array): TVoxelFrame | null {
   const directions = neighbourDirections(positions);
   if (directions.length === 0) return null;
   const first = directions[0];
@@ -266,7 +266,7 @@ function latticeFrame(positions: Float32Array): VoxelFrame | null {
   return [xAxis, yAxis, cross(xAxis, yAxis)];
 }
 
-function intoFrame(positions: Float32Array, frame: VoxelFrame): Float32Array {
+function intoFrame(positions: Float32Array, frame: TVoxelFrame): Float32Array {
   const framed = new Float32Array(positions.length);
   for (let c = 0; c < positions.length; c += 3) {
     const point: Vec3 = [positions[c], positions[c + 1], positions[c + 2]];
@@ -279,7 +279,7 @@ function intoFrame(positions: Float32Array, frame: VoxelFrame): Float32Array {
  * The grid the contacts lie on, in the frame it is square in: x, y and z where it lies along them,
  * or else its own. Null where they lie on none: a probe, or scattered contacts.
  */
-export function contactGrid(positions: Float32Array): ContactGrid | null {
+export function contactGrid(positions: Float32Array): TContactGrid | null {
   const alongAxes = gridAlongAxes(positions);
   if (alongAxes) return { ...alongAxes, frame: null, positions };
   const frame = latticeFrame(positions);
@@ -290,29 +290,29 @@ export function contactGrid(positions: Float32Array): ContactGrid | null {
 }
 
 /** Where a slice of the grid is along its axis, in µm of the grid's frame. */
-export function slicePosition({ places }: ContactGrid, { axis, index }: GridSlice): number {
+export function slicePosition({ places }: TContactGrid, { axis, index }: TGridSlice): number {
   return places[axis][index];
 }
 
 /** What the grid's axes are called: x, y and z only where those are what they are. */
-export function gridAxisNames({ frame }: ContactGrid): readonly string[] {
+export function gridAxisNames({ frame }: TContactGrid): readonly string[] {
   return frame ? TURNED_AXES : CIRCUIT_AXES;
 }
 
 /** Where a slice is, as it can be told: µm along the circuit's axes mean nothing along a grid's own. */
-export function sliceLabel(grid: ContactGrid, slice: GridSlice): string {
+export function sliceLabel(grid: TContactGrid, slice: TGridSlice): string {
   if (grid.frame) return `Plane ${slice.index + 1} of ${grid.slices[slice.axis]}`;
   return `${CIRCUIT_AXES[slice.axis]} = ${slicePosition(grid, slice).toFixed(0)} µm`;
 }
 
 /** The axis with the fewest slices of those that have more than one: the stack's, as a rule. */
-export function openingSliceAxis({ slices }: ContactGrid): number {
+export function openingSliceAxis({ slices }: TContactGrid): number {
   return [0, 1, 2]
     .filter((axis) => slices[axis] > 1)
     .reduce((a, b) => (slices[b] < slices[a] ? b : a));
 }
 
-export type VoxelPlacement = Pick<VoxelLayer, 'centres' | 'sizes' | 'lattice' | 'frame'> & {
+export type TVoxelPlacement = Pick<IVoxelLayer, 'centres' | 'sizes' | 'lattice' | 'frame'> & {
   /** The contact each box is of. */
   shown: number[];
   /** A slice's tiles, as against voxels whose opacity follows |V|. */
@@ -320,7 +320,7 @@ export type VoxelPlacement = Pick<VoxelLayer, 'centres' | 'sizes' | 'lattice' | 
 };
 
 /** Sorts contacts into planes of rows, and says where each of those starts. */
-function latticeOf(shown: number[], { stack, sliceOf }: ContactGrid): VoxelLattice {
+function latticeOf(shown: number[], { stack, sliceOf }: TContactGrid): IVoxelLattice {
   const [u, v] = [0, 1, 2].filter((axis) => axis !== stack);
   const [plane, row, along] = [sliceOf[stack], sliceOf[u], sliceOf[v]];
   shown.sort((a, b) => plane[a] - plane[b] || row[a] - row[b] || along[a] - along[b]);
@@ -342,10 +342,10 @@ function latticeOf(shown: number[], { stack, sliceOf }: ContactGrid): VoxelLatti
  * tiles, brought onto its plane; of those, `only` the ticked where some are.
  */
 export function placeVoxels(
-  grid: ContactGrid,
-  slice: GridSlice | null,
+  grid: TContactGrid,
+  slice: TGridSlice | null,
   only: { has(contact: number): boolean } | null = null
-): VoxelPlacement {
+): TVoxelPlacement {
   const { positions, frame } = grid;
   const contacts = positions.length / 3;
   const shown: number[] = [];
@@ -371,9 +371,9 @@ export function placeVoxels(
 
 /** Placed boxes at their contacts' colour levels: tiles opaque, voxels the more opaque the larger |V|. */
 export function voxelsOf(
-  { shown, centres, sizes, lattice, frame, tiled }: VoxelPlacement,
+  { shown, centres, sizes, lattice, frame, tiled }: TVoxelPlacement,
   levels: Uint8Array
-): VoxelLayer {
+): IVoxelLayer {
   const looks = new Float32Array(shown.length * 4);
   shown.forEach((contact, i) => {
     const level = levels[contact];

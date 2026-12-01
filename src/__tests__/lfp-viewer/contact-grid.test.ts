@@ -14,7 +14,7 @@ import {
 } from '@/features/lfp-viewer/contact-grid';
 
 import type { Vec3 } from '@/features/circuit-viewer/morphologies/types';
-import type { ContactGrid } from '@/features/lfp-viewer/contact-grid';
+import type { TContactGrid } from '@/features/lfp-viewer/contact-grid';
 
 function lattice(nx: number, ny: number, nz: number, step: [number, number, number]) {
   const points: number[] = [];
@@ -206,7 +206,7 @@ describe('contactGrid, on a grid turned off the axes', () => {
     return Float32Array.from(points);
   }
 
-  function expectSquareAndFaithful(grid: ContactGrid | null, positions: Float32Array) {
+  function expectSquareAndFaithful(grid: TContactGrid | null, positions: Float32Array) {
     if (!grid?.frame) throw new Error('no turned grid');
     const [a, b, c] = grid.frame.map((axis) => new THREE.Vector3(...axis));
     expect(a.length()).toBeCloseTo(1, 5);

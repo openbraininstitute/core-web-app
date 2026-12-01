@@ -48,9 +48,9 @@ import type {
   CircuitSomas,
   CullRead,
   ElectrodeGroup,
+  IVoxelLayer,
   MorphologyChunks,
-  VoxelFrame,
-  VoxelLayer,
+  TVoxelFrame,
 } from '@/features/circuit-viewer/morphologies/types';
 import type { Sections } from '@/features/scan-config/types';
 import type { Look } from '@/features/viewer-3d/engine/looks';
@@ -794,7 +794,7 @@ describe('the circuit morphology viewer', () => {
   });
 
   describe('boxes among the cells', () => {
-    const layer = (boxes: number): VoxelLayer => ({
+    const layer = (boxes: number): IVoxelLayer => ({
       centres: new Float32Array(3 * boxes).fill(100),
       sizes: new Float32Array(3 * boxes).fill(10),
       looks: new Float32Array(4 * boxes).fill(0.5),
@@ -833,7 +833,7 @@ describe('the circuit morphology viewer', () => {
       const { viewer, inner } = make();
       viewer.setData(circuit());
       viewer.setVoxels(layer(1));
-      const frame: VoxelFrame = [
+      const frame: TVoxelFrame = [
         [0, 1, 0],
         [-1, 0, 0],
         [0, 0, 1],

@@ -86,6 +86,7 @@ import type {
   DetailStats,
   ElectrodeGroup,
   ElectrodeHit,
+  IVoxelLayer,
   IWideOcclusion,
   LocationMarker,
   MarkerOnScreen,
@@ -94,7 +95,6 @@ import type {
   SectionSpot,
   SynapseGroup,
   Vec3,
-  VoxelLayer,
 } from '../types';
 import type { UploadsOf } from './segment-arena';
 
@@ -484,7 +484,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   private contactsAmong: Quads | null = null;
   private contactsHidden: Quads | null = null;
   private contactsOver: Quads | null = null;
-  private voxelSet: { layer: VoxelLayer; order: VoxelOrder } | null = null;
+  private voxelSet: { layer: IVoxelLayer; order: VoxelOrder } | null = null;
   private voxels: Quads | null = null;
   /** The boxes of `voxels` again, where something nearer the eye hides them. */
   private hiddenVoxels: Quads | null = null;
@@ -1524,7 +1524,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     this.bound();
   }
 
-  setVoxels(voxels: VoxelLayer | null): void {
+  setVoxels(voxels: IVoxelLayer | null): void {
     const before = this.voxelSet;
     const was = before?.layer;
     // Only its outline moved, as a hover moves it: the boxes stand as they were written.
@@ -1833,7 +1833,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   }
 
   /** The layer's outlined box, placed as `writeVoxels` places it; whether which box, or its colour, changed. */
-  private drawVoxelOutline(layer: VoxelLayer | null): boolean {
+  private drawVoxelOutline(layer: IVoxelLayer | null): boolean {
     const outline = layer?.outline;
     const shown =
       layer && outline && outline.box >= 0 && outline.box * 3 < layer.centres.length
@@ -1864,7 +1864,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   }
 
   /** Draws the boxes of `mesh`, in the order written there, before it, where something nearer the eye hides them. */
-  private drawHiddenVoxels(mesh: Quads, layer: VoxelLayer | null): void {
+  private drawHiddenVoxels(mesh: Quads, layer: IVoxelLayer | null): void {
     const hidden = this.drawnAgain(this.hiddenVoxels, mesh, {
       material: this.materials.voxelHidden,
       name: 'hidden voxels',

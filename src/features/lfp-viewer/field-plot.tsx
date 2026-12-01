@@ -17,20 +17,20 @@ import {
 import { TooltipCard } from '@/features/spike-viewer/spike-statistics/plot-tooltip';
 
 import type { ReactNode } from 'react';
-import type { ColourScale } from '@/features/lfp-viewer/colour-scale';
-import type { FieldRow } from '@/features/lfp-viewer/field-structure';
-import type { LfpField } from '@/features/lfp-viewer/summary';
-import type { TraceRows } from '@/features/lfp-viewer/use-lfp-summary';
+import type { TColourScale } from '@/features/lfp-viewer/colour-scale';
+import type { TFieldRow } from '@/features/lfp-viewer/field-structure';
+import type { TLfpField } from '@/features/lfp-viewer/summary';
+import type { TTraceRows } from '@/features/lfp-viewer/use-lfp-summary';
 import type { TimeCursor } from '@/features/sonata-viewer/time-cursor';
 import type { TimelineEvent } from '@/features/spike-viewer/config-timeline';
 import type { MarkerGroup } from '@/features/spike-viewer/renderer/axis-overlay';
 import type { EventsHover } from '@/features/spike-viewer/renderer/raster-renderer';
 
-export type FieldPlotMode = 'traces' | 'map';
+export type TFieldPlotMode = 'traces' | 'map';
 
 /** The traces' lanes on show, [first, end), and the plot's width in px. */
 /** The lanes on show a screen at a time: the first of the screen the top one is in, and how many a screen holds. */
-export type LanesInView = { first: number; perScreen: number; width: number };
+export type TLanesInView = { first: number; perScreen: number; width: number };
 
 const MARGIN = { left: 52, right: 10, top: 6, bottom: 22 };
 const INK = '#002766';
@@ -56,14 +56,14 @@ const DOUBLE_CLICK_MS = 500;
 const LABEL_PX = 11;
 const NO_EVENTS: readonly TimelineEvent[] = [];
 
-type Props = {
-  mode: FieldPlotMode;
-  field: LfpField;
-  scale: ColourScale;
+type TProps = {
+  mode: TFieldPlotMode;
+  field: TLfpField;
+  scale: TColourScale;
   /** |V| a trace's lane spans most of at a gain of 1. */
   traceLimit: number;
   /** The map's rows, top to bottom: each draws the mean of its contacts. */
-  rows: readonly FieldRow[];
+  rows: readonly TFieldRow[];
   /** The contacts drawn as traces, top to bottom. */
   traces: readonly number[];
   /** Whether the traces are the ticked contacts' alone, not every one's: a change starts them at the top. */
@@ -73,10 +73,10 @@ type Props = {
   /** The ticked contacts' colours, which their traces are drawn in. */
   colours: ReadonlyMap<number, string>;
   /** Traced contacts read over the window, finer than the overview; a lane not among them draws the overview's. */
-  traceRows: TraceRows | null;
+  traceRows: TTraceRows | null;
   /** The shortest window a drag zooms to. */
   minSpanMs: number;
-  onLanesInView: (lanes: LanesInView) => void;
+  onLanesInView: (lanes: TLanesInView) => void;
   /** How many times the shared gain the traces are drawn at. */
   gain: number;
   /** Each trace's height in px, the pane scrolling through them where they don't fit; null fits them all. */
@@ -102,7 +102,7 @@ type Props = {
 };
 
 /** A contact's lowest and highest µV over bins [from, to). */
-function extent(field: LfpField, contact: number, from: number, to: number): [number, number] {
+function extent(field: TLfpField, contact: number, from: number, to: number): [number, number] {
   let low = Infinity;
   let high = -Infinity;
   const row = contact * field.bins;
@@ -161,7 +161,7 @@ export function mapRowBand(
 }
 
 /** The map row that holds a contact; -1 for none. */
-function rowWith(rows: readonly FieldRow[], contact: number | null): number {
+function rowWith(rows: readonly TFieldRow[], contact: number | null): number {
   return contact === null ? -1 : rows.findIndex((row) => row.contacts.includes(contact));
 }
 
@@ -232,7 +232,7 @@ function notTicked(g: CanvasRenderingContext2D, left: number, top: number) {
   g.fillText('not ticked', left + 4, top + 3);
 }
 
-function heatColour(scale: ColourScale, uv: number): number {
+function heatColour(scale: TColourScale, uv: number): number {
   return COLOUR_TABLE[Math.round(((scale.position(uv) + 1) / 2) * 255)];
 }
 
@@ -240,7 +240,7 @@ function heatColour(scale: ColourScale, uv: number): number {
 function heatImage(
   bins: number,
   rows: number,
-  scale: ColourScale,
+  scale: TColourScale,
   valueAt: (row: number, bin: number) => number
 ): HTMLCanvasElement {
   const image = new ImageData(bins, rows);
@@ -283,7 +283,7 @@ function drawHeat(
   g.restore();
 }
 
-function rowValue(field: LfpField, row: FieldRow, bin: number): number {
+function rowValue(field: TLfpField, row: TFieldRow, bin: number): number {
   let sum = 0;
   for (const contact of row.contacts) sum += fieldValue(field, contact, bin);
   return sum / row.contacts.length;
@@ -307,8 +307,8 @@ function clearedCanvas(
 }
 
 /** How the traces are drawn across the plot: from which field and bins, at what scale, between which x. */
-type TraceDrawing = {
-  source: LfpField;
+type TTraceDrawing = {
+  source: TLfpField;
   first: number;
   last: number;
   pxPerUv: number;
@@ -321,7 +321,7 @@ type TraceDrawing = {
  * Strokes row `at` of the drawing's field about `base`: through each bin where bins are wider than
  * pixels, else as each pixel's lowest to highest, so no peak is lost.
  */
-function strokeTrace(g: CanvasRenderingContext2D, d: TraceDrawing, at: number, base: number) {
+function strokeTrace(g: CanvasRenderingContext2D, d: TTraceDrawing, at: number, base: number) {
   const { source, first, last, pxPerUv, xOf, left, width } = d;
   const binsPerPx = (last - first) / width;
   // A window can fall between two bin centres: the bins either side carry the line across it.
@@ -352,7 +352,7 @@ function strokeTrace(g: CanvasRenderingContext2D, d: TraceDrawing, at: number, b
 }
 
 /** Where the pointer is over the plot, and what its card says there. */
-type PlotHover = {
+type TPlotHover = {
   clientX: number;
   clientY: number;
   title: string;
@@ -368,7 +368,7 @@ type PlotHover = {
 };
 
 /** The bins of a field over [from, to) ms, clamped to the run. */
-function binRange(field: LfpField, from: number, to: number): [number, number] {
+function binRange(field: TLfpField, from: number, to: number): [number, number] {
   return [
     Math.max(0, Math.floor((from - field.start) / field.binMs)),
     Math.min(field.bins, Math.ceil((to - field.start) / field.binMs)),
@@ -408,14 +408,14 @@ export function FieldPlot({
   timeCursor,
   events,
   footer,
-}: Props) {
+}: TProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hoverCanvasRef = useRef<HTMLCanvasElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [drag, setDrag] = useState<{ x0: number; x1: number } | null>(null);
-  const [hover, setHover] = useState<PlotHover | null>(null);
+  const [hover, setHover] = useState<TPlotHover | null>(null);
   const marksRef = useRef<HTMLCanvasElement>(null);
   const groupsRef = useRef<MarkerGroup[]>([]);
   const [eventsHover, setEventsHover] = useState<EventsHover | null>(null);
@@ -460,7 +460,7 @@ export function FieldPlot({
   const endLane = Math.min(traces.length, Math.ceil((scroll + plot.height) / lane) + 1);
   const perScreen = Math.max(1, Math.ceil(plot.height / lane));
   const screenFirst = Math.floor(Math.floor(scroll / lane) / perScreen) * perScreen;
-  const traceDrawing = (source: LfpField): TraceDrawing => {
+  const traceDrawing = (source: TLfpField): TTraceDrawing => {
     const [first, last] = binRange(source, from, to);
     return {
       source,
@@ -474,7 +474,7 @@ export function FieldPlot({
     };
   };
   /** A contact's lane: its row read over the window where it is in, else the overview's. */
-  const laneSource = (contact: number): [LfpField, number] => {
+  const laneSource = (contact: number): [TLfpField, number] => {
     const at = traceRows?.rows.get(contact);
     return traceRows && at !== undefined ? [traceRows.field, at] : [field, contact];
   };

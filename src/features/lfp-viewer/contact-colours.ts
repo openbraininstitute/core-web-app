@@ -5,7 +5,7 @@ import type { Pick } from '@/features/sonata-viewer/trace-picks';
 export const SELECTED_COLOUR = '#f5222d';
 
 /** A line's colour in a plot of several contacts, given its contact and its place among them. */
-export type LineColour = (contact: number, place: number) => string;
+export type TLineColour = (contact: number, place: number) => string;
 
 /** Each ticked contact's colour, as the voltage report's picked cells take theirs: by slot. */
 export const pickColours = (picks: readonly Pick[]): ReadonlyMap<number, string> =>
@@ -21,8 +21,8 @@ export const contactColour = (
 
 /** A ticked contact's colour, the selected one's, or else one by its place. */
 export const lineColour =
-  (colours: ReadonlyMap<number, string>, selected: number | null): LineColour =>
+  (colours: ReadonlyMap<number, string>, selected: number | null): TLineColour =>
   (contact, place) =>
     contactColour(colours, selected, contact) ?? PICK_COLORS[place % PICK_COLORS.length];
 
-export const byPlace: LineColour = (_contact, place) => PICK_COLORS[place % PICK_COLORS.length];
+export const byPlace: TLineColour = (_contact, place) => PICK_COLORS[place % PICK_COLORS.length];

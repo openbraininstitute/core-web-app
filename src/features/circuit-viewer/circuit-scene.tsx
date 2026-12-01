@@ -70,7 +70,7 @@ import type {
   CircuitCellsHostProps,
   CircuitViewerHostProps,
 } from '@/features/circuit-viewer/host-props';
-import type { ElectrodeTransform, VoxelLayer } from '@/features/circuit-viewer/morphologies/types';
+import type { ElectrodeTransform, IVoxelLayer } from '@/features/circuit-viewer/morphologies/types';
 import type { ISpikeReplayBinding } from '@/features/circuit-viewer/types';
 import type { SceneLocationMarker } from '@/features/scan-config/components/circuit-viz/circuit-viz';
 import type { ICircuitViewerChromeProps } from '@/features/scan-config/components/color-by/circuit-viewer-chrome';
@@ -99,7 +99,7 @@ export interface IElectrodeOverlayOptions {
    */
   drawn?: ICircuitOverlayGroup[];
   /** Boxes of a field, drawn through the cells and under the groups. */
-  voxels?: VoxelLayer | null;
+  voxels?: IVoxelLayer | null;
 }
 
 /** The MEModel on show. Only its id and name are read here. */

@@ -169,7 +169,7 @@ export function drawWhereHidden(material: THREE.Material): void {
   material.depthFunc = THREE.GreaterDepth;
 }
 
-export interface DotOptions {
+export interface IDotOptions {
   among?: boolean;
   ringed?: boolean;
   opacities?: readonly [number, number];
@@ -191,7 +191,7 @@ export function electrodeMaterial(
     opacities = [1, 1],
     sizes = [1, 1],
     front = false,
-  }: DotOptions = {}
+  }: IDotOptions = {}
 ): THREE.ShaderMaterial {
   const material = new THREE.ShaderMaterial({
     uniforms: {
@@ -226,7 +226,7 @@ function drawInFront(material: THREE.Material): void {
 export function contactMaterials<U, M extends THREE.Material>(
   uniforms: U,
   fadingUniforms: U,
-  make: (uniforms: U, options: DotOptions) => M
+  make: (uniforms: U, options: IDotOptions) => M
 ) {
   const contactAmong = make(uniforms, { among: true, ringed: true });
   contactAmong.depthWrite = true;

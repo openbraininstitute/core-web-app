@@ -17,12 +17,12 @@ import type {
   FilterModel,
   SortItem,
 } from '@/features/circuit-nodes/types';
-import type { ContactBlock } from '@/features/lfp-viewer/contacts';
+import type { TContactBlock } from '@/features/lfp-viewer/contacts';
 
 import styles from '@/features/circuit-nodes/circuit-nodes-table.module.css';
 
 /** A row of the grid, which goes by its node id: here the contact it is. */
-type ContactRow = Record<string, string | number | null> & { node_id: number };
+type TContactRow = Record<string, string | number | null> & { node_id: number };
 
 const STAT_COLUMNS: { key: string; short: string; unit: string; digits: number }[] = [
   { key: 'min', short: 'Min', unit: 'µV', digits: 1 },
@@ -64,9 +64,9 @@ export function contactCardRows(
   return rows;
 }
 
-type Value = string | number | null | undefined;
+type TValue = string | number | null | undefined;
 
-function valueTest(filter: ColumnFilter): (value: Value) => boolean {
+function valueTest(filter: ColumnFilter): (value: TValue) => boolean {
   if ('operator' in filter) {
     return combinedTest(filter.operator, filter.conditions.map(valueTest));
   }
@@ -91,10 +91,10 @@ function compare(a: string | number | null, b: string | number | null): number {
 
 /** The rows a grid's filters and sort leave, in its order. */
 function queryContacts(
-  rows: readonly ContactRow[],
+  rows: readonly TContactRow[],
   sort: readonly SortItem[],
   filter: FilterModel
-): ContactRow[] {
+): TContactRow[] {
   const tests = Object.entries(filter).map(([column, f]) => [column, valueTest(f)] as const);
   const kept = rows.filter((row) => tests.every(([column, test]) => test(row[column])));
   if (sort.length === 0) return kept;
@@ -108,9 +108,9 @@ function queryContacts(
 }
 
 /** `queryContacts` over `rows`, keeping the last query's rows for the next block the grid asks for. */
-function contactQuery(rows: readonly ContactRow[]) {
-  let last: { key: string; kept: ContactRow[] } | null = null;
-  return (sort: readonly SortItem[], filter: FilterModel): ContactRow[] => {
+function contactQuery(rows: readonly TContactRow[]) {
+  let last: { key: string; kept: TContactRow[] } | null = null;
+  return (sort: readonly SortItem[], filter: FilterModel): TContactRow[] => {
     const key = JSON.stringify([sort, filter]);
     if (last?.key !== key) last = { key, kept: queryContacts(rows, sort, filter) };
     return last.kept;
@@ -143,7 +143,7 @@ export function ElectrodesTable({
   /** Per contact, the part of the total's variance the field drawn makes there, if it is not the total. */
   shares: Float32Array | null;
   positions: Float32Array | null;
-  blocks: readonly ContactBlock[] | null;
+  blocks: readonly TContactBlock[] | null;
   ticked: readonly number[];
   onTick: (contact: number) => void;
   onTickAll: (contacts: readonly number[], untick: boolean) => void;
@@ -198,11 +198,11 @@ export function ElectrodesTable({
     [shares, statNames]
   );
 
-  const rows = useMemo<ContactRow[]>(() => {
+  const rows = useMemo<TContactRow[]>(() => {
     const blockOf = (c: number) =>
       blocks?.find((b) => c >= b.first && c < b.first + b.count)?.name ?? '';
     return Array.from({ length: contacts }, (_, c) => {
-      const row: ContactRow = { node_id: c, contact: c, block: blockOf(c) };
+      const row: TContactRow = { node_id: c, contact: c, block: blockOf(c) };
       if (positions) {
         row.x = Math.round(positions[c * 3]);
         row.y = Math.round(positions[c * 3 + 1]);

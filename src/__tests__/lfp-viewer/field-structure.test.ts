@@ -14,11 +14,11 @@ import {
 } from '@/features/lfp-viewer/field-structure';
 import { fieldValue } from '@/features/lfp-viewer/summary';
 
-import type { LfpField } from '@/features/lfp-viewer/summary';
+import type { TLfpField } from '@/features/lfp-viewer/summary';
 
 const BINS = 400;
 
-function fieldOf(contacts: number, valueAt: (contact: number, bin: number) => number): LfpField {
+function fieldOf(contacts: number, valueAt: (contact: number, bin: number) => number): TLfpField {
   const data = new Int16Array(contacts * BINS);
   for (let c = 0; c < contacts; c++) {
     for (let b = 0; b < BINS; b++) data[c * BINS + b] = Math.round(valueAt(c, b) * 100);
@@ -73,7 +73,7 @@ describe('describeField', () => {
   });
 
   it('reads the midpoints of min/max bins', () => {
-    const field: LfpField = {
+    const field: TLfpField = {
       contacts: 2,
       bins: 2,
       binMs: 1,
@@ -429,7 +429,7 @@ describe('withoutShared', () => {
   });
 
   it('keeps min/max bins in order, and clears a spike every contact has', () => {
-    const field: LfpField = {
+    const field: TLfpField = {
       contacts: 2,
       bins: 1,
       binMs: 1,
@@ -439,7 +439,7 @@ describe('withoutShared', () => {
       scale: 1,
     };
     expect(Array.from(withoutShared(field).data)).toEqual([0, 0, 0, 0]);
-    const crossing: LfpField = { ...field, data: Int16Array.of(-1, 0, -9, 20) };
+    const crossing: TLfpField = { ...field, data: Int16Array.of(-1, 0, -9, 20) };
     const { data } = withoutShared(crossing);
     expect(data[0]).toBeLessThanOrEqual(data[1]);
     expect(data[2]).toBeLessThanOrEqual(data[3]);

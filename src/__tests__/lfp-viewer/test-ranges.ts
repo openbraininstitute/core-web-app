@@ -2,11 +2,11 @@ import { deflateSync } from 'node:zlib';
 
 import { readRanges } from '@/features/lfp-viewer/summary';
 
-import type { LfpSummaryRequest, ReadRange } from '@/features/lfp-viewer/summary';
+import type { TLfpSummaryRequest, TReadRange } from '@/features/lfp-viewer/summary';
 
 /** Each range read with a request of its own. */
 export const rangeReader =
-  (request: LfpSummaryRequest): ReadRange =>
+  (request: TLfpSummaryRequest): TReadRange =>
   async (range) =>
     (await readRanges(request, [range]))[0];
 

@@ -22,9 +22,14 @@ import {
 
 import { answeringRanges, deflated, rangeReader } from './test-ranges';
 
-import type { LfpAxis, LfpDataset, LfpField, LfpSummaryIndex } from '@/features/lfp-viewer/summary';
+import type {
+  TLfpAxis,
+  TLfpDataset,
+  TLfpField,
+  TLfpSummaryIndex,
+} from '@/features/lfp-viewer/summary';
 
-const level0: LfpDataset = { offset: 1000, shape: [3, 4, 5], dtype: '<i2' };
+const level0: TLfpDataset = { offset: 1000, shape: [3, 4, 5], dtype: '<i2' };
 
 describe('sliceOf', () => {
   it('spans the whole dataset with no leading index', () => {
@@ -41,7 +46,7 @@ describe('sliceOf', () => {
   });
 
   it('counts eight bytes a value for the table of chunks', () => {
-    const table: LfpDataset = { offset: 8, shape: [2, 3, 2], dtype: '<u8' };
+    const table: TLfpDataset = { offset: 8, shape: [2, 3, 2], dtype: '<u8' };
     expect(sliceOf(table, [])).toEqual({ offset: 8, length: 96, shape: [2, 3, 2] });
   });
 
@@ -128,7 +133,7 @@ describe('readSlice of a part of a larger answer', () => {
 
 describe('rowsField', () => {
   it('packs rows in the order given', () => {
-    const index = { time: { start: 0, dt: 0.5, steps: 2 } } as unknown as LfpSummaryIndex;
+    const index = { time: { start: 0, dt: 0.5, steps: 2 } } as unknown as TLfpSummaryIndex;
     const field = rowsField(index, 0.25, [Int16Array.of(3, 4), Int16Array.of(1, 2)]);
     expect(Array.from(field.data)).toEqual([3, 4, 1, 2]);
     expect(field).toMatchObject({ contacts: 2, bins: 2, binMs: 0.5, kind: 'value', scale: 0.25 });
@@ -159,7 +164,7 @@ describe('rows in chunks', () => {
     contacts: 2,
     time: { start: 0, dt: 0.1, steps: 3 },
     datasets: { '/lfp/mtype/chunks': { offset: 40, shape: [2, 2, 2], dtype: '<u8' } },
-  } as unknown as LfpSummaryIndex;
+  } as unknown as TLfpSummaryIndex;
   const axis = {
     levels: [
       {
@@ -170,7 +175,7 @@ describe('rows in chunks', () => {
       },
     ],
     scales: [1, 1],
-  } as unknown as LfpAxis;
+  } as unknown as TLfpAxis;
   const request = { url: 'u', headers: {} };
 
   it('reads rows by the offset and size of their chunks, in one request', async () => {
@@ -308,7 +313,7 @@ describe('readRanges', () => {
 });
 
 describe('sumFields', () => {
-  const field = (scale: number, data: number[]): LfpField => ({
+  const field = (scale: number, data: number[]): TLfpField => ({
     contacts: 1,
     bins: data.length,
     binMs: 1,
@@ -340,7 +345,7 @@ describe('sumFields', () => {
 
 describe('fieldStats', () => {
   it('gives the columns asked for, per contact, in µV and ms', () => {
-    const field: LfpField = {
+    const field: TLfpField = {
       contacts: 2,
       bins: 4,
       binMs: 2,
@@ -471,7 +476,7 @@ describe('the index', () => {
 });
 
 describe('fieldValue', () => {
-  const base: Omit<LfpField, 'kind' | 'data' | 'bins'> = {
+  const base: Omit<TLfpField, 'kind' | 'data' | 'bins'> = {
     contacts: 2,
     binMs: 2,
     start: 0,
@@ -479,7 +484,7 @@ describe('fieldValue', () => {
   };
 
   it('scales a full-resolution value', () => {
-    const field: LfpField = {
+    const field: TLfpField = {
       ...base,
       kind: 'value',
       bins: 3,
@@ -489,7 +494,7 @@ describe('fieldValue', () => {
   });
 
   it('scales a mean over its bin', () => {
-    const field: LfpField = {
+    const field: TLfpField = {
       ...base,
       kind: 'mean',
       bins: 3,
@@ -499,7 +504,7 @@ describe('fieldValue', () => {
   });
 
   it('takes the end of a min/max bin further from zero', () => {
-    const field: LfpField = {
+    const field: TLfpField = {
       ...base,
       kind: 'min_max',
       bins: 1,
@@ -510,7 +515,7 @@ describe('fieldValue', () => {
   });
 
   it('clamps a time to the run', () => {
-    const field: LfpField = { ...base, kind: 'value', bins: 3, data: new Int16Array(6) };
+    const field: TLfpField = { ...base, kind: 'value', bins: 3, data: new Int16Array(6) };
     expect(binAt(field, -5)).toBe(0);
     expect(binAt(field, 3.9)).toBe(1);
     expect(binAt(field, 99)).toBe(2);

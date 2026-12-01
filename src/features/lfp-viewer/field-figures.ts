@@ -12,20 +12,20 @@ import {
 } from '@/features/spike-viewer/spike-statistics/figure-kit';
 
 import type { Data } from 'plotly.js-dist-min';
-import type { ColourStops } from '@/features/lfp-viewer/colour-scale';
-import type { LineColour } from '@/features/lfp-viewer/contact-colours';
+import type { TColourStops } from '@/features/lfp-viewer/colour-scale';
+import type { TLineColour } from '@/features/lfp-viewer/contact-colours';
 import type {
-  Coherence,
-  CurrentSourceDensity,
-  ProfilePoint,
-  Spectrogram,
-  TriggeredAverage,
+  TCoherence,
+  TCurrentSourceDensity,
+  TProfilePoint,
+  TSpectrogram,
+  TTriggeredAverage,
 } from '@/features/lfp-viewer/field-analysis';
-import type { FieldRow } from '@/features/lfp-viewer/field-structure';
+import type { TFieldRow } from '@/features/lfp-viewer/field-structure';
 import type { Figure } from '@/features/spike-viewer/spike-statistics/figures';
 
 /** One hue, from pale for little power to dark for much. */
-const POWER_COLOURS: ColourStops = [
+const POWER_COLOURS: TColourStops = [
   [0, '#f0f5ff'],
   [0.25, '#adc6ff'],
   [0.5, '#597ef7'],
@@ -74,7 +74,7 @@ function heatmap({
   text?: string[][];
   zmin: number;
   zmax: number;
-  colorscale: ColourStops;
+  colorscale: TColourStops;
   unit: string;
   hovertemplate: string;
 }): Data[] {
@@ -103,7 +103,7 @@ export function withTimeWindow(figure: Figure, window: [number, number]): Figure
   };
 }
 
-export function spectrogramFigure({ result }: { result: Spectrogram }): Figure {
+export function spectrogramFigure({ result }: { result: TSpectrogram }): Figure {
   const { times, frequencies, decibels } = result;
   const columns = times.length;
   const bands = frequencies.length;
@@ -144,7 +144,7 @@ export function correlationFigure({
   rows,
 }: {
   matrix: Float32Array;
-  rows: readonly FieldRow[];
+  rows: readonly TFieldRow[];
 }): Figure {
   const n = rows.length;
   const indices = rows.map((_, r) => r);
@@ -180,10 +180,10 @@ export function coherenceFigure({
   reference,
   colourOf = byPlace,
 }: {
-  result: Coherence;
+  result: TCoherence;
   contacts: readonly number[];
   reference: number;
-  colourOf?: LineColour;
+  colourOf?: TLineColour;
 }): Figure {
   const x = Array.from(result.frequencies);
   return {
@@ -218,10 +218,10 @@ export function profileFigure({
   selected,
   range,
 }: {
-  points: readonly ProfilePoint[];
+  points: readonly TProfilePoint[];
   measure: string;
   axisLabel: string;
-  selected: ProfilePoint | null;
+  selected: TProfilePoint | null;
   /** Held across frames at the player's time, so that the axis doesn't jump. */
   range?: [number, number];
 }): Figure {
@@ -266,7 +266,7 @@ export function csdFigure({
   coordinates,
   axisLabel,
 }: {
-  result: CurrentSourceDensity;
+  result: TCurrentSourceDensity;
   /** Of the rows, in µm along the line. */
   coordinates: readonly number[];
   axisLabel: string;
@@ -297,9 +297,9 @@ export function triggeredFigure({
   contacts,
   colourOf = byPlace,
 }: {
-  result: TriggeredAverage;
+  result: TTriggeredAverage;
   contacts: readonly number[];
-  colourOf?: LineColour;
+  colourOf?: TLineColour;
 }): Figure {
   const x = Array.from(result.lags);
   const firstColour = colourOf(contacts[0], 0);

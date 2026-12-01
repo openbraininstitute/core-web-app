@@ -8,8 +8,8 @@ import { Checkbox } from '@/ui/molecules/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
 import { PILL_CLASS, PillSelect } from '@/ui/molecules/select/pill-select';
 
-import type { LfpAxis, LfpSummaryIndex } from '@/features/lfp-viewer/summary';
-import type { FieldChoice } from '@/features/lfp-viewer/use-lfp-summary';
+import type { TLfpAxis, TLfpSummaryIndex } from '@/features/lfp-viewer/summary';
+import type { TFieldChoice } from '@/features/lfp-viewer/use-lfp-summary';
 
 const AXIS_LABELS: Record<string, string> = {
   mtype: 'M-type',
@@ -20,7 +20,7 @@ const AXIS_LABELS: Record<string, string> = {
 };
 
 /** An axis's groups, those that make the most of the total first. */
-export function groupsByShare(axis: LfpAxis): number[] {
+export function groupsByShare(axis: TLfpAxis): number[] {
   return axis.groups.map((_, group) => group).sort((a, b) => axis.shares[b] - axis.shares[a]);
 }
 
@@ -47,9 +47,9 @@ export function FieldFromControls({
   choice,
   onChange,
 }: {
-  index: LfpSummaryIndex;
-  choice: FieldChoice;
-  onChange: (choice: FieldChoice) => void;
+  index: TLfpSummaryIndex;
+  choice: TFieldChoice;
+  onChange: (choice: TFieldChoice) => void;
 }) {
   const leftOut = Object.entries(index.axes_left_out);
   const unavailable = index.groups_unavailable
@@ -107,9 +107,9 @@ function GroupPicker({
   choice,
   onChange,
 }: {
-  axis: LfpAxis;
-  choice: FieldChoice;
-  onChange: (choice: FieldChoice) => void;
+  axis: TLfpAxis;
+  choice: TFieldChoice;
+  onChange: (choice: TFieldChoice) => void;
 }) {
   const listed = useMemo(() => groupsByShare(axis), [axis]);
   const ticked = listed.filter((group) => choice.groups.includes(group));

@@ -70,16 +70,16 @@ export const lfpSummaryIndexSchema = z.object({
   datasets: z.record(z.string(), datasetSchema),
 });
 
-export type LfpSummaryIndex = z.infer<typeof lfpSummaryIndexSchema>;
-export type LfpDataset = z.infer<typeof datasetSchema>;
-export type LfpAxis = z.infer<typeof axisSchema>;
-export type LfpSummaryRequest = { url: string; headers: Record<string, string> };
-export type ByteRange = { offset: number; length: number };
+export type TLfpSummaryIndex = z.infer<typeof lfpSummaryIndexSchema>;
+export type TLfpDataset = z.infer<typeof datasetSchema>;
+export type TLfpAxis = z.infer<typeof axisSchema>;
+export type TLfpSummaryRequest = { url: string; headers: Record<string, string> };
+export type TByteRange = { offset: number; length: number };
 /** A range of a summary's bytes. A part of a multipart answer may lie at any offset of its buffer. */
-export type ReadRange = (range: ByteRange) => Promise<Uint8Array<ArrayBuffer>>;
+export type TReadRange = (range: TByteRange) => Promise<Uint8Array<ArrayBuffer>>;
 
 /** One group's field over every contact, at one level: µV = data × scale. */
-export type LfpField = {
+export type TLfpField = {
   contacts: number;
   bins: number;
   /** Simulated milliseconds per bin. */
@@ -92,9 +92,9 @@ export type LfpField = {
 };
 
 /** Per contact: the index's `stats` columns, and the power at each of the axis's `psd_frequencies`, in µV²/Hz. */
-export type GroupStats = { stats: Float32Array; psd: Float32Array };
+export type TGroupStats = { stats: Float32Array; psd: Float32Array };
 
-export function datasetOf(index: LfpSummaryIndex, name: string): LfpDataset {
+export function datasetOf(index: TLfpSummaryIndex, name: string): TLfpDataset {
   const entry = index.datasets[name];
   if (!entry) throw new Error(`The LFP summary has no dataset ${name}`);
   return entry;
@@ -105,7 +105,7 @@ export function datasetOf(index: LfpSummaryIndex, name: string): LfpDataset {
  * fixed, the last of them spanning `count`.
  */
 export function sliceOf(
-  entry: LfpDataset,
+  entry: TLfpDataset,
   leading: readonly number[],
   count = 1
 ): { offset: number; length: number; shape: number[] } {
@@ -148,12 +148,12 @@ export function isLfpSummaryChanged(error: unknown) {
   );
 }
 
-const rangeHeader = (ranges: readonly ByteRange[]) =>
+const rangeHeader = (ranges: readonly TByteRange[]) =>
   `bytes=${ranges.map(({ offset, length }) => `${offset}-${offset + length - 1}`).join(',')}`;
 
 async function readByRange(
-  request: LfpSummaryRequest,
-  ranges: readonly ByteRange[],
+  request: TLfpSummaryRequest,
+  ranges: readonly TByteRange[],
   signal?: AbortSignal
 ): Promise<Response> {
   const response = await fetch(request.url, {
@@ -170,17 +170,17 @@ async function readByRange(
   return response;
 }
 
-type Part = { start: number; bytes: Uint8Array<ArrayBuffer> };
+type TPart = { start: number; bytes: Uint8Array<ArrayBuffer> };
 
 const PART_HEADERS_BYTES = 512;
 
 /** The parts of a multipart/byteranges answer, each by the range its header gives. */
-function multipartParts(bytes: Uint8Array<ArrayBuffer>, boundary: string): Part[] {
+function multipartParts(bytes: Uint8Array<ArrayBuffer>, boundary: string): TPart[] {
   // Only each part's headers are read as text, one character per byte, as the parts' lengths are
   // in them.
   const latin1 = new TextDecoder('latin1');
   const delimiter = `--${boundary}`;
-  const parts: Part[] = [];
+  const parts: TPart[] = [];
   let at = 0;
   for (;;) {
     const headers = latin1.decode(bytes.subarray(at, at + PART_HEADERS_BYTES));
@@ -198,8 +198,8 @@ function multipartParts(bytes: Uint8Array<ArrayBuffer>, boundary: string): Part[
 }
 
 async function readSomeRanges(
-  request: LfpSummaryRequest,
-  ranges: readonly ByteRange[],
+  request: TLfpSummaryRequest,
+  ranges: readonly TByteRange[],
   signal?: AbortSignal
 ): Promise<Uint8Array<ArrayBuffer>[]> {
   const response = await readByRange(request, ranges, signal);
@@ -217,17 +217,17 @@ async function readSomeRanges(
   );
 }
 
-const holds = (part: Part, { offset, length }: ByteRange) =>
+const holds = (part: TPart, { offset, length }: TByteRange) =>
   part.start <= offset && offset + length <= part.start + part.bytes.length;
 
-function bytesOf(part: Part | undefined, range: ByteRange): Uint8Array<ArrayBuffer> {
+function bytesOf(part: TPart | undefined, range: TByteRange): Uint8Array<ArrayBuffer> {
   if (!part || !holds(part, range)) throw new Error('The LFP summary was cut short');
   const at = range.offset - part.start;
   return part.bytes.subarray(at, at + range.length);
 }
 
 /** The part of parts in the order of the file that a range would lie in. */
-function partAt(parts: readonly Part[], offset: number): Part | undefined {
+function partAt(parts: readonly TPart[], offset: number): TPart | undefined {
   let [low, high] = [0, parts.length - 1];
   while (low < high) {
     const middle = (low + high + 1) >> 1;
@@ -238,8 +238,8 @@ function partAt(parts: readonly Part[], offset: number): Part | undefined {
 }
 
 /** Ranges that touch or overlap as one, in the order of the file. */
-export function mergedRanges(ranges: readonly ByteRange[]): ByteRange[] {
-  const merged: ByteRange[] = [];
+export function mergedRanges(ranges: readonly TByteRange[]): TByteRange[] {
+  const merged: TByteRange[] = [];
   for (const { offset, length } of [...ranges].sort((a, b) => a.offset - b.offset)) {
     const last = merged[merged.length - 1];
     if (last && offset <= last.offset + last.length) {
@@ -254,8 +254,8 @@ export function mergedRanges(ranges: readonly ByteRange[]): ByteRange[] {
  * asked for as one, as most of a group's chunks of a level do.
  */
 export async function readRanges(
-  request: LfpSummaryRequest,
-  ranges: readonly ByteRange[],
+  request: TLfpSummaryRequest,
+  ranges: readonly TByteRange[],
   signal?: AbortSignal
 ): Promise<Uint8Array<ArrayBuffer>[]> {
   const merged = mergedRanges(ranges);
@@ -264,7 +264,7 @@ export async function readRanges(
     const some = merged.slice(i, i + MAX_RANGES_PER_REQUEST);
     requests.push(
       readSomeRanges(request, some, signal).then((read) =>
-        read.map((bytes, j): Part => ({ start: some[j].offset, bytes }))
+        read.map((bytes, j): TPart => ({ start: some[j].offset, bytes }))
       )
     );
   }
@@ -274,8 +274,8 @@ export async function readRanges(
 
 /** A slice of a dataset's bytes, copied to a buffer of their own to be read as their type. */
 export async function readSlice(
-  read: ReadRange,
-  entry: LfpDataset,
+  read: TReadRange,
+  entry: TLfpDataset,
   leading: readonly number[] = [],
   count = 1
 ): Promise<ArrayBuffer> {
@@ -305,14 +305,18 @@ export async function inflateRow(
  * Where a group's blocks of a level lie, contact × block × (offset, size), and, where stored, each
  * block's scale and order of prediction, contact × block.
  */
-export type BlockCoding = { table: BigUint64Array; scales?: Float32Array; predictors?: Uint8Array };
+export type TBlockCoding = {
+  table: BigUint64Array;
+  scales?: Float32Array;
+  predictors?: Uint8Array;
+};
 
 export async function readBlockCoding(
-  read: ReadRange,
-  index: LfpSummaryIndex,
-  level: LfpAxis['levels'][number],
+  read: TReadRange,
+  index: TLfpSummaryIndex,
+  level: TLfpAxis['levels'][number],
   group: number
-): Promise<BlockCoding> {
+): Promise<TBlockCoding> {
   const { chunks, scales, predictors } = level.blocks;
   const slice = (name: string) => readSlice(read, datasetOf(index, name), [group]);
   const [table, scaleBytes, predictorBytes] = await Promise.all([
@@ -328,16 +332,16 @@ export async function readBlockCoding(
 }
 
 /** The level an axis is overviewed at: its coarsest, at most the format's 2,048 bins. */
-export const overviewAt = (axis: LfpAxis) => axis.levels.length - 1;
+export const overviewAt = (axis: TLfpAxis) => axis.levels.length - 1;
 
 /** A group's whole field at a level, every contact, its tiles one after another. */
 export async function readField(
-  read: ReadRange,
-  index: LfpSummaryIndex,
-  axis: LfpAxis,
+  read: TReadRange,
+  index: TLfpSummaryIndex,
+  axis: TLfpAxis,
   group: number,
   levelAt: number
-): Promise<LfpField> {
+): Promise<TLfpField> {
   const coding = await readBlockCoding(read, index, axis.levels[levelAt], group);
   const tileIds = Array.from({ length: levelTiling(index, axis, levelAt).count }, (_, t) => t);
   const tiles = await Promise.all(
@@ -354,11 +358,11 @@ export async function readField(
 
 /** A group's stats and spectra, each per contact. */
 export async function readGroupStats(
-  read: ReadRange,
-  index: LfpSummaryIndex,
-  axis: LfpAxis,
+  read: TReadRange,
+  index: TLfpSummaryIndex,
+  axis: TLfpAxis,
   group: number
-): Promise<GroupStats> {
+): Promise<TGroupStats> {
   const [stats, psd] = await Promise.all([
     readSlice(read, datasetOf(index, axis.stats), [group]),
     readSlice(read, datasetOf(index, axis.psd), [group]),
@@ -368,9 +372,9 @@ export async function readGroupStats(
 
 /** A group's part in the total's variance at each contact. */
 export async function readContactShares(
-  read: ReadRange,
-  index: LfpSummaryIndex,
-  axis: LfpAxis,
+  read: TReadRange,
+  index: TLfpSummaryIndex,
+  axis: TLfpAxis,
   group: number
 ): Promise<Float32Array> {
   return new Float32Array(await readSlice(read, datasetOf(index, axis.contact_shares), [group]));
@@ -382,7 +386,7 @@ export function blockRange(
   blocks: number,
   contact: number,
   block: number
-): ByteRange {
+): TByteRange {
   const at = (contact * blocks + block) * 2;
   return { offset: Number(table[at]), length: Number(table[at + 1]) };
 }
@@ -408,7 +412,7 @@ export function undoResiduals(residuals: Int16Array, order: number): Int16Array 
  * What a level is read in: its bins, how many a tile holds (its blocks, the unit its windows are
  * read and kept in), how many tiles a row has, and the values a bin has.
  */
-export function levelTiling(index: LfpSummaryIndex, axis: LfpAxis, levelAt: number) {
+export function levelTiling(index: TLfpSummaryIndex, axis: TLfpAxis, levelAt: number) {
   const level = axis.levels[levelAt];
   const bins = Math.ceil(index.time.steps / level.step);
   const tileBins = level.blocks.steps;
@@ -425,7 +429,7 @@ export function levelTiling(index: LfpSummaryIndex, axis: LfpAxis, levelAt: numb
  * The level to draw `steps` steps from across `width` pixels: the coarsest with a bin a pixel at
  * least, else full resolution.
  */
-export function windowLevel(axis: LfpAxis, steps: number, width: number): number {
+export function windowLevel(axis: TLfpAxis, steps: number, width: number): number {
   for (let at = axis.levels.length - 1; at > 0; at--) {
     if (steps / axis.levels[at].step >= width) return at;
   }
@@ -434,8 +438,8 @@ export function windowLevel(axis: LfpAxis, steps: number, width: number): number
 
 /** The tiles of a level a window of time lies in, with a bin either side to carry the line across its edges. */
 export function windowTiles(
-  index: LfpSummaryIndex,
-  axis: LfpAxis,
+  index: TLfpSummaryIndex,
+  axis: TLfpAxis,
   levelAt: number,
   [from, to]: readonly [number, number]
 ): number[] {
@@ -454,11 +458,11 @@ export function windowTiles(
  * added back up and brought to the group's scale where it was stored so.
  */
 export async function readTile(
-  read: ReadRange,
-  index: LfpSummaryIndex,
-  axis: LfpAxis,
+  read: TReadRange,
+  index: TLfpSummaryIndex,
+  axis: TLfpAxis,
   at: { group: number; contact: number; levelAt: number; tile: number },
-  { table, scales, predictors }: BlockCoding
+  { table, scales, predictors }: TBlockCoding
 ): Promise<Int16Array> {
   const { bins, tileBins, count, width } = levelTiling(index, axis, at.levelAt);
   const block = at.contact * count + at.tile;
@@ -474,13 +478,13 @@ export async function readTile(
  * holding a contact's in the order of `tileIds`.
  */
 export function windowField(
-  index: LfpSummaryIndex,
-  axis: LfpAxis,
+  index: TLfpSummaryIndex,
+  axis: TLfpAxis,
   group: number,
   levelAt: number,
   tileIds: readonly number[],
   tiles: readonly (readonly Int16Array[])[]
-): LfpField {
+): TLfpField {
   const { level, bins: allBins, tileBins, width } = levelTiling(index, axis, levelAt);
   const begin = tileIds[0] * tileBins;
   const bins = Math.min(allBins, (tileIds[tileIds.length - 1] + 1) * tileBins) - begin;
@@ -504,10 +508,10 @@ export function windowField(
 
 /** Contacts' full-resolution rows as one field, a row each in the order given. */
 export function rowsField(
-  index: LfpSummaryIndex,
+  index: TLfpSummaryIndex,
   scale: number,
   rows: readonly Int16Array[]
-): LfpField {
+): TLfpField {
   const { steps } = index.time;
   const data = new Int16Array(rows.length * steps);
   rows.forEach((row, i) => {
@@ -528,7 +532,7 @@ export function rowsField(
  * Fields of one shape added up, as µV can be and a min/max level's can't. Each group has a
  * scale of its own, so the sum takes one of its own too.
  */
-export function sumFields(fields: readonly LfpField[]): LfpField {
+export function sumFields(fields: readonly TLfpField[]): TLfpField {
   if (fields.length === 1) return fields[0];
   const sum = new Float64Array(fields[0].data.length);
   for (const { data, scale } of fields) {
@@ -543,7 +547,7 @@ export function sumFields(fields: readonly LfpField[]): LfpField {
 }
 
 /** A field's stats, per contact in the order of `names`, from its values as they stand. */
-export function fieldStats(field: LfpField, names: readonly string[]): Float32Array {
+export function fieldStats(field: TLfpField, names: readonly string[]): Float32Array {
   const stats = new Float32Array(field.contacts * names.length);
   for (let c = 0; c < field.contacts; c++) {
     let low = Infinity;
@@ -577,7 +581,7 @@ export function fieldStats(field: LfpField, names: readonly string[]): Float32Ar
 }
 
 /** A contact's value in a bin, in µV: of a min/max bin, the one further from zero. */
-export function fieldValue(field: LfpField, contact: number, bin: number): number {
+export function fieldValue(field: TLfpField, contact: number, bin: number): number {
   const at = contact * field.bins + bin;
   if (field.kind !== 'min_max') return field.data[at] * field.scale;
   const low = field.data[at * 2];
@@ -586,11 +590,11 @@ export function fieldValue(field: LfpField, contact: number, bin: number): numbe
 }
 
 /** A bin's value as stored, by the field's scale: of a min/max bin, the middle of the two. */
-export function binMiddle({ kind, data }: LfpField, at: number): number {
+export function binMiddle({ kind, data }: TLfpField, at: number): number {
   return kind === 'min_max' ? (data[at * 2] + data[at * 2 + 1]) / 2 : data[at];
 }
 
 /** The bin a time falls in, clamped to the run. */
-export function binAt(field: LfpField, timeMs: number): number {
+export function binAt(field: TLfpField, timeMs: number): number {
   return Math.min(field.bins - 1, Math.max(0, Math.floor((timeMs - field.start) / field.binMs)));
 }

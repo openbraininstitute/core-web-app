@@ -34,10 +34,10 @@ import { holdPageSelection } from '@/ui/molecules/slider/touch';
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
 import type { IEntityViewerFeatures } from '@/entity-configuration/domain/viewer-config';
 import type { CircuitSpikes, ISpikeReplayBinding } from '@/features/circuit-viewer/types';
-import type { ColourScale } from '@/features/lfp-viewer/colour-scale';
-import type { ContactGrid } from '@/features/lfp-viewer/contact-grid';
-import type { LfpField } from '@/features/lfp-viewer/summary';
-import type { ContactPositions } from '@/features/lfp-viewer/use-lfp-summary';
+import type { TColourScale } from '@/features/lfp-viewer/colour-scale';
+import type { TContactGrid } from '@/features/lfp-viewer/contact-grid';
+import type { TLfpField } from '@/features/lfp-viewer/summary';
+import type { TContactPositions } from '@/features/lfp-viewer/use-lfp-summary';
 import type { ICircuitOverlayGroup } from '@/features/scan-config/components/model-preview/electrode-locations-overlay';
 import type { TAssetBackedFile } from '@/features/scan-config/types';
 import type { TimeCursor } from '@/features/sonata-viewer/time-cursor';
@@ -56,12 +56,17 @@ const CONTACT_VIEWS = [
   { value: 'slice', label: 'Slice' },
   { value: 'points', label: 'Points' },
 ] as const;
-type ContactView = (typeof CONTACT_VIEWS)[number]['value'];
+type TContactView = (typeof CONTACT_VIEWS)[number]['value'];
 
 const LEVEL_COLORS = Array.from({ length: SCENE_LEVELS }, (_, i) => hexAt(positionOfLevel(i)));
 
 /** Each contact's colour level at a bin; under `hideBelow` µV, zero's, so its ring still shows it. */
-function levelsAt(field: LfpField, scale: ColourScale, bin: number, hideBelow: number): Uint8Array {
+function levelsAt(
+  field: TLfpField,
+  scale: TColourScale,
+  bin: number,
+  hideBelow: number
+): Uint8Array {
   const levels = new Uint8Array(field.contacts);
   for (let c = 0; c < field.contacts; c++) {
     const uv = fieldValue(field, c, bin);
@@ -89,7 +94,7 @@ function bandsOf(
   return bands;
 }
 
-type SpikeRead = { spikes: CircuitSpikes | null; problem: string | null };
+type TSpikeRead = { spikes: CircuitSpikes | null; problem: string | null };
 
 /** A spike file read for the scene, for as long as this is mounted. */
 function SpikeFile({
@@ -103,7 +108,7 @@ function SpikeFile({
   ctx: WorkspaceContext;
   population: string;
   timeRange: { min: number; max: number };
-  onRead: (read: SpikeRead | null) => void;
+  onRead: (read: TSpikeRead | null) => void;
 }) {
   const [data, error, session] = useSpikeTrace({
     entityId: file.entity.id,
@@ -123,13 +128,13 @@ function SpikeFile({
   return null;
 }
 
-type Props = {
+type TProps = {
   circuit: ICircuit;
   populationName: string | undefined;
-  field: LfpField;
-  scale: ColourScale;
-  contacts: ContactPositions;
-  grid: ContactGrid | null;
+  field: TLfpField;
+  scale: TColourScale;
+  contacts: TContactPositions;
+  grid: TContactGrid | null;
   /** Below this |V|, in µV, a contact is drawn as at zero. */
   hideBelow: number;
   selectedContact: number | null;
@@ -169,11 +174,11 @@ export function LfpScene({
   ctx,
   timeRange,
   active,
-}: Props) {
+}: TProps) {
   const { positions } = contacts;
   const [levels, setLevels] = useState<Uint8Array | null>(null);
   const drawsEachCell = useCircuitDrawsEachCell(circuit);
-  const [chosenView, setChosenView] = useState<ContactView>('voxels');
+  const [chosenView, setChosenView] = useState<TContactView>('voxels');
   const view = grid ? chosenView : 'points';
   const [chosenAxis, setChosenAxis] = useState<number | null>(null);
   const [chosenIndex, setChosenIndex] = useState<number | null>(null);
@@ -286,7 +291,7 @@ export function LfpScene({
   const electrodes = useMemo(() => ({ drawn, voxels }), [drawn, voxels]);
 
   const [spikesOn, setSpikesOn] = useState(false);
-  const [spikeRead, setSpikeRead] = useState<SpikeRead | null>(null);
+  const [spikeRead, setSpikeRead] = useState<TSpikeRead | null>(null);
   const [afterglowInSeconds, setAfterglowInSeconds] = useState(SPIKE_AFTERGLOW_IN_SECONDS);
   const [glow, setGlow] = useState(DEFAULT_SPIKE_GLOW);
   const spikeFile = populationName ? spikeFiles[0] : undefined;
@@ -352,7 +357,7 @@ export function LfpScene({
                 label="Contacts"
                 value={view}
                 options={[...CONTACT_VIEWS]}
-                onChange={(v) => setChosenView(v as ContactView)}
+                onChange={(v) => setChosenView(v as TContactView)}
               />
             )}
             {spikeFiles.length > 0 && (

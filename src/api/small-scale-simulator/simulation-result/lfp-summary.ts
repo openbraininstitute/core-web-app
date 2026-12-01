@@ -13,13 +13,13 @@ export const NoSummaryReason = {
 export type TNoSummaryReason = (typeof NoSummaryReason)[keyof typeof NoSummaryReason];
 
 /** Where Bluenaas has an LFP report's summary, which it builds the first time it is asked. */
-export type LfpSummaryStatus =
+export type TLfpSummaryStatus =
   | { state: 'ready'; size: number; sha256: string }
   | { state: 'building'; queue_position?: number | null }
   | { state: 'refused'; reason: TNoSummaryReason }
   | { state: 'failed' };
 
-export type LfpSummarySource = { ctx: WorkspaceContext; resultId: string; assetId: string };
+export type TLfpSummarySource = { ctx: WorkspaceContext; resultId: string; assetId: string };
 
 const summaryPath = (resultId: string, assetId: string, part = '') =>
   `/simulation-result/${resultId}/lfp-summary${part}?asset=${encodeURIComponent(assetId)}`;
@@ -32,16 +32,16 @@ function contextHeaders(ctx: WorkspaceContext) {
 const ifMatch = (sha256: string) => ({ 'If-Match': `"${sha256}"` });
 
 /** The summary's status, its build queued where there is neither a summary nor a build. */
-export async function requestLfpSummary({ ctx, resultId, assetId }: LfpSummarySource) {
+export async function requestLfpSummary({ ctx, resultId, assetId }: TLfpSummarySource) {
   const api = await smallScaleSimulatorApi();
-  return api.post<LfpSummaryStatus>(summaryPath(resultId, assetId), {
+  return api.post<TLfpSummaryStatus>(summaryPath(resultId, assetId), {
     headers: contextHeaders(ctx),
   });
 }
 
 /** The summary's index: where each of its datasets lies in its file. */
 export async function getLfpSummaryIndex(
-  { ctx, resultId, assetId }: LfpSummarySource,
+  { ctx, resultId, assetId }: TLfpSummarySource,
   sha256: string
 ) {
   const api = await smallScaleSimulatorApi();
@@ -52,7 +52,7 @@ export async function getLfpSummaryIndex(
 
 /** The URL and headers of the summary's bytes, for range reads of its own. */
 export async function buildLfpSummaryRequest(
-  { ctx, resultId, assetId }: LfpSummarySource,
+  { ctx, resultId, assetId }: TLfpSummarySource,
   sha256: string
 ) {
   const session = await getSession();

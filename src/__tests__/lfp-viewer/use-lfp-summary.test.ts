@@ -15,11 +15,11 @@ import {
 import { answeringRanges, deflated } from './test-ranges';
 
 import type {
-  LfpSummarySource,
-  LfpSummaryStatus,
+  TLfpSummarySource,
+  TLfpSummaryStatus,
 } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
-import type { LfpAxis, LfpSummaryIndex } from '@/features/lfp-viewer/summary';
-import type { ChosenField } from '@/features/lfp-viewer/use-lfp-summary';
+import type { TLfpAxis, TLfpSummaryIndex } from '@/features/lfp-viewer/summary';
+import type { TChosenField } from '@/features/lfp-viewer/use-lfp-summary';
 import type { WorkspaceContext } from '@/types/common';
 
 vi.mock('@/api/small-scale-simulator/simulation-result/lfp-summary', async (importOriginal) => ({
@@ -27,15 +27,15 @@ vi.mock('@/api/small-scale-simulator/simulation-result/lfp-summary', async (impo
   buildLfpSummaryRequest: async () => ({ url: 'u', headers: {} }),
 }));
 
-const source: LfpSummarySource = {
+const source: TLfpSummarySource = {
   ctx: {} as WorkspaceContext,
   resultId: 'result',
   assetId: 'asset',
 };
-const ready = (sha256: string): LfpSummaryStatus =>
-  ({ state: 'ready', sha256, size: 1 }) as LfpSummaryStatus;
+const ready = (sha256: string): TLfpSummaryStatus =>
+  ({ state: 'ready', sha256, size: 1 }) as TLfpSummaryStatus;
 
-function watchedStatus(first: LfpSummaryStatus, next: () => Promise<LfpSummaryStatus>) {
+function watchedStatus(first: TLfpSummaryStatus, next: () => Promise<TLfpSummaryStatus>) {
   const queryClient = new QueryClient();
   const queryFn = vi.fn(next);
   queryClient.setQueryData(statusKey(source), first);
@@ -57,11 +57,11 @@ function failRead(
 }
 
 function chosenField(
-  kind: ChosenField['field']['kind'],
+  kind: TChosenField['field']['kind'],
   groups: number[],
-  spectra: ChosenField['spectra'] = null
+  spectra: TChosenField['spectra'] = null
 ) {
-  return { choice: { axis: 1, groups }, field: { kind }, spectra } as unknown as ChosenField;
+  return { choice: { axis: 1, groups }, field: { kind }, spectra } as unknown as TChosenField;
 }
 
 describe('statsFromOverview', () => {
@@ -83,7 +83,7 @@ describe('statsFromOverview', () => {
 describe('hasStoredCorrelation', () => {
   const index = {
     axes: [{ correlation: { dataset: 'c', scale: 1 } }, {}],
-  } as unknown as LfpSummaryIndex;
+  } as unknown as TLfpSummaryIndex;
 
   it('goes by the axis, for one group', () => {
     expect(hasStoredCorrelation(index, { axis: 0, groups: [0] })).toBe(true);
@@ -109,7 +109,7 @@ describe('overRowLimit', () => {
 
 describe('askStatusIfChanged', () => {
   it('asks once while every row of the old summary fails at the same time', async () => {
-    let answer: (status: LfpSummaryStatus) => void = () => {};
+    let answer: (status: TLfpSummaryStatus) => void = () => {};
     const { queryClient, queryFn, stop } = watchedStatus(
       ready('old'),
       () =>
@@ -193,7 +193,7 @@ describe('rowQuery', () => {
           },
         },
       ],
-    } as unknown as LfpAxis;
+    } as unknown as TLfpAxis;
     const index = {
       contacts: 3,
       time: { start: 0, dt: 0.1, steps: 2 },
@@ -202,7 +202,7 @@ describe('rowQuery', () => {
         '/lfp/mtype/block_scales': { offset: 48, shape: [1, 3, 1], dtype: '<f4' },
         '/lfp/mtype/block_predictors': { offset: 64, shape: [1, 3, 1], dtype: '|u1' },
       },
-    } as unknown as LfpSummaryIndex;
+    } as unknown as TLfpSummaryIndex;
     const queryClient = new QueryClient();
     const at = { queryClient, source, sha256: 'a', index, axis };
 

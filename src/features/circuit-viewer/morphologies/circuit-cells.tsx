@@ -37,10 +37,10 @@ import type {
   CircuitSomas,
   ElectrodeGroup,
   ElectrodeTransform,
+  IVoxelLayer,
   LocationMarker,
   SynapseGroup,
   ViewLocations,
-  VoxelLayer,
 } from './types';
 
 const CircuitDebug = dynamic(() => import('./debug/circuit-debug').then((m) => m.CircuitDebug), {
@@ -81,7 +81,7 @@ export interface CircuitCellsProps {
   /** Electrode arrays drawn in front of the cells, in the colours the host gives them. */
   electrodes?: readonly ElectrodeGroup[];
   /** Boxes of a field, drawn through the cells and under the electrodes. */
-  voxels?: VoxelLayer | null;
+  voxels?: IVoxelLayer | null;
   /** A contact's radius, in µm. */
   electrodeRadius: number;
   /** The array the form has selected, drawn larger and lighter. */

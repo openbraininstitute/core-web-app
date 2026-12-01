@@ -1,12 +1,12 @@
-import type { LfpField } from '@/features/lfp-viewer/summary';
+import type { TLfpField } from '@/features/lfp-viewer/summary';
 
 /** Negative, a sink, in blue; positive, a source, in orange; near zero, pale grey. */
 const STOPS = ['#08306b', '#2171b5', '#9ecae1', '#f2f2f2', '#fdae6b', '#e6550d', '#7f2704'];
 
 /** A colour scale as Plotly takes it: positions from 0 to 1, each with its colour. */
-export type ColourStops = [number, string][];
+export type TColourStops = [number, string][];
 
-export const DIVERGING_COLOURS: ColourStops = STOPS.map((colour, i) => [
+export const DIVERGING_COLOURS: TColourStops = STOPS.map((colour, i) => [
   i / (STOPS.length - 1),
   colour,
 ]);
@@ -16,14 +16,14 @@ const CORE_UV = 10;
 /** Colours the contacts of the 3D scene are binned into: odd, so zero has its own. */
 export const SCENE_LEVELS = 17;
 
-export type ColourScale = {
+export type TColourScale = {
   /** |V| at either end of the scale, in µV. */
   limit: number;
   /** Where a value falls, from −1 to 1. */
   position: (uv: number) => number;
 };
 
-export function colourScale(limit: number): ColourScale {
+export function colourScale(limit: number): TColourScale {
   const top = Math.asinh(limit / CORE_UV) || 1;
   return {
     limit,
@@ -34,7 +34,7 @@ export function colourScale(limit: number): ColourScale {
 const SAMPLES_PER_CONTACT = 2_048;
 
 /** |V| at the colour scale's ends: the 95th percentile over contacts of each one's 99.9th. */
-export function fieldLimit(field: LfpField): number {
+export function fieldLimit(field: TLfpField): number {
   const { data, scale, contacts } = field;
   const perContact = data.length / contacts;
   // Odd: min/max data alternates lows and highs, and an even stride would read one of them only.
@@ -62,7 +62,7 @@ export function fieldLimit(field: LfpField): number {
 }
 
 /** |V| the traces' gain is set by: the 99.9th percentile over the whole field. */
-export function traceLimit(field: LfpField): number {
+export function traceLimit(field: TLfpField): number {
   const { data, scale } = field;
   const stride = Math.max(1, Math.floor(data.length / 200_000)) | 1;
   const sample = new Float32Array(Math.ceil(data.length / stride));

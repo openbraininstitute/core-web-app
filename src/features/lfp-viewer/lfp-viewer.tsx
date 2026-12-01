@@ -70,15 +70,15 @@ import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
 import type { ISimulationResult } from '@/api/entitycore/types/entities/simulation-result';
 import type { IAsset } from '@/api/entitycore/types/shared/global';
 import type {
-  LfpSummarySource,
+  TLfpSummarySource,
   TNoSummaryReason,
 } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
-import type { FieldPlotMode, LanesInView } from '@/features/lfp-viewer/field-plot';
-import type { LaneHeight, RowOrder } from '@/features/lfp-viewer/field-structure';
+import type { TFieldPlotMode, TLanesInView } from '@/features/lfp-viewer/field-plot';
+import type { TLaneHeight, TRowOrder } from '@/features/lfp-viewer/field-structure';
 import type {
-  ContactPositions,
-  FieldChoice,
-  LfpSummary,
+  TContactPositions,
+  TFieldChoice,
+  TLfpSummary,
 } from '@/features/lfp-viewer/use-lfp-summary';
 import type { SimulationReport } from '@/features/sonata-viewer/simulation-reports-context';
 import type { Pick } from '@/features/sonata-viewer/trace-picks';
@@ -187,10 +187,10 @@ function LfpReportView({
   circuit,
   contacts,
 }: {
-  source: LfpSummarySource;
-  summary: LfpSummary;
+  source: TLfpSummarySource;
+  summary: TLfpSummary;
   circuit: ICircuit | undefined;
-  contacts: ContactPositions;
+  contacts: TContactPositions;
 }) {
   const { positions, blocks } = contacts;
   const { index, total } = summary;
@@ -213,7 +213,7 @@ function LfpReportView({
     setChoice(chosen.choice);
     setLastUnread(true);
   }
-  const pickField = (next: FieldChoice) => {
+  const pickField = (next: TFieldChoice) => {
     setLastUnread(false);
     setChoice(next);
   };
@@ -226,8 +226,8 @@ function LfpReportView({
   const gainLimit = useMemo(() => traceLimit(field), [field]);
   const [hideBelowShare, setHideBelowShare] = useState(0);
 
-  const [mode, setMode] = useState<FieldPlotMode>('traces');
-  const [chosenOrder, setChosenOrder] = useState<RowOrder | null>(null);
+  const [mode, setMode] = useState<TFieldPlotMode>('traces');
+  const [chosenOrder, setChosenOrder] = useState<TRowOrder | null>(null);
   const order = chosenOrder ?? openingOrder(structure, direction);
   const ptp = index.stats.indexOf('ptp');
   // Rows stay as the total has them, so that they don't jump about between groups.
@@ -240,7 +240,7 @@ function LfpReportView({
     [order, structure, positions, direction, swing]
   );
   const [gain, setGain] = useState(1);
-  const [chosenHeight, setChosenHeight] = useState<LaneHeight | null>(null);
+  const [chosenHeight, setChosenHeight] = useState<TLaneHeight | null>(null);
   const [timeWindow, setTimeWindow] = useState<[number, number] | null>(null);
   const shownWindow = useMemo<[number, number]>(
     () => timeWindow ?? [start, end],
@@ -307,7 +307,7 @@ function LfpReportView({
   // traced. A contact's row read so holds nothing of the mean to take off. They move a screen at a
   // time, so that a scroll of a lane doesn't put the window's field together again: the lanes on
   // show are within two screens and a lane of the first of theirs.
-  const [lanesInView, setLanesInView] = useState<LanesInView | null>(null);
+  const [lanesInView, setLanesInView] = useState<TLanesInView | null>(null);
   const readTraces = useMemo(() => {
     if (!lanesInView) return [];
     const { first, perScreen } = lanesInView;
@@ -449,7 +449,7 @@ function LfpReportView({
               { value: 'traces', label: 'Traces' },
               { value: 'map', label: 'Map' },
             ]}
-            onChange={(v) => setMode(v as FieldPlotMode)}
+            onChange={(v) => setMode(v as TFieldPlotMode)}
           />
           <PillSelect
             label="Order"
@@ -468,7 +468,7 @@ function LfpReportView({
               { value: 'similar', label: 'Similar contacts' },
               { value: 'contacts', label: 'Contact order' },
             ]}
-            onChange={(v) => setChosenOrder(v as RowOrder)}
+            onChange={(v) => setChosenOrder(v as TRowOrder)}
           />
           <PillSelect
             label="Shared signal"
@@ -490,7 +490,7 @@ function LfpReportView({
                 { value: 'medium', label: 'Medium' },
                 { value: 'large', label: 'Large' },
               ]}
-              onChange={(v) => setChosenHeight(v as LaneHeight)}
+              onChange={(v) => setChosenHeight(v as TLaneHeight)}
             />
           )}
           {mode === 'traces' && (

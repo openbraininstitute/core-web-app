@@ -7,9 +7,9 @@ import { useChosenField } from '@/features/lfp-viewer/use-lfp-summary';
 import { answeringRanges, deflated } from './test-ranges';
 
 import type { ReactNode } from 'react';
-import type { LfpSummarySource } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
-import type { LfpField, LfpSummaryIndex } from '@/features/lfp-viewer/summary';
-import type { FieldChoice, LfpSummary } from '@/features/lfp-viewer/use-lfp-summary';
+import type { TLfpSummarySource } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
+import type { TLfpField, TLfpSummaryIndex } from '@/features/lfp-viewer/summary';
+import type { TFieldChoice, TLfpSummary } from '@/features/lfp-viewer/use-lfp-summary';
 import type { WorkspaceContext } from '@/types/common';
 
 vi.mock('@/api/small-scale-simulator/simulation-result/lfp-summary', async (importOriginal) => ({
@@ -17,7 +17,7 @@ vi.mock('@/api/small-scale-simulator/simulation-result/lfp-summary', async (impo
   buildLfpSummaryRequest: async () => ({ url: 'u', headers: {} }),
 }));
 
-const source: LfpSummarySource = {
+const source: TLfpSummarySource = {
   ctx: {} as WorkspaceContext,
   resultId: 'result',
   assetId: 'asset',
@@ -68,17 +68,17 @@ const index = {
     '/psd': { offset: 128, shape: [2, 2, 2], dtype: '<f4' },
     '/shares': { offset: 192, shape: [2, 2], dtype: '<f4' },
   },
-} as unknown as LfpSummaryIndex;
+} as unknown as TLfpSummaryIndex;
 
-const summaryOf = (sha256: string): LfpSummary => ({
+const summaryOf = (sha256: string): TLfpSummary => ({
   sha256,
   index,
-  total: { contacts: 2, bins: 4, binMs: 0.1, start: 0, kind: 'value' } as LfpField,
+  total: { contacts: 2, bins: 4, binMs: 0.1, start: 0, kind: 'value' } as TLfpField,
   stats: new Float32Array(2),
   psd: new Float32Array(4),
 });
 
-function chosen(summary: LfpSummary, choice: FieldChoice) {
+function chosen(summary: TLfpSummary, choice: TFieldChoice) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

@@ -4,7 +4,7 @@ import { extentOf } from '@/features/circuit-viewer/morphologies/extent';
 import { binMiddle } from '@/features/lfp-viewer/summary';
 import { computeTicks } from '@/features/spike-viewer/renderer/axis-overlay';
 
-import type { LfpField } from '@/features/lfp-viewer/summary';
+import type { TLfpField } from '@/features/lfp-viewer/summary';
 
 /** Bins the measurements are taken over at most: blocks of the overview's, averaged. */
 const MEASURED_BINS = 512;
@@ -24,9 +24,9 @@ const LINE_EXPLAINS_MOST = 0.5;
 /** Differences up to this many steps of a stored field are its rounding. */
 const ROUNDING_STEPS = 1;
 
-export type RowOrder = 'along' | 'similar' | 'contacts';
+export type TRowOrder = 'along' | 'similar' | 'contacts';
 
-export type FieldRow = {
+export type TFieldRow = {
   contacts: number[];
   /** What a click on the row picks: its contact the field swings most at. */
   lead: number;
@@ -35,23 +35,23 @@ export type FieldRow = {
   at?: number;
 };
 
-export type RowTick = { row: number; label: string };
+export type TRowTick = { row: number; label: string };
 
-type FieldStructure = {
+type TFieldStructure = {
   /** The share of the field's variance that all contacts have in common, from 0 to 1. */
   sharedShare: number;
   /** Per contact, its weight in the main pattern of what differs between contacts. */
   mode: Float32Array;
 };
 
-export type FieldDirection = {
+export type TFieldDirection = {
   /** A unit vector whose largest component is positive. */
   axis: [number, number, number];
   /** The share of the contacts' weights a straight line along it explains, from 0 to 1. */
   explained: number;
 };
 
-function measuredValues(field: LfpField): { values: Float32Array; bins: number } {
+function measuredValues(field: TLfpField): { values: Float32Array; bins: number } {
   const bins = Math.min(field.bins, MEASURED_BINS);
   const values = new Float32Array(field.contacts * bins);
   for (let c = 0; c < field.contacts; c++) {
@@ -108,7 +108,7 @@ export function leadingVector(values: Float32Array, contacts: number, bins: numb
   return Float32Array.from(vector, (v) => v * sign);
 }
 
-function measuredSharedSignal(field: LfpField) {
+function measuredSharedSignal(field: TLfpField) {
   const { contacts } = field;
   const { values, bins } = measuredValues(field);
   let grand = 0;
@@ -130,9 +130,9 @@ function measuredSharedSignal(field: LfpField) {
 }
 
 /** The part of a field's variance that every contact shares. */
-export const sharedShareOf = (field: LfpField) => measuredSharedSignal(field).sharedShare;
+export const sharedShareOf = (field: TLfpField) => measuredSharedSignal(field).sharedShare;
 
-export function describeField(field: LfpField): FieldStructure {
+export function describeField(field: TLfpField): TFieldStructure {
   const { contacts } = field;
   const { values, bins, shared, total, sharedShare } = measuredSharedSignal(field);
   const residual = new Float32Array(values.length);
@@ -163,7 +163,10 @@ function solve3(a: number[][], b: number[]): number[] | null {
   return b.map((_, i) => det(a.map((row, r) => row.map((v, c) => (c === i ? b[r] : v)))) / whole);
 }
 
-export function fieldDirection(mode: Float32Array, positions: Float32Array): FieldDirection | null {
+export function fieldDirection(
+  mode: Float32Array,
+  positions: Float32Array
+): TFieldDirection | null {
   const centre = extentOf(positions)?.mean;
   if (!centre) return null;
   const a = [0, 1, 2].map(() => [0, 0, 0]);
@@ -197,7 +200,10 @@ export function fieldDirection(mode: Float32Array, positions: Float32Array): Fie
   };
 }
 
-export function openingOrder({ mode }: FieldStructure, direction: FieldDirection | null): RowOrder {
+export function openingOrder(
+  { mode }: TFieldStructure,
+  direction: TFieldDirection | null
+): TRowOrder {
   if (direction && direction.explained >= LINE_EXPLAINS_MOST) return 'along';
   return mode.length > ROWS_AT_LEAST && mode.some((weight) => weight !== 0)
     ? 'similar'
@@ -226,7 +232,7 @@ export function buildRows(
   coordinate: Float32Array | null,
   unit: 'microns' | 'place',
   swing: (contact: number) => number
-): FieldRow[] {
+): TFieldRow[] {
   const order = Array.from({ length: contacts }, (_, c) => c);
   if (coordinate) order.sort((a, b) => coordinate[b] - coordinate[a] || a - b);
   const count = Math.min(contacts, Math.max(ROWS_AT_LEAST, Math.ceil(Math.sqrt(contacts))));
@@ -235,7 +241,7 @@ export function buildRows(
       Math.floor((r * contacts) / count),
       Math.floor(((r + 1) * contacts) / count)
     );
-    const row: FieldRow = {
+    const row: TFieldRow = {
       contacts: members,
       lead: maxBy(members, swing) ?? members[0],
       label: `e${members[0]}`,
@@ -252,7 +258,7 @@ export function buildRows(
   });
 }
 
-export function rowTicks(rows: readonly FieldRow[], target: number): RowTick[] {
+export function rowTicks(rows: readonly TFieldRow[], target: number): TRowTick[] {
   if (rows.length === 0) return [];
   if (rows[0].at === undefined) {
     return computeTicks(0, rows.length - 1, target, true).map((r) => ({
@@ -277,7 +283,7 @@ export function rowTicks(rows: readonly FieldRow[], target: number): RowTick[] {
   // Rows hold equal counts of contacts, so round distances bunch where contacts leave a gap:
   // the finest step whose labels keep at least half the room wanted for each.
   const room = rows.length / target / 2;
-  const fits = (ticks: RowTick[]) =>
+  const fits = (ticks: TRowTick[]) =>
     ticks.every((tick, i) => i === 0 || tick.row - ticks[i - 1].row >= room);
   for (let count = Math.max(1, Math.floor(target)); count > 1; count--) {
     const ticks = ticksOf(count);
@@ -287,12 +293,12 @@ export function rowTicks(rows: readonly FieldRow[], target: number): RowTick[] {
 }
 
 export function fieldRows(
-  order: RowOrder,
-  { mode }: FieldStructure,
+  order: TRowOrder,
+  { mode }: TFieldStructure,
   positions: Float32Array | null,
-  direction: FieldDirection | null,
+  direction: TFieldDirection | null,
   swing: (contact: number) => number
-): FieldRow[] {
+): TFieldRow[] {
   if (order === 'along' && positions && direction) {
     return buildRows(mode.length, coordinatesAlong(positions, direction.axis), 'microns', swing);
   }
@@ -300,7 +306,7 @@ export function fieldRows(
 }
 
 /** The map's rows while some are ticked: one of each traced contact, called as its trace is. */
-export function rowsOfTraced(traces: readonly number[], labels: readonly string[]): FieldRow[] {
+export function rowsOfTraced(traces: readonly number[], labels: readonly string[]): TFieldRow[] {
   return traces.map((contact, i) => ({ contacts: [contact], lead: contact, label: labels[i] }));
 }
 
@@ -312,25 +318,25 @@ export function traceLabels(traces: readonly number[], along: Float32Array | nul
 
 /** Each trace's height in px, for those that scroll: Fit has every one in the pane. */
 export const LANE_HEIGHTS = { fit: null, small: 16, medium: 32, large: 64 } as const;
-export type LaneHeight = keyof typeof LANE_HEIGHTS;
+export type TLaneHeight = keyof typeof LANE_HEIGHTS;
 /** Above this many traces they open at Small, scrolling, as Fit would squeeze them. */
 const FIT_AT_MOST = 64;
 
 /** The height picked, or until one is, Fit for as few traces as it shows well and Small for more. */
-export function laneHeightOf(chosen: LaneHeight | null, traced: number): LaneHeight {
+export function laneHeightOf(chosen: TLaneHeight | null, traced: number): TLaneHeight {
   return chosen ?? (traced > FIT_AT_MOST ? 'small' : 'fit');
 }
 
 // The ticked alone, or every contact while none are, as the spike raster and a voltage report draw theirs;
 // in the rows' order, so that both views read from top to bottom alike.
-export function tracedContacts(rows: readonly FieldRow[], ticked: readonly number[]): number[] {
+export function tracedContacts(rows: readonly TFieldRow[], ticked: readonly number[]): number[] {
   const ordered = rows.flatMap((row) => row.contacts);
   if (ticked.length === 0) return ordered;
   const shown = new Set(ticked);
   return ordered.filter((c) => shown.has(c));
 }
 
-export function withoutShared(field: LfpField): LfpField {
+export function withoutShared(field: TLfpField): TLfpField {
   const { contacts, bins, kind, data } = field;
   const perContact = bins * (kind === 'min_max' ? 2 : 1);
   const mean = new Float64Array(perContact);

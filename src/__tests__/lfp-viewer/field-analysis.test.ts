@@ -15,8 +15,8 @@ import {
   triggeredAverage,
 } from '@/features/lfp-viewer/field-analysis';
 
-import type { FieldRow } from '@/features/lfp-viewer/field-structure';
-import type { LfpField } from '@/features/lfp-viewer/summary';
+import type { TFieldRow } from '@/features/lfp-viewer/field-structure';
+import type { TLfpField } from '@/features/lfp-viewer/summary';
 
 const sine = (hz: number, steps: number, dtMs: number, amplitude = 1000) =>
   Float64Array.from({ length: steps }, (_, i) =>
@@ -32,7 +32,7 @@ function noise(steps: number, seed: number, amplitude = 1000) {
   });
 }
 
-function fieldOf(rows: readonly ArrayLike<number>[], binMs = 1, scale = 1): LfpField {
+function fieldOf(rows: readonly ArrayLike<number>[], binMs = 1, scale = 1): TLfpField {
   const bins = rows[0].length;
   const data = new Int16Array(rows.length * bins);
   rows.forEach((row, r) => {
@@ -41,7 +41,7 @@ function fieldOf(rows: readonly ArrayLike<number>[], binMs = 1, scale = 1): LfpF
   return { contacts: rows.length, bins, binMs, start: 0, kind: 'value', data, scale };
 }
 
-const row = (contacts: number[], label = `e${contacts[0]}`): FieldRow => ({
+const row = (contacts: number[], label = `e${contacts[0]}`): TFieldRow => ({
   contacts,
   lead: contacts[0],
   label,
@@ -62,7 +62,7 @@ describe('rowCorrelation of a field of means', () => {
       [
         { lead: 0, contacts: [0] },
         { lead: 1, contacts: [1] },
-      ] as unknown as FieldRow[]
+      ] as unknown as TFieldRow[]
     );
     expect(Array.from(matrix)).toEqual([1, -1, -1, 1]);
   });
@@ -533,7 +533,7 @@ describe('rowCorrelation', () => {
 
   it('reads the middle of each min/max bin', () => {
     const data = Int16Array.from([0, 10, 10, 30, 20, 20, 40, 60, 5, 15, 25, 35, 45, 55, 0, 0]);
-    const field: LfpField = {
+    const field: TLfpField = {
       contacts: 2,
       bins: 4,
       binMs: 1,

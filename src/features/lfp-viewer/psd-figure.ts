@@ -8,7 +8,7 @@ import {
 } from '@/features/spike-viewer/spike-statistics/figure-kit';
 
 import type { Data } from 'plotly.js-dist-min';
-import type { LineColour } from '@/features/lfp-viewer/contact-colours';
+import type { TLineColour } from '@/features/lfp-viewer/contact-colours';
 import type { Figure } from '@/features/spike-viewer/spike-statistics/figures';
 
 function meanTrace(psd: Float32Array, bands: number, from: number, x: readonly number[]) {
@@ -48,7 +48,7 @@ export function psdFigure({
   contacts: readonly number[];
   dtMs: number;
   onlyTheseRows?: boolean;
-  colourOf?: LineColour;
+  colourOf?: TLineColour;
 }): Figure {
   const bands = frequencies.length;
   const from = frequencies[0] === 0 ? 1 : 0;

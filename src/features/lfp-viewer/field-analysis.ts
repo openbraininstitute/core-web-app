@@ -8,9 +8,9 @@ import { binMiddle } from '@/features/lfp-viewer/summary';
 import { median } from '@/features/viewer-3d/engine/motion-quality';
 
 import type { Vec3 } from '@/features/circuit-viewer/morphologies/types';
-import type { ContactGrid } from '@/features/lfp-viewer/contact-grid';
-import type { FieldRow } from '@/features/lfp-viewer/field-structure';
-import type { LfpField } from '@/features/lfp-viewer/summary';
+import type { TContactGrid } from '@/features/lfp-viewer/contact-grid';
+import type { TFieldRow } from '@/features/lfp-viewer/field-structure';
+import type { TLfpField } from '@/features/lfp-viewer/summary';
 
 const MAX_SPECTROGRAM_COLUMNS = 600;
 const MIN_SPECTROGRAM_SEGMENT = 32;
@@ -131,7 +131,7 @@ function loadSegment(
   im.fill(0);
 }
 
-export type Spectrogram = {
+export type TSpectrogram = {
   /** The middle of each column, in ms. */
   times: Float64Array;
   /** In Hz, from 0. */
@@ -150,7 +150,7 @@ export function spectrogram(
   scale: number,
   dtMs: number,
   start: number
-): Spectrogram | null {
+): TSpectrogram | null {
   const steps = row.length;
   const segment = Math.min(
     MAX_SPECTROGRAM_SEGMENT,
@@ -189,7 +189,7 @@ export function spectrogram(
  * Each row's power spectrum over the run, as the summary's: a one-sided Hann density with each
  * segment's mean off, half overlapping, over segments of about a quarter of the run.
  */
-export function rowSpectra(field: LfpField): { frequencies: number[]; psd: Float32Array } {
+export function rowSpectra(field: TLfpField): { frequencies: number[]; psd: Float32Array } {
   const n = powerOfTwoBelow(
     Math.min(
       field.bins,
@@ -218,7 +218,7 @@ export function rowSpectra(field: LfpField): { frequencies: number[]; psd: Float
   return { frequencies: Array.from({ length: bands }, (_, band) => (band * fs) / n), psd };
 }
 
-export type Coherence = {
+export type TCoherence = {
   /** In Hz, from the first above 0. */
   frequencies: Float64Array;
   /** Magnitude-squared, 0 to 1: one per other contact, each as long as `frequencies`. */
@@ -234,7 +234,7 @@ export function coherenceWith(
   reference: ArrayLike<number>,
   others: readonly ArrayLike<number>[],
   dtMs: number
-): Coherence | null {
+): TCoherence | null {
   const steps = reference.length;
   const n = Math.min(
     MAX_COHERENCE_SEGMENT,
@@ -287,7 +287,7 @@ export function coherenceWith(
   };
 }
 
-export type TriggeredAverage = {
+export type TTriggeredAverage = {
   /** Time from the trigger, in ms. */
   lags: Float64Array;
   /** µV, one per row of the field, each as long as `lags`. */
@@ -305,7 +305,7 @@ export type TriggeredAverage = {
  * independent: a cluster-robust standard error, with each moment a cluster.
  */
 function errorOverEvents(
-  field: LfpField,
+  field: TLfpField,
   centres: readonly number[],
   half: number,
   mean: Float32Array
@@ -340,10 +340,10 @@ function errorOverEvents(
 }
 
 export function triggeredAverage(
-  field: LfpField,
+  field: TLfpField,
   triggers: ArrayLike<number>,
   halfWindowMs: number
-): TriggeredAverage {
+): TTriggeredAverage {
   const half = Math.max(1, Math.round(halfWindowMs / field.binMs));
   const length = half * 2 + 1;
   const usable: number[] = [];
@@ -381,7 +381,7 @@ export function triggeredAverage(
  * A grid's axes, each with its largest component positive: those with the most slices first, and of
  * those the nearest `towards`, as a cube has no longest.
  */
-function gridAxes({ frame, slices }: ContactGrid, towards: Vec3 | null = null): Vec3[] {
+function gridAxes({ frame, slices }: TContactGrid, towards: Vec3 | null = null): Vec3[] {
   const nearness = ([x, y, z]: Vec3) =>
     towards ? Math.abs(x * towards[0] + y * towards[1] + z * towards[2]) : 0;
   return (frame ?? CIRCUIT_AXES)
@@ -397,7 +397,7 @@ function gridAxes({ frame, slices }: ContactGrid, towards: Vec3 | null = null): 
  * The axis contacts spread along most, its largest component positive: one of a grid's own, as the
  * spread of a cube is the same every way. Null if they don't spread.
  */
-export function arrayAxis(positions: Float32Array, grid: ContactGrid | null = null): Vec3 | null {
+export function arrayAxis(positions: Float32Array, grid: TContactGrid | null = null): Vec3 | null {
   if (grid) return gridAxes(grid)[0];
   const count = positions.length / 3;
   const mean = extentOf(positions)?.mean;
@@ -411,7 +411,7 @@ export function arrayAxis(positions: Float32Array, grid: ContactGrid | null = nu
   return [x, y, z];
 }
 
-export type ContactLine = {
+export type TContactLine = {
   /** The direction it runs in, in the circuit's frame. */
   axis: Vec3;
   /** Along the line, from its lowest coordinate. */
@@ -430,9 +430,9 @@ export type ContactLine = {
  */
 export function contactLines(
   positions: Float32Array,
-  grid: ContactGrid | null = null,
+  grid: TContactGrid | null = null,
   towards: Vec3 | null = null
-): ContactLine[] {
+): TContactLine[] {
   const axes = grid ? gridAxes(grid, towards) : [arrayAxis(positions)];
   for (const axis of axes) {
     const lines = axis ? linesAlong(positions, axis) : [];
@@ -441,7 +441,7 @@ export function contactLines(
   return [];
 }
 
-function linesAlong(positions: Float32Array, axis: Vec3): ContactLine[] {
+function linesAlong(positions: Float32Array, axis: Vec3): TContactLine[] {
   const count = positions.length / 3;
   const along = coordinatesAlong(positions, axis);
   const groups: { offset: [number, number, number]; members: { contact: number; at: number }[] }[] =
@@ -462,7 +462,7 @@ function linesAlong(positions: Float32Array, axis: Vec3): ContactLine[] {
     else groups.push({ offset, members: [{ contact: c, at }] });
   }
 
-  const lines: ContactLine[] = [];
+  const lines: TContactLine[] = [];
   for (const { members } of groups) {
     if (members.length < MIN_LINE_CONTACTS) continue;
     members.sort((a, b) => a.at - b.at);
@@ -481,7 +481,7 @@ function linesAlong(positions: Float32Array, axis: Vec3): ContactLine[] {
   return lines;
 }
 
-export type CurrentSourceDensity = {
+export type TCurrentSourceDensity = {
   /** The middle of each column, in ms. */
   times: Float64Array;
   /** nA/mm³ at `CONDUCTIVITY`, a row per inner contact of the line, each `times.length` long. */
@@ -499,9 +499,9 @@ export type CurrentSourceDensity = {
  * contacts would otherwise read as a current that never changes.
  */
 export function currentSourceDensity(
-  field: LfpField,
+  field: TLfpField,
   spacing: number
-): CurrentSourceDensity | null {
+): TCurrentSourceDensity | null {
   const { contacts, bins, data, scale } = field;
   if (contacts < 3 || bins === 0) return null;
   const rows = contacts - 2;
@@ -543,7 +543,7 @@ export function currentSourceDensity(
   };
 }
 
-export type ProfilePoint = { at: number; value: number };
+export type TProfilePoint = { at: number; value: number };
 
 /**
  * A value over positions along an axis, from low to high: each contact's where
@@ -552,7 +552,7 @@ export type ProfilePoint = { at: number; value: number };
 export function profileAlong(
   coordinate: ArrayLike<number>,
   value: (contact: number) => number
-): ProfilePoint[] {
+): TProfilePoint[] {
   const count = coordinate.length;
   let low = Infinity;
   let high = -Infinity;
@@ -573,7 +573,7 @@ export function profileAlong(
     valueSum[bin] += value(c);
     inBin[bin]++;
   }
-  const points: ProfilePoint[] = [];
+  const points: TProfilePoint[] = [];
   for (let bin = 0; bin < MAX_PROFILE_BINS; bin++) {
     if (inBin[bin] > 0)
       points.push({ at: atSum[bin] / inBin[bin], value: valueSum[bin] / inBin[bin] });
@@ -581,7 +581,7 @@ export function profileAlong(
   return points;
 }
 
-function rowSignals(field: LfpField, rows: readonly FieldRow[]): Float64Array[] {
+function rowSignals(field: TLfpField, rows: readonly TFieldRow[]): Float64Array[] {
   const { bins } = field;
   return rows.map((row) => {
     const signal = new Float64Array(bins);
@@ -592,7 +592,7 @@ function rowSignals(field: LfpField, rows: readonly FieldRow[]): Float64Array[] 
   });
 }
 
-export function rowCorrelation(field: LfpField, rows: readonly FieldRow[]): Float32Array {
+export function rowCorrelation(field: TLfpField, rows: readonly TFieldRow[]): Float32Array {
   const signals = rowSignals(field, rows);
   const centred = signals.map((signal) => {
     let mean = 0;
@@ -623,7 +623,7 @@ export function rowCorrelation(field: LfpField, rows: readonly FieldRow[]): Floa
 export function matrixOverRows(
   matrix: ArrayLike<number>,
   contacts: number,
-  rows: readonly FieldRow[],
+  rows: readonly TFieldRow[],
   scale: number
 ): Float32Array {
   const n = rows.length;
