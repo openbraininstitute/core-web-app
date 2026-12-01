@@ -153,3 +153,12 @@ export function WorkflowsIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function AiToolsIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
+      <path {...LINE} strokeLinejoin="round" d="M2.6 3.4h10.8v7H8.4l-3 2.4v-2.4H2.6v-7Z" />
+      <path {...LINE} strokeLinecap="round" d="M5.6 6.9h.01M8 6.9h.01M10.4 6.9h.01" />
+    </svg>
+  );
+}

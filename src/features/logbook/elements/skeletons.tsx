@@ -28,7 +28,7 @@ function Writers({ ring }: { readonly ring: string }) {
 function LogCardSkeleton() {
   return (
     <div
-      className="flex min-h-[188px] animate-pulse flex-col gap-2 rounded-2xl bg-white p-5 shadow-card"
+      className="flex min-h-[188px] animate-pulse flex-col gap-2 rounded-2xl bg-fill-card p-5"
       aria-hidden="true"
     >
       <span className="flex h-[23px] items-center">
@@ -51,7 +51,7 @@ function LogCardSkeleton() {
 function LogPillSkeleton() {
   return (
     <div
-      className="flex animate-pulse flex-col gap-1 rounded-[12px] bg-neutral-1 p-[12px_14px_12px_16px]"
+      className="flex animate-pulse flex-col gap-1 rounded-[12px] bg-fill-card p-[12px_14px_12px_16px]"
       aria-hidden="true"
     >
       <span className="flex h-[22px] items-center">

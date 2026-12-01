@@ -223,12 +223,19 @@ export async function planFile(file: File): Promise<IPlannedFile> {
   return { path: savedNameOf(file.name, sha256), size: file.size, sha256 };
 }
 
-export async function uploadLogFile(
-  logId: string,
-  project: WorkspaceContext,
-  file: File,
-  planned: IPlannedFile
-): Promise<void> {
+export async function uploadLogFile({
+  logId,
+  project,
+  file,
+  planned,
+  onProgress,
+}: {
+  logId: string;
+  project: WorkspaceContext;
+  file: File;
+  planned: IPlannedFile;
+  onProgress?: (sent: number) => void;
+}): Promise<void> {
   const answer = await createResearchUpload({
     id: logId,
     context: project,
@@ -237,5 +244,5 @@ export async function uploadLogFile(
   if (answer.path !== planned.path)
     throw new Error(`The server saved ${file.name} as ${answer.path}, not ${planned.path}`);
   if (isNil(answer.upload)) return;
-  await putResearchUpload({ target: answer.upload, file });
+  await putResearchUpload({ target: answer.upload, file, onProgress });
 }

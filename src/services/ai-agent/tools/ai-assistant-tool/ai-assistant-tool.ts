@@ -29,7 +29,7 @@ export class AIAssistantTool {
   }
 
   docURL(vlab: string, project: string) {
-    return `/app/virtual-lab/${vlab}/${project}/help?section=ai-tools&tool=${this.id}`;
+    return `/app/virtual-lab/${vlab}/${project}/learn?section=ai-tools&tool=${this.id}`;
   }
 }
 
