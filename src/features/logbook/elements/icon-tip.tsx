@@ -33,14 +33,20 @@ export function IconTip({
         setOpen(show);
       }}
     >
-      <TooltipTrigger asChild ref={trigger}>
+      <TooltipTrigger
+        asChild
+        ref={trigger}
+        onFocus={(event) => {
+          if (!event.currentTarget.matches(':focus-visible')) event.preventDefault();
+        }}
+      >
         {children}
       </TooltipTrigger>
       <TooltipContent
         align={left ? 'start' : 'end'}
         sideOffset={-4}
         collisionPadding={8}
-        className="z-80 bg-white font-semibold text-primary-9 drop-shadow-[0_2px_8px_rgba(0,39,102,0.18)]"
+        className="z-80 bg-white font-semibold text-primary-9 drop-shadow-md drop-shadow-primary-9/20"
         arrowClassName="bg-white"
       >
         {label}

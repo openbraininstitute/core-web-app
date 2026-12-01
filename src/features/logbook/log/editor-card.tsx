@@ -7,7 +7,7 @@ import { useArtifacts } from '@/features/logbook/api/log-files';
 import { useRenamePage } from '@/features/logbook/api/pages';
 import { useUpdateLog } from '@/features/logbook/api/research-logs';
 import { useCollaboration } from '@/features/logbook/collaboration/notices';
-import { CONTROL, CONTROL_ICON_ONLY, POPOVER_PANEL, TIP_LABEL } from '@/features/logbook/constants';
+import { CONTROL, CONTROL_ICON_ONLY, POPOVER_PANEL } from '@/features/logbook/constants';
 import { FormatBar } from '@/features/logbook/editor/format-bar';
 import { PageLinkMenu } from '@/features/logbook/editor/page-link-menu';
 import { SelectionMenu } from '@/features/logbook/editor/selection-menu';
@@ -250,7 +250,7 @@ export function EditorCard(props: IEditorCardProps) {
                     disabled={isNotNil(props.readOnly) || props.outdated || props.deleted}
                   >
                     <Icon name="plus" size={15} stroke={2.4} />
-                    <span className="@max-[420px]/pane:hidden!" {...TIP_LABEL}>
+                    <span className="@max-[420px]/pane:hidden!" data-tip-label>
                       Insert
                     </span>
                   </button>
@@ -287,7 +287,7 @@ export function EditorCard(props: IEditorCardProps) {
             onClick={() => props.onMode(ViewMode.Read)}
           >
             <Icon name="check" size={15} stroke={2.6} />
-            <span className="@max-[420px]/pane:hidden!" {...TIP_LABEL}>
+            <span className="@max-[420px]/pane:hidden!" data-tip-label>
               Close
             </span>
           </button>

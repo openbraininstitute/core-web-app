@@ -10,8 +10,8 @@ import {
   useRenamePage,
 } from '@/features/logbook/api/pages';
 import { CardMenu, RenameField } from '@/features/logbook/board/rail';
-import { Collapse } from '@/features/logbook/elements/collapse';
 import { DeletePageDialog } from '@/features/logbook/log/delete-page-dialog';
+import { Collapse } from '@/ui/molecules/collapse';
 import { Icon } from '@/ui/molecules/icon';
 
 import type { IPage } from '@/api/logbook/types';
@@ -71,7 +71,7 @@ export function PageOutline(props: IPageOutlineProps) {
     });
 
   return (
-    <Collapse open>
+    <Collapse open appear>
       <div ref={outline} className="flex scroll-mb-2 flex-col pb-1">
         <ul
           className="m-0 ml-[22px] flex list-none flex-col p-0"

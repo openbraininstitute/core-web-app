@@ -14,7 +14,6 @@ import {
 import {
   CONTROL,
   CONTROL_ICON_ONLY,
-  TIP_LABEL,
   ZOOM_MAX,
   ZOOM_MIN,
   ZOOM_STEP,
@@ -257,7 +256,7 @@ export function ArtifactBar({
             onClick={onOpenPage}
           >
             <Icon name="pencil" size={15} />
-            <span className="@max-[420px]/pane:hidden!" {...TIP_LABEL}>
+            <span className="@max-[420px]/pane:hidden!" data-tip-label>
               Open the page
             </span>
           </button>
@@ -275,7 +274,7 @@ export function ArtifactBar({
           onClick={() => void download()}
         >
           <Icon name="download" size={15} />
-          <span className="@max-[420px]/pane:hidden!" {...TIP_LABEL}>
+          <span className="@max-[420px]/pane:hidden!" data-tip-label>
             Download
           </span>
         </button>

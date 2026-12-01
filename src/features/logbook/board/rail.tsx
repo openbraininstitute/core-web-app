@@ -8,13 +8,13 @@ import { useContributors } from '@/features/logbook/api/contributors';
 import { colourOf } from '@/features/logbook/blocks/colour';
 import { OrderButton } from '@/features/logbook/board/log-order';
 import { DROPDOWN_ITEM, POPOVER_PANEL } from '@/features/logbook/constants';
-import { Collapse } from '@/features/logbook/elements/collapse';
 import { PillSkeletons } from '@/features/logbook/elements/skeletons';
 import { dateOf } from '@/features/logbook/helpers';
 import { DeleteLogDialog } from '@/features/logbook/log/delete-log-dialog';
 import { NotifyPopover } from '@/features/logbook/log/menus';
 import { useNotifySettings } from '@/features/logbook/log/notify-settings';
 import { PopoverAlign, PopoverSide, RailHeading } from '@/features/logbook/types';
+import { Collapse } from '@/ui/molecules/collapse';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -586,7 +586,10 @@ export function Rail(props: IRailProps) {
                   onClick={() => setFoldedId(folded ? null : log.id)}
                 >
                   <span
-                    className={cn('flex transition-transform duration-150', folded && '-rotate-90')}
+                    className={cn(
+                      'flex transition-transform duration-150 motion-reduce:transition-none',
+                      folded && '-rotate-90'
+                    )}
                   >
                     <Icon name="chevronDown" size={16} stroke={2.4} />
                   </span>
