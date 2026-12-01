@@ -18,7 +18,20 @@ import type { IBrainModel, IBrainPart } from './brain-scene';
  */
 const TISSUE = '#dcab9c';
 /** The Allen mouse atlas's major divisions. */
-const MOUSE_DIVISIONS = ['Isocortex', 'OLF', 'HPF', 'CTXsp', 'STR', 'PAL', 'TH', 'HY', 'MB', 'P', 'MY', 'CB'];
+const MOUSE_DIVISIONS = [
+  'Isocortex',
+  'OLF',
+  'HPF',
+  'CTXsp',
+  'STR',
+  'PAL',
+  'TH',
+  'HY',
+  'MB',
+  'P',
+  'MY',
+  'CB',
+];
 const MOUSE_SURFACE = new Set(['Isocortex', 'OLF', 'CB']);
 /** The surface of an atlas with no list of its own. */
 const isSurface = (r: IBrainRegionHierarchy) =>
@@ -58,7 +71,8 @@ function decodeMesh(data: ArrayBuffer): Promise<THREE.BufferGeometry> {
           const mesh = o as THREE.Mesh;
           if (!mesh.isMesh) return;
           const g = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
-          for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+          for (const name of Object.keys(g.attributes))
+            if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
           found.push(g);
         });
         if (!found.length) throw new Error('The region’s file holds no mesh');
@@ -87,7 +101,10 @@ async function meshRegions(atlasId: string, queryClient: QueryClient) {
   return new Set(
     atlas.data
       .filter((e) =>
-        e.assets?.some((a) => a.label === 'brain_atlas_region_mesh' && a.content_type === AssetContentType.gltf_binary)
+        e.assets?.some(
+          (a) =>
+            a.label === 'brain_atlas_region_mesh' && a.content_type === AssetContentType.gltf_binary
+        )
       )
       .map((e) => e.brain_region_id)
   );
@@ -103,7 +120,8 @@ function flatten(root: IBrainRegionHierarchy): IBrainRegionHierarchy[] {
   return out;
 }
 
-const size = (r: IBrainRegionHierarchy): number => 1 + (r.children ?? []).reduce((n, c) => n + size(c), 0);
+const size = (r: IBrainRegionHierarchy): number =>
+  1 + (r.children ?? []).reduce((n, c) => n + size(c), 0);
 
 /**
  * The divisions to show the brain in: the mouse's major ones by name; for another atlas, opened down from its root
@@ -139,7 +157,11 @@ export function focusFor(
   root: IBrainRegionHierarchy,
   divisions: IBrainRegionHierarchy[],
   selectedId: string | null | undefined
-): { focus: string[] | null; detail: IBrainRegionHierarchy | null; division: IBrainRegionHierarchy | null } {
+): {
+  focus: string[] | null;
+  detail: IBrainRegionHierarchy | null;
+  division: IBrainRegionHierarchy | null;
+} {
   if (!selectedId || selectedId === root.id) return { focus: null, detail: null, division: null };
   const parents = new Map<string, IBrainRegionHierarchy>();
   const byId = new Map<string, IBrainRegionHierarchy>();
@@ -160,7 +182,8 @@ export function focusFor(
   }
   // holding some
   const inside = divisions.filter((d) => {
-    for (let r: IBrainRegionHierarchy | undefined = d; r; r = parents.get(r.id)) if (r.id === selected.id) return true;
+    for (let r: IBrainRegionHierarchy | undefined = d; r; r = parents.get(r.id))
+      if (r.id === selected.id) return true;
     return false;
   });
   return { focus: inside.length ? inside.map((d) => d.id) : null, detail: null, division: null };
@@ -194,7 +217,11 @@ export function loadAtlasModel({
   return model;
 }
 
-function partOf(r: IBrainRegionHierarchy, geometry: THREE.BufferGeometry, surface: boolean): IBrainPart {
+function partOf(
+  r: IBrainRegionHierarchy,
+  geometry: THREE.BufferGeometry,
+  surface: boolean
+): IBrainPart {
   return {
     id: r.id,
     name: r.name,

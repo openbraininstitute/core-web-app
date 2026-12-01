@@ -109,8 +109,14 @@ function patch(mat: THREE.MeshPhysicalMaterial, u: IUniforms) {
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aSulc;\nvarying float vSulc;\nvarying vec3 vObj;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSulc = aSulc; vObj = position;');
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute float aSulc;\nvarying float vSulc;\nvarying vec3 vObj;'
+      )
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvSulc = aSulc; vObj = position;'
+      );
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
@@ -207,7 +213,12 @@ export class BrainScene {
       inset?: number;
     } = {}
   ) {
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: !opts.clear, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: !opts.clear,
+      powerPreference: 'high-performance',
+    });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.98;
@@ -254,7 +265,10 @@ export class BrainScene {
     });
     this.seen.observe(canvas);
     this.fit();
-    this.camera.position.copy(HOME_DIR).normalize().multiplyScalar(this.homeDist() * 1.5);
+    this.camera.position
+      .copy(HOME_DIR)
+      .normalize()
+      .multiplyScalar(this.homeDist() * 1.5);
     this.raf = requestAnimationFrame(this.frame);
   }
 
@@ -290,7 +304,10 @@ export class BrainScene {
         .multiply(new THREE.Matrix4().makeTranslation(-centre.x, -centre.y, -centre.z));
       this.frameGroup.matrix.copy(this.frameMatrix);
       this.frameGroup.matrixWorldNeedsUpdate = true;
-      this.toRaw = rotation.clone().transpose().multiplyScalar(1 / scale);
+      this.toRaw = rotation
+        .clone()
+        .transpose()
+        .multiplyScalar(1 / scale);
     }
     this.sync();
     if (model && (first || !this.homed)) this.home(1800);
@@ -380,13 +397,19 @@ export class BrainScene {
       if (box.min.x < -0.02 * span)
         sides.push({
           side: 'L',
-          box: new THREE.Box3(box.min.clone(), new THREE.Vector3(Math.min(box.max.x, 0), box.max.y, box.max.z)),
+          box: new THREE.Box3(
+            box.min.clone(),
+            new THREE.Vector3(Math.min(box.max.x, 0), box.max.y, box.max.z)
+          ),
           half: new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0),
         });
       if (box.max.x > 0.02 * span)
         sides.push({
           side: 'R',
-          box: new THREE.Box3(new THREE.Vector3(Math.max(box.min.x, 0), box.min.y, box.min.z), box.max.clone()),
+          box: new THREE.Box3(
+            new THREE.Vector3(Math.max(box.min.x, 0), box.min.y, box.min.z),
+            box.max.clone()
+          ),
           half: new THREE.Plane(new THREE.Vector3(1, 0, 0), 0),
         });
     } else sides.push({ side: part.hemi, box, half: null });
@@ -478,7 +501,11 @@ export class BrainScene {
   setFocus(ids: string[] | null) {
     const next = ids && ids.length ? new Set(ids) : null;
     const same =
-      (!next && !this.focus) || (next && this.focus && next.size === this.focus.size && [...next].every((id) => this.focus!.has(id)));
+      (!next && !this.focus) ||
+      (next &&
+        this.focus &&
+        next.size === this.focus.size &&
+        [...next].every((id) => this.focus!.has(id)));
     if (same) return;
     this.focus = next;
     this.applyVisuals();
@@ -494,7 +521,11 @@ export class BrainScene {
   /** Whether the parts are hidden under the glassable surface (so it should turn to glass to show them). */
   hidden(ids: string[]) {
     const recs = this.records.filter((r) => ids.includes(r.part.id));
-    return recs.length > 0 && recs.every((r) => !r.part.surface) && this.records.some((r) => r.part.surface);
+    return (
+      recs.length > 0 &&
+      recs.every((r) => !r.part.surface) &&
+      this.records.some((r) => r.part.surface)
+    );
   }
 
   private colourOf(part: IBrainPart) {
@@ -545,9 +576,12 @@ export class BrainScene {
     const L = THREE.MathUtils.lerp;
     const { min, max } = this.bounds;
     this.renderer.clippingPlanes = axis === 'off' ? [] : [this.slicePlane];
-    if (axis === 'sag') this.slicePlane.set(new THREE.Vector3(1, 0, 0), -L(min.x - 1, max.x + 1, t));
-    if (axis === 'cor') this.slicePlane.set(new THREE.Vector3(0, 0, 1), -L(min.z - 1, max.z + 1, t));
-    if (axis === 'axi') this.slicePlane.set(new THREE.Vector3(0, -1, 0), L(max.y + 1, min.y - 1, t));
+    if (axis === 'sag')
+      this.slicePlane.set(new THREE.Vector3(1, 0, 0), -L(min.x - 1, max.x + 1, t));
+    if (axis === 'cor')
+      this.slicePlane.set(new THREE.Vector3(0, 0, 1), -L(min.z - 1, max.z + 1, t));
+    if (axis === 'axi')
+      this.slicePlane.set(new THREE.Vector3(0, -1, 0), L(max.y + 1, min.y - 1, t));
     this.dirty = 2;
   }
 
@@ -594,7 +628,9 @@ export class BrainScene {
     const e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
     this.controls.target.lerpVectors(tw.t0, tw.t1, e);
     const n = tw.n0.clone().lerp(tw.n1, e).normalize();
-    this.camera.position.copy(this.controls.target).addScaledVector(n, THREE.MathUtils.lerp(tw.d0, tw.d1, e));
+    this.camera.position
+      .copy(this.controls.target)
+      .addScaledVector(n, THREE.MathUtils.lerp(tw.d0, tw.d1, e));
     if (t >= 1) this.tween = null;
     return true;
   }
@@ -751,7 +787,11 @@ export class BrainScene {
     for (const r of this.records) {
       const c = r.mat.color;
       c.lerp(r.tColor, 0.16);
-      if (Math.abs(c.r - r.tColor.r) + Math.abs(c.g - r.tColor.g) + Math.abs(c.b - r.tColor.b) > 0.004) fading = true;
+      if (
+        Math.abs(c.r - r.tColor.r) + Math.abs(c.g - r.tColor.g) + Math.abs(c.b - r.tColor.b) >
+        0.004
+      )
+        fading = true;
       else c.copy(r.tColor);
       target.copy(r.pulse ? r.base : r.tEmis);
       if (r.pulse) {
@@ -760,7 +800,8 @@ export class BrainScene {
       }
       const e = r.mat.emissive;
       e.lerp(target, 0.2);
-      if (Math.abs(e.r - target.r) + Math.abs(e.g - target.g) + Math.abs(e.b - target.b) > 0.004) fading = true;
+      if (Math.abs(e.r - target.r) + Math.abs(e.g - target.g) + Math.abs(e.b - target.b) > 0.004)
+        fading = true;
       else e.copy(target);
     }
     if (!(flying || turned || fading || pulsing || this.dirty > 0)) return;

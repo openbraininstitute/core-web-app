@@ -21,7 +21,11 @@ const PANEL =
 const GROUP_LABEL = 'text-[10.5px] font-semibold tracking-[0.8px] text-[#9aa0b4] uppercase';
 const RANGE = 'h-[26px] w-[104px] cursor-pointer accent-[#7aa5f5] disabled:opacity-30';
 
-const COLOUR_LABELS: Record<TColourMode, string> = { natural: 'Natural', lobes: 'Lobes', regions: 'Regions' };
+const COLOUR_LABELS: Record<TColourMode, string> = {
+  natural: 'Natural',
+  lobes: 'Lobes',
+  regions: 'Regions',
+};
 const SLICES: Array<[TSliceAxis, string, string]> = [
   ['off', 'Off', ''],
   ['sag', 'Side', 'Sagittal: left–right'],
@@ -30,7 +34,9 @@ const SLICES: Array<[TSliceAxis, string, string]> = [
 ];
 
 function Seg({ children }: { children: ReactNode }) {
-  return <div className="flex rounded-[9px] border border-white/10 bg-black/30 p-0.5">{children}</div>;
+  return (
+    <div className="flex rounded-[9px] border border-white/10 bg-black/30 p-0.5">{children}</div>
+  );
 }
 
 function SegButton({
@@ -103,13 +109,17 @@ export function BrainExplorer({
   const labelRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<BrainScene | null>(null);
-  const [look, setLook] = useState<IBrainLook>({ ...DEFAULT_LOOK, colourMode: model?.colourMode ?? 'regions' });
+  const [look, setLook] = useState<IBrainLook>({
+    ...DEFAULT_LOOK,
+    colourMode: model?.colourMode ?? 'regions',
+  });
   // the surface the focus turned to glass, to give back when it goes
   const autoSurface = useRef<number | null>(null);
   const down = useRef<{ x: number; y: number; button: number } | null>(null);
   const hoverAt = useRef<{ x: number; y: number } | null>(null);
   const hoverFrame = useRef(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new scene only for a new canvas
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -118,15 +128,18 @@ export function BrainExplorer({
     canvas.className =
       'absolute inset-0 block h-full w-full cursor-grab touch-none outline-none active:cursor-grabbing';
     host.prepend(canvas);
-    const s = new BrainScene(canvas, { compact, zoom: zoom ?? (compact ? 1.6 : 1), clear, inset: compact ? 0 : 110 });
+    const s = new BrainScene(canvas, {
+      compact,
+      zoom: zoom ?? (compact ? 1.6 : 1),
+      clear,
+      inset: compact ? 0 : 110,
+    });
     setScene(s);
     return () => {
       s.dispose();
       canvas.remove();
       setScene(null);
     };
-    // a new scene only for a new canvas
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -139,9 +152,9 @@ export function BrainExplorer({
 
   // a new brain starts in its own colours
   const modelKey = model?.key;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new brain resets the colours
   useEffect(() => {
     if (model) setLook((l) => ({ ...l, colourMode: model.colourMode }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modelKey]);
 
   useEffect(() => scene?.setModel(model), [scene, model]);
@@ -150,6 +163,7 @@ export function BrainExplorer({
   useEffect(() => scene?.setLook(look), [scene, look]);
 
   const focusKey = focus?.join('|') ?? '';
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the focus is followed by its key, not its array
   useEffect(() => {
     if (!scene) return;
     scene.setFocus(focus);
@@ -165,7 +179,6 @@ export function BrainExplorer({
       autoSurface.current = null;
       setLook((l) => ({ ...l, surface: back }));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, focusKey, extras]);
 
   const set = (patch: Partial<IBrainLook>) => {
@@ -269,7 +282,9 @@ export function BrainExplorer({
                 )}
                 <span className="text-[15px] leading-[19px] font-semibold">{focusInfo.title}</span>
               </div>
-              {focusInfo.subtitle && <p className="mt-1 mb-0 text-[12px] text-[#9aa0b4]">{focusInfo.subtitle}</p>}
+              {focusInfo.subtitle && (
+                <p className="mt-1 mb-0 text-[12px] text-[#9aa0b4]">{focusInfo.subtitle}</p>
+              )}
               <p className="mt-1.5 mb-0 text-[11px] text-[#9aa0b4]">Double-click to fly to it</p>
             </div>
           )}
@@ -307,7 +322,11 @@ export function BrainExplorer({
                   <>
                     Surface{' '}
                     <output className="ml-1 font-medium tracking-normal text-[#eceef5] normal-case">
-                      {look.surface > 0.98 ? 'solid' : look.surface < 0.02 ? 'hidden' : `${Math.round(look.surface * 100)}%`}
+                      {look.surface > 0.98
+                        ? 'solid'
+                        : look.surface < 0.02
+                          ? 'hidden'
+                          : `${Math.round(look.surface * 100)}%`}
                     </output>
                   </>
                 }
@@ -364,7 +383,11 @@ export function BrainExplorer({
                 <Group label="Colour">
                   <Seg>
                     {model.colourModes.map((c) => (
-                      <SegButton key={c} on={look.colourMode === c} onClick={() => set({ colourMode: c })}>
+                      <SegButton
+                        key={c}
+                        on={look.colourMode === c}
+                        onClick={() => set({ colourMode: c })}
+                      >
                         {COLOUR_LABELS[c]}
                       </SegButton>
                     ))}

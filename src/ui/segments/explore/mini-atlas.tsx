@@ -19,7 +19,6 @@ import {
 import { orderHierarchiesBySpeciesDisplayNames } from '@/features/brain-region-hierarchy/helpers';
 import { useHierarchyRuntimeMetadataQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
 import { SPECIES_IMAGE_MAP, SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
-import { CARD_EDGE_CLASS } from '@/features/data-grid/react/molecules-theme';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { AtlasMorph } from '@/ui/segments/explore/atlas';
@@ -29,8 +28,9 @@ import { logError } from '@/utils/logger';
 import type { CSSProperties, PointerEvent, ReactNode } from 'react';
 import type { SpeciesRuntimeHierarchy } from '@/features/brain-atlas-viewer/all-species/helpers';
 
-/** The card holding the atlas and the selector under it, edged like the entity selector. */
-const CARD_CLASS = `mx-1 mt-1 mb-1 shrink-0 rounded-3xl ${CARD_EDGE_CLASS}`;
+/** The card holding the atlas and the selector under it: a faint navy ring and a soft navy drop under a white top. */
+const CARD_CLASS =
+  'mx-1 mt-1 mb-1 shrink-0 rounded-3xl ring-1 ring-primary-9/5 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_4px_12px_-6px_rgb(0_39_102/0.08),0_1px_2px_rgb(0_39_102/0.04)]';
 /** The navy atlas box at the top of the card, shorter on short screens. */
 const ATLAS_BOX_CLASS =
   'bg-primary-9 relative h-40 shrink-0 overflow-hidden rounded-t-3xl [@media(max-height:760px)]:h-28';
@@ -44,8 +44,7 @@ function AtlasExpandLink({ href }: { href: string }) {
           href={href}
           data-testid="mini-atlas-open"
           aria-label="Open the 3D atlas"
-          // none on a phone, which has no big atlas
-          className="focus-visible:ring-primary-6 absolute top-2 left-2 z-20 flex size-8 items-center justify-center rounded-full bg-white/10 outline-none transition-[background-color,transform] duration-150 ease-out hover:bg-white/20 focus-visible:ring-2 active:scale-[0.94] max-md:hidden"
+          className="focus-visible:ring-primary-6 absolute top-2 left-2 z-20 flex size-8 items-center justify-center rounded-full bg-white/10 outline-none transition-[background-color,transform] duration-150 ease-out hover:bg-white/20 focus-visible:ring-2 active:scale-[0.94]"
         >
           <Image src="/images/svg/atlas-expand.svg" alt="" width={14} height={14} />
         </Link>
@@ -147,7 +146,9 @@ function AllSpeciesBrains() {
   // press, which is kept from whichever canvas it landed on and handed to that brain's, so its drag turns that brain.
   const onPointerDownCapture = (event: PointerEvent<HTMLDivElement>) => {
     const at = slotAt(event.currentTarget, event.clientX);
-    const canvas = event.currentTarget.querySelector<HTMLCanvasElement>(`[data-brain="${at}"] canvas`);
+    const canvas = event.currentTarget.querySelector<HTMLCanvasElement>(
+      `[data-brain="${at}"] canvas`
+    );
     if (!canvas || event.target === canvas) return;
     event.stopPropagation();
     flushSync(() => setActive(at));
@@ -195,22 +196,10 @@ function AllSpeciesBrains() {
   );
 }
 
-/**
- * The region's atlas beside the data table; `children` is its lower part, or stands alone. `morph` off where there
- * is no big atlas to morph from (a phone), whose transition would otherwise share its name.
- */
-export function MiniAtlas({
-  children,
-  morph = true,
-  fill = false,
-}: {
-  children?: (inCard: boolean) => ReactNode;
-  morph?: boolean;
-  /** The atlas as tall as the room it is given, its banner under it (a phone's Data, dragged taller or shorter). */
-  fill?: boolean;
-}) {
-  const card = cn(CARD_CLASS, fill && 'flex h-full min-h-0 flex-col');
-  const box = cn(ATLAS_BOX_CLASS, fill && 'h-auto! min-h-0 flex-1');
+/** The region's atlas beside the data table; `children` is its lower part, or stands alone. */
+export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactNode }) {
+  const card = CARD_CLASS;
+  const box = ATLAS_BOX_CLASS;
   const [isLoading, setIsLoading] = useState(true);
   const { viewer, error: viewerError } = useAtlasViewer();
   const { virtualLabId, projectId } = useWorkspace();
@@ -237,11 +226,7 @@ export function MiniAtlas({
     return (
       // with no species chosen, every species' brain side by side
       <div className={card}>
-        <div
-          id="mini-atlas-all"
-          data-testid="mini-atlas-all"
-          className={cn(box, 'isolate')}
-        >
+        <div id="mini-atlas-all" data-testid="mini-atlas-all" className={cn(box, 'isolate')}>
           <AllSpeciesBrains />
           <AtlasExpandLink href={atlasHref} />
         </div>
@@ -262,40 +247,40 @@ export function MiniAtlas({
 
   const atlas = (
     <div id="mini-atlas" data-testid="mini-atlas" className={cn(box, 'group')}>
-          {/* the picture stands in for a viewer that failed to load or to draw */}
-          {hasAtlas && !viewerError ? (
-            <ErrorBoundary
-              fallback={picture ?? null}
-              onError={(error) => logError('Failed to show the mini 3D brain atlas', error)}
-            >
-              <div className="absolute inset-0 cursor-grab active:cursor-grabbing">
-                {viewer && (
-                  <viewer.BrainAtlasViewerGltf
-                    compact
-                    className="h-full w-full"
-                    onLoading={setIsLoading}
-                  />
-                )}
-              </div>
-              {isLoading && (
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <Loader className="text-neutral-3" />
-                </div>
-              )}
-              <span className="pointer-events-none absolute right-3 bottom-2 text-xs text-white/60 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-                Drag to rotate
-              </span>
-            </ErrorBoundary>
-          ) : (
-            picture
+      {/* the picture stands in for a viewer that failed to load or to draw */}
+      {hasAtlas && !viewerError ? (
+        <ErrorBoundary
+          fallback={picture ?? null}
+          onError={(error) => logError('Failed to show the mini 3D brain atlas', error)}
+        >
+          <div className="absolute inset-0 cursor-grab active:cursor-grabbing">
+            {viewer && (
+              <viewer.BrainAtlasViewerGltf
+                compact
+                className="h-full w-full"
+                onLoading={setIsLoading}
+              />
+            )}
+          </div>
+          {isLoading && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <Loader className="text-neutral-3" />
+            </div>
           )}
-          <AtlasExpandLink href={atlasHref} />
-        </div>
+          <span className="pointer-events-none absolute right-3 bottom-2 text-xs text-white/60 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+            Drag to rotate
+          </span>
+        </ErrorBoundary>
+      ) : (
+        picture
+      )}
+      <AtlasExpandLink href={atlasHref} />
+    </div>
   );
 
   return (
     <div className={card}>
-      {morph ? <AtlasMorph view="mini">{atlas}</AtlasMorph> : atlas}
+      <AtlasMorph view="mini">{atlas}</AtlasMorph>
       {children?.(true)}
     </div>
   );

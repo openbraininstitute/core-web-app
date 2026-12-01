@@ -2,6 +2,7 @@
 
 import { useAtomValue } from 'jotai';
 import { motion } from 'motion/react';
+import { usePathname } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 
 import { BrainRegionHierarchy } from '@/features/brain-region-hierarchy';
@@ -13,6 +14,8 @@ import {
 import { speciesSelectionModeAtom } from '@/features/brain-region-hierarchy/context';
 import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
 import { EntityLinkCount } from '@/ui/segments/explore/entity-link-count';
+import { getEntityTypeFromUrlOnEntityScope } from '@/ui/segments/explore/helpers';
+import { MiniAtlas } from '@/ui/segments/explore/mini-atlas';
 
 import type { TTreeNode } from '@/components/tree/types';
 import type { TExploreLeftMenuContext } from '@/features/brain-region-hierarchy/components/region-banner';
@@ -23,6 +26,8 @@ export function EntityLeftMenu({ dataKey }: Props) {
   const [view, updateView] = useState<TExploreLeftMenuContext>(ExploreLeftMenuContext.DataGroup);
   const speciesSelectionMode = useAtomValue(speciesSelectionModeAtom);
   const isAllMode = speciesSelectionMode === SpeciesSelectionMode.All;
+  // over a type's table the big atlas gives way to a mini one, which morphs back into it
+  const isTableShowing = !!getEntityTypeFromUrlOnEntityScope(usePathname());
 
   // while in "all species" mode, force the data-group view so the hierarchy tree is never shown
   useEffect(() => {
@@ -38,6 +43,20 @@ export function EntityLeftMenu({ dataKey }: Props) {
   const onClickBrainRegion = (_node: TTreeNode) => {
     onSwitchView(ExploreLeftMenuContext.DataGroup);
   };
+  const regionBanner = (inCard: boolean) => (
+    <RegionBanner
+      view={view}
+      onSwitchView={onSwitchView}
+      classNames={
+        inCard
+          ? {
+              container: 'ml-0 w-full',
+              selector: 'rounded-none rounded-b-3xl border-transparent bg-white',
+            }
+          : { container: 'px-1 w-full pb-1', selector: 'shadow-sm bg-white' }
+      }
+    />
+  );
 
   return (
     <div
@@ -45,11 +64,7 @@ export function EntityLeftMenu({ dataKey }: Props) {
       data-testid="data-entity-left-menu"
       id="data-entity-left-menu"
     >
-      <RegionBanner
-        view={view}
-        onSwitchView={onSwitchView}
-        classNames={{ container: 'px-1 w-full pb-1', selector: 'shadow-sm bg-white' }}
-      />
+      {isTableShowing ? <MiniAtlas>{regionBanner}</MiniAtlas> : regionBanner(false)}
       <div
         data-testid="data-entity-left-menu-content"
         id="data-entity-left-menu-content"

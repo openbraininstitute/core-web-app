@@ -65,6 +65,7 @@ export function ExplorerAtlas({
   const [picked, setPicked] = useState<{ regionId: string; part: IBrainPart } | null>(null);
 
   const rootId = root?.id;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: loaded again only for another brain, not on each callback or root object
   useEffect(() => {
     let live = true;
     setModel(null);
@@ -72,7 +73,12 @@ export function ExplorerAtlas({
     const loading = human
       ? loadHumanBrain()
       : atlasId && root
-        ? loadAtlasModel({ atlasId, root, label: taxonomyId ? ATLAS_LABELS[taxonomyId] : undefined, queryClient })
+        ? loadAtlasModel({
+            atlasId,
+            root,
+            label: taxonomyId ? ATLAS_LABELS[taxonomyId] : undefined,
+            queryClient,
+          })
         : null;
     if (!loading) {
       onLoading?.(false);
@@ -89,7 +95,6 @@ export function ExplorerAtlas({
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [human, atlasId, rootId]);
 
   const atlas = !human && model ? (model as IAtlasModel) : null;
@@ -137,15 +142,21 @@ export function ExplorerAtlas({
     const side = picked.part.hemi === 'L' ? 'left' : picked.part.hemi === 'R' ? 'right' : null;
     focusInfo = {
       title: picked.part.name,
-      subtitle: [picked.part.group, side && `${side} hemisphere clicked · both highlighted`].filter(Boolean).join(' · '),
+      subtitle: [picked.part.group, side && `${side} hemisphere clicked · both highlighted`]
+        .filter(Boolean)
+        .join(' · '),
       colour: picked.part.colours.regions,
     };
   } else if (target?.focus && selected) {
     // a deeper region without a mesh is shown by its division
-    focus = target.detail && !detail ? (target.division ? [target.division.id] : null) : target.focus;
+    focus =
+      target.detail && !detail ? (target.division ? [target.division.id] : null) : target.focus;
     focusInfo = {
       title: selected.name,
-      subtitle: target.detail && !detail && target.division ? `In ${target.division.name}` : 'Selected brain region',
+      subtitle:
+        target.detail && !detail && target.division
+          ? `In ${target.division.name}`
+          : 'Selected brain region',
       colour: `#${selected.color_hex_triplet}`,
     };
   }

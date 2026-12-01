@@ -19,7 +19,11 @@ export interface BrainAtlasViewerGltfProps {
  * The workspace species' brain in the explorer (the user asked for the atlas drawn as their Brain Explorer draws
  * it), the selected brain region focused; picking a part of the brain selects its region.
  */
-export function BrainAtlasViewerGltf({ className, compact = false, onLoading }: BrainAtlasViewerGltfProps) {
+export function BrainAtlasViewerGltf({
+  className,
+  compact = false,
+  onLoading,
+}: BrainAtlasViewerGltfProps) {
   const {
     result: { workspaceHierarchyId, root, options },
   } = useBrainRegionRootHierarchyQuery();

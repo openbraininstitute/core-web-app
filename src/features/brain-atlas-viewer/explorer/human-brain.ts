@@ -148,7 +148,9 @@ async function build(): Promise<IBrainModel> {
   for (const m of manifest.meshes) {
     const P = new Int16Array(buf, m.pOff, m.nv * 3);
     const N = new Int8Array(buf, m.nOff, m.nv * 4);
-    const I = m.idx32 ? new Uint32Array(buf, m.iOff, m.nt * 3) : new Uint16Array(buf, m.iOff, m.nt * 3);
+    const I = m.idx32
+      ? new Uint32Array(buf, m.iOff, m.nt * 3)
+      : new Uint16Array(buf, m.iOff, m.nt * 3);
     const pos = new Float32Array(m.nv * 3);
     const nrm = new Float32Array(m.nv * 3);
     const sulc = new Float32Array(m.nv);
