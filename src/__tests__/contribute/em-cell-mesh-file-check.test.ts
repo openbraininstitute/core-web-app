@@ -153,6 +153,16 @@ describe('checkMeshFile', () => {
     expect(error).toContain('exceeds the maximum size of 500MB');
   });
 
+  it.each(['neuron.obj', 'neuron.glb'])('reports a %s the browser cannot read', async (name) => {
+    const file = new File(['v 0 0 0\n'], name);
+    const unreadable = () => Promise.reject(new DOMException('gone', 'NotReadableError'));
+    file.slice = () => ({ text: unreadable, arrayBuffer: unreadable }) as unknown as Blob;
+
+    const { error } = await checkMeshFile(file);
+
+    expect(error).toContain('could not be checked right now');
+  });
+
   it('refuses another file type', async () => {
     const { error } = await checkMeshFile(new File(['solid'], 'mesh.stl'));
 

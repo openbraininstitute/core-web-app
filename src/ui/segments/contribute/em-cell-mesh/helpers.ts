@@ -72,17 +72,22 @@ async function checkGlbFile(file: File): Promise<IMeshFileCheck> {
     const header = await readGlbFileHeader(file);
     if (!header.draco || header.triangles <= DRACO_MAX_TRIANGLES) return ACCEPTED;
     return aboveViewerLimit(messages.MeshAboveViewerLimit, header.triangles);
-  } catch {
+  } catch (error) {
+    if (error instanceof DOMException) throw error;
     return refused(messages.ResolveMeshFileFailed.replace('$$', file.name));
   }
 }
 
 /** Checks a mesh file in the browser; the OBJ itself is validated by the conversion task. */
 export async function checkMeshFile(file: File): Promise<IMeshFileCheck> {
-  return match(getEMCellMeshFileType(file)?.type)
-    .with(EMCellMeshFileType.Obj, () => checkObjFile(file))
-    .with(EMCellMeshFileType.Glb, () => checkGlbFile(file))
-    .otherwise(() => Promise.resolve(refused(messages.FileNotAccepted.replace('$$', file.name))));
+  try {
+    return await match(getEMCellMeshFileType(file)?.type)
+      .with(EMCellMeshFileType.Obj, () => checkObjFile(file))
+      .with(EMCellMeshFileType.Glb, () => checkGlbFile(file))
+      .otherwise(() => Promise.resolve(refused(messages.FileNotAccepted.replace('$$', file.name))));
+  } catch {
+    return refused(messages.FileCheckUnavailable.replace('$$', file.name));
+  }
 }
 
 export function describeUploadProgress(progress: IUploadProgress): string {
