@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { cn } from '@/utils/css-class';
 
@@ -8,19 +8,22 @@ import type { ReactNode } from 'react';
 
 /**
  * Opens and closes its content with the height animated (CSS grid rows), then scrolls it into view.
- * `appear` animates the first showing too. Clips only while it moves, so a menu inside can spill out.
+ * `appear` animates the first showing too; `onClosed` runs once it has shut. Clips while shut or moving,
+ * so a menu inside can spill out once it is open.
  */
 export function Collapse({
   open,
   appear = false,
   id,
   className,
+  onClosed,
   children,
 }: {
   readonly open: boolean;
   readonly appear?: boolean;
   readonly id?: string;
   readonly className?: string;
+  readonly onClosed?: () => void;
   readonly children: ReactNode;
 }) {
   const [settled, setSettled] = useState(false);
@@ -29,6 +32,9 @@ export function Collapse({
     setLastOpen(open);
     setSettled(false);
   }
+  useEffect(() => {
+    if (!open && matchMedia('(prefers-reduced-motion: reduce)').matches) onClosed?.();
+  }, [open, onClosed]);
   return (
     <div
       id={id}
@@ -43,12 +49,14 @@ export function Collapse({
         if (event.target !== event.currentTarget) return;
         setSettled(open);
         if (open) event.currentTarget.scrollIntoView({ block: 'nearest' });
+        else onClosed?.();
       }}
     >
       <div
         className={cn(
           'min-h-0',
-          !(open && settled) && 'overflow-hidden motion-reduce:overflow-visible'
+          !open && 'overflow-hidden',
+          open && !settled && 'overflow-hidden motion-reduce:overflow-visible'
         )}
       >
         {children}

@@ -470,6 +470,12 @@ export function Rail(props: IRailProps) {
   const [deleting, setDeleting] = useState<IResearchLog | null>(null);
   const [foldedId, setFoldedId] = useState<string | null>(null);
   const folded = isNotNil(activeId) && foldedId === activeId;
+  const [closingId, setClosingId] = useState<string | null>(null);
+  const [lastActiveId, setLastActiveId] = useState(activeId);
+  if (lastActiveId !== activeId) {
+    setLastActiveId(activeId);
+    setClosingId(foldedId === lastActiveId ? null : lastActiveId);
+  }
   return (
     <>
       {props.heading === RailHeading.None ? null : (
@@ -596,9 +602,16 @@ export function Rail(props: IRailProps) {
                 </button>
               ) : null}
             </div>
-            {log.id === activeId ? (
-              <Collapse open={!folded} id={`pages-${log.id}`} className="-mt-2">
-                {props.outline}
+            {log.id === activeId || log.id === closingId ? (
+              <Collapse
+                open={log.id === activeId && !folded}
+                id={`pages-${log.id}`}
+                className="-mt-2"
+                onClosed={() => {
+                  if (log.id === closingId) setClosingId(null);
+                }}
+              >
+                {props.outlineOf(log)}
               </Collapse>
             ) : null}
           </Fragment>
