@@ -207,7 +207,6 @@ export function SettingsButton({
   useEffect(() => onOpenChange?.(open), [open, onOpenChange]);
   return (
     <Popover open={open} onOpenChange={setOpen} modal>
-      {isNil(anchor) ? null : <PopoverAnchor virtualRef={anchor as RefObject<Element>} />}
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -218,6 +217,8 @@ export function SettingsButton({
           <Icon name="bell" size={iconSize} stroke={1.8} />
         </button>
       </PopoverTrigger>
+      {/* After the trigger, for the reason given in OrderButton (log-order.tsx). */}
+      {isNil(anchor) ? null : <PopoverAnchor virtualRef={anchor as RefObject<Element>} />}
       <PopoverContent
         align={align}
         side={side}

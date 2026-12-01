@@ -104,7 +104,6 @@ export function OrderButton({
   const summary = `${fieldLabelOf(order.field)}, ${directionLabelOf(order.field, order.direction).toLowerCase()}`;
   return (
     <Popover open={open} onOpenChange={setOpen} modal>
-      <PopoverAnchor virtualRef={searchBox} />
       <PopoverTrigger asChild>
         <button
           ref={button}
@@ -119,6 +118,9 @@ export function OrderButton({
           )}
         </button>
       </PopoverTrigger>
+      {/* Must come after the trigger: Radix keeps the anchor whose effect ran last, and the
+          trigger's own anchor is a button node replaced on the next render (0x0, top left). */}
+      <PopoverAnchor virtualRef={searchBox} />
       <PopoverContent asChild align="end" sideOffset={8} collisionPadding={8} className={PANEL}>
         <motion.div
           style={{ width: LOG_ORDER_WIDTH }}
