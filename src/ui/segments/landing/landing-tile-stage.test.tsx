@@ -89,16 +89,17 @@ it('shows the CTA immediately for reduced motion', async () => {
 
 it('rebuilds the artwork layout when a phone rotates across the desktop breakpoint', async () => {
   let width = 1440;
+  let height = 900;
   let resize: () => void = () => {};
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({
     width,
-    height: 900,
+    height,
     x: 0,
     y: 0,
     top: 0,
     left: 0,
     right: width,
-    bottom: 900,
+    bottom: height,
     toJSON() {},
   }));
   vi.stubGlobal(
@@ -120,7 +121,21 @@ it('rebuilds the artwork layout when a phone rotates across the desktop breakpoi
     resize();
   });
   expect(renderer.layouts.at(-1)).toBe(true);
+  // Small phones remain below 800px when sideways, but must leave the tall stack.
+  width = 667;
+  height = 375;
+  await act(async () => {
+    resize();
+  });
+  expect(renderer.layouts.at(-1)).toBe(false);
+  width = 375;
+  height = 667;
+  await act(async () => {
+    resize();
+  });
+  expect(renderer.layouts.at(-1)).toBe(true);
   width = 1440;
+  height = 900;
   await act(async () => {
     resize();
   });

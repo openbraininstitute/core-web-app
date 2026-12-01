@@ -112,7 +112,10 @@ export function LandingTileStage({
     if (!container || !composition || !surface || !controls) return;
     let disposed = false;
     // (laid out once, when the renderer is made)
-    const opened = container.getBoundingClientRect();
+    // The portrait artwork area can be shorter than it is wide. Determine
+    // orientation from the complete hero, including its copy and navigation.
+    const viewport = container.closest('[data-walkthrough-intro]') ?? container;
+    const opened = viewport.getBoundingClientRect();
     if (phoneLayout === null) {
       setPhoneLayout(phoneShaped(opened));
       return;
@@ -122,8 +125,10 @@ export function LandingTileStage({
     composition.style.setProperty('--phone-stage-h', String(stageH));
     const fitStage = () => {
       const { width, height } = container.getBoundingClientRect();
-      if (phoneShaped({ width, height }) !== phone) {
-        setPhoneLayout(phoneShaped({ width, height }));
+      const screen = viewport.getBoundingClientRect();
+      const stacked = phoneShaped(screen);
+      if (stacked !== phone) {
+        setPhoneLayout(stacked);
         return;
       }
       // Keep CSS first-paint sizing, then resolve the scale to a number. Safari can
@@ -133,6 +138,13 @@ export function LandingTileStage({
         composition.style.top = '0px';
         const scale = Math.min(width / 1000, (height - PHONE_COPY_HEIGHT - 48) / stageH);
         composition.style.setProperty('--stage-scale', String(Math.max(0.01, scale)));
+      } else if (width <= 1023 && height <= 500 && width > height) {
+        composition.style.setProperty(
+          '--stage-scale',
+          String(Math.min((width * 0.64) / 1920, (height - 124) / stageH))
+        );
+        composition.style.left = '0px';
+        composition.style.top = '0px';
       } else {
         const scale = Math.max(0.01, Math.min(width / 1920, height / stageH));
         composition.style.setProperty('--stage-scale', String(scale));
@@ -242,33 +254,40 @@ export function LandingTileStage({
         <div ref={picks} className={styles.picks} />
         {/* Where the page's logo stands while the landing is up (the walkthrough moves it here). */}
         <span className={styles.logoAt} data-landing-logo-at aria-hidden="true" />
-        <h1
-          ref={headline}
-          className={styles.headline}
-          data-first-painted={firstPainted || undefined}
-        >
-          <span>Explore, Build and Simulate</span>
-          <span>Digital Brain Models.</span>
-        </h1>
-        <div className={styles.actionRow}>
-          <span className={styles.line} aria-hidden="true" />
-          <p className={styles.label} data-testid="science-caption" aria-live="polite" key={scene}>
-            {FEATURES[scene].label}
-          </p>
-          <span className={styles.line} aria-hidden="true" />
-          <div className={styles.ctaGroup}>
-            <Link
-              className={styles.cta}
-              data-cta-state={reduced ? 'alive' : ctaState}
-              data-landing-cta
-              aria-describedby="landing-free-offer"
-              href="/app/virtual-lab"
+        <div className={styles.introCopy}>
+          <h1
+            ref={headline}
+            className={styles.headline}
+            data-first-painted={firstPainted || undefined}
+          >
+            <span>Explore, Build and Simulate</span>
+            <span>Digital Brain Models.</span>
+          </h1>
+          <div className={styles.actionRow}>
+            <span className={styles.line} aria-hidden="true" />
+            <p
+              className={styles.label}
+              data-testid="science-caption"
+              aria-live="polite"
+              key={scene}
             >
-              Try it now
-            </Link>
-            <p id="landing-free-offer" className={styles.reassurance}>
-              Start free · 100 credits included
+              {FEATURES[scene].label}
             </p>
+            <span className={styles.line} aria-hidden="true" />
+            <div className={styles.ctaGroup}>
+              <Link
+                className={styles.cta}
+                data-cta-state={reduced ? 'alive' : ctaState}
+                data-landing-cta
+                aria-describedby="landing-free-offer"
+                href="/app/virtual-lab"
+              >
+                Try it now
+              </Link>
+              <p id="landing-free-offer" className={styles.reassurance}>
+                Start free · 100 credits included
+              </p>
+            </div>
           </div>
         </div>
         {/* Under the field, over the chapters along the foot. */}

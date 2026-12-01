@@ -148,7 +148,8 @@ function BrainScene({ scene, near }: { scene: TBrainScene; near: boolean }) {
 }
 
 /** Upright on a phone, as the tour lays its screens out one above the other. */
-const STACKED = '(max-width: 63.999rem) and (orientation: portrait)';
+const STACKED =
+  '(max-width: 63.999rem) and (orientation: portrait), (max-width: 1023px) and (max-height: 500px)';
 
 /**
  * Reuse the information pages' footer at the final public chapter: along the foot of the screen; upright on a phone,

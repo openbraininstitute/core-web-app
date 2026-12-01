@@ -15,7 +15,7 @@
   display: none;
 }
 /* the live logo and words are under it, in place: unseen until it goes, which shows them in the same frame */
-@media (min-width: 800px), (orientation: landscape) {
+@media (min-width: 1024px), (min-width: 800px) and (min-height: 501px) {
   :global(body:has([data-landing-first-paint]:not([data-handed-off])) [data-walkthrough-logo]),
   :global(body:has([data-landing-first-paint]:not([data-handed-off])) [data-walkthrough-intro] h1),
   :global(
@@ -108,7 +108,7 @@
     translate: 0 0;
   }
 }
-@media (max-width: 799px) and (orientation: portrait) {
+@media (max-width: 799px), (max-width: 1023px) and (max-height: 500px) {
   .firstPaint {
     display: none;
   }

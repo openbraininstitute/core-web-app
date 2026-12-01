@@ -273,6 +273,11 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   // The scroller's height, a chapter's: until it is measured, the screen less the top menu.
   const [height, setHeight] = useState<number | null>(null);
   const [active, setActive] = useState(0);
+  const rotationChapter = useRef<number | null>(null);
+  const currentChapter = useRef(0);
+  useLayoutEffect(() => {
+    currentChapter.current = active;
+  }, [active]);
   const [, setVisualChapter] = useState(0);
   const navigationUntil = useRef(0);
   const pendingIntroChapter = useRef<string | null>(null);
@@ -310,7 +315,9 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   // (on wide screens only: on a phone the landing's words sit under its tiles, and the logo stays in its corner)
   const [wideScreen, setWideScreen] = useState(true);
   useEffect(() => {
-    const media = window.matchMedia('(min-width: 800px), (orientation: landscape)');
+    const media = window.matchMedia(
+      '(min-width: 1024px), (min-width: 800px) and (min-height: 501px)'
+    );
     const update = () => setWideScreen(media.matches);
     update();
     media.addEventListener('change', update);
@@ -539,13 +546,24 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     const scroller = fullscreen ? root : root?.closest<HTMLElement>(SCROLLER);
     if (!scroller) return;
     scroller.scrollTo({ top: 0, behavior: 'instant' });
-    const sized = new ResizeObserver(() => setHeight(scroller.clientHeight));
+    let landscape = scroller.clientWidth > scroller.clientHeight;
+    const sized = new ResizeObserver(() => {
+      const nextLandscape = scroller.clientWidth > scroller.clientHeight;
+      if (ownLanding && !introSpace.current && nextLandscape !== landscape) {
+        rotationChapter.current = currentChapter.current;
+        glide.current?.stop();
+        glideTarget.current = null;
+      }
+      landscape = nextLandscape;
+      setHeight(scroller.clientHeight);
+    });
     sized.observe(scroller);
     // The chapter across the middle of the scroller is the one on.
     const crossing = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) setActive(Number((entry.target as HTMLElement).dataset.index));
+          if (entry.isIntersecting && rotationChapter.current === null)
+            setActive(Number((entry.target as HTMLElement).dataset.index));
         }
       },
       { root: scroller, rootMargin: '-50% 0px -50% 0px' }
@@ -555,7 +573,23 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       sized.disconnect();
       crossing.disconnect();
     };
-  }, [rootVersion, fullscreen]);
+  }, [rootVersion, fullscreen, ownLanding]);
+
+  // Rotation changes every chapter's offset. Keep the current chapter at the
+  // top after its new height has been committed, rather than keeping old pixels.
+  useLayoutEffect(() => {
+    if (height === null) return;
+    const index = rotationChapter.current;
+    const root = rootVersion === 0 ? null : rootRef.current;
+    const section = index === null ? null : sections.current[index];
+    if (!root || !section || index === null) return;
+    root.scrollTo({
+      top: root.scrollTop + section.getBoundingClientRect().top - root.getBoundingClientRect().top,
+      behavior: 'instant',
+    });
+    setActive(index);
+    rotationChapter.current = null;
+  }, [height, rootVersion]);
 
   // Up from the top of the first screen, the intro again: by the wheel once the page has rested at the
   // top a moment, so that a scroll up from the second screen does not run on into it, by ← or ↑, or by a finger
