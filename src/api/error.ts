@@ -29,4 +29,8 @@ export function isNotAuthorizedError(error: unknown): boolean {
   return error instanceof ApiError && error.cause?.code === 'NOT_AUTHORIZED';
 }
 
+export function isForbiddenOrNotFound(error: unknown): boolean {
+  return error instanceof ApiError && [403, 404].includes(error.cause?.status ?? 0);
+}
+
 export default ApiError;

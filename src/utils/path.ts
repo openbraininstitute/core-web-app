@@ -20,3 +20,12 @@ export function getRouteSegmentsAfterWorkspace(fullPath: string, ROOT_PATH: stri
 
   return segments.slice(2);
 }
+
+const INTERNAL_ORIGIN = 'http://internal.local';
+
+/** Parses a same-origin path (`/app/...?q`); returns null for absolute or protocol-relative URLs. */
+export function parseInternalUrl(value: string | null | undefined): URL | null {
+  if (!value?.startsWith('/') || !URL.canParse(value, INTERNAL_ORIGIN)) return null;
+  const url = new URL(value, INTERNAL_ORIGIN);
+  return url.origin === INTERNAL_ORIGIN ? url : null;
+}

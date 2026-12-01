@@ -46,13 +46,12 @@ export const debugFlag = defineFlag<boolean>({
   visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
 });
 
-/** Learn: its tab in the project's top menu, its page of courses and the courses themselves. Off
- * unless switched on. */
+/** Learn's courses: their section on the Learn page and the courses themselves. Off unless switched on. */
 export const learnFlag = defineFlag<boolean>({
   key: 'learn',
   defaultValue: false,
   values: [true, false],
-  description: 'Learn: free courses, each a deck of slides',
+  description: "Learn's courses, each a deck of slides",
   visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
 });
 
@@ -80,15 +79,6 @@ export const greyMenuPillsFlag = defineFlag<boolean>({
   defaultValue: false,
   values: [true, false],
   description: "Top menu: links on the page's grey instead of white",
-  visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
-});
-
-/** Help hidden altogether: no Help button in the top menu, and no Help page. */
-export const hideHelpFlag = defineFlag<boolean>({
-  key: 'hide-help',
-  defaultValue: false,
-  values: [true, false],
-  description: 'Help hidden altogether: no Help button and no Help page',
   visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
 });
 
@@ -122,7 +112,6 @@ export const flags = [
   aiButtonFlag,
   courseToolbarFlag,
   greyMenuPillsFlag,
-  hideHelpFlag,
   emodelValidationFlag,
   logbookFlag,
 ] as const;

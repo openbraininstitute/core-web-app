@@ -11,14 +11,17 @@ import { EntityCoreFields } from '@/entity-configuration/definitions/fields-defs
 import { getViewDefinitionByExtendedType } from '@/entity-configuration/definitions/view-defs';
 import { EntityCoreConfiguration } from '@/entity-configuration/domain';
 import { getExtendedTypeByTaskResultType } from '@/entity-configuration/domain/helpers';
-import { resolveTaskResultCampaignId } from '@/entity-configuration/domain/simulation/task-result-campaign';
+import { Task } from '@/entity-configuration/domain/task-functions';
 import { getEntityGridDefinition } from '@/features/data-grid/bindings/entitycore/registry';
 import { DATA_BROWSE_ALLOWED_ENTITIES } from '@/features/views/listing/data-browse-entities';
 import { SimulationDataExtendedTypes } from '@/ui/segments/explore/helpers';
 
-vi.mock('@/api/entitycore/queries/task', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/api/entitycore/queries/task')>()),
+vi.mock('@/api/entitycore/queries/task/task-activity', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/entitycore/queries/task/task-activity')>()),
   getTaskActivities: vi.fn(),
+}));
+vi.mock('@/api/entitycore/queries/task/task-config', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/entitycore/queries/task/task-config')>()),
   getTaskConfig: vi.fn(),
 }));
 
@@ -80,11 +83,13 @@ describe('e-model validation campaign', () => {
   });
 });
 
-describe('resolveTaskResultCampaignId for a validation result', () => {
+describe('Task.campaignIdOf for a validation result', () => {
   const context = { virtualLabId: 'vl', projectId: 'p' };
-  const activityTypes = {
-    execution: TaskActivityType.EModelValidationExecution,
-    configGeneration: TaskActivityType.EModelValidationConfigGeneration,
+  const lookup = {
+    id: 'result',
+    executionType: TaskActivityType.EModelValidationExecution,
+    configGenerationType: TaskActivityType.EModelValidationConfigGeneration,
+    context,
   };
 
   beforeEach(() => vi.clearAllMocks());
@@ -102,9 +107,7 @@ describe('resolveTaskResultCampaignId for a validation result', () => {
     } as never);
     vi.mocked(getTaskConfig).mockResolvedValue({ task_config_generator_id: 'campaign' } as never);
 
-    await expect(resolveTaskResultCampaignId('result', context, activityTypes)).resolves.toBe(
-      'campaign'
-    );
+    await expect(Task.campaignIdOf(lookup)).resolves.toBe('campaign');
     expect(getTaskActivities).toHaveBeenCalledWith({
       context,
       filters: {
@@ -117,7 +120,7 @@ describe('resolveTaskResultCampaignId for a validation result', () => {
   it('is null when no execution produced the result', async () => {
     vi.mocked(getTaskActivities).mockResolvedValue({ data: [] } as never);
 
-    await expect(resolveTaskResultCampaignId('result', context, activityTypes)).resolves.toBeNull();
+    await expect(Task.campaignIdOf(lookup)).resolves.toBeNull();
     expect(getTaskConfig).not.toHaveBeenCalled();
   });
 });

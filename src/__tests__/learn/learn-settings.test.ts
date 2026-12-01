@@ -7,8 +7,8 @@ import {
 } from '@/features/learn/learn-settings';
 
 describe('parseLearnSettings', () => {
-  it('gives the defaults - every course listed, Help as it is - with no cookie or one that cannot be read', () => {
-    expect(DEFAULT_LEARN_SETTINGS).toEqual({ hiddenCourses: [], leanHelp: false });
+  it('gives the defaults - every course listed - with no cookie or one that cannot be read', () => {
+    expect(DEFAULT_LEARN_SETTINGS).toEqual({ hiddenCourses: [] });
     expect(parseLearnSettings(undefined)).toEqual(DEFAULT_LEARN_SETTINGS);
     expect(parseLearnSettings('not json')).toEqual(DEFAULT_LEARN_SETTINGS);
   });
@@ -18,24 +18,22 @@ describe('parseLearnSettings', () => {
       parseLearnSettings(
         JSON.stringify({
           hiddenCourses: ['python', 3],
-          leanHelp: 'yes',
-          help: true,
-          // Help hidden altogether, a setting until it became the hide-help flag
+          // Help made lean, and hidden altogether: settings until Help moved into Learn
+          leanHelp: true,
           hideHelp: true,
         })
       )
-    ).toEqual({ hiddenCourses: ['python'], leanHelp: false });
+    ).toEqual({ hiddenCourses: ['python'] });
   });
 });
 
 describe('serializeLearnSettings', () => {
   it('keeps only what differs from the defaults', () => {
     expect(JSON.parse(serializeLearnSettings(DEFAULT_LEARN_SETTINGS))).toEqual({ v: 2 });
-    const changed = { ...DEFAULT_LEARN_SETTINGS, hiddenCourses: ['misc'], leanHelp: true };
+    const changed = { ...DEFAULT_LEARN_SETTINGS, hiddenCourses: ['misc'] };
     expect(JSON.parse(serializeLearnSettings(changed))).toEqual({
       v: 2,
       hiddenCourses: ['misc'],
-      leanHelp: true,
     });
     expect(parseLearnSettings(serializeLearnSettings(changed))).toEqual(changed);
   });

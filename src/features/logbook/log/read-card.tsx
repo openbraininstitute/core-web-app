@@ -3,6 +3,7 @@ import { isNil, isNotNil } from 'es-toolkit';
 import { useState } from 'react';
 
 import { useDeleteLog, useUpdateLog } from '@/features/logbook/api/research-logs';
+import { IconTip } from '@/features/logbook/elements/icon-tip';
 import { dateOf } from '@/features/logbook/helpers';
 import { DeleteLogDialog } from '@/features/logbook/log/delete-log-dialog';
 import { LogDetailsDialog } from '@/features/logbook/log/log-details-dialog';
@@ -33,47 +34,51 @@ export function ReadCard(props: ILogShared) {
         className="flex items-center gap-3 border-b border-rule px-6 py-3 data-[narrow=true]:px-2.5 data-[narrow=true]:py-2"
         data-narrow={narrow}
       >
-        <button
-          type="button"
-          className="grid size-10 flex-none place-items-center rounded-full bg-white text-primary-9 shadow-back-btn"
-          aria-label="All research logs"
-          title="All research logs"
-          onClick={props.onBack}
-        >
-          <Icon name="arrowLeft" size={16} />
-        </button>
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
-          <h1 className="m-0 min-w-0 truncate text-[24px] font-bold">{title}</h1>
+        <IconTip label="All research logs">
           <button
             type="button"
-            className="logbook-icon-btn size-8 flex-none"
-            aria-label="Edit name and description"
-            title="Edit name and description"
-            disabled={isNil(log)}
-            onClick={() => setEditingName(true)}
+            className="grid size-10 flex-none place-items-center rounded-full bg-white text-primary-9 shadow-back-btn"
+            aria-label="All research logs"
+            onClick={props.onBack}
           >
-            <Icon name="pencil" size={15} />
+            <Icon name="arrowLeft" size={16} />
           </button>
+        </IconTip>
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <h1 className="m-0 min-w-0 truncate text-[24px] font-bold">{title}</h1>
+          <IconTip label="Edit name and description">
+            <button
+              type="button"
+              className="logbook-icon-btn size-8 flex-none"
+              aria-label="Edit name and description"
+              disabled={isNil(log)}
+              onClick={() => setEditingName(true)}
+            >
+              <Icon name="pencil" size={15} />
+            </button>
+          </IconTip>
         </div>
-        <button
-          type="button"
-          className="grid size-10 flex-none place-items-center rounded-full text-white disabled:opacity-50 bg-primary-9 shadow-navy-btn"
-          aria-label="Edit"
-          title="Edit"
-          onClick={() => props.onMode(ViewMode.Edit)}
-        >
-          <Icon name="pencil" size={16} />
-        </button>
-        <button
-          type="button"
-          className="grid size-10 flex-none place-items-center rounded-full text-white disabled:opacity-50 bg-destructive shadow-red-btn"
-          aria-label="Delete"
-          title="Delete"
-          disabled={isNil(log) || remove.isPending}
-          onClick={deleteLog}
-        >
-          <Icon name="trash" size={16} />
-        </button>
+        <IconTip label="Edit">
+          <button
+            type="button"
+            className="grid size-10 flex-none place-items-center rounded-full text-white disabled:opacity-50 bg-primary-9 shadow-navy-btn"
+            aria-label="Edit"
+            onClick={() => props.onMode(ViewMode.Edit)}
+          >
+            <Icon name="pencil" size={16} />
+          </button>
+        </IconTip>
+        <IconTip label="Delete">
+          <button
+            type="button"
+            className="grid size-10 flex-none place-items-center rounded-full text-white disabled:opacity-50 bg-destructive shadow-red-btn"
+            aria-label="Delete"
+            disabled={isNil(log) || remove.isPending}
+            onClick={deleteLog}
+          >
+            <Icon name="trash" size={16} />
+          </button>
+        </IconTip>
       </header>
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
         <article
