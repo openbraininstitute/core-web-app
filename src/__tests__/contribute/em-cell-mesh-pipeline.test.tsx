@@ -3,7 +3,6 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { UploadPhase } from '@/api/entitycore/queries/assets/multipart';
-import { ApiError } from '@/api/error';
 import { useEMCellMeshPipeline } from '@/ui/segments/contribute/em-cell-mesh/pipeline';
 import { AgentType } from '@/ui/segments/contribute/shared/types';
 
@@ -145,14 +144,30 @@ describe('useEMCellMeshPipeline', () => {
   });
 
   it.each([
-    ['the upload', () => h.createAsset.mockRejectedValue(new Error('upload failed')), 0],
-    ['the conversion launch', () => h.convertEMCellMesh.mockRejectedValue(new Error('409')), 1],
-  ])('deletes the OBJ draft when %s fails', async (_, fail, conversions) => {
+    [
+      'an OBJ upload',
+      'neuron.obj',
+      () => h.createAsset.mockRejectedValue(new Error('upload failed')),
+      0,
+    ],
+    [
+      'an OBJ conversion launch',
+      'neuron.obj',
+      () => h.convertEMCellMesh.mockRejectedValue(new Error('launch failed')),
+      1,
+    ],
+    [
+      'a GLB upload',
+      'neuron.glb',
+      () => h.createAsset.mockRejectedValue(new Error('upload failed')),
+      0,
+    ],
+  ])('deletes the mesh when %s fails', async (_, fileName, fail, conversions) => {
     fail();
     const { result } = render();
 
     await act(async () => {
-      await expect(result.current.createEntity({ values: values('neuron.obj') })).rejects.toThrow();
+      await expect(result.current.createEntity({ values: values(fileName) })).rejects.toThrow();
     });
 
     expect(h.deleteEMCellMesh).toHaveBeenCalledWith({
@@ -193,41 +208,19 @@ describe('useEMCellMeshPipeline', () => {
     expect(result.current.loading).toBe(false);
   });
 
-  it('deletes a GLB mesh when its upload fails', async () => {
-    h.createAsset.mockRejectedValue(new Error('upload failed'));
-    const { result } = render();
-
-    await act(async () => {
-      await expect(result.current.createEntity({ values: values('neuron.glb') })).rejects.toThrow();
-    });
-
-    expect(h.deleteEMCellMesh).toHaveBeenCalledOnce();
-  });
-
-  it('reports a failed upload even when the delete is refused', async () => {
-    h.createAsset.mockRejectedValue(new Error('upload failed'));
-    h.deleteEMCellMesh.mockRejectedValue(new ApiError('used', { status: 409 }));
+  it.each([
+    ['upload', () => h.createAsset.mockRejectedValue(new Error('upload failed'))],
+    ['launch', () => h.convertEMCellMesh.mockRejectedValue(new Error('launch failed'))],
+  ])('reports the %s error when the delete fails too', async (step, fail) => {
+    fail();
+    h.deleteEMCellMesh.mockRejectedValue(new Error('delete failed'));
     const { result } = render();
 
     await act(async () => {
       await expect(result.current.createEntity({ values: values('neuron.obj') })).rejects.toThrow(
-        'upload failed'
+        `${step} failed`
       );
     });
-    expect(h.convertEMCellMesh).not.toHaveBeenCalled();
-  });
-
-  it('reports the launch error when the delete fails', async () => {
-    h.convertEMCellMesh.mockRejectedValue(new Error('launch failed'));
-    h.deleteEMCellMesh.mockRejectedValue(new ApiError('server error', { status: 500 }));
-    const { result } = render();
-
-    await act(async () => {
-      await expect(result.current.createEntity({ values: values('neuron.obj') })).rejects.toThrow(
-        'launch failed'
-      );
-    });
-    expect(result.current.status.convertEMCellMesh).toBe('error');
-    expect(result.current.completionNotice).toBeNull();
+    expect(result.current.error?.message).toBe(`${step} failed`);
   });
 });

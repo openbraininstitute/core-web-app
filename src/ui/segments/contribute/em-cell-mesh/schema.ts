@@ -69,7 +69,6 @@ export const MTypeClassIdSchema = z.uuid().nonempty({
 });
 
 export const EMCellMeshFileType = { Obj: 'obj', Glb: 'glb' } as const;
-export type TEMCellMeshFileType = (typeof EMCellMeshFileType)[keyof typeof EMCellMeshFileType];
 
 export const EM_CELL_MESH_FILE_TYPES = [
   { type: EMCellMeshFileType.Obj, extension: 'obj', mimeType: 'application/obj' },

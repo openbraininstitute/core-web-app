@@ -50,7 +50,6 @@ export function useEMCellMeshPipeline({
   const queryClient = useQueryClient();
   const { projectId, virtualLabId } = useWorkspace();
   const [uploadProgress, setUploadProgress] = useState<IUploadProgress | null>(null);
-  const [isObjSubmission, setIsObjSubmission] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const createEMCellMeshAsync = useMutation({
@@ -131,10 +130,12 @@ export function useEMCellMeshPipeline({
 
   useWarnBeforeUnload(submitting);
 
+  const isObjSubmission =
+    createEMCellMeshAsync.variables?.lifecycleStatus === EntityLifecycleStatus.Draft;
+
   const submit = async (values: TEMCellMeshForm) => {
     const file = values.assets?.mesh;
     const isObj = file ? isObjMeshFile(file) : false;
-    setIsObjSubmission(isObj);
     setUploadProgress(null);
 
     const cellMesh = await createEMCellMeshAsync.mutateAsync({
@@ -200,8 +201,7 @@ export function useEMCellMeshPipeline({
         }
       : undefined,
     skippedSteps: isObjSubmission ? [] : [CONVERSION_MUTATION_KEY],
-    completionNotice:
-      isObjSubmission && convertAsync.isSuccess ? messages.MeshConversionStarted : null,
+    completionNotice: convertAsync.isSuccess ? messages.MeshConversionStarted : null,
     mutationKeys: EM_CELL_MESH_PROGRESS_STEPS.reduce(
       (acc, step) => {
         acc[step.mutationKey] = {
