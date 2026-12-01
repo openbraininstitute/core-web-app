@@ -105,7 +105,7 @@ const ErrorFallback = SimpleErrorComponent as unknown as ComponentType<FallbackP
 const NO_TRACES: number[] = [];
 const NO_COMPARTMENTS: ReadonlyMap<number, readonly Compartment[]> = new Map();
 
-type HoveredCell = {
+type THoveredCell = {
   population: string;
   nodeId: number;
   traceIndex?: number;
@@ -351,9 +351,9 @@ export function SonataReportView({
 
   // The row under the pointer in the table, which the plot shows for as long as it is there:
   // a cell's every trace, or a compartment's own.
-  const [hovered, setHovered] = useState<HoveredCell | null>(null);
+  const [hovered, setHovered] = useState<THoveredCell | null>(null);
   const inPopulation = useCallback(
-    (nodeId: number | null, traceIndex?: number): HoveredCell | null =>
+    (nodeId: number | null, traceIndex?: number): THoveredCell | null =>
       nodeId === null || !populationName
         ? null
         : { population: populationName, nodeId, traceIndex },
@@ -365,7 +365,7 @@ export function SonataReportView({
   );
   // The cell of the line under the pointer in the traces, which the scene alone shows: the lines
   // drawn follow `hovered`, and would be drawn anew at every move.
-  const [lineHovered, setLineHovered] = useState<HoveredCell | null>(null);
+  const [lineHovered, setLineHovered] = useState<THoveredCell | null>(null);
   const handleLineHover = useCallback(
     (nodeId: number | null) => setLineHovered(inPopulation(nodeId)),
     [inPopulation]

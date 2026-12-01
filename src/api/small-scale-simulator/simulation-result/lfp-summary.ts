@@ -10,12 +10,13 @@ export const NoSummaryReason = {
   TooLarge: 'too_large',
   Unreadable: 'unreadable',
 } as const;
+export type TNoSummaryReason = (typeof NoSummaryReason)[keyof typeof NoSummaryReason];
 
 /** Where Bluenaas has an LFP report's summary, which it builds the first time it is asked. */
 export type LfpSummaryStatus =
   | { state: 'ready'; size: number; sha256: string }
   | { state: 'building'; queue_position?: number | null }
-  | { state: 'refused'; reason: string }
+  | { state: 'refused'; reason: TNoSummaryReason }
   | { state: 'failed' };
 
 export type LfpSummarySource = { ctx: WorkspaceContext; resultId: string; assetId: string };

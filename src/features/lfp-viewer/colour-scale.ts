@@ -31,30 +31,43 @@ export function colourScale(limit: number): ColourScale {
   };
 }
 
-/** Values of each contact sampled for its peak. */
 const SAMPLES_PER_CONTACT = 2_048;
 
-/**
- * |V| at the scale's ends: the 95th percentile over the contacts of each one's own 99.9th, so
- * the few beside a soma saturate rather than leave the rest pale.
- */
+/** |V| at the colour scale's ends: the 95th percentile over contacts of each one's 99.9th. */
 export function fieldLimit(field: LfpField): number {
   const { data, scale, contacts } = field;
   const perContact = data.length / contacts;
   // Odd: min/max data alternates lows and highs, and an even stride would read one of them only.
   const stride = Math.max(1, Math.floor(perContact / SAMPLES_PER_CONTACT)) | 1;
-  const sample = new Float32Array(Math.ceil(perContact / stride));
+  const n = Math.ceil(perContact / stride);
+  const top = new Float32Array(n - Math.floor((n - 1) * 0.999));
   const peaks = new Float32Array(contacts);
   for (let c = 0; c < contacts; c++) {
-    let n = 0;
+    top.fill(-1);
     for (let i = c * perContact; i < (c + 1) * perContact; i += stride) {
-      sample[n++] = Math.abs(data[i]);
+      const v = Math.abs(data[i]);
+      if (v <= top[0]) continue;
+      let at = 0;
+      while (at + 1 < top.length && top[at + 1] < v) {
+        top[at] = top[at + 1];
+        at++;
+      }
+      top[at] = v;
     }
-    const own = sample.subarray(0, n).sort();
-    peaks[c] = own[Math.floor((n - 1) * 0.999)];
+    peaks[c] = top[0];
   }
   peaks.sort();
   return peaks[Math.floor((contacts - 1) * 0.95)] * scale || 1;
+}
+
+/** |V| the traces' gain is set by: the 99.9th percentile over the whole field. */
+export function traceLimit(field: LfpField): number {
+  const { data, scale } = field;
+  const stride = Math.max(1, Math.floor(data.length / 200_000)) | 1;
+  const sample = new Float32Array(Math.ceil(data.length / stride));
+  for (let i = 0, j = 0; i < data.length; i += stride, j++) sample[j] = Math.abs(data[i]);
+  sample.sort();
+  return sample[Math.floor((sample.length - 1) * 0.999)] * scale || 1;
 }
 
 export function formatUv(uv: number): string {

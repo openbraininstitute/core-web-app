@@ -60,6 +60,8 @@ type Props = {
   mode: FieldPlotMode;
   field: LfpField;
   scale: ColourScale;
+  /** |V| a trace's lane spans most of at a gain of 1. */
+  traceLimit: number;
   /** The map's rows, top to bottom: each draws the mean of its contacts. */
   rows: readonly FieldRow[];
   /** The contacts drawn as traces, top to bottom. */
@@ -384,6 +386,7 @@ export function FieldPlot({
   mode,
   field,
   scale,
+  traceLimit,
   rows,
   traces,
   tracingTicked,
@@ -463,8 +466,8 @@ export function FieldPlot({
       source,
       first,
       last,
-      // The scale's limit spans most of a row; more gain lets traces overlap, as raw data does.
-      pxPerUv: (lane * 0.45 * gain) / scale.limit,
+      // More gain lets traces overlap, as raw data does.
+      pxPerUv: (lane * 0.45 * gain) / traceLimit,
       xOf,
       left: plot.left,
       width: plot.width,

@@ -200,8 +200,6 @@ type Props = {
   rowIndexOf?: (nodeId: number, sort: SortItem[], filter: FilterModel) => Promise<number>;
   /** A row to keep marked, by node id, such as the cell picked in a view beside the table. */
   markedNodeId?: number | null;
-  /** What the rows are, as the count names them: `Nodes` by default. */
-  rowsName?: string;
 };
 
 export type QuickFilter = { label: string; title?: string; model: FilterModel };
@@ -610,7 +608,6 @@ export function NodesGrid({
   focusRow,
   rowIndexOf,
   markedNodeId = null,
-  rowsName = 'Nodes',
 }: Props) {
   const gridRef = useRef<AgGridReact>(null);
   // Filters open on the page, or the view filling the screen: inside the grid, which clips
@@ -1116,13 +1113,11 @@ export function NodesGrid({
           </span>
         </>
       ) : filteredCount === null ? (
-        <>
-          {total.toLocaleString()} {rowsName.toLowerCase()}
-        </>
+        <>{total.toLocaleString()} nodes</>
       ) : (
         <>
           <strong className={styles.gridStatHighlight}>{filteredCount.toLocaleString()}</strong> of{' '}
-          {total.toLocaleString()} {rowsName.toLowerCase()}
+          {total.toLocaleString()} nodes
         </>
       )}
     </span>

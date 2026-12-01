@@ -187,16 +187,12 @@ export function LfpScene({
   // Recoloured only while on screen, and drawn again only where a contact's colour changed.
   useEffect(() => {
     if (!active) return;
-    let pending: number | null = null;
-    const recolor = throttle(() => {
-      if (pending === null) return;
-      const next = levelsAt(field, scale, pending, hideBelow);
+    const recolor = throttle((bin: number) => {
+      const next = levelsAt(field, scale, bin, hideBelow);
       setLevels((shown) => (shown && sameLevels(shown, next) ? shown : next));
     }, RECOLOR_MS);
     const unsubscribe = timeCursor.subscribe((t) => {
-      if (t === null) return;
-      pending = binAt(field, t);
-      recolor();
+      if (t !== null) recolor(binAt(field, t));
     });
     return () => {
       unsubscribe();

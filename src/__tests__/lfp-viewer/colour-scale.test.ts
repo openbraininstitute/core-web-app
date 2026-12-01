@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fieldLimit } from '@/features/lfp-viewer/colour-scale';
+import { fieldLimit, traceLimit } from '@/features/lfp-viewer/colour-scale';
 
 import type { LfpField } from '@/features/lfp-viewer/summary';
 
@@ -35,5 +35,23 @@ describe('fieldLimit', () => {
 
   it('falls back on 1 µV for a silent field', () => {
     expect(fieldLimit(minMaxField(10, 0, 0))).toBe(1);
+  });
+});
+
+describe('traceLimit', () => {
+  it('reads the loudest values over the whole field, wherever they are', () => {
+    const data = new Int16Array(10_000).fill(100);
+    data.fill(-3000, 0, 20);
+    const field: LfpField = {
+      contacts: 100,
+      bins: 100,
+      binMs: 1,
+      start: 0,
+      kind: 'value',
+      data,
+      scale: 0.5,
+    };
+
+    expect(traceLimit(field)).toBe(1500);
   });
 });

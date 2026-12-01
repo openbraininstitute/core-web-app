@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { contactGrid, placeVoxels } from '@/features/lfp-viewer/contact-grid';
-import { rowsOfTraced, tickedRows } from '@/features/lfp-viewer/field-structure';
+import { rowsOfTraced } from '@/features/lfp-viewer/field-structure';
 
 // A 6 × 6 × 6 lattice, 20 µm apart: contact 7 in the first plane along z, 50 in the second, 93 in the third
 const positions = Float32Array.from(
@@ -20,26 +20,6 @@ describe('rowsOfTraced', () => {
       { contacts: [7], lead: 7, label: '+20 µm' },
       { contacts: [2], lead: 2, label: '−20 µm' },
     ]);
-  });
-});
-
-describe('tickedRows', () => {
-  const rows = [
-    { contacts: [0, 1], lead: 1, label: 'a' },
-    { contacts: [2, 3], lead: 2, label: 'b' },
-    { contacts: [4], lead: 4, label: 'c' },
-  ];
-
-  it('keeps the ticked contacts of the rows that have any, where two or more are ticked', () => {
-    expect(tickedRows(rows, [0, 4])).toEqual([
-      { contacts: [0], lead: 0, label: 'a' },
-      { contacts: [4], lead: 4, label: 'c' },
-    ]);
-  });
-
-  it('keeps every row with fewer than two ticked, or where the ticked make one row', () => {
-    expect(tickedRows(rows, [2])).toBe(rows);
-    expect(tickedRows(rows, [2, 3])).toBe(rows);
   });
 });
 

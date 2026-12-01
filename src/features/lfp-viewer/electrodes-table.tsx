@@ -6,9 +6,10 @@ import { NodesGrid } from '@/features/circuit-nodes/components/nodes-grid';
 import { csvLines } from '@/features/circuit-nodes/nodes-csv';
 import { combinedTest, numberTest, textTest } from '@/features/circuit-nodes/row-filters';
 import { ColumnKindDict } from '@/features/circuit-nodes/types';
+import { pickAllStateOf } from '@/features/sonata-viewer/trace-picks';
 
 import type { IDatasource } from 'ag-grid-community';
-import type { PickAllState, PinnedColumn } from '@/features/circuit-nodes/components/nodes-grid';
+import type { PinnedColumn } from '@/features/circuit-nodes/components/nodes-grid';
 import type {
   ColumnFilter,
   ColumnMeta,
@@ -267,8 +268,7 @@ export function ElectrodesTable({
   );
   const selected = useMemo(() => new Set(ticked), [ticked]);
   const tickedInTable = inTable.filter((contact) => selected.has(contact)).length;
-  const pickAllState: PickAllState =
-    tickedInTable === 0 ? 'none' : tickedInTable === inTable.length ? 'all' : 'some';
+  const pickAllState = pickAllStateOf(tickedInTable, inTable.length);
 
   // Selected in the traces or the map, so brought into view here.
   const [focusRow, setFocusRow] = useState<{ nodeId: number; key: number }>();
@@ -303,7 +303,6 @@ export function ElectrodesTable({
         focusRow={focusRow}
         rowIndexOf={rowIndexOf}
         reset={reset}
-        rowsName="Contacts"
       />
     </div>
   );

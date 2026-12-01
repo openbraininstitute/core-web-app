@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 
 import { NoSummaryReason } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
 import { ShutPaneBar } from '@/features/circuit-viewer/pane-resize-handle';
-import { colourScale, fieldLimit, formatUv } from '@/features/lfp-viewer/colour-scale';
+import { colourScale, fieldLimit, formatUv, traceLimit } from '@/features/lfp-viewer/colour-scale';
 import { lineColour, pickColours } from '@/features/lfp-viewer/contact-colours';
 import { contactGrid } from '@/features/lfp-viewer/contact-grid';
 import { recordingArrayId } from '@/features/lfp-viewer/contacts';
@@ -69,7 +69,10 @@ import { PillSelect } from '@/ui/molecules/select/pill-select';
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
 import type { ISimulationResult } from '@/api/entitycore/types/entities/simulation-result';
 import type { IAsset } from '@/api/entitycore/types/shared/global';
-import type { LfpSummarySource } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
+import type {
+  LfpSummarySource,
+  TNoSummaryReason,
+} from '@/api/small-scale-simulator/simulation-result/lfp-summary';
 import type { FieldPlotMode, LanesInView } from '@/features/lfp-viewer/field-plot';
 import type { LaneHeight, RowOrder } from '@/features/lfp-viewer/field-structure';
 import type {
@@ -156,11 +159,13 @@ export function LfpViewer({
   );
 }
 
-const REFUSALS: Record<string, string> = {
+const REFUSALS: Record<TNoSummaryReason, string> = {
   [NoSummaryReason.TooLarge]: 'This LFP report is too large to summarise.',
   [NoSummaryReason.Unreadable]: 'This LFP report could not be read.',
   [NoSummaryReason.NotLfpReport]: 'This file is not an LFP report.',
 };
+
+const MAX_CORRELATION_ROWS = 64;
 
 function Summarising({ queuePosition }: { queuePosition: number | null }) {
   return (
@@ -218,6 +223,7 @@ function LfpReportView({
     [removeShared, chosen.field]
   );
   const scale = useMemo(() => colourScale(fieldLimit(field)), [field]);
+  const gainLimit = useMemo(() => traceLimit(field), [field]);
   const [hideBelowShare, setHideBelowShare] = useState(0);
 
   const [mode, setMode] = useState<FieldPlotMode>('traces');
@@ -291,6 +297,8 @@ function LfpReportView({
     () => (tracingTicked ? rowsOfTraced(traces, labels) : rows),
     [tracingTicked, traces, labels, rows]
   );
+  const correlationRows =
+    ticked.length >= 2 && ticked.length <= MAX_CORRELATION_ROWS ? mapRows : rows;
   const showAll = useCallback(() => setPicks([]), []);
   // In the selected colour only once picked, as the traces draw it.
   const colourOfLine = useMemo(() => lineColour(colours, pickedContact), [colours, pickedContact]);
@@ -523,6 +531,7 @@ function LfpReportView({
         mode={mode}
         field={field}
         scale={scale}
+        traceLimit={gainLimit}
         rows={mapRows}
         traces={traces}
         tracingTicked={tracingTicked}
@@ -629,6 +638,7 @@ function LfpReportView({
                   field={field}
                   removeShared={removeShared}
                   rows={rows}
+                  correlationRows={correlationRows}
                   positions={positions}
                   grid={grid}
                   direction={direction}

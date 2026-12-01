@@ -28,7 +28,7 @@ import {
   triggeredFigure,
   withTimeWindow,
 } from '@/features/lfp-viewer/field-figures';
-import { coordinatesAlong, tickedRows } from '@/features/lfp-viewer/field-structure';
+import { coordinatesAlong } from '@/features/lfp-viewer/field-structure';
 import { psdFigure } from '@/features/lfp-viewer/psd-figure';
 import { binAt, fieldValue } from '@/features/lfp-viewer/summary';
 import {
@@ -90,6 +90,8 @@ type StatisticsProps = {
   field: LfpField;
   removeShared: boolean;
   rows: readonly FieldRow[];
+  /** The correlation's rows: a row per ticked contact where a few are ticked. */
+  correlationRows: readonly FieldRow[];
   positions: Float32Array | null;
   grid: ContactGrid | null;
   direction: FieldDirection | null;
@@ -343,7 +345,8 @@ function SpectrogramPlot({
   visible,
   open,
 }: PlotProps) {
-  const contact = !contactPicked && ticked.length > 0 ? ticked[0] : selectedContact;
+  const byTick = !contactPicked && ticked.length > 0;
+  const contact = byTick ? ticked[0] : selectedContact;
   const contacts = useMemo(() => (contact === null ? [] : [contact]), [contact]);
   const { field, problem } = useContactRows(source, summary, chosen, contacts, open);
   const result = useMemo(
@@ -365,7 +368,7 @@ function SpectrogramPlot({
       note={
         contact === null
           ? undefined
-          : `${nameIn(selectedContact, contactPicked)(contact)} · as recorded`
+          : `${byTick ? `e${contact}, the first ticked` : nameIn(selectedContact, contactPicked)(contact)} · as recorded`
       }
       help="Power at each frequency over time at the picked contact, else the first ticked, else where the field swings most, in dB of µV²/Hz. It follows the field's zoom, and shows the 50 dB below its strongest"
       visible={visible}
@@ -511,12 +514,10 @@ function CorrelationPlot({
   chosen,
   field,
   removeShared,
-  rows: allRows,
-  ticked,
+  correlationRows: rows,
   visible,
 }: PlotProps) {
   const { index } = summary;
-  const rows = useMemo(() => tickedRows(allRows, ticked), [allRows, ticked]);
   const useStored = !removeShared && hasStoredCorrelation(index, chosen.choice);
   const stored = useStoredCorrelation(source, summary, chosen.choice, useStored);
   const matrix = useMemo(() => {
@@ -557,7 +558,7 @@ function CorrelationPlot({
     <PlotFrame
       picker={picker}
       note={note}
-      help="How alike contacts are over the whole run, in the field's rows and order: the ticked contacts where two or more are, else every row. It follows Shared signal: where most of the field is shared every pair reads near 1, so remove it to see what differs. Where a row holds several contacts, the recorded matrix averages their pairs and otherwise the rows’ mean signals are compared, which reads higher as noise cancels"
+      help="How alike contacts are over the whole run, in the field's rows and order, or a row per ticked contact where 2 to 64 are ticked. It follows Shared signal: where most of the field is shared every pair reads near 1, so remove it to see what differs. Where a row holds several contacts, the recorded matrix averages their pairs and otherwise the rows’ mean signals are compared, which reads higher as noise cancels"
       visible={visible}
       figure={figure}
       empty={stored.isError ? FAILED : undefined}
