@@ -56,8 +56,10 @@ import { PlayChip } from '@/features/learn/ui/play-chip';
 import { ShareButton, ShareChip } from '@/features/learn/ui/share';
 import { TeachCard, TeachIndex } from '@/features/learn/ui/teach';
 import { TutorialCard, TutorialsIndex } from '@/features/learn/ui/tutorials';
+import { WalkthroughCard, WalkthroughsIndex } from '@/features/learn/ui/walkthroughs';
 import { WorkflowCard, WorkflowsIndex } from '@/features/learn/ui/workflows';
 import { useStreamed } from '@/features/learn/use-streamed';
+import { walkthroughOf } from '@/features/learn/walkthroughs';
 import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useAITools } from '@/services/ai-agent/tools/tools';
@@ -167,11 +169,11 @@ const DEV_DEFAULTS = {
 };
 
 /** The sections everyone sees; the rest only with the `learn` flag on (the courses, and those still being tried). */
-const OPEN_SECTIONS: readonly string[] = ['glossary', 'tutorials', 'ai-tools'];
+const OPEN_SECTIONS: readonly string[] = ['glossary', 'tutorials', 'walkthroughs', 'ai-tools'];
 
 /**
  * Learn: the platform's help, its sections as hexagons along the top of the left column (tutorial
- * videos, the glossary and the AI assistant's tools), the chosen entry on the right. With the
+ * videos, walkthroughs, the glossary and the AI assistant's tools), the chosen entry on the right. With the
  * `learn` flag on, the free courses too, listed with how far through each the learner is, and the
  * chosen one on the right, with a way in, one of its figures to try, and what it covers.
  */
@@ -394,6 +396,8 @@ export function LearnPage({
   const [teachId, setTeachId] = useQueryState('topic');
   const teach = teachTopic(teachId) ?? TEACH_TOPICS[0];
   const [tutorialSlug, setTutorialSlug] = useQueryState('tutorial');
+  const [walkthroughId, setWalkthroughId] = useQueryState('walkthrough');
+  const walkthrough = walkthroughOf(walkthroughId);
   // the AI assistant's tools, as its own panel fetches them (cached for a few minutes)
   const [toolId, setToolId] = useQueryState('tool');
   const aiTools = useAITools();
@@ -710,6 +714,8 @@ export function LearnPage({
                 selected={tutorial}
                 onSelect={setTutorialSlug}
               />
+            ) : section === 'walkthroughs' ? (
+              <WalkthroughsIndex selected={walkthrough} onSelect={setWalkthroughId} />
             ) : section === 'ai-tools' ? (
               <AiToolsIndex tools={aiTools} selected={aiTool} onSelect={setToolId} />
             ) : section === 'glossary' ? (
@@ -987,6 +993,13 @@ export function LearnPage({
                 tutorial={tutorial}
                 tutorials={tutorials}
                 onSelect={setTutorialSlug}
+                className={panel}
+              />
+            ) : section === 'walkthroughs' ? (
+              <WalkthroughCard
+                key={walkthrough.id}
+                walkthrough={walkthrough}
+                project={project}
                 className={panel}
               />
             ) : section === 'ai-tools' ? (

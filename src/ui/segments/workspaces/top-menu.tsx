@@ -2,6 +2,7 @@
 
 import ObiLogo from '@/components/logo/obi-logo';
 import { aiButtonFlag, courseToolbarFlag, useFlag } from '@/features/feature-flags';
+import { WalkthroughsMenu } from '@/features/learn/ui/walkthroughs-menu';
 import { DISMISSABLE_ATTRIBUTE } from '@/hooks/use-dismiss-on-outside-interaction';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { usePanelState } from '@/ui/segments/ai/hooks';
@@ -67,6 +68,7 @@ export function WorkspaceTopMenu({ className }: Props) {
         <div className="flex items-center gap-1">
           <HydrateWrapper>
             <TopMenuNavigation plain />
+            <WalkthroughsMenu />
             {aiButton && <AiButton />}
           </HydrateWrapper>
         </div>
@@ -81,6 +83,7 @@ export function WorkspaceTopMenu({ className }: Props) {
       <div className="flex items-center justify-center gap-2">
         <HydrateWrapper>
           <TopMenuNavigation />
+          <WalkthroughsMenu />
           {aiButton && <AiButton />}
         </HydrateWrapper>
       </div>
