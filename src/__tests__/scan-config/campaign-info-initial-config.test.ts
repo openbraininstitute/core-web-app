@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { useConfigValidator } from '@/features/scan-config/components/hooks';
+import { useInitialConfigErrors } from '@/features/scan-config/components/hooks';
 
 import type { Config, ConfigSchema } from '@/features/scan-config/types';
 
@@ -27,23 +27,25 @@ const SCHEMA = {
   },
 } as unknown as ConfigSchema;
 
-describe('useConfigValidator on a saved config', () => {
+describe('useInitialConfigErrors on a saved config', () => {
   it('opens a saved config that has no campaign name or description', () => {
     const initialConfig = { initialize: { simulation_length: 3000 } } as unknown as Config;
 
-    expect(() =>
-      renderHook(() => useConfigValidator({ initialConfig, schema: SCHEMA }))
-    ).not.toThrow();
+    const { result } = renderHook(() => useInitialConfigErrors({ initialConfig, schema: SCHEMA }));
+
+    expect(result.current).toBeNull();
   });
 
-  it('still fails a saved config with another error', () => {
+  it('still reports the other errors of a saved config', () => {
     const initialConfig = {
       info: { campaign_name: 'a', campaign_description: 'b' },
       initialize: {},
     } as unknown as Config;
 
-    expect(() => renderHook(() => useConfigValidator({ initialConfig, schema: SCHEMA }))).toThrow(
-      'Invalid campaign configuration'
-    );
+    const { result } = renderHook(() => useInitialConfigErrors({ initialConfig, schema: SCHEMA }));
+
+    expect(result.current).toEqual([
+      expect.objectContaining({ instancePath: '/initialize', keyword: 'required' }),
+    ]);
   });
 });

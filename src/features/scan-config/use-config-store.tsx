@@ -16,7 +16,7 @@ import {
   infoBlockKey,
   withoutInfoErrors,
 } from '@/features/scan-config/components/campaign-info/info-block';
-import { useConfigValidator } from '@/features/scan-config/components/hooks';
+import { createConfigValidator } from '@/features/scan-config/components/hooks';
 import { isPlainObject } from '@/features/scan-config/components/utils';
 import { fieldIssuesOf, issueAt } from '@/features/scan-config/issues';
 import {
@@ -98,21 +98,18 @@ const ScanConfigIssuesContext = createContext<IScanConfigIssues | null>(null);
  */
 export function ScanConfigErrorsProvider({
   schema,
-  initialConfig,
   children,
 }: {
   schema: ConfigSchema;
-  initialConfig?: Config;
   children: ReactNode;
 }) {
   const store = useScanConfigStore();
-  const validateAll = useConfigValidator({ initialConfig, schema });
-  const infoKey = useMemo(() => infoBlockKey(schema), [schema]);
-  // an empty `block_info` is asked for on Generate, not an issue of the config
-  const validate = useCallback(
-    (config: Config) => withoutInfoErrors(validateAll(config), infoKey),
-    [validateAll, infoKey]
-  );
+  const validate = useMemo(() => {
+    const validateAll = createConfigValidator(schema);
+    const infoKey = infoBlockKey(schema);
+    // an empty `block_info` is asked for on Generate, not an issue of the config
+    return (config: Config) => withoutInfoErrors(validateAll(config), infoKey);
+  }, [schema]);
   const [reported] = useState(createReportedIssues);
   const issues = useMemo(() => {
     const getErrors = createSliceReader(store, validate, isEqual);
