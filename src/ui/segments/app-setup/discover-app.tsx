@@ -9,7 +9,7 @@ import {
 import { type ReactNode, useLayoutEffect, useMemo } from 'react';
 
 import { OnboardingFeature } from '@/api/virtual-lab-svc/queries/types';
-import { aiButtonFlag, hideHelpFlag, useFlag } from '@/features/feature-flags';
+import { aiButtonFlag, useFlag } from '@/features/feature-flags';
 import { useOnboardingStatus, useUpdateOnboardingStatus } from '@/hooks/use-onboarding';
 import { Button } from '@/ui/molecules/button';
 import { Card } from '@/ui/molecules/card';
@@ -62,8 +62,7 @@ function QuitOnboardingOnClickOutside({
 export function AppOnboardingProvider({ children }: { children: ReactNode }) {
   const { mutate: updateBackend } = useUpdateOnboardingStatus();
   const aiButton = useFlag(aiButtonFlag.key) === true;
-  const hideHelp = useFlag(hideHelpFlag.key) === true;
-  const tours = useMemo(() => discoverTours({ aiButton, hideHelp }), [aiButton, hideHelp]);
+  const tours = useMemo(() => discoverTours({ aiButton }), [aiButton]);
 
   const onSkipOrComplete = (tour: string | null, step?: number, action?: TTourAction) => {
     if (!tour) return;
@@ -308,13 +307,14 @@ export const OnboardingDiscoverSteps: Tour[] = [
       },
       {
         icon: null,
-        title: 'Help',
+        title: 'Learn',
         content: (
           <>
-            Find all the information you need to get started: from videos, to guides and glossaries.
+            Find what you need to get started: tutorial videos, a glossary and the AI assistant's
+            tools.
           </>
         ),
-        selector: '#workspace-help',
+        selector: '#workspace-learn',
         side: 'bottom-right',
         showControls: true,
         blockKeyboardControl: true,
@@ -518,35 +518,26 @@ export const OnboardingDiscoverSteps: Tour[] = [
 ];
 
 /**
- * The tours, as the top menu stands: no Help step while the `hide-help` flag is on, and the AI step
- * on the AI button when the `ai-button` flag puts one there, as no panel is left to point at while
- * it is closed.
+ * The tours, as the top menu stands: the AI step on the AI button when the `ai-button` flag puts one
+ * there, as no panel is left to point at while it is closed.
  */
-export function discoverTours({
-  aiButton,
-  hideHelp,
-}: {
-  aiButton: boolean;
-  hideHelp: boolean;
-}): Tour[] {
-  if (!aiButton && !hideHelp) return OnboardingDiscoverSteps;
+export function discoverTours({ aiButton }: { aiButton: boolean }): Tour[] {
+  if (!aiButton) return OnboardingDiscoverSteps;
   return OnboardingDiscoverSteps.map((t) =>
     t.tour !== projectTour
       ? t
       : {
           ...t,
-          steps: t.steps
-            .filter((s) => !(hideHelp && s.selector === '#workspace-help'))
-            .map((s) =>
-              aiButton && s.selector === '#workspace-ai'
-                ? {
-                    ...s,
-                    selector: '#workspace-ai-button',
-                    side: 'bottom-right' as const,
-                    pointerRadius: 25,
-                  }
-                : s
-            ),
+          steps: t.steps.map((s) =>
+            s.selector === '#workspace-ai'
+              ? {
+                  ...s,
+                  selector: '#workspace-ai-button',
+                  side: 'bottom-right' as const,
+                  pointerRadius: 25,
+                }
+              : s
+          ),
         }
   );
 }

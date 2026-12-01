@@ -4,10 +4,9 @@ import { useMemo, useState } from 'react';
 
 import YouTubePlayer from '@/components/documentation/tutorials/youtube-player';
 import { listBox } from '@/features/learn/ui/category-tiles';
+import { VideoCard } from '@/features/learn/ui/video-card';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { VideoPlayer } from '@/ui/segments/project/get-started/elements/video-player';
-import { GREEN } from '@/ui/segments/project/hex-home/hex-home-shared';
-import { VideoCard } from '@/ui/segments/project/hex-home/video-card';
 import { cn } from '@/utils/css-class';
 import { parseYouTubeId } from '@/utils/youtube';
 
@@ -19,8 +18,8 @@ import type { TTutorial } from '@/ui/segments/project/get-started/query';
  */
 
 const OTHER = 'Other';
-/** A card's picture when a tutorial has none of its own. */
-const FALLBACK_POSTER = '/images/start/walkthrough/get-started-mosaic.jpg';
+/** The playing tutorial's kind over it, on a phone, in the home's green. */
+const GREEN = '#008c05';
 const categoryOf = (t: TTutorial) => t.category?.trim() || OTHER;
 /** Sanity's titles come in mixed case; the home page shows them in sentence case too. */
 const sentence = (s: string) => (s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : s);
@@ -51,7 +50,6 @@ export function TutorialsIndex({
   // On a phone as the phone's home has its videos (the user asked): the one picked pinned at the top, playing, its
   // kind and title over it, and the small blue cards two to a row under it; a tap plays one there.
   const phone = useMediaQuery('(max-width: 767px)', false);
-  const [tapped, setTapped] = useState(false);
   const playing = selected ?? shown[0];
   const card = (t: TTutorial, i: number, small: boolean) => (
     <VideoCard
@@ -60,14 +58,10 @@ export function TutorialsIndex({
         key: t.slug,
         title: sentence(t.title),
         kind: categoryOf(t),
-        poster: t.posterImage ?? FALLBACK_POSTER,
-        url: t.url,
+        poster: t.posterImage,
       }}
       selected={t.slug === playing?.slug}
-      onPick={() => {
-        setTapped(true);
-        onSelect(t.slug);
-      }}
+      onPick={() => onSelect(t.slug)}
       delayMs={Math.min(i, 10) * 40}
     />
   );
@@ -103,13 +97,18 @@ export function TutorialsIndex({
             // pinned at the top while the cards scroll under it, on the box's own colour
             <div className="sticky top-0 z-10 flex flex-col gap-2 bg-[#f0f2f4] pb-3">
               <div className="flex flex-col">
-                <span className="text-[12px] font-semibold tracking-[0.12em] uppercase" style={{ color: GREEN }}>
+                <span
+                  className="text-[12px] font-semibold tracking-[0.12em] uppercase"
+                  style={{ color: GREEN }}
+                >
                   {categoryOf(playing)}
                 </span>
-                <span className="text-primary-9 font-serif text-[22px] leading-[27px]">{sentence(playing.title)}</span>
+                <span className="text-primary-9 font-serif text-[22px] leading-[27px]">
+                  {sentence(playing.title)}
+                </span>
               </div>
               <div className="aspect-video w-full overflow-hidden rounded-2xl shadow-[0_12px_30px_rgb(20_40_90/0.18)]">
-                <VideoPlayer key={playing.slug} url={playing.url} title={playing.title} muted={!tapped} />
+                <VideoPlayer key={playing.slug} url={playing.url} title={playing.title} />
               </div>
             </div>
           )}
@@ -123,20 +122,7 @@ export function TutorialsIndex({
         // the home's blue video cards, two to a row (the user asked), the one playing ringed
         <ul className="secondary-scrollbar -mr-[6px] grid min-h-0 grid-cols-2 content-start gap-[10px] overflow-y-auto pr-[6px] max-sm:grid-cols-1">
           {shown.map((t, i) => (
-            <li key={t.slug}>
-              <VideoCard
-                video={{
-                  key: t.slug,
-                  title: sentence(t.title),
-                  kind: categoryOf(t),
-                  poster: t.posterImage ?? FALLBACK_POSTER,
-                  url: t.url,
-                }}
-                selected={t.slug === selected?.slug}
-                onPick={() => onSelect(t.slug)}
-                delayMs={Math.min(i, 10) * 40}
-              />
-            </li>
+            <li key={t.slug}>{card(t, i, false)}</li>
           ))}
         </ul>
       )}

@@ -218,7 +218,10 @@ export function GlossaryCard({
         >
           <div className="flex flex-col gap-[7px]">
             {/* hyphenated where a long name would run past a phone's card (Afterhyperpolarisation) */}
-            <h1 lang="en" className="text-[31px] leading-[38px] font-bold text-[#002766] hyphens-auto max-md:text-[26px] max-md:leading-[32px]">
+            <h1
+              lang="en"
+              className="text-[31px] leading-[38px] font-bold text-[#002766] hyphens-auto max-md:text-[26px] max-md:leading-[32px]"
+            >
               {term.term}
             </h1>
             <p className="flex flex-wrap items-center gap-[8px] text-[12.5px] leading-[17px] text-[#8c8c8c]">

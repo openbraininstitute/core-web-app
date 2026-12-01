@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
  */
 
 import {
+  AiToolsIcon,
   ArticlesIcon,
   ConferencesIcon,
   FeaturesIcon,
@@ -20,7 +21,6 @@ import {
   StandardIcon,
   TeachIcon,
   TutorialsIcon,
-  WalkthroughsIcon,
 } from '@/features/learn/ui/icons';
 import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { cn } from '@/utils/css-class';
@@ -31,8 +31,7 @@ export const CATEGORIES = [
   { key: 'glossary', label: 'Glossary', Icon: GlossaryIcon },
   { key: 'teach', label: 'Teach', Icon: TeachIcon },
   { key: 'tutorials', label: 'Tutorials', Icon: TutorialsIcon },
-  // a soft hyphen, for the hexagons it does not fit on one line of
-  { key: 'walkthroughs', label: 'Walk\u00ADthroughs', Icon: WalkthroughsIcon },
+  { key: 'ai-tools', label: 'AI Chat Tools', Icon: AiToolsIcon },
   { key: 'standard', label: 'Data & Workflows Standard', Icon: StandardIcon },
   { key: 'features', label: 'Features', Icon: FeaturesIcon },
   { key: 'lectures', label: 'Lectures', Icon: LecturesIcon },
@@ -201,7 +200,7 @@ export const LEARN_SECTIONS = [
   'teach',
   'glossary',
   'tutorials',
-  'walkthroughs',
+  'ai-tools',
   'lectures',
   'literature',
   'articles',
@@ -225,8 +224,6 @@ export function CategoryTiles({
   /** Tiles left out altogether, by key: switched off in the Sections options. */
   hidden?: string[];
 }) {
-  // five to a row, however wide the column: wider over the page-wide overview of the courses,
-  // rather than another number to a row, which would move the list under them as it slides
   return (
     <div data-learn="tiles" className="grid grid-cols-5 items-start gap-[10px]">
       {CATEGORIES.filter((c) => !hidden.includes(c.key)).map((category) => {
