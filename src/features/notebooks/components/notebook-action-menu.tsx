@@ -5,11 +5,9 @@ import {
   CopyOutlined,
   DeleteOutlined,
   DownloadOutlined,
-  ExportOutlined,
   EyeOutlined,
   LoadingOutlined,
 } from '@ant-design/icons';
-import { RiPlayFill } from '@remixicon/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dropdown, Modal, Popconfirm } from 'antd';
 import { useRouter } from 'next/navigation';
@@ -111,8 +109,6 @@ export function NotebookActionMenu({
     runTargets,
     runningTarget,
     running,
-    openJupyterHub,
-    opening,
     creditsModal,
     profiles,
     defaultProfile,
@@ -243,7 +239,7 @@ export function NotebookActionMenu({
         </Action>
       ) : null}
 
-      {isTemplate ? (
+      {isTemplate &&
         runTargets.map((target) => (
           <SizePicker
             key={target.key}
@@ -276,43 +272,7 @@ export function NotebookActionMenu({
               </div>
             </Action>
           </SizePicker>
-        ))
-      ) : (
-        <>
-          <SizePicker
-            disabled={isCourseStudentProject}
-            busy={running}
-            profiles={profiles}
-            defaultProfile={defaultProfile}
-            onSelect={(profileName) => run(undefined, profileName)}
-          >
-            <Action
-              variant={variant}
-              kind={ActionKind.Button}
-              onClick={isCourseStudentProject ? () => run() : undefined}
-              icon={running ? <LoadingOutlined /> : <RiPlayFill />}
-            >
-              {running ? 'Starting...' : 'Run notebook'}
-            </Action>
-          </SizePicker>
-          <SizePicker
-            disabled={isCourseStudentProject}
-            busy={opening}
-            profiles={profiles}
-            defaultProfile={defaultProfile}
-            onSelect={(profileName) => openJupyterHub(profileName)}
-          >
-            <Action
-              variant={variant}
-              kind={ActionKind.Button}
-              onClick={isCourseStudentProject ? () => openJupyterHub() : undefined}
-              icon={opening ? <LoadingOutlined /> : <ExportOutlined />}
-            >
-              {opening ? 'Opening...' : 'Open notebook'}
-            </Action>
-          </SizePicker>
-        </>
-      )}
+        ))}
 
       {isPrivate && !hideDelete ? (
         <Popconfirm

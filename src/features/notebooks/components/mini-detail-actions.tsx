@@ -297,7 +297,7 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
           </MiniActionIcon>
         )}
 
-        {isCourseStudentProject ? (
+        {isTemplate && isCourseStudentProject && (
           <MiniActionIcon
             label="Run notebook"
             testId="notebook-run-default-button"
@@ -310,7 +310,10 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
               <RiPlayFill className="text-xl" />
             )}
           </MiniActionIcon>
-        ) : (
+        )}
+
+        {isTemplate &&
+          !isCourseStudentProject &&
           runTargets.map((target) => (
             <Dropdown
               key={target.key}
@@ -348,8 +351,7 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
                 )}
               </Button>
             </Dropdown>
-          ))
-        )}
+          ))}
 
         {canDelete && (
           <MiniActionIcon label="Update" theme={theme} onClick={() => setUpdateOpen(true)}>
