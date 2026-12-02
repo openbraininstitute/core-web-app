@@ -1,6 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { clamp, isNil, isNotNil } from 'es-toolkit';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { PageKind } from '@/api/logbook/types';
@@ -26,6 +26,7 @@ import {
   SEARCH_WAIT_MS,
 } from '@/features/logbook/constants';
 import { PageSkeleton } from '@/features/logbook/elements/skeletons';
+import { Latest } from '@/features/logbook/helpers';
 import { EntityDetailContext, LogRailContext } from '@/features/logbook/log/context';
 import { markSeed } from '@/features/logbook/log/ui-state';
 import { navigate, pathOf } from '@/features/logbook/router';
@@ -99,6 +100,7 @@ export function Board({ me, project, logId, pageId }: IBoardProps) {
   const [mode, setMode] = useState<TViewMode>(ViewMode.Read);
   const [railTab, setRailTab] = useState<TRailTab>(RailTab.Pages);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [pageOpener] = useState(() => new Latest<((page: IPage) => void) | null>(null));
 
   const [seenLayout, setSeenLayout] = useState(layout);
   if (seenLayout !== layout) {
@@ -116,6 +118,8 @@ export function Board({ me, project, logId, pageId }: IBoardProps) {
   const openPage = (page: IPage, edit = false): void => {
     if (edit) setMode(ViewMode.Edit);
     setDrawerOpen(false);
+    // The log view shows it at once (and drops an artifact shown over it); the address follows.
+    pageOpener.get()?.(page);
     navigate(pathOf(project, page.researchId, page.kind === PageKind.Main ? null : page.id));
   };
 
@@ -146,11 +150,18 @@ export function Board({ me, project, logId, pageId }: IBoardProps) {
     setRailW((w) => Math.max(w, RAIL_FLOOR));
   };
 
+  // Read when the grab bar moves: the drag handler is the one from when the drag began.
+  const folded = useRef(railFolded);
+  useLayoutEffect(() => {
+    folded.current = railFolded;
+  });
+
   // The scan config's grab bar: it stays beside the shut bar, so dragging it out opens the rail again.
   const dragRail = (left: number): void => {
     const wanted = left - 8;
     if (wanted < RAIL_SHUT_BELOW) {
-      setRailShut(true);
+      // Already folded (an entity detail folds it): a short drag must not also shut it for good.
+      if (!folded.current) setRailShut(true);
       return;
     }
     openRail();
@@ -161,12 +172,15 @@ export function Board({ me, project, logId, pageId }: IBoardProps) {
   const logRail: ILogRail = {
     tab: railTab,
     slot,
+    shown: railShown,
     historyShown: railShown && railTab === RailTab.History,
     show: (tab) => {
       setRailTab(tab);
       if (narrow) setDrawerOpen(true);
       else openRail();
     },
+    close: () => setDrawerOpen(false),
+    pageOpener,
   };
 
   const rail = isNil(logId) ? null : (
@@ -235,7 +249,7 @@ export function Board({ me, project, logId, pageId }: IBoardProps) {
                         <button
                           type="button"
                           className="fixed inset-0 z-55 cursor-default border-0 bg-[rgba(0,16,38,0.32)]"
-                          aria-label="Close the list of logs"
+                          aria-label="Close the log panel"
                           onClick={() => setDrawerOpen(false)}
                         />
                       ) : null}

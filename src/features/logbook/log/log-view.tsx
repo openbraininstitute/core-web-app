@@ -1,6 +1,6 @@
 import { HocuspocusProviderWebsocketComponent, HocuspocusRoom } from '@hocuspocus/provider-react';
 import { isNil, isNotNil } from 'es-toolkit';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
 import { CollaborationNotice, PageKind } from '@/api/logbook/types';
 import { collaborationUrl } from '@/api/logbook/utils';
@@ -10,7 +10,7 @@ import { acquireCopy, releaseCopy } from '@/features/logbook/collaboration/local
 import { CollaborationNotices } from '@/features/logbook/collaboration/notices';
 import { RetryableRefusal } from '@/features/logbook/collaboration/rejoin';
 import { PageSkeleton } from '@/features/logbook/elements/skeletons';
-import { LogContext } from '@/features/logbook/log/context';
+import { LogContext, useLogRail } from '@/features/logbook/log/context';
 import { LogPage } from '@/features/logbook/log/log-page';
 import {
   closeTab,
@@ -73,6 +73,12 @@ export function LogView(props: ILogViewProps) {
       navigate(pathOf(project, logId, target.kind === PageKind.Main ? null : target.id));
   };
   const openPage = (target: IPage): void => show(showPage(tabs, target));
+  // A page row in the rail opens pages through this view's tabs (ILogRail.pageOpener).
+  const opener = useLogRail()?.pageOpener;
+  useLayoutEffect(() => {
+    opener?.set(openPage);
+    return () => opener?.set(null);
+  });
   const openArtifact = (id: string): void => show(showArtifact(tabs, id));
   const selectTab = (tab: ITabRef): void => {
     const target = list.find((item) => item.id === tab.id);

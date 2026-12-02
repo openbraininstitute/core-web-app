@@ -3,12 +3,14 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 import { PageKind } from '@/api/logbook/types';
 import { WARM_KEEP_MS } from '@/features/logbook/constants';
+import { Latest } from '@/features/logbook/helpers';
+import { LogRailContext } from '@/features/logbook/log/context';
 import { LogView } from '@/features/logbook/log/log-view';
 import { tabKey } from '@/features/logbook/log/open-tabs';
-import { Layout, TabKind, ViewMode } from '@/features/logbook/types';
+import { Layout, RailTab, TabKind, ViewMode } from '@/features/logbook/types';
 
 import type { IPage } from '@/api/logbook/types';
-import type { ILogPageProps, ILogViewProps } from '@/features/logbook/types';
+import type { ILogPageProps, ILogRail, ILogViewProps } from '@/features/logbook/types';
 
 const LAB = '0096a3d9-7e41-4f7a-afda-332d0504133a';
 const PROJECT = '3dcb6f91-1381-4c8f-814a-554c634ed4e8';
@@ -210,4 +212,32 @@ test('a page deleted while warm loses its view and tab; deleted on screen, it st
   expect(onScreen('b')).toBe(true);
   expect(propsOf('b').deleted).toBe(true);
   expect(data('b', 'tabs')).toBe('page:b');
+});
+
+test('a page row clicked while an artifact covers that same page shows the page again', async () => {
+  const pageOpener = new Latest<((target: IPage) => void) | null>(null);
+  const rail: ILogRail = {
+    tab: RailTab.Pages,
+    slot: null,
+    shown: true,
+    historyShown: false,
+    show: () => undefined,
+    close: () => undefined,
+    pageOpener,
+  };
+  const shown = render(
+    <LogRailContext.Provider value={rail}>
+      <LogView {...props(null)} />
+    </LogRailContext.Provider>
+  );
+  await screen.findByTestId('view-main');
+  act(() => propsOf('main').onOpenArtifact('file-1'));
+  await waitFor(() => expect(data('main', 'file')).toBe('file-1'));
+
+  // The address does not change (same page), so only the view's own opener can clear the artifact.
+  act(() => pageOpener.get()?.(main));
+  await waitFor(() => expect(data('main', 'file')).toBe(''));
+
+  shown.unmount();
+  expect(pageOpener.get()).toBeNull();
 });

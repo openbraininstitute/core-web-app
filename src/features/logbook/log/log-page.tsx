@@ -227,8 +227,9 @@ export function LogPage(props: ILogPageProps) {
       onMode(ViewMode.Edit);
       setMTab(MobileTab.Write);
       setSplitShut((shut) => (shut === SplitShut.Editor ? SplitShut.None : shut));
+      rail?.close();
     },
-    [onOpenArtifact, onMode]
+    [onOpenArtifact, onMode, rail]
   );
 
   useEffect(() => {
@@ -254,15 +255,18 @@ export function LogPage(props: ILogPageProps) {
   const flash = useCallback(
     (from: number, to: number): void => {
       changeMenu(Menu.None);
+      rail?.close();
       const size = editor.state.doc.content.size;
-      editor
-        .chain()
-        .setTextSelection({ from: clamp(from, 1, size), to: clamp(to, 1, size) })
-        .scrollIntoView()
-        .focus()
-        .run();
+      const start = clamp(from, 1, size);
+      const end = clamp(to, 1, size);
+      editor.chain().setTextSelection({ from: start, to: end }).scrollIntoView().focus().run();
+      if (editor.isEditable) return;
+      // A read-only view draws no selection it does not own: show the range with the browser's own.
+      const a = editor.view.domAtPos(start);
+      const b = editor.view.domAtPos(end);
+      document.getSelection()?.setBaseAndExtent(a.node, a.offset, b.node, b.offset);
     },
-    [changeMenu, editor]
+    [changeMenu, editor, rail]
   );
 
   // The scan config's grab bar: it stays beside a shut pane, so dragging back opens it again.

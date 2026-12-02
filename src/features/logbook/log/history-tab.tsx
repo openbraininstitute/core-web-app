@@ -10,6 +10,7 @@ import { activityQuery, runsOf, summaryOf } from '@/features/logbook/api/activit
 import { peerActor } from '@/features/logbook/collaboration/actors';
 import { clip, liveAgoOf, useNow } from '@/features/logbook/helpers';
 import { cardLabelOf, piecesOf } from '@/features/logbook/log/history';
+import { ViewMode } from '@/features/logbook/types';
 import { Avatar } from '@/ui/molecules/avatar';
 import { Icon } from '@/ui/molecules/icon';
 import { cn } from '@/utils/css-class';
@@ -172,7 +173,9 @@ export function HistoryTab(props: ILogShared) {
     <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-10">
       {isNil(selection) ? (
         <p className="mx-0 mt-0 mb-5 rounded-xl bg-soft px-[14px] py-3 text-[13px] leading-[1.5] text-neutral-4">
-          Select text in the editor, or use the clock next to a block, to see who wrote it.
+          {props.mode === ViewMode.Edit
+            ? 'Select text in the editor, or use the clock next to a block, to see who wrote it.'
+            : 'Select text in the page to see who wrote it.'}
         </p>
       ) : (
         <div className="mb-5 rounded-2xl bg-soft px-4 py-[14px]">

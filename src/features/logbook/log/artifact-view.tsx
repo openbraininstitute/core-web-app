@@ -242,11 +242,18 @@ export function ArtifactBar({
     const timer = setTimeout(() => setCopy(CopyState.Idle), COPY_SHOW_MS);
     return () => clearTimeout(timer);
   }, [copy]);
-  // The same queries the viewer reads, so the text is already cached: no second download.
+  // The text the viewer already shows (ensureQueryData never refetches cached data, stale or not):
+  // no download before the write, which Safari would refuse as no longer part of the click.
   const copyText = (): void => {
-    const text = isNotNil(artifact.assetId)
-      ? client.fetchQuery(documentTextQuery(logId, artifact.assetId, project))
-      : client.fetchQuery(fileTextQuery(logId, folderId, path, project));
+    const text = match({ assetId: artifact.assetId, isFile })
+      .with({ assetId: P.string }, ({ assetId }) =>
+        client.ensureQueryData(documentTextQuery(logId, assetId, project))
+      )
+      .with({ isFile: true }, () =>
+        client.ensureQueryData(fileTextQuery(logId, folderId, path, project))
+      )
+      .otherwise(() => null);
+    if (isNil(text)) return;
     text
       .then((value) => navigator.clipboard.writeText(value))
       .then(() => setCopy(CopyState.Copied))

@@ -29,6 +29,7 @@ import type {
 import type { ChangeFeed } from '@/features/logbook/collaboration/changes';
 import type { LocalCopy } from '@/features/logbook/collaboration/local-copy';
 import type { CollaborationNotices } from '@/features/logbook/collaboration/notices';
+import type { Latest } from '@/features/logbook/helpers';
 import type { WorkspaceContext } from '@/types/common';
 import type { TIconName } from '@/ui/molecules/icon';
 
@@ -284,9 +285,19 @@ export interface ILogRail {
   readonly tab: TRailTab;
   /** The open page draws its Artifacts and History here (a portal: they need its live editor). */
   readonly slot: HTMLElement | null;
+  /** True while the rail is on screen (open, or the phone's drawer open). */
+  readonly shown: boolean;
   /** True while the History tab is on screen. */
   readonly historyShown: boolean;
   readonly show: (tab: TRailTab) => void;
+  /** Closes the phone's drawer; nothing elsewhere. */
+  readonly close: () => void;
+  /**
+   * The open log's own "show this page" (its tab model), set by the log view while it is mounted.
+   * A page row calls it, so a click clears an artifact shown over that same page, which a change of
+   * address alone cannot do (the address does not change).
+   */
+  readonly pageOpener: Latest<((page: IPage) => void) | null>;
 }
 
 export interface ILogRailProps {

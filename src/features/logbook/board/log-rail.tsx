@@ -93,8 +93,14 @@ export function LogRail({
         {/* Kept mounted so the open page's portal target stays the same node across tab switches. */}
         <div
           ref={onSlot}
-          className={tab === RailTab.Pages ? 'hidden' : '-mx-3 flex min-h-0 flex-1 flex-col'}
+          className={tab === RailTab.Pages ? 'hidden' : 'peer -mx-3 flex min-h-0 flex-1 flex-col'}
         />
+        {/* Until the open page fills the slot (loading, or it could not open), say so: CSS only. */}
+        {tab === RailTab.Pages ? null : (
+          <p className="m-0 hidden px-1 text-[13px] leading-normal text-neutral-4 peer-empty:block">
+            {RAIL_TAB_NAMES[tab]} show once the page is open.
+          </p>
+        )}
       </motion.div>
     </LayoutGroup>
   );

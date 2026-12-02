@@ -10,6 +10,7 @@ import { SHOW_ON_TITLE_HOVER } from '@/features/logbook/constants';
 import { IconTip } from '@/features/logbook/elements/icon-tip';
 import { UnfoldTitle } from '@/features/logbook/elements/unfold-title';
 import { dateOf } from '@/features/logbook/helpers';
+import { useLogRail } from '@/features/logbook/log/context';
 import { DeleteLogDialog } from '@/features/logbook/log/delete-log-dialog';
 import { LogDetailsDialog } from '@/features/logbook/log/log-details-dialog';
 import { navigate, pathOf } from '@/features/logbook/router';
@@ -28,6 +29,7 @@ export function ReadCard(props: ILogShared) {
   const title = log?.name ?? 'Research log';
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const reduce = useReducedMotion();
+  const rail = useLogRail();
   const deleteLog = (): void => {
     if (isNotNil(log)) setConfirmingDelete(true);
   };
@@ -51,6 +53,19 @@ export function ReadCard(props: ILogShared) {
                 onClick={props.onOpenList}
               >
                 <Icon name="menu" size={16} />
+              </button>
+            </IconTip>
+          ) : null}
+          {/* The rail holds the way back; while it is shut, the way back is here. */}
+          {!narrow && rail?.shown === false ? (
+            <IconTip label="All research logs">
+              <button
+                type="button"
+                className="grid size-10 flex-none place-items-center rounded-full bg-white text-primary-9 shadow-back-btn"
+                aria-label="All research logs"
+                onClick={props.onBack}
+              >
+                <Icon name="arrowLeft" size={16} />
               </button>
             </IconTip>
           ) : null}
