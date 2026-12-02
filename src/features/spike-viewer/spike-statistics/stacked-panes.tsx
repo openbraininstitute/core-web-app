@@ -24,7 +24,6 @@ import { PILL_CLASS } from '@/ui/molecules/select/pill-select';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { cn } from '@/utils/css-class';
 
-import type { ReactNode } from 'react';
 import type { PaneShut } from '@/features/circuit-viewer/pane-resize-handle';
 import type { TStackedPane, TStackedSplit } from '@/features/spike-viewer/types';
 
@@ -221,15 +220,20 @@ export function PlotsSlot({ slotRef }: { slotRef: (slot: HTMLDivElement | null) 
 export function LoadingFilePanes({
   title,
   panelTitles,
+  tableTitle,
 }: {
   /** What the plot over the table is called, for its bar if it is shut. */
   title: string;
   /** The panes the panel will hold, the top one first. */
   panelTitles: readonly string[];
+  /** A table that is not over the nodes, so no nodes table is kept. */
+  tableTitle?: string;
 }) {
   const sidePanel = useResultsSidePanel();
-  const tableTitle = useKeptTableTitle();
+  const keptTitle = useKeptTableTitle();
+  const shownTitle = tableTitle ?? keptTitle;
   const [panelTop, panelBottom] = panelTitles;
+  const tableSkeleton = <Skeleton className="my-2 min-h-0 flex-1 rounded-lg" />;
   return (
     <>
       <StackedPanes
@@ -249,13 +253,9 @@ export function LoadingFilePanes({
           ),
         }}
         bottom={{
-          title: tableTitle,
+          title: shownTitle,
           boxClassName: 'px-3 pt-1 pb-2',
-          content: (
-            <KeptTablePlaceholder
-              fallback={<Skeleton className="my-2 min-h-0 flex-1 rounded-lg" />}
-            />
-          ),
+          content: tableTitle ? tableSkeleton : <KeptTablePlaceholder fallback={tableSkeleton} />,
         }}
       />
       {sidePanel?.open &&
@@ -271,7 +271,7 @@ export function LoadingFilePanes({
         )}
       {sidePanel?.fileStrip &&
         createPortal(
-          <ShutPaneBar upright title={[title, tableTitle]} onOpen={sidePanel.openColumns} />,
+          <ShutPaneBar upright title={[title, shownTitle]} onOpen={sidePanel.openColumns} />,
           sidePanel.fileStrip
         )}
       {sidePanel?.panelStrip &&

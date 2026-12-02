@@ -70,7 +70,7 @@ import type {
   CircuitCellsHostProps,
   CircuitViewerHostProps,
 } from '@/features/circuit-viewer/host-props';
-import type { ElectrodeTransform } from '@/features/circuit-viewer/morphologies/types';
+import type { ElectrodeTransform, IVoxelLayer } from '@/features/circuit-viewer/morphologies/types';
 import type { ISpikeReplayBinding } from '@/features/circuit-viewer/types';
 import type { SceneLocationMarker } from '@/features/scan-config/components/circuit-viz/circuit-viz';
 import type { ICircuitViewerChromeProps } from '@/features/scan-config/components/color-by/circuit-viewer-chrome';
@@ -93,6 +93,9 @@ export interface IElectrodeOverlayOptions {
    * then also owns it: the viewer's own show/hide toggle stops gating them.
    */
   visibleIds?: readonly string[];
+  drawn?: ICircuitOverlayGroup[];
+  /** Boxes of a field, drawn through the cells and under the groups. */
+  voxels?: IVoxelLayer | null;
 }
 
 /** The MEModel on show. Only its id and name are read here. */
@@ -154,6 +157,10 @@ interface ICircuitSceneOptions {
   colorByTarget?: HTMLElement | null;
   /** What colouring by no property is called in the colour-by control, where "All" would mislead. */
   colorByNoneLabel?: string;
+  /** The colour of cells coloured by no property, as it is, where blue would mislead; blue when omitted. */
+  uncolouredCells?: string;
+  /** A key of the host's: under the colour-by key, or in that corner where there is none. */
+  legend?: ReactNode;
   /**
    * One flag per cell of the population on show, 0 for a cell filtered out:
    * left undrawn, but kept in its place, so spikes still find theirs.
@@ -264,6 +271,8 @@ export function CircuitScene({
   fullscreen,
   colorByTarget,
   colorByNoneLabel,
+  uncolouredCells,
+  legend,
   shownCells,
   highlightedCell,
   onCellClick,
@@ -294,7 +303,12 @@ export function CircuitScene({
     singleMorphology,
     neuronSetProperties,
   } = form ?? {};
-  const { arrayEntity, visibleIds: visibleOverlayIds } = electrodes ?? {};
+  const {
+    arrayEntity,
+    visibleIds: visibleOverlayIds,
+    drawn: drawnOverlays,
+    voxels,
+  } = electrodes ?? {};
   const enableElectrodes = features?.electrodes ?? false;
   // An MEModel is one cell with no nodes file: nothing to colour by, list, or highlight.
   const enableColorBy = Boolean(circuit) && (features?.colorBy ?? true);
@@ -516,6 +530,7 @@ export function CircuitScene({
     morphologiesNote,
     defaultRepresentation: smallForThePack ? 'morphologies' : undefined,
     defaultNeuronOpacity,
+    uncolouredCells,
     population,
     subject: memodel,
   });
@@ -622,10 +637,14 @@ export function CircuitScene({
   const hostOwnsVisibility = visibleOverlayIds !== undefined;
   const visibleOverlays =
     enableElectrodes && (hostOwnsVisibility || config.showElectrodes) ? scopedOverlays : undefined;
-  const styledOverlays = useMemo(
-    () => styleOverlaysForSelection(visibleOverlays, highlightedOverlayId, config.backgroundColor),
-    [visibleOverlays, highlightedOverlayId, config.backgroundColor]
-  );
+  const styledOverlays = useMemo(() => {
+    const styled = styleOverlaysForSelection(
+      visibleOverlays,
+      highlightedOverlayId,
+      config.backgroundColor
+    );
+    return drawnOverlays ? [...(styled ?? []), ...drawnOverlays] : styled;
+  }, [drawnOverlays, visibleOverlays, highlightedOverlayId, config.backgroundColor]);
   // Handles appear only when something drawn can actually be moved: a scene of
   // referenced-only arrays (a simulation's recordings) stays static even though
   // the host passed a write path for the rest of the form.
@@ -705,6 +724,7 @@ export function CircuitScene({
       spin: config.spin,
       signals,
       overlays: styledOverlays,
+      voxels,
       overlaysInteractive,
       onOverlayTransform: handleOverlayTransform,
       highlightedOverlayId,
@@ -729,6 +749,7 @@ export function CircuitScene({
       config.showZoomSlider,
       signals,
       styledOverlays,
+      voxels,
       overlaysInteractive,
       handleOverlayTransform,
       highlightedOverlayId,
@@ -752,6 +773,7 @@ export function CircuitScene({
             highlightedCell: sceneHighlightedCell,
             nodeColors: overrideColors ?? (enableColorBy ? nodeColors : undefined),
             defaultColor,
+            uncolouredCells,
             recededColor,
             onPopulationClick: handlePopulationClick,
             onSubjectCellClick: sceneCellClick,
@@ -769,6 +791,7 @@ export function CircuitScene({
       enableColorBy,
       nodeColors,
       defaultColor,
+      uncolouredCells,
       recededColor,
       handlePopulationClick,
       sceneCellClick,
@@ -912,6 +935,12 @@ export function CircuitScene({
           zoom: config.showZoomSlider ? zoom : undefined,
         }}
       />
+      {legend &&
+        (chromeColorBy ? (
+          legendSlot && createPortal(legend, legendSlot)
+        ) : (
+          <div className="pointer-events-none absolute top-3 right-3 z-10">{legend}</div>
+        ))}
 
       {paneTable?.target &&
         circuit &&

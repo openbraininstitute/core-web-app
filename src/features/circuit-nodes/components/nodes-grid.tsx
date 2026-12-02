@@ -477,7 +477,8 @@ function buildColumnDefs({
     const isNumeric = c.kind === 'numeric';
     const useSetFilter =
       c.kind === 'categorical' && (c.library?.length ?? 0) < CATEGORICAL_SET_FILTER_MAX;
-    const width = PREFERRED_WIDTH_BY_NAME.get(c.name) ?? (isNumeric ? 100 : 120);
+    const preferred = PREFERRED_WIDTH_BY_NAME.get(c.name);
+    const width = preferred ?? (isNumeric ? 100 : 120);
     if (nesting && c.name === NODE_ID_COLUMN) {
       return {
         field: c.name,
@@ -516,8 +517,7 @@ function buildColumnDefs({
       filter: useSetFilter ? CategoricalFilter : isNumeric ? NumericFilter : TextFilter,
       filterParams: useSetFilter ? { library: c.library } : undefined,
       suppressHeaderMenuButton: true,
-      minWidth: 60,
-      width,
+      ...(preferred === undefined ? { minWidth: 60, width } : { flex: 1, minWidth: width, width }),
       cellClass: isNumeric ? 'ag-right-aligned-cell' : undefined,
       valueFormatter: isNumeric
         ? (p: ValueFormatterParams) =>
