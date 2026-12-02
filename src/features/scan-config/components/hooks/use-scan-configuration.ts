@@ -168,6 +168,11 @@ export function useScanConfiguration({
     return resolveSimulatorScanConfigOverride(targetSimulator);
   }, [activity, entity]);
 
+  const resolveFromIdType = useMemo(
+    () => (simulatorOverride ? () => simulatorOverride.fromIdType : resolveSessionFromIdType),
+    [simulatorOverride, resolveSessionFromIdType]
+  );
+
   const effectiveSchemaName = simulatorOverride?.schemaName ?? registryResolved.schemaName;
   const effectiveEndpoint = simulatorOverride
     ? buildGeneratedApiUrl(simulatorOverride.generatedApiPath)
@@ -288,7 +293,7 @@ export function useScanConfiguration({
         generatedEndpoint: resolved.endpoint,
         aiEnabled,
         workflowSessionSelection,
-        resolveSessionFromIdType,
+        resolveSessionFromIdType: resolveFromIdType,
         seed,
         taskTypeBindings: resolveWorkflowTaskTypeBindings(taskTypeBindings, { entity }),
       },
@@ -303,7 +308,7 @@ export function useScanConfiguration({
     initialConfig,
     isLoading,
     readOnly,
-    resolveSessionFromIdType,
+    resolveFromIdType,
     resolved,
     schema,
     schemaMappingConfig,

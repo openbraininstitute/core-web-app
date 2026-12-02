@@ -1,29 +1,56 @@
 import { renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CircuitTargetSimulator } from '@/api/entitycore/types/entities/circuit';
-import { useScanConfiguration } from '@/features/scan-config/components/hooks/use-scan-configuration';
+import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import {
+  type TUseScanConfigurationParams,
+  useScanConfiguration,
+} from '@/features/scan-config/components/hooks/use-scan-configuration';
 import {
   ScanConfigActivity,
+  ScanConfigUIElementDict,
   SchemaNameDict,
   type TScanConfigActivity,
   type TSupportedEntitiesForScanConfiguration,
 } from '@/features/scan-config/types';
 import {
+  circuitSimulationConfigureBinding,
   extractCircuitConfigureBinding,
+  resolveScanConfigFromIdType,
   resolveSimulatorScanConfigOverride,
+  ScanConfigFromIdType,
 } from '@/ui/segments/workflows/config/scan-config-binding';
 
+import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+
+const mocks = vi.hoisted(() => ({ fetched: {} as Record<string, unknown> }));
+
 vi.mock('@/features/scan-config/components/atoms', () => ({
-  useModelQuery: () => ({ entity: undefined, isLoading: false, error: null }),
+  useModelQuery: ({ id }: { id?: string }) => ({
+    entity: id ? mocks.fetched[id] : undefined,
+    isLoading: false,
+    error: null,
+  }),
 }));
 vi.mock('@/features/scan-config/components/hooks/schema', () => ({
   useObioneJsonSchema: ({ schemaName }: { schemaName?: string }) => ({
-    schema: schemaName ? {} : undefined,
+    schema: schemaName
+      ? {
+          properties: {
+            initialize: {
+              ui_element: ScanConfigUIElementDict.BlockSingle,
+              properties: { circuit: { ui_element: ScanConfigUIElementDict.ModelIdentifier } },
+            },
+          },
+        }
+      : undefined,
     isLoading: false,
   }),
   useSchemaMappingConfiguration: () => ({ data: undefined, isLoading: false }),
 }));
+
+const NEST_CIRCUIT_ID = '11111111-1111-4111-8111-111111111111';
 
 const brian2Circuit = {
   id: 'flywire',
@@ -33,7 +60,7 @@ const brian2Circuit = {
 } as unknown as TSupportedEntitiesForScanConfiguration;
 
 const nestCircuit = {
-  id: 'simplified-nbs1',
+  id: NEST_CIRCUIT_ID,
   type: 'circuit',
   scale: 'small',
   target_simulator: 'NEST',
@@ -46,22 +73,61 @@ const neuronCircuit = {
   target_simulator: 'NEURON',
 } as unknown as TSupportedEntitiesForScanConfiguration;
 
-function render(activity: TScanConfigActivity, entity = brian2Circuit) {
+const singleNeuronCircuit = (targetSimulator: string) =>
+  ({
+    id: 'synaptome',
+    type: 'circuit',
+    scale: 'single',
+    target_simulator: targetSimulator,
+  }) as unknown as TSupportedEntitiesForScanConfiguration;
+
+function simulateScanConfig(browseType: TExtendedEntitiesTypeDict) {
+  const isSingleNeuronCircuit = browseType === ExtendedEntitiesTypeDict.SingleNeuronCircuit;
+  return {
+    configureBinding: circuitSimulationConfigureBinding(browseType),
+    schemaName: isSingleNeuronCircuit
+      ? SchemaNameDict.MEModelWithSynapsesCircuitSimulationScanConfig
+      : SchemaNameDict.CircuitSimulationScanConfig,
+  };
+}
+
+function renderReady(params: Partial<TUseScanConfigurationParams>) {
   return renderHook(() =>
     useScanConfiguration({
-      entity,
       virtualLabId: 'vl',
       projectId: 'p',
-      activity,
       scanConfig: {
         configureBinding: extractCircuitConfigureBinding(),
         schemaName: SchemaNameDict.CircuitExtractionScanConfig,
       },
+      ...params,
     })
   ).result.current.ready;
 }
 
+function render(activity: TScanConfigActivity, entity = brian2Circuit) {
+  return renderReady({ activity, entity });
+}
+
+function renderSimulate(
+  browseType: TExtendedEntitiesTypeDict,
+  params: Partial<TUseScanConfigurationParams>
+) {
+  const scanConfig = simulateScanConfig(browseType);
+  return renderReady({
+    activity: ScanConfigActivity.Simulate,
+    scanConfig,
+    resolveSessionFromIdType: (type) =>
+      resolveScanConfigFromIdType(scanConfig.configureBinding, type),
+    ...params,
+  });
+}
+
 describe('useScanConfiguration target_simulator override', () => {
+  beforeEach(() => {
+    mocks.fetched = {};
+  });
+
   it('keeps the extraction form for a Brian2 circuit', () => {
     const ready = render(ScanConfigActivity.Extract);
     expect(ready?.schemaName).toBe(SchemaNameDict.CircuitExtractionScanConfig);
@@ -86,9 +152,53 @@ describe('useScanConfiguration target_simulator override', () => {
     expect(ready?.schemaName).toBe(SchemaNameDict.CircuitExtractionScanConfig);
   });
 
-  it('keeps the default form for a NEURON circuit when simulating', () => {
-    const ready = render(ScanConfigActivity.Simulate, neuronCircuit);
-    expect(ready?.schemaName).toBe(SchemaNameDict.CircuitExtractionScanConfig);
+  it('keeps the NEURON form and endpoint for a NEURON circuit when simulating', () => {
+    const ready = renderSimulate(ExtendedEntitiesTypeDict.SmallMicrocircuit, {
+      entity: neuronCircuit,
+    });
+    expect(ready?.schemaName).toBe(SchemaNameDict.CircuitSimulationScanConfig);
+    expect(ready?.generatedEndpoint).toMatch(/\/circuit-simulation-scan-config-generate-grid$/);
+  });
+
+  it.each([
+    ExtendedEntitiesTypeDict.SmallMicrocircuit,
+    ExtendedEntitiesTypeDict.SingleNeuronCircuit,
+  ])('reopens a saved NEST campaign in the NEST form from the %s workflow', (browseType) => {
+    mocks.fetched = { [NEST_CIRCUIT_ID]: nestCircuit };
+
+    const ready = renderSimulate(browseType, {
+      initialConfig: {
+        initialize: {
+          circuit: { type: ScanConfigFromIdType.CircuitFromID, id_str: NEST_CIRCUIT_ID },
+        },
+      },
+    });
+
+    expect(ready?.entity).toBe(nestCircuit);
+    expect(ready?.schemaName).toBe(SchemaNameDict.NestCircuitSimulationScanConfig);
+    expect(ready?.generatedEndpoint).toMatch(
+      /\/nest-circuit-simulation-scan-config-generate-grid$/
+    );
+  });
+
+  it('references a single-neuron NEST circuit as a circuit, not as a synaptome', () => {
+    const ready = renderSimulate(ExtendedEntitiesTypeDict.SingleNeuronCircuit, {
+      entity: singleNeuronCircuit(CircuitTargetSimulator.Nest.key),
+    });
+    expect(ready?.schemaName).toBe(SchemaNameDict.NestCircuitSimulationScanConfig);
+    expect(ready?.resolveSessionFromIdType?.(ExtendedEntitiesTypeDict.SingleNeuronCircuit)).toBe(
+      ScanConfigFromIdType.CircuitFromID
+    );
+  });
+
+  it('keeps the synaptome reference for a single-neuron NEURON circuit', () => {
+    const ready = renderSimulate(ExtendedEntitiesTypeDict.SingleNeuronCircuit, {
+      entity: singleNeuronCircuit(CircuitTargetSimulator.Neuron.key),
+    });
+    expect(ready?.schemaName).toBe(SchemaNameDict.MEModelWithSynapsesCircuitSimulationScanConfig);
+    expect(ready?.resolveSessionFromIdType?.(ExtendedEntitiesTypeDict.SingleNeuronCircuit)).toBe(
+      ScanConfigFromIdType.MEModelWithSynapsesCircuitFromID
+    );
   });
 });
 
@@ -99,6 +209,15 @@ describe('resolveSimulatorScanConfigOverride', () => {
       expect(schemaName === SchemaNameDict.NestCircuitSimulationScanConfig).toBe(
         key === CircuitTargetSimulator.Nest.key
       );
+    }
+  });
+
+  it('references the circuit as CircuitFromID for every overriding simulator', () => {
+    for (const { key } of Object.values(CircuitTargetSimulator)) {
+      const override = resolveSimulatorScanConfigOverride(key);
+      if (override) {
+        expect(override.fromIdType).toBe(ScanConfigFromIdType.CircuitFromID);
+      }
     }
   });
 

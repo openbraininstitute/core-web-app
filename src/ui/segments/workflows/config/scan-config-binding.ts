@@ -86,15 +86,15 @@ export function resolveScanConfigGeneratedApiUrl(binding: TScanConfigConfigureBi
 }
 
 /**
- * Data-driven selection of the circuit-simulation generation endpoint + schema by the
- * circuit's `target_simulator`. Returns `null` for `NEURON`/`null` (use the descriptor default).
+ * Data-driven selection of the circuit-simulation generation endpoint, schema and circuit
+ * reference type by the circuit's `target_simulator`. Returns `null` for `NEURON`/`null` (use the descriptor default).
  * This is what lets a single scale-based simulate workflow target the Brian2, LearningEngine
  * (INAIT) or NEST obi-one endpoint without scale-pinned descriptors.
  */
 export function resolveSimulatorScanConfigOverride(
   targetSimulator: TCircuitTargetSimulator | null | undefined
-): { generatedApiPath: string; schemaName: SchemaName } | null {
-  return match(targetSimulator)
+): { generatedApiPath: string; schemaName: SchemaName; fromIdType: TScanConfigFromIdType } | null {
+  const override = match(targetSimulator)
     .with(CircuitTargetSimulator.Brian2.key, () => ({
       generatedApiPath: ScanConfigGeneratedApiPath.Brian2CircuitSimulation,
       schemaName: SchemaNameDict.Brian2CircuitSimulationScanConfig,
@@ -108,6 +108,9 @@ export function resolveSimulatorScanConfigOverride(
       schemaName: SchemaNameDict.NestCircuitSimulationScanConfig,
     }))
     .otherwise(() => null);
+
+  // These configs take the circuit as `CircuitFromID`, whatever the workflow's binding writes.
+  return override && { ...override, fromIdType: ScanConfigFromIdType.CircuitFromID };
 }
 
 /** Workflow registry scan-config entry — single source for configure resolution. */

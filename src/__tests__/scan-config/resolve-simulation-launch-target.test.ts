@@ -72,7 +72,7 @@ describe('resolveSimulationLaunchTarget', () => {
     }
   });
 
-  it('picks the simulator over the scale for Brian2, LearningEngine and NEST, asking for consent', () => {
+  it('picks the simulator over the scale for Brian2 and LearningEngine, asking for consent', () => {
     for (const scale of Object.values(CircuitScaleDictionary)) {
       expect(resolveSimulationLaunchTarget(circuit(scale, 'Brian2'))).toEqual({
         taskType: ObiOneTaskTypeDict.CircuitSimulationBrian2,
@@ -82,9 +82,14 @@ describe('resolveSimulationLaunchTarget', () => {
         taskType: ObiOneTaskTypeDict.CircuitSimulation,
         requiresOfflineTokenConsent: true,
       });
+    }
+  });
+
+  it('launches NEST on the generic circuit task at every scale, without consent', () => {
+    for (const scale of Object.values(CircuitScaleDictionary)) {
       expect(resolveSimulationLaunchTarget(circuit(scale, 'NEST'))).toEqual({
         taskType: ObiOneTaskTypeDict.CircuitSimulation,
-        requiresOfflineTokenConsent: true,
+        requiresOfflineTokenConsent: false,
       });
     }
   });

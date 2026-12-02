@@ -57,18 +57,14 @@ const ENTITY_TYPE_TARGETS: Partial<Record<TEntityTypeDict, TSimulationLaunchTarg
 };
 
 // obi-one routes `circuit_simulation` to the LearningEngine and NEST tasks from the simulation config.
-const ROUTED_SIMULATOR_TARGET: TSimulationLaunchTarget = {
-  taskType: ObiOneTaskTypeDict.CircuitSimulation,
-  requiresOfflineTokenConsent: true,
-};
-
 const SIMULATOR_TARGETS: Partial<Record<TCircuitTargetSimulator, TSimulationLaunchTarget>> = {
   [CircuitTargetSimulator.Brian2.key]: {
     taskType: ObiOneTaskTypeDict.CircuitSimulationBrian2,
     requiresOfflineTokenConsent: true,
   },
-  [CircuitTargetSimulator.LearningEngine.key]: ROUTED_SIMULATOR_TARGET,
-  [CircuitTargetSimulator.Nest.key]: ROUTED_SIMULATOR_TARGET,
+  [CircuitTargetSimulator.LearningEngine.key]: LARGE_CIRCUIT_TARGET,
+  // NEST runs as a machine job at every scale.
+  [CircuitTargetSimulator.Nest.key]: SMALL_CIRCUIT_TARGET,
 };
 
 export function resolveSimulationLaunchTarget({
