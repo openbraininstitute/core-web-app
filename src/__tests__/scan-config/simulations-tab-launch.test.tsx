@@ -156,6 +156,7 @@ describe('SimulationsTab launch routing', () => {
 
     await clickLaunch();
 
+    expect(mocks.openModal).toHaveBeenCalled();
     expect(mocks.costConfirmation.taskType).toBe(ObiOneTaskTypeDict.CircuitSimulation);
     await mocks.costConfirmation.onConfirm?.(['s1']);
     expect(mocks.ensureConsent).not.toHaveBeenCalled();

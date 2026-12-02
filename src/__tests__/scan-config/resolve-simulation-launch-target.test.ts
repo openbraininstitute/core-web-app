@@ -94,6 +94,13 @@ describe('resolveSimulationLaunchTarget', () => {
     }
   });
 
+  it('falls back to the scale for a simulator the dictionary does not list', () => {
+    const coreneuron = 'CORENEURON' as TLaunchInput['targetSimulator'];
+    expect(
+      resolveSimulationLaunchTarget(circuit(CircuitScaleDictionary.Single, coreneuron))?.taskType
+    ).toBe(ObiOneTaskTypeDict.SingleNeuronSynaptomeSimulationExecution);
+  });
+
   it('returns null for a circuit with a null or unknown scale', () => {
     for (const scale of [null, 'unknown' as TCircuitScaleDictionary]) {
       expect(resolveSimulationLaunchTarget(circuit(scale))).toBeNull();

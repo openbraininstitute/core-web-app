@@ -1,7 +1,10 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CircuitTargetSimulator } from '@/api/entitycore/types/entities/circuit';
+import {
+  CircuitTargetSimulator,
+  type TCircuitTargetSimulator,
+} from '@/api/entitycore/types/entities/circuit';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import {
   type TUseScanConfigurationParams,
@@ -191,6 +194,29 @@ describe('useScanConfiguration target_simulator override', () => {
     );
   });
 
+  it.each([
+    ['NEST', ExtendedEntitiesTypeDict.SmallMicrocircuit, nestCircuit],
+    [
+      'single-neuron NEST',
+      ExtendedEntitiesTypeDict.SingleNeuronCircuit,
+      singleNeuronCircuit(CircuitTargetSimulator.Nest.key),
+    ],
+  ])('turns Ask AI off for the %s form, which the agent has no key for', (_, browseType, entity) => {
+    expect(renderSimulate(browseType, { entity })?.aiEnabled).toBe(false);
+  });
+
+  it.each([
+    ['NEURON', ExtendedEntitiesTypeDict.SmallMicrocircuit, neuronCircuit],
+    ['Brian2', ExtendedEntitiesTypeDict.SmallMicrocircuit, brian2Circuit],
+    [
+      'single-neuron NEURON',
+      ExtendedEntitiesTypeDict.SingleNeuronCircuit,
+      singleNeuronCircuit(CircuitTargetSimulator.Neuron.key),
+    ],
+  ])('keeps Ask AI on for the %s form', (_, browseType, entity) => {
+    expect(renderSimulate(browseType, { entity })?.aiEnabled).toBe(true);
+  });
+
   it('keeps the synaptome reference for a single-neuron NEURON circuit', () => {
     const ready = renderSimulate(ExtendedEntitiesTypeDict.SingleNeuronCircuit, {
       entity: singleNeuronCircuit(CircuitTargetSimulator.Neuron.key),
@@ -223,6 +249,7 @@ describe('resolveSimulatorScanConfigOverride', () => {
 
   it.each([
     CircuitTargetSimulator.Neuron.key,
+    'CORENEURON' as TCircuitTargetSimulator,
     null,
     undefined,
   ])('keeps the default form for %s', (targetSimulator) => {

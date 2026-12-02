@@ -63,8 +63,11 @@ const SIMULATOR_TARGETS: Partial<Record<TCircuitTargetSimulator, TSimulationLaun
     requiresOfflineTokenConsent: true,
   },
   [CircuitTargetSimulator.LearningEngine.key]: LARGE_CIRCUIT_TARGET,
-  // NEST runs as a machine job at every scale.
-  [CircuitTargetSimulator.Nest.key]: SMALL_CIRCUIT_TARGET,
+  // NEST runs as `circuit_simulation_nest_machine` at every scale; machine jobs need no offline token.
+  [CircuitTargetSimulator.Nest.key]: {
+    taskType: ObiOneTaskTypeDict.CircuitSimulation,
+    requiresOfflineTokenConsent: false,
+  },
 };
 
 export function resolveSimulationLaunchTarget({
