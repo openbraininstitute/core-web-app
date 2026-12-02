@@ -1,7 +1,9 @@
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { Select } from 'antd';
+import { useId } from 'react';
 
 import { Reference } from '@/features/scan-config/components/ui-elements/reference';
+import { scanConfigHeldTestId } from '@/features/scan-config/components/utils';
 import { Button } from '@/ui/molecules/button';
 import { cn } from '@/utils/css-class';
 
@@ -56,6 +58,7 @@ export function NeuronSetCombination({
 
   // a combined set must not reference itself, so exclude its own name from every row's dropdown
   const omit = selfName ? [selfName] : [];
+  const dropdownId = useId();
 
   const remaining = MAX_OPERATIONS - value.length;
   const canAdd = !disabled && value.length < MAX_OPERATIONS;
@@ -65,10 +68,12 @@ export function NeuronSetCombination({
       <div className="flex flex-col gap-3">
         {value.map(([ref, op], i) => {
           const refName = ref?.block_name ?? null;
+          const operatorOptionsId = `${dropdownId}-${i}`;
           return (
             <div
               // biome-ignore lint/suspicious/noArrayIndexKey: order-stable list edited via index
               key={i}
+              data-testid={`scan-config-combination-operation-${i + 1}`}
               className={cn(
                 'flex flex-col gap-1 border border-gray-200 p-3 rounded-md',
                 'hover:border-gray-50 hover:bg-white hover:shadow-sm'
@@ -92,8 +97,23 @@ export function NeuronSetCombination({
 
               <div className="text-gray-400 text-base mt-2">OPERATOR</div>
               <Select
+                data-testid={`scan-config-combination-operator-${i + 1}`}
+                data-scan-config-options={operatorOptionsId}
                 className="w-full"
                 disabled={disabled}
+                labelRender={({ label, value: chosen }) => (
+                  <span data-testid={scanConfigHeldTestId(String(chosen))} title={String(label)}>
+                    {label}
+                  </span>
+                )}
+                optionRender={(option) => (
+                  <span
+                    data-testid={`scan-config-option-${String(option.value)}`}
+                    data-scan-config-option-of={operatorOptionsId}
+                  >
+                    {option.label}
+                  </span>
+                )}
                 value={op}
                 options={OPERATION_OPTIONS}
                 onChange={(newOp: SetOperation) => onChange(value.with(i, [ref, newOp]))}

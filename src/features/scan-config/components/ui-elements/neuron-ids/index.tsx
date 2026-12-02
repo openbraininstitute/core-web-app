@@ -107,6 +107,7 @@ export default function NeuronIds({
           </Button>
           {
             <Button
+              data-testid="scan-config-neuron-ids-apply"
               className="text-primary-8 rounded-full font-bold"
               onClick={() => {
                 if (edit && isTextValid) {
@@ -197,7 +198,9 @@ const Ids = ({
   return (
     <div className="border border-gray-200 p-3 rounded-lg w-full ">
       <div className="flex justify-between items-center mb-3">
-        <div className="text-primary-8">{getTotalIdsText()}</div>
+        <div data-testid="scan-config-neuron-ids-count" className="text-primary-8">
+          {getTotalIdsText()}
+        </div>
         <div className="flex gap-2 justify-end">
           {!disabled && (
             <>
@@ -213,6 +216,7 @@ const Ids = ({
               </button>
               <button
                 type="button"
+                data-testid="scan-config-neuron-ids-edit"
                 className="text-gray-500 flex justify-center items-center border border-gray-200 px-2 py-1 rounded-full text-primary-9 text-sm gap-2"
                 onClick={onEditClick}
               >

@@ -15,6 +15,7 @@ import { Button } from './button';
 type TabProps = {
   visible?: boolean; //eslint-disable-line
   label: string; //eslint-disable-line
+  testId?: string; //eslint-disable-line
   children: ReactNode;
 };
 
@@ -60,6 +61,8 @@ export default function Tabs({
             size="lg"
             variant={variant === ViewVariant.Default ? 'ghost' : 'outline'}
             key={tab.props.label}
+            data-testid={tab.props.testId}
+            aria-pressed={activeIndex === index}
             onClick={() => setActiveIndex(index)}
             active={variant === ViewVariant.Light && activeIndex === index}
             className={cn(

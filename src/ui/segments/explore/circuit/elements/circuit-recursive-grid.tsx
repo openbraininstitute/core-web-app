@@ -176,6 +176,8 @@ export type CircuitRecursiveGridProps = {
   pagination?: boolean;
   pageSize?: number;
   className?: ComponentProps<'div'>['className'];
+  /** `data-testid` of the top-level wrapper only; nested levels do not receive it. */
+  testId?: string;
 };
 
 /**
@@ -202,6 +204,7 @@ export function CircuitRecursiveGrid({
   pagination = false,
   pageSize = 20,
   className,
+  testId,
 }: CircuitRecursiveGridProps) {
   const pathname = usePathname();
 
@@ -283,6 +286,7 @@ export function CircuitRecursiveGrid({
     // grid id + level + parent id make any depth of any grid addressable in the DOM
     <div
       id={`circuit-grid-level-${depth}${gridId ? `-${gridId}` : ''}${parentId ? `-${parentId}` : ''}`}
+      data-testid={testId}
       data-grid-level={depth}
       data-parent-id={parentId}
       className="w-full"

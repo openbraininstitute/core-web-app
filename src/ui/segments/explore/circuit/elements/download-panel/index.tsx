@@ -76,6 +76,7 @@ export function DownloadPanel() {
           <button
             type="button"
             onClick={onClose}
+            data-testid="circuit-download-panel-close"
             className="hover:bg-neutral-1/10 rounded-md px-2 py-1 text-white!"
             aria-label="Close"
           >

@@ -174,7 +174,9 @@ export function CostConfirmationModal({
 
             <div className="flex items-center justify-between border-t border-neutral-3 pt-4">
               <span className="text-lg font-bold">Total</span>
-              <span className="text-lg font-bold">{formatNumber(totalCredits)} credits</span>
+              <span data-testid="scan-config-cost-total" className="text-lg font-bold">
+                {formatNumber(totalCredits)} credits
+              </span>
             </div>
           </>
         )}

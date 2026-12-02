@@ -245,6 +245,7 @@ export function CircuitViewerChrome({
           {table && (
             <ChromeButton
               label={table.active ? 'Hide nodes table' : 'Show nodes table'}
+              testId="viewer-nodes-table-toggle"
               onClick={table.onToggle}
               active={table.active}
             >

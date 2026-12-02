@@ -11,15 +11,18 @@ export default function Tab({
   highlight,
   href,
   variant = ViewVariant.Light,
+  testId,
 }: {
   children: ReactNode;
   highlight: boolean;
   href: string;
   variant?: TViewVariant;
+  testId?: string;
 }) {
   return (
     <NextLink
       href={href}
+      data-testid={testId}
       className={cn(
         'flex group w-full items-center justify-between rounded-full p-3 pl-5 text-base font-bold shadow-xs border border-gray-100',
         'h-10 xl:h-12 text-md xl:text-lg gap-1.5 py-3 px-4 pr-2! p xl:px-6 xl:pr-2!',

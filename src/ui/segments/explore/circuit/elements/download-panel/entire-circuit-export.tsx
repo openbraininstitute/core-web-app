@@ -57,7 +57,11 @@ export default function EntireCircuitExport({ circuit }: Props) {
 
   return (
     <div className="bg-primary-8 mx-8 flex flex-col justify-between rounded-md p-8 shadow-xs">
-      <div id="download-header" className="flex w-full items-start justify-between gap-3">
+      <div
+        id="download-header"
+        data-testid="circuit-download-full-circuit"
+        className="flex w-full items-start justify-between gap-3"
+      >
         <div className="w-3/4 hyphens-auto">
           <div className="text-xl font-bold tracking-wide text-white uppercase">
             Download full circuit

@@ -28,6 +28,7 @@ export function Field({ field, className, data, variant = ViewVariant.Light }: F
 
   return (
     <div
+      data-testid={`metadata-field-${field}`}
       className={cn(
         'flex flex-col',
         variant === ViewVariant.Default ? 'text-white' : 'text-primary-7',
