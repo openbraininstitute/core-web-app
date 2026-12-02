@@ -94,9 +94,21 @@ describe('tabbed page', () => {
     expect(screen.getByRole('button', { name: 'Two' })).not.toHaveAttribute('data-testid');
   });
 
-  it('reports which tab is selected', () => {
+  it('leaves the selection unexposed unless the caller asks for it', () => {
     render(
       <Tabs defaultMessage="none">
+        <Tab label="One">first</Tab>
+        <Tab label="Two">second</Tab>
+      </Tabs>
+    );
+
+    expect(screen.getByRole('button', { name: 'One' })).not.toHaveAttribute('aria-pressed');
+    expect(screen.getByRole('button', { name: 'Two' })).not.toHaveAttribute('aria-pressed');
+  });
+
+  it('reports which tab is selected when the caller asks for it', () => {
+    render(
+      <Tabs defaultMessage="none" exposeSelection>
         <Tab label="One">first</Tab>
         <Tab label="Two">second</Tab>
       </Tabs>

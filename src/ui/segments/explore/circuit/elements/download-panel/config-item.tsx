@@ -8,6 +8,7 @@ import { DownloadIcon } from '@/components/icons';
 import { useAppNotification } from '@/components/notification';
 import { renderEmptyOrValue } from '@/entity-configuration/definitions/renderer';
 import { getEntityCorePresignedUrl } from '@/services/entity-download/pre-singed-url';
+import { NODES_SHOW_TYPE } from '@/ui/segments/explore/circuit/elements/download-panel/helpers';
 import { classNames } from '@/util/utils';
 import { formatBytes } from '@/utils/format';
 import { log } from '@/utils/logger';
@@ -48,7 +49,7 @@ function ConfigChild({
   };
 
   const shouldBeDisabled = !asset.path || !asset.size;
-  const isNodePopulation = showType === 'nodes';
+  const isNodePopulation = showType === NODES_SHOW_TYPE;
   const action = (
     <Button
       onClick={onClick}

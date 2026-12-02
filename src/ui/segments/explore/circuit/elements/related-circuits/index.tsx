@@ -42,7 +42,7 @@ export function RelatedCircuits({ circuit, variant = ViewVariant.Light }: Props)
 
   return (
     <div className={cn({ 'mt-5': variant !== ViewVariant.Default })}>
-      <Tabs defaultMessage="No related circuits found" variant={variant}>
+      <Tabs defaultMessage="No related circuits found" variant={variant} exposeSelection>
         <Tab
           label="Root circuit"
           testId="related-circuits-tab-root"

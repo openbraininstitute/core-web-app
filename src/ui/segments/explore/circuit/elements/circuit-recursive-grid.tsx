@@ -176,7 +176,6 @@ export type CircuitRecursiveGridProps = {
   pagination?: boolean;
   pageSize?: number;
   className?: ComponentProps<'div'>['className'];
-  /** `data-testid` of the top-level wrapper only; nested levels do not receive it. */
   testId?: string;
 };
 
