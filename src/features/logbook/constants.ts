@@ -39,6 +39,9 @@ export const UPLOAD_MAX_BYTES = config.LOGBOOK_UPLOAD_MAX_MB * 1024 * 1024;
 /** How long a failed upload keeps its block and red ring before the block is removed. */
 export const UPLOAD_FAILED_SHOW_MS = 2400;
 
+/** How long "Copied" (or "Copy failed") shows on an artifact's Copy button, in ms. */
+export const COPY_SHOW_MS = 1500;
+
 /** Code longer than this is shown without highlighting. */
 export const HIGHLIGHT_MAX_CHARS = 200_000;
 
@@ -183,6 +186,16 @@ export const CONTROL =
 /** In a pane 420 px wide or less, a bar control shows only its icon, in a white circle. */
 export const CONTROL_ICON_ONLY =
   '@max-[420px]/pane:w-9 @max-[420px]/pane:justify-center @max-[420px]/pane:bg-white @max-[420px]/pane:px-0 @max-[420px]/pane:text-primary-9 @max-[420px]/pane:shadow-back-btn';
+
+/** Hover intent of an unfolding title: wait this long before it opens, in ms. */
+export const UNFOLD_OPEN_MS = 140;
+
+/** And this long after the pointer leaves before it folds back, in ms. */
+export const UNFOLD_CLOSE_MS = 90;
+
+/** Shown while the pointer is on its `group/title`, or focused; always on touch screens. */
+export const SHOW_ON_TITLE_HOVER =
+  'opacity-0 transition-opacity duration-150 group-hover/title:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100';
 
 /** Yjs fragment that holds a page's blocks. */
 export const FRAGMENT = 'default';

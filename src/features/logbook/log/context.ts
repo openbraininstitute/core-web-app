@@ -2,7 +2,12 @@ import { useHocuspocusProvider } from '@hocuspocus/provider-react';
 import { isNil } from 'es-toolkit';
 import { createContext, useContext } from 'react';
 
-import type { ILogContext, TOpenEntityDetail, TOpenEntityPicker } from '@/features/logbook/types';
+import type {
+  ILogContext,
+  ILogRail,
+  TOpenEntityDetail,
+  TOpenEntityPicker,
+} from '@/features/logbook/types';
 
 export const useLivePage = () => useHocuspocusProvider();
 
@@ -15,6 +20,10 @@ export const useEntityPicker = (): TOpenEntityPicker | null => useContext(Entity
 export const EntityDetailContext = createContext<TOpenEntityDetail | null>(null);
 
 export const useEntityDetail = (): TOpenEntityDetail | null => useContext(EntityDetailContext);
+
+export const LogRailContext = createContext<ILogRail | null>(null);
+
+export const useLogRail = (): ILogRail | null => useContext(LogRailContext);
 
 export function useLogContext(): ILogContext {
   const context = useContext(LogContext);

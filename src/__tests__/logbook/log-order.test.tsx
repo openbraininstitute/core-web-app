@@ -21,6 +21,29 @@ test('the sort panel is placed against the search box, not a detached button', a
   await waitFor(() => expect(box).toHaveBeenCalled());
 });
 
+test('the sort panel follows the search box while open: the positioner watches the real box', async () => {
+  const watched: Element[] = [];
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe(element: Element) {
+        watched.push(element);
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+  );
+  render(
+    <label data-testid="search">
+      <input aria-label="Search logs" />
+      <OrderButton order={DEFAULT_ORDER} onOrder={vi.fn()} />
+    </label>
+  );
+  fireEvent.click(screen.getByRole('button', { name: /^Sort logs/ }));
+  await waitFor(() => expect(watched).toContain(screen.getByTestId('search')));
+  vi.unstubAllGlobals();
+});
+
 test('the notification settings panel is placed against its given anchor', async () => {
   const card = createRef<HTMLDivElement>();
   render(

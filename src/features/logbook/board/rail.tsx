@@ -1,20 +1,15 @@
 import { isNil, uniqBy } from 'es-toolkit';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { match } from 'ts-pattern';
 
 import { ActorVia } from '@/api/logbook/types';
 import { useContributors } from '@/features/logbook/api/contributors';
 import { colourOf } from '@/features/logbook/blocks/colour';
-import { OrderButton } from '@/features/logbook/board/log-order';
 import { DROPDOWN_ITEM, POPOVER_PANEL } from '@/features/logbook/constants';
-import { PillSkeletons } from '@/features/logbook/elements/skeletons';
-import { dateOf } from '@/features/logbook/helpers';
-import { DeleteLogDialog } from '@/features/logbook/log/delete-log-dialog';
 import { NotifyPopover } from '@/features/logbook/log/menus';
 import { useNotifySettings } from '@/features/logbook/log/notify-settings';
-import { PopoverAlign, PopoverSide, RailHeading } from '@/features/logbook/types';
-import { Collapse } from '@/ui/molecules/collapse';
+import { PopoverAlign, PopoverSide } from '@/features/logbook/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,25 +19,17 @@ import {
 import { Icon } from '@/ui/molecules/icon';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
 import { AvatarGroup } from '@/ui/segments/avatar-group';
-import timeElapsedFromToday from '@/util/date';
 import { cn } from '@/utils/css-class';
 
 import type { ReactNode, RefObject } from 'react';
 import type { IResearchLog } from '@/api/entitycore/types/entities/research-log';
 import type { IContributor } from '@/api/logbook/types';
-import type {
-  IMore,
-  IRailProps,
-  IScope,
-  TPopoverAlign,
-  TPopoverSide,
-} from '@/features/logbook/types';
+import type { IMore, IScope, TPopoverAlign, TPopoverSide } from '@/features/logbook/types';
 import type { WorkspaceContext } from '@/types/common';
 import type { IAvatarGroupMember } from '@/ui/segments/avatar-group';
 
 const SCOPE_BUTTON =
   'grid size-8 place-items-center rounded-full border-0 bg-transparent text-label transition-[background-color,color] duration-150 ease-[ease] hover:bg-white';
-const LIST_EMPTY = 'px-3 text-[14px] text-neutral-4';
 
 export const membersOf = (
   log: IResearchLog,
@@ -451,182 +438,5 @@ export function RenameField({
         if (event.key === 'Escape') finish(onCancel);
       }}
     />
-  );
-}
-
-export function Rail(props: IRailProps) {
-  const { logs: shown, scope, activeId } = props;
-  const [renaming, setRenaming] = useState<string | null>(null);
-  const [failed, setFailed] = useState<{ readonly id: string; readonly text: string } | null>(null);
-  const run = (id: string, write: Promise<unknown>): void => {
-    setFailed(null);
-    write.catch((error: unknown) =>
-      setFailed({ id, text: error instanceof Error ? error.message : 'It did not work.' })
-    );
-  };
-  const rename = (id: string, name: string): void => {
-    setRenaming(null);
-    run(id, props.onRename(id, name));
-  };
-  const [deleting, setDeleting] = useState<IResearchLog | null>(null);
-  const [folded, setFolded] = useState(false);
-  const [closingId, setClosingId] = useState<string | null>(null);
-  const [lastActiveId, setLastActiveId] = useState(activeId);
-  if (lastActiveId !== activeId) {
-    setLastActiveId(activeId);
-    setClosingId(folded ? null : lastActiveId);
-    setFolded(false);
-  }
-  return (
-    <>
-      {props.heading === RailHeading.None ? null : (
-        <div className="flex items-center justify-between p-[4px_4px_0_8px]">
-          <h2 className="text-[20px] font-bold">Research logs</h2>
-          {props.heading === RailHeading.Drawer ? (
-            <button
-              type="button"
-              className="logbook-icon-btn size-10"
-              aria-label="Close the list of logs"
-              onClick={props.onClose}
-            >
-              <Icon name="close" size={14} stroke={2.4} />
-            </button>
-          ) : null}
-        </div>
-      )}
-      <div className="flex items-center justify-between gap-2">
-        <ScopeFilter scope={scope} onScope={props.onScope} />
-        <div className="flex items-center gap-1">
-          <SettingsButton />
-          <NewButton creating={props.creating} onNew={props.onNew} />
-        </div>
-      </div>
-      <SearchField value={props.search} onSearch={props.onSearch}>
-        <OrderButton order={props.order} onOrder={props.onOrder} />
-      </SearchField>
-      <nav
-        className="scroll-thin -mr-2 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-4 pb-2 [scrollbar-gutter:stable]"
-        aria-label="Research logs"
-        aria-busy={props.loading || props.more.loading}
-      >
-        {props.error ? <p className={LIST_EMPTY}>{props.error}</p> : null}
-        {props.loading ? <PillSkeletons count={6} /> : null}
-        {!props.loading && !props.error && shown.length === 0 ? (
-          <LogsEmpty query={props.search} scope={scope} compact />
-        ) : null}
-        {shown.map((log) => (
-          <Fragment key={log.id}>
-            <div
-              className="group relative rounded-[12px] bg-fill-card transition-[background-color] duration-150 ease-[ease] hover:bg-fill-card-hover data-[on=true]:bg-primary-9"
-              data-on={log.id === activeId}
-            >
-              <button
-                type="button"
-                className="absolute inset-0 rounded-[12px] border-0 bg-transparent"
-                aria-current={log.id === activeId ? 'page' : undefined}
-                aria-label={log.name}
-                onClick={() => props.onPick(log.id)}
-              />
-              <div className="pointer-events-none relative flex flex-col gap-1 p-[12px_14px_12px_16px]">
-                <span className="flex items-start gap-1.5 pr-[30px] group-data-[on=true]:pr-[66px]">
-                  {renaming === log.id ? (
-                    <RenameField
-                      name={log.name}
-                      onSave={(name) => rename(log.id, name)}
-                      onCancel={() => setRenaming(null)}
-                    />
-                  ) : (
-                    <span className="line-clamp-2 min-w-0 text-[15px] leading-5 font-bold break-words text-primary-9 group-data-[on=true]:text-white">
-                      {log.name}
-                    </span>
-                  )}
-                  {log.authorized_public ? (
-                    <span
-                      className="mt-px grid size-[18px] flex-none place-items-center rounded-[6px] bg-scope-public-bg text-scope-public-fg"
-                      title="Public"
-                    >
-                      <Icon name="globe" size={12} stroke={2} />
-                    </span>
-                  ) : null}
-                </span>
-                {failed?.id === log.id ? (
-                  <span className="text-[12px] font-semibold text-destructive" role="alert">
-                    {failed.text}
-                  </span>
-                ) : null}
-                {log.description.trim().length > 0 ? (
-                  <span className="line-clamp-3 text-[13px] leading-[18px] text-neutral-10 group-data-[on=true]:text-white group-data-[on=true]:opacity-85">
-                    {log.description}
-                  </span>
-                ) : null}
-                <span
-                  className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-neutral-4 group-data-[on=true]:text-white"
-                  title={`Created ${dateOf(log.creation_date)} by ${log.created_by.pref_label}. Updated ${dateOf(log.update_date)}.`}
-                >
-                  <LogWriters project={props.project} log={log} />
-                  <span className="ml-auto flex-none">{timeElapsedFromToday(log.update_date)}</span>
-                </span>
-              </div>
-              <CardMenu
-                name={log.name}
-                onRename={() => setRenaming(log.id)}
-                onDelete={() => setDeleting(log)}
-              >
-                <button
-                  type="button"
-                  className="absolute top-2 right-2 grid size-7 place-items-center rounded-full border-0 bg-transparent text-neutral-4 opacity-0 transition-opacity duration-150 ease-[ease] group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 group-data-[on=true]:bg-white/14 group-data-[on=true]:opacity-100 group-data-[on=true]:text-white"
-                  aria-label={`Actions for ${log.name}`}
-                >
-                  <Icon name="dots" size={16} stroke={2.4} />
-                </button>
-              </CardMenu>
-              {log.id === activeId ? (
-                <button
-                  type="button"
-                  className="absolute top-2 right-10 grid size-7 cursor-pointer place-items-center rounded-full border-0 bg-white/14 text-white"
-                  aria-expanded={!folded}
-                  aria-controls={`pages-${log.id}`}
-                  aria-label={
-                    folded ? `Show the pages of ${log.name}` : `Hide the pages of ${log.name}`
-                  }
-                  title={folded ? 'Show pages' : 'Hide pages'}
-                  onClick={() => setFolded(!folded)}
-                >
-                  <span
-                    className={cn(
-                      'flex transition-transform duration-150 motion-reduce:transition-none',
-                      folded && '-rotate-90'
-                    )}
-                  >
-                    <Icon name="chevronDown" size={16} stroke={2.4} />
-                  </span>
-                </button>
-              ) : null}
-            </div>
-            {log.id === activeId || log.id === closingId ? (
-              <Collapse
-                open={log.id === activeId && !folded}
-                id={`pages-${log.id}`}
-                className="-mt-2"
-                onClosed={() => {
-                  if (log.id === closingId) setClosingId(null);
-                }}
-              >
-                {props.outlineOf(log)}
-              </Collapse>
-            ) : null}
-          </Fragment>
-        ))}
-        <LoadMore more={props.more} skeleton={<PillSkeletons count={2} />} />
-      </nav>
-      {isNil(deleting) ? null : (
-        <DeleteLogDialog
-          log={deleting}
-          project={props.project}
-          onDelete={() => props.onDelete(deleting.id)}
-          onClose={() => setDeleting(null)}
-        />
-      )}
-    </>
   );
 }

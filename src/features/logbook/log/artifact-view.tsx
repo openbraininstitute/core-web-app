@@ -14,6 +14,7 @@ import {
 import {
   CONTROL,
   CONTROL_ICON_ONLY,
+  COPY_SHOW_MS,
   ZOOM_MAX,
   ZOOM_MIN,
   ZOOM_STEP,
@@ -26,14 +27,20 @@ import { savedOf } from '@/features/logbook/helpers';
 import { useObjectUrl } from '@/features/logbook/hooks/use-object-url';
 import { ArtifactIcon } from '@/features/logbook/log/artifact-icon';
 import { useLogContext } from '@/features/logbook/log/context';
-import { ArtifactKind } from '@/features/logbook/types';
+import { ArtifactKind, CopyState } from '@/features/logbook/types';
 import { Icon } from '@/ui/molecules/icon';
 import timeElapsedFromToday from '@/util/date';
 import { cn } from '@/utils/css-class';
 import { formatBytes } from '@/utils/format';
 
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import type { IArtifact, IView } from '@/features/logbook/types';
+import type { IArtifact, IView, TCopyState } from '@/features/logbook/types';
+
+/** Artifacts shown as text (markdown, CSV, code, JSON...): the ones a Copy button can copy. */
+const isText = (artifact: IArtifact): boolean =>
+  artifact.kind !== ArtifactKind.Image &&
+  artifact.kind !== ArtifactKind.Pdf &&
+  artifact.kind !== ArtifactKind.Other;
 
 const NOTE = 'p-6 text-[14px] text-neutral-4';
 const TOOL =
@@ -229,6 +236,27 @@ export function ArtifactBar({
     if (isFile)
       save(await client.fetchQuery(fileBlobQuery(logId, folderId, path, project)), artifact.name);
   };
+  const [copy, setCopy] = useState<TCopyState>(CopyState.Idle);
+  useEffect(() => {
+    if (copy === CopyState.Idle) return;
+    const timer = setTimeout(() => setCopy(CopyState.Idle), COPY_SHOW_MS);
+    return () => clearTimeout(timer);
+  }, [copy]);
+  // The same queries the viewer reads, so the text is already cached: no second download.
+  const copyText = (): void => {
+    const text = isNotNil(artifact.assetId)
+      ? client.fetchQuery(documentTextQuery(logId, artifact.assetId, project))
+      : client.fetchQuery(fileTextQuery(logId, folderId, path, project));
+    text
+      .then((value) => navigator.clipboard.writeText(value))
+      .then(() => setCopy(CopyState.Copied))
+      .catch(() => setCopy(CopyState.Failed));
+  };
+  const copyLabel = match(copy)
+    .with(CopyState.Copied, () => 'Copied')
+    .with(CopyState.Failed, () => 'Copy failed')
+    .with(CopyState.Idle, () => 'Copy')
+    .exhaustive();
   return (
     <>
       <span className="min-w-0 flex-1 truncate text-[13px] text-neutral-4">
@@ -262,6 +290,25 @@ export function ArtifactBar({
           </button>
         </IconTip>
       )}
+      {isText(artifact) ? (
+        <IconTip label={copyLabel}>
+          <button
+            type="button"
+            className={cn(
+              CONTROL,
+              'bg-fill-2 text-primary-9 hover:bg-fill-item-hover',
+              CONTROL_ICON_ONLY
+            )}
+            aria-label={`Copy the text of ${artifact.name}`}
+            onClick={copyText}
+          >
+            <Icon name={copy === CopyState.Copied ? 'check' : 'copy'} size={15} />
+            <span className="@max-[420px]/pane:hidden!" data-tip-label aria-live="polite">
+              {copyLabel}
+            </span>
+          </button>
+        </IconTip>
+      ) : null}
       <IconTip label="Download">
         <button
           type="button"

@@ -9,8 +9,6 @@ import {
   STORAGE_VERSION,
 } from '@/features/logbook/constants';
 
-import type { PointerEvent as ReactPointerEvent } from 'react';
-
 export const clip = (text: string, length: number): string => {
   const flat = text.replace(/\s+/g, ' ').trim();
   return flat.length <= length ? flat : `${flat.slice(0, length - 1)}…`;
@@ -76,21 +74,4 @@ export function useNow(intervalMs = CLOCK_MS, running = true): number {
     return () => clearInterval(timer);
   }, [intervalMs, running]);
   return now;
-}
-
-export function dragHandle(
-  event: ReactPointerEvent<HTMLElement>,
-  onMove: (move: PointerEvent, stop: () => void) => void
-): void {
-  const handle = event.currentTarget;
-  handle.setPointerCapture(event.pointerId);
-  const move = (e: PointerEvent): void => onMove(e, stop);
-  function stop(): void {
-    handle.removeEventListener('pointermove', move);
-    handle.removeEventListener('pointerup', stop);
-    handle.removeEventListener('pointercancel', stop);
-  }
-  handle.addEventListener('pointermove', move);
-  handle.addEventListener('pointerup', stop);
-  handle.addEventListener('pointercancel', stop);
 }
