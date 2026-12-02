@@ -29,7 +29,7 @@ test('the tabs switch the rail; the page list shows on Pages only', () => {
 
   shown.rerender(rail(RailTab.Artifacts, vi.fn(), onTab));
   expect(screen.queryByText('page list')).toBeNull();
-  expect(screen.getByText('Artifacts show once the page is open.')).toBeTruthy();
+  expect(screen.getByText('Artifacts will show once the page is open.')).toBeTruthy();
 });
 
 test('the slot the open page draws into stays the same node across tab switches', () => {
