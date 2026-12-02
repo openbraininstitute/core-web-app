@@ -220,23 +220,23 @@ describe('coordinate card selection state', () => {
     return screen.getByTestId('scan-config-coordinate-cfg-1');
   }
 
-  it('reports a selected card as pressed', () => {
-    expect(card(true)).toHaveAttribute('aria-pressed', 'true');
+  it('marks a selected card as the current one', () => {
+    expect(card(true)).toHaveAttribute('aria-current', 'true');
   });
 
-  it('reports an unselected card as not pressed', () => {
-    expect(card(false)).toHaveAttribute('aria-pressed', 'false');
+  it('leaves an unselected card unmarked', () => {
+    expect(card(false)).not.toHaveAttribute('aria-current');
   });
 
-  it('reports a card with no selection state as not pressed', () => {
-    expect(card()).toHaveAttribute('aria-pressed', 'false');
+  it('leaves a card with no selection state unmarked', () => {
+    expect(card()).not.toHaveAttribute('aria-current');
   });
 
-  it('keeps the role and the name', () => {
+  it('keeps the role and the name, and does not present the card as a toggle', () => {
     card(true);
-    expect(screen.getByRole('button', { name: 'Coordinate 1', pressed: true })).toBe(
-      screen.getByTestId('scan-config-coordinate-cfg-1')
-    );
+    const button = screen.getByRole('button', { name: 'Coordinate 1' });
+    expect(button).toBe(screen.getByTestId('scan-config-coordinate-cfg-1'));
+    expect(button).not.toHaveAttribute('aria-pressed');
   });
 });
 

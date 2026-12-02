@@ -102,8 +102,8 @@ describe('tabbed page', () => {
       </Tabs>
     );
 
-    expect(screen.getByRole('button', { name: 'One' })).not.toHaveAttribute('aria-pressed');
-    expect(screen.getByRole('button', { name: 'Two' })).not.toHaveAttribute('aria-pressed');
+    expect(screen.getByRole('button', { name: 'One' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('button', { name: 'Two' })).not.toHaveAttribute('aria-current');
   });
 
   it('reports which tab is selected when the caller asks for it', () => {
@@ -114,13 +114,14 @@ describe('tabbed page', () => {
       </Tabs>
     );
 
-    expect(screen.getByRole('button', { name: 'One', pressed: true })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Two', pressed: false })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'One' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: 'Two' })).not.toHaveAttribute('aria-current');
 
     fireEvent.click(screen.getByRole('button', { name: 'Two' }));
 
-    expect(screen.getByRole('button', { name: 'One', pressed: false })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Two', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'One' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('button', { name: 'Two' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: 'Two' })).not.toHaveAttribute('aria-pressed');
   });
 });
 
@@ -134,17 +135,14 @@ describe('related circuits', () => {
     const parent = screen.getByTestId('related-circuits-tab-parent');
     expect(root).toBe(screen.getByRole('button', { name: 'Root circuit' }));
     expect(parent).toBe(screen.getByRole('button', { name: 'Parent circuit' }));
-    expect(root).toHaveAttribute('aria-pressed', 'true');
-    expect(parent).toHaveAttribute('aria-pressed', 'false');
+    expect(root).toHaveAttribute('aria-current', 'true');
+    expect(parent).not.toHaveAttribute('aria-current');
 
     fireEvent.click(parent);
 
-    expect(screen.getByTestId('related-circuits-tab-root')).toHaveAttribute(
-      'aria-pressed',
-      'false'
-    );
+    expect(screen.getByTestId('related-circuits-tab-root')).not.toHaveAttribute('aria-current');
     expect(screen.getByTestId('related-circuits-tab-parent')).toHaveAttribute(
-      'aria-pressed',
+      'aria-current',
       'true'
     );
   });

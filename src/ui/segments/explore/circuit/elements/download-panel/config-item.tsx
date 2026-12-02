@@ -72,6 +72,7 @@ function ConfigChild({
     <div
       data-testid="circuit-download-file"
       data-file-name={title}
+      data-file-path={asset.path}
       className="flex w-full flex-col"
     >
       <div className="flex w-full flex-row items-center justify-between gap-y-10">

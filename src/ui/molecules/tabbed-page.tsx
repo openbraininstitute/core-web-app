@@ -64,7 +64,7 @@ export default function Tabs({
             variant={variant === ViewVariant.Default ? 'ghost' : 'outline'}
             key={tab.props.label}
             data-testid={tab.props.testId}
-            aria-pressed={exposeSelection ? activeIndex === index : undefined}
+            aria-current={exposeSelection && activeIndex === index ? 'true' : undefined}
             onClick={() => setActiveIndex(index)}
             active={variant === ViewVariant.Light && activeIndex === index}
             className={cn(
