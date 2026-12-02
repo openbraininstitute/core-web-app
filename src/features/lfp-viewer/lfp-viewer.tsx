@@ -107,17 +107,17 @@ export function LfpViewer({
   report: SimulationReport | null;
 }) {
   const source = { ctx, resultId: entity.id, assetId: asset.id };
-  const { status, summary } = useLfpSummary(source);
+  const { status, summary, summaryError } = useLfpSummary(source);
   const { model } = useSimulation();
   const circuit = replaySubject(model)?.circuit;
   const contacts = useContactPositions(
     ctx,
     recordingArrayId(report?.electrodes_file),
-    summary.data?.index.contacts
+    summary?.index.contacts
   );
   const sidePanel = useResultsSidePanel();
 
-  if ((status.error && !status.data) || summary.error) {
+  if ((status.error && !status.data) || (summaryError && !summary)) {
     return (
       <Empty
         className="p-2em"
@@ -125,7 +125,7 @@ export function LfpViewer({
       />
     );
   }
-  if (status.data?.state === 'building') {
+  if (status.data?.state === 'building' && !summary) {
     return <Summarising queuePosition={status.data.queue_position ?? null} />;
   }
   if (status.data?.state === 'refused') {
@@ -139,7 +139,7 @@ export function LfpViewer({
   if (status.data?.state === 'failed') {
     return <Empty className="p-2em" description="Summarising this LFP report failed" />;
   }
-  if (!summary.data) {
+  if (!summary) {
     return sidePanel?.target ? (
       <LoadingFilePanes title={TRACES_TITLE} panelTitles={PANEL_TITLES} tableTitle={TABLE_TITLE} />
     ) : (
@@ -148,12 +148,10 @@ export function LfpViewer({
       </div>
     );
   }
-  if (summary.data.index.contacts === 0) {
+  if (summary.index.contacts === 0) {
     return <Empty className="p-2em" description="This LFP report has no contacts" />;
   }
-  return (
-    <LfpReportView source={source} summary={summary.data} circuit={circuit} contacts={contacts} />
-  );
+  return <LfpReportView source={source} summary={summary} circuit={circuit} contacts={contacts} />;
 }
 
 const REFUSALS: Record<TNoSummaryReason, string> = {

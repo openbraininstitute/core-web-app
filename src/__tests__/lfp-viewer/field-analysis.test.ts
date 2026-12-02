@@ -193,6 +193,24 @@ describe('spectrogram', () => {
     expect(decibels[band * times.length + 300]).toBeLessThan(-200);
   });
 
+  it.each([
+    ['longer than 600 segments', 2 ** 22],
+    ['shorter than 600 segments', 1_000_000],
+  ])('sees a burst in the last 50 steps of a run %s', (_, steps) => {
+    const dt = 0.025;
+    const row = new Float64Array(steps);
+    row.set(sine(4000, 50, dt, 30_000), steps - 50);
+    const result = spectrogram(row, 1, dt, 0);
+    if (!result) throw new Error('No spectrogram');
+    const { times, frequencies, decibels } = result;
+    const band = frequencies.findIndex((f) => f >= 4000);
+    const last = decibels[band * times.length + times.length - 1];
+    const middle = decibels[band * times.length + 300];
+    expect(times.length).toBeLessThanOrEqual(600);
+    expect(times[times.length - 1]).toBeLessThan(steps * dt);
+    expect(last - middle).toBeGreaterThan(50);
+  });
+
   it('has nothing to say of a run under a segment', () => {
     expect(spectrogram(new Float64Array(10), 1, 1, 0)).toBeNull();
   });

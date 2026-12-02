@@ -1,4 +1,4 @@
-import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 
 import {
@@ -23,6 +23,7 @@ import {
   readTile,
   rowsField,
   sumFields,
+  sumRows,
   windowField,
   windowLevel,
   windowTiles,
@@ -49,6 +50,7 @@ import type { WorkspaceContext } from '@/types/common';
 const BUILDING_POLL_MS = 5000;
 const REGROUP_POLL_MS = 60_000;
 const REGROUP_POLL_FOR_MS = 60 * 60_000;
+const SUMMARY_RETRIES = 2;
 
 /** The bytes of full rows one view may ask for, 2 a step. */
 export const MAX_ROW_BYTES = 512 * 2 ** 20;
@@ -133,10 +135,11 @@ export function useLfpSummary(source: TLfpSummarySource) {
   });
   const ready = status.data?.state === 'ready' ? status.data : null;
 
-  const summary = useQuery({
+  const summary = useQuery<TLfpSummary>({
     queryKey: keyBuilderLfpSummary.data(source, ready?.sha256),
     enabled: ready !== null,
-    placeholderData: keepPreviousData,
+    retry: (failures, error) => failures < SUMMARY_RETRIES && !isLfpSummaryChanged(error),
+    refetchInterval: (query) => (query.state.status === 'error' ? REGROUP_POLL_MS : false),
     staleTime: Infinity,
     gcTime: 5 * 60_000,
     queryFn: async ({ signal }): Promise<TLfpSummary> => {
@@ -156,7 +159,9 @@ export function useLfpSummary(source: TLfpSummarySource) {
     },
   });
 
-  return { status, summary };
+  const [kept, setKept] = useState<TLfpSummary | null>(null);
+  if (summary.data && summary.data !== kept) setKept(summary.data);
+  return { status, summary: summary.data ?? kept, summaryError: summary.error };
 }
 
 type TSummaryRead = { queryClient: QueryClient; source: TLfpSummarySource; sha256: string };
@@ -398,12 +403,12 @@ export function useContactRows(
     (results: UseQueryResult<Int16Array>[]): TContactRows => ({
       field:
         results.length > 0 && results.every((r) => r.data)
-          ? sumFields(
-              choice.groups.map((group, g) =>
-                rowsField(
-                  index,
-                  axis.scales[group],
-                  contacts.map((_, c) => results[c * choice.groups.length + g].data as Int16Array)
+          ? sumRows(
+              index,
+              choice.groups.map((group) => axis.scales[group]),
+              contacts.map((_, c) =>
+                choice.groups.map(
+                  (_, g) => results[c * choice.groups.length + g].data as Int16Array
                 )
               )
             )

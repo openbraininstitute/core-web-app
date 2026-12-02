@@ -18,6 +18,7 @@ import {
   rowsField,
   sliceOf,
   sumFields,
+  sumRows,
   toGroupScale,
 } from '@/features/lfp-viewer/summary';
 
@@ -341,6 +342,42 @@ describe('sumFields', () => {
     const sum = sumFields([field(0.5, [0, 0]), field(2, [0, 0])]);
     expect(Array.from(sum.data)).toEqual([0, 0]);
     expect(sum.scale).toBe(1);
+  });
+});
+
+describe('sumRows', () => {
+  const index = { time: { start: 5, dt: 0.5, steps: 3 } } as unknown as TLfpSummaryIndex;
+  const rows = [
+    [Int16Array.of(32767, -100, 0), Int16Array.of(1000, 100, 7)],
+    [Int16Array.of(1, 2, 3), Int16Array.of(-4, 5, -32768)],
+  ];
+
+  it('adds the groups as their fields would add up', () => {
+    const scales = [0.5, 2];
+    const groups = scales.map((scale, g) =>
+      rowsField(
+        index,
+        scale,
+        rows.map((of) => of[g])
+      )
+    );
+    expect(sumRows(index, scales, rows)).toEqual(sumFields(groups));
+  });
+
+  it('packs the rows of one group as they are', () => {
+    const one = rows.map(([row]) => [row]);
+    expect(sumRows(index, [0.5], one)).toEqual(
+      rowsField(
+        index,
+        0.5,
+        rows.map(([row]) => row)
+      )
+    );
+  });
+
+  it('keeps a silent sum readable', () => {
+    const silent = [[new Int16Array(3), new Int16Array(3)]];
+    expect(sumRows(index, [1, 1], silent).scale).toBe(1);
   });
 });
 

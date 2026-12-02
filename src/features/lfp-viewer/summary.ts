@@ -460,6 +460,16 @@ export function windowField(
   };
 }
 
+const fullField = ({ time }: TLfpSummaryIndex, scale: number, data: Int16Array): TLfpField => ({
+  contacts: data.length / time.steps,
+  bins: time.steps,
+  binMs: time.dt,
+  start: time.start,
+  kind: 'value',
+  data,
+  scale,
+});
+
 /** Contacts' full-resolution rows as one field, a row each in the order given. */
 export function rowsField(
   index: TLfpSummaryIndex,
@@ -471,15 +481,7 @@ export function rowsField(
   rows.forEach((row, i) => {
     data.set(row, i * steps);
   });
-  return {
-    contacts: rows.length,
-    bins: steps,
-    binMs: index.time.dt,
-    start: index.time.start,
-    kind: 'value',
-    data,
-    scale,
-  };
+  return fullField(index, scale, data);
 }
 
 export function sumFields(fields: readonly TLfpField[]): TLfpField {
@@ -490,10 +492,43 @@ export function sumFields(fields: readonly TLfpField[]): TLfpField {
   }
   let peak = 0;
   for (const value of sum) peak = Math.max(peak, Math.abs(value));
-  const scale = peak > 0 ? peak / 32767 : 1;
+  const scale = scaleOfPeak(peak);
   const data = new Int16Array(sum.length);
   for (let i = 0; i < sum.length; i++) data[i] = Math.round(sum[i] / scale);
   return { ...fields[0], scale, data };
+}
+
+const scaleOfPeak = (peak: number) => (peak > 0 ? peak / 32767 : 1);
+
+/** Contacts' full-resolution rows added up across groups, `rows` by contact, then by group. */
+export function sumRows(
+  index: TLfpSummaryIndex,
+  scales: readonly number[],
+  rows: readonly (readonly Int16Array[])[]
+): TLfpField {
+  if (scales.length === 1) {
+    return rowsField(
+      index,
+      scales[0],
+      rows.map(([row]) => row)
+    );
+  }
+  const { steps } = index.time;
+  const sumAt = (groups: readonly Int16Array[], i: number) => {
+    let value = 0;
+    for (let g = 0; g < scales.length; g++) value += groups[g][i] * scales[g];
+    return value;
+  };
+  let peak = 0;
+  for (const groups of rows) {
+    for (let i = 0; i < steps; i++) peak = Math.max(peak, Math.abs(sumAt(groups, i)));
+  }
+  const scale = scaleOfPeak(peak);
+  const data = new Int16Array(rows.length * steps);
+  rows.forEach((groups, c) => {
+    for (let i = 0; i < steps; i++) data[c * steps + i] = Math.round(sumAt(groups, i) / scale);
+  });
+  return fullField(index, scale, data);
 }
 
 /** A field's stats, per contact in the order of `names`, from its values as they stand. */

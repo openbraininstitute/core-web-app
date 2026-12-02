@@ -714,6 +714,10 @@ export function FieldPlot({
     return () => onContactHover?.(null);
   }, [hoverContact, onContactHover]);
   const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelClick = () => {
+    if (clickTimerRef.current !== null) clearTimeout(clickTimerRef.current);
+    clickTimerRef.current = null;
+  };
   useEffect(
     () => () => {
       if (clickTimerRef.current !== null) clearTimeout(clickTimerRef.current);
@@ -769,7 +773,11 @@ export function FieldPlot({
         onPointerMove={(e) => {
           const x = localX(e);
           const y = localY(e);
-          if (drag) setDrag({ ...drag, x1: inPlot(x) });
+          if (drag) {
+            const x1 = inPlot(x);
+            if (Math.abs(x1 - drag.x0) >= DRAG_PX) cancelClick();
+            setDrag({ ...drag, x1 });
+          }
           const group = drag
             ? undefined
             : markerGroupAt(groupsRef.current, x - plot.left, y - plot.top, plot);
@@ -820,11 +828,7 @@ export function FieldPlot({
             const y = localY(e);
             const r = rowCount === 0 || y < plot.top || y > plot.bottom ? null : rowOf(y);
             if (r === null) return;
-            if (clickTimerRef.current !== null) {
-              clearTimeout(clickTimerRef.current);
-              clickTimerRef.current = null;
-              return;
-            }
+            cancelClick();
             const contact = mode === FieldPlotMode.Map ? rows[r].lead : traces[r];
             clickTimerRef.current = setTimeout(() => {
               clickTimerRef.current = null;
@@ -836,7 +840,10 @@ export function FieldPlot({
           const b = timeOf(Math.max(drag.x0, x1));
           if (b - a >= minSpanMs) onWindowChange([a, b]);
         }}
-        onDoubleClick={() => onWindowChange(null)}
+        onDoubleClick={() => {
+          cancelClick();
+          onWindowChange(null);
+        }}
       >
         <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
         <canvas
