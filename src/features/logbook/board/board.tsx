@@ -19,6 +19,7 @@ import { useLayout } from '@/features/logbook/board/layout';
 import { LogRail } from '@/features/logbook/board/log-rail';
 import { PageOutline } from '@/features/logbook/board/page-outline';
 import { UnsentCopies } from '@/features/logbook/board/unsent-copies';
+import { PageEdits } from '@/features/logbook/collaboration/page-edits';
 import {
   RAIL_FLOOR,
   RAIL_MAX,
@@ -101,6 +102,7 @@ export function Board({ me, project, logId, pageId }: IBoardProps) {
   const [railTab, setRailTab] = useState<TRailTab>(RailTab.Pages);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [pageOpener] = useState(() => new Latest<((page: IPage) => void) | null>(null));
+  const [edits] = useState(() => new PageEdits());
 
   const [seenLayout, setSeenLayout] = useState(layout);
   if (seenLayout !== layout) {
@@ -181,6 +183,7 @@ export function Board({ me, project, logId, pageId }: IBoardProps) {
     },
     close: () => setDrawerOpen(false),
     pageOpener,
+    edits,
   };
 
   const rail = isNil(logId) ? null : (
@@ -198,6 +201,7 @@ export function Board({ me, project, logId, pageId }: IBoardProps) {
         logId={logId}
         logName={active?.name ?? 'Research log'}
         pageId={pageId}
+        edits={edits}
         onOpen={openPage}
       />
     </LogRail>

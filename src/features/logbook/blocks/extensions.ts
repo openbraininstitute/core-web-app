@@ -31,7 +31,7 @@ export const contentExtensions: AnyExtension[] = [
   // Undo comes from Yjs, not ProseMirror's history.
   StarterKit.configure({
     undoRedo: false,
-    heading: { levels: [1, 2, 3] },
+    heading: { levels: [1, 2, 3, 4, 5] },
     link: { openOnClick: false, autolink: true },
   }),
   TableKit.configure({ table: { resizable: false } }),

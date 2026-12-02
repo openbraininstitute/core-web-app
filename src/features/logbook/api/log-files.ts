@@ -17,6 +17,8 @@ import type { IResearchLogAsset } from '@/api/entitycore/types/entities/research
 import type { DirectoryListContent } from '@/api/entitycore/types/shared/global';
 import type {
   IArtifact,
+  IArtifactFolder,
+  IArtifactFolderDraft,
   ILogDocument,
   ILogFile,
   ILogFiles,
@@ -70,6 +72,68 @@ export function artifactsOf(data: ILogFiles): IArtifact[] {
       pageId: null,
     }));
   return [...documents, ...files];
+}
+
+/**
+ * The folder of the synced pages. They are records of their own, not files of the directory;
+ * a control character keeps this key apart from any real folder (the server refuses one in a name).
+ */
+export const SYNCED_FOLDER = '\u0000synced';
+
+const draftOf = (key: string, name: string): IArtifactFolderDraft => ({
+  key,
+  name,
+  folders: new Map(),
+  files: [],
+});
+
+function folderOfDraft(draft: IArtifactFolderDraft): IArtifactFolder {
+  const folders = [...draft.folders.values()]
+    .map(folderOfDraft)
+    .toSorted(
+      (a, b) =>
+        Number(b.key === SYNCED_FOLDER) - Number(a.key === SYNCED_FOLDER) ||
+        a.name.localeCompare(b.name)
+    );
+  return {
+    key: draft.key,
+    name: draft.name,
+    folders,
+    files: draft.files,
+    count: draft.files.length + folders.reduce((sum, folder) => sum + folder.count, 0),
+  };
+}
+
+/** The artifacts as a folder tree: synced pages in a folder of their own, files in the order given. */
+export function artifactTreeOf(artifacts: readonly IArtifact[]): IArtifactFolder {
+  const top = draftOf('', '');
+  for (const artifact of artifacts) {
+    const parts = isNil(artifact.path)
+      ? [SYNCED_FOLDER]
+      : artifact.where.split('/').filter((part) => part.length > 0);
+    let at = top;
+    for (const part of parts) {
+      const key = at.key === '' ? part : `${at.key}/${part}`;
+      const next =
+        at.folders.get(part) ?? draftOf(key, part === SYNCED_FOLDER ? 'Synced pages' : part);
+      at.folders.set(part, next);
+      at = next;
+    }
+    at.files.push(artifact);
+  }
+  return folderOfDraft(top);
+}
+
+/** The folders from the top down to the one at `key`. A folder that is gone ends the trail at its deepest parent still there. */
+export function folderTrailOf(top: IArtifactFolder, key: string): readonly IArtifactFolder[] {
+  const trail = [top];
+  let at = top;
+  for (;;) {
+    const inner = at.folders.find((f) => key === f.key || key.startsWith(`${f.key}/`));
+    if (isNil(inner)) return trail;
+    trail.push(inner);
+    at = inner;
+  }
 }
 
 export function searchArtifacts(artifacts: readonly IArtifact[], query: string): IArtifact[] {

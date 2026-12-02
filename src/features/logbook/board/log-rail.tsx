@@ -1,21 +1,24 @@
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 
 import { SPRING_UNFOLD } from '@/constants/motion';
+import { IconTip } from '@/features/logbook/elements/icon-tip';
 import { UnfoldTitle } from '@/features/logbook/elements/unfold-title';
 import { RAIL_TAB_NAMES, RailTab, TitleClamp, TitleTag } from '@/features/logbook/types';
 import { Icon } from '@/ui/molecules/icon';
 
-import type { ILogRailProps, TRailTab } from '@/features/logbook/types';
+import type { ILogRailProps } from '@/features/logbook/types';
 
-const TABS: readonly TRailTab[] = [RailTab.Pages, RailTab.Artifacts, RailTab.History];
+const TABS = [
+  { tab: RailTab.Pages, icon: 'pagesStack' },
+  { tab: RailTab.Artifacts, icon: 'folderChart' },
+  { tab: RailTab.Entities, icon: 'nodes' },
+  { tab: RailTab.History, icon: 'history' },
+] as const;
 
-const SEGMENT =
-  'h-[30px] flex-1 rounded-full bg-transparent px-2 text-[12px] font-bold tracking-[0.06em] text-neutral-4 uppercase aria-selected:bg-white aria-selected:text-primary-9 aria-selected:shadow-seg-on';
+const TAB_CARD =
+  'flex h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-fill-card text-[12px] leading-4 font-semibold text-neutral-4 transition-colors duration-150 hover:bg-fill-card-hover aria-selected:bg-primary-0 aria-selected:font-bold aria-selected:text-primary-9 @max-[280px]/rail:h-10';
 
-/**
- * The open log's rail, like a file tree beside an editor: its pages, its
- * artifacts and its history. Logs are picked on the home grid, not here.
- */
+/** The open log's rail, like a file tree beside an editor. Logs are picked on the home grid, not here. */
 export function LogRail({
   log,
   tab,
@@ -64,22 +67,23 @@ export function LogRail({
         transition={reduce ? { duration: 0 } : SPRING_UNFOLD}
         className="flex min-h-0 flex-1 flex-col gap-3"
       >
-        <div
-          className="flex gap-0.5 rounded-full bg-fill-2 p-0.5"
-          role="tablist"
-          aria-label="Log panel"
-        >
+        <div className="flex gap-1.5" role="tablist" aria-label="Log panel">
           {TABS.map((item) => (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              className={SEGMENT}
-              aria-selected={tab === item}
-              onClick={() => onTab(item)}
-            >
-              {RAIL_TAB_NAMES[item]}
-            </button>
+            <IconTip key={item.tab} label={RAIL_TAB_NAMES[item.tab]}>
+              <button
+                type="button"
+                role="tab"
+                className={TAB_CARD}
+                aria-label={RAIL_TAB_NAMES[item.tab]}
+                aria-selected={tab === item.tab}
+                onClick={() => onTab(item.tab)}
+              >
+                <Icon name={item.icon} size={18} stroke={1.8} />
+                <span className="max-w-full truncate px-1 @max-[280px]/rail:hidden" data-tip-label>
+                  {RAIL_TAB_NAMES[item.tab]}
+                </span>
+              </button>
+            </IconTip>
           ))}
         </div>
         {tab === RailTab.Pages ? (

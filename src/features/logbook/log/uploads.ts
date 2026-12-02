@@ -156,5 +156,5 @@ async function uploadIntoPage(target: IUploadTarget, file: File): Promise<void> 
 
 export async function uploadFiles(target: IUploadTarget, files: FileList | null): Promise<void> {
   if (isNil(files)) return;
-  for (const file of files) await uploadIntoPage(target, file);
+  for (const file of [...files]) await uploadIntoPage(target, file);
 }

@@ -10,6 +10,7 @@ import { acquireCopy, releaseCopy } from '@/features/logbook/collaboration/local
 import { CollaborationNotices } from '@/features/logbook/collaboration/notices';
 import { RetryableRefusal } from '@/features/logbook/collaboration/rejoin';
 import { PageSkeleton } from '@/features/logbook/elements/skeletons';
+import { usePageEditNotice } from '@/features/logbook/hooks/use-page-edit-notice';
 import { LogContext, useLogRail } from '@/features/logbook/log/context';
 import { LogPage } from '@/features/logbook/log/log-page';
 import {
@@ -79,6 +80,12 @@ export function LogView(props: ILogViewProps) {
     opener?.set(openPage);
     return () => opener?.set(null);
   });
+  const edits = useLogRail()?.edits;
+  const shownPageId = page?.id ?? null;
+  useEffect(() => {
+    edits?.show(shownPageId);
+  }, [edits, shownPageId]);
+  useEffect(() => () => edits?.clear(), [edits]);
   const openArtifact = (id: string): void => show(showArtifact(tabs, id));
   const selectTab = (tab: ITabRef): void => {
     const target = list.find((item) => item.id === tab.id);
@@ -144,6 +151,7 @@ function PageView(props: IPageViewProps) {
   const { project, logId, page, shown, onCool } = props;
   const copy = useLocalCopy(page.id, props.me.userId);
   const refreshPages = useRefreshPages(logId);
+  const pageEdited = usePageEditNotice(logId, project, props.me.userId);
   const [notices] = useState(() => new CollaborationNotices());
   const [feed] = useState(() => new ChangeFeed());
   const [openedAt] = useState(() => new Date().toISOString());
@@ -174,7 +182,9 @@ function PageView(props: IPageViewProps) {
           document={copy.document}
           token={sessionToken}
           onStateless={({ payload }) => {
-            if (notices.receive(payload)?.type === CollaborationNotice.Pages) refreshPages();
+            const notice = notices.receive(payload);
+            if (notice?.type === CollaborationNotice.Pages) refreshPages();
+            if (notice?.type === CollaborationNotice.Edited) void pageEdited(notice);
           }}
           onConnect={() => notices.connected()}
           onAuthenticationFailed={({ reason }) => {

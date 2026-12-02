@@ -14,13 +14,6 @@ export const clip = (text: string, length: number): string => {
   return flat.length <= length ? flat : `${flat.slice(0, length - 1)}…`;
 };
 
-export const hexOf = (colour: string | undefined): string =>
-  match(colour)
-    .with(P.nullish, '', () => '#c4cdd9')
-    .with(P.string.startsWith('#'), (hex) => hex)
-    .with(P.string, (hex) => `#${hex}`)
-    .exhaustive();
-
 const dayFormat = new Intl.DateTimeFormat(undefined, {
   day: 'numeric',
   month: 'short',

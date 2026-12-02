@@ -9,6 +9,7 @@ import {
   clearFailedUpload,
   insertedBlockId,
   markUploadFailed,
+  uploadFiles,
   useUpload,
 } from '@/features/logbook/log/uploads';
 
@@ -110,4 +111,21 @@ test('a page closed while its failed upload still shows removes the block at onc
   expect(blockRange(editor.state.doc, 'new')).toBeNull();
   expect(result.current).toBeNull();
   expect(() => vi.advanceTimersByTime(UPLOAD_FAILED_SHOW_MS)).not.toThrow();
+});
+
+test('every picked file is handled, also when the file input is reset while they upload', async () => {
+  const live = ['a.bin', 'b.bin'].map((name) => ({ name, size: Number.MAX_SAFE_INTEGER }));
+  const list = {
+    *[Symbol.iterator]() {
+      for (let i = 0; i < live.length; i += 1) yield live[i];
+    },
+  } as unknown as FileList;
+  const notify = vi.fn();
+  const done = uploadFiles({ notify } as never, list);
+  live.length = 0;
+  await done;
+  expect(notify.mock.calls.map(([notice]) => notice.title)).toEqual([
+    'a.bin is too large',
+    'b.bin is too large',
+  ]);
 });

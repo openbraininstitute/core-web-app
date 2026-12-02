@@ -84,6 +84,13 @@ function toNotice(value: unknown): TNotice | null {
     }))
     .with(CollaborationNotice.Closing, () => ({ type: CollaborationNotice.Closing }))
     .with(CollaborationNotice.Pages, () => ({ type: CollaborationNotice.Pages }))
+    .with(CollaborationNotice.Edited, () => {
+      const { pageId, actorIds, at } = value;
+      const time = isString(at) ? Date.parse(at) : Number.NaN;
+      return isString(pageId) && numbers(actorIds) && Number.isFinite(time)
+        ? { type: CollaborationNotice.Edited, pageId, actorIds, at: time }
+        : null;
+    })
     .exhaustive();
 }
 
@@ -177,6 +184,7 @@ export class CollaborationNotices {
       })
       .with({ type: CollaborationNotice.Closing }, () => {})
       .with({ type: CollaborationNotice.Pages }, () => {})
+      .with({ type: CollaborationNotice.Edited }, () => {})
       .exhaustive();
     return notice;
   }

@@ -30,6 +30,7 @@ import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { makeSelectContributionEntityClickEvent } from '@/ui/segments/contribute/event';
+import { useDataNav } from '@/ui/segments/explore/data-nav-context';
 import { getEntityTypeFromUrlOnEntityScope } from '@/ui/segments/explore/helpers';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 import { cn } from '@/utils/css-class';
@@ -68,6 +69,8 @@ type BrowseLinkContentProps = {
   active: boolean;
   testIdKey: string;
   onNavigate?: (event: MouseEvent<HTMLElement>) => void;
+  /** renders the row as a button: the host opens the listing itself, so there is no route to link (or prefetch) */
+  asButton?: boolean;
 };
 
 export function BrowseLinkContent({
@@ -81,6 +84,7 @@ export function BrowseLinkContent({
   active,
   testIdKey,
   onNavigate,
+  asButton,
 }: BrowseLinkContentProps) {
   const breakpoint = useDefaultBreakpoint();
   const searchParams = useSearchParams();
@@ -98,6 +102,36 @@ export function BrowseLinkContent({
     userJourneyTracker.registerArtifactClick(title);
   };
 
+  const rowClassName = 'flex! w-full items-center justify-between!';
+  const label = (
+    <>
+      {/*
+        Superseded types drop to normal weight, matching the workflow menus — the count
+        keeps its own weight rules, since it is data rather than part of the label.
+      */}
+      <span className={cn('text-current', legacy ? 'font-normal' : 'font-bold')}>{title}</span>
+      <span
+        className={cn(
+          'text-neutral-4 group-hover:text-label text-sm font-light group-hover:font-bold',
+          { 'font-bold text-white': active }
+        )}
+      >
+        {isLoading ? (
+          <span
+            data-testid={`entity-link-counter-loading-${testIdKey}`}
+            className="flex items-center justify-center gap-1"
+          >
+            <Skeleton className="h-3 w-5 rounded-full" />
+            <span className="text-neutral-2 font-light">of</span>
+            <Skeleton className="h-3 w-5 rounded-full" />
+          </span>
+        ) : (
+          count
+        )}
+      </span>
+    </>
+  );
+
   return (
     <div className="group flex w-full items-center justify-center gap-0">
       <div className="flex w-full items-center">
@@ -112,42 +146,24 @@ export function BrowseLinkContent({
             size="lg"
             className="group w-full shrink grow border-none text-base"
             active={active}
+            aria-current={active ? 'page' : undefined}
             onClick={onClick}
           >
-            <Link
-              href={{
-                pathname: href,
-                query: searchParams.toString(),
-              }}
-              className="flex! w-full items-center justify-between!"
-            >
-              {/*
-              Superseded types drop to normal weight, matching the workflow menus — the count
-              keeps its own weight rules, since it is data rather than part of the label.
-            */}
-              <div className={cn('text-current', legacy ? 'font-normal' : 'font-bold')}>
-                {title}
-              </div>
-              <div
-                className={cn(
-                  'text-neutral-4 group-hover:text-label text-sm font-light group-hover:font-bold',
-                  { 'font-bold text-white': active }
-                )}
+            {asButton ? (
+              <button type="button" className={rowClassName}>
+                {label}
+              </button>
+            ) : (
+              <Link
+                href={{
+                  pathname: href,
+                  query: searchParams.toString(),
+                }}
+                className={rowClassName}
               >
-                {isLoading ? (
-                  <div
-                    data-testid={`entity-link-counter-loading-${testIdKey}`}
-                    className="flex items-center justify-center gap-1"
-                  >
-                    <Skeleton className="h-3 w-5 rounded-full" />
-                    <span className="text-neutral-2 font-light">of</span>
-                    <Skeleton className="h-3 w-5 rounded-full" />
-                  </div>
-                ) : (
-                  count
-                )}
-              </div>
-            </Link>
+                {label}
+              </Link>
+            )}
           </Button>
         </div>
         {isUploadable && scope === WorkspaceScope.Project && (
@@ -293,17 +309,19 @@ export function BrowseLink({
   const href = buildDataUrl({ virtualLabId, projectId, extendedType, variant });
   const testIdKey = variant ? `${extendedType}-${variant.slug}` : extendedType;
 
-  const activeEntityType = snakeCase(type ?? getEntityTypeFromUrlOnEntityScope(pathname) ?? '');
-  const isActiveEntity = activeEntityType === extendedType && variantSlug === variant?.slug;
+  const nav = useDataNav();
+  const activeEntityType = nav
+    ? nav.dataType
+    : snakeCase(type ?? getEntityTypeFromUrlOnEntityScope(pathname) ?? '');
+  const activeVariantSlug = nav ? nav.variantSlug : variantSlug;
+  const isActiveEntity = activeEntityType === extendedType && activeVariantSlug === variant?.slug;
 
   const { dataKey, count: tableCount } = useTableQueryCount({
     extendedType,
     scope,
     workspace: { virtualLabId, projectId },
     isActiveEntity,
-    // must match the grid's `id` segment so both read the same dataKey. No listing route passes
-    // a base `id` today; if one does, thread it here too or the active row shows the fallback count.
-    instanceId: listingInstanceId(undefined, variant),
+    instanceId: listingInstanceId(nav?.instanceId, variant),
   });
 
   // the listing's filters outlive its grid, so the count must not drop them on navigation
@@ -441,9 +459,10 @@ export function BrowseLink({
           scope,
           isLoading,
           active: isActiveEntity,
-          onNavigate: onClick,
+          onNavigate: nav ? () => nav.onListingChange(extendedType, variant) : onClick,
+          asButton: Boolean(nav),
           testIdKey,
-          isUploadable: entity?.isContributable && !variant,
+          isUploadable: !nav && entity?.isContributable && !variant,
           title: variant?.label ?? entity?.title,
           legacy: entity?.legacy,
           count: countRenderer,

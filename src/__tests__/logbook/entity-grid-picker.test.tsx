@@ -4,24 +4,67 @@ import { expect, test, vi } from 'vitest';
 import { FlagsProvider } from '@/features/feature-flags';
 import { defaultFlags } from '@/features/feature-flags/config';
 import { EntityGridPicker } from '@/features/logbook/log/entity-grid-picker';
+import { useDataNav } from '@/ui/segments/explore/data-nav-context';
+import { ExploreDataTypeTabs } from '@/ui/segments/explore/helpers';
 
-vi.mock('@/features/brain-region-hierarchy/context', () => ({
-  useBrainRegionRootHierarchyQuery: () => ({ result: { root: null, options: [] } }),
-}));
-vi.mock('@/features/brain-region-hierarchy/hooks', () => ({
-  useAvailableHierarchySpeciesQuery: () => ({ remoteAvailableHierarchies: [] }),
-}));
-vi.mock('@/features/views/listing/browse-entity', () => ({ BrowseEntityScope: () => null }));
-vi.mock('@/ui/segments/mini-detail-view', () => ({ MiniDetailViewRenderer: () => null }));
+import type { ReactNode } from 'react';
+import type { BrowseEntityScopeProps } from '@/features/views/listing/types';
 
-const renderPicker = (emodelValidation = false) => {
+vi.mock('@/ui/hooks/use-workspace', () => ({
+  useWorkspace: () => ({ virtualLabId: 'lab', projectId: 'project' }),
+}));
+vi.mock('@/ui/layouts/explore-inner-layout', () => ({
+  DataInnerLayout: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock('@/ui/segments/explore/default-content', () => ({
+  DefaultContent: ({ children }: { children: ReactNode }) => {
+    const nav = useDataNav();
+    return (
+      <>
+        <output data-testid="nav">{`${nav?.scope} ${nav?.group} ${nav?.dataType} ${nav?.variantSlug ?? '-'} ${nav?.instanceId}`}</output>
+        <button type="button" onClick={() => nav?.onGroupChange(ExploreDataTypeTabs.Simulations)}>
+          to simulations
+        </button>
+        <button type="button" onClick={() => nav?.onListingChange('cell_morphology')}>
+          to morphologies
+        </button>
+        {children}
+      </>
+    );
+  },
+}));
+vi.mock('@/features/views/listing/browse-entity', () => ({
+  BrowseEntityScope: (props: BrowseEntityScopeProps) => (
+    <>
+      <output data-testid="grid">{`${props.dataType} ${props.scope} ${props.id} ${props.mainTableProps?.selectionType}`}</output>
+      <button
+        type="button"
+        onClick={() =>
+          props.mainTableProps?.onRowsSelected?.([
+            { id: 'a', name: 'First' },
+            { id: 'b', name: 'Second' },
+          ] as never)
+        }
+      >
+        tick two rows
+      </button>
+    </>
+  ),
+}));
+
+const renderPicker = (multiple = true) => {
   const onClose = vi.fn();
+  const onPick = vi.fn();
   render(
-    <FlagsProvider flags={{ ...defaultFlags, 'emodel-validation': emodelValidation }}>
-      <EntityGridPicker multiple onPick={vi.fn()} onClose={onClose} />
+    <FlagsProvider flags={defaultFlags}>
+      <EntityGridPicker multiple={multiple} onPick={onPick} onClose={onClose} />
     </FlagsProvider>
   );
-  return { onClose, dialog: screen.getByRole('dialog', { name: 'Link entities' }) };
+  return {
+    onClose,
+    onPick,
+    dialog: screen.getByRole('dialog', { name: multiple ? 'Link entities' : 'Replace the entity' }),
+  };
 };
 
 test('the picker takes focus and Escape closes it', () => {
@@ -46,16 +89,40 @@ test('a click on the backdrop closes the picker', () => {
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
-test('the simulations list is the Data one: no simulation result, flagged types only when on', () => {
-  renderPicker(false);
-  fireEvent.click(screen.getByRole('button', { name: /Simulations/ }));
-  expect(screen.getByText('Single neuron')).toBeTruthy();
-  expect(screen.queryByText('Simulation result')).toBeNull();
-  expect(screen.queryByText('E-model validation')).toBeNull();
+test('the picker holds the Data nav in state: it opens on public circuits and follows the nav', () => {
+  renderPicker();
+  expect(screen.getByTestId('nav').textContent).toBe('public models circuit - logbook-picker');
+  expect(screen.getByTestId('grid').textContent).toBe('circuit public logbook-picker checkbox');
+
+  fireEvent.click(screen.getByText('to simulations'));
+  fireEvent.click(screen.getByText('to morphologies'));
+  // Radix tabs switch on the press, not on the click.
+  fireEvent.mouseDown(screen.getByRole('tab', { name: 'Project' }), { button: 0 });
+  expect(screen.getByTestId('nav').textContent).toBe(
+    'project simulations cell_morphology - logbook-picker'
+  );
+  expect(screen.getByTestId('grid').textContent).toBe(
+    'cell_morphology project logbook-picker checkbox'
+  );
 });
 
-test('a type behind a feature flag shows once the flag is on, as in Data', () => {
-  renderPicker(true);
-  fireEvent.click(screen.getByRole('button', { name: /Simulations/ }));
-  expect(screen.getByText('E-model validation')).toBeTruthy();
+test('the same rows ticked in two listings are linked once', () => {
+  const { onPick, onClose } = renderPicker();
+  fireEvent.click(screen.getByText('tick two rows'));
+  fireEvent.click(screen.getByText('to morphologies'));
+  fireEvent.click(screen.getByText('tick two rows'));
+  fireEvent.click(screen.getByRole('button', { name: 'Link 2 entities' }));
+  expect(onPick).toHaveBeenCalledWith([
+    { id: 'a', name: 'First', type: 'circuit' },
+    { id: 'b', name: 'Second', type: 'circuit' },
+  ]);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test('replacing an entity keeps one row only', () => {
+  const { onPick } = renderPicker(false);
+  expect(screen.getByTestId('grid').textContent).toBe('circuit public logbook-picker radio');
+  fireEvent.click(screen.getByText('tick two rows'));
+  fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
+  expect(onPick).toHaveBeenCalledWith([{ id: 'b', name: 'Second', type: 'circuit' }]);
 });

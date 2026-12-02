@@ -4,11 +4,14 @@ import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { putHeadersOf } from '@/api/logbook/queries/research';
 import {
   artifactsOf,
+  artifactTreeOf,
   documentsOf,
   findLogFile,
+  folderTrailOf,
   isTooLarge,
   kindOf,
   planFile,
+  SYNCED_FOLDER,
   searchArtifacts,
   shortPathOf,
   toLogFiles,
@@ -122,6 +125,70 @@ test('artifacts: the published document first, then the files newest first, with
   expect(searchArtifacts(artifacts, ' RATE ').map((a) => a.name)).toEqual(['rate.png']);
   expect(searchArtifacts(artifacts, 'plots')).toEqual([]);
   expect(searchArtifacts(artifacts, '')).toHaveLength(3);
+});
+
+test('artifacts are laid out by folder: synced pages first, folders by name, files at the top last', () => {
+  const file = (path: string, modified: string) =>
+    [path, { name: 'x', size: 1, last_modified: modified }] as const;
+  const tree = artifactTreeOf(
+    artifactsOf({
+      folderId: 'f1',
+      documents: [
+        { assetId: 'a1', path: 'main-dec1f50b.md', title: 'Main', pageId: 'p1', size: 10 },
+      ],
+      files: toLogFiles({
+        files: Object.fromEntries([
+          file('results/control/v.0123456789ab.csv', '2026-11-14T10:00:00Z'),
+          file('plots/rate.3fa9c1d2e4b7.png', '2026-11-15T10:00:00Z'),
+          file('plots/old.3fa9c1d2e4b8.png', '2026-11-13T10:00:00Z'),
+          file('notes.0123456789ac.md', '2026-11-12T10:00:00Z'),
+        ]),
+      }),
+    })
+  );
+  expect(tree.count).toBe(5);
+  expect(tree.folders.map((f) => [f.key, f.name, f.count])).toEqual([
+    [SYNCED_FOLDER, 'Synced pages', 1],
+    ['plots', 'plots', 2],
+    ['results', 'results', 1],
+  ]);
+  expect(tree.files.map((a) => a.name)).toEqual(['notes.md']);
+  expect(tree.folders[1]?.files.map((a) => a.name)).toEqual(['rate.png', 'old.png']);
+  const control = tree.folders[2]?.folders[0];
+  expect([control?.key, control?.name, control?.files[0]?.name]).toEqual([
+    'results/control',
+    'control',
+    'v.csv',
+  ]);
+  expect(artifactTreeOf([])).toEqual({ key: '', name: '', folders: [], files: [], count: 0 });
+});
+
+test('the trail to a folder names every folder above it; a folder that is gone ends at its deepest parent', () => {
+  const tree = artifactTreeOf(
+    artifactsOf({
+      folderId: 'f1',
+      documents: [],
+      files: toLogFiles({
+        files: {
+          'results/control/v.0123456789ab.csv': {
+            name: 'x',
+            size: 1,
+            last_modified: '2026-11-14T10:00:00Z',
+          },
+          'plots/rate.3fa9c1d2e4b7.png': {
+            name: 'x',
+            size: 1,
+            last_modified: '2026-11-15T10:00:00Z',
+          },
+        },
+      }),
+    })
+  );
+  const keys = (key: string) => folderTrailOf(tree, key).map((f) => f.key);
+  expect(keys('')).toEqual(['']);
+  expect(keys('results/control')).toEqual(['', 'results', 'results/control']);
+  expect(keys('results/gone/deeper')).toEqual(['', 'results']);
+  expect(keys('plot')).toEqual(['']);
 });
 
 test('an artifact opens by its kind', () => {
