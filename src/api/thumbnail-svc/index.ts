@@ -19,8 +19,15 @@ export class ThumbnailError extends Error {
   }
 }
 
-/** Codes for a state that passes on its own (asset still uploading, entitycore busy). */
-const TRANSIENT_CODES = new Set(['ASSET_NOT_READY', 'ENTITYCORE_UNAVAILABLE']);
+/**
+ * Codes for a state that passes on its own: asset still uploading, entitycore busy, or the
+ * service's nginx could not run its access check (entitycore or the app down).
+ */
+const TRANSIENT_CODES = new Set([
+  'ASSET_NOT_READY',
+  'ENTITYCORE_UNAVAILABLE',
+  'SERVICE_UNAVAILABLE',
+]);
 
 /** True when asking again later may succeed. */
 export function isTransientThumbnailError(error: unknown): boolean {
