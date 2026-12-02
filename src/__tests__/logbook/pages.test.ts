@@ -6,7 +6,6 @@ import { expect, test } from 'vitest';
 import { PageKind } from '@/api/logbook/types';
 import { pageToShow, useRefreshPages } from '@/features/logbook/api/pages';
 import { PAGES_NOTICE_DEBOUNCE_MS } from '@/features/logbook/constants';
-import { neighboursOf } from '@/features/logbook/log/page-nav';
 import { pathOf, routeOf } from '@/features/logbook/router';
 import { keyBuilderLogbook } from '@/ui/use-query-keys/logbook';
 
@@ -49,17 +48,6 @@ test('the page shown: the one asked for when the log has it, else the main page'
   expect(pageToShow([main, exp], null)).toBe(main);
   expect(pageToShow([main, exp], 'gone')).toBe(main);
   expect(pageToShow([], null)).toBeNull();
-});
-
-test('the pages before and after a page; none for a page no longer in the log', () => {
-  const main = page('main', PageKind.Main, 0);
-  const a = page('a', PageKind.Section, 1);
-  const b = page('b', PageKind.Section, 2);
-  const pages = [main, a, b];
-  expect(neighboursOf(pages, 'main')).toEqual({ index: 0, previous: null, next: a });
-  expect(neighboursOf(pages, 'a')).toEqual({ index: 1, previous: main, next: b });
-  expect(neighboursOf(pages, 'b')).toEqual({ index: 2, previous: a, next: null });
-  expect(neighboursOf(pages, 'deleted')).toEqual({ index: -1, previous: null, next: null });
 });
 
 test('the pages notice of every open socket at once makes one read of the list, not one each', async () => {

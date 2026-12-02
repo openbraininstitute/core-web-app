@@ -14,20 +14,13 @@ import { SelectionMenu } from '@/features/logbook/editor/selection-menu';
 import { IconTip } from '@/features/logbook/elements/icon-tip';
 import { ArtifactIcon } from '@/features/logbook/log/artifact-icon';
 import { ArtifactBar, ArtifactView } from '@/features/logbook/log/artifact-view';
+import { useLogRail } from '@/features/logbook/log/context';
 import { EditorTabs } from '@/features/logbook/log/editor-tabs';
 import { InsertMenu } from '@/features/logbook/log/menus';
 import { reasonOf } from '@/features/logbook/log/notice';
 import { PresenceButton } from '@/features/logbook/log/presence';
 import { SaveStatus } from '@/features/logbook/log/save-status';
-import {
-  Layout,
-  Menu,
-  MobileTab,
-  NoticeKind,
-  RightTab,
-  TabKind,
-  ViewMode,
-} from '@/features/logbook/types';
+import { Layout, Menu, MobileTab, NoticeKind, TabKind, ViewMode } from '@/features/logbook/types';
 import { Icon } from '@/ui/molecules/icon';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
 import { cn } from '@/utils/css-class';
@@ -44,8 +37,6 @@ import type {
 const MOBILE_TABS: readonly { readonly tab: TMobileTab; readonly label: string }[] = [
   { tab: MobileTab.Write, label: 'Write' },
   { tab: MobileTab.Preview, label: 'Preview' },
-  { tab: MobileTab.History, label: 'History' },
-  { tab: MobileTab.Artifacts, label: 'Artifacts' },
 ];
 
 const KIND_NAMES: Readonly<Record<string, string>> = {
@@ -71,6 +62,7 @@ export function EditorCard(props: IEditorCardProps) {
   const update = useUpdateLog(props.project);
   const renamePage = useRenamePage(props.logId, props.project);
   const files = useArtifacts(props.logId, props.project).data ?? [];
+  const rail = useLogRail();
   const artifact = files.find((file) => file.id === props.artifactId) ?? null;
   const title = log?.name ?? 'Research log';
   const main = props.pages.find((page) => page.kind === PageKind.Main);
@@ -176,12 +168,7 @@ export function EditorCard(props: IEditorCardProps) {
   const onLog = isNil(artifact);
   const copied = props.pages.find((page) => page.id === artifact?.pageId);
   const openCopiedPage = isNil(copied) ? null : () => props.onOpenPage(copied);
-  const whoWrote =
-    onLog &&
-    isNotNil(selection) &&
-    (narrow
-      ? props.mTab === MobileTab.Write
-      : !props.sideOpen || props.rightTab !== RightTab.History);
+  const whoWrote = onLog && isNotNil(selection) && rail?.historyShown !== true;
 
   return (
     <section
@@ -192,11 +179,11 @@ export function EditorCard(props: IEditorCardProps) {
     >
       <div className="flex items-end gap-1 rounded-t-[24px] bg-soft pt-2 pr-2 pl-2">
         {narrow ? (
-          <IconTip label="All logs">
+          <IconTip label="Pages, artifacts and history">
             <button
               type="button"
               className="mb-1.5 grid size-9 flex-none place-items-center rounded-full text-primary-9 hover:bg-white"
-              aria-label="Open the list of logs"
+              aria-label="Open pages, artifacts and history"
               onClick={props.onOpenList}
             >
               <Icon name="menu" size={16} />
@@ -308,9 +295,6 @@ export function EditorCard(props: IEditorCardProps) {
                 onClick={() => props.setMTab(tab)}
               >
                 {label}
-                {tab === MobileTab.History && isNotNil(selection) && props.mTab !== tab ? (
-                  <span className="absolute top-2 right-[14px] size-1.5 rounded-full bg-primary-6" />
-                ) : null}
               </button>
             ))}
           </div>

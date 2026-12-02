@@ -19,7 +19,7 @@ import type { IEditorTab, IEditorTabsProps, ITabRef } from '@/features/logbook/t
 const TAB =
   'group relative flex h-10 cursor-pointer items-center gap-2 rounded-t-[12px] border border-b-0 border-transparent pr-1.5 pl-3 text-[13px] font-semibold text-neutral-4 outline-none transition-colors duration-150 ease-[ease] hover:bg-white/70 hover:text-primary-9 focus-visible:ring-2 focus-visible:ring-primary-4 focus-visible:ring-inset aria-selected:z-1 aria-selected:border-rule aria-selected:bg-white aria-selected:text-primary-9';
 const CLOSE =
-  'grid size-6 flex-none place-items-center rounded-full text-neutral-4 hover:bg-fill-2 hover:text-primary-9';
+  'grid size-6 cursor-pointer flex-none place-items-center rounded-full text-neutral-4 hover:bg-fill-2 hover:text-primary-9';
 const ICON_SLOT = 'grid size-6 flex-none place-items-center';
 
 function TitleField({
@@ -112,7 +112,7 @@ function TabList({
           <DropdownMenuItem
             className={cn(
               DROPDOWN_ITEM,
-              'h-10 min-w-0 flex-1 gap-2.5 rounded-full py-0 pr-1 pl-2 text-[13px] font-semibold text-primary-9 focus:bg-transparent'
+              'h-10 min-w-0 flex-1 cursor-pointer gap-2.5 rounded-full py-0 pr-1 pl-2 text-[13px] font-semibold text-primary-9 focus:bg-transparent'
             )}
             onSelect={() => onSelect(item.tab)}
             onKeyDown={(event) => {
@@ -286,7 +286,7 @@ export function EditorTabs(props: IEditorTabsProps) {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-9 items-center gap-1 rounded-full bg-white px-3 text-[12px] font-bold text-primary-9 shadow-back-btn transition-colors hover:bg-fill-card aria-expanded:bg-fill-card"
+                className="inline-flex h-9 cursor-pointer items-center gap-1 border-0 bg-transparent px-2 text-[12px] font-bold text-neutral-4 transition-colors hover:text-primary-9 aria-expanded:text-primary-9"
                 aria-label={`All ${tabs.length} open tabs`}
                 title="All open tabs"
               >
