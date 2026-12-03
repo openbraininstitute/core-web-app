@@ -1,6 +1,6 @@
 'use client';
 
-import { RiZoomInLine } from '@remixicon/react';
+import { RiFocusMode } from '@remixicon/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { match, P } from 'ts-pattern';
 
@@ -232,11 +232,11 @@ function SpinyView({
             menus={<ViewSettingsMenu settings={settings} update={update} onCapture={capture} />}
             belowRecentre={
               <ChromeButton
-                label="Zoom to the selection"
+                label="Fit the selection in view"
                 testId="spiny-frame-selection"
                 onClick={() => viewer.frameSelection(selection)}
               >
-                <RiZoomInLine className="size-4" />
+                <RiFocusMode className="size-4" />
               </ChromeButton>
             }
           >
