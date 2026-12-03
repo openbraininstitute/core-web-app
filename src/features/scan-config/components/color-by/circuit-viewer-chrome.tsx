@@ -429,11 +429,11 @@ export function CircuitViewerChrome({
           </Placed>
           {showKey && legendOpen && colorBy.mapping && (
             <div
-              className={cn(styles.panelReveal, 'flex min-h-0 min-w-0 flex-col')}
+              className="flex min-h-0 min-w-0 flex-col"
               style={{ width: 'var(--color-by-toolbar-width)' }}
             >
               <ColorLegend
-                className="flex min-h-0 flex-col"
+                className={cn(styles.panelReveal, 'flex min-h-0 flex-col')}
                 mapping={colorBy.mapping}
                 onChangeCategoryColor={colorBy.onChangeCategoryColor}
                 theme={theme}

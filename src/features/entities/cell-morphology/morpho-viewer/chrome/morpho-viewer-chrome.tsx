@@ -7,7 +7,6 @@ import { GIZMO_SIZE } from '@/features/viewer-3d/chrome/axes-gizmo';
 import { KeyToggle } from '@/features/viewer-3d/chrome/key-toggle';
 import { lookTheme } from '@/features/viewer-3d/chrome/look-theme';
 import { ViewerChrome } from '@/features/viewer-3d/chrome/viewer-chrome';
-import { cn } from '@/utils/css-class';
 
 import { ColorByMenu } from './color-by-menu';
 import { NeuritesKey } from './neurites-key';
@@ -18,8 +17,6 @@ import type { Look } from '@/features/viewer-3d/engine/looks';
 import type { Viewer } from '../engine/viewer';
 import type { MorphologyMeshState } from '../use-morphology-mesh';
 import type { ViewerActions, ViewerSettings } from '../use-viewer-settings';
-
-import styles from '@/features/scan-config/components/color-by/chrome-animations.module.css';
 
 const DebugMenu = dynamic(() => import('./debug-menu').then((m) => m.DebugMenu), { ssr: false });
 
@@ -107,7 +104,7 @@ export function MorphoViewerChrome({
           />
         </div>
         {keyOpen && (
-          <div className={cn(styles.panelReveal, 'min-h-0 overflow-y-auto rounded-xl')}>
+          <div className="min-h-0 overflow-y-auto rounded-xl">
             <NeuritesKey
               settings={settings}
               actions={actions}

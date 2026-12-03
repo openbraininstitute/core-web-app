@@ -14,6 +14,8 @@ import type { ViewerTheme } from '@/features/scan-config/components/color-by/con
 import type { Look, LookLegend } from '@/features/viewer-3d/engine/looks';
 import type { ViewerActions } from '../use-viewer-settings';
 
+import styles from '@/features/scan-config/components/color-by/chrome-animations.module.css';
+
 const ROWS = [
   { type: SWC_SOMA, label: 'Soma' },
   { type: SWC_BASAL, label: 'Basal dendrite' },
@@ -71,7 +73,10 @@ export function NeuritesKey({
     <aside
       aria-label="Neurite colours"
       data-testid="neurites-key"
-      className="flex w-56 flex-col gap-2 rounded-xl p-2.5 text-xs backdrop-blur-3xl"
+      className={cn(
+        styles.panelReveal,
+        'flex w-56 flex-col gap-2 rounded-xl p-2.5 text-xs backdrop-blur-3xl'
+      )}
       style={panelStyle(theme)}
     >
       {look.legend && <LookKey title={look.label} legend={look.legend} theme={theme} />}
