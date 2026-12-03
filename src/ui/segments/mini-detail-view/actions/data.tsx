@@ -1,5 +1,5 @@
 import { LoadingOutlined } from '@ant-design/icons';
-import { RiArrowRightUpLine, RiCheckFill, RiFileCopyLine } from '@remixicon/react';
+import { RiCheckFill, RiFileCopyLine } from '@remixicon/react';
 import { useMutation } from '@tanstack/react-query';
 import { includes } from 'es-toolkit/compat';
 import { useAtom } from 'jotai';
@@ -27,43 +27,16 @@ import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 
-const ROUND_CLASS =
-  'hover:bg-primary-7/40 h-12 border border-white/16 shadow-[8px_8px_20px_0px_#0000005C,-12px_-8px_32px_0px_#FFFFFF1F]';
-
-function actionsLook(compact: boolean, theme: TViewVariant | undefined) {
-  if (compact)
-    return {
-      row: 'flex items-center justify-center gap-1',
-      variant: 'icon',
-      size: 'sm',
-      round: 'text-primary-9 hover:bg-neutral-1',
-      details: 'text-primary-9 hover:bg-neutral-1',
-      detailsContent: <RiArrowRightUpLine />,
-    } as const;
-  const light = { 'hover:bg-white! hover:text-primary-8!': theme === ViewVariant.Light };
-  return {
-    row: 'sticky bottom-0 mt-auto flex items-center justify-center gap-2 self-end p-4',
-    variant: 'default',
-    size: 'default',
-    round: cn(ROUND_CLASS, 'w-12', light),
-    details: cn(ROUND_CLASS, 'px-10 font-bold', light),
-    detailsContent: 'View details',
-  } as const;
-}
-
 export function DataActions<T extends EntityCoreObjectTypes>({
   record,
   dataType,
   theme,
   openDetailsInNewTab,
-  compact = false,
 }: {
   record: T;
   dataType?: TExtendedEntitiesTypeDict;
   theme?: TViewVariant;
   openDetailsInNewTab?: boolean;
-  /** Small icons in a row of their own, for a pane's header. */
-  compact?: boolean;
 }) {
   const { virtualLabId, projectId } = useWorkspace();
   const notify = useAppNotification();
@@ -109,18 +82,17 @@ export function DataActions<T extends EntityCoreObjectTypes>({
     }
   };
 
-  const look = actionsLook(compact, theme);
-
   return (
-    <div className={look.row}>
+    <div className="sticky bottom-0 mt-auto flex items-center justify-center gap-2 self-end p-4">
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             rounded
-            variant={look.variant}
-            size={look.size}
             title="Copy ID"
-            className={look.round}
+            className={cn(
+              'hover:bg-primary-7/40 h-12 w-12 border border-white/16 shadow-[8px_8px_20px_0px_#0000005C,-12px_-8px_32px_0px_#FFFFFF1F]',
+              { 'hover:bg-white! hover:text-primary-8!': theme === ViewVariant.Light }
+            )}
             onClick={onCopyClipboard}
           >
             {copying ? (
@@ -169,11 +141,12 @@ export function DataActions<T extends EntityCoreObjectTypes>({
         <TooltipTrigger asChild>
           <Button
             rounded
-            variant={look.variant}
-            size={look.size}
             data-testid="mini-detail-download"
             title="download"
-            className={cn('group', look.round)}
+            className={cn(
+              'group hover:bg-primary-7/40 h-12 w-12 border border-white/16 shadow-[8px_8px_20px_0px_#0000005C,-12px_-8px_32px_0px_#FFFFFF1F]',
+              { 'hover:bg-white! hover:text-primary-8!': theme === ViewVariant.Light }
+            )}
             onClick={onDownload}
           >
             {pendingDownload ? (
@@ -205,18 +178,19 @@ export function DataActions<T extends EntityCoreObjectTypes>({
           asChild
           data-testid="mini-detail-view-details"
           title="Go to details page"
-          variant={look.variant}
-          size={look.size}
-          className={look.details}
+          variant="default"
+          className={cn(
+            'hover:bg-primary-7/40 h-12 border border-white/16 px-10 font-bold shadow-[8px_8px_20px_0px_#0000005C,-12px_-8px_32px_0px_#FFFFFF1F]',
+            { 'hover:bg-white! hover:text-primary-8!': theme === ViewVariant.Light }
+          )}
         >
           <Link
             href={{
               pathname: `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/data/view/${resolveConcreteEntityPathParam(effectiveDataType)}/${record.id}`,
             }}
             target={openDetailsInNewTab ? '_blank' : undefined}
-            aria-label="View details"
           >
-            {look.detailsContent}
+            View details
           </Link>
         </Button>
       )}

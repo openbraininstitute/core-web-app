@@ -27,7 +27,6 @@ import { messages as textMessages } from '@/i18n/en/scan-config';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { PillSelect } from '@/ui/molecules/select/pill-select';
 import { MiniDetailViewRenderer } from '@/ui/segments/mini-detail-view';
-import { DataActions } from '@/ui/segments/mini-detail-view/actions/data';
 
 import { InOutFiles } from './in-out-files';
 
@@ -73,9 +72,6 @@ function MorphologyResult({
       morphologyId={morphology.id}
       meshId={meshId}
       entityCard={card}
-      actions={
-        <DataActions record={morphology} dataType={dataType} theme={ViewVariant.Light} compact />
-      }
     />
   );
 }

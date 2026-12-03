@@ -110,14 +110,12 @@ export function SpinyMorphologyPanes({
   morphologyId,
   meshId,
   entityCard,
-  actions,
 }: {
   morphologyId: string;
   /** The EM mesh it was skeletonized from, where the run says. */
   meshId: string | null;
   /** Stands in for the statistics where the morphology can't be shown. */
   entityCard: ReactNode;
-  actions: ReactNode;
 }) {
   const sidePanel = useResultsSidePanel();
   const status = useSpinyPackStatus(morphologyId);
@@ -226,12 +224,9 @@ export function SpinyMorphologyPanes({
           boxClassName: 'p-3',
           content: (
             <>
-              {!unshowable && (
-                <div className="flex shrink-0 items-center justify-end gap-2 pb-2">
-                  {actions}
-                  {sidePanel && !panelOpen && ready && (
-                    <OpenPanelButton titles={PANEL_TITLES} onOpen={() => sidePanel.setOpen(true)} />
-                  )}
+              {!unshowable && sidePanel && !panelOpen && ready && (
+                <div className="flex shrink-0 justify-end pb-2">
+                  <OpenPanelButton titles={PANEL_TITLES} onOpen={() => sidePanel.setOpen(true)} />
                 </div>
               )}
               {arbors}
