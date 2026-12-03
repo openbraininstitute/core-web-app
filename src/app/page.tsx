@@ -1,3 +1,4 @@
+import { InvitationErrorDialog } from '@/ui/segments/invites/error-dialog';
 import { BrainsLanding } from '@/ui/segments/landing/brains-landing';
 import { LandingFirstPaint } from '@/ui/segments/landing/landing-first-paint';
 import { generateWebsiteMetadata } from '@/ui/segments/landing/metadata/metadata';
@@ -14,12 +15,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** The platform's landing: the Fly brain walkthrough, in place of the marketing home page. */
-export default function RootPage() {
-  // Public marketing content has no server session or async data to wait for.
+export default async function RootPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ errorcode?: string; original_code?: string; description?: string }>;
+}) {
+  const { errorcode, original_code: originalCode, description } = await searchParams;
   return (
     <>
       <LandingFirstPaint />
       <BrainsLanding />
+      {errorcode && <InvitationErrorDialog error={{ errorcode, originalCode, description }} />}
     </>
   );
 }

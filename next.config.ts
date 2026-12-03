@@ -7,6 +7,7 @@ const appVersion = process.env.APP_VERSION;
 const isPreviewBuild = !!(process.env.AWS_APP_ID || process.env.AWS_AMPLIFY_BUILD);
 
 const LANDING_CACHE_CONTROL = 'public, s-maxage=60, stale-while-revalidate=3600';
+const UNHASHED_MEDIA_CACHE_CONTROL = 'public, max-age=86400';
 
 const SentryOptions: SentryBuildOptions = {
   // For all available options, see:
@@ -133,6 +134,15 @@ const config: NextConfig = {
       {
         source: '/static/website-optimized/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      // These names carry no content hash, so a day and not immutable.
+      {
+        source: '/static/:folder(landing-v1|hexa-tiles|chapter-frame)/:path*',
+        headers: [{ key: 'Cache-Control', value: UNHASHED_MEDIA_CACHE_CONTROL }],
+      },
+      {
+        source: '/images/start/:path*',
+        headers: [{ key: 'Cache-Control', value: UNHASHED_MEDIA_CACHE_CONTROL }],
       },
       { source: '/', headers: cacheHeader },
       // Single-segment public landing pages (excluding `/app/*` and `/api/*`).
