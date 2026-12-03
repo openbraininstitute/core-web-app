@@ -233,18 +233,24 @@ describe('picking', () => {
       });
   });
 
-  it('lets go of the whole selection on empty space, but not of a focused spine', () => {
-    for (const section of [3, null])
-      expect(clickOutcome(null, { arbor: 1, section, spine: null }, ROW_ARBOR, spineRow)).toEqual({
+  it('lets go of the whole selection on empty space', () => {
+    for (const before of [
+      { arbor: 1, section: 3, spine: null },
+      { arbor: 1, section: null, spine: null },
+      { arbor: 1, section: 3, spine: 0 },
+      { arbor: null, section: null, spine: 1 },
+    ])
+      expect(clickOutcome(null, before, ROW_ARBOR, spineRow)).toEqual({
         kind: ClickKind.Select,
         selection: NOTHING,
       });
-    expect(
-      clickOutcome(null, { arbor: 1, section: null, spine: 0 }, ROW_ARBOR, spineRow).kind
-    ).toBe(ClickKind.None);
-    expect(clickOutcome({ kind: HitKind.Section, row: 0 }, NOTHING, ROW_ARBOR, spineRow).kind).toBe(
-      ClickKind.None
-    );
+    expect(clickOutcome(null, NOTHING, ROW_ARBOR, spineRow).kind).toBe(ClickKind.None);
+  });
+
+  it('leaves the selection on the soma', () => {
+    const focused = { arbor: 1, section: 3, spine: 0 };
+    for (const hit of [{ kind: HitKind.Soma }, { kind: HitKind.Section, row: 0 }] as const)
+      expect(clickOutcome(hit, focused, ROW_ARBOR, spineRow).kind).toBe(ClickKind.None);
   });
 });
 

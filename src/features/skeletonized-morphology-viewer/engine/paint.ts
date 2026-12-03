@@ -240,8 +240,7 @@ export function clickOutcome(
   return match(hit)
     .with(null, () =>
       match(selection)
-        .with({ spine: P.number }, () => ({ kind: ClickKind.None }) as const)
-        .with({ arbor: P.number }, () => ({
+        .with(P.union({ arbor: P.number }, { spine: P.number }), () => ({
           kind: ClickKind.Select,
           selection: { arbor: null, section: null, spine: null },
         }))
