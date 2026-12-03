@@ -19,10 +19,10 @@ export function linkedEntitiesOf(doc: PmNode): ILinkedEntity[] {
 export function searchLinkedEntities(
   entities: readonly ILinkedEntity[],
   query: string,
-  nameOf: (entity: ILinkedEntity) => string = (entity) => entity.label
+  nameOf: (entity: ILinkedEntity, index: number) => string = (entity) => entity.label
 ): readonly ILinkedEntity[] {
   const needle = query.trim().toLowerCase();
   return needle.length === 0
     ? entities
-    : entities.filter((entity) => nameOf(entity).toLowerCase().includes(needle));
+    : entities.filter((entity, index) => nameOf(entity, index).toLowerCase().includes(needle));
 }

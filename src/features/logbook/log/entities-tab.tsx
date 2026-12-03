@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useEditorState } from '@tiptap/react';
 import { isNotNil } from 'es-toolkit';
 import { useDeferredValue, useMemo, useState } from 'react';
@@ -17,9 +17,13 @@ import { DISMISSABLE_ATTRIBUTE } from '@/hooks/use-dismiss-on-outside-interactio
 import { Icon, isIconName } from '@/ui/molecules/icon';
 import { cn } from '@/utils/css-class';
 
-import type { IEntitiesTabProps, ILinkedEntity } from '@/features/logbook/types';
+import type { UseQueryResult } from '@tanstack/react-query';
+import type { IEntitiesTabProps, IEntity, ILinkedEntity } from '@/features/logbook/types';
 
 const NOTE = 'px-1 text-[13px] leading-normal text-neutral-4';
+
+const namesOf = (records: readonly UseQueryResult<IEntity>[]): readonly (string | undefined)[] =>
+  records.map((record) => record.data?.name);
 
 function EntityCard({
   entity,
@@ -79,19 +83,19 @@ export function EntitiesTab({ editor, onShow }: IEntitiesTabProps) {
     equalityFn: (a, b) => a === b,
   });
   const { project } = useLogContext();
-  const queries = useQueryClient();
   const [search, setSearch] = useState('');
   const query = useDeferredValue(search);
   const all = useMemo(() => linkedEntitiesOf(doc), [doc]);
+  const names = useQueries({
+    queries: all.map(({ type, entityId }) => ({
+      ...entityQuery(type, entityId, project),
+      retryOnMount: false,
+    })),
+    combine: namesOf,
+  });
   const shown = useMemo(
-    () =>
-      searchLinkedEntities(
-        all,
-        query,
-        ({ type, entityId, label }) =>
-          queries.getQueryData(entityQuery(type, entityId, project).queryKey)?.name ?? label
-      ),
-    [all, query, queries, project]
+    () => searchLinkedEntities(all, query, (entity, index) => names[index] ?? entity.label),
+    [all, query, names]
   );
 
   return (
