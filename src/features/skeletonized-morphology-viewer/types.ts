@@ -220,7 +220,7 @@ export type TVisibility = {
 /** What a click does: a new selection, a spine to focus, or nothing. */
 export type TClick =
   | { kind: typeof ClickKind.Select; selection: TSelection }
-  | { kind: typeof ClickKind.Focus; spine: number; arbor: number | null }
+  | { kind: typeof ClickKind.Focus; selection: TSelection & { spine: number } }
   | { kind: typeof ClickKind.None };
 
 export type TLoadState = (typeof LoadState)[keyof typeof LoadState];

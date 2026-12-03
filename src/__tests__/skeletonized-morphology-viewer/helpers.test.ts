@@ -6,12 +6,13 @@ import {
   arborRows,
   arborShown,
   ColourBy,
+  closesSpine,
+  markedSection,
   NEURITE_COLORS,
   neuronRows,
   OTHER_NEURITE,
   sectionRows,
   sectionSpines,
-  shownSection,
   spineRows,
   spineTypeCounts,
   stepSection,
@@ -108,17 +109,19 @@ describe("the key's eyes", () => {
   });
 });
 
-describe('the section shown', () => {
-  const spineRow = new Int32Array([4, -1]);
+describe('a spine in focus', () => {
+  const focused = { arbor: 0, section: 4, spine: 2 };
 
-  it('is the selected one without a spine in focus', () => {
-    expect(shownSection({ spineRow }, { arbor: 0, section: 7, spine: null })).toBe(7);
-    expect(shownSection({ spineRow }, { arbor: 0, section: null, spine: null })).toBeNull();
+  it('keeps its section unmarked until it is closed', () => {
+    expect(markedSection(focused)).toBeNull();
+    expect(markedSection({ ...focused, spine: null })).toBe(4);
   });
 
-  it("is the spine's, where it is on one", () => {
-    expect(shownSection({ spineRow }, { arbor: 0, section: null, spine: 0 })).toBe(4);
-    expect(shownSection({ spineRow }, { arbor: 0, section: null, spine: 1 })).toBeNull();
+  it('is closed by a selection that only drops it', () => {
+    expect(closesSpine(focused, { ...focused, spine: null })).toBe(true);
+    expect(closesSpine(focused, { arbor: 0, section: null, spine: null })).toBe(false);
+    expect(closesSpine(focused, { ...focused, spine: 3 })).toBe(false);
+    expect(closesSpine({ ...focused, spine: null }, { ...focused, spine: null })).toBe(false);
   });
 });
 

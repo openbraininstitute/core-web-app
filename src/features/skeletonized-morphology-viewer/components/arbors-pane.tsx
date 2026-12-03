@@ -15,14 +15,7 @@ import {
   SelectValue,
 } from '@/ui/molecules/select';
 
-import {
-  arborColour,
-  formatFixed,
-  MEASURES,
-  selectedArbor,
-  shownSection,
-  stepSection,
-} from '../helpers';
+import { arborColour, formatFixed, MEASURES, selectedArbor, stepSection } from '../helpers';
 
 import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
 import type { IArbor, TArborRow, TColourBy, TSelection, TSpinyMorphology } from '../types';
@@ -96,11 +89,10 @@ export function ArborsPane({
     [analysis, colourBy]
   );
   const arbor = selectedArbor(analysis, selection);
-  const section = shownSection(analysis, selection);
   const selectArbor = (id: string) =>
     onSelect({ arbor: id === ALL_ARBORS ? null : Number(id), section: null, spine: null });
-  const selectSection = (next: number | null) =>
-    onSelect({ arbor: selection.arbor, section: next, spine: null });
+  const selectSection = (section: number | null) =>
+    onSelect({ arbor: selection.arbor, section, spine: null });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3" data-testid="spiny-arbors-pane">
@@ -124,7 +116,7 @@ export function ArborsPane({
           <span className="text-sm text-neutral-4">Section</span>
           <Select
             disabled={!arbor}
-            value={sectionValue(arbor, section)}
+            value={sectionValue(arbor, selection.section)}
             onValueChange={(value) => selectSection(value === ALL_SECTIONS ? null : Number(value))}
           >
             <SelectTrigger
@@ -152,7 +144,7 @@ export function ArborsPane({
             size="sm"
             aria-label="Previous section"
             disabled={!arbor}
-            onClick={() => arbor && selectSection(stepSection(arbor.rows, section, -1))}
+            onClick={() => arbor && selectSection(stepSection(arbor.rows, selection.section, -1))}
           >
             <RiArrowLeftSLine />
           </Button>
@@ -161,7 +153,7 @@ export function ArborsPane({
             size="sm"
             aria-label="Next section"
             disabled={!arbor}
-            onClick={() => arbor && selectSection(stepSection(arbor.rows, section, 1))}
+            onClick={() => arbor && selectSection(stepSection(arbor.rows, selection.section, 1))}
           >
             <RiArrowRightSLine />
           </Button>

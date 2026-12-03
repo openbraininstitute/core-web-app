@@ -255,15 +255,15 @@ export function viewOrigin(points: Float32Array): [number, number, number] {
 export const selectedArbor = (analysis: TAnalysis, selection: TSelection): IArbor | null =>
   selection.arbor === null ? null : (analysis.arbors[selection.arbor] ?? null);
 
-/** The selected section, else the one the spine in focus is on. */
-export function shownSection(
-  { spineRow }: Pick<TAnalysis, 'spineRow'>,
-  { section, spine }: TSelection
-): number | null {
-  if (spine === null) return section;
-  const row = spineRow[spine];
-  return row < 0 ? null : row;
-}
+export const closesSpine = (before: TSelection, after: TSelection): boolean =>
+  before.spine !== null &&
+  after.spine === null &&
+  before.arbor === after.arbor &&
+  before.section === after.section;
+
+/** The section drawn as selected: none while a spine is in focus. */
+export const markedSection = ({ section, spine }: TSelection): number | null =>
+  spine === null ? section : null;
 
 /** The section `by` places before or after `section` among the arbor's rows, wrapping round. */
 export function stepSection(rows: number[], section: number | null, by: 1 | -1): number | null {

@@ -17,7 +17,7 @@ import { useWorkspace } from '@/ui/hooks/use-workspace';
 
 import { clickOutcome } from '../engine/paint';
 import { SpinyMorphologyViewer } from '../engine/spiny-viewer';
-import { ClickKind, DotKind, LoadState } from '../helpers';
+import { ClickKind, closesSpine, DotKind, LoadState } from '../helpers';
 import { useInputMesh } from '../hooks';
 import { useSpinyViewLoad } from '../use-spiny-view';
 import { useViewSettings } from '../use-view-settings';
@@ -26,7 +26,7 @@ import { ViewSettingsMenu } from './view-settings-menu';
 
 import type { EmMeshLoad } from '@/features/entities/em-cell-mesh/viewer/use-em-mesh';
 import type { ViewerTheme } from '@/features/scan-config/components/color-by/contrast';
-import type { THit, TSpinyViewProps, TViewLoad, TViewSettings } from '../types';
+import type { THit, TSelection, TSpinyViewProps, TViewLoad, TViewSettings } from '../types';
 
 const NO_MESH = { entityId: '', asset: { id: '', size: 0 }, ctx: null };
 
@@ -175,34 +175,28 @@ function SpinyView({
   useEffect(() => viewer?.onSpineSpin(onSpineSpin), [viewer, onSpineSpin]);
   useEffect(() => viewer?.setSelection(selection), [viewer, selection]);
 
-  // A selection flies the camera to it, unless it came from a click on empty space, which leaves the camera be.
-  const still = useRef(false);
-  const { arbor, section, spine } = selection;
+  // A spine, or what is selected outside the view, flies the camera to it; a section clicked here or a spine closed does not.
+  const clicked = useRef<TSelection | null>(null);
+  const last = useRef<{ viewer: SpinyMorphologyViewer; selection: TSelection } | null>(null);
   useEffect(() => {
     if (!viewer) return;
-    if (spine !== null) {
-      viewer.focusSpine(spine);
-      return;
-    }
-    if (still.current) {
-      still.current = false;
-      return;
-    }
-    viewer.frameSelection({ arbor, section, spine: null });
-  }, [viewer, arbor, section, spine]);
+    const before = last.current?.viewer === viewer ? last.current.selection : null;
+    last.current = { viewer, selection };
+    const stays =
+      before !== null && (clicked.current === selection || closesSpine(before, selection));
+    if (!stays) viewer.frameSelection(selection);
+  }, [viewer, selection]);
 
   const onViewClick = useEffectEvent((hit: THit | null) => {
     if (!viewer) return;
-    const { rows, spineArbor } = morphology.analysis;
-    match(clickOutcome(hit, selection, rows.arbor, spineArbor))
+    const { rows, spineRow } = morphology.analysis;
+    match(clickOutcome(hit, selection, rows.arbor, spineRow))
       .with({ kind: ClickKind.Select }, ({ selection: next }) => {
-        still.current = hit === null;
+        clicked.current = next;
         onSelect(next);
       })
-      .with({ kind: ClickKind.Focus }, ({ spine: s, arbor: a }) =>
-        s === selection.spine
-          ? viewer.focusSpine(s)
-          : onSelect({ arbor: a, section: null, spine: s })
+      .with({ kind: ClickKind.Focus }, ({ selection: next }) =>
+        next.spine === selection.spine ? viewer.focusSpine(next.spine) : onSelect(next)
       )
       .with({ kind: ClickKind.None }, () => {})
       .exhaustive();

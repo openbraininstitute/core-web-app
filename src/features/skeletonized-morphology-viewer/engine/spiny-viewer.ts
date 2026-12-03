@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { LineMaterial, type LineMaterialParameters } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
@@ -27,12 +27,14 @@ import {
 import { logError } from '@/utils/logger';
 
 import {
+  arborColour,
   ColourBy,
   DOT_COLORS,
   DotKind,
   HitKind,
   InnerKind,
   MorphologyMode,
+  markedSection,
   SECTION_HIGHLIGHT,
   SOMA_COLOR,
 } from '../helpers';
@@ -54,10 +56,10 @@ import {
   arborStates,
   decodePick,
   frameRows,
-  moveHover,
   paintSections,
   paintSpines,
   STATE_WIDTH,
+  setGlow,
   spineColours,
 } from './paint';
 
@@ -232,7 +234,8 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     hiddenSpineTypes: [],
     onlySelected: false,
   };
-  private hoveredArbor: number | null = null;
+  private hoveredRow: number | null = null;
+  private hoverLine: { row: number; line: LineSegments2 } | null = null;
   private hoveredSpine: number | null = null;
   private mode: TMorphologyMode = MorphologyMode.Tube;
   private spinesShown = true;
@@ -638,7 +641,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
       this.colourBy,
       this.arborState,
       this.selection,
-      this.hoveredArbor,
+      this.hoveredRow,
       state.sections.image.data
     );
     state.sections.needsUpdate = true;
@@ -662,16 +665,54 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   }
 
   private paintLines(): void {
-    const arbors = this.morphology?.analysis.arbors;
-    if (!arbors) return;
+    const a = this.morphology?.analysis;
+    if (!a) return;
+    const hoveredArbor = this.hoveredRow === null ? null : a.rows.arbor[this.hoveredRow];
     this.arborLines.forEach((line, i) => {
       const material = line.material as LineMaterial;
-      const [r, g, b] = arborRgb(arbors[i], this.colourBy, this.arborState);
+      const [r, g, b] = arborRgb(a.arbors[i], this.colourBy, this.arborState);
       material.color.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
-      const hovered = i === this.hoveredArbor && this.arborState[i] === ArborState.Shown;
+      const hovered = i === hoveredArbor && this.arborState[i] === ArborState.Shown;
       if (hovered) material.color.lerp(new THREE.Color('#ffffff'), 0.35);
       material.linewidth = hovered ? 2.2 : 1.4;
     });
+    this.showHoverLine();
+  }
+
+  /** With lines, the section under the pointer, thicker than its arbor's. */
+  private showHoverLine(): void {
+    const a = this.morphology?.analysis;
+    const hovered = this.mode === MorphologyMode.Line ? this.hoveredRow : null;
+    const off =
+      !a ||
+      hovered === null ||
+      hovered === markedSection(this.selection) ||
+      this.arborState[a.rows.arbor[hovered]] === ArborState.Hidden;
+    const row = off ? null : hovered;
+    if (row === (this.hoverLine?.row ?? null)) return;
+    if (this.hoverLine) {
+      const { line } = this.hoverLine;
+      this.lines.remove(line);
+      line.geometry.dispose();
+      line.material.dispose();
+    }
+    this.hoverLine = null;
+    if (!a || row === null) return;
+    const color = arborColour(a.arbors[a.rows.arbor[row]], this.colourBy);
+    const line = this.sectionSegments(row, { color, linewidth: 3.5 });
+    line.renderOrder = 9;
+    this.hoverLine = { row, line };
+  }
+
+  private sectionSegments(row: number, look: LineMaterialParameters): LineSegments2 {
+    const geometry = new LineSegmentsGeometry();
+    geometry.setPositions(this.segmentsOf([row]));
+    const material = new LineMaterial(look);
+    material.resolution.set(this.width, this.height);
+    const line = new LineSegments2(geometry, material);
+    line.frustumCulled = false;
+    this.lines.add(line);
+    return line;
   }
 
   /** Hidden arbors leave the tube's triangle list, so they are neither drawn, picked, nor a source of occlusion. */
@@ -753,26 +794,20 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     }
     this.overlay = { line: null, dots: null };
     const a = this.morphology?.analysis;
-    const row = this.selection.section;
+    const row = markedSection(this.selection);
     const hidden = row !== null && this.arborState[a?.rows.arbor[row] ?? -1] === ArborState.Hidden;
     if (!a || row === null || hidden || this.mode === MorphologyMode.Off) {
       this.invalidate();
       return;
     }
     const through = this.sectionLine;
-    const geometry = new LineSegmentsGeometry();
-    geometry.setPositions(this.segmentsOf([row]));
-    const material = new LineMaterial({
+    const line = this.sectionSegments(row, {
       color: SECTION_HIGHLIGHT,
       linewidth: 3,
       depthTest: !through,
       transparent: through,
     });
-    material.resolution.set(this.width, this.height);
-    const line = new LineSegments2(geometry, material);
-    line.frustumCulled = false;
     line.renderOrder = 10;
-    this.lines.add(line);
     this.overlay = { line, dots: null };
     if (through) {
       const points = new THREE.BufferGeometry();
@@ -1101,9 +1136,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
       const rowArbor = this.morphology?.analysis.rows.arbor;
       this.hover(
         hit?.kind === HitKind.Spine ? hit.spine : null,
-        hit?.kind === HitKind.Section && rowArbor && rowArbor[hit.row] >= 0
-          ? rowArbor[hit.row]
-          : null
+        hit?.kind === HitKind.Section && rowArbor && rowArbor[hit.row] >= 0 ? hit.row : null
       );
       this.canvas.style.cursor = hit === null ? '' : 'pointer';
     });
@@ -1112,22 +1145,27 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   private onPointerLeave = (): void => this.hover(null, null);
 
   /** Only the texels the pointer leaves and comes to are painted again. */
-  private hover(spine: number | null, arbor: number | null): void {
-    if (spine === this.hoveredSpine && arbor === this.hoveredArbor) return;
+  private hover(spine: number | null, row: number | null): void {
+    if (spine === this.hoveredSpine && row === this.hoveredRow) return;
     const state = this.state;
-    const arbors = this.morphology?.analysis.arbors;
-    const rowsOf = (a: number | null) => (a === null ? [] : (arbors?.[a]?.rows ?? []));
-    const one = (s: number | null) => (s === null ? [] : [s]);
-    if (state && arbor !== this.hoveredArbor) {
-      moveHover(state.sections.image.data, rowsOf(this.hoveredArbor), rowsOf(arbor));
+    const a = this.morphology?.analysis;
+    if (state && a && row !== this.hoveredRow) {
+      const sections = state.sections.image.data;
+      const arborOf = (r: number | null) =>
+        r === null ? [] : (a.arbors[a.rows.arbor[r]]?.rows ?? []);
+      setGlow(sections, arborOf(this.hoveredRow), Alpha.Normal);
+      setGlow(sections, arborOf(row), Alpha.ArborHover);
+      if (row !== null) setGlow(sections, [row], Alpha.Hover);
       state.sections.needsUpdate = true;
     }
     if (state && spine !== this.hoveredSpine) {
-      moveHover(state.spines.image.data, one(this.hoveredSpine), one(spine));
+      const spines = state.spines.image.data;
+      if (this.hoveredSpine !== null) setGlow(spines, [this.hoveredSpine], Alpha.Normal);
+      if (spine !== null) setGlow(spines, [spine], Alpha.Hover);
       state.spines.needsUpdate = true;
     }
     this.hoveredSpine = spine;
-    this.hoveredArbor = arbor;
+    this.hoveredRow = row;
     this.paintLines();
     this.invalidate();
   }

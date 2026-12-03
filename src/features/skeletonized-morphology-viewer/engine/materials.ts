@@ -12,6 +12,10 @@ const SPINE_STATE = `int id = int(spineId);
   vec4 st = texelFetch(tSpineState, ${texel('id')}, 0);`;
 /** A tube vertex of no section: grey, as a soma row is painted. */
 const UNASSIGNED = 'vec4(0.5, 0.5, 0.5, 1.0)';
+/** Towards white under the pointer: a glow in its own colour can't show on one as strong as the neurites' red. */
+const PALER_UNDER_POINTER =
+  'vTint = mix(vTint, vec3(1.0), st.a > 0.9 || st.a < 0.55 ? 0.0 : st.a > 0.75 ? 0.08 : 0.4);';
+
 /** Off the screen where the state's alpha says hidden. */
 const HIDE_IF_OFF = 'if (st.a < 0.05) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);';
 
@@ -65,7 +69,8 @@ export function innerMaterial(
            tinted
              ? `${state}
                 vTint = pow(st.rgb, vec3(2.2));
-                vGlow = st.a > 0.9 ? 0.0 : st.a > 0.55 ? 0.3 : 0.55;
+                vGlow = st.a > 0.9 ? 0.0 : st.a > 0.75 ? 0.12 : st.a > 0.55 ? 0.3 : 0.55;
+                ${kind === InnerKind.Section ? PALER_UNDER_POINTER : ''}
                 ${HIDE_IF_OFF}`
              : ''
 }`

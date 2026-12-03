@@ -6,11 +6,11 @@ import {
   arborColour,
   arborRows,
   formatInt,
+  markedSection,
   neuronRows,
   SECTION_HIGHLIGHT,
   sectionRows,
   selectedArbor,
-  shownSection,
 } from '../helpers';
 import { SpineCard } from './spine-card';
 import { SpineSummary } from './spine-summary';
@@ -93,7 +93,7 @@ export function SelectionStatistics({
   hint: string | null;
 }) {
   const arbor = selectedArbor(morphology.analysis, selection);
-  const section = arbor && shownSection(morphology.analysis, selection);
+  const section = arbor && selection.section;
   return (
     <div className="@container">
       <div
@@ -115,7 +115,7 @@ export function SelectionStatistics({
             morphology={morphology}
             arbor={arbor}
             section={section}
-            highlighted={section === selection.section}
+            highlighted={section === markedSection(selection)}
           />
         )}
         {selection.spine === null ? (
