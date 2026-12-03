@@ -1,6 +1,6 @@
 'use client';
 
-import { RiFullscreenExitLine } from '@remixicon/react';
+import { RiZoomInLine } from '@remixicon/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { match, P } from 'ts-pattern';
 
@@ -14,6 +14,7 @@ import { megabytes, StatusAlert, StatusPill } from '@/features/viewer-3d/chrome/
 import { ViewerChrome } from '@/features/viewer-3d/chrome/viewer-chrome';
 import { useWheelHint } from '@/features/viewer-3d/viewer-frame';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
+import { FullscreenPortalScope } from '@/utils/fullscreen';
 
 import { clickOutcome } from '../engine/paint';
 import { SpinyMorphologyViewer } from '../engine/spiny-viewer';
@@ -143,6 +144,8 @@ function SpinyView({
 }: TSpinyViewProps) {
   const ctx = useWorkspace();
   const hostRef = useRef<HTMLDivElement | null>(null);
+  /** What the fullscreen button blows up. */
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const [viewer, setViewer] = useState<SpinyMorphologyViewer | null>(null);
   /** Made again after a lost context: what went up to the GPU is not kept to upload again. */
   const [generation, setGeneration] = useState(0);
@@ -212,47 +215,52 @@ function SpinyView({
   };
 
   return (
-    <div className="relative h-full min-h-0 w-full overflow-hidden" data-testid="spiny-3d-view">
-      <div className="absolute inset-0" ref={hostRef} />
-      {viewer && (
-        <ViewerChrome
-          viewer={viewer}
-          root={null}
-          fullscreen={false}
-          theme={theme}
-          settings={{ scalebar: settings.scalebar, projection: 'orthographic' }}
-          wheelHint={wheelHint}
-          menus={<ViewSettingsMenu settings={settings} update={update} onCapture={capture} />}
-          belowRecentre={
-            <ChromeButton
-              label="Frame the selection"
-              testId="spiny-frame-selection"
-              onClick={() => viewer.frameSelection(selection)}
-            >
-              <RiFullscreenExitLine className="size-4" />
-            </ChromeButton>
-          }
-        >
-          <SpinyKey
-            morphology={morphology}
-            colourBy={colourBy}
-            onColourBy={onColourBy}
-            colours={colours}
-            visibility={visibility}
-            onVisibility={onVisibility}
-            settings={settings}
-            update={update}
-            meshAvailable={input.mesh !== null}
+    <div
+      className="relative h-full min-h-0 w-full overflow-hidden"
+      ref={setRoot}
+      data-testid="spiny-3d-view"
+    >
+      <FullscreenPortalScope root={root}>
+        <div className="absolute inset-0" ref={hostRef} />
+        {viewer && (
+          <ViewerChrome
+            viewer={viewer}
+            root={root}
             theme={theme}
-          />
-          <ViewStatus
-            load={load}
-            mesh={input.mesh ? mesh : null}
-            meshMissing={input.missing}
-            theme={theme}
-          />
-        </ViewerChrome>
-      )}
+            settings={{ scalebar: settings.scalebar, projection: 'orthographic' }}
+            wheelHint={wheelHint}
+            menus={<ViewSettingsMenu settings={settings} update={update} onCapture={capture} />}
+            belowRecentre={
+              <ChromeButton
+                label="Zoom to the selection"
+                testId="spiny-frame-selection"
+                onClick={() => viewer.frameSelection(selection)}
+              >
+                <RiZoomInLine className="size-4" />
+              </ChromeButton>
+            }
+          >
+            <SpinyKey
+              morphology={morphology}
+              colourBy={colourBy}
+              onColourBy={onColourBy}
+              colours={colours}
+              visibility={visibility}
+              onVisibility={onVisibility}
+              settings={settings}
+              update={update}
+              meshAvailable={input.mesh !== null}
+              theme={theme}
+            />
+            <ViewStatus
+              load={load}
+              mesh={input.mesh ? mesh : null}
+              meshMissing={input.missing}
+              theme={theme}
+            />
+          </ViewerChrome>
+        )}
+      </FullscreenPortalScope>
     </div>
   );
 }
