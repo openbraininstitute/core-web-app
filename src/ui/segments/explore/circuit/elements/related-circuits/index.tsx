@@ -42,11 +42,19 @@ export function RelatedCircuits({ circuit, variant = ViewVariant.Light }: Props)
 
   return (
     <div className={cn({ 'mt-5': variant !== ViewVariant.Default })}>
-      <Tabs defaultMessage="No related circuits found" variant={variant}>
-        <Tab label="Root circuit" visible={Boolean(circuit.root_circuit_id)}>
+      <Tabs defaultMessage="No related circuits found" variant={variant} exposeSelection>
+        <Tab
+          label="Root circuit"
+          testId="related-circuits-tab-root"
+          visible={Boolean(circuit.root_circuit_id)}
+        >
           <Root circuit={circuit} />
         </Tab>
-        <Tab label="Parent circuit" visible={Boolean(circuit.root_circuit_id)}>
+        <Tab
+          label="Parent circuit"
+          testId="related-circuits-tab-parent"
+          visible={Boolean(circuit.root_circuit_id)}
+        >
           <Parent data={parent} />
         </Tab>
         <Tab label="Subcircuits" visible={Boolean(subCircuits?.at(0)?.sub_circuits?.length)}>

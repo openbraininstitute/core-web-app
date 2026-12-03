@@ -19,6 +19,7 @@ export interface IGridLoaderProps {
 export function GridLoader({ label = 'entities', className }: IGridLoaderProps) {
   return (
     <div
+      data-testid="data-grid-loading"
       className={cn(
         'bg-background flex h-full w-full flex-col items-center justify-center gap-2 p-6 shadow-none',
         className

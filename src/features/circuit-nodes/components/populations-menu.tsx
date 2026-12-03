@@ -196,6 +196,8 @@ export function PopulationsMenu({
             return (
               <li
                 key={name}
+                data-testid={`populations-menu-row-${name}`}
+                data-population-type={population.type}
                 title={unplaceable ? NO_POSITIONS_REASON : undefined}
                 className={cn(
                   'group/row flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors',
@@ -229,6 +231,7 @@ export function PopulationsMenu({
                 {onSelect ? (
                   <button
                     type="button"
+                    data-testid={`populations-menu-choose-${name}`}
                     aria-pressed={name === selected}
                     onClick={() => onSelect(name)}
                     className={cn(

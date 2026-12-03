@@ -15,6 +15,7 @@ import { Button } from './button';
 type TabProps = {
   visible?: boolean; //eslint-disable-line
   label: string; //eslint-disable-line
+  testId?: string; //eslint-disable-line
   children: ReactNode;
 };
 
@@ -27,6 +28,7 @@ type TabsProps = {
   defaultIndex?: number;
   defaultMessage: string;
   variant?: TViewVariant;
+  exposeSelection?: boolean;
 };
 
 export default function Tabs({
@@ -34,6 +36,7 @@ export default function Tabs({
   defaultIndex = 0,
   defaultMessage,
   variant = ViewVariant.Light,
+  exposeSelection = false,
 }: TabsProps) {
   const tabs = React.Children.toArray(children).filter((t) => {
     return Boolean((t as ReactElement<TabProps>).props.visible ?? true);
@@ -60,6 +63,8 @@ export default function Tabs({
             size="lg"
             variant={variant === ViewVariant.Default ? 'ghost' : 'outline'}
             key={tab.props.label}
+            data-testid={tab.props.testId}
+            aria-current={exposeSelection && activeIndex === index ? 'true' : undefined}
             onClick={() => setActiveIndex(index)}
             active={variant === ViewVariant.Light && activeIndex === index}
             className={cn(

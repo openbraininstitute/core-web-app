@@ -31,6 +31,7 @@ export function Parent({ data }: Props) {
 
   return (
     <CircuitRecursiveGrid
+      testId="related-circuits-grid"
       simpleColumns={RELATED_CIRCUIT_COLUMNS}
       expandColumnId={EntityCoreFields.CircuitSubCircuit}
       dataType={ExtendedEntitiesTypeDict.Circuit}

@@ -1093,7 +1093,10 @@ export function NodesGrid({
   // they sit in the least room beside whatever narrows to fit there, such as the population.
   const stacked = pickColumn || headerSlot !== undefined;
   const count = (
-    <span className={cn(styles.gridStat, 'shrink-0', stacked && styles.gridStatStacked)}>
+    <span
+      data-testid="circuit-nodes-count"
+      className={cn(styles.gridStat, 'shrink-0', stacked && styles.gridStatStacked)}
+    >
       {pickColumn ? (
         // Ticks and the filter each narrow what is drawn, ticks first, so both are told.
         <>
@@ -1216,6 +1219,7 @@ export function NodesGrid({
       )}
       <div
         ref={gridBoxRef}
+        data-testid="circuit-nodes-grid"
         className={styles.grid}
         onMouseLeave={onRowHover ? () => reportHover(null) : undefined}
       >

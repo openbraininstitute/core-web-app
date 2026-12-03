@@ -58,6 +58,8 @@ export const updateFileCounterAtom = atomFamily((key: string) => {
   return childAtom;
 });
 
+export const NODES_SHOW_TYPE = 'nodes';
+
 export function buildNetworkConfigItem({
   item,
   selector,
@@ -127,7 +129,7 @@ export function buildNetworksConfig(
       showPrefix: 'Edge populations:',
     },
     nodes: {
-      showType: 'nodes',
+      showType: NODES_SHOW_TYPE,
       showPrefix: 'Node populations:',
       items: nodes,
       count: nodes.length,

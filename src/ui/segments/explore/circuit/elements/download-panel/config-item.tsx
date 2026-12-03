@@ -8,6 +8,7 @@ import { DownloadIcon } from '@/components/icons';
 import { useAppNotification } from '@/components/notification';
 import { renderEmptyOrValue } from '@/entity-configuration/definitions/renderer';
 import { getEntityCorePresignedUrl } from '@/services/entity-download/pre-singed-url';
+import { NODES_SHOW_TYPE } from '@/ui/segments/explore/circuit/elements/download-panel/helpers';
 import { classNames } from '@/util/utils';
 import { formatBytes } from '@/utils/format';
 import { log } from '@/utils/logger';
@@ -48,6 +49,7 @@ function ConfigChild({
   };
 
   const shouldBeDisabled = !asset.path || !asset.size;
+  const isNodePopulation = showType === NODES_SHOW_TYPE;
   const action = (
     <Button
       onClick={onClick}
@@ -67,7 +69,12 @@ function ConfigChild({
   );
 
   return (
-    <div className="flex w-full flex-col">
+    <div
+      data-testid="circuit-download-file"
+      data-file-name={title}
+      data-file-path={asset.path}
+      className="flex w-full flex-col"
+    >
       <div className="flex w-full flex-row items-center justify-between gap-y-10">
         <div className="w-2/3 hyphens-auto">
           <div className="line-clamp-2 text-lg font-bold text-white">{title}</div>
@@ -87,7 +94,12 @@ function ConfigChild({
         {subItems &&
           subItems.length > 0 &&
           subItems?.map((a) => (
-            <span className="line-clamp-3" key={kebabCase(a.title)}>
+            <span
+              className="line-clamp-3"
+              key={kebabCase(a.title)}
+              data-testid={isNodePopulation ? 'circuit-download-node-population' : undefined}
+              data-population={isNodePopulation ? a.title : undefined}
+            >
               {showPrefix} {a.title} {showType && a.type ? `(${a.type} ${showType})` : ''}
             </span>
           ))}
