@@ -292,9 +292,12 @@ export function BlockMenu({ editor, block, disabled, onPicker, onNotice }: IBloc
                   <DropdownMenuItem
                     className={ROW}
                     onSelect={() =>
-                      act((target) => {
-                        if (selectForInsert(editor, target)) onPicker();
-                      })
+                      act(
+                        (target) => {
+                          if (selectForInsert(editor, target)) onPicker();
+                        },
+                        () => undefined
+                      )
                     }
                   >
                     <span className="flex text-primary-6">

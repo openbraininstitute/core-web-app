@@ -110,7 +110,7 @@ function ToastCard({
   const ago = now - at < 5000 ? 'just now' : `${Math.round((now - at) / 1000)}s ago`;
   return (
     <div ref={pill} className={PILL} role="status" style={{ background: actor.colour }}>
-      <Icon name="sparkle" size={16} stroke={2.2} />
+      <Icon name={actor.agent ? 'sparkle' : 'person'} size={16} stroke={2.2} />
       <span className="flex min-w-0 flex-1 items-baseline gap-1" title={`${actor.name} ${summary}`}>
         <strong className="max-w-[45%] flex-none truncate">{actor.name}</strong>
         <strong className="min-w-0 truncate">{summary}</strong>

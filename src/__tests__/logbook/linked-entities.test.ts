@@ -49,3 +49,10 @@ test('a page without entities lists none, and the search matches the name withou
   expect(searchLinkedEntities(all, ' ca1 ')).toEqual([all[0]]);
   expect(searchLinkedEntities(all, '')).toBe(all);
 });
+
+test('the search matches the name on screen of an entity renamed after it was linked', () => {
+  const all = [{ label: 'Old name', type: 'circuit', entityId: 'c-1', at: 0 }];
+  const nameOf = () => 'CA1 renamed';
+  expect(searchLinkedEntities(all, 'renamed', nameOf)).toEqual(all);
+  expect(searchLinkedEntities(all, 'old', nameOf)).toEqual([]);
+});

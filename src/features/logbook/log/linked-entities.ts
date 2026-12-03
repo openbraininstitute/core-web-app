@@ -15,12 +15,14 @@ export function linkedEntitiesOf(doc: PmNode): ILinkedEntity[] {
   return [...found.values()];
 }
 
+/** Searches by the name on screen: `nameOf` gives it, the label saved in the block when the entity is not loaded. */
 export function searchLinkedEntities(
   entities: readonly ILinkedEntity[],
-  query: string
+  query: string,
+  nameOf: (entity: ILinkedEntity) => string = (entity) => entity.label
 ): readonly ILinkedEntity[] {
   const needle = query.trim().toLowerCase();
   return needle.length === 0
     ? entities
-    : entities.filter((entity) => entity.label.toLowerCase().includes(needle));
+    : entities.filter((entity) => nameOf(entity).toLowerCase().includes(needle));
 }

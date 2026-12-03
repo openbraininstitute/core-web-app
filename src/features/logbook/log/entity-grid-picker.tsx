@@ -1,4 +1,4 @@
-import { uniqBy } from 'es-toolkit';
+import { isNil, uniqBy } from 'es-toolkit';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { match } from 'ts-pattern';
 
@@ -105,6 +105,7 @@ export function EntityGridPicker({ multiple, onPick, onClose }: IEntityGridPicke
     setScope(next as TWorkspaceScope);
   };
   const chooseRows = (selected: EntityCoreIdentifiableNamed[]): void => {
+    if (selected.length === 0 && isNil(picked[listingKey])) return;
     const rows = multiple ? selected : selected.slice(-1);
     const entry = { [listingKey]: { dataType: listing.dataType, rows } };
     setPicked((current) => (multiple ? { ...current, ...entry } : entry));

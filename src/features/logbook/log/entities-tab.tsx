@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEditorState } from '@tiptap/react';
 import { isNotNil } from 'es-toolkit';
 import { useDeferredValue, useMemo, useState } from 'react';
@@ -78,10 +78,21 @@ export function EntitiesTab({ editor, onShow }: IEntitiesTabProps) {
     selector: ({ editor: current }) => current.state.doc,
     equalityFn: (a, b) => a === b,
   });
+  const { project } = useLogContext();
+  const queries = useQueryClient();
   const [search, setSearch] = useState('');
   const query = useDeferredValue(search);
   const all = useMemo(() => linkedEntitiesOf(doc), [doc]);
-  const shown = useMemo(() => searchLinkedEntities(all, query), [all, query]);
+  const shown = useMemo(
+    () =>
+      searchLinkedEntities(
+        all,
+        query,
+        ({ type, entityId, label }) =>
+          queries.getQueryData(entityQuery(type, entityId, project).queryKey)?.name ?? label
+      ),
+    [all, query, queries, project]
+  );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

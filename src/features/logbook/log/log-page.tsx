@@ -278,6 +278,7 @@ export function LogPage(props: ILogPageProps) {
       flushSync(() => {
         if (isNotNil(artifactId)) onOpenPage(page);
         setMTab(MobileTab.Write);
+        setSplitShut((shut) => (shut === SplitShut.Editor ? SplitShut.None : shut));
         rail?.close();
       });
       editor.commands.setNodeSelection(at);

@@ -48,6 +48,9 @@ vi.mock('@/features/views/listing/browse-entity', () => ({
       >
         tick two rows
       </button>
+      <button type="button" onClick={() => props.mainTableProps?.onRowsSelected?.([])}>
+        clear rows
+      </button>
     </>
   ),
 }));
@@ -123,6 +126,15 @@ test('replacing an entity keeps one row only', () => {
   const { onPick } = renderPicker(false);
   expect(screen.getByTestId('grid').textContent).toBe('circuit public logbook-picker radio');
   fireEvent.click(screen.getByText('tick two rows'));
+  fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
+  expect(onPick).toHaveBeenCalledWith([{ id: 'b', name: 'Second', type: 'circuit' }]);
+});
+
+test('an empty selection from a listing that holds no pick keeps the pick', () => {
+  const { onPick } = renderPicker(false);
+  fireEvent.click(screen.getByText('tick two rows'));
+  fireEvent.click(screen.getByText('to morphologies'));
+  fireEvent.click(screen.getByText('clear rows'));
   fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
   expect(onPick).toHaveBeenCalledWith([{ id: 'b', name: 'Second', type: 'circuit' }]);
 });
