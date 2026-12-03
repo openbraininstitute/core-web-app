@@ -66,6 +66,7 @@ import type {
   PackedMesh,
   StandIn,
 } from '@/features/entities/em-cell-mesh/viewer/engine/types';
+import type { Axis, Sign } from '@/features/viewer-3d/engine/gizmo';
 import type {
   TColourBy,
   TDotKind,
@@ -1058,6 +1059,17 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     for (const listener of this.clickListeners) listener(hit);
   };
 
+  override viewAlong(axis: Axis, sign: Sign): void {
+    this.stopSpineSpin();
+    super.viewAlong(axis, sign);
+  }
+
+  override resetView(): void {
+    this.stopSpineSpin();
+    this.landed = false;
+    super.resetView();
+  }
+
   private stopSpineSpin(): void {
     if (this.selection.spine !== null) this.announceSpineSpin(false);
   }
@@ -1162,7 +1174,14 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   focusSpine(spine: number): void {
     const spines = this.spines;
     if (!spines) return;
-    this.landed = false;
+    const half = Math.max(spines.radii[spine] * SPINE_FRAME.share, SPINE_FRAME.least);
+    this.flyToSpine(spine, distanceFor(half, FOV));
+  }
+
+  /** As `focusSpine`, from as far as the camera is unless `distance` is given. */
+  private flyToSpine(spine: number, distance?: number): void {
+    const spines = this.spines;
+    if (!spines) return;
     this.announceSpineSpin(true);
     const centre = new THREE.Vector3().fromArray(spines.centres, spine * 3);
     const axis = new THREE.Vector3().fromArray(spines.axes, spine * 3).normalize();
@@ -1177,18 +1196,18 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     }
     side.normalize();
     const look = new THREE.Matrix4().lookAt(side, new THREE.Vector3(), axis);
-    const half = Math.max(spines.radii[spine] * SPINE_FRAME.share, SPINE_FRAME.least);
-    this.flyTo(
-      {
-        orientation: new THREE.Quaternion().setFromRotationMatrix(look),
-        target: centre,
-        distance: distanceFor(half, FOV),
-      },
-      () => {
-        this.landed = this.selection.spine === spine;
-        this.invalidate();
-      }
-    );
+    const orientation = new THREE.Quaternion().setFromRotationMatrix(look);
+    const there =
+      this.landed &&
+      distance === undefined &&
+      this.camera.quaternion.angleTo(orientation) < 1e-3 &&
+      this.controls.target.distanceTo(centre) < 1e-3;
+    if (there) return;
+    this.landed = false;
+    this.flyTo({ orientation, target: centre, distance }, () => {
+      this.landed = this.selection.spine === spine;
+      this.invalidate();
+    });
   }
 
   /** The turn about the spine's axis, started by a focus and stopped by a drag. */
@@ -1201,7 +1220,10 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     if (this.spineSpin === on) return;
     this.spineSpin = on;
     const spine = this.selection.spine;
-    if (on && !this.landed && spine !== null) this.focusSpine(spine);
+    if (on && spine !== null) {
+      if (this.landed) this.flyToSpine(spine);
+      else this.focusSpine(spine);
+    }
     this.invalidate();
   }
 
