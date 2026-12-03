@@ -1,4 +1,6 @@
-import { CloseOutlined, DeleteOutlined } from '@ant-design/icons';
+import { CloseOutlined, DeleteOutlined, InfoCircleOutlined } from '@ant-design/icons';
+
+import { cn } from '@/utils/css-class';
 
 /** A small round button at the top right of what the form column shows. */
 const FORM_HEADER_BUTTON_CLASS =
@@ -30,6 +32,22 @@ export function ResetBlockSelectionButton({ onReset }: { onReset: () => void }) 
       onClick={onReset}
     >
       <DeleteOutlined />
+    </button>
+  );
+}
+
+/** The i at the top right of a list of blocks to pick from: shows or hides the list's description. */
+export function InfoToggleButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={open ? 'Hide description' : 'Show description'}
+      aria-pressed={open}
+      data-testid="scan-config-info-toggle"
+      className={cn(FORM_HEADER_BUTTON_CLASS, open && 'text-primary-8')}
+      onClick={onToggle}
+    >
+      <InfoCircleOutlined />
     </button>
   );
 }

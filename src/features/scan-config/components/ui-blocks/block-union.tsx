@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+
 import {
   type TSchemaMappingConfiguration,
   unionVariantDefaults,
@@ -8,6 +10,13 @@ import {
 } from '@/features/scan-config/components/shared/form-header-buttons';
 import { renderMathInText } from '@/features/scan-config/components/shared/render-math-in-text';
 import Block from '@/features/scan-config/components/ui-blocks/block';
+import { BlockTypePill } from '@/features/scan-config/components/ui-blocks/block-type-pill';
+import { OTHER_BLOCK_TYPE_GROUP } from '@/features/scan-config/constants';
+import {
+  groupBlockTypes,
+  isBlockTypeUsable,
+  showsBlockTypeGroupHeadings,
+} from '@/features/scan-config/helpers';
 import { useShowingDiffs } from '@/features/scan-config/hooks/use-showing-diffs';
 import { writeBlock } from '@/features/scan-config/store';
 import { isType } from '@/features/scan-config/types';
@@ -111,9 +120,14 @@ export default function BlockUnion({
     return null;
   }
 
+  const variantGroups = groupBlockTypes(
+    blockUnionSchema.oneOf.filter((o) => isBlockTypeUsable(o, schemaMappingConfig?.usability))
+  );
+  const showGroupHeadings = showsBlockTypeGroupHeadings(variantGroups);
+
   return (
     <div
-      className="flex flex-col items-center gap-5"
+      className="flex flex-col items-center gap-2"
       data-scan-config-block={blockUnionSchema.ui_element}
     >
       {onClose && (
@@ -121,25 +135,31 @@ export default function BlockUnion({
           <CloseFormButton onClose={onClose} />
         </div>
       )}
-      {blockUnionSchema.oneOf.map((o) => {
-        const typeProp = o.properties?.[discriminatorProp];
-        const variantId = typeProp && isType(typeProp) ? typeProp.const : undefined;
-        return (
-          <button
-            data-scan-config-block-element-item={`${blockUnionSchema.ui_element}_item`}
-            data-testid={`scan-config-variant-${variantId ?? o.title}`}
-            key={o.title}
-            type="button"
-            className="min-h-25 w-full cursor-pointer rounded-xl border border-gray-200 p-5 text-left hover:bg-white"
-            onClick={() => setCurrentConfig(unionVariantDefaults(o))}
-          >
-            <span className="text-primary-9 block text-lg font-bold">
-              {renderMathInText(o.title)}
-            </span>
-            <span className="mt-3 block">{o.description}</span>
-          </button>
-        );
-      })}
+      {variantGroups.map((group) => (
+        <Fragment key={group.name ?? ''}>
+          {showGroupHeadings && (
+            <h4
+              data-testid="scan-config-block-type-group"
+              className="text-neutral-4 self-stretch pt-2 text-xs font-bold uppercase"
+            >
+              {group.name ?? OTHER_BLOCK_TYPE_GROUP}
+            </h4>
+          )}
+          {group.blocks.map((o) => {
+            const typeProp = o.properties?.[discriminatorProp];
+            const variantId = typeProp && isType(typeProp) ? typeProp.const : undefined;
+            return (
+              <BlockTypePill
+                key={variantId ?? o.title}
+                block={o}
+                onClick={() => setCurrentConfig(unionVariantDefaults(o))}
+                testId={`scan-config-variant-${variantId ?? o.title}`}
+                itemAttribute={`${blockUnionSchema.ui_element}_item`}
+              />
+            );
+          })}
+        </Fragment>
+      ))}
     </div>
   );
 }
