@@ -1,7 +1,5 @@
 'use client';
 
-import { match, P } from 'ts-pattern';
-
 import { cn } from '@/utils/css-class';
 
 import {
@@ -11,12 +9,11 @@ import {
   neuronRows,
   SECTION_HIGHLIGHT,
   sectionRows,
-  sectionSpines,
   selectedArbor,
 } from '../helpers';
 import { SpineCard } from './spine-card';
 import { SpineSummary } from './spine-summary';
-import { RowList, StatisticsColumn, StatisticsRows } from './statistics-column';
+import { RowList, StatisticsColumn } from './statistics-column';
 
 import type { IArbor, TColourBy, TSelection, TSpinControl, TSpinyMorphology } from '../types';
 
@@ -36,9 +33,7 @@ function NeuronColumn({ morphology }: { morphology: TSpinyMorphology }) {
       name={<span className="break-all">{index.neuron}</span>}
       data-testid="spiny-neuron-statistics"
     >
-      <RowList>
-        <StatisticsRows rows={neuronRows(analysis)} />
-      </RowList>
+      <RowList rows={neuronRows(analysis)} />
     </StatisticsColumn>
   );
 }
@@ -60,9 +55,7 @@ function ArborColumn({
       name={arbor.name}
       data-testid="spiny-arbor-statistics"
     >
-      <RowList>
-        <StatisticsRows rows={arborRows(analysis, arbor)} />
-      </RowList>
+      <RowList rows={arborRows(analysis, arbor)} />
     </StatisticsColumn>
   );
 }
@@ -87,33 +80,9 @@ function SectionColumn({
       name={section}
       data-testid="spiny-section-statistics"
     >
-      <RowList>
-        <StatisticsRows rows={sectionRows(analysis, section)} />
-      </RowList>
+      <RowList rows={sectionRows(analysis, section)} />
     </StatisticsColumn>
   );
-}
-
-function SpinesColumn({
-  morphology,
-  arbor,
-  section,
-  hint,
-}: {
-  morphology: TSpinyMorphology;
-  arbor: IArbor | null;
-  section: number | null;
-  hint: string | null;
-}) {
-  const { analysis, index } = morphology;
-  const { of, counts } = match({ arbor, section })
-    .with({ section: P.number }, ({ section: row }) => ({
-      of: `section ${row}`,
-      counts: sectionSpines(morphology, row),
-    }))
-    .with({ arbor: P.nonNullable }, ({ arbor: a }) => ({ of: a.name, counts: a }))
-    .otherwise(() => ({ of: null, counts: analysis.totals }));
-  return <SpineSummary typeNames={index.typeNames} counts={counts} of={of} hint={hint} />;
 }
 
 /**
@@ -140,11 +109,11 @@ export function SelectionStatistics({
     <div className="@container">
       <div
         className={cn(
-          'grid gap-x-5 gap-y-5 @md:grid-cols-2',
+          'grid gap-5 @md:grid-cols-2',
           '@md:[&>*+*]:border-l @md:[&>*+*]:border-neutral-2 @md:[&>*+*]:pl-5',
           section === null
             ? '@2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'
-            : '@md:grid-rows-[auto_1fr] @md:[&>:first-child]:row-span-2 @2xl:grid-cols-[minmax(0,10fr)_minmax(0,9fr)_minmax(0,10fr)] @2xl:grid-rows-none @2xl:[&>:first-child]:row-span-1'
+            : '@md:@max-2xl:grid-rows-[auto_1fr] @md:@max-2xl:[&>:first-child]:row-span-2 @2xl:grid-cols-[minmax(0,10fr)_minmax(0,9fr)_minmax(0,10fr)]'
         )}
       >
         {arbor ? (
@@ -161,7 +130,7 @@ export function SelectionStatistics({
           />
         )}
         {selection.spine === null ? (
-          <SpinesColumn morphology={morphology} arbor={arbor} section={section} hint={hint} />
+          <SpineSummary morphology={morphology} arbor={arbor} section={section} hint={hint} />
         ) : (
           <SpineCard morphology={morphology} spine={selection.spine} spin={spin} />
         )}

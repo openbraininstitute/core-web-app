@@ -14,7 +14,6 @@ import {
   spineRows,
   spineTypeCounts,
   stepSection,
-  straightToSoma,
   toggleArbor,
   toggleType,
   typeShown,
@@ -23,7 +22,7 @@ import { analyse } from '@/features/skeletonized-morphology-viewer/statistics/ar
 
 import { neuron, packBytes, spineTable } from './fixtures';
 
-import type { TVisibility } from '@/features/skeletonized-morphology-viewer/types';
+import type { TStatisticsRow, TVisibility } from '@/features/skeletonized-morphology-viewer/types';
 
 describe("stepping through an arbor's sections", () => {
   const rows = [3, 7, 9];
@@ -108,16 +107,6 @@ describe("the key's eyes", () => {
   });
 });
 
-describe('the straight distance to the soma', () => {
-  it("is from the spine's place to the soma's centre", () => {
-    const { index } = packBytes({});
-    const table = spineTable();
-    const analysis = analyse(neuron().points, neuron().structure);
-    expect(straightToSoma({ index, table, analysis }, 0)).toBeCloseTo(Math.hypot(10, 0, 1), 5);
-    expect(straightToSoma({ index, table, analysis }, 2)).toBeCloseTo(Math.hypot(0, 10, 4), 5);
-  });
-});
-
 describe("the selection's statistics", () => {
   const { points, structure } = neuron();
   const { index } = packBytes({});
@@ -128,7 +117,7 @@ describe("the selection's statistics", () => {
     types: new Uint8Array([0, 1, 0]),
     typeCount: 2,
   });
-  const shown = (rows: { label: string; value: string }[], label: string) =>
+  const shown = (rows: TStatisticsRow[], label: string) =>
     rows.find((r) => r.label === label)?.value;
 
   it("counts the neuron's arbors by type", () => {
@@ -157,6 +146,13 @@ describe("the selection's statistics", () => {
     const rows = spineRows({ index, table, analysis }, 0);
     expect(shown(rows, 'Length')).toBe('1.10');
     expect(shown(rows, 'Head length')).toBe('–');
+  });
+
+  it("measures a spine's straight distance to the soma's centre", () => {
+    const straight = (spine: number) =>
+      shown(spineRows({ index, table, analysis }, spine), 'Straight to soma');
+    expect(straight(0)).toBe(Math.hypot(10, 0, 1).toFixed(1));
+    expect(straight(2)).toBe(Math.hypot(0, 10, 4).toFixed(1));
   });
 
   it("counts a section's spines by type", () => {

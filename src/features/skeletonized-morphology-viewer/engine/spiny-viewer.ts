@@ -13,6 +13,7 @@ import {
   releaseArray,
 } from '@/features/entities/em-cell-mesh/viewer/engine/em-mesh-layer';
 import { distanceFor } from '@/features/viewer-3d/engine/camera';
+import { type Axis, orientationFrom, type Sign } from '@/features/viewer-3d/engine/gizmo';
 import { backgroundStops } from '@/features/viewer-3d/engine/looks';
 import { cellNearMiddle, inView } from '@/features/viewer-3d/engine/pick';
 import { followScreenUp } from '@/features/viewer-3d/engine/rotation';
@@ -66,7 +67,6 @@ import type {
   PackedMesh,
   StandIn,
 } from '@/features/entities/em-cell-mesh/viewer/engine/types';
-import type { Axis, Sign } from '@/features/viewer-3d/engine/gizmo';
 import type {
   TColourBy,
   TDotKind,
@@ -1171,15 +1171,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   }
 
   /** Fly to the spine, its tip up on the screen, seen from the side the camera is on; then turn about its axis. */
-  focusSpine(spine: number): void {
-    const spines = this.spines;
-    if (!spines) return;
-    const half = Math.max(spines.radii[spine] * SPINE_FRAME.share, SPINE_FRAME.least);
-    this.flyToSpine(spine, distanceFor(half, FOV));
-  }
-
-  /** As `focusSpine`, from as far as the camera is unless `distance` is given. */
-  private flyToSpine(spine: number, distance?: number): void {
+  focusSpine(spine: number, keepDistance = false): void {
     const spines = this.spines;
     if (!spines) return;
     this.announceSpineSpin(true);
@@ -1195,15 +1187,15 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
       side.crossVectors(axis, across);
     }
     side.normalize();
-    const look = new THREE.Matrix4().lookAt(side, new THREE.Vector3(), axis);
-    const orientation = new THREE.Quaternion().setFromRotationMatrix(look);
+    const orientation = orientationFrom(side, axis);
     const there =
-      this.landed &&
-      distance === undefined &&
+      keepDistance &&
       this.camera.quaternion.angleTo(orientation) < 1e-3 &&
       this.controls.target.distanceTo(centre) < 1e-3;
     if (there) return;
     this.landed = false;
+    const half = Math.max(spines.radii[spine] * SPINE_FRAME.share, SPINE_FRAME.least);
+    const distance = keepDistance ? undefined : distanceFor(half, FOV);
     this.flyTo({ orientation, target: centre, distance }, () => {
       this.landed = this.selection.spine === spine;
       this.invalidate();
@@ -1220,10 +1212,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     if (this.spineSpin === on) return;
     this.spineSpin = on;
     const spine = this.selection.spine;
-    if (on && spine !== null) {
-      if (this.landed) this.flyToSpine(spine);
-      else this.focusSpine(spine);
-    }
+    if (on && spine !== null) this.focusSpine(spine, this.landed);
     this.invalidate();
   }
 

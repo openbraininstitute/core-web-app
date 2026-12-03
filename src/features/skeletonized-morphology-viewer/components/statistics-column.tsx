@@ -1,28 +1,20 @@
 import type { ReactNode } from 'react';
 import type { TStatisticsRow } from '../types';
 
-export function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <dt className="shrink-0 text-neutral-4">{label}</dt>
-      <dd className="min-w-0 text-right font-semibold text-primary-9 tabular-nums">{children}</dd>
-    </div>
-  );
-}
-
-export function StatisticsRows({ rows }: { rows: TStatisticsRow[] }) {
-  return rows.map(({ label, value, unit }) => (
-    <Row key={label} label={label}>
-      {value} {unit && <span className="text-xs font-normal text-neutral-4">{unit}</span>}
-    </Row>
-  ));
-}
-
 /** The rows of a column: in two where it is wide. */
-export function RowList({ children }: { children: ReactNode }) {
+export function RowList({ rows }: { rows: TStatisticsRow[] }) {
   return (
     <div className="@container">
-      <dl className="grid gap-x-8 gap-y-1 text-sm @sm:grid-cols-2">{children}</dl>
+      <dl className="grid gap-x-8 gap-y-1 text-sm @sm:grid-cols-2">
+        {rows.map(({ label, value, unit }) => (
+          <div key={label} className="flex items-baseline justify-between gap-3">
+            <dt className="shrink-0 text-neutral-4">{label}</dt>
+            <dd className="min-w-0 text-right font-semibold text-primary-9 tabular-nums">
+              {value} {unit && <span className="text-xs font-normal text-neutral-4">{unit}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

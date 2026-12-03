@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from 'react';
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import type * as THREE from 'three';
 import type { TSpinyMorphologyPackParts } from '@/api/small-scale-simulator/cell-morphology/spiny-morphology-pack-format';
 import type {
@@ -129,7 +129,9 @@ export type TSelection = {
 /** A row of the arbor grid: All arbors, or one arbor. */
 export type TArborRow = { id: string; name: string; measures: TMeasures; colour: string | null };
 
-export type TStatisticsRow = { label: string; value: string; unit?: string };
+export type TStatisticsRow = { label: string; value: ReactNode; unit?: string };
+
+export type TSpineTable = Pick<TSpinyMorphology, 'index' | 'table' | 'analysis'>;
 
 export type TSpineCounts = Pick<TMeasures, 'spines' | 'density' | 'spineTypes'>;
 

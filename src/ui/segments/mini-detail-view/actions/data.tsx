@@ -34,10 +34,10 @@ function actionsLook(compact: boolean, theme: TViewVariant | undefined) {
   if (compact)
     return {
       row: 'flex items-center justify-center gap-1',
-      variant: 'ghost',
+      variant: 'icon',
       size: 'sm',
-      round: 'text-primary-9',
-      details: 'text-primary-9',
+      round: 'text-primary-9 hover:bg-neutral-1',
+      details: 'text-primary-9 hover:bg-neutral-1',
       detailsContent: <RiArrowRightUpLine />,
     } as const;
   const light = { 'hover:bg-white! hover:text-primary-8!': theme === ViewVariant.Light };

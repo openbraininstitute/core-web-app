@@ -5,9 +5,9 @@ import { RiCloseLine, RiRefreshLine } from '@remixicon/react';
 import { Badge } from '@/ui/molecules/badge';
 import { Button } from '@/ui/molecules/button';
 
-import { OTHER_SPINE_TYPE, SPINE_TYPE_COLORS, spineRows } from '../helpers';
+import { spineRows, spineTypeColour } from '../helpers';
 import { tableColumn } from '../pack/format';
-import { Row, RowList, StatisticsColumn, StatisticsRows } from './statistics-column';
+import { RowList, StatisticsColumn } from './statistics-column';
 
 import type { TSpinControl, TSpinyMorphology } from '../types';
 
@@ -23,7 +23,17 @@ export function SpineCard({
 }) {
   const { index, table } = morphology;
   const type = index.typeNames[tableColumn(index, table, 'type')(spine)];
-  const colour = SPINE_TYPE_COLORS[type] ?? OTHER_SPINE_TYPE;
+  const colour = spineTypeColour(type);
+  const badge = (
+    <Badge
+      variant="outline"
+      rounded
+      className="py-0"
+      style={{ borderColor: colour, background: `color-mix(in srgb, ${colour} 14%, white)` }}
+    >
+      {type}
+    </Badge>
+  );
   return (
     <StatisticsColumn
       title="Spine"
@@ -55,26 +65,9 @@ export function SpineCard({
       }
       data-testid="spiny-spine-card"
     >
-      <RowList>
-        <Row label="Type">
-          {type ? (
-            <Badge
-              variant="outline"
-              rounded
-              className="py-0"
-              style={{
-                borderColor: colour,
-                background: `color-mix(in srgb, ${colour} 14%, white)`,
-              }}
-            >
-              {type}
-            </Badge>
-          ) : (
-            '–'
-          )}
-        </Row>
-        <StatisticsRows rows={spineRows(morphology, spine)} />
-      </RowList>
+      <RowList
+        rows={[{ label: 'Type', value: type ? badge : '–' }, ...spineRows(morphology, spine)]}
+      />
     </StatisticsColumn>
   );
 }

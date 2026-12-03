@@ -12,7 +12,7 @@ import {
   OTHER_NEURITE,
   OTHER_SPINE_TYPE,
   SECTION_HIGHLIGHT,
-  SPINE_TYPE_COLORS,
+  spineTypeColour,
 } from '../helpers';
 
 import type {
@@ -132,7 +132,7 @@ export function spineColours(
 ): Uint8Array {
   const tints = analysis.arbors.map((a) => tint(arborColour(a, colourBy), SPINE_TINT));
   const other = tint(OTHER_NEURITE, SPINE_TINT);
-  const byType = typeNames.map((name) => hexBytes(SPINE_TYPE_COLORS[name] ?? OTHER_SPINE_TYPE));
+  const byType = typeNames.map((name) => hexBytes(spineTypeColour(name)));
   const n = analysis.spineArbor.length;
   const out = new Uint8Array(n * 3);
   for (let s = 0; s < n; s++) {

@@ -18,7 +18,7 @@ import type {
   TMeasures,
   TSelection,
   TSpineCounts,
-  TSpinyMorphology,
+  TSpineTable,
   TStatisticsRow,
   TVisibility,
 } from './types';
@@ -34,7 +34,7 @@ export const NEURITE_LABELS: Record<number, string> = {
   [SWC_BASAL]: 'Basal dendrite',
   [SWC_APICAL]: 'Apical dendrite',
 };
-const OTHER_NEURITE_LABEL = 'Other neurite';
+const neuriteLabel = (type: number) => NEURITE_LABELS[type] ?? 'Other neurite';
 export const OTHER_NEURITE = '#8f98a8';
 export const SOMA_COLOR = '#d9925b';
 /** The selected section, on any neurite or arbor colour. */
@@ -139,6 +139,8 @@ export const MEASURES: TMeasureColumn[] = [
   { key: 'density', label: 'Spines / µm', unit: '', show: (m) => formatFixed(m.density, 3) },
 ];
 
+export const spineTypeColour = (type: string) => SPINE_TYPE_COLORS[type] ?? OTHER_SPINE_TYPE;
+
 /** The spine types present in `m`, most first. */
 export function spineTypeCounts(
   typeNames: string[],
@@ -148,7 +150,7 @@ export function spineTypeCounts(
     .map((name, t) => ({
       name,
       count: m.spineTypes[t] ?? 0,
-      colour: SPINE_TYPE_COLORS[name] ?? OTHER_SPINE_TYPE,
+      colour: spineTypeColour(name),
     }))
     .filter((e) => e.count > 0)
     .sort((a, b) => b.count - a.count);
@@ -169,7 +171,7 @@ const measureRows = (m: TMeasures): TStatisticsRow[] =>
 export function neuronRows({ arbors, totals, soma }: TAnalysis): TStatisticsRow[] {
   const counts = new Map<string, number>();
   for (const { type } of arbors) {
-    const label = NEURITE_LABELS[type] ?? OTHER_NEURITE_LABEL;
+    const label = neuriteLabel(type);
     counts.set(label, (counts.get(label) ?? 0) + 1);
   }
   return [
@@ -184,36 +186,43 @@ export function arborRows({ totals }: TAnalysis, arbor: IArbor): TStatisticsRow[
   const share = totals.length > 0 ? (arbor.length / totals.length) * 100 : 0;
   const [length, ...rest] = measureRows(arbor);
   return [
-    { label: 'Type', value: NEURITE_LABELS[arbor.type] ?? OTHER_NEURITE_LABEL },
+    { label: 'Type', value: neuriteLabel(arbor.type) },
     length,
     { label: 'Of the neuron', value: formatFixed(share, 1), unit: '%' },
     ...rest,
   ];
 }
 
+function sectionDensity({ length, spines }: TAnalysis['rows'], section: number): number {
+  return length[section] > 0 ? spines[section] / length[section] : 0;
+}
+
 export function sectionRows({ rows }: TAnalysis, section: number): TStatisticsRow[] {
-  const length = rows.length[section];
-  const spines = rows.spines[section];
   return [
-    micrometres('Length', length, 1),
+    micrometres('Length', rows.length[section], 1),
     { label: 'Branch order', value: String(rows.order[section]) },
     micrometres('Mean diameter', rows.meanDiameter[section], 2),
     micrometres('Starts at', rows.pathStart[section], 1),
     { label: 'Points', value: formatInt(rows.end[section] - rows.first[section]) },
-    { label: 'Spines', value: formatInt(spines) },
-    { label: 'Spines / µm', value: formatFixed(length > 0 ? spines / length : 0, 3) },
+    { label: 'Spines', value: formatInt(rows.spines[section]) },
+    { label: 'Spines / µm', value: formatFixed(sectionDensity(rows, section), 3) },
   ];
 }
 
-export function spineRows(morphology: TSpineTable, spine: number): TStatisticsRow[] {
-  const field = (name: string) => tableColumn(morphology.index, morphology.table, name)(spine);
+export function spineRows(
+  { index, table, analysis }: TSpineTable,
+  spine: number
+): TStatisticsRow[] {
+  const field = (name: string) => tableColumn(index, table, name)(spine);
+  const [x, y, z] = analysis.soma.centre;
+  const straight = Math.hypot(field('x') - x, field('y') - y, field('z') - z);
   return [
     micrometres('Length', field('length'), 2),
     micrometres('Head length', field('headLength'), 2),
     micrometres('Neck length', field('neckLength'), 2),
     { label: 'Surface area', value: formatFixed(field('area'), 3), unit: 'µm²' },
     micrometres('Path to soma', field('pathToSoma'), 1),
-    micrometres('Straight to soma', straightToSoma(morphology, spine), 1),
+    micrometres('Straight to soma', straight, 1),
   ];
 }
 
@@ -226,9 +235,8 @@ export function sectionSpines(
   analysis.spineRow.forEach((row, spine) => {
     if (row === section) spineTypes[typeOf(spine)]++;
   });
-  const spines = analysis.rows.spines[section];
-  const length = analysis.rows.length[section];
-  return { spines, density: length > 0 ? spines / length : 0, spineTypes };
+  const density = sectionDensity(analysis.rows, section);
+  return { spines: analysis.rows.spines[section], density, spineTypes };
 }
 
 /** The middle of the box of the morphology's points (x, y, z, diameter): the view's origin, which it orbits. */
@@ -243,15 +251,6 @@ export function viewOrigin(points: Float32Array): [number, number, number] {
   }
   if (!(lo[0] <= hi[0])) return [0, 0, 0];
   return [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
-}
-
-type TSpineTable = Pick<TSpinyMorphology, 'index' | 'table' | 'analysis'>;
-
-/** From the spine to the soma's centre in a straight line, in µm. */
-export function straightToSoma({ index, table, analysis }: TSpineTable, spine: number): number {
-  const { centre } = analysis.soma;
-  const [x, y, z] = ['x', 'y', 'z'].map((f) => tableColumn(index, table, f)(spine));
-  return Math.hypot(x - centre[0], y - centre[1], z - centre[2]);
 }
 
 export const selectedArbor = (analysis: TAnalysis, selection: TSelection): IArbor | null =>

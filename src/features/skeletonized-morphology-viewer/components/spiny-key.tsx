@@ -14,9 +14,8 @@ import {
   DOT_COLORS,
   formatInt,
   NEURITE_LABELS,
-  OTHER_SPINE_TYPE,
   SOMA_COLOR,
-  SPINE_TYPE_COLORS,
+  spineTypeColour,
   toggleArbor,
   toggleType,
   typeShown,
@@ -196,11 +195,7 @@ export function SpinyKey({
             <Entry
               key={name}
               label={name}
-              swatch={
-                colourBy === ColourBy.SpineType
-                  ? (SPINE_TYPE_COLORS[name] ?? OTHER_SPINE_TYPE)
-                  : null
-              }
+              swatch={colourBy === ColourBy.SpineType ? spineTypeColour(name) : null}
               shown={!visibility.hiddenSpineTypes.includes(t)}
               onToggle={() =>
                 onVisibility((v) => ({ ...v, hiddenSpineTypes: toggled(v.hiddenSpineTypes, t) }))

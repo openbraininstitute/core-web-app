@@ -1,27 +1,35 @@
-import { formatFixed, formatInt, spineTypeCounts } from '../helpers';
+import { match, P } from 'ts-pattern';
+
+import { formatFixed, formatInt, sectionSpines, spineTypeCounts } from '../helpers';
 import { StatisticsColumn } from './statistics-column';
 
-import type { TSpineCounts } from '../types';
+import type { IArbor, TSpinyMorphology } from '../types';
 
 /** The spines of a section, of an arbor or of the neuron: how many, how dense, and of which types. */
 export function SpineSummary({
-  typeNames,
-  counts,
-  of,
+  morphology,
+  arbor,
+  section,
   hint,
 }: {
-  typeNames: string[];
-  counts: TSpineCounts;
-  /** What they are on; null for the neuron. */
-  of: string | null;
+  morphology: TSpinyMorphology;
+  arbor: IArbor | null;
+  section: number | null;
   hint: string | null;
 }) {
-  const types = spineTypeCounts(typeNames, counts);
+  const { aside, counts } = match({ arbor, section })
+    .with({ section: P.number }, ({ section: row }) => ({
+      aside: `on section ${row}`,
+      counts: sectionSpines(morphology, row),
+    }))
+    .with({ arbor: P.nonNullable }, ({ arbor: a }) => ({ aside: `on ${a.name}`, counts: a }))
+    .otherwise(() => ({ aside: 'all arbors', counts: morphology.analysis.totals }));
+  const types = spineTypeCounts(morphology.index.typeNames, counts);
   const most = types[0]?.count ?? 0;
   return (
     <StatisticsColumn
       title="Spines"
-      aside={of ? `on ${of}` : 'all arbors'}
+      aside={aside}
       name={
         <>
           {formatInt(counts.spines)}{' '}
