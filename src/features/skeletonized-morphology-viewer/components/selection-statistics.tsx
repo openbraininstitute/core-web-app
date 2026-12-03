@@ -1,205 +1,171 @@
 'use client';
 
-import { RiCloseLine } from '@remixicon/react';
 import { match, P } from 'ts-pattern';
 
-import { Badge } from '@/ui/molecules/badge';
-import { Button } from '@/ui/molecules/button';
-import { Checkbox } from '@/ui/molecules/checkbox';
+import { cn } from '@/utils/css-class';
 
 import {
   arborColour,
-  formatFixed,
+  arborRows,
   formatInt,
-  MEASURES,
+  neuronRows,
+  SECTION_HIGHLIGHT,
+  sectionRows,
+  sectionSpines,
   selectedArbor,
-  spineTypeCounts,
 } from '../helpers';
-import { tableColumn } from '../pack/format';
+import { SpineCard } from './spine-card';
+import { SpineSummary } from './spine-summary';
+import { RowList, StatisticsColumn, StatisticsRows } from './statistics-column';
 
-import type { ReactNode } from 'react';
-import type {
-  TColourBy,
-  TMeasures,
-  TSelection,
-  TSpinControl,
-  TSpinyMorphology,
-  TStatisticsRow,
-} from '../types';
+import type { IArbor, TColourBy, TSelection, TSpinControl, TSpinyMorphology } from '../types';
 
-function Rows({ rows }: { rows: TStatisticsRow[] }) {
+/** The selected section, else the one the spine in focus is on. */
+function shownSection({ analysis }: TSpinyMorphology, { section, spine }: TSelection) {
+  if (spine === null) return section;
+  const row = analysis.spineRow[spine];
+  return row < 0 ? null : row;
+}
+
+function NeuronColumn({ morphology }: { morphology: TSpinyMorphology }) {
+  const { analysis, index } = morphology;
   return (
-    <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
-      {rows.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="text-neutral-4">{label}</dt>
-          <dd className="text-primary-9 tabular-nums">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <StatisticsColumn
+      title="Neuron"
+      aside="all arbors"
+      name={<span className="break-all">{index.neuron}</span>}
+      data-testid="spiny-neuron-statistics"
+    >
+      <RowList>
+        <StatisticsRows rows={neuronRows(analysis)} />
+      </RowList>
+    </StatisticsColumn>
   );
 }
 
-const measureRows = (m: TMeasures): TStatisticsRow[] =>
-  MEASURES.map((e) => [e.label, e.unit ? `${e.show(m)} ${e.unit}` : e.show(m)]);
-
-function SpineTypes({ typeNames, measures }: { typeNames: string[]; measures: TMeasures }) {
-  const types = spineTypeCounts(typeNames, measures);
-  if (types.length === 0) return null;
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {types.map((t) => (
-        <Badge key={t.name} variant="outline" rounded className="gap-1.5 font-normal">
-          <i className="inline-block size-2.5 rounded-full" style={{ background: t.colour }} />
-          {t.name} {formatInt(t.count)}
-        </Badge>
-      ))}
-    </div>
-  );
-}
-
-function Block({ title, children }: { title: ReactNode; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h3 className="flex items-center gap-2 text-base font-semibold text-primary-9">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
-const um = (v: number, digits = 2) => (Number.isFinite(v) ? `${formatFixed(v, digits)} µm` : '–');
-
-/** A focused spine: what the pack says of it, where it sits, and the turn about its axis. */
-function SpineCard({
-  morphology,
-  spine,
-  spin,
+function ArborColumn({
+  morphology: { analysis },
+  arbor,
+  colourBy,
 }: {
   morphology: TSpinyMorphology;
-  spine: number;
-  spin: TSpinControl;
+  arbor: IArbor;
+  colourBy: TColourBy;
 }) {
-  const { analysis: a, index, table } = morphology;
-  const field = (name: string) => tableColumn(index, table, name)(spine);
-  const arbor = a.arbors[a.spineArbor[spine]];
-  const row = a.spineRow[spine];
   return (
-    <Block
-      title={
-        <>
-          Spine {spine}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-auto"
-            aria-label="Close the spine"
-            onClick={spin.onClose}
-          >
-            <RiCloseLine />
-          </Button>
-        </>
-      }
+    <StatisticsColumn
+      title="Arbor"
+      colour={arborColour(arbor, colourBy)}
+      aside={`${arbor.index + 1} of ${analysis.arbors.length}`}
+      name={arbor.name}
+      data-testid="spiny-arbor-statistics"
     >
-      <Rows
-        rows={[
-          ['Type', index.typeNames[field('type')] ?? '–'],
-          ['Length', um(field('length'))],
-          ['Head length', um(field('headLength'))],
-          ['Neck length', um(field('neckLength'))],
-          [
-            'Surface',
-            Number.isFinite(field('area')) ? `${formatFixed(field('area'), 3)} µm²` : '–',
-          ],
-          ['Path to the soma', um(field('pathToSoma'), 1)],
-          ['Arbor', arbor?.name ?? '–'],
-          ['Section', row >= 0 ? String(row) : '–'],
-        ]}
-      />
-      <div className="flex items-center gap-2 text-sm text-primary-9">
-        <Checkbox
-          id="spiny-spine-spin"
-          checked={spin.value}
-          onCheckedChange={(on) => spin.onChange(on === true)}
-        />
-        <label htmlFor="spiny-spine-spin">Rotate about the spine's axis</label>
-      </div>
-    </Block>
+      <RowList>
+        <StatisticsRows rows={arborRows(analysis, arbor)} />
+      </RowList>
+    </StatisticsColumn>
   );
 }
 
-/** The statistics of what is selected: the spine in focus, the section, else the arbor, else the neuron's. */
+function SectionColumn({
+  morphology: { analysis },
+  arbor,
+  section,
+  highlighted,
+}: {
+  morphology: TSpinyMorphology;
+  arbor: IArbor;
+  section: number;
+  /** Whether it is the selected one, in its colour in the 3D view. */
+  highlighted: boolean;
+}) {
+  return (
+    <StatisticsColumn
+      title="Section"
+      colour={highlighted ? SECTION_HIGHLIGHT : undefined}
+      aside={`${formatInt(arbor.rows.indexOf(section) + 1)} of ${formatInt(arbor.rows.length)}`}
+      name={section}
+      data-testid="spiny-section-statistics"
+    >
+      <RowList>
+        <StatisticsRows rows={sectionRows(analysis, section)} />
+      </RowList>
+    </StatisticsColumn>
+  );
+}
+
+function SpinesColumn({
+  morphology,
+  arbor,
+  section,
+  hint,
+}: {
+  morphology: TSpinyMorphology;
+  arbor: IArbor | null;
+  section: number | null;
+  hint: string | null;
+}) {
+  const { analysis, index } = morphology;
+  const { of, counts } = match({ arbor, section })
+    .with({ section: P.number }, ({ section: row }) => ({
+      of: `section ${row}`,
+      counts: sectionSpines(morphology, row),
+    }))
+    .with({ arbor: P.nonNullable }, ({ arbor: a }) => ({ of: a.name, counts: a }))
+    .otherwise(() => ({ of: null, counts: analysis.totals }));
+  return <SpineSummary typeNames={index.typeNames} counts={counts} of={of} hint={hint} />;
+}
+
+/**
+ * The statistics of the selection, a column per level: the arbor, else the neuron, the section, and the spine in
+ * focus, else the spines of the level before. Side by side, or stacked where the pane is narrow.
+ */
 export function SelectionStatistics({
   morphology,
   selection,
   colourBy,
   spin,
+  hint,
 }: {
   morphology: TSpinyMorphology;
   selection: TSelection;
   colourBy: TColourBy;
-  /** The focused spine's turn about its axis, and its card's close. */
-  spin?: TSpinControl;
+  spin: TSpinControl;
+  /** How to pick a spine, under the spines' summary. */
+  hint: string | null;
 }) {
-  const { analysis: a, index } = morphology;
-  const arbor = selectedArbor(a, selection);
-  const shareOf = (length: number) => (a.totals.length > 0 ? (length / a.totals.length) * 100 : 0);
-
-  if (selection.spine !== null && spin) {
-    return <SpineCard morphology={morphology} spine={selection.spine} spin={spin} />;
-  }
-  return match({ arbor, section: selection.section })
-    .with({ arbor: P.nonNullable, section: P.number }, ({ arbor, section: r }) => (
-      <Block
-        title={
-          <>
-            Section {r} <span className="font-normal text-neutral-4">of {arbor.name}</span>
-          </>
-        }
+  const arbor = selectedArbor(morphology.analysis, selection);
+  const section = arbor && shownSection(morphology, selection);
+  return (
+    <div className="@container">
+      <div
+        className={cn(
+          'grid gap-x-5 gap-y-5 @md:grid-cols-2',
+          '@md:[&>*+*]:border-l @md:[&>*+*]:border-neutral-2 @md:[&>*+*]:pl-5',
+          section === null
+            ? '@2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'
+            : '@md:grid-rows-[auto_1fr] @md:[&>:first-child]:row-span-2 @2xl:grid-cols-[minmax(0,10fr)_minmax(0,9fr)_minmax(0,10fr)] @2xl:grid-rows-none @2xl:[&>:first-child]:row-span-1'
+        )}
       >
-        <Rows
-          rows={[
-            ['Branch order', String(a.rows.order[r])],
-            ['Length', `${formatFixed(a.rows.length[r], 1)} µm`],
-            ['Points', formatInt(a.rows.end[r] - a.rows.first[r])],
-            ['Mean diameter', `${formatFixed(a.rows.meanDiameter[r], 2)} µm`],
-            ['Starts at', `${formatFixed(a.rows.pathStart[r], 1)} µm from the soma`],
-            ['Spines', formatInt(a.rows.spines[r])],
-          ]}
-        />
-      </Block>
-    ))
-    .with({ arbor: P.nonNullable }, ({ arbor }) => (
-      <Block
-        title={
-          <>
-            <i
-              className="inline-block size-3 rounded-sm"
-              style={{ background: arborColour(arbor, colourBy) }}
-            />
-            {arbor.name}
-          </>
-        }
-      >
-        <Rows
-          rows={[
-            ...measureRows(arbor),
-            ['Share of the neuron', `${formatFixed(shareOf(arbor.length), 1)} % of its length`],
-          ]}
-        />
-        <SpineTypes typeNames={index.typeNames} measures={arbor} />
-      </Block>
-    ))
-    .otherwise(() => (
-      <Block title="Neuron">
-        <Rows
-          rows={[
-            ['Arbors', formatInt(a.arbors.length)],
-            ...measureRows(a.totals),
-            ['Soma radius', `${formatFixed(a.soma.radius, 2)} µm`],
-            ['Soma centre', a.soma.centre.map((v) => formatFixed(v, 1)).join(', ')],
-          ]}
-        />
-        <SpineTypes typeNames={index.typeNames} measures={a.totals} />
-      </Block>
-    ));
+        {arbor ? (
+          <ArborColumn morphology={morphology} arbor={arbor} colourBy={colourBy} />
+        ) : (
+          <NeuronColumn morphology={morphology} />
+        )}
+        {arbor && section !== null && (
+          <SectionColumn
+            morphology={morphology}
+            arbor={arbor}
+            section={section}
+            highlighted={section === selection.section}
+          />
+        )}
+        {selection.spine === null ? (
+          <SpinesColumn morphology={morphology} arbor={arbor} section={section} hint={hint} />
+        ) : (
+          <SpineCard morphology={morphology} spine={selection.spine} spin={spin} />
+        )}
+      </div>
+    </div>
+  );
 }

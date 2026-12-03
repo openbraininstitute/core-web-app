@@ -129,7 +129,9 @@ export type TSelection = {
 /** A row of the arbor grid: All arbors, or one arbor. */
 export type TArborRow = { id: string; name: string; measures: TMeasures; colour: string | null };
 
-export type TStatisticsRow = [label: string, value: string];
+export type TStatisticsRow = { label: string; value: string; unit?: string };
+
+export type TSpineCounts = Pick<TMeasures, 'spines' | 'density' | 'spineTypes'>;
 
 export type TColourBy = (typeof ColourBy)[keyof typeof ColourBy];
 

@@ -3,16 +3,25 @@ import { describe, expect, it } from 'vitest';
 import {
   ARBOR_COLORS,
   arborColour,
+  arborRows,
   arborShown,
   ColourBy,
   NEURITE_COLORS,
+  neuronRows,
   OTHER_NEURITE,
+  sectionRows,
+  sectionSpines,
+  spineRows,
   spineTypeCounts,
   stepSection,
+  straightToSoma,
   toggleArbor,
   toggleType,
   typeShown,
 } from '@/features/skeletonized-morphology-viewer/helpers';
+import { analyse } from '@/features/skeletonized-morphology-viewer/statistics/arbors';
+
+import { neuron, packBytes, spineTable } from './fixtures';
 
 import type { TVisibility } from '@/features/skeletonized-morphology-viewer/types';
 
@@ -96,5 +105,66 @@ describe("the key's eyes", () => {
 
   it('hides a shown type', () => {
     expect(toggleType(all, arbors, 2).hiddenTypes).toEqual([2]);
+  });
+});
+
+describe('the straight distance to the soma', () => {
+  it("is from the spine's place to the soma's centre", () => {
+    const { index } = packBytes({});
+    const table = spineTable();
+    const analysis = analyse(neuron().points, neuron().structure);
+    expect(straightToSoma({ index, table, analysis }, 0)).toBeCloseTo(Math.hypot(10, 0, 1), 5);
+    expect(straightToSoma({ index, table, analysis }, 2)).toBeCloseTo(Math.hypot(0, 10, 4), 5);
+  });
+});
+
+describe("the selection's statistics", () => {
+  const { points, structure } = neuron();
+  const { index } = packBytes({});
+  const table = spineTable();
+  const analysis = analyse(points, structure, {
+    positions: new Float32Array([10, 0, 1, 30, 0, 1, 0, 10, 4]),
+    sections: new Int32Array([1, 1, 3]),
+    types: new Uint8Array([0, 1, 0]),
+    typeCount: 2,
+  });
+  const shown = (rows: { label: string; value: string }[], label: string) =>
+    rows.find((r) => r.label === label)?.value;
+
+  it("counts the neuron's arbors by type", () => {
+    const rows = neuronRows(analysis);
+    expect(shown(rows, 'Basal dendrites')).toBe('1');
+    expect(shown(rows, 'Apical dendrites')).toBe('1');
+    expect(shown(rows, 'Sections')).toBe('4');
+  });
+
+  it("gives the arbor's share of the neuron, and leaves its spines to their own column", () => {
+    const rows = arborRows(analysis, analysis.arbors[0]);
+    expect(shown(rows, 'Type')).toBe('Basal dendrite');
+    expect(shown(rows, 'Of the neuron')).toBe('60.0');
+    expect(shown(rows, 'Spines')).toBeUndefined();
+  });
+
+  it("gives a section's measures", () => {
+    const rows = sectionRows(analysis, 3);
+    expect(shown(rows, 'Length')).toBe('5.0');
+    expect(shown(rows, 'Starts at')).toBe('10.0');
+    expect(shown(rows, 'Spines')).toBe('1');
+    expect(shown(rows, 'Spines / µm')).toBe('0.200');
+  });
+
+  it("shows a dash for a spine's measure the pack has not got", () => {
+    const rows = spineRows({ index, table, analysis }, 0);
+    expect(shown(rows, 'Length')).toBe('1.10');
+    expect(shown(rows, 'Head length')).toBe('–');
+  });
+
+  it("counts a section's spines by type", () => {
+    expect(sectionSpines({ index, table, analysis }, 1)).toEqual({
+      spines: 2,
+      density: 2 / 30,
+      spineTypes: [1, 1],
+    });
+    expect(sectionSpines({ index, table, analysis }, 2).spineTypes).toEqual([0, 0]);
   });
 });

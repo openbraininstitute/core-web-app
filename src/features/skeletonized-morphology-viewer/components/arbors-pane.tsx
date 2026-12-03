@@ -111,48 +111,53 @@ export function ArborsPane({
           }}
         />
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <span className="text-sm text-neutral-4">Section</span>
-        <Select
-          disabled={!arbor}
-          value={sectionValue(arbor, selection.section)}
-          onValueChange={(value) => selectSection(value === ALL_SECTIONS ? null : Number(value))}
-        >
-          <SelectTrigger size="sm" className="min-w-56 border-neutral-2 text-primary-9">
-            <SelectValue placeholder="Select an arbor first" />
-          </SelectTrigger>
-          <SelectContent>
-            {arbor && (
-              <>
-                <SelectItem value={ALL_SECTIONS}>All sections ({arbor.rows.length})</SelectItem>
-                {arbor.rows.map((r) => (
-                  <SelectItem key={r} value={String(r)}>
-                    {r} · order {analysis.rows.order[r]} · {formatFixed(analysis.rows.length[r], 1)}{' '}
-                    µm
-                  </SelectItem>
-                ))}
-              </>
-            )}
-          </SelectContent>
-        </Select>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label="Previous section"
-          disabled={!arbor}
-          onClick={() => arbor && selectSection(stepSection(arbor.rows, selection.section, -1))}
-        >
-          <RiArrowLeftSLine />
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label="Next section"
-          disabled={!arbor}
-          onClick={() => arbor && selectSection(stepSection(arbor.rows, selection.section, 1))}
-        >
-          <RiArrowRightSLine />
-        </Button>
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex max-w-full min-w-0 items-center gap-2">
+          <span className="text-sm text-neutral-4">Section</span>
+          <Select
+            disabled={!arbor}
+            value={sectionValue(arbor, selection.section)}
+            onValueChange={(value) => selectSection(value === ALL_SECTIONS ? null : Number(value))}
+          >
+            <SelectTrigger
+              size="sm"
+              className="w-56 min-w-0 shrink border-neutral-2 text-primary-9"
+            >
+              <SelectValue placeholder="Select an arbor first" />
+            </SelectTrigger>
+            <SelectContent>
+              {arbor && (
+                <>
+                  <SelectItem value={ALL_SECTIONS}>All sections ({arbor.rows.length})</SelectItem>
+                  {arbor.rows.map((r) => (
+                    <SelectItem key={r} value={String(r)}>
+                      {r} · order {analysis.rows.order[r]} ·{' '}
+                      {formatFixed(analysis.rows.length[r], 1)} µm
+                    </SelectItem>
+                  ))}
+                </>
+              )}
+            </SelectContent>
+          </Select>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label="Previous section"
+            disabled={!arbor}
+            onClick={() => arbor && selectSection(stepSection(arbor.rows, selection.section, -1))}
+          >
+            <RiArrowLeftSLine />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label="Next section"
+            disabled={!arbor}
+            onClick={() => arbor && selectSection(stepSection(arbor.rows, selection.section, 1))}
+          >
+            <RiArrowRightSLine />
+          </Button>
+        </div>
         {onlySelected && (
           <span className="ml-auto flex items-center gap-2">
             <span className="text-sm text-neutral-4">Show</span>

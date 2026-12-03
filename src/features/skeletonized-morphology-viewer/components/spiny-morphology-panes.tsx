@@ -44,6 +44,10 @@ const SHOW_ALL: TVisibility = {
   onlySelected: false,
 };
 const FILE_TITLES = ['Arbors', 'Selection'] as const;
+const SPINE_HINTS = {
+  open: 'Click a spine in the 3D view to see its details',
+  shut: 'Open the 3D view to pick a spine',
+} as const;
 const PANEL_TITLES = ['3D View', 'Statistics'] as const;
 
 function Note({ children }: { children: ReactNode }) {
@@ -105,11 +109,14 @@ export function SpinyMorphologyPanes({
   morphologyId,
   meshId,
   entityCard,
+  actions,
 }: {
   morphologyId: string;
   /** The EM mesh it was skeletonized from, where the run says. */
   meshId: string | null;
+  /** Stands in for the statistics where the morphology can't be shown. */
   entityCard: ReactNode;
+  actions: ReactNode;
 }) {
   const sidePanel = useResultsSidePanel();
   const status = useSpinyPackStatus(morphologyId);
@@ -124,6 +131,7 @@ export function SpinyMorphologyPanes({
       .with({ note: P.string }, ({ note: text }) => <Note>{text}</Note>)
       .with({ morphology: P.nonNullable }, ({ morphology: m }) => show(m))
       .otherwise(() => <PaneSpinner />);
+  const unshowable = note !== null && status?.state !== MorphologyPackState.Building;
   const ready = status?.state === MorphologyPackState.Ready ? status : null;
   const panelOpen = Boolean(sidePanel?.open);
   const viewMounted = useViewMount(sidePanel);
@@ -173,6 +181,23 @@ export function SpinyMorphologyPanes({
       .otherwise(() => <PaneSpinner />)
   );
 
+  const selected = match({ unshowable, morphology })
+    .with({ unshowable: true }, () => entityCard)
+    .with({ morphology: P.nonNullable }, ({ morphology: m }) => (
+      <SelectionStatistics
+        morphology={m}
+        selection={selection}
+        colourBy={colourBy}
+        hint={sidePanel ? SPINE_HINTS[panelOpen ? 'open' : 'shut'] : null}
+        spin={{
+          value: spineSpin,
+          onChange: setSpineSpin,
+          onClose: () => setSelection((s) => ({ ...s, spine: null })),
+        }}
+      />
+    ))
+    .otherwise(() => <PaneSpinner />);
+
   const statistics = pane((m) => (
     <StatisticsPane
       morphology={m}
@@ -191,9 +216,12 @@ export function SpinyMorphologyPanes({
           boxClassName: 'p-3',
           content: (
             <>
-              {sidePanel && !panelOpen && ready && !isError && (
-                <div className="flex shrink-0 justify-end pb-2">
-                  <OpenPanelButton titles={PANEL_TITLES} onOpen={() => sidePanel.setOpen(true)} />
+              {!unshowable && (
+                <div className="flex shrink-0 items-center justify-end gap-2 pb-2">
+                  {actions}
+                  {sidePanel && !panelOpen && ready && (
+                    <OpenPanelButton titles={PANEL_TITLES} onOpen={() => sidePanel.setOpen(true)} />
+                  )}
                 </div>
               )}
               {arbors}
@@ -204,20 +232,8 @@ export function SpinyMorphologyPanes({
           title: FILE_TITLES[1],
           boxClassName: 'overflow-y-auto p-3',
           content: (
-            <div className="flex flex-col gap-6" data-testid="spiny-selection-pane">
-              {morphology && (
-                <SelectionStatistics
-                  morphology={morphology}
-                  selection={selection}
-                  colourBy={colourBy}
-                  spin={{
-                    value: spineSpin,
-                    onChange: setSpineSpin,
-                    onClose: () => setSelection((s) => ({ ...s, spine: null })),
-                  }}
-                />
-              )}
-              {entityCard}
+            <div className="flex min-h-full flex-col" data-testid="spiny-selection-pane">
+              {selected}
             </div>
           ),
         }}

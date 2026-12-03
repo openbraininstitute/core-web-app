@@ -27,6 +27,7 @@ import { messages as textMessages } from '@/i18n/en/scan-config';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { PillSelect } from '@/ui/molecules/select/pill-select';
 import { MiniDetailViewRenderer } from '@/ui/segments/mini-detail-view';
+import { DataActions } from '@/ui/segments/mini-detail-view/actions/data';
 
 import { InOutFiles } from './in-out-files';
 
@@ -45,7 +46,7 @@ const hasSidePanel = (file: TActivityCustomFile | undefined) =>
   file?.renderer === ActivityCustomFileRenderer.MiniDetailView &&
   hasSpines(file.entity as ICellMorphology);
 
-/** A skeletonized morphology's card, under its arbors and statistics where it has spines, else under its EM mesh. */
+/** A skeletonized morphology's arbors and statistics where it has spines, else its card under its EM mesh. */
 function MorphologyResult({
   morphology,
   dataType,
@@ -72,6 +73,9 @@ function MorphologyResult({
       morphologyId={morphology.id}
       meshId={meshId}
       entityCard={card}
+      actions={
+        <DataActions record={morphology} dataType={dataType} theme={ViewVariant.Light} compact />
+      }
     />
   );
 }
