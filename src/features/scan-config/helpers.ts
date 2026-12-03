@@ -14,6 +14,8 @@ import {
   type SchemaName,
   SchemaNameDict,
   SimulateScanConfigTabs,
+  type TBlock,
+  type TBlockTypeGroup,
   type TScanConfigActivity,
   type TScanConfigTabs,
   ValidateScanConfigTabs,
@@ -389,4 +391,29 @@ export function resolveNeuronFilterProperties(
     schemaMappingConfig?.properties?.NodePropertyUniqueValuesByPopulation?.[population] ?? {};
 
   return { population, properties };
+}
+
+/** Block types gathered under their `block_type_group`, in order of first appearance; ungrouped last. */
+export function groupBlockTypes<T extends TBlock>(blocks: T[]): TBlockTypeGroup<T>[] {
+  const groups: TBlockTypeGroup<T>[] = [];
+  blocks.forEach((block) => {
+    const group = groups.find((g) => g.name === block.block_type_group);
+    if (group) group.blocks.push(block);
+    else groups.push({ name: block.block_type_group, blocks: [block] });
+  });
+  return [...groups.filter((g) => g.name), ...groups.filter((g) => !g.name)];
+}
+
+/** Whether the groups deserve headings: more than one, and at least one named. */
+export function showsBlockTypeGroupHeadings(groups: TBlockTypeGroup[]): boolean {
+  return groups.length > 1 && groups.some((g) => g.name);
+}
+
+/** Whether a block type can be added for the entity at hand: its usability property, if any, holds. */
+export function isBlockTypeUsable(
+  block: TBlock,
+  usability: Record<string, boolean> | null | undefined
+): boolean {
+  const dependency = block.block_usability_dictionary;
+  return !dependency || !!usability?.[dependency.property];
 }

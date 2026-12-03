@@ -8,3 +8,6 @@ export const ActivityStatusColorMap = {
   [ActivityStatus.CANCELLED]: '#f5222d',
   [ActivityStatus.DONE]: '#002766',
 };
+
+/** Heading over the block types that name no `block_type_group`, when others do. */
+export const OTHER_BLOCK_TYPE_GROUP = 'Other';
