@@ -17,7 +17,9 @@ import { Icon } from '@/ui/molecules/icon';
 import { cn } from '@/utils/css-class';
 
 import type {
+  IActor,
   IAgentToastProps,
+  INotifySettings,
   IPageEditToastProps,
   IToastCardProps,
 } from '@/features/logbook/types';
@@ -28,6 +30,9 @@ const TITLE = 'text-[14px] leading-5 font-semibold text-primary-9';
 const TEXT =
   'mt-0.5 line-clamp-4 text-[13px] leading-[18px] text-neutral-4 select-text [overflow-wrap:anywhere]';
 const ICON_BUTTON = 'logbook-icon-btn size-7 rounded-lg';
+
+const agentNoteOn = (settings: INotifySettings, agent: IActor, userId: string): boolean =>
+  settings.toasts && (settings.from !== ToastSource.Mine || worksFor(agent, userId));
 
 export function ToastStack({
   narrow,
@@ -57,8 +62,7 @@ export function AgentToast({ feed, settings, me, onShow }: IAgentToastProps) {
       at={toast.at}
       summary={toast.summary}
       action="Show in page"
-      settings={settings}
-      me={me}
+      muted={!agentNoteOn(settings, toast.actor, me.userId)}
       onAction={() => onShow(toast)}
       onDismiss={() => feed.dismissToast()}
       onGone={() => setGoneAt(toast.at)}
@@ -66,20 +70,19 @@ export function AgentToast({ feed, settings, me, onShow }: IAgentToastProps) {
   );
 }
 
-/** An agent wrote in another page of the log: say so here, with the way to that page. */
+/** Someone else, a person or an agent, wrote in another page of the log: say so here, with the way to that page. */
 export function PageEditToast({ edits, pages, settings, me, onOpen }: IPageEditToastProps) {
   const toast = useSyncExternalStore(edits.subscribe, () => edits.snapshot().toast);
   const page = pages.find((item) => item.id === toast?.pageId);
-  const agent = toast?.actors.find((actor) => actor.agent);
-  if (isNil(toast) || isNil(page) || isNil(agent)) return null;
+  const writer = toast?.actors.find((actor) => actor.agent) ?? toast?.actors[0];
+  if (isNil(toast) || isNil(page) || isNil(writer)) return null;
   return (
     <ToastCard
-      actor={agent}
+      actor={writer}
       at={toast.receivedAt}
       summary={`Edited the page “${page.title}”.`}
       action="Open the page"
-      settings={settings}
-      me={me}
+      muted={!settings.otherPages || (writer.agent && !agentNoteOn(settings, writer, me.userId))}
       onAction={() => onOpen(page)}
       onDismiss={() => edits.dismissToast()}
       onGone={() => edits.dismissToast()}
@@ -92,8 +95,7 @@ function ToastCard({
   at,
   summary,
   action,
-  settings,
-  me,
+  muted,
   onAction,
   onDismiss,
   onGone,
@@ -107,10 +109,7 @@ function ToastCard({
     const timer = setTimeout(gone, Math.max(0, at + AGENT_TOAST_MS - Date.now()));
     return () => clearTimeout(timer);
   }, [at, settingsOpen]);
-  if (!settingsOpen) {
-    if (!settings.toasts) return null;
-    if (settings.from === ToastSource.Mine && !worksFor(actor, me.userId)) return null;
-  }
+  if (muted && !settingsOpen) return null;
   const ago = now - at < 5000 ? 'just now' : `${Math.round((now - at) / 1000)}s ago`;
   return (
     <div ref={card} className={CARD} role="status">
@@ -118,7 +117,11 @@ function ToastCard({
         className="grid size-8 flex-none place-items-center rounded-[10px] text-white"
         style={{ background: actor.colour }}
       >
-        <Icon name="sparkle" size={16} stroke={2.2} />
+        {actor.agent ? (
+          <Icon name="sparkle" size={16} stroke={2.2} />
+        ) : (
+          <span className="text-[12px] leading-none font-bold">{actor.initials}</span>
+        )}
       </span>
       <div className="min-w-0 flex-1 pt-1.5">
         <p className={cn(TITLE, 'flex items-baseline gap-1.5')}>

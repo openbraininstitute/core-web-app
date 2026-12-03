@@ -200,6 +200,12 @@ export function NotifyPopover({ settings, onChange, onClose }: INotifyPopoverPro
         onChange={(from) => onChange({ from })}
       />
       <Switch
+        title="Other pages"
+        sub="A short note at the bottom when someone edits another page of this log."
+        checked={settings.otherPages}
+        onChange={(otherPages) => onChange({ otherPages })}
+      />
+      <Switch
         title="Highlight new text"
         sub="Tint text others just added, fading after a few seconds."
         checked={settings.highlights}

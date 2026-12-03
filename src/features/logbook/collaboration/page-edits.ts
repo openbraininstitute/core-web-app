@@ -1,4 +1,4 @@
-import { isNil, isNotNil, uniqBy } from 'es-toolkit';
+import { isNil, uniqBy } from 'es-toolkit';
 
 import { peerActor, UNKNOWN_ACTOR } from '@/features/logbook/collaboration/actors';
 
@@ -50,14 +50,12 @@ export class PageEdits {
     if (edit.pageId === this.#shown) return;
     const marked = this.#state.unseen[edit.pageId];
     const writers = uniqBy([...(marked?.actors ?? []), ...edit.actors], (actor) => actor.key);
-    if (isNotNil(marked) && writers.length === marked.actors.length) return;
+    const joined = writers.slice(marked?.actors.length ?? 0);
+    if (joined.length === 0) return;
     const unseen = { ...edit, actors: writers, receivedAt: marked?.receivedAt ?? now };
-    const agentIsNew =
-      writers.some((actor) => actor.agent) &&
-      !(marked?.actors.some((actor) => actor.agent) ?? false);
     this.#set({
       unseen: { ...this.#state.unseen, [edit.pageId]: unseen },
-      toast: agentIsNew ? { ...unseen, receivedAt: now } : this.#state.toast,
+      toast: { ...unseen, actors: joined, receivedAt: now },
     });
   }
 

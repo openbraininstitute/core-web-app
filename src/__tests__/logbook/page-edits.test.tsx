@@ -5,6 +5,7 @@ import { PageKind } from '@/api/logbook/types';
 import { agentActor, personActor } from '@/features/logbook/collaboration/actors';
 import { editorsOf, PageEdits } from '@/features/logbook/collaboration/page-edits';
 import { AGENT_TOAST_MS } from '@/features/logbook/constants';
+import { NotifyPopover } from '@/features/logbook/log/menus';
 import { PageEditToast } from '@/features/logbook/log/toasts';
 import { ToastSource } from '@/features/logbook/types';
 
@@ -45,16 +46,11 @@ test('a writer the list does not name yet still counts, as Someone', () => {
   expect(editorsOf([99], contributors, 'me').map((actor) => actor.name)).toEqual(['Someone']);
 });
 
-test("a person's edit of another page marks that page and asks for no note", () => {
+test("a person's edit of another page marks that page and asks for a note", () => {
   const { Edits } = store();
   Edits.receive({ pageId: 'b', at: 100, actors: [bob] }, 1000);
-  expect(Edits.snapshot().unseen['b']).toEqual({
-    pageId: 'b',
-    at: 100,
-    actors: [bob],
-    receivedAt: 1000,
-  });
-  expect(Edits.snapshot().toast).toBeNull();
+  const edit = { pageId: 'b', at: 100, actors: [bob], receivedAt: 1000 };
+  expect(Edits.snapshot()).toEqual({ unseen: { b: edit }, toast: edit });
 });
 
 test('a second copy of a notice, an older one, and a later save by the same writer render nothing', () => {
@@ -66,12 +62,12 @@ test('a second copy of a notice, an older one, and a later save by the same writ
   expect(counter.renders).toBe(1);
 });
 
-test('an agent that joins the writers gets one note, and both writers are on the mark', () => {
+test('a writer who joins gets one note of their own, and both writers are on the mark', () => {
   const { Edits, counter } = store();
   Edits.receive({ pageId: 'b', at: 100, actors: [bob] }, 1000);
   Edits.receive({ pageId: 'b', at: 200, actors: [claude] }, 2000);
-  expect(Edits.snapshot().toast?.receivedAt).toBe(2000);
-  expect(Edits.snapshot().unseen['b']?.actors).toEqual([bob, claude]);
+  expect(Edits.snapshot().toast).toMatchObject({ actors: [claude], receivedAt: 2000 });
+  expect(Edits.snapshot().unseen['b']).toMatchObject({ actors: [bob, claude], receivedAt: 1000 });
   Edits.receive({ pageId: 'b', at: 250, actors: [claude] }, 2500);
   expect(counter.renders).toBe(2);
 });
@@ -120,6 +116,7 @@ const settings: INotifySettings = {
   from: ToastSource.All,
   highlights: true,
   flags: true,
+  otherPages: true,
 };
 const me = { userId: 'me', name: 'Me' } as never;
 const toastOf = (Edits: PageEdits, notify = settings, onOpen = vi.fn()) => (
@@ -140,6 +137,33 @@ test('an agent that writes in another page gets a note with the way to that page
 
   shown.rerender(toastOf(Edits, { ...settings, toasts: false }, onOpen));
   expect(screen.queryByRole('status')).toBeNull();
+});
+
+test('a person who writes in another page gets a note, until "Other pages" is off', () => {
+  const Edits = new PageEdits();
+  const shown = render(toastOf(Edits, { ...settings, toasts: false }));
+  act(() => Edits.receive({ pageId: 'b', at: 100, actors: [bob] }));
+  expect(screen.getByRole('status').textContent).toContain('Bob');
+  expect(screen.getByRole('status').textContent).toContain('Edited the page “Results”.');
+
+  shown.rerender(toastOf(Edits, { ...settings, otherPages: false }));
+  expect(screen.queryByRole('status')).toBeNull();
+});
+
+test('"Other pages" turned off also silences an agent there', () => {
+  const Edits = new PageEdits();
+  render(toastOf(Edits, { ...settings, otherPages: false }));
+  act(() => Edits.receive({ pageId: 'b', at: 100, actors: [claude] }));
+  expect(screen.queryByRole('status')).toBeNull();
+});
+
+test('the "Other pages" switch shows the setting and turns it off', () => {
+  const onChange = vi.fn();
+  render(<NotifyPopover settings={settings} onChange={onChange} onClose={vi.fn()} />);
+  const toggle = screen.getByRole('switch', { name: /Other pages/ });
+  expect(toggle).toHaveProperty('checked', true);
+  fireEvent.click(toggle);
+  expect(onChange).toHaveBeenCalledWith({ otherPages: false });
 });
 
 test('a dismissed note is gone and the mark on the page stays', () => {

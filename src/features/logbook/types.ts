@@ -501,7 +501,7 @@ export interface IUnseenEdit extends IPageEdit {
 
 export interface IPageEditsSnapshot {
   readonly unseen: Readonly<Record<string, IUnseenEdit>>;
-  /** The newest unseen edit an agent made, for the note at the bottom. */
+  /** The newest unseen edit, with only the writers who just joined it, for the note at the bottom. */
   readonly toast: IUnseenEdit | null;
 }
 
@@ -916,6 +916,7 @@ export interface INotifySettings {
   readonly from: TToastSource;
   readonly highlights: boolean;
   readonly flags: boolean;
+  readonly otherPages: boolean;
 }
 
 export const TabKind = { Page: 'page', Artifact: 'artifact' } as const;
@@ -983,8 +984,7 @@ export interface IToastCardProps {
   readonly at: number;
   readonly summary: string;
   readonly action: string;
-  readonly settings: INotifySettings;
-  readonly me: IMe;
+  readonly muted: boolean;
   readonly onAction: () => void;
   readonly onDismiss: () => void;
   readonly onGone: () => void;
