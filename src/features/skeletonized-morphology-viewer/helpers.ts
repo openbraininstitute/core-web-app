@@ -1,3 +1,4 @@
+import { sortBy } from 'es-toolkit';
 import { match } from 'ts-pattern';
 
 import {
@@ -27,6 +28,7 @@ import type {
   TSpineCounts,
   TSpineTable,
   TStatisticsRow,
+  TStepOption,
   TVisibility,
 } from './types';
 
@@ -340,12 +342,31 @@ export const closesSpine = (before: TSelection, after: TSelection): boolean =>
 export const markedSection = ({ section, spine }: TSelection): number | null =>
   spine === null ? section : null;
 
-/** The section `by` places before or after `section` among the arbor's rows, wrapping round. */
-export function stepSection(rows: number[], section: number | null, by: 1 | -1): number | null {
-  if (rows.length === 0) return null;
-  const at = section === null ? -1 : rows.indexOf(section);
-  if (at < 0) return by > 0 ? rows[0] : rows[rows.length - 1];
-  return rows[(at + by + rows.length) % rows.length];
+/** The one `by` places before or after `current`, wrapping round; the first or the last from none. */
+export function stepTo(ids: number[], current: number | null, by: 1 | -1): number | null {
+  if (ids.length === 0) return null;
+  const at = current === null ? -1 : ids.indexOf(current);
+  if (at < 0) return by > 0 ? ids[0] : ids[ids.length - 1];
+  return ids[(at + by + ids.length) % ids.length];
+}
+
+/** The section's spines as menu options, from the nearest to the soma to the farthest along the neuron. */
+export function spineOptions(
+  { index, table, analysis }: TSpineTable,
+  section: number
+): TStepOption[] {
+  const typeOf = tableColumn(index, table, 'type');
+  const pathToSoma = tableColumn(index, table, 'pathToSoma');
+  const spines: { spine: number; path: number }[] = [];
+  analysis.spineRow.forEach((row, spine) => {
+    if (row === section) spines.push({ spine, path: pathToSoma(spine) });
+  });
+  return sortBy(spines, [({ path }) => (Number.isFinite(path) ? path : Infinity), 'spine']).map(
+    ({ spine, path }) => ({
+      value: spine,
+      label: `#${spine} · ${index.typeNames[typeOf(spine)] ?? '–'} · ${formatFixed(path, 1)} µm`,
+    })
+  );
 }
 
 type TKeyArbor = Pick<IArbor, 'index' | 'type'>;

@@ -14,10 +14,11 @@ import {
   PaintedKind,
   sectionRows,
   sectionSpines,
+  spineOptions,
   spineRows,
   spineTypeColour,
   spineTypeCounts,
-  stepSection,
+  stepTo,
   toggleArbor,
   toggleType,
   typeShown,
@@ -35,18 +36,18 @@ describe("stepping through an arbor's sections", () => {
   const rows = [3, 7, 9];
 
   it('starts at the first or the last where none is selected', () => {
-    expect(stepSection(rows, null, 1)).toBe(3);
-    expect(stepSection(rows, null, -1)).toBe(9);
+    expect(stepTo(rows, null, 1)).toBe(3);
+    expect(stepTo(rows, null, -1)).toBe(9);
   });
 
   it('goes to the next or the previous, wrapping round', () => {
-    expect(stepSection(rows, 7, 1)).toBe(9);
-    expect(stepSection(rows, 9, 1)).toBe(3);
-    expect(stepSection(rows, 3, -1)).toBe(9);
+    expect(stepTo(rows, 7, 1)).toBe(9);
+    expect(stepTo(rows, 9, 1)).toBe(3);
+    expect(stepTo(rows, 3, -1)).toBe(9);
   });
 
   it('has none to go to in an arbor without sections', () => {
-    expect(stepSection([], null, 1)).toBeNull();
+    expect(stepTo([], null, 1)).toBeNull();
   });
 });
 
@@ -224,5 +225,20 @@ describe("the selection's statistics", () => {
       spineTypes: [1, 1],
     });
     expect(sectionSpines({ index, table, analysis }, 2).spineTypes).toEqual([0, 0]);
+  });
+
+  it('lists the spines of a section by how far they are from the soma', () => {
+    const fields = [...index.fields, 'pathToSoma'];
+    const width = index.fields.length;
+    const far = new Float32Array(
+      [198.1, 12.34, 5].flatMap((path, s) => [...table.slice(s * width, (s + 1) * width), path])
+    );
+    const spines = { index: { ...index, fields }, table: far, analysis };
+    expect(spineOptions(spines, 1)).toEqual([
+      { value: 1, label: '#1 · thin · 12.3 µm' },
+      { value: 0, label: '#0 · mushroom · 198.1 µm' },
+    ]);
+    expect(spineOptions(spines, 2)).toEqual([]);
+    expect(spineOptions({ index, table, analysis }, 1).map((o) => o.value)).toEqual([0, 1]);
   });
 });

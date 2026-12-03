@@ -279,7 +279,9 @@ export type TFullIndex = {
 };
 
 /** "Rotate about the spine's axis" in the spine's card. */
-export type TSpinControl = { value: boolean; onChange(on: boolean): void; onClose(): void };
+export type TSpinControl = { value: boolean; onChange(on: boolean): void };
+
+export type TStepOption = { value: number; label: string };
 
 export type TDotKind = (typeof DotKind)[keyof typeof DotKind];
 

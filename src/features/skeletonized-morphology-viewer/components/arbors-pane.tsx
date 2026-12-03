@@ -1,34 +1,19 @@
 'use client';
 
-import { RiArrowLeftSLine, RiArrowRightSLine } from '@remixicon/react';
 import { useMemo } from 'react';
+import { match } from 'ts-pattern';
 
 import { Align, SelectionMode } from '@/features/data-grid/core';
 import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
 import { SegmentedToggle } from '@/features/scan-config/components/color-by/chrome-menu';
-import { Button } from '@/ui/molecules/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/ui/molecules/select';
 
-import { arborColour, formatFixed, MEASURES, selectedArbor, stepSection } from '../helpers';
+import { arborColour, formatFixed, MEASURES, selectedArbor, spineOptions } from '../helpers';
+import { StepSelect } from './step-select';
 
 import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
-import type {
-  IArbor,
-  TArborRow,
-  TColourBy,
-  TPalette,
-  TSelection,
-  TSpinyMorphology,
-} from '../types';
+import type { TArborRow, TColourBy, TPalette, TSelection, TSpinyMorphology } from '../types';
 
 const ALL_ARBORS = 'all';
-const ALL_SECTIONS = 'all';
 
 const columns: ISimpleColumn<TArborRow>[] = [
   {
@@ -59,12 +44,6 @@ const columns: ISimpleColumn<TArborRow>[] = [
 ];
 
 const rowId = (row: TArborRow) => row.id;
-
-/** Empty with no arbor selected, so the select shows its placeholder. */
-const sectionValue = (arbor: IArbor | null, section: number | null) => {
-  if (!arbor) return '';
-  return section === null ? ALL_SECTIONS : String(section);
-};
 
 const Shown = { All: 'all', Selected: 'selected' } as const;
 
@@ -100,8 +79,21 @@ export function ArborsPane({
   const arbor = selectedArbor(analysis, selection);
   const selectArbor = (id: string) =>
     onSelect({ arbor: id === ALL_ARBORS ? null : Number(id), section: null, spine: null });
-  const selectSection = (section: number | null) =>
-    onSelect({ arbor: selection.arbor, section, spine: null });
+  const selectSection = (row: number | null) =>
+    onSelect({ arbor: selection.arbor, section: row, spine: null });
+  const section = arbor && selection.section;
+  const sections = (arbor?.rows ?? []).map((r) => ({
+    value: r,
+    label: `${r} · order ${analysis.rows.order[r]} · ${formatFixed(analysis.rows.length[r], 1)} µm`,
+  }));
+  const spines = useMemo(
+    () => (section === null ? [] : spineOptions(morphology, section)),
+    [morphology, section]
+  );
+  const noSpines = match({ section, spines })
+    .with({ section: null }, () => 'Select a section first')
+    .with({ spines: [] }, () => 'No spines')
+    .otherwise(() => null);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3" data-testid="spiny-arbors-pane">
@@ -120,53 +112,25 @@ export function ArborsPane({
           }}
         />
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <div className="flex max-w-full min-w-0 items-center gap-2">
-          <span className="text-sm text-neutral-4">Section</span>
-          <Select
-            disabled={!arbor}
-            value={sectionValue(arbor, selection.section)}
-            onValueChange={(value) => selectSection(value === ALL_SECTIONS ? null : Number(value))}
-          >
-            <SelectTrigger
-              size="sm"
-              className="w-56 min-w-0 shrink border-neutral-2 text-primary-9"
-            >
-              <SelectValue placeholder="Select an arbor first" />
-            </SelectTrigger>
-            <SelectContent className="border-neutral-2 bg-white text-primary-9">
-              {arbor && (
-                <>
-                  <SelectItem value={ALL_SECTIONS}>All sections ({arbor.rows.length})</SelectItem>
-                  {arbor.rows.map((r) => (
-                    <SelectItem key={r} value={String(r)}>
-                      {r} · order {analysis.rows.order[r]} ·{' '}
-                      {formatFixed(analysis.rows.length[r], 1)} µm
-                    </SelectItem>
-                  ))}
-                </>
-              )}
-            </SelectContent>
-          </Select>
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label="Previous section"
-            disabled={!arbor}
-            onClick={() => arbor && selectSection(stepSection(arbor.rows, selection.section, -1))}
-          >
-            <RiArrowLeftSLine />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label="Next section"
-            disabled={!arbor}
-            onClick={() => arbor && selectSection(stepSection(arbor.rows, selection.section, 1))}
-          >
-            <RiArrowRightSLine />
-          </Button>
-        </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
+        <StepSelect
+          label="Section"
+          noun="section"
+          all="All sections"
+          empty={arbor ? null : 'Select an arbor first'}
+          options={sections}
+          value={section}
+          onChange={selectSection}
+        />
+        <StepSelect
+          label="Spine"
+          noun="spine"
+          all="All spines"
+          empty={noSpines}
+          options={spines}
+          value={selection.spine}
+          onChange={(spine) => onSelect({ ...selection, spine })}
+        />
         {onlySelected && (
           <span className="ml-auto flex items-center gap-2">
             <span className="text-sm text-neutral-4">Show</span>

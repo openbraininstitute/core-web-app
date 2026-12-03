@@ -46,8 +46,8 @@ const SHOW_ALL: TVisibility = {
 };
 const FILE_TITLES = ['Arbors', 'Selection'] as const;
 const SPINE_HINTS = {
-  open: 'Click a spine in the 3D view to see its details',
-  shut: 'Open the 3D view to pick a spine',
+  open: 'Click a spine in the 3D view, or pick one of a section, to see its details',
+  shut: 'Pick a section and one of its spines to see its details',
 } as const;
 const PANEL_TITLES = ['3D View', 'Statistics'] as const;
 
@@ -138,7 +138,6 @@ export function SpinyMorphologyPanes({
   const ready = status?.state === MorphologyPackState.Ready ? status : null;
   const panelOpen = Boolean(sidePanel?.open);
   const viewMounted = useViewMount(sidePanel);
-  if (!panelOpen && selection.spine !== null) setSelection({ ...selection, spine: null });
 
   const arbors = pane((m) => (
     <ArborsPane
@@ -196,12 +195,9 @@ export function SpinyMorphologyPanes({
           selection={selection}
           colourBy={colourBy}
           palette={palette}
-          hint={sidePanel ? SPINE_HINTS[panelOpen ? 'open' : 'shut'] : null}
-          spin={{
-            value: spineSpin,
-            onChange: setSpineSpin,
-            onClose: () => setSelection((s) => ({ ...s, spine: null })),
-          }}
+          hint={SPINE_HINTS[panelOpen ? 'open' : 'shut']}
+          spin={panelOpen ? { value: spineSpin, onChange: setSpineSpin } : null}
+          onCloseSpine={() => setSelection((s) => ({ ...s, spine: null }))}
         />
       ));
 

@@ -92,13 +92,15 @@ export function SelectionStatistics({
   colourBy,
   palette,
   spin,
+  onCloseSpine,
   hint,
 }: {
   morphology: TSpinyMorphology;
   selection: TSelection;
   colourBy: TColourBy;
   palette: TPalette;
-  spin: TSpinControl;
+  spin: TSpinControl | null;
+  onCloseSpine(): void;
   hint: string | null;
 }) {
   const arbor = selectedArbor(morphology.analysis, selection);
@@ -145,6 +147,7 @@ export function SelectionStatistics({
             spine={selection.spine}
             palette={palette}
             spin={spin}
+            onClose={onCloseSpine}
           />
         )}
       </div>

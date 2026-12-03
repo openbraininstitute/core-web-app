@@ -17,11 +17,14 @@ export function SpineCard({
   spine,
   palette,
   spin,
+  onClose,
 }: {
   morphology: TSpinyMorphology;
   spine: number;
   palette: TPalette;
-  spin: TSpinControl;
+  /** Null while the 3D view, which turns, is closed. */
+  spin: TSpinControl | null;
+  onClose(): void;
 }) {
   const { index, table } = morphology;
   const type = index.typeNames[tableColumn(index, table, 'type')(spine)];
@@ -43,23 +46,25 @@ export function SpineCard({
       name={`#${spine}`}
       aside={
         <>
-          <Button
-            variant="ghost"
-            size="sm"
-            active={spin.value}
-            aria-pressed={spin.value}
-            aria-label="Rotate about the spine's axis"
-            title="Rotate about the spine's axis"
-            onClick={() => spin.onChange(!spin.value)}
-          >
-            <RiRefreshLine />
-          </Button>
+          {spin && (
+            <Button
+              variant="ghost"
+              size="sm"
+              active={spin.value}
+              aria-pressed={spin.value}
+              aria-label="Rotate about the spine's axis"
+              title="Rotate about the spine's axis"
+              onClick={() => spin.onChange(!spin.value)}
+            >
+              <RiRefreshLine />
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
             aria-label="Close the spine"
             title="Close the spine"
-            onClick={spin.onClose}
+            onClick={onClose}
           >
             <RiCloseLine />
           </Button>
