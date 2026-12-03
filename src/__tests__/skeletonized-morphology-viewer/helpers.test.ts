@@ -7,24 +7,29 @@ import {
   arborShown,
   ColourBy,
   closesSpine,
+  DEFAULT_PALETTES,
   markedSection,
-  NEURITE_COLORS,
   neuronRows,
   OTHER_NEURITE,
+  PaintedKind,
   sectionRows,
   sectionSpines,
   spineRows,
+  spineTypeColour,
   spineTypeCounts,
   stepSection,
   toggleArbor,
   toggleType,
   typeShown,
+  withColour,
 } from '@/features/skeletonized-morphology-viewer/helpers';
 import { analyse } from '@/features/skeletonized-morphology-viewer/statistics/arbors';
 
 import { neuron, packBytes, spineTable } from './fixtures';
 
 import type { TStatisticsRow, TVisibility } from '@/features/skeletonized-morphology-viewer/types';
+
+const LIGHT = DEFAULT_PALETTES.light;
 
 describe("stepping through an arbor's sections", () => {
   const rows = [3, 7, 9];
@@ -45,19 +50,58 @@ describe("stepping through an arbor's sections", () => {
   });
 });
 
+describe('the colours', () => {
+  it("start as the morphology viewer's, one set per background", () => {
+    expect(LIGHT).toMatchObject({ soma: '#444444', neurites: { 2: '#0033aa', 3: '#ff0000' } });
+    expect(DEFAULT_PALETTES.dark).toMatchObject({
+      soma: '#aaaaaa',
+      neurites: { 2: '#1166ff', 3: '#ff0000' },
+    });
+  });
+
+  it('keep one picked for the soma or a neurite type to its background', () => {
+    const soma = withColour(DEFAULT_PALETTES, true, { kind: PaintedKind.Soma }, '#123456');
+    expect([soma.light.soma, soma.dark.soma]).toEqual(['#444444', '#123456']);
+    const basal = { kind: PaintedKind.Neurite, type: 3 };
+    const neurite = withColour(DEFAULT_PALETTES, false, basal, '#123456');
+    expect([neurite.light.neurites[3], neurite.dark.neurites[3]]).toEqual(['#123456', '#ff0000']);
+    expect(neurite.light.neurites[2]).toBe('#0033aa');
+  });
+
+  it('take one picked for an arbor or a spine type on both backgrounds', () => {
+    const arbor = { kind: PaintedKind.Arbor, index: 1 };
+    const thin = { kind: PaintedKind.SpineType, name: 'thin' };
+    const both = withColour(
+      withColour(DEFAULT_PALETTES, true, arbor, '#123456'),
+      false,
+      thin,
+      '#654321'
+    );
+    for (const palette of [both.light, both.dark]) {
+      expect(arborColour({ index: 1, type: 3 }, ColourBy.Arbor, palette)).toBe('#123456');
+      expect(arborColour({ index: 0, type: 3 }, ColourBy.Arbor, palette)).toBe(ARBOR_COLORS[0]);
+      expect(spineTypeColour('thin', palette)).toBe('#654321');
+    }
+  });
+
+  it('tell twenty arbors apart', () => {
+    expect(new Set(ARBOR_COLORS).size).toBe(20);
+  });
+});
+
 describe("an arbor's colour", () => {
   it("is its neurite type's, its own, or grey while the spines are coloured", () => {
-    expect(arborColour({ index: 0, type: 3 }, ColourBy.Type)).toBe(NEURITE_COLORS[3]);
-    expect(arborColour({ index: 0, type: 7 }, ColourBy.Type)).toBe(OTHER_NEURITE);
-    expect(arborColour({ index: 11, type: 3 }, ColourBy.Arbor)).toBe(ARBOR_COLORS[1]);
-    expect(arborColour({ index: 0, type: 3 }, ColourBy.SpineType)).toBe(OTHER_NEURITE);
+    expect(arborColour({ index: 0, type: 3 }, ColourBy.Type, LIGHT)).toBe('#ff0000');
+    expect(arborColour({ index: 0, type: 7 }, ColourBy.Type, LIGHT)).toBe(OTHER_NEURITE);
+    expect(arborColour({ index: 21, type: 3 }, ColourBy.Arbor, LIGHT)).toBe(ARBOR_COLORS[1]);
+    expect(arborColour({ index: 0, type: 3 }, ColourBy.SpineType, LIGHT)).toBe(OTHER_NEURITE);
   });
 });
 
 describe('the spine types of a selection', () => {
   it('are those present, most first', () => {
     expect(
-      spineTypeCounts(['mushroom', 'thin', 'stubby'], { spineTypes: [2, 0, 5] }).map((t) => [
+      spineTypeCounts(['mushroom', 'thin', 'stubby'], { spineTypes: [2, 0, 5] }, LIGHT).map((t) => [
         t.name,
         t.count,
       ])

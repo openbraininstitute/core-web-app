@@ -16,11 +16,13 @@ import {
   SOMA_PICK,
   setGlow,
   spineColours,
+  spineSwatch,
   tint,
 } from '@/features/skeletonized-morphology-viewer/engine/paint';
 import {
   ClickKind,
   ColourBy,
+  DEFAULT_PALETTES,
   HitKind,
   SECTION_HIGHLIGHT,
 } from '@/features/skeletonized-morphology-viewer/helpers';
@@ -40,6 +42,7 @@ const ARBORS = [
 ];
 /** Rows: the soma, then two sections of arbor 0, one of arbor 1 and one of arbor 2. */
 const ROW_ARBOR = new Int32Array([-1, 0, 0, 1, 2]);
+const LIGHT = DEFAULT_PALETTES.light;
 const NOTHING: TSelection = { arbor: null, section: null, spine: null };
 
 describe('the arbors', () => {
@@ -70,6 +73,7 @@ describe('the section texture', () => {
     paintSections(
       { arbors: ARBORS as never, rows: { arbor: ROW_ARBOR } as never },
       ColourBy.Type,
+      LIGHT,
       states,
       { arbor: 0, section: 2, spine: null },
       1,
@@ -89,7 +93,7 @@ describe('the section under the pointer', () => {
   const states = new Uint8Array([ArborState.Shown, ArborState.Hidden, ArborState.Dimmed]);
   const paint = (selection: TSelection, hovered: number | null) => {
     const out = new Uint8Array(ROW_ARBOR.length * 4);
-    paintSections(analysis, ColourBy.Type, states, selection, hovered, out);
+    paintSections(analysis, ColourBy.Type, LIGHT, states, selection, hovered, out);
     return out;
   };
 
@@ -118,10 +122,37 @@ describe('the spine texture', () => {
   const analysis = { arbors: ARBORS as never, spineArbor: new Int32Array([0, 1, 2, -1]) };
 
   it('tints each spine from its neurite, or colours it by its type', () => {
-    const byType = spineColours(analysis, ['thin', 'mushroom'], [1, 0, 0, 1], ColourBy.SpineType);
+    const byType = spineColours(
+      analysis,
+      ['thin', 'mushroom'],
+      [1, 0, 0, 1],
+      ColourBy.SpineType,
+      LIGHT
+    );
     expect([...byType.slice(0, 3)]).toEqual(hexBytes('#a552b7'));
-    const byNeurite = spineColours(analysis, ['thin'], [0, 0, 0, 0], ColourBy.Type);
+    const byNeurite = spineColours(analysis, ['thin'], [0, 0, 0, 0], ColourBy.Type, LIGHT);
     expect([...byNeurite.slice(0, 3)]).toEqual(tint('#0033aa', 0.45));
+  });
+
+  it("splits the spines' swatch between the colours they are drawn in", () => {
+    const spiny = {
+      arbors: [
+        { ...ARBORS[0], spines: 2 },
+        { ...ARBORS[1], spines: 5 },
+        { ...ARBORS[2], spines: 1 },
+      ],
+      totals: { spineTypes: [3, 0, 5] },
+    } as never;
+    const names = ['thin', 'stubby', 'mushroom'];
+    const pale = (hex: string) => `rgb(${tint(hex, 0.45).join(' ')})`;
+    expect(spineSwatch(spiny, names, ColourBy.Type, LIGHT)).toBe(
+      `conic-gradient(${pale('#0033aa')} 0% 50%, ${pale('#ff0000')} 50% 100%)`
+    );
+    expect(spineSwatch(spiny, names, ColourBy.SpineType, LIGHT)).toBe(
+      'conic-gradient(#a552b7 0% 50%, #34a88d 50% 100%)'
+    );
+    const one = { arbors: [{ ...ARBORS[0], spines: 2 }], totals: { spineTypes: [] } } as never;
+    expect(spineSwatch(one, names, ColourBy.Type, LIGHT)).toBe(pale('#0033aa'));
   });
 
   it('fades the other spines around a focused one, and keeps it whatever hides its arbor', () => {

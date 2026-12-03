@@ -14,6 +14,7 @@ import {
   OTHER_SPINE_TYPE,
   SECTION_HIGHLIGHT,
   spineTypeColour,
+  spineTypeCounts,
 } from '../helpers';
 
 import type {
@@ -22,6 +23,7 @@ import type {
   TClick,
   TColourBy,
   THit,
+  TPalette,
   TSelection,
   TVec3,
   TVisibility,
@@ -93,10 +95,11 @@ function faded(rgb: TVec3, share: number): TVec3 {
 export function arborRgb(
   arbor: Pick<IArbor, 'index' | 'type'>,
   colourBy: TColourBy,
+  palette: TPalette,
   states: Uint8Array
 ): TVec3 {
   return faded(
-    hexBytes(arborColour(arbor, colourBy)),
+    hexBytes(arborColour(arbor, colourBy, palette)),
     states[arbor.index] === ArborState.Dimmed ? ARBOR_FADE : 0
   );
 }
@@ -105,12 +108,13 @@ export function arborRgb(
 export function paintSections(
   analysis: Pick<TAnalysis, 'arbors' | 'rows'>,
   colourBy: TColourBy,
+  palette: TPalette,
   states: Uint8Array,
   selection: TSelection,
   hoveredRow: number | null,
   out: Uint8Array
 ): void {
-  const colours = analysis.arbors.map((a) => arborRgb(a, colourBy, states));
+  const colours = analysis.arbors.map((a) => arborRgb(a, colourBy, palette, states));
   const marked = hexBytes(SECTION_HIGHLIGHT);
   const { arbor } = analysis.rows;
   const section = markedSection(selection);
@@ -139,11 +143,12 @@ export function spineColours(
   analysis: Pick<TAnalysis, 'arbors' | 'spineArbor'>,
   typeNames: string[],
   types: ArrayLike<number>,
-  colourBy: TColourBy
+  colourBy: TColourBy,
+  palette: TPalette
 ): Uint8Array {
-  const tints = analysis.arbors.map((a) => tint(arborColour(a, colourBy), SPINE_TINT));
+  const tints = analysis.arbors.map((a) => tint(arborColour(a, colourBy, palette), SPINE_TINT));
   const other = tint(OTHER_NEURITE, SPINE_TINT);
-  const byType = typeNames.map((name) => hexBytes(spineTypeColour(name)));
+  const byType = typeNames.map((name) => hexBytes(spineTypeColour(name, palette)));
   const n = analysis.spineArbor.length;
   const out = new Uint8Array(n * 3);
   for (let s = 0; s < n; s++) {
@@ -154,6 +159,25 @@ export function spineColours(
     out.set(rgb, s * 3);
   }
   return out;
+}
+
+/** The colours the spines are drawn in, as a CSS background split between them. */
+export function spineSwatch(
+  analysis: Pick<TAnalysis, 'arbors' | 'totals'>,
+  typeNames: string[],
+  colourBy: TColourBy,
+  palette: TPalette
+): string {
+  const colours =
+    colourBy === ColourBy.SpineType
+      ? spineTypeCounts(typeNames, analysis.totals, palette).map((t) => t.colour)
+      : analysis.arbors
+          .filter((a) => a.spines > 0)
+          .map((a) => `rgb(${tint(arborColour(a, colourBy, palette), SPINE_TINT).join(' ')})`);
+  const distinct = [...new Set(colours)];
+  if (distinct.length < 2) return distinct[0] ?? OTHER_NEURITE;
+  const share = 100 / distinct.length;
+  return `conic-gradient(${distinct.map((c, i) => `${c} ${i * share}% ${(i + 1) * share}%`).join(', ')})`;
 }
 
 /** One texel per spine, written into `out`, from its colour, its arbor's state, the key, the pointer and the focus. */

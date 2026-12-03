@@ -10,7 +10,14 @@ import { arborColour, ChartKind, ColourBy, MEASURES } from '../helpers';
 import { chartFigure, pointArbor } from '../statistics/figures';
 
 import type { HoverPoint } from '@/features/spike-viewer/spike-statistics/figures';
-import type { TChartKind, TColourBy, TMeasure, TSelection, TSpinyMorphology } from '../types';
+import type {
+  TChartKind,
+  TColourBy,
+  TMeasure,
+  TPalette,
+  TSelection,
+  TSpinyMorphology,
+} from '../types';
 
 const StatisticsPlot = dynamic(
   () => import('@/features/spike-viewer/spike-statistics/statistics-plot'),
@@ -41,11 +48,13 @@ export function StatisticsPane({
   morphology,
   selection,
   colourBy,
+  palette,
   onSelect,
 }: {
   morphology: TSpinyMorphology;
   selection: TSelection;
   colourBy: TColourBy;
+  palette: TPalette;
   onSelect: (selection: TSelection) => void;
 }) {
   const [chart, setChart] = useState<TChartKind>(ChartKind.Arbors);
@@ -54,7 +63,8 @@ export function StatisticsPane({
   const figure = chartFigure(chart, {
     morphology,
     selected: selection.arbor,
-    colours: morphology.analysis.arbors.map((a) => arborColour(a, byArbor)),
+    colours: morphology.analysis.arbors.map((a) => arborColour(a, byArbor, palette)),
+    palette,
     measure,
   });
   const selectArbor = (point: HoverPoint) => {

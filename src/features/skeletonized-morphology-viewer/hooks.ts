@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { getEmCellMesh } from '@/api/entitycore/queries/experimental/em-cell-mesh';
 import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
@@ -15,9 +16,10 @@ import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 import { keyBuilderSkeletonizedMorphology } from '@/ui/use-query-keys/skeletonized-morphology';
 
+import { DEFAULT_PALETTES, withColour } from './helpers';
 import { loadSpinyMorphology } from './load';
 
-import type { TSpinyMorphology } from './types';
+import type { TPaletteControl, TSpinyMorphology } from './types';
 
 const POLL_MS = 10_000;
 const FAILED: TSpinyMorphologyPackStatus = { state: MorphologyPackState.Failed };
@@ -99,5 +101,16 @@ export function useInputMesh(meshId: string | null) {
   return {
     mesh: data && asset ? { id: data.id, name: data.name, asset } : null,
     missing: meshId === null || isError || (data !== undefined && asset === null),
+  };
+}
+
+/** The colours on the background in use, and those picked over the defaults until the page reloads. */
+export function usePalette(dark: boolean): TPaletteControl {
+  const [palettes, setPalettes] = useState(DEFAULT_PALETTES);
+  return {
+    palette: palettes[dark ? 'dark' : 'light'],
+    picked: palettes !== DEFAULT_PALETTES,
+    setColour: (painted, colour) => setPalettes((p) => withColour(p, dark, painted, colour)),
+    reset: () => setPalettes(DEFAULT_PALETTES),
   };
 }

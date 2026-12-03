@@ -20,7 +20,6 @@ import { SpinyMorphologyViewer } from '../engine/spiny-viewer';
 import { ClickKind, closesSpine, DotKind, LoadState } from '../helpers';
 import { useInputMesh } from '../hooks';
 import { useSpinyViewLoad } from '../use-spiny-view';
-import { useViewSettings } from '../use-view-settings';
 import { SpinyKey } from './spiny-key';
 import { ViewSettingsMenu } from './view-settings-menu';
 
@@ -134,6 +133,9 @@ function SpinyView({
   onSelect,
   colourBy,
   onColourBy,
+  colours,
+  settings,
+  update,
   visibility,
   onVisibility,
   spineSpin,
@@ -144,7 +146,6 @@ function SpinyView({
   const [viewer, setViewer] = useState<SpinyMorphologyViewer | null>(null);
   /** Made again after a lost context: what went up to the GPU is not kept to upload again. */
   const [generation, setGeneration] = useState(0);
-  const { settings, update } = useViewSettings();
   const theme = viewerTheme(settings.dark);
   const load = useSpinyViewLoad(viewer, morphologyId, morphology, pack);
   const input = useInputMesh(meshId);
@@ -170,6 +171,7 @@ function SpinyView({
 
   useSettingsSync(viewer, settings);
   useEffect(() => viewer?.setColourBy(colourBy), [viewer, colourBy]);
+  useEffect(() => viewer?.setPalette(colours.palette), [viewer, colours.palette]);
   useEffect(() => viewer?.setVisibility(visibility), [viewer, visibility]);
   useEffect(() => viewer?.setSpineSpin(spineSpin), [viewer, spineSpin]);
   useEffect(() => viewer?.onSpineSpin(onSpineSpin), [viewer, onSpineSpin]);
@@ -231,19 +233,18 @@ function SpinyView({
             </ChromeButton>
           }
         >
-          <div className="absolute top-3 right-3 bottom-28">
-            <SpinyKey
-              morphology={morphology}
-              colourBy={colourBy}
-              onColourBy={onColourBy}
-              visibility={visibility}
-              onVisibility={onVisibility}
-              settings={settings}
-              update={update}
-              meshAvailable={input.mesh !== null}
-              theme={theme}
-            />
-          </div>
+          <SpinyKey
+            morphology={morphology}
+            colourBy={colourBy}
+            onColourBy={onColourBy}
+            colours={colours}
+            visibility={visibility}
+            onVisibility={onVisibility}
+            settings={settings}
+            update={update}
+            meshAvailable={input.mesh !== null}
+            theme={theme}
+          />
           <ViewStatus
             load={load}
             mesh={input.mesh ? mesh : null}

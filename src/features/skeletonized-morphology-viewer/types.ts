@@ -1,6 +1,7 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import type * as THREE from 'three';
 import type { TSpinyMorphologyPackParts } from '@/api/small-scale-simulator/cell-morphology/spiny-morphology-pack-format';
+import type { ViewerTheme } from '@/features/scan-config/components/color-by/contrast';
 import type {
   ChartKind,
   ClickKind,
@@ -10,6 +11,7 @@ import type {
   InnerKind,
   LoadState,
   MorphologyMode,
+  PaintedKind,
 } from './helpers';
 import type { createViewApi } from './worker/view-api';
 
@@ -137,6 +139,32 @@ export type TSpineCounts = Pick<TMeasures, 'spines' | 'density' | 'spineTypes'>;
 
 export type TColourBy = (typeof ColourBy)[keyof typeof ColourBy];
 
+/** The colours in use: the neurites' by SWC type, and the arbors' by index where one was picked. */
+export type TPalette = {
+  soma: string;
+  neurites: Record<number, string>;
+  arbors: Record<number, string>;
+  spineTypes: Record<string, string>;
+};
+
+/** One per background, as the morphology viewer's. */
+export type TPalettes = { light: TPalette; dark: TPalette };
+
+/** What a colour is picked for. */
+export type TPainted =
+  | { kind: typeof PaintedKind.Soma }
+  | { kind: typeof PaintedKind.Neurite; type: number }
+  | { kind: typeof PaintedKind.Arbor; index: number }
+  | { kind: typeof PaintedKind.SpineType; name: string };
+
+export type TPaletteControl = {
+  palette: TPalette;
+  /** Whether any colour was picked. */
+  picked: boolean;
+  setColour(painted: TPainted, colour: string): void;
+  reset(): void;
+};
+
 export type TChartKind = (typeof ChartKind)[keyof typeof ChartKind];
 
 /** What a chart of the Statistics pane is drawn from. */
@@ -146,6 +174,7 @@ export type TChartInput = {
   selected: number | null;
   /** Per arbor index. */
   colours: string[];
+  palette: TPalette;
   measure: TMeasure;
 };
 
@@ -293,6 +322,19 @@ export type TViewApi = ReturnType<typeof createViewApi>;
 
 export type TUpdateViewSettings = (patch: Partial<TViewSettings>) => void;
 
+export type TSpinyKeyProps = {
+  morphology: TSpinyMorphology;
+  colourBy: TColourBy;
+  onColourBy(colourBy: TColourBy): void;
+  colours: TPaletteControl;
+  visibility: TVisibility;
+  onVisibility: Dispatch<SetStateAction<TVisibility>>;
+  settings: TViewSettings;
+  update: TUpdateViewSettings;
+  meshAvailable: boolean;
+  theme: ViewerTheme;
+};
+
 export type TSpinyViewProps = {
   morphologyId: string;
   morphology: TSpinyMorphology;
@@ -303,6 +345,9 @@ export type TSpinyViewProps = {
   onSelect(selection: TSelection): void;
   colourBy: TColourBy;
   onColourBy(colourBy: TColourBy): void;
+  colours: TPaletteControl;
+  settings: TViewSettings;
+  update: TUpdateViewSettings;
   visibility: TVisibility;
   onVisibility: Dispatch<SetStateAction<TVisibility>>;
   /** Turn about the focused spine's axis once there. */

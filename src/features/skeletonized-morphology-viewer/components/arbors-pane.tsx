@@ -18,7 +18,14 @@ import {
 import { arborColour, formatFixed, MEASURES, selectedArbor, stepSection } from '../helpers';
 
 import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
-import type { IArbor, TArborRow, TColourBy, TSelection, TSpinyMorphology } from '../types';
+import type {
+  IArbor,
+  TArborRow,
+  TColourBy,
+  TPalette,
+  TSelection,
+  TSpinyMorphology,
+} from '../types';
 
 const ALL_ARBORS = 'all';
 const ALL_SECTIONS = 'all';
@@ -65,12 +72,14 @@ export function ArborsPane({
   morphology,
   selection,
   colourBy,
+  palette,
   onSelect,
   onlySelected,
 }: {
   morphology: TSpinyMorphology;
   selection: TSelection;
   colourBy: TColourBy;
+  palette: TPalette;
   onSelect: (selection: TSelection) => void;
   /** Whether the 3D view shows the selected arbor alone, where it is open. */
   onlySelected?: { value: boolean; onChange(only: boolean): void };
@@ -83,10 +92,10 @@ export function ArborsPane({
         id: String(arbor.index),
         name: arbor.name,
         measures: arbor,
-        colour: arborColour(arbor, colourBy),
+        colour: arborColour(arbor, colourBy, palette),
       })),
     ],
-    [analysis, colourBy]
+    [analysis, colourBy, palette]
   );
   const arbor = selectedArbor(analysis, selection);
   const selectArbor = (id: string) =>

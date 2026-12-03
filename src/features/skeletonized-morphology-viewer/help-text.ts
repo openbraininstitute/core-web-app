@@ -64,7 +64,11 @@ export const HELP = {
     applies: 'view',
   },
   key: {
-    text: "What is drawn, with an eye to hide each part. The EM mesh takes one of the EM viewer's colours.",
+    text: 'What is drawn, with its colour and an eye to hide it. Click a colour to change it: the list and the charts follow.',
+    applies: 'view',
+  },
+  'reset-colours': {
+    text: 'Back to the colours the viewer starts with, the EM mesh included.',
     applies: 'view',
   },
 } satisfies Record<string, HelpText>;

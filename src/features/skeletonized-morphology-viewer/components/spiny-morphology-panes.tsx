@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ErrorBoundary } from 'react-error-boundary';
 import { match, P } from 'ts-pattern';
@@ -22,8 +22,9 @@ import { StackedSplit } from '@/features/spike-viewer/types';
 import { logError } from '@/utils/logger';
 
 import { ColourBy } from '../helpers';
-import { useSpinyMorphology, useSpinyPackStatus } from '../hooks';
+import { usePalette, useSpinyMorphology, useSpinyPackStatus } from '../hooks';
 import { packNote } from '../pack-note';
+import { useViewSettings } from '../use-view-settings';
 import { ArborsPane } from './arbors-pane';
 import { SelectionStatistics } from './selection-statistics';
 import { StatisticsPane } from './statistics-pane';
@@ -125,6 +126,10 @@ export function SpinyMorphologyPanes({
   const [colourBy, setColourBy] = useState<TColourBy>(ColourBy.Type);
   const [visibility, setVisibility] = useState<TVisibility>(SHOW_ALL);
   const [spineSpin, setSpineSpin] = useState(true);
+  const { settings, update } = useViewSettings();
+  const colours = usePalette(settings.dark);
+  // The list and the charts follow a drag in the colour picker as fast as they can.
+  const palette = useDeferredValue(colours.palette);
   const note = isError ? "Couldn't read the morphology" : packNote(status);
   const pane = (show: (m: TSpinyMorphology) => ReactNode) =>
     match({ note, morphology })
@@ -142,6 +147,7 @@ export function SpinyMorphologyPanes({
       morphology={m}
       selection={selection}
       colourBy={colourBy}
+      palette={palette}
       onSelect={setSelection}
       onlySelected={
         panelOpen
@@ -171,6 +177,9 @@ export function SpinyMorphologyPanes({
             onSelect={setSelection}
             colourBy={colourBy}
             onColourBy={setColourBy}
+            colours={colours}
+            settings={settings}
+            update={update}
             visibility={visibility}
             onVisibility={setVisibility}
             spineSpin={spineSpin}
@@ -188,6 +197,7 @@ export function SpinyMorphologyPanes({
           morphology={m}
           selection={selection}
           colourBy={colourBy}
+          palette={palette}
           hint={sidePanel ? SPINE_HINTS[panelOpen ? 'open' : 'shut'] : null}
           spin={{
             value: spineSpin,
@@ -202,6 +212,7 @@ export function SpinyMorphologyPanes({
       morphology={m}
       selection={selection}
       colourBy={colourBy}
+      palette={palette}
       onSelect={setSelection}
     />
   ));

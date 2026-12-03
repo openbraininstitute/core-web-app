@@ -5,17 +5,24 @@ import {
   SWC_AXON,
   SWC_BASAL,
 } from '@/features/entities/cell-morphology/morpho-viewer/engine/swc';
-import { LIGHT_PALETTE } from '@/features/entities/cell-morphology/morpho-viewer/palettes';
+import {
+  DARK_PALETTE,
+  LIGHT_PALETTE,
+} from '@/features/entities/cell-morphology/morpho-viewer/palettes';
 import { formatNumber } from '@/utils/format';
 
 import { tableColumn } from './pack/format';
 
+import type { Palette } from '@/features/entities/cell-morphology/morpho-viewer/engine/colors';
 import type {
   IArbor,
   TAnalysis,
   TColourBy,
   TMeasureColumn,
   TMeasures,
+  TPainted,
+  TPalette,
+  TPalettes,
   TSelection,
   TSpineCounts,
   TSpineTable,
@@ -23,12 +30,6 @@ import type {
   TVisibility,
 } from './types';
 
-/** The morphology viewer's neurite colours, by SWC type. */
-export const NEURITE_COLORS: Record<number, string> = {
-  [SWC_AXON]: LIGHT_PALETTE.axon,
-  [SWC_BASAL]: LIGHT_PALETTE.basalDendrite,
-  [SWC_APICAL]: LIGHT_PALETTE.apicalDendrite,
-};
 export const NEURITE_LABELS: Record<number, string> = {
   [SWC_AXON]: 'Axon',
   [SWC_BASAL]: 'Basal dendrite',
@@ -36,7 +37,8 @@ export const NEURITE_LABELS: Record<number, string> = {
 };
 const neuriteLabel = (type: number) => NEURITE_LABELS[type] ?? 'Other neurite';
 export const OTHER_NEURITE = '#8f98a8';
-export const SOMA_COLOR = '#d9925b';
+/** One of the EM viewer's `MESH_COLORS`. */
+export const DEFAULT_MESH_COLOR = 'warm-grey';
 /** The selected section, on any neurite or arbor colour. */
 export const SECTION_HIGHLIGHT = '#ffd400';
 export const DotKind = { Centre: 'centre', Surface: 'surface' } as const;
@@ -54,8 +56,18 @@ export const ARBOR_COLORS = [
   '#8e6b4e',
   '#7a8496',
   '#8e4ec6',
+  '#4fb3d9',
+  '#a9cc55',
+  '#b3452f',
+  '#a894e0',
+  '#2e7d64',
+  '#f0a08c',
+  '#a3307a',
+  '#6f7a2f',
+  '#8fd0b4',
+  '#5b57b8',
 ];
-export const SPINE_TYPE_COLORS: Record<string, string> = {
+const SPINE_TYPE_COLORS: Record<string, string> = {
   mushroom: '#a552b7',
   thin: '#34a88d',
   stubby: '#d0792a',
@@ -76,6 +88,13 @@ export const MorphologyMode = { Tube: 'tube', Line: 'line', Off: 'off' } as cons
 
 export const InnerKind = { Plain: 'plain', Spine: 'spine', Section: 'section' } as const;
 
+export const PaintedKind = {
+  Soma: 'soma',
+  Neurite: 'neurite',
+  Arbor: 'arbor',
+  SpineType: 'spine-type',
+} as const;
+
 export const ColourBy = {
   Type: 'type',
   Arbor: 'arbor',
@@ -89,11 +108,65 @@ export const ChartKind = {
   SpineLength: 'spine-length',
 } as const;
 
+const defaultPalette = (colors: Palette): TPalette => ({
+  soma: colors.soma,
+  neurites: {
+    [SWC_AXON]: colors.axon,
+    [SWC_BASAL]: colors.basalDendrite,
+    [SWC_APICAL]: colors.apicalDendrite,
+  },
+  arbors: {},
+  spineTypes: SPINE_TYPE_COLORS,
+});
+
+/** The morphology viewer's colours of the soma and the neurites, and this viewer's own. */
+export const DEFAULT_PALETTES: TPalettes = {
+  light: defaultPalette(LIGHT_PALETTE),
+  dark: defaultPalette(DARK_PALETTE),
+};
+
+/** `palettes` with a colour picked: the soma's and the neurites' for one background, the others' for both. */
+export function withColour(
+  palettes: TPalettes,
+  dark: boolean,
+  painted: TPainted,
+  colour: string
+): TPalettes {
+  const side = dark ? 'dark' : 'light';
+  const onSide = (change: (p: TPalette) => TPalette) => ({
+    ...palettes,
+    [side]: change(palettes[side]),
+  });
+  const onBoth = (change: (p: TPalette) => TPalette) => ({
+    light: change(palettes.light),
+    dark: change(palettes.dark),
+  });
+  return match(painted)
+    .with({ kind: PaintedKind.Soma }, () => onSide((p) => ({ ...p, soma: colour })))
+    .with({ kind: PaintedKind.Neurite }, ({ type }) =>
+      onSide((p) => ({ ...p, neurites: { ...p.neurites, [type]: colour } }))
+    )
+    .with({ kind: PaintedKind.Arbor }, ({ index }) =>
+      onBoth((p) => ({ ...p, arbors: { ...p.arbors, [index]: colour } }))
+    )
+    .with({ kind: PaintedKind.SpineType }, ({ name }) =>
+      onBoth((p) => ({ ...p, spineTypes: { ...p.spineTypes, [name]: colour } }))
+    )
+    .exhaustive();
+}
+
 /** The arbor's colour under `colourBy`; grey where the neurites go grey, by spine type. */
-export function arborColour(arbor: Pick<IArbor, 'index' | 'type'>, colourBy: TColourBy): string {
+export function arborColour(
+  arbor: Pick<IArbor, 'index' | 'type'>,
+  colourBy: TColourBy,
+  palette: TPalette
+): string {
   return match(colourBy)
-    .with(ColourBy.Type, () => NEURITE_COLORS[arbor.type] ?? OTHER_NEURITE)
-    .with(ColourBy.Arbor, () => ARBOR_COLORS[arbor.index % ARBOR_COLORS.length])
+    .with(ColourBy.Type, () => palette.neurites[arbor.type] ?? OTHER_NEURITE)
+    .with(
+      ColourBy.Arbor,
+      () => palette.arbors[arbor.index] ?? ARBOR_COLORS[arbor.index % ARBOR_COLORS.length]
+    )
     .with(ColourBy.SpineType, () => OTHER_NEURITE)
     .exhaustive();
 }
@@ -139,18 +212,20 @@ export const MEASURES: TMeasureColumn[] = [
   { key: 'density', label: 'Spines / µm', unit: '', show: (m) => formatFixed(m.density, 3) },
 ];
 
-export const spineTypeColour = (type: string) => SPINE_TYPE_COLORS[type] ?? OTHER_SPINE_TYPE;
+export const spineTypeColour = (type: string, palette: TPalette) =>
+  palette.spineTypes[type] ?? OTHER_SPINE_TYPE;
 
 /** The spine types present in `m`, most first. */
 export function spineTypeCounts(
   typeNames: string[],
-  m: Pick<TMeasures, 'spineTypes'>
+  m: Pick<TMeasures, 'spineTypes'>,
+  palette: TPalette
 ): { name: string; count: number; colour: string }[] {
   return typeNames
     .map((name, t) => ({
       name,
       count: m.spineTypes[t] ?? 0,
-      colour: spineTypeColour(name),
+      colour: spineTypeColour(name, palette),
     }))
     .filter((e) => e.count > 0)
     .sort((a, b) => b.count - a.count);

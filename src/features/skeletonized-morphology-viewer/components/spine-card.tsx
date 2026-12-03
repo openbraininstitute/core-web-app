@@ -9,21 +9,23 @@ import { spineRows, spineTypeColour } from '../helpers';
 import { tableColumn } from '../pack/format';
 import { RowList, StatisticsColumn } from './statistics-column';
 
-import type { TSpinControl, TSpinyMorphology } from '../types';
+import type { TPalette, TSpinControl, TSpinyMorphology } from '../types';
 
 /** The spine in focus, its turn about its axis, and its close. */
 export function SpineCard({
   morphology,
   spine,
+  palette,
   spin,
 }: {
   morphology: TSpinyMorphology;
   spine: number;
+  palette: TPalette;
   spin: TSpinControl;
 }) {
   const { index, table } = morphology;
   const type = index.typeNames[tableColumn(index, table, 'type')(spine)];
-  const colour = spineTypeColour(type);
+  const colour = spineTypeColour(type, palette);
   const badge = (
     <Badge
       variant="outline"

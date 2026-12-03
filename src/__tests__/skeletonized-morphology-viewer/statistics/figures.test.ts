@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { ChartKind } from '@/features/skeletonized-morphology-viewer/helpers';
+import { ChartKind, DEFAULT_PALETTES } from '@/features/skeletonized-morphology-viewer/helpers';
 import { analyse } from '@/features/skeletonized-morphology-viewer/statistics/arbors';
 import {
   chartFigure,
@@ -35,6 +35,7 @@ const input = (over: Partial<TChartInput> = {}): TChartInput => ({
   morphology: morphology(),
   selected: null,
   colours: ['#111111', '#222222'],
+  palette: DEFAULT_PALETTES.light,
   measure: 'length',
   ...over,
 });

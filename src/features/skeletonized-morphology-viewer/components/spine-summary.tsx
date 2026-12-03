@@ -3,18 +3,20 @@ import { match, P } from 'ts-pattern';
 import { formatFixed, formatInt, sectionSpines, spineTypeCounts } from '../helpers';
 import { StatisticsColumn } from './statistics-column';
 
-import type { IArbor, TSpinyMorphology } from '../types';
+import type { IArbor, TPalette, TSpinyMorphology } from '../types';
 
 /** The spines of a section, of an arbor or of the neuron: how many, how dense, and of which types. */
 export function SpineSummary({
   morphology,
   arbor,
   section,
+  palette,
   hint,
 }: {
   morphology: TSpinyMorphology;
   arbor: IArbor | null;
   section: number | null;
+  palette: TPalette;
   hint: string | null;
 }) {
   const { aside, counts } = match({ arbor, section })
@@ -24,7 +26,7 @@ export function SpineSummary({
     }))
     .with({ arbor: P.nonNullable }, ({ arbor: a }) => ({ aside: `on ${a.name}`, counts: a }))
     .otherwise(() => ({ aside: 'all arbors', counts: morphology.analysis.totals }));
-  const types = spineTypeCounts(morphology.index.typeNames, counts);
+  const types = spineTypeCounts(morphology.index.typeNames, counts, palette);
   const most = types[0]?.count ?? 0;
   return (
     <StatisticsColumn

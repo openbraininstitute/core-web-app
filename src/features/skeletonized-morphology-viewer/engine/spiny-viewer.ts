@@ -29,6 +29,7 @@ import { logError } from '@/utils/logger';
 import {
   arborColour,
   ColourBy,
+  DEFAULT_PALETTES,
   DOT_COLORS,
   DotKind,
   HitKind,
@@ -36,7 +37,6 @@ import {
   MorphologyMode,
   markedSection,
   SECTION_HIGHLIGHT,
-  SOMA_COLOR,
 } from '../helpers';
 import { tableColumn } from '../pack/format';
 import { packNormals } from '../pack/view';
@@ -75,6 +75,7 @@ import type {
   TFullSpine,
   THit,
   TMorphologyMode,
+  TPalette,
   TSelection,
   TSharedUniforms,
   TShellUniforms,
@@ -227,6 +228,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   private readonly spinePicks: THREE.Mesh[] = [];
 
   private colourBy: TColourBy = ColourBy.Type;
+  private palette = DEFAULT_PALETTES.light;
   private selection: TSelection = { arbor: null, section: null, spine: null };
   private visibility: TVisibility = {
     hiddenTypes: [],
@@ -438,7 +440,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   /** The view part: the soma, and the spines in their chunks. */
   setView(view: TSpinyView): void {
     const soma = surfaceGeometry(view.soma, true);
-    this.soma = placedMesh(soma, innerMaterial(this.shared, InnerKind.Plain, SOMA_COLOR));
+    this.soma = placedMesh(soma, innerMaterial(this.shared, InnerKind.Plain, this.palette.soma));
     this.somaPick = placedMesh(soma, this.pickMaterials.soma);
     this.inner.add(this.soma);
     this.pickScene.add(this.somaPick);
@@ -567,6 +569,14 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   // ---------------------------------------------------------------------------
   // What is shown
 
+  setPalette(palette: TPalette): void {
+    if (palette === this.palette) return;
+    this.palette = palette;
+    if (this.soma) (this.soma.material as THREE.MeshStandardMaterial).color.set(palette.soma);
+    this.repaint(true);
+    this.invalidate();
+  }
+
   setColourBy(colourBy: TColourBy): void {
     if (colourBy === this.colourBy) return;
     this.colourBy = colourBy;
@@ -639,6 +649,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     paintSections(
       analysis,
       this.colourBy,
+      this.palette,
       this.arborState,
       this.selection,
       this.hoveredRow,
@@ -646,7 +657,13 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     );
     state.sections.needsUpdate = true;
     if (colours)
-      this.spineBase = spineColours(analysis, index.typeNames, spines.types, this.colourBy);
+      this.spineBase = spineColours(
+        analysis,
+        index.typeNames,
+        spines.types,
+        this.colourBy,
+        this.palette
+      );
     const hiddenTypes = new Set(this.visibility.hiddenSpineTypes);
     paintSpines(
       this.spineBase,
@@ -670,7 +687,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     const hoveredArbor = this.hoveredRow === null ? null : a.rows.arbor[this.hoveredRow];
     this.arborLines.forEach((line, i) => {
       const material = line.material as LineMaterial;
-      const [r, g, b] = arborRgb(a.arbors[i], this.colourBy, this.arborState);
+      const [r, g, b] = arborRgb(a.arbors[i], this.colourBy, this.palette, this.arborState);
       material.color.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
       const hovered = i === hoveredArbor && this.arborState[i] === ArborState.Shown;
       if (hovered) material.color.lerp(new THREE.Color('#ffffff'), 0.35);
@@ -698,7 +715,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     }
     this.hoverLine = null;
     if (!a || row === null) return;
-    const color = arborColour(a.arbors[a.rows.arbor[row]], this.colourBy);
+    const color = arborColour(a.arbors[a.rows.arbor[row]], this.colourBy, this.palette);
     const line = this.sectionSegments(row, { color, linewidth: 3.5 });
     line.renderOrder = 9;
     this.hoverLine = { row, line };

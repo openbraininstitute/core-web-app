@@ -155,10 +155,10 @@ function sholl({ morphology, selected, colours }: TChartInput): Figure {
   };
 }
 
-function spineTypes({ morphology, selected, colours }: TChartInput): Figure {
+function spineTypes({ morphology, selected, colours, palette }: TChartInput): Figure {
   const { analysis, index } = morphology;
   const { arbors } = analysis;
-  const types = spineTypeCounts(index.typeNames, analysis.totals);
+  const types = spineTypeCounts(index.typeNames, analysis.totals, palette);
   const typeIndex = (name: string) => index.typeNames.indexOf(name);
   return {
     data: types.map((t) => ({
@@ -221,14 +221,13 @@ export function spineLengthBins({
 }
 
 function spineLength(input: TChartInput): Figure {
-  const { morphology, selected } = input;
+  const { morphology, selected, palette } = input;
   const { analysis, index } = morphology;
   const { bins, counts } = spineLengthBins(input);
   const scope = selected === null ? 'the neuron' : (analysis.arbors[selected]?.name ?? '');
   const centres = Array.from({ length: bins }, (_, b) => (b + 0.5) * SPINE_LENGTH_BIN_UM);
-  const types = spineTypeCounts(index.typeNames, {
-    spineTypes: counts.map((c) => c.reduce((n, v) => n + v, 0)),
-  });
+  const spineTypes = counts.map((c) => c.reduce((n, v) => n + v, 0));
+  const types = spineTypeCounts(index.typeNames, { spineTypes }, palette);
   const typeIndex = (name: string) => index.typeNames.indexOf(name);
   return {
     data: types.map((t) => ({

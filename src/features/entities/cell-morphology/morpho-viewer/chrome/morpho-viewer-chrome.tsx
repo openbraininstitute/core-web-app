@@ -1,11 +1,10 @@
-import { RiArrowDownSLine } from '@remixicon/react';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 
 import { debugFlag, useFlag } from '@/features/feature-flags';
-import { panelStyle } from '@/features/scan-config/components/color-by/contrast';
 import { GIZMO_SIZE } from '@/features/viewer-3d/chrome/axes-gizmo';
+import { KeyToggle } from '@/features/viewer-3d/chrome/key-toggle';
 import { lookTheme } from '@/features/viewer-3d/chrome/look-theme';
 import { ViewerChrome } from '@/features/viewer-3d/chrome/viewer-chrome';
 import { cn } from '@/utils/css-class';
@@ -100,21 +99,12 @@ export function MorphoViewerChrome({
             theme={theme}
             reason={reason}
           />
-          <button
-            type="button"
-            aria-label={keyOpen ? 'Hide neurite colours' : 'Show neurite colours'}
-            aria-expanded={keyOpen}
-            onClick={() => setKeyOpen((open) => !open)}
-            style={panelStyle(theme)}
-            className={cn(
-              styles.legendToggle,
-              'ml-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full backdrop-blur-sm transition-colors hover:brightness-110 focus-visible:outline-none'
-            )}
-          >
-            <RiArrowDownSLine
-              className={cn(styles.chevronIcon, 'size-4', keyOpen && styles.chevronIconOpen)}
-            />
-          </button>
+          <KeyToggle
+            open={keyOpen}
+            onToggle={() => setKeyOpen((open) => !open)}
+            label="neurite colours"
+            theme={theme}
+          />
         </div>
         {keyOpen && (
           <div className={cn(styles.panelReveal, 'min-h-0 overflow-y-auto rounded-xl')}>

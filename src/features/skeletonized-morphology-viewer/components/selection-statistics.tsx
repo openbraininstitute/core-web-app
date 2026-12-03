@@ -16,7 +16,14 @@ import { SpineCard } from './spine-card';
 import { SpineSummary } from './spine-summary';
 import { RowList, StatisticsColumn } from './statistics-column';
 
-import type { IArbor, TColourBy, TSelection, TSpinControl, TSpinyMorphology } from '../types';
+import type {
+  IArbor,
+  TColourBy,
+  TPalette,
+  TSelection,
+  TSpinControl,
+  TSpinyMorphology,
+} from '../types';
 
 function NeuronColumn({ morphology }: { morphology: TSpinyMorphology }) {
   const { analysis, index } = morphology;
@@ -35,16 +42,16 @@ function NeuronColumn({ morphology }: { morphology: TSpinyMorphology }) {
 function ArborColumn({
   morphology: { analysis },
   arbor,
-  colourBy,
+  colour,
 }: {
   morphology: TSpinyMorphology;
   arbor: IArbor;
-  colourBy: TColourBy;
+  colour: string;
 }) {
   return (
     <StatisticsColumn
       title="Arbor"
-      colour={arborColour(arbor, colourBy)}
+      colour={colour}
       aside={`${arbor.index + 1} of ${analysis.arbors.length}`}
       name={arbor.name}
       data-testid="spiny-arbor-statistics"
@@ -83,12 +90,14 @@ export function SelectionStatistics({
   morphology,
   selection,
   colourBy,
+  palette,
   spin,
   hint,
 }: {
   morphology: TSpinyMorphology;
   selection: TSelection;
   colourBy: TColourBy;
+  palette: TPalette;
   spin: TSpinControl;
   hint: string | null;
 }) {
@@ -106,7 +115,11 @@ export function SelectionStatistics({
         )}
       >
         {arbor ? (
-          <ArborColumn morphology={morphology} arbor={arbor} colourBy={colourBy} />
+          <ArborColumn
+            morphology={morphology}
+            arbor={arbor}
+            colour={arborColour(arbor, colourBy, palette)}
+          />
         ) : (
           <NeuronColumn morphology={morphology} />
         )}
@@ -119,9 +132,20 @@ export function SelectionStatistics({
           />
         )}
         {selection.spine === null ? (
-          <SpineSummary morphology={morphology} arbor={arbor} section={section} hint={hint} />
+          <SpineSummary
+            morphology={morphology}
+            arbor={arbor}
+            section={section}
+            palette={palette}
+            hint={hint}
+          />
         ) : (
-          <SpineCard morphology={morphology} spine={selection.spine} spin={spin} />
+          <SpineCard
+            morphology={morphology}
+            spine={selection.spine}
+            palette={palette}
+            spin={spin}
+          />
         )}
       </div>
     </div>
