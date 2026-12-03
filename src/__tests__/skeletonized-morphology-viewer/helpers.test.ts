@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { SpinyMorphologyPackNoPackReason } from '@/api/small-scale-simulator/cell-morphology/spiny-morphology-pack';
-import { MorphologyPackState } from '@/api/small-scale-simulator/circuit/morphology-pack';
 import {
   ARBOR_COLORS,
   arborColour,
@@ -9,7 +7,6 @@ import {
   ColourBy,
   NEURITE_COLORS,
   OTHER_NEURITE,
-  packNote,
   spineTypeCounts,
   stepSection,
   toggleArbor,
@@ -17,7 +14,6 @@ import {
   typeShown,
 } from '@/features/skeletonized-morphology-viewer/helpers';
 
-import type { TSpinyMorphologyPackStatus } from '@/api/small-scale-simulator/cell-morphology/spiny-morphology-pack';
 import type { TVisibility } from '@/features/skeletonized-morphology-viewer/types';
 
 describe("stepping through an arbor's sections", () => {
@@ -100,41 +96,5 @@ describe("the key's eyes", () => {
 
   it('hides a shown type', () => {
     expect(toggleType(all, arbors, 2).hiddenTypes).toEqual([2]);
-  });
-});
-
-describe('what the panes say about the pack', () => {
-  const ready: TSpinyMorphologyPackStatus = {
-    state: MorphologyPackState.Ready,
-    size: 40,
-    sha256: 'a',
-    parts: { morphology: [0, 8], view: [8, 20], full: [20, 40] },
-  };
-  const refused = (
-    reason: (typeof SpinyMorphologyPackNoPackReason)[keyof typeof SpinyMorphologyPackNoPackReason]
-  ) => packNote({ state: MorphologyPackState.Refused, reason }, false);
-
-  it('says nothing before Bluenaas answers, or once the pack is ready', () => {
-    expect(packNote(undefined, false)).toBeNull();
-    expect(packNote(ready, false)).toBeNull();
-  });
-
-  it('says the pack is being prepared, or could not be', () => {
-    expect(packNote({ state: MorphologyPackState.Building, queue_position: 2 }, false)).toMatch(
-      /^Preparing/
-    );
-    expect(packNote({ state: MorphologyPackState.Failed }, false)).toBe(
-      "Couldn't prepare the morphology"
-    );
-  });
-
-  it('says why a pack was refused', () => {
-    expect(refused(SpinyMorphologyPackNoPackReason.TooLarge)).toMatch(/too large/);
-    expect(refused(SpinyMorphologyPackNoPackReason.NoSpines)).toMatch(/no spines/);
-    expect(refused(SpinyMorphologyPackNoPackReason.InvalidFile)).toMatch(/can't be read/);
-  });
-
-  it('says the morphology could not be read, whatever the pack', () => {
-    expect(packNote(ready, true)).toBe("Couldn't read the morphology");
   });
 });

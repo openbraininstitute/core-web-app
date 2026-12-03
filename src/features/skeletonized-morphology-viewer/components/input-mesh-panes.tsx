@@ -1,9 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect } from 'react';
 
-import { useResultsSidePanel } from '@/features/scan-config/components/shared/results-layout';
 import { PaneSpinner, StackedPanes } from '@/features/spike-viewer/spike-statistics/stacked-panes';
 import { StackedSplit } from '@/features/spike-viewer/types';
 
@@ -24,20 +22,11 @@ export function InputMeshPanes({
   meshId: string | null;
   entityCard: ReactNode;
 }) {
-  const sidePanel = useResultsSidePanel();
   const { mesh, missing } = useInputMesh(meshId);
-  const panelOpen = Boolean(sidePanel?.open);
-  const setPanelOpen = sidePanel?.setOpen;
-
-  // Picked from the bar of an open side panel: it has nothing to show there.
-  useEffect(() => {
-    if (panelOpen) setPanelOpen?.(false);
-  }, [panelOpen, setPanelOpen]);
-
   if (missing) return entityCard;
   return (
     <StackedPanes
-      split={StackedSplit.File}
+      split={StackedSplit.Isolated}
       top={{
         title: 'EM mesh',
         keepsSize: true,

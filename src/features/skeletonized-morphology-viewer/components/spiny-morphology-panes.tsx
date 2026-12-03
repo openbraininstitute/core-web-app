@@ -21,14 +21,15 @@ import {
 import { StackedSplit } from '@/features/spike-viewer/types';
 import { logError } from '@/utils/logger';
 
-import { ColourBy, packNote } from '../helpers';
+import { ColourBy } from '../helpers';
 import { useSpinyMorphology, useSpinyPackStatus } from '../hooks';
+import { packNote } from '../pack-note';
 import { ArborsPane } from './arbors-pane';
 import { SelectionStatistics } from './selection-statistics';
 import { StatisticsPane } from './statistics-pane';
 
 import type { ReactNode } from 'react';
-import type { TColourBy, TSelection, TVisibility } from '../types';
+import type { TColourBy, TSelection, TSpinyMorphology, TVisibility } from '../types';
 
 const SpinyView = dynamic(() => import('./spiny-view'), {
   ssr: false,
@@ -117,37 +118,37 @@ export function SpinyMorphologyPanes({
   const [colourBy, setColourBy] = useState<TColourBy>(ColourBy.Type);
   const [visibility, setVisibility] = useState<TVisibility>(SHOW_ALL);
   const [spineSpin, setSpineSpin] = useState(true);
-  const note = packNote(status, isError);
+  const note = isError ? "Couldn't read the morphology" : packNote(status);
+  const pane = (show: (m: TSpinyMorphology) => ReactNode) =>
+    match({ note, morphology })
+      .with({ note: P.string }, ({ note: text }) => <Note>{text}</Note>)
+      .with({ morphology: P.nonNullable }, ({ morphology: m }) => show(m))
+      .otherwise(() => <PaneSpinner />);
   const ready = status?.state === MorphologyPackState.Ready ? status : null;
   const panelOpen = Boolean(sidePanel?.open);
   const viewMounted = useViewMount(sidePanel);
   if (!panelOpen && selection.spine !== null) setSelection({ ...selection, spine: null });
 
-  const arbors = match({ note, morphology })
-    .with({ note: P.string }, ({ note: text }) => <Note>{text}</Note>)
-    .with({ morphology: P.nonNullable }, ({ morphology: m }) => (
-      <ArborsPane
-        morphology={m}
-        selection={selection}
-        colourBy={colourBy}
-        onSelect={setSelection}
-        onlySelected={
-          panelOpen
-            ? {
-                value: visibility.onlySelected,
-                onChange: (onlySelected) => setVisibility((v) => ({ ...v, onlySelected })),
-              }
-            : undefined
-        }
-      />
-    ))
-    .otherwise(() => <PaneSpinner />);
+  const arbors = pane((m) => (
+    <ArborsPane
+      morphology={m}
+      selection={selection}
+      colourBy={colourBy}
+      onSelect={setSelection}
+      onlySelected={
+        panelOpen
+          ? {
+              value: visibility.onlySelected,
+              onChange: (onlySelected) => setVisibility((v) => ({ ...v, onlySelected })),
+            }
+          : undefined
+      }
+    />
+  ));
 
-  const view = match({ note, morphology, ready, viewMounted })
-    .with({ note: P.string }, ({ note: text }) => <Note>{text}</Note>)
-    .with(
-      { morphology: P.nonNullable, ready: P.nonNullable, viewMounted: true },
-      ({ morphology: m, ready: pack }) => (
+  const view = pane((m) =>
+    match({ ready, viewMounted })
+      .with({ ready: P.nonNullable, viewMounted: true }, ({ ready: pack }) => (
         <ErrorBoundary
           key={pack.sha256}
           fallback={<Note>Couldn't show the 3D view</Note>}
@@ -168,21 +169,18 @@ export function SpinyMorphologyPanes({
             onSpineSpin={setSpineSpin}
           />
         </ErrorBoundary>
-      )
-    )
-    .otherwise(() => <PaneSpinner />);
+      ))
+      .otherwise(() => <PaneSpinner />)
+  );
 
-  const statistics = match({ note, morphology })
-    .with({ note: P.string }, ({ note: text }) => <Note>{text}</Note>)
-    .with({ morphology: P.nonNullable }, ({ morphology: m }) => (
-      <StatisticsPane
-        morphology={m}
-        selection={selection}
-        colourBy={colourBy}
-        onSelect={setSelection}
-      />
-    ))
-    .otherwise(() => <PaneSpinner />);
+  const statistics = pane((m) => (
+    <StatisticsPane
+      morphology={m}
+      selection={selection}
+      colourBy={colourBy}
+      onSelect={setSelection}
+    />
+  ));
 
   return (
     <>

@@ -12,7 +12,11 @@ import { ResultsLayout } from '@/features/scan-config/components/shared/results-
 import { TaskConfigSelectionList } from '@/features/scan-config/components/shared/task-config-selection-list';
 import { TaskLaunchButton } from '@/features/scan-config/components/shared/task-launch-button';
 import { useTaskTabState } from '@/features/scan-config/components/shared/use-task-tab-state';
-import { ActivityCustomFileRenderer, ScanConfigActivity } from '@/features/scan-config/types';
+import {
+  ActivityCustomFileRenderer,
+  ScanConfigActivity,
+  type TActivityCustomFile,
+} from '@/features/scan-config/types';
 import { InputMeshPanes } from '@/features/skeletonized-morphology-viewer/components/input-mesh-panes';
 import { SpinyMorphologyPanes } from '@/features/skeletonized-morphology-viewer/components/spiny-morphology-panes';
 import { TaskConfigurationViewer, TaskLogsViewer } from '@/features/task-logs-stream';
@@ -37,6 +41,10 @@ import type { TWorkflowTaskTypeBindings } from '@/features/scan-config/workflow/
 const hasSpines = (morphology: ICellMorphology) =>
   morphology.assets.some((asset) => asset.label === AssetLabel.morphology_with_spines);
 
+const hasSidePanel = (file: TActivityCustomFile | undefined) =>
+  file?.renderer === ActivityCustomFileRenderer.MiniDetailView &&
+  hasSpines(file.entity as ICellMorphology);
+
 /** A skeletonized morphology's card, under its arbors and statistics where it has spines, else under its EM mesh. */
 function MorphologyResult({
   morphology,
@@ -57,7 +65,7 @@ function MorphologyResult({
     />
   );
   if (!hasSpines(morphology))
-    return <InputMeshPanes key={morphology.id} meshId={meshId} entityCard={card} />;
+    return <InputMeshPanes key={meshId} meshId={meshId} entityCard={card} />;
   return (
     <SpinyMorphologyPanes
       key={morphology.id}
@@ -224,6 +232,7 @@ export function SkeletonizationTab({
       <ResultsLayout
         campaignId={campaignId}
         sidePanelBar={configPicker}
+        hasSidePanel={hasSidePanel(selectedFile)}
         left={
           <div className="flex h-full flex-col gap-4 overflow-y-hidden w-full">
             <TaskConfigSelectionList
