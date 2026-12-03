@@ -53,23 +53,30 @@ test("a person's edit of another page marks that page and asks for a note", () =
   expect(Edits.snapshot()).toEqual({ unseen: { b: edit }, toast: edit });
 });
 
-test('a second copy of a notice, an older one, and a later save by the same writer render nothing', () => {
+test('every later save brings the note back, even after a dismiss; the mark stays as it was', () => {
+  const { Edits, counter } = store();
+  Edits.receive({ pageId: 'b', at: 100, actors: [bob] }, 1000);
+  Edits.dismissToast();
+  Edits.receive({ pageId: 'b', at: 200, actors: [bob] }, 1500);
+  expect(Edits.snapshot().toast).toMatchObject({ at: 200, actors: [bob], receivedAt: 1500 });
+  expect(Edits.snapshot().unseen['b']).toMatchObject({ at: 100, actors: [bob], receivedAt: 1000 });
+  expect(counter.renders).toBe(3);
+});
+
+test('a second copy of a notice and an older one render nothing', () => {
   const { Edits, counter } = store();
   Edits.receive({ pageId: 'b', at: 100, actors: [bob] }, 1000);
   Edits.receive({ pageId: 'b', at: 100, actors: [bob] }, 1001);
   Edits.receive({ pageId: 'b', at: 50, actors: [bob] }, 1002);
-  Edits.receive({ pageId: 'b', at: 150, actors: [bob] }, 1500);
   expect(counter.renders).toBe(1);
 });
 
-test('a writer who joins gets one note of their own, and both writers are on the mark', () => {
-  const { Edits, counter } = store();
+test('a writer who joins gets a note of their own, and both writers are on the mark', () => {
+  const { Edits } = store();
   Edits.receive({ pageId: 'b', at: 100, actors: [bob] }, 1000);
   Edits.receive({ pageId: 'b', at: 200, actors: [claude] }, 2000);
   expect(Edits.snapshot().toast).toMatchObject({ actors: [claude], receivedAt: 2000 });
   expect(Edits.snapshot().unseen['b']).toMatchObject({ actors: [bob, claude], receivedAt: 1000 });
-  Edits.receive({ pageId: 'b', at: 250, actors: [claude] }, 2500);
-  expect(counter.renders).toBe(2);
 });
 
 test('the page on show is never unseen, and showing a page clears its mark and its note', () => {
@@ -131,8 +138,8 @@ test('an agent that writes in another page gets a note with the way to that page
 
   act(() => Edits.receive({ pageId: 'b', at: 100, actors: [bob, claude] }));
   expect(screen.getByRole('status').textContent).toContain('me-claude');
-  expect(screen.getByRole('status').textContent).toContain('Edited the page “Results”.');
-  fireEvent.click(screen.getByRole('button', { name: 'Open the page' }));
+  expect(screen.getByRole('status').textContent).toContain('edited the page “Results”');
+  fireEvent.click(screen.getByRole('button', { name: 'Open page' }));
   expect(onOpen).toHaveBeenCalledWith(pages[0]);
 
   shown.rerender(toastOf(Edits, { ...settings, toasts: false }, onOpen));
@@ -144,7 +151,7 @@ test('a person who writes in another page gets a note, until "Other pages" is of
   const shown = render(toastOf(Edits, { ...settings, toasts: false }));
   act(() => Edits.receive({ pageId: 'b', at: 100, actors: [bob] }));
   expect(screen.getByRole('status').textContent).toContain('Bob');
-  expect(screen.getByRole('status').textContent).toContain('Edited the page “Results”.');
+  expect(screen.getByRole('status').textContent).toContain('edited the page “Results”');
 
   shown.rerender(toastOf(Edits, { ...settings, otherPages: false }));
   expect(screen.queryByRole('status')).toBeNull();

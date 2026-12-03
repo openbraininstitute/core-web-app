@@ -43,19 +43,27 @@ export class PageEdits {
     for (const listener of this.#listeners) listener();
   }
 
-  /** Takes an edit of another page. A copy already taken, or an edit of the page on show, changes nothing. */
+  /**
+   * Takes an edit of another page: every save shows the note again, with no throttle of its own.
+   * The server saves a page at most once per flush (1 s by default), so this is at most one render a second
+   * per page being written; the note stays while someone writes and goes AGENT_TOAST_MS after their last save.
+   * A copy already taken, or an edit of the page on show, changes nothing.
+   */
   receive(edit: IPageEdit, now = Date.now()): void {
     if ((this.#latest.get(edit.pageId) ?? 0) >= edit.at) return;
     this.#latest.set(edit.pageId, edit.at);
     if (edit.pageId === this.#shown) return;
     const marked = this.#state.unseen[edit.pageId];
     const writers = uniqBy([...(marked?.actors ?? []), ...edit.actors], (actor) => actor.key);
-    const joined = writers.slice(marked?.actors.length ?? 0);
-    if (joined.length === 0) return;
-    const unseen = { ...edit, actors: writers, receivedAt: marked?.receivedAt ?? now };
+    const joined = writers.length > (marked?.actors.length ?? 0);
     this.#set({
-      unseen: { ...this.#state.unseen, [edit.pageId]: unseen },
-      toast: { ...unseen, actors: joined, receivedAt: now },
+      unseen: joined
+        ? {
+            ...this.#state.unseen,
+            [edit.pageId]: { ...edit, actors: writers, receivedAt: marked?.receivedAt ?? now },
+          }
+        : this.#state.unseen,
+      toast: { ...edit, receivedAt: now },
     });
   }
 
