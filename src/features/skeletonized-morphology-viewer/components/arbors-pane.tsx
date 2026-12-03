@@ -134,7 +134,7 @@ export function ArborsPane({
             >
               <SelectValue placeholder="Select an arbor first" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="border-neutral-2 bg-white text-primary-9">
               {arbor && (
                 <>
                   <SelectItem value={ALL_SECTIONS}>All sections ({arbor.rows.length})</SelectItem>
