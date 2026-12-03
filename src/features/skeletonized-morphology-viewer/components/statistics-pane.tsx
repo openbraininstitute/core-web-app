@@ -6,7 +6,7 @@ import { useState } from 'react';
 
 import { PillSelect, PillToggle } from '@/ui/molecules/select/pill-select';
 
-import { arborColour, ChartKind, ColourBy, MEASURES } from '../helpers';
+import { arborColour, ChartKind, MEASURES } from '../helpers';
 import { chartFigure, pointArbor } from '../statistics/figures';
 
 import type { HoverPoint } from '@/features/spike-viewer/spike-statistics/figures';
@@ -59,11 +59,10 @@ export function StatisticsPane({
 }) {
   const [chart, setChart] = useState<TChartKind>(ChartKind.Arbors);
   const [measure, setMeasure] = useState<TMeasure>(MEASURES[0].key);
-  const byArbor = colourBy === ColourBy.SpineType ? ColourBy.Arbor : colourBy;
   const figure = chartFigure(chart, {
     morphology,
     selected: selection.arbor,
-    colours: morphology.analysis.arbors.map((a) => arborColour(a, byArbor, palette)),
+    colours: morphology.analysis.arbors.map((a) => arborColour(a, colourBy, palette)),
     palette,
     measure,
   });
