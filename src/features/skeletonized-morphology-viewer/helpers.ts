@@ -156,13 +156,12 @@ export function spineTypeCounts(
     .sort((a, b) => b.count - a.count);
 }
 
-const micrometres = (label: string, value: number, digits: number): TStatisticsRow => ({
+const measured = (label: string, value: number, digits: number, unit = 'µm'): TStatisticsRow => ({
   label,
   value: formatFixed(value, digits),
-  unit: 'µm',
+  unit: Number.isFinite(value) ? unit : undefined,
 });
 
-/** The measures an arbor and the neuron share, but for their spines. */
 const measureRows = (m: TMeasures): TStatisticsRow[] =>
   MEASURES.filter(({ key }) => key !== 'spines' && key !== 'density').map(
     ({ label, unit, show }) => ({ label, value: show(m), unit })
@@ -177,7 +176,7 @@ export function neuronRows({ arbors, totals, soma }: TAnalysis): TStatisticsRow[
   return [
     ...[...counts].map(([label, n]) => ({ label: `${label}s`, value: formatInt(n) })),
     ...measureRows(totals),
-    micrometres('Soma radius', soma.radius, 2),
+    measured('Soma radius', soma.radius, 2),
     { label: 'Soma centre', value: soma.centre.map((v) => formatFixed(v, 1)).join(', ') },
   ];
 }
@@ -199,10 +198,10 @@ function sectionDensity({ length, spines }: TAnalysis['rows'], section: number):
 
 export function sectionRows({ rows }: TAnalysis, section: number): TStatisticsRow[] {
   return [
-    micrometres('Length', rows.length[section], 1),
+    measured('Length', rows.length[section], 1),
     { label: 'Branch order', value: String(rows.order[section]) },
-    micrometres('Mean diameter', rows.meanDiameter[section], 2),
-    micrometres('Starts at', rows.pathStart[section], 1),
+    measured('Mean diameter', rows.meanDiameter[section], 2),
+    measured('Path to soma', rows.pathStart[section], 1),
     { label: 'Points', value: formatInt(rows.end[section] - rows.first[section]) },
     { label: 'Spines', value: formatInt(rows.spines[section]) },
     { label: 'Spines / µm', value: formatFixed(sectionDensity(rows, section), 3) },
@@ -217,12 +216,12 @@ export function spineRows(
   const [x, y, z] = analysis.soma.centre;
   const straight = Math.hypot(field('x') - x, field('y') - y, field('z') - z);
   return [
-    micrometres('Length', field('length'), 2),
-    micrometres('Head length', field('headLength'), 2),
-    micrometres('Neck length', field('neckLength'), 2),
-    { label: 'Surface area', value: formatFixed(field('area'), 3), unit: 'µm²' },
-    micrometres('Path to soma', field('pathToSoma'), 1),
-    micrometres('Straight to soma', straight, 1),
+    measured('Length', field('length'), 2),
+    measured('Head length', field('headLength'), 2),
+    measured('Neck length', field('neckLength'), 2),
+    measured('Surface area', field('area'), 3, 'µm²'),
+    measured('Path to soma', field('pathToSoma'), 1),
+    measured('Straight to soma', straight, 1),
   ];
 }
 
@@ -255,6 +254,16 @@ export function viewOrigin(points: Float32Array): [number, number, number] {
 
 export const selectedArbor = (analysis: TAnalysis, selection: TSelection): IArbor | null =>
   selection.arbor === null ? null : (analysis.arbors[selection.arbor] ?? null);
+
+/** The selected section, else the one the spine in focus is on. */
+export function shownSection(
+  { spineRow }: Pick<TAnalysis, 'spineRow'>,
+  { section, spine }: TSelection
+): number | null {
+  if (spine === null) return section;
+  const row = spineRow[spine];
+  return row < 0 ? null : row;
+}
 
 /** The section `by` places before or after `section` among the arbor's rows, wrapping round. */
 export function stepSection(rows: number[], section: number | null, by: 1 | -1): number | null {

@@ -10,6 +10,7 @@ import {
   SECTION_HIGHLIGHT,
   sectionRows,
   selectedArbor,
+  shownSection,
 } from '../helpers';
 import { SpineCard } from './spine-card';
 import { SpineSummary } from './spine-summary';
@@ -17,20 +18,13 @@ import { RowList, StatisticsColumn } from './statistics-column';
 
 import type { IArbor, TColourBy, TSelection, TSpinControl, TSpinyMorphology } from '../types';
 
-/** The selected section, else the one the spine in focus is on. */
-function shownSection({ analysis }: TSpinyMorphology, { section, spine }: TSelection) {
-  if (spine === null) return section;
-  const row = analysis.spineRow[spine];
-  return row < 0 ? null : row;
-}
-
 function NeuronColumn({ morphology }: { morphology: TSpinyMorphology }) {
   const { analysis, index } = morphology;
   return (
     <StatisticsColumn
       title="Neuron"
-      aside="all arbors"
-      name={<span className="break-all">{index.neuron}</span>}
+      aside={`all ${analysis.arbors.length} arbors`}
+      name={<span className="break-all">{index.neuron || '–'}</span>}
       data-testid="spiny-neuron-statistics"
     >
       <RowList rows={neuronRows(analysis)} />
@@ -69,7 +63,6 @@ function SectionColumn({
   morphology: TSpinyMorphology;
   arbor: IArbor;
   section: number;
-  /** Whether it is the selected one, in its colour in the 3D view. */
   highlighted: boolean;
 }) {
   return (
@@ -85,10 +78,7 @@ function SectionColumn({
   );
 }
 
-/**
- * The statistics of the selection, a column per level: the arbor, else the neuron, the section, and the spine in
- * focus, else the spines of the level before. Side by side, or stacked where the pane is narrow.
- */
+/** The statistics of the selection, a column per level, stacked where the pane is narrow. */
 export function SelectionStatistics({
   morphology,
   selection,
@@ -100,11 +90,10 @@ export function SelectionStatistics({
   selection: TSelection;
   colourBy: TColourBy;
   spin: TSpinControl;
-  /** How to pick a spine, under the spines' summary. */
   hint: string | null;
 }) {
   const arbor = selectedArbor(morphology.analysis, selection);
-  const section = arbor && shownSection(morphology, selection);
+  const section = arbor && shownSection(morphology.analysis, selection);
   return (
     <div className="@container">
       <div

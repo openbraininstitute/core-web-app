@@ -181,22 +181,21 @@ export function SpinyMorphologyPanes({
       .otherwise(() => <PaneSpinner />)
   );
 
-  const selected = match({ unshowable, morphology })
-    .with({ unshowable: true }, () => entityCard)
-    .with({ morphology: P.nonNullable }, ({ morphology: m }) => (
-      <SelectionStatistics
-        morphology={m}
-        selection={selection}
-        colourBy={colourBy}
-        hint={sidePanel ? SPINE_HINTS[panelOpen ? 'open' : 'shut'] : null}
-        spin={{
-          value: spineSpin,
-          onChange: setSpineSpin,
-          onClose: () => setSelection((s) => ({ ...s, spine: null })),
-        }}
-      />
-    ))
-    .otherwise(() => <PaneSpinner />);
+  const selected = unshowable
+    ? entityCard
+    : pane((m) => (
+        <SelectionStatistics
+          morphology={m}
+          selection={selection}
+          colourBy={colourBy}
+          hint={sidePanel ? SPINE_HINTS[panelOpen ? 'open' : 'shut'] : null}
+          spin={{
+            value: spineSpin,
+            onChange: setSpineSpin,
+            onClose: () => setSelection((s) => ({ ...s, spine: null })),
+          }}
+        />
+      ));
 
   const statistics = pane((m) => (
     <StatisticsPane

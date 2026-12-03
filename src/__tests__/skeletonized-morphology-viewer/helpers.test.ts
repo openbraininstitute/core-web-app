@@ -11,6 +11,7 @@ import {
   OTHER_NEURITE,
   sectionRows,
   sectionSpines,
+  shownSection,
   spineRows,
   spineTypeCounts,
   stepSection,
@@ -107,6 +108,20 @@ describe("the key's eyes", () => {
   });
 });
 
+describe('the section shown', () => {
+  const spineRow = new Int32Array([4, -1]);
+
+  it('is the selected one without a spine in focus', () => {
+    expect(shownSection({ spineRow }, { arbor: 0, section: 7, spine: null })).toBe(7);
+    expect(shownSection({ spineRow }, { arbor: 0, section: null, spine: null })).toBeNull();
+  });
+
+  it("is the spine's, where it is on one", () => {
+    expect(shownSection({ spineRow }, { arbor: 0, section: null, spine: 0 })).toBe(4);
+    expect(shownSection({ spineRow }, { arbor: 0, section: null, spine: 1 })).toBeNull();
+  });
+});
+
 describe("the selection's statistics", () => {
   const { points, structure } = neuron();
   const { index } = packBytes({});
@@ -137,7 +152,7 @@ describe("the selection's statistics", () => {
   it("gives a section's measures", () => {
     const rows = sectionRows(analysis, 3);
     expect(shown(rows, 'Length')).toBe('5.0');
-    expect(shown(rows, 'Starts at')).toBe('10.0');
+    expect(shown(rows, 'Path to soma')).toBe('10.0');
     expect(shown(rows, 'Spines')).toBe('1');
     expect(shown(rows, 'Spines / µm')).toBe('0.200');
   });
@@ -145,7 +160,7 @@ describe("the selection's statistics", () => {
   it("shows a dash for a spine's measure the pack has not got", () => {
     const rows = spineRows({ index, table, analysis }, 0);
     expect(shown(rows, 'Length')).toBe('1.10');
-    expect(shown(rows, 'Head length')).toBe('–');
+    expect(rows).toContainEqual({ label: 'Head length', value: '–', unit: undefined });
   });
 
   it("measures a spine's straight distance to the soma's centre", () => {

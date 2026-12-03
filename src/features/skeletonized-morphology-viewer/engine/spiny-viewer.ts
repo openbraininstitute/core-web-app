@@ -279,6 +279,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
       drawUnseen: (objects) => this.drawUnseen(objects),
       invalidate: () => this.invalidate(),
     });
+    this.controls.addEventListener('start', this.onGesture);
     this.canvas.addEventListener('pointerdown', this.onPointerDown);
     this.canvas.addEventListener('pointermove', this.onPointerMove);
     this.canvas.addEventListener('pointerleave', this.onPointerLeave);
@@ -287,6 +288,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   }
 
   protected override disposeContent(): void {
+    this.controls.removeEventListener('start', this.onGesture);
     this.canvas.removeEventListener('pointerdown', this.onPointerDown);
     this.canvas.removeEventListener('pointermove', this.onPointerMove);
     this.canvas.removeEventListener('pointerleave', this.onPointerLeave);
@@ -1047,8 +1049,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     if (!down || e.pointerId !== down.id) return;
     this.down = null;
     this.invalidate();
-    if (down.multi) return;
-    if (!clicks(down, { x: e.clientX, y: e.clientY })) {
+    if (down.multi || !clicks(down, { x: e.clientX, y: e.clientY })) {
       this.stopSpineSpin();
       return;
     }
@@ -1069,6 +1070,10 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     this.landed = false;
     super.resetView();
   }
+
+  private onGesture = (): void => {
+    if (!this.landed) this.stopSpineSpin();
+  };
 
   private stopSpineSpin(): void {
     if (this.selection.spine !== null) this.announceSpineSpin(false);
