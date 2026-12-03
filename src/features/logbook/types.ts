@@ -29,6 +29,7 @@ import type {
 import type { ChangeFeed } from '@/features/logbook/collaboration/changes';
 import type { LocalCopy } from '@/features/logbook/collaboration/local-copy';
 import type { CollaborationNotices } from '@/features/logbook/collaboration/notices';
+import type { Latest } from '@/features/logbook/helpers';
 import type { WorkspaceContext } from '@/types/common';
 import type { TIconName } from '@/ui/molecules/icon';
 
@@ -96,6 +97,11 @@ export interface ILogFiles {
   readonly files: readonly ILogFile[];
   readonly documents: readonly ILogDocument[];
 }
+
+/** The Copy button of a text artifact: waiting, just copied, or the clipboard refused. */
+export const CopyState = { Idle: 'idle', Copied: 'copied', Failed: 'failed' } as const;
+
+export type TCopyState = TValueOf<typeof CopyState>;
 
 export const ArtifactKind = {
   Image: 'image',
@@ -247,9 +253,63 @@ export interface IPageOutlineProps {
   readonly onOpen: (page: IPage, edit?: boolean) => void;
 }
 
-export const RailHeading = { None: 'none', Drawer: 'drawer' } as const;
+export const TitleTag = { H1: 'h1', H2: 'h2' } as const;
 
-export type TRailHeading = TValueOf<typeof RailHeading>;
+export type TTitleTag = TValueOf<typeof TitleTag>;
+
+/** How many lines an unfolding title shows before it is cut (literal class names, for Tailwind). */
+export const TitleClamp = { OneLine: 'line-clamp-1', TwoLines: 'line-clamp-2' } as const;
+
+export type TTitleClamp = TValueOf<typeof TitleClamp>;
+
+export interface IUnfoldTitleProps {
+  readonly as: TTitleTag;
+  readonly text: string;
+  readonly clamp: TTitleClamp;
+  /** Type, size and line height of the title. */
+  readonly className: string;
+}
+
+/** What the open log's rail shows: its pages, its artifacts, or who wrote what. */
+export const RailTab = { Pages: 'pages', Artifacts: 'artifacts', History: 'history' } as const;
+
+export type TRailTab = TValueOf<typeof RailTab>;
+
+export const RAIL_TAB_NAMES: Readonly<Record<TRailTab, string>> = {
+  [RailTab.Pages]: 'Pages',
+  [RailTab.Artifacts]: 'Artifacts',
+  [RailTab.History]: 'History',
+};
+
+export interface ILogRail {
+  readonly tab: TRailTab;
+  /** The open page draws its Artifacts and History here (a portal: they need its live editor). */
+  readonly slot: HTMLElement | null;
+  /** True while the rail is on screen (open, or the phone's drawer open). */
+  readonly shown: boolean;
+  /** True while the History tab is on screen. */
+  readonly historyShown: boolean;
+  readonly show: (tab: TRailTab) => void;
+  /** Closes the phone's drawer; nothing elsewhere. */
+  readonly close: () => void;
+  /**
+   * The open log's own "show this page" (its tab model), set by the log view while it is mounted.
+   * A page row calls it, so a click clears an artifact shown over that same page, which a change of
+   * address alone cannot do (the address does not change).
+   */
+  readonly pageOpener: Latest<((page: IPage) => void) | null>;
+}
+
+export interface ILogRailProps {
+  readonly log: IResearchLog | null;
+  readonly tab: TRailTab;
+  readonly drawer: boolean;
+  readonly onTab: (tab: TRailTab) => void;
+  readonly onSlot: (slot: HTMLElement | null) => void;
+  readonly onBack: () => void;
+  readonly onClose: () => void;
+  readonly children: ReactNode;
+}
 
 export interface IScope {
   readonly public: boolean;
@@ -261,15 +321,6 @@ export interface IMore {
   readonly loading: boolean;
   readonly failed: boolean;
   readonly onMore: () => void;
-}
-
-export interface IRailProps extends ILogListProps {
-  readonly activeId: string | null;
-  readonly heading: TRailHeading;
-  readonly outline?: ReactNode;
-  readonly onClose: () => void;
-  readonly onRename: (id: string, name: string) => Promise<unknown>;
-  readonly onDelete: (id: string) => Promise<unknown>;
 }
 
 export type TAwareness = NonNullable<HocuspocusProvider['awareness']>;
@@ -395,7 +446,8 @@ export type TNotice =
       readonly actor: IWriterActor;
     }
   | { readonly type: typeof CollaborationNotice.ReadOnly; readonly reason: TReadOnlyReason }
-  | { readonly type: typeof CollaborationNotice.Closing };
+  | { readonly type: typeof CollaborationNotice.Closing }
+  | { readonly type: typeof CollaborationNotice.Pages };
 
 export interface IWriterActor {
   readonly userId: string;
@@ -606,8 +658,6 @@ export interface IEditorCardProps extends ILogShared {
   readonly style: CSSProperties;
   readonly mTab: TMobileTab;
   readonly setMTab: (tab: TMobileTab) => void;
-  readonly sideOpen: boolean;
-  readonly rightTab: TRightTab;
   readonly canShut: boolean;
   readonly onShut: () => void;
 }
@@ -755,18 +805,6 @@ export interface IOpenTabs {
   readonly followed: { readonly pageId: string | null; readonly found: boolean } | null;
 }
 
-export interface INeighbours {
-  readonly index: number;
-  readonly previous: IPage | null;
-  readonly next: IPage | null;
-}
-
-export interface IPageNavProps {
-  readonly pages: readonly IPage[];
-  readonly page: IPage;
-  readonly onOpen: (page: IPage) => void;
-}
-
 export const Status = {
   Editing: 'editing',
   Writing: 'writing',
@@ -791,8 +829,6 @@ export interface ISaveStatusProps {
 }
 
 export interface ISidePaneProps extends ILogShared {
-  readonly tab: TRightTab;
-  readonly setTab: (tab: TRightTab) => void;
   readonly editorShut: boolean;
   readonly canShut: boolean;
   readonly onShut: () => void;
@@ -814,20 +850,7 @@ export const Menu = {
 
 export type TMenu = TValueOf<typeof Menu>;
 
-export const RightTab = {
-  Preview: 'preview',
-  History: 'history',
-  Artifacts: 'artifacts',
-} as const;
-
-export type TRightTab = TValueOf<typeof RightTab>;
-
-export const MobileTab = {
-  Write: 'write',
-  Preview: 'preview',
-  History: 'history',
-  Artifacts: 'artifacts',
-} as const;
+export const MobileTab = { Write: 'write', Preview: 'preview' } as const;
 
 export type TMobileTab = TValueOf<typeof MobileTab>;
 
@@ -842,6 +865,12 @@ export interface IUploadTarget {
   readonly project: WorkspaceContext;
   readonly client: QueryClient;
   readonly notify: (notice: INotice) => void;
+}
+
+/** A file on its way up: whole percent sent (0 to 100), and whether it failed. */
+export interface IUploadProgress {
+  readonly percent: number;
+  readonly failed: boolean;
 }
 
 export const ViewMode = { Read: 'read', Edit: 'edit' } as const;

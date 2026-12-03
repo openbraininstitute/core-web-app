@@ -11,6 +11,7 @@ import {
   type IBlockSingle,
   type IEModelOptimisationParameters,
   type IRootBlockUnion,
+  isSingleBlockElement,
   ScanConfigUIElementDict,
   type TSupportedEntitiesForScanConfiguration,
   type TSupportedEntityTypesForScanConfiguration,
@@ -48,11 +49,13 @@ type MiddleProps = {
   selectedRegionChoice: string;
   /** sets the selected Region Assignment section-list choice */
   setSelectedRegionChoice: (choice: string) => void;
+  /** Folds the form column away, where the layout can: gives what is shown an × to do it with. */
+  onClose?: () => void;
 };
 
 type TSingleBlockProps = Pick<
   MiddleProps,
-  'schema' | 'selectedRootElement' | 'selectedEntry' | 'entity' | 'schemaMappingConfig'
+  'schema' | 'selectedRootElement' | 'selectedEntry' | 'entity' | 'schemaMappingConfig' | 'onClose'
 > & {
   blockSchema: IBlockSingle;
   disabled: boolean;
@@ -66,6 +69,7 @@ function SingleBlock({
   schemaMappingConfig,
   blockSchema,
   disabled,
+  onClose,
 }: TSingleBlockProps) {
   const preview = useDiffPreview(selectedRootElement);
   const hasBlock = useHasBlock(selectedRootElement);
@@ -83,6 +87,8 @@ function SingleBlock({
         rootElement={selectedRootElement}
         selectedEntry={selectedEntry}
         errorPathPrefix={selectedRootElement}
+        notRequired={blockSchema.ui_element === ScanConfigUIElementDict.BlockInfo}
+        onClose={onClose}
       />
     </BlockScopeProvider>
   );
@@ -139,6 +145,7 @@ export default function Middle({
   selectedMechanismsTab,
   selectedRegionChoice,
   setSelectedRegionChoice,
+  onClose,
 }: MiddleProps) {
   const { aiConfig, isChatReady } = useAIConfig();
   const showingDiffs = useShowingDiffs();
@@ -171,10 +178,11 @@ export default function Middle({
           onNewBlockClick={onNewBlockClick}
           schemaMappingConfig={schemaMappingConfig}
           errorPathPrefix={`${selectedRootElement}/${selectedEntry}`}
+          onClose={onClose}
         />
       )}
 
-      {selectedSchema.ui_element === ScanConfigUIElementDict.BlockSingle && (
+      {isSingleBlockElement(selectedSchema) && (
         <SingleBlock
           schema={schema}
           selectedRootElement={selectedRootElement}
@@ -183,6 +191,7 @@ export default function Middle({
           schemaMappingConfig={schemaMappingConfig}
           blockSchema={selectedSchema}
           disabled={editingLocked}
+          onClose={onClose}
         />
       )}
 
@@ -197,6 +206,7 @@ export default function Middle({
           entityType={entityType}
           schemaMappingConfig={schemaMappingConfig}
           errorPathPrefix={selectedRootElement}
+          onClose={onClose}
         />
       )}
 

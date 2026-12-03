@@ -1,16 +1,16 @@
 import { HocuspocusProviderWebsocketComponent, HocuspocusRoom } from '@hocuspocus/provider-react';
 import { isNil, isNotNil } from 'es-toolkit';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
-import { PageKind } from '@/api/logbook/types';
+import { CollaborationNotice, PageKind } from '@/api/logbook/types';
 import { collaborationUrl } from '@/api/logbook/utils';
-import { usePages } from '@/features/logbook/api/pages';
+import { usePages, useRefreshPages } from '@/features/logbook/api/pages';
 import { ChangeFeed } from '@/features/logbook/collaboration/changes';
 import { acquireCopy, releaseCopy } from '@/features/logbook/collaboration/local-copy';
 import { CollaborationNotices } from '@/features/logbook/collaboration/notices';
 import { RetryableRefusal } from '@/features/logbook/collaboration/rejoin';
 import { PageSkeleton } from '@/features/logbook/elements/skeletons';
-import { LogContext } from '@/features/logbook/log/context';
+import { LogContext, useLogRail } from '@/features/logbook/log/context';
 import { LogPage } from '@/features/logbook/log/log-page';
 import {
   closeTab,
@@ -73,6 +73,12 @@ export function LogView(props: ILogViewProps) {
       navigate(pathOf(project, logId, target.kind === PageKind.Main ? null : target.id));
   };
   const openPage = (target: IPage): void => show(showPage(tabs, target));
+  // A page row in the rail opens pages through this view's tabs (ILogRail.pageOpener).
+  const opener = useLogRail()?.pageOpener;
+  useLayoutEffect(() => {
+    opener?.set(openPage);
+    return () => opener?.set(null);
+  });
   const openArtifact = (id: string): void => show(showArtifact(tabs, id));
   const selectTab = (tab: ITabRef): void => {
     const target = list.find((item) => item.id === tab.id);
@@ -137,6 +143,7 @@ export function LogView(props: ILogViewProps) {
 function PageView(props: IPageViewProps) {
   const { project, logId, page, shown, onCool } = props;
   const copy = useLocalCopy(page.id, props.me.userId);
+  const refreshPages = useRefreshPages(logId);
   const [notices] = useState(() => new CollaborationNotices());
   const [feed] = useState(() => new ChangeFeed());
   const [openedAt] = useState(() => new Date().toISOString());
@@ -166,7 +173,9 @@ function PageView(props: IPageViewProps) {
           name={page.id}
           document={copy.document}
           token={sessionToken}
-          onStateless={({ payload }) => notices.receive(payload)}
+          onStateless={({ payload }) => {
+            if (notices.receive(payload)?.type === CollaborationNotice.Pages) refreshPages();
+          }}
           onConnect={() => notices.connected()}
           onAuthenticationFailed={({ reason }) => {
             if (!RetryableRefusal.has(reason) && !props.deleted)

@@ -3,7 +3,6 @@ import {
   CloseOutlined,
   DeleteOutlined,
   EditOutlined,
-  PlusOutlined,
   WarningFilled,
 } from '@ant-design/icons';
 import { Input } from 'antd';
@@ -65,6 +64,7 @@ function EntryTab({
       role="button"
       id={`${kebabCase(entryKey)}-menu-block-dictionary-sub-entry__item`}
       tabIndex={0}
+      data-active={isSelected}
       {...props}
       ref={ref}
       className={cn(
@@ -108,6 +108,7 @@ export default function BlockDictionaryEntries({
   rootElement,
   selectedEntry,
   selectedRootElement,
+  formShown,
   handleEntryClick,
   campaignId,
   loading,
@@ -116,7 +117,6 @@ export default function BlockDictionaryEntries({
   setEditing,
   setSelectedEntry,
   setSelectedRootElement,
-  singularName,
   newKey,
   setNewKey,
   isEditingKey,
@@ -131,6 +131,8 @@ export default function BlockDictionaryEntries({
   rootElement: string;
   selectedEntry: string;
   selectedRootElement: string;
+  /** Whether the form column shows a form: the picked entry is lit only then, or while renamed. */
+  formShown: boolean;
   handleEntryClick: (entry: string) => void;
   campaignId: string;
   loading: boolean;
@@ -139,7 +141,6 @@ export default function BlockDictionaryEntries({
   setEditing: (editing: boolean) => void;
   setSelectedEntry: (entry: string) => void;
   setSelectedRootElement: (rootElement: string) => void;
-  singularName: string;
   newKey: string;
   setNewKey: (k: string) => void;
   isEditingKey: boolean;
@@ -193,9 +194,12 @@ export default function BlockDictionaryEntries({
     setNewKey('');
   };
 
+  // folding the form mid-rename keeps the entry lit: the rename input's text is white
+  const litEntry = (isSelected: boolean) => isSelected && (formShown || isEditingKey);
+
   function renderBlockTab(entry: string) {
     const isSelected = selectedRootElement === rootElement && entry === selectedEntry;
-    const entryDiffClass = getEntryDiffClass(entry, isSelected);
+    const entryDiffClass = getEntryDiffClass(entry, litEntry(isSelected));
 
     // Always use the raw config key — formatting (upperFirst/lowerCase)
     // would turn "my_node_name" into "My node name" which is wrong in diffs.
@@ -205,7 +209,7 @@ export default function BlockDictionaryEntries({
       <EntryTab
         key={entry}
         entryKey={entry}
-        isSelected={isSelected}
+        isSelected={litEntry(isSelected)}
         diffClass={entryDiffClass}
         displayName={displayName}
         onClick={() => handleEntryClick(entry)}
@@ -250,7 +254,7 @@ export default function BlockDictionaryEntries({
                 .map(({ name: subkey, type: blockType }) => {
                   const isSelected =
                     selectedRootElement === rootElement && subkey === selectedEntry;
-                  const entryDiffClass = getEntryDiffClass(subkey, isSelected);
+                  const entryDiffClass = getEntryDiffClass(subkey, litEntry(isSelected));
 
                   return (
                     <Fragment key={subkey}>
@@ -259,7 +263,7 @@ export default function BlockDictionaryEntries({
                           <EntryTab
                             data-testid={`scan-config-entry-${rootElement}-${subkey}`}
                             entryKey={subkey}
-                            isSelected={isSelected}
+                            isSelected={litEntry(isSelected)}
                             diffClass={entryDiffClass}
                             displayName={subkey}
                             onClick={() => handleEntryClick(subkey)}
@@ -385,31 +389,6 @@ export default function BlockDictionaryEntries({
                   );
                 })}
             </div>
-
-            {!campaignId && !loading && !readOnly && isChatReady && highlights.length === 0 && (
-              <button
-                data-testid={`scan-config-add-entry-${rootElement}`}
-                // Set apart from the entries over it: outlined in navy round a navy plus.
-                className={cn(
-                  'group/add text-primary-9 flex h-12.5 min-h-12.5 w-full min-w-37.5 items-center ',
-                  'justify-between rounded-full border-2 border-primary-9/35 bg-white px-5 py-2 text-sm font-semibold',
-                  'hover:border-primary-9 hover:bg-primary-9/5 transition-colors ease-in-out'
-                )}
-                type="button"
-                onClick={() => {
-                  setSelectedRootElement(rootElement);
-                  setEditing(true);
-                  setSelectedEntry('');
-                }}
-              >
-                <span>
-                  Add <span className="lowercase">{singularName}</span>
-                </span>
-                <span className="bg-primary-9 flex size-6 shrink-0 items-center justify-center rounded-full text-white transition-transform group-hover/add:scale-110">
-                  <PlusOutlined className="text-xs" />
-                </span>
-              </button>
-            )}
           </div>
         </motion.div>
       )}

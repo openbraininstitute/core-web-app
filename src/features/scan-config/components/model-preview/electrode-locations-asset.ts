@@ -1,7 +1,9 @@
 import { downloadAsset } from '@/api/entitycore/queries/assets';
+import { getSimulatableExtracellularRecordingArray } from '@/api/entitycore/queries/model/simulatable-extracellular-recording-array';
 import { getAsset } from '@/api/entitycore/selectors/assets';
 import { EntityTypeDict, type TEntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { AssetLabel, type IAsset } from '@/api/entitycore/types/shared/global';
+import { keyBuilderRecordingArray } from '@/ui/use-query-keys/recording-array';
 
 import type { TElectrodeLocationsDictionarySummary } from '@/api/one/generated/extracellular-locations-block-dictionary-summary';
 import type { WorkspaceContext } from '@/types/common';
@@ -39,4 +41,23 @@ export async function downloadElectrodeLocations({
     asRawResponse: true,
   });
   return (await response.json()) as TElectrodeLocationsDictionarySummary;
+}
+
+const NO_LOCATIONS: TElectrodeLocationsDictionarySummary = {};
+
+/** A recording array's stored electrode locations: one read and cache entry for every view of it. */
+export function arrayLocationsQuery(ctx: WorkspaceContext, arrayId: string) {
+  return {
+    queryKey: keyBuilderRecordingArray.locations({
+      virtualLabId: ctx.virtualLabId,
+      projectId: ctx.projectId,
+      arrayId,
+    }),
+    queryFn: async (): Promise<TElectrodeLocationsDictionarySummary> => {
+      const array = await getSimulatableExtracellularRecordingArray({ id: arrayId, context: ctx });
+      const asset = findElectrodeLocationsAsset(array.assets);
+      if (!asset) return NO_LOCATIONS;
+      return downloadElectrodeLocations({ ctx, entityId: arrayId, assetId: asset.id });
+    },
+  };
 }

@@ -34,7 +34,8 @@ export const LAUNCH_GREEN = 'bg-[linear-gradient(94.93deg,#389E0D_18.84%,#143805
 /** The text of the launch and generate buttons. */
 export const TASK_BUTTON_TEXT = 'text-base font-semibold text-balance';
 
-const GENERATE_CLICKABLE =
+/** A generate button that can be clicked: a soft shadow in the green's dark end, a slight grow. */
+export const GENERATE_CLICKABLE =
   'shadow-[0_3px_8px_-1px_rgb(20_56_5/0.3)] transition-[scale] duration-200 ease-out motion-safe:hover:scale-[1.02]';
 
 /** The generate buttons' pill, in the launch button's text and green. */

@@ -46,6 +46,18 @@ describe('getPreviewBlob', () => {
     expect(isTransientThumbnailError(error)).toBe(true);
   });
 
+  it("retries nginx's answer when the access check could not run", async () => {
+    const problem = {
+      type: 'about:blank',
+      title: 'Service Unavailable',
+      status: 503,
+      detail: 'The access check could not run, try again',
+      code: 'SERVICE_UNAVAILABLE',
+    };
+    answer(JSON.stringify(problem), 503, 'application/problem+json');
+    expect(isTransientThumbnailError(await refusal())).toBe(true);
+  });
+
   it('keeps the status of a body that is not a problem', async () => {
     answer('<html>Bad Gateway</html>', 502, 'text/html');
     const error = await refusal();

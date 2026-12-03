@@ -40,6 +40,7 @@ export function ConfigForm({
       generatedApiUrl={props.generatedEndpoint}
       entityType={props.entityType}
       campaignEntityType={props.campaignEntityType}
+      schema={props.schema}
       className={className}
     >
       {children}
@@ -48,7 +49,7 @@ export function ConfigForm({
 }
 
 /** Left tab/tree column, identical across every layout. */
-export function LeftColumn({ props, state }: ColumnProps) {
+export function LeftColumn({ props, state, formShown }: ColumnProps & { formShown?: boolean }) {
   return (
     <Left
       schema={props.schema}
@@ -69,6 +70,7 @@ export function LeftColumn({ props, state }: ColumnProps) {
       aiEnabled={props.aiEnabled}
       selectedMechanismsTab={state.selectedMechanismsTab}
       setSelectedMechanismsTab={state.setSelectedMechanismsTab}
+      formShown={formShown ?? state.editing}
     />
   );
 }
@@ -77,7 +79,11 @@ export function LeftColumn({ props, state }: ColumnProps) {
  * Middle configuration form. Just the `<Middle>` itself — the wrapping
  * container (scroll, borders, any sub-column grid) is owned by each layout.
  */
-export function MiddleColumnContent({ props, state }: ColumnProps) {
+export function MiddleColumnContent({
+  props,
+  state,
+  onClose,
+}: ColumnProps & { onClose?: () => void }) {
   const { selectedSchema } = state;
   if (!state.editing || selectedSchema === undefined) return null;
 
@@ -106,6 +112,7 @@ export function MiddleColumnContent({ props, state }: ColumnProps) {
         selectedMechanismsTab={state.selectedMechanismsTab}
         selectedRegionChoice={state.selectedRegionChoice}
         setSelectedRegionChoice={state.setSelectedRegionChoice}
+        onClose={onClose}
       />
       {showsMEModelCompatibility && <MEModelCompatibilityResult />}
     </>
@@ -117,14 +124,19 @@ const MIDDLE_WRAPPER_BASE = cn(
 );
 
 /** Standard scrollable middle wrapper used by the default layout. */
-export function MiddleColumn({ props, state, className }: ColumnProps & { className?: string }) {
+export function MiddleColumn({
+  props,
+  state,
+  className,
+  onClose,
+}: ColumnProps & { className?: string; onClose?: () => void }) {
   return (
     <div
       id="scan-config-controls-middle"
       data-testid="scan-config-middle-content"
       className={cn(styles.scrollable, MIDDLE_WRAPPER_BASE, className)}
     >
-      <MiddleColumnContent props={props} state={state} />
+      <MiddleColumnContent props={props} state={state} onClose={onClose} />
     </div>
   );
 }

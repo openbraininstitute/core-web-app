@@ -19,7 +19,8 @@ import type { IEditorTab, IEditorTabsProps, ITabRef } from '@/features/logbook/t
 const TAB =
   'group relative flex h-10 cursor-pointer items-center gap-2 rounded-t-[12px] border border-b-0 border-transparent pr-1.5 pl-3 text-[13px] font-semibold text-neutral-4 outline-none transition-colors duration-150 ease-[ease] hover:bg-white/70 hover:text-primary-9 focus-visible:ring-2 focus-visible:ring-primary-4 focus-visible:ring-inset aria-selected:z-1 aria-selected:border-rule aria-selected:bg-white aria-selected:text-primary-9';
 const CLOSE =
-  'grid size-6 flex-none place-items-center rounded-full text-neutral-4 hover:bg-fill-2 hover:text-primary-9';
+  'grid size-6 cursor-pointer flex-none place-items-center rounded-full text-neutral-4 hover:bg-fill-2 hover:text-primary-9';
+const ICON_SLOT = 'grid size-6 flex-none place-items-center';
 
 function TitleField({
   title,
@@ -96,19 +97,22 @@ function TabList({
       align="end"
       sideOffset={8}
       collisionPadding={8}
-      className={cn(POPOVER_PANEL, 'z-71 flex max-h-[min(420px,70vh)] w-[280px] flex-col p-1.5')}
+      className={cn(
+        POPOVER_PANEL,
+        'z-71 flex max-h-[min(420px,70vh)] w-[280px] flex-col gap-1 rounded-[22px] p-2'
+      )}
       aria-label="Open tabs"
     >
       {tabs.map((item) => (
         <div
           key={tabKey(item.tab)}
-          className="flex items-center gap-1 rounded-[10px] pr-1 hover:bg-fill-item-hover data-[on=true]:bg-fill-2"
+          className="flex h-10 flex-none items-center gap-1 rounded-full pr-2 transition-colors hover:bg-fill-card has-[[data-highlighted]]:bg-fill-card data-[on=true]:bg-fill-card-hover"
           data-on={tabKey(item.tab) === active}
         >
           <DropdownMenuItem
             className={cn(
               DROPDOWN_ITEM,
-              'min-w-0 flex-1 gap-2.5 rounded-[10px] px-2.5 py-2 text-[13px] font-semibold text-primary-9'
+              'h-10 min-w-0 flex-1 cursor-pointer gap-2.5 rounded-full py-0 pr-1 pl-2 text-[13px] font-semibold text-primary-9 focus:bg-transparent'
             )}
             onSelect={() => onSelect(item.tab)}
             onKeyDown={(event) => {
@@ -116,13 +120,13 @@ function TabList({
                 onClose(item.tab);
             }}
           >
-            <span className="flex flex-none">{item.icon}</span>
+            <span className={ICON_SLOT}>{item.icon}</span>
             <span className="truncate">{item.label}</span>
           </DropdownMenuItem>
           {item.pinned ? null : (
             <button
               type="button"
-              className={CLOSE}
+              className={cn(CLOSE, 'hover:bg-white')}
               aria-label={`Close ${item.label}`}
               onClick={() => onClose(item.tab)}
             >
@@ -282,7 +286,7 @@ export function EditorTabs(props: IEditorTabsProps) {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-[12px] font-bold text-primary-9 hover:bg-white aria-expanded:bg-white"
+                className="inline-flex h-9 cursor-pointer items-center gap-1 border-0 bg-transparent px-2 text-[12px] font-bold text-neutral-4 transition-colors hover:text-primary-9 aria-expanded:text-primary-9"
                 aria-label={`All ${tabs.length} open tabs`}
                 title="All open tabs"
               >

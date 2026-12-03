@@ -9,6 +9,7 @@ import { Icon } from '@/ui/molecules/icon';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
 import { cn } from '@/utils/css-class';
 
+import type { RefObject } from 'react';
 import type { ILogOrder, TLogOrderField, TOrderDirection } from '@/features/logbook/types';
 import type { TIconName } from '@/ui/molecules/icon';
 
@@ -93,21 +94,19 @@ export function OrderButton({
   readonly onOrder: (order: ILogOrder) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const searchBox = useRef({
-    getBoundingClientRect: (): DOMRect =>
-      (button.current?.closest('label') ?? button.current)?.getBoundingClientRect() ??
-      new DOMRect(),
-  });
+  // The panel lines up with the whole search box (the button's label), not the small button. A real
+  // element, so the positioner also follows it if it moves or the page scrolls while it is open.
+  const searchBox = useRef<Element | null>(null);
   const reduce = useReducedMotion();
   const id = useId();
   const summary = `${fieldLabelOf(order.field)}, ${directionLabelOf(order.field, order.direction).toLowerCase()}`;
   return (
     <Popover open={open} onOpenChange={setOpen} modal>
-      <PopoverAnchor virtualRef={searchBox} />
       <PopoverTrigger asChild>
         <button
-          ref={button}
+          ref={(node) => {
+            searchBox.current = node?.closest('label') ?? node;
+          }}
           type="button"
           className="logbook-icon-btn relative size-7 hover:bg-white aria-expanded:bg-white aria-expanded:text-primary-9"
           aria-label={`Sort logs: ${summary}`}
@@ -119,6 +118,9 @@ export function OrderButton({
           )}
         </button>
       </PopoverTrigger>
+      {/* Must come after the trigger: Radix keeps the anchor whose effect ran last, and the
+          trigger's own anchor is a button node replaced on the next render (0x0, top left). */}
+      <PopoverAnchor virtualRef={searchBox as RefObject<Element>} />
       <PopoverContent asChild align="end" sideOffset={8} collisionPadding={8} className={PANEL}>
         <motion.div
           style={{ width: LOG_ORDER_WIDTH }}

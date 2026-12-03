@@ -1,5 +1,5 @@
 import { isNil, isNotNil } from 'es-toolkit';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { PageKind } from '@/api/logbook/types';
 import {
@@ -37,14 +37,9 @@ export function PageOutline(props: IPageOutlineProps) {
   const [deleting, setDeleting] = useState<IPage | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const list = pages.data ?? [];
-  const outline = useRef<HTMLDivElement>(null);
-  const shown = list.length > 0;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs again on purpose when the log changes
-  useEffect(() => {
-    if (shown) outline.current?.scrollIntoView({ block: 'nearest' });
-  }, [shown, logId]);
   if (list.length === 0) return null;
   const current = pageToShow(list, props.pageId);
+  const main = list.find((p) => p.kind === PageKind.Main);
   const fail = (error: unknown): void =>
     setFailed(error instanceof Error ? error.message : 'It did not work.');
 
@@ -65,16 +60,29 @@ export function PageOutline(props: IPageOutlineProps) {
   };
   const removeSection = (page: IPage): Promise<unknown> =>
     remove.mutateAsync(page.id).then(() => {
-      const main = list.find((p) => p.kind === PageKind.Main);
       if (current?.id === page.id && isNotNil(main)) props.onOpen(main);
     });
 
   return (
-    <div ref={outline} className="-mt-2 mb-1 flex scroll-mb-2 flex-col">
+    <div className="flex flex-col pb-1">
+      {isNil(main) ? null : (
+        <button
+          type="button"
+          className={ROW}
+          aria-current={main.id === current?.id ? 'page' : undefined}
+          title={logName}
+          onClick={() => props.onOpen(main)}
+        >
+          <span className="flex flex-none text-neutral-4">
+            <Icon name="notebook" size={14} />
+          </span>
+          <span className="min-w-0 truncate">{logName}</span>
+        </button>
+      )}
       <ul className="m-0 ml-[22px] flex list-none flex-col p-0" aria-label={`Pages of ${logName}`}>
-        {list.map((page) => {
-          const isSection = page.kind === PageKind.Section;
-          return (
+        {list
+          .filter((page) => page.kind === PageKind.Section)
+          .map((page) => (
             <li key={page.id} className={BRANCH}>
               {renaming === page.id ? (
                 <RenameField
@@ -90,36 +98,29 @@ export function PageOutline(props: IPageOutlineProps) {
                     type="button"
                     className={ROW}
                     aria-current={page.id === current?.id ? 'page' : undefined}
-                    title={isSection ? page.title : 'The main page of the log'}
+                    title={page.title}
                     onClick={() => props.onOpen(page)}
-                    onDoubleClick={isSection ? () => setRenaming(page.id) : undefined}
+                    onDoubleClick={() => setRenaming(page.id)}
                   >
                     <span className="flex flex-none text-neutral-4">
-                      <Icon name={isSection ? 'page' : 'home'} size={14} />
+                      <Icon name="page" size={14} />
                     </span>
                     <span className="min-w-0 truncate">{page.title}</span>
                   </button>
-                  {isSection ? (
-                    <CardMenu
-                      name={page.title}
-                      deleteLabel="Delete page"
-                      onRename={() => setRenaming(page.id)}
-                      onDelete={() => setDeleting(page)}
-                    >
-                      <button
-                        type="button"
-                        className={DOTS}
-                        aria-label={`Actions for ${page.title}`}
-                      >
-                        <Icon name="dots" size={14} stroke={2.4} />
-                      </button>
-                    </CardMenu>
-                  ) : null}
+                  <CardMenu
+                    name={page.title}
+                    deleteLabel="Delete page"
+                    onRename={() => setRenaming(page.id)}
+                    onDelete={() => setDeleting(page)}
+                  >
+                    <button type="button" className={DOTS} aria-label={`Actions for ${page.title}`}>
+                      <Icon name="dots" size={14} stroke={2.4} />
+                    </button>
+                  </CardMenu>
                 </>
               )}
             </li>
-          );
-        })}
+          ))}
         <li className={BRANCH}>
           {isNil(adding) ? (
             <button

@@ -8,10 +8,16 @@ import { showRestoreAtom } from '@/features/ai-assistant/message-item/collapsibl
 import { useScanConfigWorkflowEditorField } from '@/features/scan-config/bridge/editor-context';
 import { useSetScanConfigEntityPreview } from '@/features/scan-config/bridge/entity-preview';
 import { createEntry as createEntryCommand } from '@/features/scan-config/commands';
+import {
+  reportInvalidConfig,
+  useInitialConfigErrors,
+} from '@/features/scan-config/components/hooks';
 import { useConfigStoreSetup } from '@/features/scan-config/components/hooks/schema';
 import { clearScanValueSelectionAtom } from '@/features/scan-config/components/model-preview/electrode-locations-overlay';
 import { withoutEmptyRegions } from '@/features/scan-config/components/ui-blocks/emodel-optimisation/mechanism-regions';
 import {
+  configurationUnavailableReason,
+  hasCampaignTabs,
   resolveScanConfigTab,
   ScanConfigCampaignOriginActionDict,
 } from '@/features/scan-config/helpers';
@@ -27,6 +33,8 @@ import {
 } from '@/features/scan-config/types';
 import { usePrevious } from '@/hooks/hooks';
 import { clearDiffStateAtom, expandedRootElementsAtom } from '@/state/config-highlights';
+
+import { useFormRevealed } from './use-form-revealed';
 
 import type { ConfigValue } from '@/features/scan-config/types';
 import type { ScanConfigTemplateProps } from './types';
@@ -57,6 +65,7 @@ export function useScanConfigTemplate({
   const [selectedRootElement, setSelectedRootElement] = useState(firstRoot ?? '');
   const [editing, setEditing] = useState(true);
   const [selectedEntry, setSelectedEntry] = useState('');
+  const [formRevealed, setFormRevealed] = useFormRevealed(selectedRootElement, selectedEntry);
   // selected inner mechanisms tab when the root element is `emodel_optimisation_parameters`
   const [selectedMechanismsTab, setSelectedMechanismsTab] = useState<string>(
     EModelOptimisationMechanismsTabs.MechanismSelection
@@ -78,6 +87,31 @@ export function useScanConfigTemplate({
     () => loadedConfig && withoutEmptyRegions(loadedConfig, schema),
     [loadedConfig, schema]
   );
+  const initialConfigErrors = useInitialConfigErrors({ initialConfig, schema });
+  // the campaign the config was saved under: a duplicate's own id is still ''
+  const savedUnder = origin ?? '';
+  useEffect(() => {
+    if (initialConfigErrors && loadedConfig) {
+      reportInvalidConfig(loadedConfig, initialConfigErrors, {
+        schema,
+        campaignId: savedUnder,
+        schemaName,
+      });
+    }
+  }, [initialConfigErrors, loadedConfig, schema, savedUnder, schemaName]);
+  if (
+    initialConfigErrors &&
+    loadedConfig &&
+    !hasCampaignTabs({ campaignId, hideTabs: Boolean(hideTabs) })
+  ) {
+    // an effect never commits on a render that throws, so report here too (once per config)
+    reportInvalidConfig(loadedConfig, initialConfigErrors, {
+      schema,
+      campaignId: savedUnder,
+      schemaName,
+    });
+    throw new Error('Invalid campaign configuration', { cause: initialConfigErrors });
+  }
   const configStore = useConfigStoreSetup({
     schema,
     initialConfig,
@@ -167,7 +201,16 @@ export function useScanConfigTemplate({
   }, []);
 
   // without the tab strip only the configuration can be shown, whatever `?tab=` says
-  const tab = resolveScanConfigTab(urlTab, activity, Boolean(campaignId) && !hideTabs);
+  const unavailableReason = configurationUnavailableReason({
+    invalid: Boolean(initialConfigErrors),
+    missing: !loadedConfig && Boolean(readOnly),
+  });
+  const tab = resolveScanConfigTab(
+    urlTab,
+    activity,
+    hasCampaignTabs({ campaignId, hideTabs: Boolean(hideTabs) }),
+    unavailableReason !== null
+  );
   const isConfigurationTab = tab.id === ScanConfigTabs[activity].configuration;
 
   // a mini detail view belongs to the tab it was opened from; switching any tab closes it, except
@@ -196,6 +239,8 @@ export function useScanConfigTemplate({
     setEditing,
     selectedEntry,
     setSelectedEntry,
+    formRevealed,
+    setFormRevealed,
     selectedMechanismsTab,
     setSelectedMechanismsTab,
     selectedRegionChoice,
@@ -220,6 +265,7 @@ export function useScanConfigTemplate({
     isCampaignIdChanged,
     isConfigurationTab,
     isEModelOptimisationParameters,
+    configurationUnavailableReason: unavailableReason,
   };
 }
 

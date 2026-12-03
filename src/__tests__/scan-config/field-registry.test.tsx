@@ -14,6 +14,7 @@ import { renderInBlock } from './form-providers';
 const NOT_FIELDS: string[] = [
   ScanConfigUIElementDict.BlockUnion,
   ScanConfigUIElementDict.BlockSingle,
+  ScanConfigUIElementDict.BlockInfo,
   ScanConfigUIElementDict.BlockDictionary,
   ScanConfigUIElementDict.EModelOptimisationParameters,
 ];

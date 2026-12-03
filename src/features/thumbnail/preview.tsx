@@ -56,6 +56,7 @@ function errorText(error: Error): string {
     .with('UNAUTHENTICATED', 'FORBIDDEN', () => 'Not allowed to view this thumbnail')
     .with(
       'ENTITYCORE_UNAVAILABLE',
+      'SERVICE_UNAVAILABLE',
       'INTERNAL',
       'UNKNOWN',
       () => 'Thumbnail unavailable, try again later'

@@ -32,14 +32,7 @@ type Props = {
   state: ScanConfigTemplateState;
 };
 
-/**
- * Default scan-config layout: Left tabs, Middle form, Right preview in a
- * `1fr 1fr 2fr` grid. Dragging the preview's left edge left narrows the middle
- * column, then shuts it into a Parameters bar, then shuts the left one into the
- * same bar, so the preview, the 3D view and its table, has the width; the bar
- * opens them again. It never drags right of the middle, so the preview keeps
- * half the width at least.
- */
+/** Default scan-config layout: list, form and preview in a `1fr 1fr 2fr` grid, the form foldable. */
 export function DefaultConfigColumns({ props, state }: Props) {
   const boxed = props.activity === ScanConfigActivity.Simulate;
   const { gridRef, template, shut, onEdgeDrag, reset } = useCollapsingColumns();
@@ -51,14 +44,28 @@ export function DefaultConfigColumns({ props, state }: Props) {
     lastOpened.current = opened;
     if (shut !== 'none') reset();
   }, [opened, shut, reset]);
+  const picking =
+    <A extends unknown[]>(set: (...args: A) => void) =>
+    (...args: A) => {
+      set(...args);
+      state.setFormRevealed(true);
+      if (shut === 'middle') reset();
+    };
+  const listState: ScanConfigTemplateState = {
+    ...state,
+    setSelectedRootElement: picking(state.setSelectedRootElement),
+    setSelectedEntry: picking(state.setSelectedEntry),
+  };
+  const alone = shut === 'none' && (!state.formRevealed || !state.editing);
+  const dragged = template !== null && !alone;
   return (
     <div
       ref={gridRef}
       className={cn(
         'grid h-full min-h-0 w-full gap-1.25 *:min-w-0',
-        !template && DEFAULT_COLUMNS_GRID
+        !dragged && [COLUMNS_EASE, alone ? ALONE_COLUMNS_GRID : DEFAULT_COLUMNS_GRID]
       )}
-      style={template ? { gridTemplateColumns: template } : undefined}
+      style={dragged ? { gridTemplateColumns: template } : undefined}
     >
       {/* The blocks and their form in one window, as the preview's views are: its ring a pixel
           under the page's clip, its foot level with theirs. The form keeps only the rule between
@@ -75,18 +82,31 @@ export function DefaultConfigColumns({ props, state }: Props) {
         )}
       >
         <div className="h-full min-h-0">
-          <LeftColumn props={props} state={state} />
+          <LeftColumn props={props} state={listState} formShown={!alone && shut === 'none'} />
         </div>
-        {shut === 'none' && <MiddleColumn props={props} state={state} className="border-r-0" />}
+        {shut === 'none' && (
+          <div
+            className={cn(
+              'h-full min-h-0 min-w-0 border-l border-gray-200',
+              alone ? 'opacity-0' : 'opacity-100 transition-opacity delay-160 duration-650'
+            )}
+            inert={alone}
+          >
+            <MiddleColumn
+              props={props}
+              state={state}
+              className="-my-3 h-[calc(100%+1.5rem)] border-x-0 py-3"
+              onClose={() => state.setFormRevealed(false)}
+            />
+          </div>
+        )}
       </ConfigForm>
-      {shut !== 'none' && (
-        // Its ring a pixel under the page's clip, and its foot level with the preview's boxes.
-        <ShutPaneBar
-          upright
-          title="Parameters"
-          onOpen={reset}
-          className={cn('mt-px mb-3', shut === 'both' && 'ml-px')}
-        />
+      {shut === 'middle' && (
+        // keeps the form's grid track
+        <div aria-hidden />
+      )}
+      {shut === 'both' && (
+        <ShutPaneBar upright title="Parameters" onOpen={reset} className="mt-px mb-3 ml-px" />
       )}
       <PreviewColumn boxed={boxed} edge={{ gridRef, onDrag: onEdgeDrag, onReset: reset }}>
         <RightColumn props={props} state={state} inset={boxed} />
@@ -162,6 +182,10 @@ export function PreviewColumn({
 }
 
 export const DEFAULT_COLUMNS_GRID = 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)]';
+/** The same with the form's track folded to nothing and the preview the wider for it. */
+const ALONE_COLUMNS_GRID = 'grid-cols-[minmax(0,1fr)_minmax(0,0fr)_minmax(0,3fr)]';
+const COLUMNS_EASE =
+  'transition-[grid-template-columns] duration-650 ease-[cubic-bezier(0.22,1,0.36,1)]';
 
 function RightColumn({ props, state, inset }: Props & { inset: boolean }) {
   return (
