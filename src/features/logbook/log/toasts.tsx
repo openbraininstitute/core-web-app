@@ -14,16 +14,22 @@ import { AGENT_TOAST_MS } from '@/features/logbook/constants';
 import { useNow } from '@/features/logbook/helpers';
 import { PopoverAlign, PopoverSide, ToastSource } from '@/features/logbook/types';
 import { Icon } from '@/ui/molecules/icon';
-import { cn } from '@/utils/css-class';
 
-import type { IAgentToastProps, IChange } from '@/features/logbook/types';
+import type {
+  IActor,
+  IAgentToastProps,
+  INotifySettings,
+  IPageEditToastProps,
+  IToastCardProps,
+} from '@/features/logbook/types';
 
-const CARD =
-  'pointer-events-auto relative flex w-full animate-up items-start gap-3 overflow-hidden rounded-[14px] bg-white p-3 pr-2 shadow-pop';
-const TITLE = 'text-[14px] leading-5 font-semibold text-primary-9';
-const TEXT =
-  'mt-0.5 line-clamp-4 text-[13px] leading-[18px] text-neutral-4 select-text [overflow-wrap:anywhere]';
-const ICON_BUTTON = 'logbook-icon-btn size-7 rounded-lg';
+const PILL =
+  'pointer-events-auto flex w-full animate-up items-center gap-2.5 rounded-full py-1.5 pr-1.5 pl-3.5 text-[14px] text-white shadow-toast';
+const ROUND_BUTTON =
+  'grid size-7 flex-none place-items-center rounded-full border-0 text-white transition-colors bg-white/18 hover:bg-white/30 aria-expanded:bg-white/30';
+
+const agentNoteOn = (settings: INotifySettings, agent: IActor, userId: string): boolean =>
+  settings.toasts && (settings.from !== ToastSource.Mine || worksFor(agent, userId));
 
 export function ToastStack({
   narrow,
@@ -35,7 +41,7 @@ export function ToastStack({
   return (
     <section
       aria-label="Notifications"
-      className="pointer-events-none absolute right-4 bottom-4 z-30 flex w-[min(384px,calc(100%-32px))] flex-col gap-2 data-[narrow=true]:right-2 data-[narrow=true]:bottom-3 data-[narrow=true]:w-[min(384px,calc(100%-16px))]"
+      className="pointer-events-none absolute bottom-5 left-1/2 z-30 flex w-[min(560px,calc(100%-32px))] -translate-x-1/2 flex-col gap-2 data-[narrow=true]:bottom-3 data-[narrow=true]:w-[min(560px,calc(100%-16px))]"
       data-narrow={narrow}
     >
       {children}
@@ -43,90 +49,98 @@ export function ToastStack({
   );
 }
 
-export function AgentToast(props: IAgentToastProps) {
-  const { feed } = props;
+export function AgentToast({ feed, settings, me, onShow }: IAgentToastProps) {
   const toast = useSyncExternalStore(feed.subscribe, () => feed.snapshot().toast);
   const [goneAt, setGoneAt] = useState<number | null>(null);
   if (isNil(toast) || toast.at === goneAt) return null;
-  return <AgentToastCard {...props} toast={toast} onGone={() => setGoneAt(toast.at)} />;
+  return (
+    <ToastCard
+      actor={toast.actor}
+      at={toast.at}
+      summary={toast.summary}
+      action="Show"
+      muted={!agentNoteOn(settings, toast.actor, me.userId)}
+      onAction={() => onShow(toast)}
+      onDismiss={() => feed.dismissToast()}
+      onGone={() => setGoneAt(toast.at)}
+    />
+  );
 }
 
-function AgentToastCard({
-  feed,
-  settings,
-  me,
-  onShow,
-  toast,
+/** Someone else, a person or an agent, wrote in another page of the log: say so here, with the way to that page. */
+export function PageEditToast({ edits, pages, settings, me, onOpen }: IPageEditToastProps) {
+  const toast = useSyncExternalStore(edits.subscribe, () => edits.snapshot().toast);
+  const page = pages.find((item) => item.id === toast?.pageId);
+  const writer = toast?.actors.find((actor) => actor.agent) ?? toast?.actors[0];
+  if (isNil(toast) || isNil(page) || isNil(writer)) return null;
+  return (
+    <ToastCard
+      actor={writer}
+      at={toast.receivedAt}
+      summary={`edited the page “${page.title}”`}
+      action="Open page"
+      muted={!settings.otherPages || (writer.agent && !agentNoteOn(settings, writer, me.userId))}
+      onAction={() => onOpen(page)}
+      onDismiss={() => edits.dismissToast()}
+      onGone={() => edits.dismissToast()}
+    />
+  );
+}
+
+function ToastCard({
+  actor,
+  at,
+  summary,
+  action,
+  muted,
+  onAction,
+  onDismiss,
   onGone,
-}: IAgentToastProps & { readonly toast: IChange; readonly onGone: () => void }) {
+}: IToastCardProps) {
   const now = useNow();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const card = useRef<HTMLDivElement>(null);
+  const pill = useRef<HTMLDivElement>(null);
   const gone = useEffectEvent(onGone);
   useEffect(() => {
     if (settingsOpen) return;
-    const timer = setTimeout(gone, Math.max(0, toast.at + AGENT_TOAST_MS - Date.now()));
+    const timer = setTimeout(gone, Math.max(0, at + AGENT_TOAST_MS - Date.now()));
     return () => clearTimeout(timer);
-  }, [toast.at, settingsOpen]);
-  if (!settingsOpen) {
-    if (!settings.toasts) return null;
-    if (settings.from === ToastSource.Mine && !worksFor(toast.actor, me.userId)) return null;
-  }
-  const ago = now - toast.at < 5000 ? 'just now' : `${Math.round((now - toast.at) / 1000)}s ago`;
+  }, [at, settingsOpen]);
+  if (muted && !settingsOpen) return null;
+  const ago = now - at < 5000 ? 'just now' : `${Math.round((now - at) / 1000)}s ago`;
   return (
-    <div ref={card} className={CARD} role="status">
-      <span
-        className="grid size-8 flex-none place-items-center rounded-[10px] text-white"
-        style={{ background: toast.actor.colour }}
-      >
-        <Icon name="sparkle" size={16} stroke={2.2} />
+    <div ref={pill} className={PILL} role="status" style={{ background: actor.colour }}>
+      <Icon name={actor.agent ? 'sparkle' : 'person'} size={16} stroke={2.2} />
+      <span className="flex min-w-0 flex-1 items-baseline gap-1" title={`${actor.name} ${summary}`}>
+        <strong className="max-w-[45%] flex-none truncate">{actor.name}</strong>
+        <strong className="min-w-0 truncate">{summary}</strong>
+        <span className="flex-none opacity-85">· {ago}</span>
       </span>
-      <div className="min-w-0 flex-1 pt-1.5">
-        <p className={cn(TITLE, 'flex items-baseline gap-1.5')}>
-          <span className="truncate">{toast.actor.name}</span>
-          <span className="flex-none text-[12px] font-normal text-neutral-4">{ago}</span>
-        </p>
-        <p className={TEXT}>{toast.summary}</p>
-        <button
-          type="button"
-          className="mt-1.5 -ml-2.5 h-7 rounded-lg border-0 px-2.5 text-[12px] font-bold transition-colors hover:bg-fill-2"
-          style={{ color: toast.actor.colour, backgroundColor: 'transparent' }}
-          onClick={() => onShow(toast)}
-        >
-          Show in page
-        </button>
-      </div>
-      <div className="flex flex-none items-center">
-        <SettingsButton
-          align={PopoverAlign.End}
-          side={PopoverSide.Above}
-          className={ICON_BUTTON}
-          iconSize={14}
-          anchor={card}
-          onOpenChange={setSettingsOpen}
-        />
-        <button
-          type="button"
-          className={ICON_BUTTON}
-          aria-label="Dismiss notification"
-          title="Dismiss"
-          onClick={() => feed.dismissToast()}
-        >
-          <Icon name="close" size={12} stroke={2.4} />
-        </button>
-      </div>
-      {settingsOpen ? null : (
-        <span
-          key={toast.at}
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-0.5 origin-left animate-drain opacity-60"
-          style={{
-            animationDuration: `${AGENT_TOAST_MS}ms`,
-            animationDelay: `-${now - toast.at}ms`,
-            background: toast.actor.colour,
-          }}
-        />
-      )}
+      <button
+        type="button"
+        className="h-7 flex-none rounded-full border-0 px-3 text-[12px] font-bold"
+        style={{ color: actor.colour, backgroundColor: 'white' }}
+        onClick={onAction}
+      >
+        {action}
+      </button>
+      <SettingsButton
+        align={PopoverAlign.Center}
+        side={PopoverSide.Above}
+        className={ROUND_BUTTON}
+        iconSize={14}
+        anchor={pill}
+        onOpenChange={setSettingsOpen}
+      />
+      <button
+        type="button"
+        className={ROUND_BUTTON}
+        aria-label="Dismiss notification"
+        title="Dismiss"
+        onClick={onDismiss}
+      >
+        <Icon name="close" size={12} stroke={2.4} />
+      </button>
     </div>
   );
 }

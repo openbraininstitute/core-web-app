@@ -1,5 +1,5 @@
 import { isNil, isNotNil } from 'es-toolkit';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 
 import { PageKind } from '@/api/logbook/types';
 import {
@@ -14,10 +14,8 @@ import { DeletePageDialog } from '@/features/logbook/log/delete-page-dialog';
 import { Icon } from '@/ui/molecules/icon';
 
 import type { IPage } from '@/api/logbook/types';
-import type { IPageOutlineProps } from '@/features/logbook/types';
+import type { IPageOutlineProps, IUnseenEdit } from '@/features/logbook/types';
 
-const BRANCH =
-  "group relative pb-1 pl-5 first:pt-2 first:before:h-[26px] before:pointer-events-none before:absolute before:top-0 before:left-0 before:h-[18px] before:w-4 before:rounded-bl-[12px] before:border-b-2 before:border-l-2 before:border-neutral-2 before:content-[''] after:pointer-events-none after:absolute after:top-0 after:bottom-0 after:left-0 after:border-l-2 after:border-neutral-2 after:content-[''] last:after:hidden";
 const ROW =
   'flex h-9 w-full items-center gap-2 rounded-full border-0 bg-transparent pr-9 pl-3 text-left text-[13px] font-semibold text-primary-9 transition-colors duration-150 hover:bg-fill-pill-hover aria-[current=page]:bg-primary-0 aria-[current=page]:font-bold';
 const DOTS =
@@ -26,8 +24,22 @@ const FIELD = 'h-9 rounded-full px-3 text-[13px] font-semibold';
 const ADD =
   'flex h-9 w-full items-center gap-2 rounded-full border border-primary-2 bg-primary-0 pl-3 text-left text-[13px] font-semibold text-primary-6 transition-colors duration-150 hover:bg-primary-1/50';
 
+function EditDot({ edit }: { readonly edit: IUnseenEdit | undefined }) {
+  if (isNil(edit)) return null;
+  const by = `Edited by ${edit.actors.map((actor) => actor.name).join(', ')}`;
+  return (
+    <span
+      className="ml-auto size-2 flex-none rounded-full bg-primary-6"
+      role="img"
+      aria-label={by}
+      title={by}
+    />
+  );
+}
+
 export function PageOutline(props: IPageOutlineProps) {
-  const { project, logId, logName } = props;
+  const { project, logId, logName, edits } = props;
+  const unseen = useSyncExternalStore(edits.subscribe, () => edits.snapshot().unseen);
   const pages = usePages(logId, project);
   const create = useCreateSection(logId, project);
   const rename = useRenamePage(logId, project);
@@ -65,25 +77,28 @@ export function PageOutline(props: IPageOutlineProps) {
 
   return (
     <div className="flex flex-col pb-1">
-      {isNil(main) ? null : (
-        <button
-          type="button"
-          className={ROW}
-          aria-current={main.id === current?.id ? 'page' : undefined}
-          title={logName}
-          onClick={() => props.onOpen(main)}
-        >
-          <span className="flex flex-none text-neutral-4">
-            <Icon name="notebook" size={14} />
-          </span>
-          <span className="min-w-0 truncate">{logName}</span>
-        </button>
-      )}
-      <ul className="m-0 ml-[22px] flex list-none flex-col p-0" aria-label={`Pages of ${logName}`}>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label={`Pages of ${logName}`}>
+        {isNil(main) ? null : (
+          <li>
+            <button
+              type="button"
+              className={ROW}
+              aria-current={main.id === current?.id ? 'page' : undefined}
+              title={`${main.title} page of ${logName}`}
+              onClick={() => props.onOpen(main)}
+            >
+              <span className="flex flex-none text-neutral-4">
+                <Icon name="home" size={14} />
+              </span>
+              <span className="min-w-0 truncate">{main.title}</span>
+              <EditDot edit={unseen[main.id]} />
+            </button>
+          </li>
+        )}
         {list
           .filter((page) => page.kind === PageKind.Section)
           .map((page) => (
-            <li key={page.id} className={BRANCH}>
+            <li key={page.id} className="group relative">
               {renaming === page.id ? (
                 <RenameField
                   name={page.title}
@@ -106,6 +121,7 @@ export function PageOutline(props: IPageOutlineProps) {
                       <Icon name="page" size={14} />
                     </span>
                     <span className="min-w-0 truncate">{page.title}</span>
+                    <EditDot edit={unseen[page.id]} />
                   </button>
                   <CardMenu
                     name={page.title}
@@ -121,7 +137,7 @@ export function PageOutline(props: IPageOutlineProps) {
               )}
             </li>
           ))}
-        <li className={BRANCH}>
+        <li>
           {isNil(adding) ? (
             <button
               type="button"
@@ -147,7 +163,7 @@ export function PageOutline(props: IPageOutlineProps) {
         </li>
       </ul>
       {isNil(failed) ? null : (
-        <p className="m-0 pl-[42px] text-[12px] font-semibold text-destructive" role="alert">
+        <p className="m-0 pl-3 text-[12px] font-semibold text-destructive" role="alert">
           {failed}
         </p>
       )}

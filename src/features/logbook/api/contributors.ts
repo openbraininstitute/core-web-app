@@ -48,7 +48,7 @@ export function contributorsOf(
   });
 }
 
-const contributorsQuery = (project: WorkspaceContext, logId: string) =>
+export const contributorsQuery = (project: WorkspaceContext, logId: string) =>
   queryOptions({
     queryKey: keyBuilderLogbook.contributors(project.projectId, logId),
     queryFn: () => contributorsOf(project, logId),

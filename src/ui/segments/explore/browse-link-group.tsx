@@ -6,6 +6,7 @@ import { useParams, usePathname } from 'next/navigation';
 import { useState } from 'react';
 
 import { BrowseLink } from '@/ui/segments/explore/browse-link';
+import { useDataNav } from '@/ui/segments/explore/data-nav-context';
 import { getEntityTypeFromUrlOnEntityScope } from '@/ui/segments/explore/helpers';
 
 import type { ComponentProps, MouseEvent } from 'react';
@@ -30,7 +31,10 @@ export function BrowseLinkGroup({
   const { type } = useParams<{ type?: string }>();
   // the listing itself is a static route (`browse/entity/circuit`) with no `type` param
   const routeType = type ?? getEntityTypeFromUrlOnEntityScope(pathname);
-  const isGroupActive = !!routeType && snakeCase(routeType) === group.dataType;
+  const nav = useDataNav();
+  const isGroupActive = nav
+    ? nav.dataType === group.dataType
+    : !!routeType && snakeCase(routeType) === group.dataType;
   // the optimistic open lasts only while still on the page it was clicked from;
   // once the route changes, the route decides
   const [clickedFrom, setClickedFrom] = useState<string | null>(null);

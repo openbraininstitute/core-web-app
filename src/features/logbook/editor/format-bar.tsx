@@ -29,12 +29,21 @@ const FADE = 'transition-[background-color,color] duration-[120ms] ease-[ease]';
 
 export const TOOL_RULE = 'mx-1.5 h-5 w-px bg-rule';
 
-export function Tool({ label, keys = null, icon, pressed, disabled, onRun }: IToolProps) {
+export function Tool({
+  label,
+  keys = null,
+  icon,
+  pressed,
+  disabled,
+  large = false,
+  onRun,
+}: IToolProps) {
   return (
     <button
       type="button"
       className={cn(
-        'inline-grid size-8 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-neutral-4 enabled:hover:bg-fill-2 enabled:hover:text-primary-9 disabled:cursor-default disabled:opacity-35 aria-pressed:bg-fill-2 aria-pressed:text-primary-9',
+        'inline-grid flex-none cursor-pointer place-items-center border-0 bg-transparent enabled:hover:bg-fill-2 enabled:hover:text-primary-9 disabled:cursor-default disabled:opacity-35 aria-pressed:bg-fill-2 aria-pressed:text-primary-9',
+        large ? 'size-9 rounded-[10px] text-primary-9' : 'size-8 rounded-lg text-neutral-4',
         FOCUS,
         FADE
       )}
@@ -45,7 +54,7 @@ export function Tool({ label, keys = null, icon, pressed, disabled, onRun }: ITo
       onMouseDown={(event) => event.preventDefault()}
       onClick={onRun}
     >
-      <Icon name={icon} size={16} stroke={2.2} />
+      <Icon name={icon} size={large ? 18 : 16} stroke={2.2} />
     </button>
   );
 }
@@ -55,11 +64,13 @@ export function FormatTools({
   formats,
   active,
   disabled,
+  large = false,
 }: {
   readonly editor: Editor;
   readonly formats: readonly IFormat[];
   readonly active: IFormatState['active'];
   readonly disabled: boolean;
+  readonly large?: boolean;
 }) {
   return formats.map((format) => (
     <Tool
@@ -69,6 +80,7 @@ export function FormatTools({
       icon={format.icon}
       pressed={active[format.key]}
       disabled={disabled}
+      large={large}
       onRun={() => format.run(editor)}
     />
   ));
@@ -111,10 +123,12 @@ export function LinkTool({
   editor,
   pressed,
   disabled,
+  large = false,
 }: {
   readonly editor: Editor;
   readonly pressed: boolean;
   readonly disabled: boolean;
+  readonly large?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -124,6 +138,7 @@ export function LinkTool({
         icon="link"
         pressed={pressed}
         disabled={disabled}
+        large={large}
         onRun={() => setOpen(true)}
       />
       {open

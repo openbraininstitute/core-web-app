@@ -8,6 +8,8 @@ import { useRenamePage } from '@/features/logbook/api/pages';
 import { useUpdateLog } from '@/features/logbook/api/research-logs';
 import { useCollaboration } from '@/features/logbook/collaboration/notices';
 import { CONTROL, CONTROL_ICON_ONLY, POPOVER_PANEL } from '@/features/logbook/constants';
+import { kindOfBlock } from '@/features/logbook/editor/block-actions';
+import { BlockMenu } from '@/features/logbook/editor/block-menu';
 import { FormatBar } from '@/features/logbook/editor/format-bar';
 import { PageLinkMenu } from '@/features/logbook/editor/page-link-menu';
 import { SelectionMenu } from '@/features/logbook/editor/selection-menu';
@@ -25,6 +27,7 @@ import { Icon } from '@/ui/molecules/icon';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
 import { cn } from '@/utils/css-class';
 
+import type { Node as PmNode } from '@tiptap/pm/model';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type {
   IClock,
@@ -147,20 +150,32 @@ export function EditorCard(props: IEditorCardProps) {
     return list[hi] ?? null;
   };
 
+  const measuredDoc = useRef<PmNode | null>(null);
   const track = (event: ReactMouseEvent<HTMLDivElement>): void => {
-    if (event.target instanceof Element && isNotNil(event.target.closest('[data-clock]'))) return;
+    if (
+      event.target instanceof Element &&
+      isNotNil(event.target.closest('[data-clock], [data-block-handle]'))
+    )
+      return;
     const host = body.current;
     const from = blockAt(event.clientY);
-    if (isNil(host) || isNil(from) || clock?.from === from) return;
-    const block = editor.state.doc.nodeAt(from);
+    const { doc } = editor.state;
+    if (isNil(host) || isNil(from) || (clock?.from === from && measuredDoc.current === doc)) return;
+    measuredDoc.current = doc;
+    const block = doc.nodeAt(from);
     const dom = editor.view.nodeDOM(from);
     if (isNil(block) || !(dom instanceof HTMLElement)) return;
-    const top = dom.getBoundingClientRect().top - host.getBoundingClientRect().top + host.scrollTop;
+    const rect = dom.getBoundingClientRect();
+    const id: unknown = block.attrs['id'];
     setClock({
-      top,
+      id: typeof id === 'string' && id.length > 0 ? id : null,
       from,
       to: from + block.nodeSize,
+      top: rect.top - host.getBoundingClientRect().top + host.scrollTop,
       kind: KIND_NAMES[block.type.name] ?? 'block',
+      blockKind: kindOfBlock(block),
+      height: rect.height,
+      line: Number.parseFloat(getComputedStyle(dom).lineHeight) || rect.height,
     });
   };
 
@@ -349,12 +364,26 @@ export function EditorCard(props: IEditorCardProps) {
       ) : null}
       <div
         ref={body}
-        className="scroll-thin relative min-h-0 flex-1 overflow-y-auto"
+        className="scroll-thin relative isolate min-h-0 flex-1 overflow-y-auto"
         hidden={!writeTab || !onLog}
         onMouseMove={track}
         onMouseLeave={() => setClock(null)}
       >
-        <EditorContent editor={editor} className="rl-editor" data-flags={props.settings.flags} />
+        <EditorContent
+          editor={editor}
+          className="rl-editor"
+          data-flags={props.settings.flags}
+          onKeyDown={() => setClock(null)}
+        />
+        <BlockMenu
+          editor={editor}
+          block={clock}
+          disabled={
+            isNotNil(props.readOnly) || props.outdated || isNotNil(rejoinAt) || props.deleted
+          }
+          onPicker={() => setMenu(Menu.Picker)}
+          onNotice={props.setNotice}
+        />
         <SelectionMenu editor={editor} />
         <PageLinkMenu editor={editor} pageId={props.page.id} />
         {isNotNil(clock) ? (

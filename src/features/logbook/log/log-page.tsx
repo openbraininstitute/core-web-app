@@ -10,7 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { match, P } from 'ts-pattern';
 
 import { PageKind, ReadOnlyReason } from '@/api/logbook/types';
@@ -27,12 +27,13 @@ import { Latest } from '@/features/logbook/helpers';
 import { ArtifactsTab } from '@/features/logbook/log/artifacts-tab';
 import { EntityPickerContext, useLivePage, useLogRail } from '@/features/logbook/log/context';
 import { EditorCard } from '@/features/logbook/log/editor-card';
+import { EntitiesTab } from '@/features/logbook/log/entities-tab';
 import { EntityGridPicker } from '@/features/logbook/log/entity-grid-picker';
 import { HistoryTab } from '@/features/logbook/log/history-tab';
 import { useNotifySettings } from '@/features/logbook/log/notify-settings';
 import { ReadCard } from '@/features/logbook/log/read-card';
 import { SidePane } from '@/features/logbook/log/side-pane';
-import { AgentToast, ToastStack } from '@/features/logbook/log/toasts';
+import { AgentToast, PageEditToast, ToastStack } from '@/features/logbook/log/toasts';
 import { takeSeed } from '@/features/logbook/log/ui-state';
 import { Layout, Menu, MobileTab, RailTab, SplitShut, ViewMode } from '@/features/logbook/types';
 
@@ -269,6 +270,24 @@ export function LogPage(props: ILogPageProps) {
     [changeMenu, editor, rail]
   );
 
+  const { artifactId, page, onOpenPage } = props;
+  const showBlock = useCallback(
+    (at: number): void => {
+      const { doc } = editor.state;
+      if (at > doc.content.size || doc.nodeAt(at)?.type.name !== 'entity') return;
+      flushSync(() => {
+        if (isNotNil(artifactId)) onOpenPage(page);
+        setMTab(MobileTab.Write);
+        setSplitShut((shut) => (shut === SplitShut.Editor ? SplitShut.None : shut));
+        rail?.close();
+      });
+      editor.commands.setNodeSelection(at);
+      const block = editor.view.nodeDOM(at);
+      if (block instanceof HTMLElement) block.scrollIntoView({ block: 'center' });
+    },
+    [editor, rail, artifactId, page, onOpenPage]
+  );
+
   // The scan config's grab bar: it stays beside a shut pane, so dragging back opens it again.
   const dragSplit = (left: number): void => {
     const width = splitRef.current?.getBoundingClientRect().width;
@@ -314,6 +333,12 @@ export function LogPage(props: ILogPageProps) {
               rail.slot as HTMLElement
             )
           )
+          .with(RailTab.Entities, () =>
+            createPortal(
+              <EntitiesTab editor={editor} onShow={showBlock} />,
+              rail.slot as HTMLElement
+            )
+          )
           .with(RailTab.Pages, () => null)
           .exhaustive()
       : null;
@@ -339,6 +364,15 @@ export function LogPage(props: ILogPageProps) {
           me={me}
           onShow={(change) => flash(change.from, change.to)}
         />
+        {shown && isNotNil(rail) ? (
+          <PageEditToast
+            edits={rail.edits}
+            pages={props.pages}
+            settings={settings}
+            me={me}
+            onOpen={props.onOpenPage}
+          />
+        ) : null}
       </ToastStack>
     </>
   );

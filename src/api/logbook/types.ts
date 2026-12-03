@@ -14,6 +14,7 @@ export const CollaborationNotice = {
   ReadOnly: 'read-only',
   Closing: 'closing',
   Pages: 'pages',
+  Edited: 'edited',
 } as const;
 export type TCollaborationNotice = TValueOf<typeof CollaborationNotice>;
 

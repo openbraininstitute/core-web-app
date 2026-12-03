@@ -1,188 +1,119 @@
-import { isNil, isNotNil } from 'es-toolkit';
-import { LayoutGroup, motion } from 'motion/react';
-import { useEffect, useEffectEvent, useId, useMemo, useState } from 'react';
-import { match, P } from 'ts-pattern';
+import { isNil, uniqBy } from 'es-toolkit';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { match } from 'ts-pattern';
 
-import { dataBrowseListingUsesBrainRegionHierarchy } from '@/api/entitycore/types/extended-entity-type';
-import { BrainRegionDirection } from '@/api/entitycore/types/shared/request';
+import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { WorkspaceScope, WorkspaceSection } from '@/constants';
-import { EntityTypeGroup } from '@/entity-configuration/domain/group';
-import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
-import { useAvailableHierarchySpeciesQuery } from '@/features/brain-region-hierarchy/hooks';
 import { useFlags } from '@/features/feature-flags';
 import { blockTypeOf } from '@/features/logbook/api/entities';
-import { REGION_SEARCH_MAX } from '@/features/logbook/constants';
-import { groupLooks } from '@/features/logbook/editor/blocks/entity-look';
-import { hexOf } from '@/features/logbook/helpers';
-import { EntityType } from '@/features/logbook/types';
+import { ENTITY_PICKER_GRID_ID } from '@/features/logbook/constants';
 import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
 import { DATA_BROWSE_ALLOWED_ENTITIES } from '@/features/views/listing/data-browse-entities';
-import { BouncyAccordion } from '@/ui/molecules/bouncy-accordion';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
+import { DataInnerLayout } from '@/ui/layouts/explore-inner-layout';
 import { Icon } from '@/ui/molecules/icon';
 import { Modal } from '@/ui/molecules/modal';
-import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/ui/molecules/select';
+import { DataNavContext } from '@/ui/segments/explore/data-nav-context';
+import { DefaultContent as ExploreDefaultContent } from '@/ui/segments/explore/default-content';
 import {
   BrowseExperimentalDataExtendedTypes,
+  ExploreDataTypeTabs,
   isShownInData,
   ModelDataExtendedTypes,
   SimulationDataExtendedTypes,
 } from '@/ui/segments/explore/helpers';
-import { MiniDetailViewRenderer } from '@/ui/segments/mini-detail-view';
-import { cn } from '@/utils/css-class';
+import {
+  makeSelectEntityClickEvent,
+  useMiniDetailView,
+} from '@/ui/segments/mini-detail-view/event';
+import { TabsSelector } from '@/ui/segments/shared/scope-selector';
+import { AppUInterfaceSection, resolveDataKey } from '@/utils/key-builder';
 
-import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { EntityCoreIdentifiableNamed } from '@/api/entitycore/types/shared/global';
 import type { TWorkspaceScope } from '@/constants';
-import type { TEntityTypeGroup } from '@/entity-configuration/domain/group';
-import type { TBrainRegionHierarchyOption } from '@/features/brain-region-hierarchy/types';
-import type { FeatureFlags, FlagKey } from '@/features/feature-flags';
+import type { FeatureFlags } from '@/features/feature-flags';
 import type {
   IEntityGridPickerProps,
-  INavSection,
   IPickedEntity,
-  TNavItem,
-  TPicks,
+  IPickerListing,
+  TPickedRows,
 } from '@/features/logbook/types';
-import type { TIconName } from '@/ui/molecules/icon';
+import type { IDataNav } from '@/ui/segments/explore/data-nav-context';
+import type { TExploreDataTypeTabs } from '@/ui/segments/explore/helpers';
 
+const GROUPS = [
+  [ExploreDataTypeTabs.Experimental, BrowseExperimentalDataExtendedTypes],
+  [ExploreDataTypeTabs.Models, ModelDataExtendedTypes],
+  [ExploreDataTypeTabs.Simulations, SimulationDataExtendedTypes],
+] as const;
 const allowed = new Set<string>(DATA_BROWSE_ALLOWED_ENTITIES);
-const gridItems = (
-  configs: Readonly<
-    Record<string, { title: string; extendedType: string; requiredFeatures?: readonly FlagKey[] }>
-  >,
-  flags: FeatureFlags
-) =>
-  Object.values(configs)
-    .filter((c) => allowed.has(c.extendedType) && isShownInData(c, flags))
-    .map((c) => ({
-      key: c.extendedType,
-      label: c.title,
-      coreType: c.extendedType as TExtendedEntitiesTypeDict,
-    }));
-const lookOf = (group: TEntityTypeGroup) =>
-  groupLooks[group] ?? { colour: 'var(--color-primary-9)', tint: 'var(--color-rule-soft)' };
 
-/** The Data nav's three groups, in its order and with its feature flags, so both list the same types. */
-const sectionsFor = (flags: FeatureFlags): readonly INavSection[] => [
-  {
-    id: 'experimental',
-    title: 'Experimental',
-    icon: 'morphology',
-    look: lookOf(EntityTypeGroup.Experimental),
-    items: gridItems(BrowseExperimentalDataExtendedTypes, flags),
-  },
-  {
-    id: 'model',
-    title: 'Model',
-    icon: 'circuit',
-    look: lookOf(EntityTypeGroup.Models),
-    items: gridItems(ModelDataExtendedTypes, flags),
-  },
-  {
-    id: 'simulations',
-    title: 'Simulations',
-    icon: 'simulation',
-    look: lookOf(EntityTypeGroup.Simulations),
-    items: gridItems(SimulationDataExtendedTypes, flags),
-  },
-];
-const sectionOf = (sections: readonly INavSection[], key: string | undefined) =>
-  sections.find((s) => s.items.some((i) => i.key === key));
+function firstListing(flags: FeatureFlags): {
+  readonly group: TExploreDataTypeTabs;
+  readonly listing: IPickerListing;
+} {
+  const listed = GROUPS.flatMap(([group, configs]) =>
+    Object.values(configs)
+      .filter((config) => allowed.has(config.extendedType) && isShownInData(config, flags))
+      .map((config) => ({ group, dataType: config.extendedType as TExtendedEntitiesTypeDict }))
+  );
+  const first =
+    listed.find((item) => item.dataType === ExtendedEntitiesTypeDict.Circuit) ?? listed[0];
+  return {
+    group: first?.group ?? ExploreDataTypeTabs.Experimental,
+    listing: { dataType: first?.dataType ?? ExtendedEntitiesTypeDict.CellMorphology },
+  };
+}
 
-const SCOPES: readonly {
-  readonly value: TWorkspaceScope;
-  readonly label: string;
-  readonly icon: TIconName;
-}[] = [
-  { value: WorkspaceScope.Combined, label: 'All', icon: 'layers' },
-  { value: WorkspaceScope.Project, label: 'This project', icon: 'people' },
-  { value: WorkspaceScope.Public, label: 'Public', icon: 'globe' },
-];
+const keyOf = (listing: IPickerListing): string =>
+  `${listing.dataType}/${listing.variantSlug ?? ''}`;
 
-const ALL_SPECIES = 'all';
-const PILL =
-  'inline-flex h-[30px] flex-none items-center gap-1.5 rounded-full border-0 px-3 text-[13px] font-semibold text-primary-9 transition-colors hover:bg-white aria-pressed:bg-primary-9 aria-pressed:text-white';
-const FILTER =
-  'inline-flex h-9 min-w-0 items-center gap-2 rounded-full border border-rule bg-white px-3 text-[13px] font-semibold text-primary-9 transition-colors hover:border-neutral-2 disabled:cursor-not-allowed disabled:opacity-50';
-const MENU = 'rounded-2xl border border-rule bg-white p-1.5 text-primary-9 shadow-pop';
-const MENU_ITEM =
-  'flex w-full cursor-pointer items-center gap-2.5 rounded-xl py-1.5 pr-8 pl-1.5 text-left text-[13px] text-primary-9 outline-none hover:bg-fill-item-hover focus:bg-fill-item-hover';
-
+/** Picks entities with the Data page's own nav, grid and mini detail view. Its state lives here and goes down with `DataNavContext`, not in the address. */
 export function EntityGridPicker({ multiple, onPick, onClose }: IEntityGridPickerProps) {
-  const gridId = useId();
-  const sections = sectionsFor(useFlags());
-  const [active, setActive] = useState<TNavItem | undefined>(
-    () =>
-      sections.flatMap((s) => s.items).find((i) => i.key === EntityType.Circuit) ??
-      sections[0]?.items[0]
-  );
-  const [openSection, setOpenSection] = useState<string | null>(
-    () => sectionOf(sections, active?.key)?.id ?? null
-  );
-  const [navOpen, setNavOpen] = useState(false);
-  const [scope, setScope] = useState<TWorkspaceScope>(WorkspaceScope.Combined);
-  const [hierarchyId, setHierarchyId] = useState<string>(ALL_SPECIES);
-  const [region, setRegion] = useState<{ readonly id: string; readonly label: string } | null>(
-    null
-  );
-  const [picks, setPicks] = useState<TPicks>({});
-  const [rows, setRows] = useState<Readonly<Record<string, EntityCoreIdentifiableNamed[]>>>({});
-  const [preview, setPreview] = useState<{
-    readonly record: EntityCoreObjectTypes;
-    readonly dataType: TExtendedEntitiesTypeDict;
-  } | null>(null);
+  const { projectId } = useWorkspace();
+  const flags = useFlags();
+  const [start] = useState(() => firstListing(flags));
+  const [scope, setScope] = useState<TWorkspaceScope>(WorkspaceScope.Public);
+  const [group, setGroup] = useState(start.group);
+  const [listing, setListing] = useState(start.listing);
+  const [picked, setPicked] = useState<TPickedRows>({});
+  const { setMdv } = useMiniDetailView();
 
-  const species = hierarchyId === ALL_SPECIES ? null : hierarchyId;
-  const tree = useBrainRegionRootHierarchyQuery(isNil(species) ? undefined : { hId: species });
-  const hierarchies = useAvailableHierarchySpeciesQuery().remoteAvailableHierarchies ?? [];
-  const coreType = active?.coreType ?? null;
-  const usesRegion = isNotNil(coreType) && dataBrowseListingUsesBrainRegionHierarchy(coreType);
-  const regionId = region?.id ?? (isNil(species) ? null : (tree.result.root?.id ?? null));
-  const regionParams = useMemo(
-    () =>
-      usesRegion && isNotNil(regionId)
-        ? {
-            within_brain_region_brain_region_id: regionId,
-            within_brain_region_direction: BrainRegionDirection.ASCENDANTS_AND_DESCENDANTS,
-          }
-        : undefined,
-    [usesRegion, regionId]
+  const listingKey = keyOf(listing);
+  const all = uniqBy(
+    Object.values(picked).flatMap(({ dataType, rows }) =>
+      rows.map(
+        (row): IPickedEntity => ({ id: row.id, name: row.name, type: blockTypeOf(dataType) })
+      )
+    ),
+    (entity) => entity.id
   );
-  const all = sections.flatMap((s) => s.items).flatMap((i) => picks[i.key] ?? []);
-  const activeSection = sectionOf(sections, active?.key);
-  const heading =
-    isNil(active) || isNil(activeSection) ? null : (
-      <TypeChip section={activeSection} label={active.label} onOpen={() => setNavOpen(true)} />
-    );
+  const nav: IDataNav = {
+    scope,
+    group,
+    dataType: listing.dataType,
+    variantSlug: listing.variantSlug,
+    instanceId: ENTITY_PICKER_GRID_ID,
+    onGroupChange: setGroup,
+    onListingChange: (dataType, variant) => setListing({ dataType, variantSlug: variant?.slug }),
+  };
 
-  const choose = (key: string, chosen: readonly IPickedEntity[]): void =>
-    setPicks((current) => (multiple ? { ...current, [key]: chosen } : { [key]: chosen.slice(-1) }));
+  const changeScope = (next: string): void => {
+    makeSelectEntityClickEvent({ display: false, data: null });
+    setMdv(false);
+    setScope(next as TWorkspaceScope);
+  };
   const chooseRows = (selected: EntityCoreIdentifiableNamed[]): void => {
-    if (isNil(active) || isNil(coreType)) return;
-    const kept = multiple ? selected : selected.slice(-1);
-    setRows((current) => (multiple ? { ...current, [active.key]: kept } : { [active.key]: kept }));
-    choose(
-      active.key,
-      kept.map((row) => ({ id: row.id, name: row.name, type: blockTypeOf(coreType) }))
-    );
+    if (selected.length === 0 && isNil(picked[listingKey])) return;
+    const rows = multiple ? selected : selected.slice(-1);
+    const entry = { [listingKey]: { dataType: listing.dataType, rows } };
+    setPicked((current) => (multiple ? { ...current, ...entry } : entry));
   };
   const confirm = (): void => {
     if (all.length === 0) return;
     onPick(all);
     onClose();
-  };
-  const select = (item: TNavItem): void => {
-    setActive(item);
-    setPreview(null);
-    setNavOpen(false);
   };
 
   const closeOnEscape = useEffectEvent((event: KeyboardEvent): void => {
@@ -209,190 +140,45 @@ export function EntityGridPicker({ multiple, onPick, onClose }: IEntityGridPicke
       className="logbook-card flex h-[min(860px,calc(100vh-32px))] w-[min(1360px,calc(100vw-32px))] flex-col overflow-hidden rounded-[24px] shadow-card"
       bodyClassName="relative flex max-h-none min-h-0 flex-1 flex-col overflow-hidden p-0"
     >
-      <header className="flex flex-none items-center gap-3 border-b border-rule-soft px-5 py-3.5 max-sm:px-3">
-        <span className="grid size-[34px] flex-none place-items-center rounded-full bg-primary-0 text-primary-7 max-sm:hidden">
-          <Icon name={multiple ? 'link' : 'replace'} size={16} />
-        </span>
-        <h2 className="mr-auto min-w-0 truncate text-[17px] font-bold text-primary-9">{title}</h2>
-        {/* biome-ignore lint/a11y/useSemanticElements: a segmented button group, not a form fieldset */}
-        <div
-          className="flex h-[34px] items-center rounded-full bg-neutral-1 p-0.5"
-          role="group"
-          aria-label="Scope"
-        >
-          {SCOPES.map((s) => (
-            <button
-              key={s.value}
-              type="button"
-              className={PILL}
-              aria-pressed={scope === s.value}
-              aria-label={s.label}
-              title={s.label}
-              onClick={() => setScope(s.value)}
-            >
-              <Icon name={s.icon} size={14} />
-              <span className="max-sm:hidden">{s.label}</span>
-            </button>
-          ))}
-        </div>
+      <header className="flex flex-none items-center gap-3 px-3 pt-3 pb-2">
+        <TabsSelector
+          id="logbook-picker-scope"
+          activeTab={scope}
+          onValueChange={changeScope}
+          className="w-auto max-w-max"
+        />
+        <h2 className="ml-auto min-w-0 truncate text-[17px] font-bold text-primary-9">{title}</h2>
         <button type="button" className="modal-close" aria-label="Close" onClick={onClose}>
           <Icon name="close" size={14} stroke={2.4} />
         </button>
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        {navOpen ? (
-          <button
-            type="button"
-            className="absolute inset-0 z-55 cursor-default border-0 bg-primary-10/32 md:hidden"
-            aria-label="Close the list of types"
-            onClick={() => setNavOpen(false)}
-          />
-        ) : null}
-        <nav
-          className="scroll-thin w-[264px] flex-none overflow-y-auto bg-white p-3 max-md:drawer max-md:absolute max-md:z-60 max-md:w-[min(360px,calc(100%-40px))]"
-          data-open={navOpen}
-          aria-label="Entity types"
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape' || !navOpen) return;
-            event.preventDefault();
-            setNavOpen(false);
-          }}
-        >
-          <div className="mb-2 flex items-center justify-between pl-1 md:hidden">
-            <span className="label-caps">Entity types</span>
-            <button
-              type="button"
-              className="modal-close"
-              aria-label="Close the list of types"
-              onClick={() => setNavOpen(false)}
+      <div className="min-h-0 flex-1">
+        <DataNavContext value={nav}>
+          <DataInnerLayout>
+            <ExploreDefaultContent
+              dataKey={resolveDataKey({ projectId, section: AppUInterfaceSection.Data })}
             >
-              <Icon name="close" size={14} stroke={2.4} />
-            </button>
-          </div>
-          <LayoutGroup id={`${gridId}-types`}>
-            <BouncyAccordion
-              value={openSection}
-              onValueChange={setOpenSection}
-              classNames={{ item: 'shadow-block-btn' }}
-              items={sections.map((section) => ({
-                id: section.id,
-                icon: (
-                  <span
-                    className="grid size-7 place-items-center rounded-full"
-                    style={{ background: section.look.tint, color: section.look.colour }}
-                  >
-                    <Icon name={section.icon} size={15} />
-                  </span>
-                ),
-                title: (
-                  <span className="flex items-center gap-2">
-                    <span className="flex min-w-0 flex-col">
-                      {section.title}
-                      {section === activeSection && openSection !== section.id ? (
-                        <span
-                          className="truncate text-[12px] font-semibold"
-                          style={{ color: section.look.colour }}
-                        >
-                          {active?.label}
-                        </span>
-                      ) : null}
-                    </span>
-                    <PickCount
-                      count={section.items.reduce((n, i) => n + (picks[i.key]?.length ?? 0), 0)}
-                    />
-                  </span>
-                ),
-                description: (
-                  <TypeList
-                    section={section}
-                    activeKey={active?.key}
-                    picks={picks}
-                    onSelect={select}
-                  />
-                ),
-              }))}
-            />
-          </LayoutGroup>
-        </nav>
-
-        <div
-          className={cn(
-            'grid min-h-0 min-w-0 flex-1 gap-3 p-3',
-            isNil(preview)
-              ? "grid-cols-1 [grid-template-areas:'body']"
-              : "grid-cols-[minmax(0,1fr)_minmax(320px,400px)] [grid-template-areas:'body_mini-view']"
-          )}
-        >
-          {match(active)
-            .with(P.nullish, () => null)
-            .with({ coreType: P.string }, (item) => (
               <BrowseEntityScope
-                id={`${gridId}-${item.key}`}
+                key={listingKey}
+                id={ENTITY_PICKER_GRID_ID}
                 section={WorkspaceSection.Data}
-                dataType={item.coreType}
+                dataType={listing.dataType}
+                variantSlug={listing.variantSlug}
                 scope={scope}
-                extraQueryParams={regionParams}
-                extraToolbarSlots={{
-                  entityType: heading,
-                  brainRegion: (
-                    <>
-                      <SpeciesFilter
-                        value={hierarchyId}
-                        hierarchies={hierarchies}
-                        onChange={(value) => {
-                          setHierarchyId(value);
-                          setRegion(null);
-                        }}
-                      />
-                      <RegionFilter
-                        options={isNil(species) ? [] : tree.result.options}
-                        value={region}
-                        disabled={isNil(species) || !usesRegion}
-                        hint={
-                          usesRegion
-                            ? 'Pick a species to filter by brain region.'
-                            : 'This type has no brain region to filter by.'
-                        }
-                        onChange={setRegion}
-                      />
-                    </>
-                  ),
-                }}
-                requireBrainRegion={false}
-                requireSpeciesSelector={false}
-                requireScopeSelector={false}
-                requireMiniDetailView={false}
                 allowDownload={false}
                 allowDelete={false}
                 mainTableProps={{
                   selectionType: multiple ? 'checkbox' : 'radio',
-                  selectedRows: rows[item.key] ?? [],
+                  selectedRows: picked[listingKey]?.rows ?? [],
                   onRowsSelected: chooseRows,
                   hideSelectAll: !multiple,
-                  onCellClick: (_basePath, record, recordType) =>
-                    setPreview({ record: record as EntityCoreObjectTypes, dataType: recordType }),
                 }}
-                classNames={{
-                  container: 'h-full min-h-0 w-full min-w-0 overflow-hidden [grid-area:body]',
-                }}
+                miniViewProps={{ openDetailsInNewTab: true, hideUseModelAction: true }}
               />
-            ))
-            .exhaustive()}
-          {isNil(preview) ? null : (
-            <div className="h-full min-h-0 [grid-area:mini-view]">
-              <MiniDetailViewRenderer
-                section={WorkspaceSection.Data}
-                record={preview.record}
-                dataType={preview.dataType}
-                theme="light"
-                onClose={() => setPreview(null)}
-                openDetailsInNewTab
-                hideUseModelAction
-              />
-            </div>
-          )}
-        </div>
+            </ExploreDefaultContent>
+          </DataInnerLayout>
+        </DataNavContext>
       </div>
 
       <footer className="flex flex-none items-center justify-end gap-3 border-t border-rule-soft px-5 py-3">
@@ -417,263 +203,5 @@ export function EntityGridPicker({ multiple, onPick, onClose }: IEntityGridPicke
         </button>
       </footer>
     </Modal>
-  );
-}
-
-function PickCount({
-  count,
-  inverted = false,
-}: {
-  readonly count: number;
-  readonly inverted?: boolean;
-}) {
-  if (count === 0) return null;
-  return (
-    <span
-      className={cn(
-        'grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold',
-        inverted ? 'bg-white text-primary-9' : 'bg-primary-6 text-white'
-      )}
-    >
-      {count}
-    </span>
-  );
-}
-
-function TypeList({
-  section,
-  activeKey,
-  picks,
-  onSelect,
-}: {
-  readonly section: INavSection;
-  readonly activeKey: string | undefined;
-  readonly picks: TPicks;
-  readonly onSelect: (item: TNavItem) => void;
-}) {
-  return (
-    <ul className="flex flex-col gap-0.5">
-      {section.items.map((item) => {
-        const current = item.key === activeKey;
-        return (
-          <li key={item.key}>
-            <button
-              type="button"
-              className="group relative flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-semibold text-primary-9 outline-none transition-colors hover:bg-fill-item-hover focus-visible:bg-fill-item-hover aria-[current=page]:text-white aria-[current=page]:hover:bg-transparent"
-              aria-current={current ? 'page' : undefined}
-              onClick={() => onSelect(item)}
-            >
-              {current ? (
-                <motion.span
-                  layoutId="logbook-picker-type"
-                  className="absolute inset-0 rounded-xl bg-primary-9 shadow-navy-btn"
-                  transition={{ type: 'spring', duration: 0.45, bounce: 0.25 }}
-                />
-              ) : null}
-              <span
-                className="relative size-2 flex-none rounded-full transition-transform duration-300 ease-out group-hover:scale-150 group-aria-[current=page]:scale-125"
-                style={{ background: current ? 'var(--color-white)' : section.look.colour }}
-              />
-              <span className="relative min-w-0 flex-1 truncate transition-transform duration-300 ease-out group-hover:translate-x-1 group-aria-[current=page]:translate-x-0.5">
-                {item.label}
-              </span>
-              <span className="relative">
-                <PickCount count={picks[item.key]?.length ?? 0} inverted={current} />
-              </span>
-              <span className="relative -translate-x-1.5 opacity-0 transition-[opacity,transform] duration-300 ease-out group-hover:translate-x-0 group-hover:opacity-100 group-aria-[current=page]:translate-x-0 group-aria-[current=page]:opacity-100">
-                <Icon name="arrowRight" size={14} />
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-function TypeChip({
-  section,
-  label,
-  onOpen,
-}: {
-  readonly section: INavSection;
-  readonly label: string;
-  readonly onOpen: () => void;
-}) {
-  const style = { background: section.look.tint, color: section.look.colour };
-  return (
-    <>
-      <span
-        className="inline-flex h-9 flex-none items-center gap-2 rounded-full pr-3.5 pl-1 text-[13px] font-semibold max-md:hidden"
-        style={style}
-      >
-        <span className="grid size-7 place-items-center rounded-full bg-white">
-          <Icon name={section.icon} size={14} />
-        </span>
-        <span className="opacity-75">{section.title}</span>
-        <Icon name="chevronRight" size={12} stroke={2.4} />
-        <span className="text-primary-9">{label}</span>
-      </span>
-      <button
-        type="button"
-        className="grid size-9 flex-none place-items-center rounded-full border-0 outline-none focus-visible:ring-2 focus-visible:ring-primary-4 md:hidden"
-        style={style}
-        aria-label={`${section.title}, ${label}. Choose another type`}
-        title={`${section.title} › ${label}`}
-        data-testid="logbook-picker-types"
-        onClick={onOpen}
-      >
-        <Icon name={section.icon} size={15} />
-      </button>
-    </>
-  );
-}
-
-const TRIGGER_NAME = 'max-md:[[data-slot=select-trigger]_&]:hidden';
-
-function SpeciesBadge({ name }: { readonly name: string | null }) {
-  return (
-    <span className="grid size-6 flex-none place-items-center rounded-full bg-primary-0 text-[11px] font-bold text-primary-7">
-      {isNil(name) ? <Icon name="globe" size={13} /> : name.slice(0, 1).toUpperCase()}
-    </span>
-  );
-}
-
-function SpeciesFilter({
-  value,
-  hierarchies,
-  onChange,
-}: {
-  readonly value: string;
-  readonly hierarchies: readonly {
-    readonly id: string;
-    readonly species: { readonly displayName: string };
-  }[];
-  readonly onChange: (value: string) => void;
-}) {
-  return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger
-        className={cn(FILTER, 'w-auto pl-1.5 max-md:pr-1.5')}
-        icoClassName="max-md:hidden"
-        aria-label="Species"
-      >
-        <SelectValue placeholder="All species" />
-      </SelectTrigger>
-      <SelectContent className={cn(MENU, 'min-w-[220px]')}>
-        <SelectItem value={ALL_SPECIES} className={MENU_ITEM}>
-          <SpeciesBadge name={null} />
-          <span className={TRIGGER_NAME}>All species</span>
-        </SelectItem>
-        {hierarchies.map((h) => (
-          <SelectItem key={h.id} value={h.id} className={MENU_ITEM}>
-            <SpeciesBadge name={h.species.displayName} />
-            <span className={TRIGGER_NAME}>{h.species.displayName}</span>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
-function RegionFilter({
-  options,
-  value,
-  disabled,
-  hint,
-  onChange,
-}: {
-  readonly options: readonly TBrainRegionHierarchyOption[];
-  readonly value: { readonly id: string; readonly label: string } | null;
-  readonly disabled: boolean;
-  readonly hint: string;
-  readonly onChange: (region: { readonly id: string; readonly label: string } | null) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const needle = search.trim().toLowerCase();
-  const matches = (
-    needle.length === 0 ? options : options.filter((o) => o.label.toLowerCase().includes(needle))
-  ).slice(0, REGION_SEARCH_MAX);
-  const chosen = options.find((o) => o.value === value?.id);
-  const pick = (next: { readonly id: string; readonly label: string } | null): void => {
-    onChange(next);
-    setOpen(false);
-  };
-  return (
-    <Popover open={open && !disabled} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={cn(FILTER, 'max-w-[300px] pl-1.5 max-md:pr-1.5')}
-          disabled={disabled}
-          aria-label={`Brain region: ${value?.label ?? 'Any brain region'}`}
-          title={disabled ? hint : (value?.label ?? 'Any brain region')}
-        >
-          <span className="grid size-6 flex-none place-items-center rounded-full bg-primary-0 text-primary-7">
-            <Icon name="brain_region" size={13} />
-          </span>
-          <span className="truncate max-md:hidden">{value?.label ?? 'Any brain region'}</span>
-          {isNil(chosen) ? null : (
-            <span
-              className="size-2 flex-none rounded-full"
-              style={{ background: hexOf(chosen.data.color_hex_triplet) }}
-            />
-          )}
-          <span className="flex max-md:hidden">
-            <Icon name="chevronDown" size={12} />
-          </span>
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className={cn(MENU, 'w-[340px] max-w-[calc(100vw-32px)]')}>
-        <label className="mb-1.5 flex h-9 items-center gap-2 rounded-full bg-neutral-1 px-3 text-neutral-4">
-          <Icon name="search" size={14} />
-          <span className="sr-only">Search brain regions</span>
-          <input
-            className="min-w-0 flex-1 bg-transparent text-[13px] text-primary-9 outline-none"
-            placeholder="Search brain regions…"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
-        <ul className="scroll-thin flex max-h-[300px] flex-col overflow-y-auto">
-          <li>
-            <button
-              type="button"
-              className={MENU_ITEM}
-              aria-pressed={isNil(value)}
-              onClick={() => pick(null)}
-            >
-              <span className="grid size-6 flex-none place-items-center rounded-full bg-primary-0 text-primary-7">
-                <Icon name="brain_region" size={13} />
-              </span>
-              Any brain region
-            </button>
-          </li>
-          {matches.map((o) => (
-            <li key={o.value}>
-              <button
-                type="button"
-                className={cn(MENU_ITEM, 'aria-pressed:bg-primary-0')}
-                aria-pressed={value?.id === o.value}
-                onClick={() => pick({ id: o.value, label: o.label })}
-              >
-                <span className="grid size-6 flex-none place-items-center">
-                  <span
-                    className="size-2.5 rounded-full ring-2 ring-white"
-                    style={{ background: hexOf(o.data.color_hex_triplet) }}
-                  />
-                </span>
-                <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                {value?.id === o.value ? <Icon name="check" size={14} /> : null}
-              </button>
-            </li>
-          ))}
-          {matches.length === 0 ? (
-            <li className="px-3 py-2 text-[13px] text-neutral-4">No region matches.</li>
-          ) : null}
-        </ul>
-      </PopoverContent>
-    </Popover>
   );
 }

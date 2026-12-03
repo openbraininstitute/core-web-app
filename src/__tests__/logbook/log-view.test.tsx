@@ -1,14 +1,18 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render as renderBare, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { PageKind } from '@/api/logbook/types';
+import { PageEdits } from '@/features/logbook/collaboration/page-edits';
 import { WARM_KEEP_MS } from '@/features/logbook/constants';
 import { Latest } from '@/features/logbook/helpers';
 import { LogRailContext } from '@/features/logbook/log/context';
 import { LogView } from '@/features/logbook/log/log-view';
 import { tabKey } from '@/features/logbook/log/open-tabs';
 import { Layout, RailTab, TabKind, ViewMode } from '@/features/logbook/types';
+import { keyBuilderLogbook } from '@/ui/use-query-keys/logbook';
 
+import type { ReactElement, ReactNode } from 'react';
 import type { IPage } from '@/api/logbook/types';
 import type { ILogPageProps, ILogRail, ILogViewProps } from '@/features/logbook/types';
 
@@ -100,6 +104,23 @@ const props = (pageId: string | null): ILogViewProps => ({
   onMode: () => undefined,
   onBack: () => undefined,
   onOpenList: () => undefined,
+});
+const queries = new QueryClient();
+const render = (ui: ReactElement) =>
+  renderBare(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queries}>{children}</QueryClientProvider>
+    ),
+  });
+const railOf = (pageOpener = new Latest<((target: IPage) => void) | null>(null)): ILogRail => ({
+  tab: RailTab.Pages,
+  slot: null,
+  shown: true,
+  historyShown: false,
+  show: () => undefined,
+  close: () => undefined,
+  pageOpener,
+  edits: new PageEdits(),
 });
 const view = (id: string): HTMLElement => screen.getByTestId(`view-${id}`);
 const onScreen = (id: string): boolean => view(id).parentElement?.className === 'contents';
@@ -216,15 +237,7 @@ test('a page deleted while warm loses its view and tab; deleted on screen, it st
 
 test('a page row clicked while an artifact covers that same page shows the page again', async () => {
   const pageOpener = new Latest<((target: IPage) => void) | null>(null);
-  const rail: ILogRail = {
-    tab: RailTab.Pages,
-    slot: null,
-    shown: true,
-    historyShown: false,
-    show: () => undefined,
-    close: () => undefined,
-    pageOpener,
-  };
+  const rail = railOf(pageOpener);
   const shown = render(
     <LogRailContext.Provider value={rail}>
       <LogView {...props(null)} />
@@ -240,4 +253,39 @@ test('a page row clicked while an artifact covers that same page shows the page 
 
   shown.unmount();
   expect(pageOpener.get()).toBeNull();
+});
+
+test('an edit of another page is kept as unseen with its writers named, until that page is shown', async () => {
+  state.pages = [main, a, b];
+  queries.setQueryData(keyBuilderLogbook.contributors(PROJECT, LOG), [
+    { actorId: 1, userId: 'me', label: 'Me', via: 'ui', lastAt: '2026-11-20T12:00:00Z' },
+    { actorId: 2, userId: 'me', label: 'me-claude', via: 'agent', lastAt: '2026-11-20T12:00:00Z' },
+  ]);
+  const rail = railOf();
+  const edited = (pageId: string, actorIds: number[], at: string) =>
+    act(() =>
+      state.stateless.get('a')?.({
+        payload: JSON.stringify({ type: 'edited', pageId, actorIds, at }),
+      })
+    );
+  const shown = render(
+    <LogRailContext.Provider value={rail}>
+      <LogView {...props('a')} />
+    </LogRailContext.Provider>
+  );
+  await screen.findByTestId('view-a');
+
+  edited('b', [1], '2026-12-02T10:00:00.000Z');
+  edited('b', [1, 2], '2026-12-02T10:00:05.000Z');
+  await waitFor(() => expect(rail.edits.snapshot().unseen['b']?.actors[0]?.name).toBe('me-claude'));
+  expect(rail.edits.snapshot().unseen['b']?.actors).toHaveLength(1);
+  expect(rail.edits.snapshot().toast?.pageId).toBe('b');
+  expect(state.refreshPages).not.toHaveBeenCalled();
+
+  shown.rerender(
+    <LogRailContext.Provider value={rail}>
+      <LogView {...props('b')} />
+    </LogRailContext.Provider>
+  );
+  await waitFor(() => expect(rail.edits.snapshot()).toEqual({ unseen: {}, toast: null }));
 });

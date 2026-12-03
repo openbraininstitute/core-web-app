@@ -113,8 +113,14 @@ export const OFFLINE_AFTER_MS = 2000;
 /** Wait for the server's saved notice before treating it as lost. */
 export const OTHERS_SAVE_WAIT_MS = 5000;
 
-/** Most brain regions listed for one search. */
-export const REGION_SEARCH_MAX = 60;
+/** The entity picker's grid `id`: keeps its saved filters and ticked rows apart from the Data page's listing of the same type. */
+export const ENTITY_PICKER_GRID_ID = 'logbook-picker';
+
+/** Height of the block menu's handle, in px. */
+export const BLOCK_MENU_HANDLE_PX = 28;
+
+/** How many of a folder's files show on the sheet that sticks out of its card. */
+export const FOLDER_PEEK = 3;
 
 /** Longest page name typed after `[[` that still keeps the page list open. */
 export const PAGE_QUERY_MAX = 60;

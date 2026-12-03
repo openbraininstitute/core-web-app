@@ -89,3 +89,32 @@ test('saved: own moves both times, a save of others only the page time, no field
   Notices.receive(JSON.stringify({ type: 'saved' }), 3000);
   expect(Notices.snapshot()).toMatchObject({ savedAt: 3000, pageSavedAt: 3000 });
 });
+
+test('an edited notice is read with its time as a number, and renders nothing; a malformed one is dropped', () => {
+  const Notices = new CollaborationNotices();
+  let renders = 0;
+  Notices.subscribe(() => {
+    renders += 1;
+  });
+  const edited = (fields: Record<string, unknown>) =>
+    Notices.receive(
+      JSON.stringify({
+        type: 'edited',
+        pageId: 'p-1',
+        actorIds: [7, 9],
+        at: '2026-12-02T10:00:00.000Z',
+        ...fields,
+      })
+    );
+  expect(edited({})).toEqual({
+    type: 'edited',
+    pageId: 'p-1',
+    actorIds: [7, 9],
+    at: Date.parse('2026-12-02T10:00:00.000Z'),
+  });
+  expect(edited({ pageId: 3 })).toBeNull();
+  expect(edited({ actorIds: ['7'] })).toBeNull();
+  expect(edited({ at: 'yesterday' })).toBeNull();
+  expect(edited({ at: undefined })).toBeNull();
+  expect(renders).toBe(0);
+});

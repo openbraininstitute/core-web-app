@@ -8,9 +8,12 @@ import type { Editor } from '@tiptap/react';
 import type {
   IFormat,
   IFormatState,
+  IKindLook,
   ILinkEdit,
   ILinkTarget,
+  ITextStyleOption,
   TAlign,
+  TBlockKind,
   TFormat,
   TTextStyle,
 } from '@/features/logbook/types';
@@ -139,7 +142,7 @@ export const INLINE_FORMATS: readonly IFormat[] = [
   {
     key: Format.Code,
     label: 'Inline code',
-    icon: 'code',
+    icon: 'codeSlash',
     keys: 'Mod-e',
     run: (e) => e.chain().focus().toggleCode().run(),
   },
@@ -176,41 +179,51 @@ export const BLOCK_FORMATS: readonly IFormat[] = [
   },
 ];
 
-export const TEXT_STYLES: readonly { readonly style: TTextStyle; readonly label: string }[] = [
-  { style: TextStyle.Paragraph, label: 'Text' },
-  { style: TextStyle.Heading1, label: 'Heading 1' },
-  { style: TextStyle.Heading2, label: 'Heading 2' },
-  { style: TextStyle.Heading3, label: 'Heading 3' },
+export const TEXT_STYLES: readonly ITextStyleOption[] = [
+  { style: TextStyle.Paragraph, label: 'Text', glyph: 'T' },
+  { style: TextStyle.Heading1, label: 'Heading 1', glyph: 'H1' },
+  { style: TextStyle.Heading2, label: 'Heading 2', glyph: 'H2' },
+  { style: TextStyle.Heading3, label: 'Heading 3', glyph: 'H3' },
+  { style: TextStyle.Heading4, label: 'Heading 4', glyph: 'H4' },
+  { style: TextStyle.Heading5, label: 'Heading 5', glyph: 'H5' },
 ];
 
-const LEVELS = {
+export const HEADING_LEVELS = {
   [TextStyle.Heading1]: 1,
   [TextStyle.Heading2]: 2,
   [TextStyle.Heading3]: 3,
+  [TextStyle.Heading4]: 4,
+  [TextStyle.Heading5]: 5,
 } as const;
 
+const STYLE_OF_LEVEL: ReadonlyMap<number, TTextStyle> = new Map(
+  TEXT_STYLES.flatMap(({ style }) =>
+    style === TextStyle.Paragraph ? [] : [[HEADING_LEVELS[style], style] as const]
+  )
+);
+
+/** The text style of a heading level. Null for a level the editor has no style for. */
+export const styleOfLevel = (level: unknown): TTextStyle | null =>
+  STYLE_OF_LEVEL.get(Number(level)) ?? null;
+
 export function textStyleOf(editor: Editor): TTextStyle {
-  return match(editor)
-    .when(
-      (e) => e.isActive('heading', { level: 1 }),
-      () => TextStyle.Heading1
-    )
-    .when(
-      (e) => e.isActive('heading', { level: 2 }),
-      () => TextStyle.Heading2
-    )
-    .when(
-      (e) => e.isActive('heading', { level: 3 }),
-      () => TextStyle.Heading3
-    )
-    .otherwise(() => TextStyle.Paragraph);
+  const level: unknown = editor.isActive('heading') ? editor.getAttributes('heading')['level'] : 0;
+  return styleOfLevel(level) ?? TextStyle.Paragraph;
 }
 
 export function setTextStyle(editor: Editor, style: TTextStyle): void {
   const chain = editor.chain().focus();
   if (style === TextStyle.Paragraph) chain.setParagraph().run();
-  else chain.setHeading({ level: LEVELS[style] }).run();
+  else chain.setHeading({ level: HEADING_LEVELS[style] }).run();
 }
+
+const NO_LOOK: IKindLook = { label: 'Block', icon: 'cube' };
+
+/** How a block kind shows in a menu. A card, a table or a rule (null) shows as a cube. */
+export const kindLookOf = (kind: TBlockKind | null): IKindLook =>
+  TEXT_STYLES.find((option) => option.style === kind) ??
+  BLOCK_FORMATS.find((format) => format.key === kind) ??
+  NO_LOOK;
 
 export const ALIGNMENTS: readonly {
   readonly align: TAlign;
