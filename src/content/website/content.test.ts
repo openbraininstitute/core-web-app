@@ -69,7 +69,21 @@ it('renders every saved pricing plan even when a newer feature list is absent', 
   const plans = await getPricingContent();
   expect(plans).toHaveLength(4);
   for (const plan of plans) {
-    expect(plan.extract_features).toEqual([]);
+    expect(Array.isArray(plan.extract_features)).toBe(true);
     expect(() => renderToStaticMarkup(createElement(PlanBody, { plan }))).not.toThrow();
   }
+});
+
+it.each([
+  ['Free', '5 credits / extraction', '50 credits / extraction'],
+  ['Pro', '2.5 credits / extraction', '25 credits / extraction'],
+])('shows circuit extraction prices on the %s plan', async (name, small, large) => {
+  const plan = (await getPricingContent()).find((p) => p.name === name);
+  if (!plan) throw new Error(`Missing ${name} plan`);
+  const html = renderToStaticMarkup(createElement(PlanBody, { plan }));
+  expect(html).toContain('Extract');
+  expect(html).toContain('Small circuit (≤ 20 neurons)');
+  expect(html).toContain(small);
+  expect(html).toContain('Large circuit (&gt; 20 neurons)');
+  expect(html).toContain(large);
 });

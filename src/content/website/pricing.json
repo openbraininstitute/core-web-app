@@ -325,6 +325,29 @@
         }
       ],
       "custom_plan": true,
+      "extract_features": [
+        {
+          "_key": "2a6e5fe15f10",
+          "_type": "planFeatures",
+          "name": "Circuit",
+          "subItems": [
+            {
+              "_key": "0318c3b30023",
+              "_type": "planFeatureSubItem",
+              "available": true,
+              "cost": "2.5 credits / extraction",
+              "name": "Small circuit (≤ 20 neurons)"
+            },
+            {
+              "_key": "39a12bcdd959",
+              "_type": "planFeatureSubItem",
+              "available": true,
+              "cost": "25 credits / extraction",
+              "name": "Large circuit (> 20 neurons)"
+            }
+          ]
+        }
+      ],
       "general_features": [
         {
           "_key": "ff11edd2a085",
@@ -531,6 +554,29 @@
         }
       ],
       "custom_plan": false,
+      "extract_features": [
+        {
+          "_key": "b24fc62c2727",
+          "_type": "planFeatures",
+          "name": "Circuit",
+          "subItems": [
+            {
+              "_key": "41dc265ae062",
+              "_type": "planFeatureSubItem",
+              "available": true,
+              "cost": "5 credits / extraction",
+              "name": "Small circuit (≤ 20 neurons)"
+            },
+            {
+              "_key": "992d20681ecd",
+              "_type": "planFeatureSubItem",
+              "available": true,
+              "cost": "50 credits / extraction",
+              "name": "Large circuit (> 20 neurons)"
+            }
+          ]
+        }
+      ],
       "general_features": [
         {
           "_key": "42d0fa689bc3",
