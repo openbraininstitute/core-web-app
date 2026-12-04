@@ -1190,10 +1190,18 @@ export function Walkthrough<C extends IWalkthroughChapter>({
             <div
               className={cn(
                 'pointer-events-none fixed inset-x-0 top-0 z-[70] flex items-start justify-between px-[clamp(20px,3vw,40px)] pt-[22px] max-sm:px-[16px] max-sm:pt-[14px] squat:pt-[10px]',
-                introContent && 'bg-transparent pb-[14px]',
+                introContent && 'pb-[10px]',
                 introContent && compactHeader.header
               )}
             >
+              {introContent && (
+                // the website header's glass, in with the header's buttons
+                <div
+                  aria-hidden
+                  className="absolute inset-0 -z-10 bg-white/70 backdrop-blur-md backdrop-saturate-150"
+                  style={{ opacity: buttonsWait ? 0 : 1, transition: 'opacity 700ms ease' }}
+                />
+              )}
               <Link
                 ref={logoRef}
                 href="/"
