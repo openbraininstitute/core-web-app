@@ -610,11 +610,11 @@ export default async function Overview({
       ? meshAsset((entity as IEMCellMesh).assets)
       : null;
 
-  const electrodeArray =
-    extendedType === ExtendedEntitiesTypeDict.SimulatableExtracellularRecordingArray &&
-    (entity as ISimulatableExtracellularRecordingArray).circuit_id
+  const recordingArray =
+    extendedType === ExtendedEntitiesTypeDict.SimulatableExtracellularRecordingArray
       ? (entity as ISimulatableExtracellularRecordingArray)
       : null;
+  const electrodeArray = recordingArray?.circuit_id ? recordingArray : null;
 
   const hasVisualization =
     includes(morphologyTypes, extendedType) ||
@@ -735,10 +735,9 @@ export default async function Overview({
       <EmCellMeshMetadata id={entity.id} ctx={context} variant={fieldVariant} />
     ) : null;
 
-  const electrodeArraySection =
-    extendedType === ExtendedEntitiesTypeDict.SimulatableExtracellularRecordingArray ? (
-      <ElectrodeArrayImage record={entity as ISimulatableExtracellularRecordingArray} />
-    ) : null;
+  const electrodeArraySection = recordingArray ? (
+    <ElectrodeArrayImage record={recordingArray} />
+  ) : null;
 
   const morphometricsSection = includes(morphologyTypes, extendedType) ? (
     <Morphometrics

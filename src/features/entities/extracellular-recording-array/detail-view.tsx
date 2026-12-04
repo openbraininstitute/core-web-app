@@ -10,7 +10,6 @@ import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity
 import { withErrorConfig } from '@/components/GenericErrorFallback';
 import { WorkspaceSection } from '@/constants';
 import { resolveViewerFeaturesForEntityType } from '@/entity-configuration/domain/helpers';
-import { visibleElectrodeIds } from '@/features/entities/extracellular-recording-array/helpers';
 import { ELECTRODE_FOCUSED_NEURON_OPACITY } from '@/features/scan-config/components/color-by/use-viewer-config';
 import { usePlacedElectrodeOverlays } from '@/features/scan-config/components/model-preview/use-electrode-overlays';
 import useWorkspace from '@/ui/hooks/use-workspace';
@@ -47,7 +46,7 @@ export function ElectrodeArrayViewer({
   const context = useWorkspace();
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
 
-  const toggleVisible = useCallback((id: string) => {
+  const toggleHidden = useCallback((id: string) => {
     setHiddenIds((prev) => {
       const next = new Set(prev);
       if (!next.delete(id)) next.add(id);
@@ -72,16 +71,15 @@ export function ElectrodeArrayViewer({
     arrayEntity: array,
   });
   const electrodes = useMemo(() => summariseElectrodes(overlays), [overlays]);
-  const visibleIds = useMemo(
-    () => new Set(visibleElectrodeIds(electrodes, hiddenIds)),
-    [electrodes, hiddenIds]
-  );
   // Stable identity so CircuitPreview's overlay memo does not rerun per render.
   // No `onConfigChange`: this view is read-only, which is what keeps the overlays
   // static and hides the drag/rotate help.
   const electrodeOptions = useMemo(
-    () => ({ arrayEntity: array, visibleIds: [...visibleIds] }),
-    [array, visibleIds]
+    () => ({
+      arrayEntity: array,
+      visibleIds: electrodes.map(({ id }) => id).filter((id) => !hiddenIds.has(id)),
+    }),
+    [array, electrodes, hiddenIds]
   );
 
   if (!array.circuit_id) return null;
@@ -96,8 +94,8 @@ export function ElectrodeArrayViewer({
       <ElectrodeList
         electrodes={electrodes}
         isLoading={overlaysLoading}
-        visibleIds={visibleIds}
-        onToggle={toggleVisible}
+        hiddenIds={hiddenIds}
+        onToggle={toggleHidden}
       />
       <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-neutral-2 bg-white text-primary-9">
         <ErrorBoundary
@@ -156,12 +154,12 @@ function summariseElectrodes(
 function ElectrodeList({
   electrodes,
   isLoading,
-  visibleIds,
+  hiddenIds,
   onToggle,
 }: {
   electrodes: ElectrodeSummary[];
   isLoading: boolean;
-  visibleIds: ReadonlySet<string>;
+  hiddenIds: ReadonlySet<string>;
   onToggle: (id: string) => void;
 }) {
   // Electrode ids are display names ("Electrode locations 0"), so pair each row
@@ -186,7 +184,7 @@ function ElectrodeList({
       <ul className="min-h-0 overflow-y-auto">
         {electrodes.map((electrode, index) => {
           const rowId = `${rowIdBase}-${index}`;
-          const checked = visibleIds.has(electrode.id);
+          const checked = !hiddenIds.has(electrode.id);
           return (
             <li key={electrode.id}>
               {/* label, not button: the row must stay clickable without nesting a
