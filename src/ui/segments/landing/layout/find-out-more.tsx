@@ -110,7 +110,11 @@ export function FindOutMore({
         >
           <DropdownMenuItem
             asChild
-            className={cn('cursor-pointer rounded-lg px-3 py-1.5', compact.landscapeOnly)}
+            className={cn(
+              'cursor-pointer rounded-lg px-3 py-1.5 max-sm:min-h-[44px]',
+              compact.landscapeOnly,
+              pathname !== '/' && compact.phoneHome
+            )}
           >
             {onHome && pathname === '/' ? (
               <button
@@ -126,7 +130,13 @@ export function FindOutMore({
               </Link>
             )}
           </DropdownMenuItem>
-          <DropdownMenuSeparator className={compact.landscapeOnly} />
+          <DropdownMenuSeparator
+            className={cn(
+              'bg-neutral-200',
+              compact.landscapeOnly,
+              pathname !== '/' && compact.phoneHome
+            )}
+          />
           {MENU_ITEMS.map((item) => (
             <DropdownMenuGroup
               key={item.caption}

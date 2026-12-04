@@ -2,6 +2,13 @@
   display: none;
 }
 
+/* Home in the menu off the home page, where the bar has no Home link */
+@media (max-width: 767px) {
+  .phoneHome {
+    display: flex;
+  }
+}
+
 /* the website header's frosted glass */
 .glass {
   background-color: rgb(255 255 255 / 70%);
