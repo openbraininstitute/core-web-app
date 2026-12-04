@@ -16,7 +16,6 @@ import useWorkspace from '@/ui/hooks/use-workspace';
 import { Checkbox } from '@/ui/molecules/checkbox';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { keyBuilder } from '@/ui/use-query-keys/data';
-import { cn } from '@/utils/css-class';
 
 import type { ISimulatableExtracellularRecordingArray } from '@/api/entitycore/types/entities/simulatable-extracellular-recording-array';
 
@@ -191,10 +190,7 @@ function ElectrodeList({
                   second control inside the checkbox's own button element */}
               <label
                 htmlFor={rowId}
-                className={cn(
-                  'flex w-full cursor-pointer items-center gap-3 px-4 py-3 hover:bg-neutral-1',
-                  checked && 'bg-neutral-1'
-                )}
+                className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 hover:bg-neutral-1"
               >
                 <span
                   aria-hidden

@@ -44,9 +44,7 @@ export const ExtracellularRecordingArray: EntityCoreTypeConfig<ISimulatableExtra
       extension: 'application/json',
     },
     detailViewSections: [DetailViewSectionsDict.Overview],
-    // the overview draws this array's parent circuit and overlays the electrode
-    // locations stored on the entity, so electrodes are on wherever the array
-    // itself is the subject — unlike `circuit`, which only opts in during build
+    // the overview draws the parent circuit with this array's stored electrodes
     viewer: { electrodes: true },
     isBookmarkable: false,
     isDownloadable: true,
