@@ -146,14 +146,6 @@ export function SpinyMorphologyPanes({
       colourBy={colourBy}
       palette={palette}
       onSelect={setSelection}
-      onlySelected={
-        panelOpen
-          ? {
-              value: visibility.onlySelected,
-              onChange: (onlySelected) => setVisibility((v) => ({ ...v, onlySelected })),
-            }
-          : undefined
-      }
     />
   ));
 

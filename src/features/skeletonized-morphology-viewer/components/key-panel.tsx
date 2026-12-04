@@ -3,7 +3,10 @@ import { useState } from 'react';
 
 import { MeshColorOptions } from '@/features/entities/em-cell-mesh/viewer/chrome/mesh-color-menu';
 import { surfaceColor } from '@/features/entities/em-cell-mesh/viewer/mesh-color';
-import { useChromeDismiss } from '@/features/scan-config/components/color-by/chrome-menu';
+import {
+  useChromeDismiss,
+  ViewerSwitch,
+} from '@/features/scan-config/components/color-by/chrome-menu';
 import { panelStyle } from '@/features/scan-config/components/color-by/contrast';
 import { ColorDot } from '@/features/viewer-3d/chrome/color-dot';
 import { ColorSwatch } from '@/features/viewer-3d/chrome/color-swatch';
@@ -239,7 +242,8 @@ function NeuriteEntries({
 export function KeyPanel(
   props: TSpinyKeyProps & { typesOpen: boolean; onTypesOpen(open: boolean): void }
 ) {
-  const { colourBy, colours, settings, update, meshAvailable, theme } = props;
+  const { colourBy, colours, visibility, onVisibility, settings, update, meshAvailable, theme } =
+    props;
   const { palette, setColour } = colours;
   const meshPicked = settings.meshColor !== DEFAULT_MESH_COLOR;
   const reset = () => {
@@ -252,7 +256,7 @@ export function KeyPanel(
       data-testid="spiny-key"
       className={cn(
         styles.panelReveal,
-        'secondary-scrollbar flex min-h-0 w-60 flex-col gap-2 overflow-y-auto rounded-xl p-2.5 text-xs backdrop-blur-3xl'
+        'secondary-scrollbar flex min-h-0 w-60 flex-col gap-1.5 overflow-y-auto rounded-xl p-2.5 text-xs backdrop-blur-3xl'
       )}
       style={panelStyle(theme)}
     >
@@ -292,6 +296,15 @@ export function KeyPanel(
           <Entry label="Spine surface positions" colour={DOT_COLORS.surface} shown />
         )}
       </ul>
+      <div className="flex items-center justify-between">
+        <span className="font-medium">Selected arbor only</span>
+        <ViewerSwitch
+          label="Selected arbor only"
+          testId="spiny-only-selected"
+          checked={visibility.onlySelected}
+          onChange={(onlySelected) => onVisibility((v) => ({ ...v, onlySelected }))}
+        />
+      </div>
       <div className="flex items-center" data-help-anchor>
         <button
           type="button"

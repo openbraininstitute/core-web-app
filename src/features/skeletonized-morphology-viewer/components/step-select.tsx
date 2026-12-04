@@ -17,7 +17,7 @@ import type { TStepOption } from '../types';
 
 const ALL = 'all';
 
-/** A menu of "all" and its options, with the previous and the next beside it. */
+/** A menu of "all" and its options between the previous and the next, as one control. */
 export function StepSelect({
   label,
   noun,
@@ -47,8 +47,17 @@ export function StepSelect({
       )
     );
   return (
-    <div className="flex max-w-full min-w-0 items-center gap-2">
-      <span className="text-sm text-neutral-4">{label}</span>
+    <div className="flex min-w-56 flex-1">
+      <Button
+        variant="outline"
+        size="sm"
+        className="rounded-r-none border-r-0 disabled:opacity-50"
+        aria-label={`Previous ${noun}`}
+        disabled={disabled}
+        onClick={() => step(-1)}
+      >
+        <RiArrowLeftSLine />
+      </Button>
       <Select
         disabled={disabled}
         // Empty while disabled, so the select shows its placeholder.
@@ -57,11 +66,15 @@ export function StepSelect({
       >
         <SelectTrigger
           size="sm"
-          className="w-56 min-w-0 shrink border-neutral-2 text-primary-9"
+          className="min-w-0 flex-1 justify-start rounded-none border-neutral-2 px-2.5 text-primary-9"
+          icoClassName="ml-auto"
           aria-label={label}
           data-testid={`spiny-${noun}-select`}
         >
-          <SelectValue placeholder={empty} />
+          <span className="text-neutral-4">{label}</span>
+          <span className="min-w-0 truncate">
+            <SelectValue placeholder={empty} />
+          </span>
         </SelectTrigger>
         <SelectContent className="border-neutral-2 bg-white text-primary-9">
           {!disabled && (
@@ -81,15 +94,7 @@ export function StepSelect({
       <Button
         variant="outline"
         size="sm"
-        aria-label={`Previous ${noun}`}
-        disabled={disabled}
-        onClick={() => step(-1)}
-      >
-        <RiArrowLeftSLine />
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
+        className="rounded-l-none border-l-0 disabled:opacity-50"
         aria-label={`Next ${noun}`}
         disabled={disabled}
         onClick={() => step(1)}

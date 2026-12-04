@@ -36,6 +36,7 @@ const SETTINGS = {
   dark: false,
 } as TViewSettings;
 const update = vi.fn();
+const onVisibility = vi.fn();
 
 function Key({ settings }: { settings?: Partial<TViewSettings> }) {
   const [colourBy, setColourBy] = useState<TColourBy>(ColourBy.Type);
@@ -56,7 +57,7 @@ function Key({ settings }: { settings?: Partial<TViewSettings> }) {
           hiddenSpineTypes: [],
           onlySelected: false,
         }}
-        onVisibility={vi.fn()}
+        onVisibility={onVisibility}
         settings={{ ...SETTINGS, ...settings }}
         update={update}
         meshAvailable
@@ -104,6 +105,13 @@ describe('the key of the spiny morphology', () => {
     colourBy('Arbor');
     expect(swatch('basal 1')).toBeInTheDocument();
     expect(swatch('basal dendrite')).toBeNull();
+  });
+
+  it('shows the selected arbor alone by its switch', () => {
+    render(<Key />);
+    fireEvent.click(screen.getByRole('switch', { name: 'Selected arbor only' }));
+    const [change] = onVisibility.mock.lastCall ?? [];
+    expect(change({ onlySelected: false })).toEqual({ onlySelected: true });
   });
 
   it('resets the colours picked, the EM mesh included', () => {

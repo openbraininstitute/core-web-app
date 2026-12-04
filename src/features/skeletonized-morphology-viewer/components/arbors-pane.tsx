@@ -5,7 +5,6 @@ import { match } from 'ts-pattern';
 
 import { Align, SelectionMode } from '@/features/data-grid/core';
 import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
-import { SegmentedToggle } from '@/features/scan-config/components/color-by/chrome-menu';
 
 import { arborColour, formatFixed, MEASURES, selectedArbor, spineOptions } from '../helpers';
 import { StepSelect } from './step-select';
@@ -45,23 +44,18 @@ const columns: ISimpleColumn<TArborRow>[] = [
 
 const rowId = (row: TArborRow) => row.id;
 
-const Shown = { All: 'all', Selected: 'selected' } as const;
-
 export function ArborsPane({
   morphology,
   selection,
   colourBy,
   palette,
   onSelect,
-  onlySelected,
 }: {
   morphology: TSpinyMorphology;
   selection: TSelection;
   colourBy: TColourBy;
   palette: TPalette;
   onSelect: (selection: TSelection) => void;
-  /** Whether the 3D view shows the selected arbor alone, where it is open. */
-  onlySelected?: { value: boolean; onChange(only: boolean): void };
 }) {
   const { analysis } = morphology;
   const rows = useMemo<TArborRow[]>(
@@ -112,7 +106,7 @@ export function ArborsPane({
           }}
         />
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2">
         <StepSelect
           label="Section"
           noun="section"
@@ -131,19 +125,6 @@ export function ArborsPane({
           value={selection.spine}
           onChange={(spine) => onSelect({ ...selection, spine })}
         />
-        {onlySelected && (
-          <span className="ml-auto flex items-center gap-2">
-            <span className="text-sm text-neutral-4">Show</span>
-            <SegmentedToggle
-              value={onlySelected.value ? Shown.Selected : Shown.All}
-              onChange={(v) => onlySelected.onChange(v === Shown.Selected)}
-              options={[
-                { value: Shown.All, label: 'All arbors', text: 'All arbors' },
-                { value: Shown.Selected, label: 'Selected only', text: 'Selected only' },
-              ]}
-            />
-          </span>
-        )}
       </div>
     </div>
   );
