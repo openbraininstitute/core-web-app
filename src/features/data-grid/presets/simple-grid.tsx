@@ -270,8 +270,8 @@ function simpleGridWrapperClass(className?: string, pinnedColumnBorder = true): 
   );
 }
 
-/** Widths that keep each column's longest header word on one line, where its values leave it narrower. */
-function headerWordWidths<Row>(api: GridApi<Row>, ids: string[], text: Element) {
+/** Widths that keep each column's header on at most two lines, where its values leave it narrower. */
+function headerTwoLineWidths<Row>(api: GridApi<Row>, ids: string[], text: Element) {
   const context = document.createElement('canvas').getContext('2d');
   const cell = text.closest('.ag-header-cell');
   if (!context || !cell) return [];
@@ -281,8 +281,11 @@ function headerWordWidths<Row>(api: GridApi<Row>, ids: string[], text: Element) 
   return ids.flatMap((id) => {
     const column = api.getColumn(id);
     const words = (column?.getColDef().headerName ?? '').split(/\s+/);
-    const width =
-      Math.ceil(Math.max(...words.map((w) => context.measureText(w).width)) + padding) + 2;
+    const line = (part: string[]) => context.measureText(part.join(' ')).width;
+    const twoLines = Math.min(
+      ...words.map((_, k) => Math.max(line(words.slice(0, k + 1)), line(words.slice(k + 1))))
+    );
+    const width = Math.ceil(twoLines + padding) + 2;
     return column && column.getActualWidth() < width ? [{ key: id, newWidth: width }] : [];
   });
 }
@@ -343,7 +346,7 @@ function SimpleGridBasic<Row>({
     const ids = colDefs.filter((d) => d.flex == null).map((d) => d.colId as string);
     api.autoSizeColumns(ids, true);
     const text = wrapperRef.current?.querySelector('.ag-header-cell-text');
-    if (text) api.setColumnWidths(headerWordWidths(api, ids, text));
+    if (text) api.setColumnWidths(headerTwoLineWidths(api, ids, text));
   };
   const wrapperClass = cn(
     simpleGridWrapperClass(className, pinnedColumnBorder),
