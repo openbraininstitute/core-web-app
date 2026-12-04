@@ -68,6 +68,7 @@ function renderCard() {
         disabled={false}
         discoveredAmplitudes={[0.103]}
         docUrlFor={() => null}
+        figureUrlFor={() => null}
         renderField={() => null}
         onToggleSelected={vi.fn()}
         onToggleExpanded={vi.fn()}

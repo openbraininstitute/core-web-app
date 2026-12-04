@@ -15,6 +15,7 @@ import {
 import { useGeneratedOutputs } from '@/features/scan-config/outputs/use-generated-outputs';
 import {
   ActivityCustomFileRenderer,
+  isAssetBackedFile,
   type TActivityCustomFile,
   type TAssetBackedFile,
 } from '@/features/scan-config/types';
@@ -79,7 +80,7 @@ export function InOutFiles({
   });
 
   const inputFiles: TAssetBackedFile[] = useMemo(() => {
-    const files: TActivityCustomFile[] = config.assets.map((asset) => ({
+    const files: TAssetBackedFile[] = config.assets.map((asset) => ({
       id: asset.id,
       entity: config,
       asset,
@@ -138,7 +139,11 @@ export function InOutFiles({
         <TaskIOFileItem
           id={file.id ?? file.asset.id}
           selected={
-            file.id ? file.id === selectedFile?.id : file.asset.id === selectedFile?.asset.id
+            file.id
+              ? file.id === selectedFile?.id
+              : !!selectedFile &&
+                isAssetBackedFile(selectedFile) &&
+                file.asset.id === selectedFile.asset.id
           }
           key={file.id ?? file.asset.id}
           file={file}
