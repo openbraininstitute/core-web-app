@@ -310,6 +310,8 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   // up into its corner with the page as the landing goes, and back down with it.
   const logoRef = useRef<HTMLAnchorElement>(null);
   const logoPlaced = useRef(false);
+  // When the logo's glide to or from its corner ends, for a new layout of the landing during it not to cut it short.
+  const logoGlideEnds = useRef(0);
   const logoOnLanding = !!introContent && !introDone && !introLeft;
   // For now it stays in its corner, level with the top bar's buttons, the landing's words beside it (user); with
   // LOGO_OVER_WORDS it stands over them as before.
@@ -353,7 +355,9 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       firstPaintReady('logo');
       return;
     }
-    const place = (glide: boolean) => {
+    const place = (asked: boolean) => {
+      const glide = asked || performance.now() < logoGlideEnds.current;
+      if (asked) logoGlideEnds.current = performance.now() + INTRO.scroll;
       const logo = logoRef.current;
       const bar = logo?.offsetParent;
       const at = document.querySelector<HTMLElement>('[data-landing-logo-at]');
