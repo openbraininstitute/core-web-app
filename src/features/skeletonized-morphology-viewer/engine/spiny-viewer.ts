@@ -43,6 +43,7 @@ import { packNormals } from '../pack/view';
 import {
   dotMaterial,
   innerMaterial,
+  pointMaterial,
   sectionPickMaterial,
   shellDepth,
   shellMaterial,
@@ -95,6 +96,8 @@ const PICK_SIDE = 11;
 const SPINE_PICK_PX = 10;
 const LINE_PICK_PX = 6;
 const DOT_RADIUS_UM = 0.09;
+/** A section's point dots: their share of the gap between points, their largest size and the least gap that shows them, CSS pixels. */
+const POINT_DOT = { share: 0.66, max: 7, minGap: 4 } as const;
 const SPIN_RAD_PER_S = 0.47;
 /** Around an arbor, a section and the whole neuron: the share of the view they take, and the least half width, µm. */
 const FRAMES = {
@@ -212,6 +215,9 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   private spineOff = new Uint8Array(0);
   private readonly spineMaterial: THREE.MeshStandardMaterial;
   private readonly detailMaterial: THREE.MeshStandardMaterial;
+  private readonly pointDotSize = { value: 0 };
+  /** The selected section's mean gap between points, µm. */
+  private pointGap = 0;
   private overlay: { line: LineSegments2 | null; dots: THREE.Points | null } = {
     line: null,
     dots: null,
@@ -829,18 +835,11 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
         'position',
         new THREE.BufferAttribute(this.at.slice(a.rows.first[row] * 3, a.rows.end[row] * 3), 3)
       );
-      const dots = new THREE.Points(
-        points,
-        new THREE.PointsMaterial({
-          color: '#ffffff',
-          size: 5 * this.renderer.getPixelRatio(),
-          sizeAttenuation: false,
-          depthTest: false,
-          transparent: true,
-        })
-      );
+      const dots = new THREE.Points(points, pointMaterial(this.pointDotSize, '#ffffff'));
+      const count = a.rows.end[row] - a.rows.first[row];
+      this.pointGap = a.rows.length[row] / Math.max(1, count - 1);
       dots.frustumCulled = false;
-      dots.renderOrder = 11;
+      dots.renderOrder = 9;
       this.lines.add(dots);
       this.overlay.dots = dots;
     }
@@ -922,6 +921,11 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     const ratio = this.renderer.getPixelRatio();
     this.dotSize.value =
       THREE.MathUtils.clamp((2 * DOT_RADIUS_UM) / this.umPerPixel(), 5, 18) * ratio;
+    if (this.overlay.dots) {
+      const gap = this.pointGap / this.umPerPixel();
+      this.overlay.dots.visible = gap >= POINT_DOT.minGap;
+      this.pointDotSize.value = Math.min(gap * POINT_DOT.share, POINT_DOT.max) * ratio;
+    }
     if (!this.gtao || this.shared.uAOAmount.value === 0) {
       this.shared.tForwardAO.value = null;
       return;
