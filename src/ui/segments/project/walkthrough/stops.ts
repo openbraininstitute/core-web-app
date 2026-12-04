@@ -33,3 +33,43 @@ export function reverseOf(
   const swipe = events >= REVERSE_SWIPE_EVENTS && px >= REVERSE_SWIPE_PX;
   return { px, events, back: swipe || Math.abs(delta) >= REVERSE_NOTCH_PX };
 }
+
+/**
+ * A new flick the held way, inside the last one's momentum: momentum only decays, so once it has fallen to
+ * `FLICK_DECAYED` of its peak, an event that rises `FLICK_RISE` times over the lowest since, and `FLICK_PX` at least,
+ * is the visitor's finger again. A mouse wheel's notches do not decay, so they never count.
+ */
+export const FLICK_PX = 24;
+export const FLICK_RISE = 2.5;
+export const FLICK_DECAYED = 0.5;
+
+/** The held way's momentum so far: its largest event, and the smallest since it began to decay. */
+export type TFlick = { peak: number; low: number };
+export const NO_FLICK: TFlick = { peak: 0, low: Number.POSITIVE_INFINITY };
+
+export function freshFlickOf(
+  before: TFlick,
+  delta: number,
+  heldWay: number
+): TFlick & { fresh: boolean } {
+  const size = Math.abs(delta);
+  if (!heldWay || Math.sign(delta) !== heldWay) return { ...before, fresh: false };
+  if (before.low === Number.POSITIVE_INFINITY && size >= before.peak)
+    return { peak: size, low: before.low, fresh: false };
+  const low = Math.min(before.low, size);
+  const fresh = size >= FLICK_PX && size >= low * FLICK_RISE && low <= before.peak * FLICK_DECAYED;
+  return fresh ? { ...NO_FLICK, fresh } : { peak: before.peak, low, fresh };
+}
+
+export const GLIDE_EASE = [0.65, 0, 0.35, 1] as const;
+
+/** The glide's ease, starting at the speed (px/ms) of the glide it replaces, so a second flick doesn't stop the page first. */
+export function glideEaseFrom(
+  speed: number,
+  distance: number,
+  ms: number
+): [number, number, number, number] {
+  const slope = distance > 0 ? (Math.max(speed, 0) * ms) / distance : 0;
+  const x1 = Math.min(GLIDE_EASE[0], 0.9 / slope);
+  return [x1, x1 * slope, GLIDE_EASE[2], GLIDE_EASE[3]];
+}

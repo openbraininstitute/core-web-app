@@ -30,7 +30,16 @@ import { AccountFlow, Initials, readDummyAccount } from './account-flow';
 import { ChapterFrameBackground } from './chapter-frame-background';
 import { FeatureTileBackground } from './feature-tile-background';
 import { CHAPTER_SWITCH, LandingCubeBackdrop } from './landing-cube-backdrop';
-import { reverseOf, stopFrom, type TReverse } from './stops';
+import {
+  freshFlickOf,
+  GLIDE_EASE,
+  glideEaseFrom,
+  NO_FLICK,
+  reverseOf,
+  stopFrom,
+  type TFlick,
+  type TReverse,
+} from './stops';
 import { type ChapterPlayback, useChapterPlayback } from './use-chapter-playback';
 
 import type { CSSProperties, ReactNode } from 'react';
@@ -272,8 +281,14 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   const heldWay = useRef<1 | -1 | 0>(0);
   // How far the wheel has gone against that way while it is held.
   const reversed = useRef<TReverse>({ px: 0, events: 0 });
+  // The held way's momentum, for a new flick inside it to turn the page on.
+  const flicked = useRef<TFlick>(NO_FLICK);
+  // Whether the wheel turns the page now (the chapters' own handler is on), for a new flick to be let through to it.
+  const turnsByWheel = useRef(false);
   // Where the page is gliding to, while it does.
   const glideTarget = useRef<number | null>(null);
+  // The running glide's last place, time and speed (px/ms).
+  const glideMotion = useRef({ at: 0, time: 0, speed: 0 });
   const touchFrom = useRef<{ x: number; y: number } | null>(null);
   const glide = useRef<{ stop: () => void } | null>(null);
   const [finishing, setFinishing] = useState(false);
@@ -405,6 +420,12 @@ export function Walkthrough<C extends IWalkthroughChapter>({
         reversed.current = { px: 0, events: 0 };
         return;
       }
+      const flick = freshFlickOf(flicked.current, event.deltaY * unit, heldWay.current);
+      flicked.current = flick;
+      if (flick.fresh && turnsByWheel.current) {
+        wheelHeldUntil.current = 0;
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       wheelHeldUntil.current = Math.max(wheelHeldUntil.current, now + WHEEL_REST_MS);
@@ -418,6 +439,9 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     (to: number, completed?: () => void): number => {
       const root = rootVersion === 0 ? null : rootRef.current;
       if (!root) return 0;
+      const carried = glide.current
+        ? glideMotion.current.speed * Math.sign(to - root.scrollTop)
+        : 0;
       glide.current?.stop();
       glide.current = null;
       glideTarget.current = null;
@@ -447,10 +471,15 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       window.dispatchEvent(new Event(CHAPTER_SWITCH));
       const extraScreens = Math.max(Math.round(distance / root.clientHeight) - 1, 0);
       const ms = INTRO.scroll + extraScreens * GLIDE_PER_EXTRA_SCREEN_MS;
+      glideMotion.current = { at: root.scrollTop, time: performance.now(), speed: 0 };
       glide.current = animate(root.scrollTop, to, {
         duration: ms / 1000,
-        ease: GLIDE_EASE,
+        ease: glideEaseFrom(carried, distance, ms),
         onUpdate: (at) => {
+          const motion = glideMotion.current;
+          const now = performance.now();
+          if (now > motion.time)
+            glideMotion.current = { at, time: now, speed: (at - motion.at) / (now - motion.time) };
           root.scrollTo({ top: at, behavior: 'instant' });
         },
         onComplete: () => {
@@ -762,6 +791,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     let lastWheel = 0;
     let lastWay = 0;
     let readingUntil = 0;
+    turnsByWheel.current = true;
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       const now = performance.now();
@@ -790,6 +820,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       wheelHeldUntil.current = now + (turnPage(way) ?? 0) + WHEEL_REST_MS;
       heldWay.current = way;
       reversed.current = { px: 0, events: 0 };
+      flicked.current = NO_FLICK;
     };
     let from: { x: number; y: number } | null = null;
     let paging = false;
@@ -831,6 +862,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     root.addEventListener('touchmove', onTouchMove, held);
     root.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
     return () => {
+      turnsByWheel.current = false;
       root.removeEventListener('wheel', onWheel, true);
       root.removeEventListener('touchstart', onTouchStart, true);
       root.removeEventListener('touchmove', onTouchMove, true);
@@ -1470,7 +1502,6 @@ function heroClass(wide: boolean | undefined, bold: boolean): string {
  */
 const INTRO = { hold: 5000, logo: 1300, key: 45, typed: 700, scroll: 1000 };
 const typingMs = (line: string) => line.length * INTRO.key + INTRO.typed;
-const GLIDE_EASE = [0.65, 0, 0.35, 1] as const;
 const SCROLL_EASE = `cubic-bezier(${GLIDE_EASE.join(', ')})`;
 /** The page scrolling on from the intro to the first screen, or back. */
 const SCROLL = `transform ${INTRO.scroll}ms ${SCROLL_EASE}`;
