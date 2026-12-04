@@ -78,6 +78,8 @@ describe('freshFlickOf', () => {
     // a finger's ramp starts below what is left of the momentum
     const ramped = [4, 12, 25, 40, 50, ...momentum(50, 17)];
     expect(run([...ramped, ...ramped])).toBe(1);
+    // a smooth ramp, each event within 25 % of the one before
+    expect(run([60, ...momentum(55, 30), 8, 14, 20, 24, 29, 35, 42, 50])).toBe(1);
   });
 
   it("never counts a mouse wheel's even notches, the other way, or with nothing held", () => {

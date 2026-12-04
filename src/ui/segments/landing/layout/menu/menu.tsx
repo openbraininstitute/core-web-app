@@ -18,8 +18,9 @@ export default function Menu({ className }: { className?: string }) {
       id={ID_MENU}
       data-testid="site-header"
       className={cn(
-        'fixed inset-x-0 top-0 z-[999] flex items-start justify-between bg-white/70 backdrop-blur-md backdrop-saturate-150 px-[clamp(20px,3vw,40px)] pt-[22px] pb-[10px] max-sm:px-[16px] max-sm:pt-[14px]',
+        'fixed inset-x-0 top-0 z-[999] flex items-start justify-between px-[clamp(20px,3vw,40px)] pt-[22px] pb-[10px] max-sm:px-[16px] max-sm:pt-[14px]',
         compact.header,
+        compact.glass,
         className
       )}
     >

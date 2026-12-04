@@ -118,6 +118,11 @@ const FINISH_MS = 800;
 /** How much longer a glide takes for each screen past the first, so that a long jump does not take a screen's time per screen, ms. */
 const GLIDE_PER_EXTRA_SCREEN_MS = 400;
 
+/** A wheel event the chapters don't page by: a pinch zoom, a sideways scroll, or no vertical travel. */
+function notPaging(event: WheelEvent) {
+  return event.ctrlKey || event.deltaY === 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY);
+}
+
 /** How far a wheel or trackpad must go to turn the page, px; and how long it must then rest before it can again, ms. */
 const WHEEL_TURN_PX = 24;
 const WHEEL_REST_MS = 180;
@@ -284,7 +289,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   // The held way's momentum, for a new flick inside it to turn the page on.
   const flicked = useRef<TFlick>(NO_FLICK);
   // Whether the chapters' own handler would turn the page for a wheel event, for only such a new flick to be let through to it.
-  const turnsByWheel = useRef<((target: EventTarget | null, way: 1 | -1) => boolean) | null>(null);
+  const turnsByWheel = useRef<((event: WheelEvent) => boolean) | null>(null);
   // Where the page is gliding to, while it does.
   const glideTarget = useRef<number | null>(null);
   // The running glide's last place, time and speed (px/ms).
@@ -426,7 +431,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       }
       const flick = freshFlickOf(flicked.current, event.deltaY * unit, heldWay.current);
       flicked.current = flick;
-      if (flick.fresh && turnsByWheel.current?.(event.target, heldWay.current > 0 ? 1 : -1)) {
+      if (flick.fresh && turnsByWheel.current?.(event)) {
         wheelHeldUntil.current = 0;
         return;
       }
@@ -796,13 +801,18 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     let lastWheel = 0;
     let lastWay = 0;
     let readingUntil = 0;
-    turnsByWheel.current = (target, way) =>
-      performance.now() >= readingUntil &&
-      !scrollsInside(target, root, way) &&
-      !roomInChapter(root, placedSections(), way) &&
-      nextStop(root, placedSections(), way, glideTarget.current ?? root.scrollTop) !== null;
+    turnsByWheel.current = (event) => {
+      if (notPaging(event)) return false;
+      const way = event.deltaY > 0 ? 1 : -1;
+      return (
+        performance.now() >= readingUntil &&
+        !scrollsInside(event.target, root, way) &&
+        !roomInChapter(root, placedSections(), way) &&
+        nextStop(root, placedSections(), way, glideTarget.current ?? root.scrollTop) !== null
+      );
+    };
     const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (notPaging(e)) return;
       const now = performance.now();
       if (now < wheelHeldUntil.current) return;
       const way = e.deltaY > 0 ? 1 : -1;
@@ -1202,7 +1212,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
                 // the website header's glass, in with the header's buttons
                 <div
                   aria-hidden
-                  className="absolute inset-0 -z-10 bg-white/70 backdrop-blur-md backdrop-saturate-150"
+                  className={cn('absolute inset-0 -z-10', compactHeader.glass)}
                   style={{ opacity: buttonsWait ? 0 : 1, transition: 'opacity 700ms ease' }}
                 />
               )}

@@ -61,6 +61,12 @@ export function freshFlickOf(
   if (!heldWay || Math.sign(delta) !== heldWay) return { ...before, fresh: false };
   const ramp = { peak: size, low: Number.POSITIVE_INFINITY, last: size, falls: 0, fresh: false };
   if (before.low === Number.POSITIVE_INFINITY && size >= before.peak) return ramp;
+  const fresh =
+    before.falls >= FLICK_FALLS &&
+    size >= FLICK_PX &&
+    size >= before.low * FLICK_RISE &&
+    before.low <= before.peak * FLICK_DECAYED;
+  if (fresh) return { ...NO_FLICK, fresh };
   if (size < FLICK_PX && size > before.last * FLICK_BUMP)
     return { ...before, last: size, fresh: false };
   if (size <= before.last * FLICK_BUMP)
@@ -71,12 +77,7 @@ export function freshFlickOf(
       falls: before.falls + 1,
       fresh: false,
     };
-  const fresh =
-    before.falls >= FLICK_FALLS &&
-    size >= FLICK_PX &&
-    size >= before.low * FLICK_RISE &&
-    before.low <= before.peak * FLICK_DECAYED;
-  return fresh ? { ...NO_FLICK, fresh } : ramp;
+  return ramp;
 }
 
 export const GLIDE_EASE = [0.65, 0, 0.35, 1] as const;
