@@ -58,6 +58,10 @@ const columns: ISimpleColumn<TArborRow>[] = [
 
 const rowId = (row: TArborRow) => row.id;
 
+/** White like the box around it, and text the size of the nodes table's. */
+const GRID_CLASS =
+  '[&_.ag-header]:bg-white [&_.ag-header-cell]:text-[12px] [&_.ag-root-wrapper]:bg-white [&_.ag-row]:text-[13px] [&_.ag-row:not(.ag-row-selected)]:bg-white';
+
 export function ArborsPane({
   morphology,
   selection,
@@ -108,7 +112,8 @@ export function ArborsPane({
           columns={columns}
           rows={rows}
           getRowId={rowId}
-          rowHeight={36}
+          rowHeight={32}
+          className={GRID_CLASS}
           onRowClick={(row) => selectArbor(row.id)}
           rowSelection={{
             mode: SelectionMode.Single,
