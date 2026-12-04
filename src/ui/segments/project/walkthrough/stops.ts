@@ -35,17 +35,22 @@ export function reverseOf(
 }
 
 /**
- * A new flick the held way, inside the last one's momentum: momentum only decays, so once it has fallen to
- * `FLICK_DECAYED` of its peak, an event that rises `FLICK_RISE` times over the lowest since, and `FLICK_PX` at least,
- * is the visitor's finger again. A mouse wheel's notches do not decay, so they never count.
+ * A new flick the held way, inside the last one's momentum: momentum only decays, so once it has fallen for
+ * `FLICK_FALLS` events to `FLICK_DECAYED` of its peak, an event that rises `FLICK_RISE` times over the lowest since,
+ * and `FLICK_PX` at least, is the visitor's finger again. A smaller rise is the start of that flick or noise. A
+ * rise any sooner (an uneven drag, a mouse's uneven notches) is the same gesture, and its decay is counted again
+ * from there. Even notches never decay, so never count.
  */
 export const FLICK_PX = 24;
 export const FLICK_RISE = 2.5;
 export const FLICK_DECAYED = 0.5;
+export const FLICK_FALLS = 4;
+/** How much an event may rise over the one before and still be momentum decaying unevenly. */
+export const FLICK_BUMP = 1.25;
 
-/** The held way's momentum so far: its largest event, and the smallest since it began to decay. */
-export type TFlick = { peak: number; low: number };
-export const NO_FLICK: TFlick = { peak: 0, low: Number.POSITIVE_INFINITY };
+/** The held way's momentum so far: its largest event, the smallest since it began to decay, the last one, and how long it has decayed. */
+export type TFlick = { peak: number; low: number; last: number; falls: number };
+export const NO_FLICK: TFlick = { peak: 0, low: Number.POSITIVE_INFINITY, last: 0, falls: 0 };
 
 export function freshFlickOf(
   before: TFlick,
@@ -54,11 +59,24 @@ export function freshFlickOf(
 ): TFlick & { fresh: boolean } {
   const size = Math.abs(delta);
   if (!heldWay || Math.sign(delta) !== heldWay) return { ...before, fresh: false };
-  if (before.low === Number.POSITIVE_INFINITY && size >= before.peak)
-    return { peak: size, low: before.low, fresh: false };
-  const low = Math.min(before.low, size);
-  const fresh = size >= FLICK_PX && size >= low * FLICK_RISE && low <= before.peak * FLICK_DECAYED;
-  return fresh ? { ...NO_FLICK, fresh } : { peak: before.peak, low, fresh };
+  const ramp = { peak: size, low: Number.POSITIVE_INFINITY, last: size, falls: 0, fresh: false };
+  if (before.low === Number.POSITIVE_INFINITY && size >= before.peak) return ramp;
+  if (size < FLICK_PX && size > before.last * FLICK_BUMP)
+    return { ...before, last: size, fresh: false };
+  if (size <= before.last * FLICK_BUMP)
+    return {
+      peak: before.peak,
+      low: Math.min(before.low, size),
+      last: size,
+      falls: before.falls + 1,
+      fresh: false,
+    };
+  const fresh =
+    before.falls >= FLICK_FALLS &&
+    size >= FLICK_PX &&
+    size >= before.low * FLICK_RISE &&
+    before.low <= before.peak * FLICK_DECAYED;
+  return fresh ? { ...NO_FLICK, fresh } : ramp;
 }
 
 export const GLIDE_EASE = [0.65, 0, 0.35, 1] as const;

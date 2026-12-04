@@ -283,8 +283,8 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   const reversed = useRef<TReverse>({ px: 0, events: 0 });
   // The held way's momentum, for a new flick inside it to turn the page on.
   const flicked = useRef<TFlick>(NO_FLICK);
-  // Whether the wheel turns the page now (the chapters' own handler is on), for a new flick to be let through to it.
-  const turnsByWheel = useRef(false);
+  // Whether the chapters' own handler would turn the page for a wheel event, for only such a new flick to be let through to it.
+  const turnsByWheel = useRef<((target: EventTarget | null, way: 1 | -1) => boolean) | null>(null);
   // Where the page is gliding to, while it does.
   const glideTarget = useRef<number | null>(null);
   // The running glide's last place, time and speed (px/ms).
@@ -422,7 +422,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       }
       const flick = freshFlickOf(flicked.current, event.deltaY * unit, heldWay.current);
       flicked.current = flick;
-      if (flick.fresh && turnsByWheel.current) {
+      if (flick.fresh && turnsByWheel.current?.(event.target, heldWay.current > 0 ? 1 : -1)) {
         wheelHeldUntil.current = 0;
         return;
       }
@@ -569,6 +569,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       if (ownLanding && !introSpace.current && resized) {
         rotationChapter.current = currentChapter.current;
         glide.current?.stop();
+        glide.current = null;
         glideTarget.current = null;
       }
       previousHeight = scroller.clientHeight;
@@ -791,7 +792,11 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     let lastWheel = 0;
     let lastWay = 0;
     let readingUntil = 0;
-    turnsByWheel.current = true;
+    turnsByWheel.current = (target, way) =>
+      performance.now() >= readingUntil &&
+      !scrollsInside(target, root, way) &&
+      !roomInChapter(root, placedSections(), way) &&
+      nextStop(root, placedSections(), way, glideTarget.current ?? root.scrollTop) !== null;
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       const now = performance.now();
@@ -862,7 +867,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     root.addEventListener('touchmove', onTouchMove, held);
     root.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
     return () => {
-      turnsByWheel.current = false;
+      turnsByWheel.current = null;
       root.removeEventListener('wheel', onWheel, true);
       root.removeEventListener('touchstart', onTouchStart, true);
       root.removeEventListener('touchmove', onTouchMove, true);

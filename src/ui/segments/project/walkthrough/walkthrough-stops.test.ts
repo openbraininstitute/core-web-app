@@ -75,12 +75,23 @@ describe('freshFlickOf', () => {
     const flick = [8, 30, 60, ...momentum(55, 20)];
     expect(run([...flick, ...flick])).toBe(1);
     expect(run([...flick, ...flick, ...flick])).toBe(2);
+    // a finger's ramp starts below what is left of the momentum
+    const ramped = [4, 12, 25, 40, 50, ...momentum(50, 17)];
+    expect(run([...ramped, ...ramped])).toBe(1);
   });
 
   it("never counts a mouse wheel's even notches, the other way, or with nothing held", () => {
     expect(run([100, 100, 100, 100])).toBe(0);
     expect(run([...momentum(60, 20), 40].map((delta) => -delta))).toBe(0);
     expect(run([60, 10, 40], 0)).toBe(0);
+  });
+
+  it('takes a rise before the momentum has decayed for a while for the same gesture', () => {
+    // a drag slowing down and speeding up again with the fingers still on the pad
+    expect(run([60, 20, 55])).toBe(0);
+    expect(run([60, 10, 40])).toBe(0);
+    // a mouse's uneven notches under the system's wheel acceleration
+    expect(run([40, 4, 40, 4, 40])).toBe(0);
   });
 });
 

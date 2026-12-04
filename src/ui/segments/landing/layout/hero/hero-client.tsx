@@ -68,10 +68,7 @@ export default function HeroClient({
       )}
     >
       {hasMedia && (
-        <div
-          className={classNames(styles.media, tileAnimation && styles.hexagonMedia)}
-          data-header-media
-        >
+        <div className={classNames(styles.media, tileAnimation && styles.hexagonMedia)}>
           {tileAnimation && <HexaTileHero key={sectionSlug} page={sectionSlug} />}
           {!tileAnimation && backgroundType === 'video' && (
             <>
