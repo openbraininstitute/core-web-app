@@ -39,17 +39,33 @@ export function stopGlide(controls: OrbitControls): void {
   _panOffset?.set(0, 0, 0);
 }
 
-/** Put the camera `t` of the way along an eased turn about the target between two orientations, as far from it as it is. */
-export function turnCamera(
+/** Where a camera looks from: its orientation, the point it orbits, and how far a perspective camera is from it. */
+export type TCameraPose = {
+  orientation: THREE.Quaternion;
+  target: THREE.Vector3;
+  distance: number;
+};
+
+/** The pose `t` of the way along an eased flight between two; the distance changes by equal ratios. */
+export function poseBetween(from: TCameraPose, to: TCameraPose, t: number): TCameraPose {
+  const s = THREE.MathUtils.smoothstep(t, 0, 1);
+  return {
+    orientation: new THREE.Quaternion().slerpQuaternions(from.orientation, to.orientation, s),
+    target: new THREE.Vector3().lerpVectors(from.target, to.target, s),
+    distance: from.distance * (to.distance / from.distance) ** s,
+  };
+}
+
+/** Put the camera at `orientation`, `distance` from `target`, which it then orbits. */
+export function placeCamera(
   controls: OrbitControls,
-  from: THREE.Quaternion,
-  to: THREE.Quaternion,
-  t: number
+  orientation: THREE.Quaternion,
+  target: THREE.Vector3,
+  distance: number
 ): void {
   const camera = controls.object;
-  const target = controls.target;
-  const d = camera.position.distanceTo(target);
-  camera.quaternion.slerpQuaternions(from, to, THREE.MathUtils.smoothstep(t, 0, 1));
-  camera.position.set(0, 0, d).applyQuaternion(camera.quaternion).add(target);
+  controls.target.copy(target);
+  camera.quaternion.copy(orientation);
+  camera.position.set(0, 0, distance).applyQuaternion(orientation).add(target);
   followScreenUp(controls);
 }

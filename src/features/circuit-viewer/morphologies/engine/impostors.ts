@@ -566,28 +566,3 @@ export function idMaterial(
   followViewport(material, uniforms);
   return material;
 }
-
-/**
- * The cell drawn nearest the middle of a square of pixels `side` wide, drawn by `idMaterial` and read back as RGBA
- * bytes; null where no cell is drawn in it.
- */
-export function cellNearMiddle(pixels: Uint8Array, side: number): number | null {
-  const middle = (side - 1) / 2;
-  let cell: number | null = null;
-  let least = Number.POSITIVE_INFINITY;
-  for (let i = 0; i < side * side; i++) {
-    const id =
-      (pixels[4 * i] |
-        (pixels[4 * i + 1] << 8) |
-        (pixels[4 * i + 2] << 16) |
-        (pixels[4 * i + 3] << 24)) >>>
-      0;
-    if (id === 0) continue;
-    const away = Math.hypot((i % side) - middle, Math.floor(i / side) - middle);
-    if (away < least) {
-      least = away;
-      cell = id - 1;
-    }
-  }
-  return cell;
-}

@@ -34,7 +34,7 @@ export async function makeStandIn(
 
   const packed = packMesh(made.positions, mesh.grid, made.indices);
   return {
-    standIn: { ...packed.mesh, errorUm: made.errorUm },
+    standIn: { ...packed.mesh, centre: mesh.centre, errorUm: made.errorUm },
     timings: [...timings, ...packed.timings.map((t) => ({ ...t, step: `stand-in ${t.step}` }))],
   };
 }

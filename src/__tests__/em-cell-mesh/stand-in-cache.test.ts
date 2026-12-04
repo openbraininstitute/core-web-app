@@ -31,6 +31,7 @@ beforeAll(async () => {
       indices,
       bounds: { min: [-49, -49, -9], max: [49, 49, 9] },
       dracoBits: null,
+      centre: [512, 300, 81],
     },
     async () => MeshoptSimplifier,
     5000
@@ -50,6 +51,14 @@ describe('the stand-in cache', () => {
   it('gives back the stand-in as it was packed', async () => {
     const back = decodeStandIn(await encodeStandIn(standIn).arrayBuffer());
     expect(back).toEqual(standIn);
+    expect(back?.centre).toEqual([512, 300, 81]);
+  });
+
+  it('reads a stand-in stored without the centre, as before it was kept', async () => {
+    const { centre: _, ...old } = standIn;
+    const back = decodeStandIn(await encodeStandIn(old).arrayBuffer());
+    expect(back?.triangles).toBe(standIn.triangles);
+    expect(back?.centre).toBeUndefined();
   });
 
   it('misses a stand-in made by another version of the pipeline', async () => {
