@@ -11,7 +11,7 @@ import {
   withCampaignInfo,
 } from '@/features/scan-config/components/campaign-info/info-block';
 import { useGenerateScanConfigCampaign } from '@/features/scan-config/components/hooks/use-generate-scan-config-campaign';
-import { ScanConfigResultsTab } from '@/features/scan-config/helpers';
+import { getScanConfigResultsTab } from '@/features/scan-config/helpers';
 import {
   ScanConfigActivity,
   type TScanConfigActivity,
@@ -114,11 +114,7 @@ export function ScanConfigForm({
     campaignEntityType,
     onSuccess: (newCampaignId) => {
       setCampaignId(newCampaignId);
-      setTab(
-        i18n?.resultsTabId
-          ? ({ id: i18n.resultsTabId, __activity: activity } as TScanConfigTabs)
-          : ScanConfigResultsTab[activity]
-      );
+      setTab(getScanConfigResultsTab(activity, i18n?.resultsTabId));
     },
     onError: (error) => {
       if (!(error instanceof ScanConfigGenerationError)) {

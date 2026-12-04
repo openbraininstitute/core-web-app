@@ -9,22 +9,23 @@ import { ResultsLayout } from '@/features/scan-config/components/shared/results-
 import { TaskConfigSelectionList } from '@/features/scan-config/components/shared/task-config-selection-list';
 import { TaskLaunchButton } from '@/features/scan-config/components/shared/task-launch-button';
 import { useTaskTabState } from '@/features/scan-config/components/shared/use-task-tab-state';
-import { ActivityCustomFileRenderer, ScanConfigActivity } from '@/features/scan-config/types';
+import {
+  ActivityCustomFileRenderer,
+  ScanConfigActivity,
+  type TProcessingCampaignMeta,
+} from '@/features/scan-config/types';
 import { InOutFiles } from '@/features/scan-config/use-cases/processing/in-out-files';
 import { TaskConfigurationViewer, TaskLogsViewer } from '@/features/task-logs-stream';
 import { isTerminalActivityStatus } from '@/features/task-runner';
 import { useTaskLaunchMutation } from '@/features/task-runner/hooks/mutations';
 import { useTaskRunner } from '@/features/task-runner/hooks/queries';
-import { messages } from '@/i18n/en/scan-config';
+import { messages as textMessages } from '@/i18n/en/scan-config';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { MiniDetailViewRenderer } from '@/ui/segments/mini-detail-view';
 
 import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
-import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { TScanConfigCampaignOriginActionDict } from '@/features/scan-config/helpers';
 import type { TWorkflowTaskTypeBindings } from '@/features/scan-config/workflow/types';
-
-type TProcessingCampaignMeta = { scan_parameters?: Record<string, unknown> };
 
 type Props = {
   campaignId: string;
@@ -45,14 +46,13 @@ export function ProcessingTab({
   workflowLabel = 'processes',
 }: Props) {
   const context = useWorkspace();
-  const i18n = messages[ScanConfigActivity.Process];
 
   const { mutateAsync: runProcessing, isPending: runProcessingPending } = useTaskLaunchMutation({
     context,
     obiOneTaskType: taskTypeBindings.obiOne,
     executionActivityType: taskTypeBindings.execution,
     notificationKey: 'processing-config-error',
-    failureMessage: i18n.GenericFailed,
+    failureMessage: textMessages[ScanConfigActivity.Process].GenericFailed,
     logTopic: 'Processing',
     requiresConsent: true,
   });
@@ -69,6 +69,7 @@ export function ProcessingTab({
     });
 
   const configs = useMemo(() => configsResponse?.configList ?? [], [configsResponse?.configList]);
+
   const {
     state: { activeConfig, selectedFile, executionByConfigId },
     act,
@@ -77,6 +78,7 @@ export function ProcessingTab({
   } = useTaskTabState<TProcessingCampaignMeta>(campaignId, configs);
 
   const resolvedActiveConfig = activeConfig ?? configs[0] ?? null;
+
   const activeConfigExecution = useMemo(() => {
     if (!resolvedActiveConfig) return undefined;
     return executionByConfigId.get(resolvedActiveConfig.id) ?? undefined;
@@ -96,10 +98,11 @@ export function ProcessingTab({
   const costModalItems = useMemo(
     () =>
       (configsResponse?.configList ?? [])
-        .filter((config) => resolvedSelectedConfigIds.includes(config.id))
-        .map((config) => ({ id: config.id, name: config.name })),
+        .filter((c) => resolvedSelectedConfigIds.includes(c.id))
+        .map((c) => ({ id: c.id, name: c.name })),
     [configsResponse?.configList, resolvedSelectedConfigIds]
   );
+
   const { openModal, modal: costConfirmationModal } = useCostConfirmation({
     items: costModalItems,
     taskType: taskTypeBindings.obiOne,
@@ -172,7 +175,7 @@ export function ProcessingTab({
                 <MiniDetailViewRenderer
                   section={WorkspaceSection.Data}
                   record={selectedFile.entity as EntityCoreObjectTypes}
-                  dataType={selectedFile.entity.type as TExtendedEntitiesTypeDict}
+                  dataType={selectedFile.dataType}
                   theme={ViewVariant.Light}
                   enableAnimation={false}
                 />

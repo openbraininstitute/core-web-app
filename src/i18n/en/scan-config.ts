@@ -28,7 +28,6 @@ export const messages: Record<TScanConfigActivity, Record<string, string>> = {
     Generate: 'Generate process(es)',
     New: 'New processing campaign',
     GenerateNewCampaign: 'Generate new processing campaign',
-    CopyCampaignId: 'Copy processing campaign ID',
     LowFunds:
       'The project does not have enough credits to run the processing, please add credits and try again',
     GenericFailed: 'We are having trouble running the processing, please try again later',

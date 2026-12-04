@@ -50,7 +50,6 @@ export const VALID_AI_CONFIG_KEYS = [
   'me_model_with_synapses_simulation_config',
   'ion_channel_model_simulation_config',
   'skeletonization_config',
-  'circuit_simplification_config',
   'em_synapse_mapping_config',
   // Appended rather than inserted: findConfigKeyInState returns the FIRST non-null match,
   // so the order of this list decides which key wins if more than one is ever present.
@@ -59,6 +58,7 @@ export const VALID_AI_CONFIG_KEYS = [
   'create_extracellular_recording_array_config',
   'synapse_parameterization_config',
   'ion_channel_fitting_config',
+  'circuit_simplification_config',
 ] as const;
 
 export type TAIConfigKey = (typeof VALID_AI_CONFIG_KEYS)[number];
@@ -178,6 +178,16 @@ export const ScanConfigResultsTab = {
   },
 } as const satisfies Record<TScanConfigActivity, TScanConfigTabs>;
 
+/** The workflow's own results tab when it names one, else the activity's. */
+export function getScanConfigResultsTab(
+  activity: TScanConfigActivity,
+  resultsTabId?: TScanConfigTabs['id']
+): TScanConfigTabs {
+  return resultsTabId
+    ? ({ id: resultsTabId, __activity: activity } as TScanConfigTabs)
+    : ScanConfigResultsTab[activity];
+}
+
 /** each activity's configuration tab — the editor's landing tab. */
 export const ScanConfigConfigurationTab = {
   [ScanConfigActivity.Simulate]: {
@@ -214,11 +224,12 @@ export function resolveScanConfigTab(
   tab: TScanConfigTabs,
   activity: TScanConfigActivity,
   hasCampaign: boolean,
-  configurationUnavailable = false
+  configurationUnavailable = false,
+  resultsTabId?: TScanConfigTabs['id']
 ): TScanConfigTabs {
   if (!hasCampaign) return ScanConfigConfigurationTab[activity];
   if (configurationUnavailable && tab.id === ScanConfigConfigurationTab[activity].id) {
-    return ScanConfigResultsTab[activity];
+    return getScanConfigResultsTab(activity, resultsTabId);
   }
   return tab;
 }

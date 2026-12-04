@@ -25,7 +25,12 @@ const schema: TStringSelectionEnhanced = {
 describe('StringSelectionEnhanced', () => {
   it('renders the selected option description as markdown', () => {
     render(
-      <StringSelectionEnhanced value="single_compartment" onChange={vi.fn()} paramSchema={schema} />
+      <StringSelectionEnhanced
+        value="single_compartment"
+        onChange={vi.fn()}
+        paramSchema={schema}
+        markdown
+      />
     );
 
     expect(screen.getByText('biophysical')).toBeInTheDocument();
@@ -34,7 +39,12 @@ describe('StringSelectionEnhanced', () => {
 
   it('renders markdown descriptions for options in the dropdown', () => {
     render(
-      <StringSelectionEnhanced value="single_compartment" onChange={vi.fn()} paramSchema={schema} />
+      <StringSelectionEnhanced
+        value="single_compartment"
+        onChange={vi.fn()}
+        paramSchema={schema}
+        markdown
+      />
     );
 
     fireEvent.click(screen.getByRole('combobox'));

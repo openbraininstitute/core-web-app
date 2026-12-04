@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 
 import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { ActivityStatus, type TActivityStatus } from '@/api/entitycore/types/shared/activity';
-import { AssetContentType, AssetLabel, type IAsset } from '@/api/entitycore/types/shared/global';
+import { AssetContentType, AssetLabel } from '@/api/entitycore/types/shared/global';
 import { IoLayout } from '@/features/scan-config/components/shared/io-layout';
 import { TaskIOFileItem } from '@/features/scan-config/components/shared/task-io-file-item';
 import { useAutoSelectFileOnConfigChange } from '@/features/scan-config/components/shared/use-auto-select';
@@ -18,6 +18,7 @@ import {
   isAssetBackedFile,
   type TActivityCustomFile,
   type TAssetBackedFile,
+  type TProcessingCampaignMeta,
 } from '@/features/scan-config/types';
 import {
   makeLogStreamFileDescriptors,
@@ -28,11 +29,8 @@ import {
 
 import type { ITaskActivity } from '@/api/entitycore/types/entities/task-activity';
 import type { ITaskConfig } from '@/api/entitycore/types/entities/task-config';
-import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 
-type TProcessingCampaignMeta = { scan_parameters?: Record<string, unknown> };
-
-type Props = {
+type TInOutFilesProps = {
   config: ITaskConfig<TProcessingCampaignMeta>;
   execStatus?: TActivityStatus;
   execution?: ITaskActivity;
@@ -42,19 +40,6 @@ type Props = {
   campaignOrigin: TScanConfigCampaignOriginActionDict;
 };
 
-function findCircuitSonataInput(
-  files: TActivityCustomFile[]
-): { entity: TActivityCustomFile['entity']; asset: IAsset } | null {
-  const circuitFile = files.find((file) => file.entity.type === EntityTypeDict.Circuit);
-  const entity = circuitFile?.entity;
-  if (!entity || !('assets' in entity) || !Array.isArray(entity.assets)) return null;
-
-  const asset = entity.assets.find((item) => item.label === AssetLabel.sonata_circuit);
-  if (!asset) return null;
-
-  return { entity, asset };
-}
-
 export function InOutFiles({
   config,
   execStatus,
@@ -63,7 +48,7 @@ export function InOutFiles({
   onSelect,
   context,
   campaignOrigin,
-}: Props) {
+}: TInOutFilesProps) {
   const logStreamFiles = useMemo(
     () =>
       makeLogStreamFileDescriptors({
@@ -87,12 +72,18 @@ export function InOutFiles({
       renderer: ActivityCustomFileRenderer.Default,
     }));
 
-    const circuitSonata = findCircuitSonataInput(generatedFiles);
-    if (circuitSonata) {
+    const circuit = generatedFiles.find(
+      (file) => file.entity.type === EntityTypeDict.Circuit
+    )?.entity;
+    const sonata =
+      circuit && 'assets' in circuit && Array.isArray(circuit.assets)
+        ? circuit.assets.find((asset) => asset.label === AssetLabel.sonata_circuit)
+        : undefined;
+    if (circuit && sonata) {
       files.push({
-        id: circuitSonata.asset.id,
-        entity: circuitSonata.entity,
-        asset: circuitSonata.asset,
+        id: sonata.id,
+        entity: circuit,
+        asset: sonata,
         assetPath: 'circuit_config.json',
         enforcedRenderType: AssetContentType.json,
         renderer: ActivityCustomFileRenderer.Default,
@@ -153,8 +144,8 @@ export function InOutFiles({
       ))}
       outputItems={outputFiles.map((file) => {
         const entityLabel =
-          file.renderer === ActivityCustomFileRenderer.MiniDetailView
-            ? getEntityTypeTagLabel(file.entity.type as TExtendedEntitiesTypeDict)
+          file.renderer === ActivityCustomFileRenderer.MiniDetailView && file.dataType
+            ? getEntityTypeTagLabel(file.dataType)
             : null;
         return (
           <TaskIOFileItem

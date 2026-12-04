@@ -39,7 +39,6 @@ export function ScanConfigContainer(props: ScanConfigContainerProps) {
       <ScanConfigSkeleton
         activity={configurationParams.activity}
         className={className}
-        resultsTabLabel={configurationParams.i18n?.resultsTab}
         resultsTabId={configurationParams.i18n?.resultsTabId}
       />
     );

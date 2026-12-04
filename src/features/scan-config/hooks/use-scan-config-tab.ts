@@ -3,10 +3,9 @@
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import { useCallback } from 'react';
 
-import { ScanConfigTabSearchParam } from '@/features/scan-config/helpers';
+import { getScanConfigResultsTab, ScanConfigTabSearchParam } from '@/features/scan-config/helpers';
 import {
   BaseScanConfigTabs,
-  ScanConfigTabs,
   type TScanConfigActivity,
   type TScanConfigTabs,
 } from '@/features/scan-config/types';
@@ -21,12 +20,13 @@ export function useScanConfigTab(
   defaultTab: TScanConfigTabs,
   resultsTabId?: TScanConfigTabId
 ): [TScanConfigTabs, (tab: TScanConfigTabs) => void] {
-  const availableTabs = Object.values(ScanConfigTabs[activity]).filter(
-    (id) => !resultsTabId || id === BaseScanConfigTabs.configuration || id === resultsTabId
-  );
+  const tabIds: readonly TScanConfigTabId[] = [
+    BaseScanConfigTabs.configuration,
+    getScanConfigResultsTab(activity, resultsTabId).id,
+  ];
   const [id, setId] = useQueryState(
     ScanConfigTabSearchParam,
-    parseAsStringLiteral(availableTabs as readonly TScanConfigTabId[]).withDefault(defaultTab.id)
+    parseAsStringLiteral(tabIds).withDefault(defaultTab.id)
   );
 
   const setTab = useCallback((next: TScanConfigTabs) => setId(next.id), [setId]);

@@ -12,7 +12,6 @@ import { cn } from '@/utils/css-class';
 type ExpandableTextProps = {
   id?: string;
   text: string;
-  /** When set, rendered inside the clamp container instead of plain `text` (e.g. markdown). */
   content?: ReactNode;
   collapsedLines?: number;
   className?: ComponentProps<'div'>['className'];
@@ -57,6 +56,7 @@ export function ExpandableText({
 
   const contentRef = useRef<HTMLDivElement>(null);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new text may keep the clamped height, which fires no resize
   useEffect(() => {
     const el = contentRef.current;
 
@@ -84,7 +84,7 @@ export function ExpandableText({
       cancelAnimationFrame(rafId);
       if (resizeObserver) resizeObserver.disconnect();
     };
-  }, [collapsedLines]);
+  }, [text, collapsedLines]);
 
   const toggle = (): void => {
     setIsExpanded((prev: boolean) => !prev);

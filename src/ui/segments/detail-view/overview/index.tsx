@@ -72,6 +72,7 @@ import { buildMEModelWorkflow } from '@/features/scan-config/workflow/definition
 import { extractEFeaturesWorkflow } from '@/features/scan-config/workflow/definitions/extract-efeatures';
 import { optimizeEModelWorkflow } from '@/features/scan-config/workflow/definitions/optimize-emodel';
 import { processCircuitSimplificationWorkflow } from '@/features/scan-config/workflow/definitions/process-circuit-simplification';
+import { processEmCellMeshWorkflow } from '@/features/scan-config/workflow/definitions/process-em-cell-mesh';
 import { validateEModelWorkflow } from '@/features/scan-config/workflow/definitions/validate-emodel';
 import EModelOverview from '@/ui/segments/detail-view/overview/e-model';
 import { Field } from '@/ui/segments/detail-view/overview/field';
@@ -637,45 +638,7 @@ export default async function Overview({
           id: ProcessScanConfigTabs.configuration,
         }}
         activity={ScanConfigActivity.Process}
-      />
-    );
-  }
-
-  if (extendedType === ExtendedEntitiesTypeDict.CircuitSimplificationCampaign) {
-    // biome-ignore lint/style/noNonNullAssertion: function is guaranteed to be defined
-    const resolveSimplificationCampaign = CircuitSimplificationCampaign.api.query.resolve!;
-    const { data: simplificationConfig, error } = await tryCatch(
-      resolveSimplificationCampaign({ id: entity.id, context })
-    );
-
-    if (error || !simplificationConfig.circuitId) {
-      notFound();
-    }
-
-    const scanConfig = findScanConfigRegistryByTargetType(
-      ExtendedEntitiesTypeDict.CircuitSimplificationCampaign
-    );
-    if (!scanConfig) {
-      notFound();
-    }
-
-    return (
-      <ScanConfiguration
-        entityId={simplificationConfig.circuitId}
-        scanConfig={scanConfig}
-        virtualLabId={context.virtualLabId}
-        projectId={context.projectId}
-        origin={simplificationConfig.campaign.id}
-        initialConfig={simplificationConfig.config?.form}
-        readOnly={!isWorkflow}
-        defaultTab={{
-          __activity: ScanConfigActivity.Process,
-          id: ProcessScanConfigTabs.configuration,
-        }}
-        activity={ScanConfigActivity.Process}
-        campaignOriginAction={ScanConfigCampaignOriginActionDict.View}
-        taskTypeBindings={processCircuitSimplificationWorkflow.taskTypeBindings}
-        i18n={processCircuitSimplificationWorkflow.i18n}
+        i18n={processEmCellMeshWorkflow.i18n}
       />
     );
   }

@@ -30,13 +30,7 @@ const resultsHref = (
   activity: TActivityValue,
   listEntityType: (typeof ExtendedEntitiesTypeDict)[keyof typeof ExtendedEntitiesTypeDict],
   row: TWorkflowActivityTableRow
-) =>
-  buildWorkflowActivityResultsHref({
-    activity,
-    listEntityType,
-    workspace,
-    row,
-  });
+) => buildWorkflowActivityResultsHref({ activity, listEntityType, workspace, row });
 
 describe('workflow activity "View results" action', () => {
   it.each([
@@ -96,12 +90,7 @@ describe('workflow activity "View results" action', () => {
       EntityTypeDict.IonChannelModelingCampaign,
     ],
   ])('has no results view for %s', (entityType, rowType) => {
-    expect(
-      resultsHref(ActivityValues.Build, entityType, {
-        id: ROW_ID,
-        type: rowType,
-      })
-    ).toBeNull();
+    expect(resultsHref(ActivityValues.Build, entityType, { id: ROW_ID, type: rowType })).toBeNull();
   });
 
   it('keeps the detail-view route closed for the campaigns it cannot resolve', () => {

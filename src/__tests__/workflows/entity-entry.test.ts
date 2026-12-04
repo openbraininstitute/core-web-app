@@ -580,9 +580,7 @@ describe('resolveWorkflowConfigureHrefForEntity', () => {
   });
 
   it('leaves pre-scan-config ion channel modeling campaigns out of the workflows', async () => {
-    applyFixture({
-      entity: { type: EntityTypeDict.IonChannelModelingCampaign },
-    });
+    applyFixture({ entity: { type: EntityTypeDict.IonChannelModelingCampaign } });
 
     await expect(
       resolveWorkflowConfigureHrefForEntity({

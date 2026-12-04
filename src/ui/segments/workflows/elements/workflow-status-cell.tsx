@@ -132,12 +132,13 @@ export function WorkflowStatusCell({
         taskConfigType === TaskConfigType.SkeletonizationCampaign;
 
       if (isExpandableTask) {
-        const expandRow =
-          taskConfigType === TaskConfigType.SkeletonizationCampaign
-            ? SkeletonizationCampaign.api.expandRow
-            : taskConfigType === TaskConfigType.CircuitSimplificationCampaign
-              ? CircuitSimplificationCampaign.api.expandRow
-              : CircuitExtractionCampaign.api.expandRow;
+        const expandRow = match(taskConfigType)
+          .with(TaskConfigType.SkeletonizationCampaign, () => SkeletonizationCampaign.api.expandRow)
+          .with(
+            TaskConfigType.CircuitSimplificationCampaign,
+            () => CircuitSimplificationCampaign.api.expandRow
+          )
+          .otherwise(() => CircuitExtractionCampaign.api.expandRow);
         return (
           <CampaignStatusBadgePopover
             fetchStatus={() =>

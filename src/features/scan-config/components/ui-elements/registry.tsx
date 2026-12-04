@@ -428,6 +428,7 @@ function StringSelectionEnhancedField({
       disabled={disabled}
       paramSchema={paramSchema}
       onChange={setValue}
+      markdown
     />
   );
 }

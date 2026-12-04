@@ -13,7 +13,7 @@ import { Task, type TTaskFlowTypes } from '@/entity-configuration/domain/task-fu
 
 import type { ITaskConfig, ITaskConfigFilter } from '@/api/entitycore/types/entities/task-config';
 import type { EntityCoreTypeConfig } from '@/entity-configuration/domain/types';
-import type { AwaitedType, WorkspaceContext } from '@/types/common';
+import type { WorkspaceContext } from '@/types/common';
 
 export type TCircuitSimplificationTaskConfigMeta = {
   scan_parameters?: Record<string, unknown>;
@@ -36,9 +36,7 @@ async function list({
     context,
     withFacets,
     ...TaskFlow,
-    filters: {
-      ...discardBrainRegionQueryParams(filters),
-    },
+    filters: discardBrainRegionQueryParams(filters),
   });
 }
 
@@ -115,8 +113,6 @@ async function resolve({ id, context }: { id: string; context?: WorkspaceContext
   };
 }
 
-export type TExtendedCircuitSimplificationCampaignsType = AwaitedType<ReturnType<typeof list>>;
-
 export type TResolvedCircuitSimplificationByCampaign = Awaited<ReturnType<typeof resolve>>;
 export type TResolvedCircuitSimplificationByCampaigns = Awaited<ReturnType<typeof list>>;
 
@@ -138,7 +134,6 @@ export const CircuitSimplificationCampaign: EntityCoreTypeConfig<
     query: {
       list,
       status,
-      // NOTE: this is guaranteed to be defined because it is used in the workflow definitions
       resolve,
       count: (params) => Task.count({ ...params, ...TaskFlow }),
       one: (params) => getTaskConfig({ id: params.id, context: params.context }),

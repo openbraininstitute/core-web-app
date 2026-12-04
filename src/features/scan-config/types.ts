@@ -67,6 +67,8 @@ export type TBuildScanConfigTabs = {
   __activity: 'build';
 };
 
+export type TProcessingCampaignMeta = { scan_parameters?: Record<string, unknown> };
+
 export const ProcessScanConfigTabs = {
   ...BaseScanConfigTabs,
   skeletonizations: 'skeletonizations',

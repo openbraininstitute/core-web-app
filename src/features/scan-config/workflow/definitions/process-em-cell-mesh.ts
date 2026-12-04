@@ -23,10 +23,8 @@ export const processEmCellMeshWorkflow = defineScanConfigWorkflow({
   },
   i18n: {
     resultsTabId: ProcessScanConfigTabs.skeletonizations,
-    resultsTab: 'skeletonizations',
     generate: 'Generate skeletonization(s)',
     new: 'New skeletonization campaign',
-    copyCampaignId: 'Copy skeletonization campaign ID',
     launch: 'Launch skeletonizations',
     workflowLabel: 'skeletonizations',
   },

@@ -9,18 +9,19 @@ import {
   SCAN_CONFIG_ERRORS,
   type TScanConfigErrorCode,
 } from '@/features/scan-config/components/utils';
+import { getScanConfigResultsTab } from '@/features/scan-config/helpers';
 import {
   BaseScanConfigTabs,
-  BuildScanConfigTabs,
-  ExtractScanConfigTabs,
-  OptimizeScanConfigTabs,
-  ProcessScanConfigTabs,
+  type BuildScanConfigTabs,
+  type ExtractScanConfigTabs,
+  type OptimizeScanConfigTabs,
+  type ProcessScanConfigTabs,
   ScanConfigActivity,
   ScanConfigTabs,
-  SimulateScanConfigTabs,
+  type SimulateScanConfigTabs,
   type TScanConfigActivity,
   type TScanConfigTabs,
-  ValidateScanConfigTabs,
+  type ValidateScanConfigTabs,
 } from '@/features/scan-config/types';
 import { MorphingTabs, type MorphingTabsItem } from '@/ui/molecules/morphing-tabs';
 import { cn } from '@/utils/css-class';
@@ -38,25 +39,10 @@ type ScanConfigTabsPanelProps = {
   configurationErrorCode?: TScanConfigErrorCode;
   configuration: ReactNode;
   results: ReactNode;
-  /** Result tab id for workflows that distinguish their URL from another process workflow. */
-  resultsTabId?: string;
-  /** Override the results tab label for a workflow-specific noun. */
-  resultsTabLabel?: string;
+  resultsTabId?: TScanConfigTabs['id'];
   /** Rail-level content centred on the panel edge (e.g. the selection's copy action). */
   railCenter?: ReactNode;
 };
-
-/** The results tab is named after the activity — `simulations`, `extractions`, … */
-function isResultsTab(id: string) {
-  return (
-    id === SimulateScanConfigTabs.simulations ||
-    id === ExtractScanConfigTabs.extractions ||
-    id === ProcessScanConfigTabs.skeletonizations ||
-    id === BuildScanConfigTabs.results ||
-    id === OptimizeScanConfigTabs.optimizations ||
-    id === ValidateScanConfigTabs.validations
-  );
-}
 
 export function toScanConfigTab(activity: TScanConfigActivity, id: string): TScanConfigTabs {
   switch (activity) {
@@ -117,7 +103,6 @@ export function ScanConfigTabsPanel({
   configuration,
   results,
   resultsTabId,
-  resultsTabLabel,
   railCenter,
 }: ScanConfigTabsPanelProps) {
   // the host's breadcrumb leads the rail, so the skeleton and the ready template share it
@@ -125,17 +110,18 @@ export function ScanConfigTabsPanel({
   // a results view's side panel takes the whole surface, rail and all
   const railCollapsed = useAtomValue(resultsSidePanelOpenAtom);
   // not memoised: `configuration` and `results` are fresh nodes on every render
+  const resultsId = getScanConfigResultsTab(activity, resultsTabId).id;
   const items: MorphingTabsItem[] = Object.entries(ScanConfigTabs[activity])
-    .filter(([id]) => !resultsTabId || !isResultsTab(id) || id === resultsTabId)
+    .filter(([id]) => id === BaseScanConfigTabs.configuration || id === resultsId)
     .map(([id, label]) => {
       const isConfiguration = id === BaseScanConfigTabs.configuration;
       const disableConfiguration = disableConfigurationTab && isConfiguration;
-      const disabled = (isResultsTab(id) && disableResultsTab) || disableConfiguration;
+      const disabled = (!isConfiguration && disableResultsTab) || disableConfiguration;
       const Icon = isConfiguration ? ConfigurationIcon : ResultsIcon;
 
       return {
         id,
-        label: isResultsTab(id) ? (resultsTabLabel ?? label) : label,
+        label,
         testId: `scan-config-tab-${id}`,
         icon: <Icon className="size-5" />,
         disabled,

@@ -64,7 +64,8 @@ function OptionContent({
   content,
   onExpandLatex,
   testId,
-  markdown = true,
+  markdown = false,
+  collapsible = false,
 }: {
   content: TOptionContent;
   onExpandLatex?: () => void;
@@ -72,24 +73,28 @@ function OptionContent({
   testId?: string;
   /** Render the description as markdown instead of plain text. */
   markdown?: boolean;
+  /** Clamp a long description behind a toggle; never inside the trigger, which is a button. */
+  collapsible?: boolean;
 }) {
+  const description =
+    content.description &&
+    (markdown ? (
+      <MarkdownDescription className="text-sm text-gray-700">
+        {content.description}
+      </MarkdownDescription>
+    ) : (
+      <span className="text-sm text-gray-700">{content.description}</span>
+    ));
+
   return (
     // min-w-0 lets a wide formula scroll inside the card instead of spilling past it
     <div className="flex min-w-0 flex-col gap-2" data-testid={testId}>
       <span className="text-primary-8 text-lg font-bold">{renderMathInText(content.title)}</span>
-      {content.description && (
+      {content.description && collapsible ? (
         <ExpandableText
           key={content.description}
           text={content.description}
-          content={
-            markdown ? (
-              <MarkdownDescription className="text-sm text-gray-700">
-                {content.description}
-              </MarkdownDescription>
-            ) : (
-              content.description
-            )
-          }
+          content={description}
           collapsedLines={DESCRIPTION_COLLAPSED_LINES}
           className="text-sm leading-5 text-gray-700"
           btnWrapperClassName="mt-1"
@@ -98,6 +103,8 @@ function OptionContent({
             <DescriptionToggle isExpanded={isExpanded} toggle={toggle} />
           )}
         </ExpandableText>
+      ) : (
+        description
       )}
       {content.latexHtml && (
         <div className="relative rounded-md border-t border-gray-100 pt-2">
@@ -151,12 +158,11 @@ export function StringSelectionEnhanced({
   onChange,
   disabled = false,
   paramSchema,
-  markdown = true,
+  markdown = false,
 }: IStringSelectionEnhancedProps) {
   const [open, setOpen] = useState(false);
   const optionsId = useId();
   const [expandedLatexHtml, setExpandedLatexHtml] = useState<string | null>(null);
-  const options = paramSchema.enum ?? [];
 
   // Pre-render each option's content once per schema — KaTeX rendering is the only non-trivial cost.
   const optionContentByKey = useMemo(() => {
@@ -237,7 +243,7 @@ export function StringSelectionEnhanced({
             role="listbox"
             className="secondary-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain"
           >
-            {options.map((key) => {
+            {paramSchema.enum.map((key) => {
               const content = optionContentByKey.get(key);
               if (!content) return null;
               const selected = key === value;
@@ -266,6 +272,7 @@ export function StringSelectionEnhanced({
                   <OptionContent
                     content={content}
                     markdown={markdown}
+                    collapsible
                     onExpandLatex={
                       content.latexHtml
                         ? () => setExpandedLatexHtml(content.latexHtml ?? null)

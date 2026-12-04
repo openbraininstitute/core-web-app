@@ -101,19 +101,12 @@ export type TScanConfigEditorOptions = {
   readOnly?: boolean;
 };
 
-/** per-workflow UI messages and labels.
- * Activity-level i18n is the fallback when a field is omitted.
- * */
+/** Per-workflow labels; the activity's messages fill in what is left out. */
 export type TScanConfigWorkflowI18n = {
-  /** URL id for a workflow-specific results tab. */
   resultsTabId?: TScanConfigTabs['id'];
-  /** Visible results-tab label (e.g. "simplifications"). */
-  resultsTab?: string;
   generate?: string;
   new?: string;
-  copyCampaignId?: string;
   launch?: string;
-  /** Plural noun for the cost-confirmation modal (e.g. "simplifications"). */
   workflowLabel?: string;
 };
 

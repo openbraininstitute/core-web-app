@@ -210,7 +210,8 @@ export function useScanConfigTemplate({
     urlTab,
     activity,
     hasCampaignTabs({ campaignId, hideTabs: Boolean(hideTabs) }),
-    unavailableReason !== null
+    unavailableReason !== null,
+    i18n?.resultsTabId
   );
   const isConfigurationTab = tab.id === ScanConfigTabs[activity].configuration;
 

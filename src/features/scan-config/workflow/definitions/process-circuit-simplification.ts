@@ -32,10 +32,8 @@ export const processCircuitSimplificationWorkflow = defineScanConfigWorkflow({
   },
   i18n: {
     resultsTabId: ProcessScanConfigTabs.simplifications,
-    resultsTab: 'simplifications',
     generate: 'Generate simplification(s)',
     new: 'New circuit simplification campaign',
-    copyCampaignId: 'Copy circuit simplification campaign ID',
     launch: 'Launch simplifications',
     workflowLabel: 'simplifications',
   },

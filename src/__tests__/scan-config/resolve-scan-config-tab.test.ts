@@ -45,4 +45,24 @@ describe('resolveScanConfigTab', () => {
       ScanConfigResultsTab[ScanConfigActivity.Simulate]
     );
   });
+
+  it('opens it on the workflow results tab when the workflow names one', () => {
+    const configuration = {
+      id: ProcessScanConfigTabs.configuration,
+      __activity: ScanConfigActivity.Process,
+    } as const;
+
+    expect(
+      resolveScanConfigTab(
+        configuration,
+        ScanConfigActivity.Process,
+        true,
+        true,
+        ProcessScanConfigTabs.simplifications
+      )
+    ).toEqual({
+      id: ProcessScanConfigTabs.simplifications,
+      __activity: ScanConfigActivity.Process,
+    });
+  });
 });
