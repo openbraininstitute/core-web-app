@@ -126,6 +126,11 @@ function toStringList(value: unknown): string[] {
   return typeof value === 'string' ? [value] : [];
 }
 
+/** A list, even of one item, counts as a scan coordinate: one choice is saved as the plain value. */
+function unwrapSingleValue(next: string | string[]): string | string[] {
+  return Array.isArray(next) && next.length === 1 ? next[0] : next;
+}
+
 function StringInputField({ value, setValue, disabled, controlId, controlAria }: TFieldProps) {
   return (
     <Input
@@ -321,7 +326,7 @@ function EntityPropertyDropdownField({
         disabled={disabled}
         schemaMappingConfig={schemaMappingConfig}
         value={toStringList(value)}
-        onChange={setValue}
+        onChange={(next: string | string[]) => setValue(unwrapSingleValue(next))}
         property={paramSchema.property}
       />
     );
@@ -335,7 +340,7 @@ function EntityPropertyDropdownField({
       value={typeof value === 'string' ? value : ''}
       onChange={(next: string | string[]) =>
         // NOTE: this is requested by James for IT'IS collaboration
-        setValue(Array.isArray(next) && next.length === 1 ? next[0] : next)
+        setValue(unwrapSingleValue(next))
       }
       property={paramSchema.property}
     />
