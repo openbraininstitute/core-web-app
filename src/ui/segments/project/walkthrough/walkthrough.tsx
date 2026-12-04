@@ -546,17 +546,18 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     setIntroState('returning');
     setIntroLeft(false);
   }, []);
-  // Home from any chapter: at once to the first, which then glides down under the landing as it comes back.
+  // Home from any chapter: at once to the first, which then glides down under the landing as it comes back. With
+  // the landing up, or on its way out, it only comes back.
   const homeToIntro = useCallback(() => {
     const root = rootVersion === 0 ? null : rootRef.current;
     const first = sections.current[0];
-    if (root && first)
+    if (introDone && root && first)
       root.scrollTo({
         top: first.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop,
         behavior: 'instant',
       });
     backToIntro();
-  }, [rootVersion, backToIntro]);
+  }, [rootVersion, introDone, backToIntro]);
   // Entering asked for by what floats over the intro, as a click on the intro itself would.
   const [enterAsked, setEnterAsked] = useState(0);
   const askEnter = useCallback(() => setEnterAsked((asked) => asked + 1), []);
@@ -626,13 +627,19 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   useEffect(() => {
     const root = rootVersion === 0 ? null : rootRef.current;
     if (!intro || !introDone || !root) return;
-    const atTop = () => {
+    const belowTop = () => {
       const first = sections.current[0];
-      if (!first) return root.scrollTop <= 1;
-      return first.getBoundingClientRect().top - root.getBoundingClientRect().top >= -1;
+      return first
+        ? first.getBoundingClientRect().top - root.getBoundingClientRect().top
+        : -root.scrollTop;
     };
+    const atTop = () => belowTop() >= -1;
     let topSince = atTop() ? performance.now() : Number.POSITIVE_INFINITY;
     const onScroll = () => {
+      // The landing's screen above is the scrollbar's only: a fling or a drag up stops at the first chapter.
+      const over = belowTop();
+      if (over > 1 && !glide.current)
+        root.scrollTo({ top: root.scrollTop + over, behavior: 'instant' });
       if (!atTop()) topSince = Number.POSITIVE_INFINITY;
       else if (topSince === Number.POSITIVE_INFINITY) topSince = performance.now();
     };
@@ -750,11 +757,6 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       if (boxes.some((box) => box.top - top < 0 && box.bottom - top >= screen - 2)) return;
       const stops = chapterStops(root, placed);
       if (stops.length === 0 || stops.some((stop) => Math.abs(stop - now) <= 2)) return;
-      // let go of nearer the landing's screen than the first chapter: the landing again
-      if (ownLanding && intro && now < stops[0] / 2) {
-        backToIntro();
-        return;
-      }
       const nearest = stops.reduce((best, stop) =>
         Math.abs(stop - now) < Math.abs(best - now) ? stop : best
       );
@@ -770,17 +772,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       root.removeEventListener('scroll', onScroll);
       clearTimeout(timer);
     };
-  }, [
-    fullscreen,
-    rootVersion,
-    stageScrolls,
-    introDone,
-    placedSections,
-    glideTo,
-    ownLanding,
-    intro,
-    backToIntro,
-  ]);
+  }, [fullscreen, rootVersion, stageScrolls, introDone, placedSections, glideTo]);
 
   // ← and → go a chapter back and on, as on everyneuron; where the page turns by itself, up and down and the
   // like do too, unless a tall chapter has more to read that way.
