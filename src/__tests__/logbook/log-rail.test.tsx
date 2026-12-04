@@ -41,3 +41,21 @@ test('the slot the open page draws into stays the same node across tab switches'
   expect(onSlot).toHaveBeenCalledTimes(1);
   expect(onSlot.mock.calls[0]?.[0]).toBeInstanceOf(HTMLElement);
 });
+
+test('the tabs are one Tab stop; the arrow keys, Home and End pick the tab beside', () => {
+  const onTab = vi.fn();
+  render(rail(RailTab.Pages, vi.fn(), onTab));
+  const pages = screen.getByRole('tab', { name: 'Pages' });
+  expect(pages.tabIndex).toBe(0);
+  expect(screen.getByRole('tab', { name: 'Artifacts' }).tabIndex).toBe(-1);
+
+  fireEvent.keyDown(pages, { key: 'ArrowRight' });
+  expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Artifacts' }));
+  expect(onTab).toHaveBeenLastCalledWith(RailTab.Artifacts);
+
+  fireEvent.keyDown(pages, { key: 'ArrowLeft' });
+  expect(onTab).toHaveBeenLastCalledWith(RailTab.History);
+
+  fireEvent.keyDown(pages, { key: 'ArrowDown' });
+  expect(onTab).toHaveBeenCalledTimes(2);
+});

@@ -66,12 +66,6 @@ export const LAYOUT_COMPACT_MIN = 820;
 /** Width of the log order panel, in px. */
 export const LOG_ORDER_WIDTH = 264;
 
-/** Narrowest side of the editor split, in px. */
-export const PANE_FLOOR = 300;
-
-/** Dragging a side of the editor split narrower than this (px) closes it. */
-export const PANE_SHUT_BELOW = 150;
-
 /** Smallest artifact zoom. */
 export const ZOOM_MIN = 0.05;
 
@@ -128,14 +122,44 @@ export const PAGE_QUERY_MAX = 60;
 /** Most pages shown in the `[[` list; typing more of the name narrows it. */
 export const PAGE_LINK_LIST_MAX = 8;
 
-/** Pages left recently stay mounted, so going back is instant. */
+/** Pages scrolled away from stay mounted, so scrolling back is instant. */
 export const WARM_PAGES = 2;
 
 /** How long a warm page keeps its editor and socket before they are freed. */
 export const WARM_KEEP_MS = 60_000;
 
-/** A hidden tab's page disconnects after this long. */
+/** A page this close to the screen (one screen above or below) opens its editor and socket. */
+export const NEAR_MARGIN = '100% 0px';
+
+/** A page opens only once it stays near this long, so a fast scroll does not open every page. */
+export const NEAR_DWELL_MS = 200;
+
+/** Most pages near the screen open at once; the ones closest to the page being read win. */
+export const NEAR_MAX = 6;
+
+/** The line the page being read crosses: 30% from the top of the scroll area. */
+export const READING_LINE = '-30% 0px -69% 0px';
+
+/** Height of a page not measured yet. */
+export const PAGE_GUESS_PX = 320;
+
+/** A page is at least one A4 sheet tall: its width times √2. It grows with what it holds. */
+export const SHEET_RATIO = Math.SQRT2;
+
+/** Grey gap between two pages of the log. */
+export const SHEET_GAP_PX = 24;
+
+/** White margin at the top and bottom of a page. */
+export const SHEET_PAD_PX = 48;
+
+/** Least page height before its width is measured (an 840 px wide page). */
+export const SHEET_GUESS_PX = 1188;
+
+/** A hidden tab's page disconnects after this long; 0 never. */
 export const HIDDEN_PAUSE_MS = config.LOGBOOK_COLLABORATION_HIDDEN_PAUSE_S * 1000;
+
+/** A shown page in a window without focus disconnects after this long; 0 never. */
+export const BLUR_PAUSE_MS = config.LOGBOOK_COLLABORATION_BLUR_PAUSE_S * 1000;
 
 /** How often unacknowledged changes are checked again. */
 export const RECHECK_MS = 10_000;

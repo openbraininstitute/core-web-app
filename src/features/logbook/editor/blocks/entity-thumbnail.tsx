@@ -44,7 +44,7 @@ async function pictureOf(
 }
 
 const PANEL =
-  'group/picture relative w-[30%] max-w-[208px] min-w-[104px] flex-none overflow-hidden border-0 border-l border-rule-soft bg-white p-0';
+  'group/picture relative w-[30%] max-w-[208px] min-w-[104px] flex-none overflow-hidden border-0 border-l border-rule bg-white p-0';
 
 /** The entity's picture down the card's right edge; a click or Enter opens it full size. */
 export function EntityThumbnail({

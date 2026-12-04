@@ -56,7 +56,7 @@ export function EntityView({ node, selected, updateAttributes, deleteNode }: Nod
 
   return (
     <NodeViewWrapper
-      className="group/entity @container/entity relative mx-0 mt-[10px] mb-[14px] overflow-hidden rounded-2xl bg-fill-card text-primary-9 transition-colors duration-150 hover:bg-fill-card-hover"
+      className="group/entity @container/entity relative mx-0 mt-[10px] mb-[14px] overflow-hidden rounded-2xl border border-rule bg-fill-card text-primary-9 transition-colors duration-150 hover:bg-fill-card-hover"
       data-selected={selected}
       contentEditable={false}
     >

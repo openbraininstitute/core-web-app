@@ -42,6 +42,7 @@ import type {
   ILogOrder,
   ILogRail,
   IMore,
+  IOpenPageHow,
   IScope,
   TRailTab,
   TViewMode,
@@ -117,12 +118,15 @@ export function Board({ me, project, logId, pageId }: IBoardProps) {
     navigate(pathOf(project, id));
   };
 
-  const openPage = (page: IPage, edit = false): void => {
+  const openPage = (page: IPage, { edit = false, replace = false }: IOpenPageHow = {}): void => {
     if (edit) setMode(ViewMode.Edit);
     setDrawerOpen(false);
     // The log view shows it at once (and drops an artifact shown over it); the address follows.
     pageOpener.get()?.(page);
-    navigate(pathOf(project, page.researchId, page.kind === PageKind.Main ? null : page.id));
+    navigate(
+      pathOf(project, page.researchId, page.kind === PageKind.Main ? null : page.id),
+      replace
+    );
   };
 
   const startNew = (): void =>

@@ -1,23 +1,38 @@
 import { WebSocketStatus } from '@hocuspocus/provider';
 import { isNil } from 'es-toolkit';
 import { useEffect } from 'react';
+import { match } from 'ts-pattern';
 
-import { HIDDEN_PAUSE_MS, RECHECK_MS } from '@/features/logbook/constants';
+import { BLUR_PAUSE_MS, HIDDEN_PAUSE_MS, RECHECK_MS } from '@/features/logbook/constants';
+import { WindowEvent } from '@/features/logbook/types';
 
-import type { IPageVisibility, IPausableProvider, IPausableSocket } from '@/features/logbook/types';
+import type { IPausableProvider, IPauseWhenAway } from '@/features/logbook/types';
 
-export function pauseWhenHidden(
-  socket: IPausableSocket,
-  unsent: () => boolean,
-  afterMs: number,
-  page: IPageVisibility = document
-): () => void {
-  if (afterMs <= 0) return () => undefined;
+const PRESENCE = [WindowEvent.PointerDown, WindowEvent.KeyDown] as const;
+
+/** Pauses a page's socket while hidden or blurred and acked; resumes once shown and focused. */
+export function pauseWhenAway({
+  socket,
+  unsent,
+  hiddenMs,
+  blurMs,
+  page = document,
+  view = window,
+}: IPauseWhenAway): () => void {
+  if (hiddenMs <= 0 && blurMs <= 0) return () => undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let paused = false;
+  let blurred = !page.hasFocus();
+  const hidden = (): boolean => page.visibilityState === 'hidden';
+  const inUse = (): boolean => !hidden() && page.hasFocus();
+  const waitOf = (): number =>
+    match({ hidden: hidden(), blurred })
+      .with({ hidden: true }, () => hiddenMs)
+      .with({ blurred: true }, () => blurMs)
+      .otherwise(() => 0);
   const pause = (): void => {
     timer = undefined;
-    if (page.visibilityState !== 'hidden') return;
+    if (waitOf() <= 0 || inUse()) return;
     if (unsent()) {
       timer = setTimeout(pause, RECHECK_MS);
       return;
@@ -28,19 +43,37 @@ export function pauseWhenHidden(
   const changed = (): void => {
     clearTimeout(timer);
     timer = undefined;
-    if (page.visibilityState === 'hidden') {
-      timer = setTimeout(pause, afterMs);
-      return;
+    if (paused) {
+      if (!inUse()) return;
+      paused = false;
+      blurred = false;
+      if (socket.status !== WebSocketStatus.Connected) void socket.connect();
     }
-    if (!paused) return;
-    paused = false;
-    if (socket.status !== WebSocketStatus.Connected) void socket.connect();
+    const wait = waitOf();
+    if (wait > 0) timer = setTimeout(pause, wait);
+  };
+  const onFocus = (): void => {
+    blurred = false;
+    changed();
+  };
+  const onBlur = (): void => {
+    blurred = true;
+    changed();
+  };
+  const onPresence = (): void => {
+    if (paused) changed();
   };
   page.addEventListener('visibilitychange', changed);
+  view.addEventListener(WindowEvent.Focus, onFocus);
+  view.addEventListener(WindowEvent.Blur, onBlur);
+  for (const type of PRESENCE) view.addEventListener(type, onPresence, true);
   changed();
   return () => {
     clearTimeout(timer);
     page.removeEventListener('visibilitychange', changed);
+    view.removeEventListener(WindowEvent.Focus, onFocus);
+    view.removeEventListener(WindowEvent.Blur, onBlur);
+    for (const type of PRESENCE) view.removeEventListener(type, onPresence, true);
   };
 }
 
@@ -68,16 +101,14 @@ export const useCoolWhenAcked = (
     [unsent, afterMs, cool]
   );
 
-export const usePauseWhenHidden = (
-  provider: IPausableProvider,
-  afterMs: number = HIDDEN_PAUSE_MS
-): void =>
+export const usePauseWhenAway = (provider: IPausableProvider): void =>
   useEffect(
     () =>
-      pauseWhenHidden(
-        provider.configuration.websocketProvider,
-        () => provider.hasUnsyncedChanges,
-        afterMs
-      ),
-    [provider, afterMs]
+      pauseWhenAway({
+        socket: provider.configuration.websocketProvider,
+        unsent: () => provider.hasUnsyncedChanges,
+        hiddenMs: HIDDEN_PAUSE_MS,
+        blurMs: BLUR_PAUSE_MS,
+      }),
+    [provider]
   );

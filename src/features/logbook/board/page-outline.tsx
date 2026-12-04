@@ -10,9 +10,12 @@ import {
   useRenamePage,
 } from '@/features/logbook/api/pages';
 import { CardMenu, RenameField } from '@/features/logbook/board/rail';
+import { moveFocus } from '@/features/logbook/helpers';
 import { DeletePageDialog } from '@/features/logbook/log/delete-page-dialog';
+import { FocusAxis } from '@/features/logbook/types';
 import { Icon } from '@/ui/molecules/icon';
 
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { IPage } from '@/api/logbook/types';
 import type { IPageOutlineProps, IUnseenEdit } from '@/features/logbook/types';
 
@@ -52,6 +55,23 @@ export function PageOutline(props: IPageOutlineProps) {
   if (list.length === 0) return null;
   const current = pageToShow(list, props.pageId);
   const main = list.find((p) => p.kind === PageKind.Main);
+  const stopOf = (page: IPage): number => (page.id === current?.id ? 0 : -1);
+  const rowKeys = (event: ReactKeyboardEvent<HTMLButtonElement>): void => {
+    const rows = event.currentTarget
+      .closest('ul')
+      ?.querySelectorAll<HTMLElement>('[data-page-row]');
+    const from = event.currentTarget;
+    const to = moveFocus({
+      items: [...(rows ?? [])],
+      from,
+      key: event.key,
+      axis: FocusAxis.Column,
+    });
+    if (isNil(to)) return;
+    event.preventDefault();
+    const page = list.find((p) => p.id === to.dataset['pageRow']);
+    if (isNotNil(page)) props.onOpen(page, { replace: true });
+  };
   const fail = (error: unknown): void =>
     setFailed(error instanceof Error ? error.message : 'It did not work.');
 
@@ -61,7 +81,7 @@ export function PageOutline(props: IPageOutlineProps) {
       .mutateAsync({ title, key })
       .then((page) => {
         setAdding(null);
-        props.onOpen(page, true);
+        props.onOpen(page, { edit: true });
       })
       .catch(fail);
   };
@@ -85,7 +105,10 @@ export function PageOutline(props: IPageOutlineProps) {
               className={ROW}
               aria-current={main.id === current?.id ? 'page' : undefined}
               title={`${main.title} page of ${logName}`}
+              tabIndex={stopOf(main)}
+              data-page-row={main.id}
               onClick={() => props.onOpen(main)}
+              onKeyDown={rowKeys}
             >
               <span className="flex flex-none text-neutral-4">
                 <Icon name="home" size={14} />
@@ -114,8 +137,11 @@ export function PageOutline(props: IPageOutlineProps) {
                     className={ROW}
                     aria-current={page.id === current?.id ? 'page' : undefined}
                     title={page.title}
+                    tabIndex={stopOf(page)}
+                    data-page-row={page.id}
                     onClick={() => props.onOpen(page)}
                     onDoubleClick={() => setRenaming(page.id)}
+                    onKeyDown={rowKeys}
                   >
                     <span className="flex flex-none text-neutral-4">
                       <Icon name="page" size={14} />
@@ -129,7 +155,12 @@ export function PageOutline(props: IPageOutlineProps) {
                     onRename={() => setRenaming(page.id)}
                     onDelete={() => setDeleting(page)}
                   >
-                    <button type="button" className={DOTS} aria-label={`Actions for ${page.title}`}>
+                    <button
+                      type="button"
+                      className={DOTS}
+                      aria-label={`Actions for ${page.title}`}
+                      tabIndex={stopOf(page)}
+                    >
                       <Icon name="dots" size={14} stroke={2.4} />
                     </button>
                   </CardMenu>
