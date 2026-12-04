@@ -31,8 +31,9 @@ export function useSpinyViewLoad(
   pack: TReadyPack
 ): TViewLoad {
   const ctx = useWorkspace();
-  const [state, setState] = useState(STARTED);
   const { sha256, parts } = pack;
+  const run = [viewer, morphology, morphologyId, sha256] as const;
+  const [loaded, setLoaded] = useState({ run, load: STARTED });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the parts and the workspace go with the digest
   useEffect(() => {
@@ -40,9 +41,9 @@ export function useSpinyViewLoad(
     const controller = new AbortController();
     const { signal } = controller;
     const patch = (p: Partial<TViewLoad>) => {
-      if (!signal.aborted) setState((s) => ({ ...s, ...p }));
+      if (signal.aborted) return;
+      setLoaded((s) => ({ run, load: { ...(s.run === run ? s.load : STARTED), ...p } }));
     };
-    setState(STARTED);
     const origin = viewOrigin(morphology.points);
     viewer.setMorphology(morphology, origin);
     const worker = keepWorker(viewWorker, signal);
@@ -93,5 +94,5 @@ export function useSpinyViewLoad(
     return () => controller.abort();
   }, [viewer, morphology, morphologyId, sha256]);
 
-  return state;
+  return loaded.run.every((v, k) => v === run[k]) ? loaded.load : STARTED;
 }
