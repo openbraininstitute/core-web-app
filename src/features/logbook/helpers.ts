@@ -1,3 +1,4 @@
+import { isNil } from 'es-toolkit';
 import { useEffect, useState } from 'react';
 import { match, P } from 'ts-pattern';
 
@@ -8,6 +9,9 @@ import {
   MINUTE_MS,
   STORAGE_VERSION,
 } from '@/features/logbook/constants';
+import { FocusAxis } from '@/features/logbook/types';
+
+import type { IMoveFocus } from '@/features/logbook/types';
 
 export const clip = (text: string, length: number): string => {
   const flat = text.replace(/\s+/g, ' ').trim();
@@ -47,6 +51,22 @@ export function liveAgoOf(at: number, now: number): string {
 
 export const storageKeyOf = (slice: string, key: string): string =>
   `logbook:${STORAGE_VERSION}:${slice}:${key}`;
+
+/** Roving focus (WAI-ARIA): arrows along `axis` wrap, Home and End jump; null for other keys. */
+export function moveFocus({ items, from, key, axis }: IMoveFocus): HTMLElement | null {
+  const at = items.indexOf(from);
+  const [next, previous] =
+    axis === FocusAxis.Row ? ['ArrowRight', 'ArrowLeft'] : ['ArrowDown', 'ArrowUp'];
+  const to = match(key)
+    .with(next, () => (at + 1) % items.length)
+    .with(previous, () => (at - 1 + items.length) % items.length)
+    .with('Home', () => 0)
+    .with('End', () => items.length - 1)
+    .otherwise(() => null);
+  const target = at < 0 || isNil(to) ? null : (items[to] ?? null);
+  target?.focus();
+  return target;
+}
 
 export class Latest<T> {
   #value: T;

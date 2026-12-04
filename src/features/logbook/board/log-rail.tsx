@@ -1,11 +1,14 @@
+import { isNil } from 'es-toolkit';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 
 import { SPRING_UNFOLD } from '@/constants/motion';
 import { IconTip } from '@/features/logbook/elements/icon-tip';
 import { UnfoldTitle } from '@/features/logbook/elements/unfold-title';
-import { RAIL_TAB_NAMES, RailTab, TitleClamp, TitleTag } from '@/features/logbook/types';
+import { moveFocus } from '@/features/logbook/helpers';
+import { FocusAxis, RAIL_TAB_NAMES, RailTab, TitleClamp, TitleTag } from '@/features/logbook/types';
 import { Icon } from '@/ui/molecules/icon';
 
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { ILogRailProps } from '@/features/logbook/types';
 
 const TABS = [
@@ -30,6 +33,15 @@ export function LogRail({
   children,
 }: ILogRailProps) {
   const reduce = useReducedMotion();
+  const tabKeys = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')];
+    const from = event.target;
+    if (!(from instanceof HTMLElement)) return;
+    const to = moveFocus({ items, from, key: event.key, axis: FocusAxis.Row });
+    if (isNil(to)) return;
+    event.preventDefault();
+    onTab(TABS[items.indexOf(to)]?.tab ?? tab);
+  };
   return (
     // The title unfolds in place: what is under it slides down with it (same LayoutGroup).
     <LayoutGroup>
@@ -67,7 +79,7 @@ export function LogRail({
         transition={reduce ? { duration: 0 } : SPRING_UNFOLD}
         className="flex min-h-0 flex-1 flex-col gap-3"
       >
-        <div className="flex gap-1.5" role="tablist" aria-label="Log panel">
+        <div className="flex gap-1.5" role="tablist" aria-label="Log panel" onKeyDown={tabKeys}>
           {TABS.map((item) => (
             <IconTip key={item.tab} label={RAIL_TAB_NAMES[item.tab]}>
               <button
@@ -76,6 +88,7 @@ export function LogRail({
                 className={TAB_CARD}
                 aria-label={RAIL_TAB_NAMES[item.tab]}
                 aria-selected={tab === item.tab}
+                tabIndex={tab === item.tab ? 0 : -1}
                 onClick={() => onTab(item.tab)}
               >
                 <Icon name={item.icon} size={18} stroke={1.8} />
@@ -88,7 +101,7 @@ export function LogRail({
         </div>
         {tab === RailTab.Pages ? (
           <nav
-            className="scroll-thin -mr-2 flex min-h-0 flex-1 flex-col overflow-y-auto pr-2 pb-2 [scrollbar-gutter:stable]"
+            className="scroll-thin -mt-1.5 -mr-2 -ml-1.5 flex min-h-0 flex-1 flex-col overflow-y-auto pt-1.5 pr-2 pb-2 pl-1.5 [scrollbar-gutter:stable]"
             aria-label="Pages"
           >
             {children}

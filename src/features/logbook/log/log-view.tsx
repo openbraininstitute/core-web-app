@@ -1,34 +1,67 @@
 import { HocuspocusProviderWebsocketComponent, HocuspocusRoom } from '@hocuspocus/provider-react';
 import { isNil, isNotNil } from 'es-toolkit';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { flushSync } from 'react-dom';
 
 import { CollaborationNotice, PageKind } from '@/api/logbook/types';
 import { collaborationUrl } from '@/api/logbook/utils';
+import { SPRING_UNFOLD } from '@/constants/motion';
+import { useArtifacts } from '@/features/logbook/api/log-files';
 import { usePages, useRefreshPages } from '@/features/logbook/api/pages';
 import { ChangeFeed } from '@/features/logbook/collaboration/changes';
 import { acquireCopy, releaseCopy } from '@/features/logbook/collaboration/local-copy';
 import { CollaborationNotices } from '@/features/logbook/collaboration/notices';
 import { RetryableRefusal } from '@/features/logbook/collaboration/rejoin';
-import { PageSkeleton } from '@/features/logbook/elements/skeletons';
+import {
+  PAGE_GUESS_PX,
+  SHEET_GAP_PX,
+  SHEET_GUESS_PX,
+  SHEET_PAD_PX,
+} from '@/features/logbook/constants';
+import { LinesSkeleton, PageSkeleton } from '@/features/logbook/elements/skeletons';
+import { Latest } from '@/features/logbook/helpers';
 import { usePageEditNotice } from '@/features/logbook/hooks/use-page-edit-notice';
 import { LogContext, useLogRail } from '@/features/logbook/log/context';
 import { LogPage } from '@/features/logbook/log/log-page';
 import {
-  closeTab,
+  closeArtifact,
   coolPage,
+  EMPTY_STACK,
   keepMsOf,
-  NO_TABS,
-  settleTabs,
-  showArtifact,
-  showPage,
-} from '@/features/logbook/log/open-tabs';
+  nearStack,
+  openArtifact,
+  sectionsOf,
+  showPages,
+} from '@/features/logbook/log/page-stack';
+import { PAGE_HEIGHT_VAR, PageWatch, SHEET_HEIGHT_VAR } from '@/features/logbook/log/page-watch';
+import { LogIntro, ReadHeader } from '@/features/logbook/log/read-card';
 import { navigate, pathOf } from '@/features/logbook/router';
-import { TabKind } from '@/features/logbook/types';
+import { CaretAt, Layout, PageEdge, TabKind, ViewMode } from '@/features/logbook/types';
 import { getClientSession } from '@/hooks/session';
+import { cn } from '@/utils/css-class';
 
+import type { Editor } from '@tiptap/react';
+import type { CSSProperties } from 'react';
 import type { IPage } from '@/api/logbook/types';
 import type { LocalCopy } from '@/features/logbook/collaboration/local-copy';
-import type { ILogViewProps, IOpenTabs, IPageViewProps, ITabRef } from '@/features/logbook/types';
+import type {
+  ILogViewProps,
+  IPageStack,
+  IPageViewProps,
+  IPendingFocus,
+  IStackChrome,
+  ITabRef,
+  TPageEdge,
+} from '@/features/logbook/types';
 
 const sessionToken = async (): Promise<string> => (await getClientSession())?.accessToken ?? '';
 
@@ -49,53 +82,165 @@ function useLocalCopy(pageId: string | undefined, userId: string): LocalCopy | n
   return copy;
 }
 
+const SHEET_GAP_STYLE: CSSProperties = { gap: SHEET_GAP_PX };
+const SHEET_STYLE: CSSProperties = {
+  minHeight: `var(${SHEET_HEIGHT_VAR}, ${SHEET_GUESS_PX}px)`,
+};
+const SHEET_CONTENT_STYLE: CSSProperties = { paddingBlock: SHEET_PAD_PX };
+
 const OPENING =
   'logbook-card flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center';
 
+function PagePlaceholder() {
+  return (
+    <div
+      className="overflow-hidden px-[60px] py-5"
+      style={{ height: `var(${PAGE_HEIGHT_VAR}, ${PAGE_GUESS_PX}px)` }}
+      aria-busy="true"
+    >
+      <LinesSkeleton count={5} />
+    </div>
+  );
+}
+
+/** The open log as one scroll of pages; a page near the screen has its own editor and socket. */
 export function LogView(props: ILogViewProps) {
-  const { project, logId } = props;
+  const { project, logId, layout, mode, onMode } = props;
+  const narrow = layout === Layout.Narrow;
+  const editing = mode === ViewMode.Edit;
+  const reduce = useReducedMotion();
   const pages = usePages(logId, project);
   const list = useMemo(() => pages.data ?? [], [pages.data]);
-  const [held, setTabs] = useState<IOpenTabs>(NO_TABS);
-  const tabs = settleTabs(held, list, props.pageId);
-  if (tabs !== held) setTabs(tabs);
-  const [shownId] = tabs.live;
-  const listed = list.find((item) => item.id === shownId) ?? null;
-  const [last, setLast] = useState<IPage | null>(null);
-  if (isNotNil(listed) && listed !== last) setLast(listed);
-  const deleted = isNil(listed) && isNotNil(last) && last.id === shownId;
-  const page = listed ?? (deleted ? last : null);
-  const cool = useCallback((pageId: string): void => setTabs((now) => coolPage(now, pageId)), []);
+  const files = useArtifacts(logId, project).data;
+  const [watch] = useState(() => new PageWatch());
+  const sight = useSyncExternalStore(watch.subscribe, watch.snapshot, watch.snapshot);
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  useLayoutEffect(() => watch.attach(scroller), [watch, scroller]);
 
-  const show = (next: IOpenTabs): void => {
-    setTabs(next);
-    const target = list.find((item) => item.id === next.live[0]);
-    if (isNotNil(target) && target.id !== shownId)
-      navigate(pathOf(project, logId, target.kind === PageKind.Main ? null : target.id));
+  const [held, setStack] = useState<IPageStack>(EMPTY_STACK);
+  const stack = nearStack(held, sight.near);
+  if (stack !== held) setStack(stack);
+  const [placed, setPlaced] = useState<readonly IPage[]>([]);
+  const sections = sectionsOf(list, placed, stack.live);
+  if (sections !== placed) setPlaced(sections);
+  const order = useMemo(() => sections.map((page) => page.id), [sections]);
+  useLayoutEffect(() => watch.setOrder(order), [watch, order]);
+
+  const [focused, setFocused] = useState<string | null>(null);
+  const [lastActive, setLastActive] = useState<string | null>(null);
+  const wanted = isNotNil(focused) && sight.near.includes(focused) ? focused : sight.reading;
+  const activeId =
+    [wanted, lastActive, stack.live[0]].find(
+      (id): id is string => isNotNil(id) && stack.live.includes(id)
+    ) ?? null;
+  if (activeId !== lastActive) setLastActive(activeId);
+
+  const cool = useCallback((pageId: string): void => setStack((now) => coolPage(now, pageId)), []);
+
+  const rail = useLogRail();
+  const [liveRail] = useState(() => new Latest(rail));
+  useLayoutEffect(() => liveRail.set(rail), [liveRail, rail]);
+  const [head, setHead] = useState<HTMLElement | null>(null);
+  const [overlay, setOverlay] = useState<HTMLElement | null>(null);
+
+  const revealEditor = useCallback((): void => liveRail.get()?.close(), [liveRail]);
+  const chrome = useMemo<IStackChrome>(
+    () => ({ head, overlay, onRevealEditor: revealEditor }),
+    [head, overlay, revealEditor]
+  );
+
+  const mainId = sections.find((page) => page.kind === PageKind.Main)?.id ?? null;
+  const written = useRef<string | null | undefined>(undefined);
+  const hasPages = sections.length > 0;
+  useEffect(() => {
+    if (!hasPages || props.pageId === written.current) return;
+    written.current = props.pageId;
+    const target = order.includes(props.pageId ?? '') ? props.pageId : mainId;
+    if (isNotNil(target)) watch.scrollTo(target);
+  }, [watch, hasPages, props.pageId, order, mainId]);
+  useEffect(() => {
+    if (written.current === undefined) return;
+    const target = sections.find((page) => page.id === wanted);
+    if (isNil(target)) return;
+    const pageId = target.kind === PageKind.Main ? null : target.id;
+    if (pageId === written.current) return;
+    written.current = pageId;
+    navigate(pathOf(project, logId, pageId), true);
+  }, [wanted, sections, project, logId]);
+
+  const openPage = (target: IPage): void => {
+    flushSync(() => {
+      setStack(showPages);
+      revealEditor();
+    });
+    setFocused(null);
+    watch.scrollTo(target.id);
   };
-  const openPage = (target: IPage): void => show(showPage(tabs, target));
-  // A page row in the rail opens pages through this view's tabs (ILogRail.pageOpener).
-  const opener = useLogRail()?.pageOpener;
+  const opener = rail?.pageOpener;
   useLayoutEffect(() => {
     opener?.set(openPage);
     return () => opener?.set(null);
   });
-  const edits = useLogRail()?.edits;
-  const shownPageId = page?.id ?? null;
+  const edits = rail?.edits;
   useEffect(() => {
-    edits?.show(shownPageId);
-  }, [edits, shownPageId]);
+    edits?.show(activeId);
+  }, [edits, activeId]);
   useEffect(() => () => edits?.clear(), [edits]);
-  const openArtifact = (id: string): void => show(showArtifact(tabs, id));
-  const selectTab = (tab: ITabRef): void => {
-    const target = list.find((item) => item.id === tab.id);
-    if (tab.kind === TabKind.Artifact) openArtifact(tab.id);
-    else if (isNotNil(target)) openPage(target);
+
+  const onOpenArtifact = useCallback(
+    (id: string): void => {
+      setStack((now) => openArtifact(now, id));
+      // An artifact opens as a tab of the editor strip, which only the edit view has.
+      onMode(ViewMode.Edit);
+      revealEditor();
+    },
+    [onMode, revealEditor]
+  );
+  const onSelectTab = (tab: ITabRef): void =>
+    setStack((now) => (tab.kind === TabKind.Artifact ? openArtifact(now, tab.id) : showPages(now)));
+  const onCloseTab = (tab: ITabRef): void => {
+    if (tab.kind === TabKind.Artifact) setStack((now) => closeArtifact(now, tab.id));
   };
-  const main = list.find((item) => item.kind === PageKind.Main);
-  const shutTab = (tab: ITabRef): void => {
-    if (isNotNil(main)) show(closeTab(tabs, tab, main.id));
-  };
+
+  const editors = useRef(new Map<string, Editor>());
+  const pendingFocus = useRef<IPendingFocus | null>(null);
+  const [liveOrder] = useState(() => new Latest<readonly string[]>([]));
+  useLayoutEffect(() => {
+    liveOrder.set(order);
+    if (!order.includes(pendingFocus.current?.pageId ?? '')) pendingFocus.current = null;
+  }, [liveOrder, order]);
+  const onFocusPage = useCallback((pageId: string): void => {
+    if (pendingFocus.current?.pageId !== pageId) pendingFocus.current = null;
+    setFocused(pageId);
+  }, []);
+  const onEditor = useCallback((pageId: string, editor: Editor | null): void => {
+    if (isNil(editor)) {
+      editors.current.delete(pageId);
+      return;
+    }
+    editors.current.set(pageId, editor);
+    const pending = pendingFocus.current;
+    if (pending?.pageId !== pageId) return;
+    pendingFocus.current = null;
+    editor.commands.focus(pending.at);
+  }, []);
+  const onEdge = useCallback(
+    (pageId: string, edge: TPageEdge): boolean => {
+      const ids = liveOrder.get();
+      const at = ids.indexOf(pageId);
+      const next = ids[edge === PageEdge.After ? at + 1 : at - 1];
+      if (at < 0 || isNil(next)) return false;
+      const where = edge === PageEdge.After ? CaretAt.Start : CaretAt.End;
+      const editor = editors.current.get(next);
+      if (isNotNil(editor)) editor.commands.focus(where);
+      else {
+        pendingFocus.current = { pageId: next, at: where };
+        watch.scrollTo(next);
+      }
+      return true;
+    },
+    [liveOrder, watch]
+  );
 
   if (pages.isPending) return <PageSkeleton />;
   if (pages.isError && isNil(pages.data))
@@ -110,7 +255,7 @@ export function LogView(props: ILogViewProps) {
         </button>
       </section>
     );
-  if (isNil(page))
+  if (!hasPages)
     return (
       <section className={OPENING}>
         <h2 className="text-[22px] font-bold">Nothing written yet</h2>
@@ -122,29 +267,108 @@ export function LogView(props: ILogViewProps) {
         </button>
       </section>
     );
-  const views = tabs.live.toSorted().flatMap((id) => {
-    const view = id === page.id ? page : list.find((item) => item.id === id);
-    return isNil(view) ? [] : [view];
-  });
-  return views.map((view) => (
-    <div key={view.id} className={view.id === page.id ? 'contents' : 'hidden'}>
-      <PageView
-        {...props}
-        page={view}
-        pages={list}
-        deleted={deleted && view.id === page.id}
-        shown={view.id === page.id}
-        keepMs={keepMsOf(tabs, view)}
-        onCool={cool}
-        tabs={tabs.open}
-        artifactId={tabs.artifactId}
-        onOpenPage={openPage}
-        onOpenArtifact={openArtifact}
-        onSelectTab={selectTab}
-        onCloseTab={shutTab}
-      />
-    </div>
-  ));
+
+  const artifactShown =
+    editing && isNotNil(files) && files.some((file) => file.id === stack.artifactId);
+  const listed = new Set(list.map((page) => page.id));
+
+  return (
+    <>
+      <div className="flex min-w-0 flex-1">
+        <section
+          className="logbook-card @container/pane relative z-2 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+          aria-label={editing ? 'Editor' : (props.log?.name ?? 'Research log')}
+        >
+          <LayoutGroup>
+            {editing ? <div ref={setHead} className="contents" /> : <ReadHeader {...props} />}
+            <motion.div
+              layout={editing ? false : 'position'}
+              transition={reduce ? { duration: 0 } : SPRING_UNFOLD}
+              className={cn(
+                'flex min-h-0 flex-1 flex-col',
+                !editing && 'border-t border-rule',
+                artifactShown && 'hidden'
+              )}
+            >
+              <div
+                ref={setScroller}
+                className="scroll-thin relative isolate min-h-0 flex-1 overflow-y-auto bg-neutral-1"
+                data-testid="logbook-pages"
+              >
+                <div
+                  className="mx-auto flex flex-col px-6 pt-6 pb-16 data-[read=true]:max-w-[840px] data-[narrow=true]:px-2 data-[narrow=true]:pt-3"
+                  style={SHEET_GAP_STYLE}
+                  data-read={!editing}
+                  data-narrow={narrow}
+                >
+                  {sections.map((page) => (
+                    <section
+                      key={page.id}
+                      className="relative isolate bg-white shadow-seg-on"
+                      style={SHEET_STYLE}
+                      data-page-id={page.id}
+                      aria-label={page.title}
+                    >
+                      <div
+                        className="flex flex-col data-[read=true]:px-12 data-[narrow=true]:data-[read=true]:px-5"
+                        style={SHEET_CONTENT_STYLE}
+                        data-read={!editing}
+                        data-narrow={narrow}
+                        data-sheet-content
+                      >
+                        {!editing && page.kind === PageKind.Main ? (
+                          <LogIntro log={props.log} />
+                        ) : null}
+                        {page.kind === PageKind.Section ? (
+                          <h2
+                            className="m-0 mr-12 mb-2 ml-[60px] text-[12.5px] font-semibold text-primary-9 data-[read=true]:mx-0 data-[read=true]:mb-3"
+                            data-read={!editing}
+                          >
+                            {page.title}
+                          </h2>
+                        ) : null}
+                        {stack.live.includes(page.id) ? (
+                          <PageView
+                            {...props}
+                            page={page}
+                            pages={list}
+                            deleted={!listed.has(page.id)}
+                            shown={sight.near.includes(page.id)}
+                            active={page.id === activeId}
+                            keepMs={keepMsOf(
+                              stack,
+                              page.id,
+                              sight.near,
+                              activeId,
+                              !listed.has(page.id)
+                            )}
+                            onCool={cool}
+                            artifacts={stack.artifacts}
+                            artifactId={stack.artifactId}
+                            chrome={chrome}
+                            onOpenPage={openPage}
+                            onOpenArtifact={onOpenArtifact}
+                            onSelectTab={onSelectTab}
+                            onCloseTab={onCloseTab}
+                            onFocusPage={onFocusPage}
+                            onEditor={onEditor}
+                            onEdge={onEdge}
+                          />
+                        ) : (
+                          <PagePlaceholder />
+                        )}
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          </LayoutGroup>
+        </section>
+      </div>
+      <div ref={setOverlay} className="contents" />
+    </>
+  );
 }
 
 function PageView(props: IPageViewProps) {
@@ -163,19 +387,15 @@ function PageView(props: IPageViewProps) {
 
   if (isNotNil(authFailed))
     return (
-      <section className={OPENING}>
-        <h2 className="text-[22px] font-bold">This log cannot be opened</h2>
-        <p className="max-w-[380px] text-[15px] leading-normal text-neutral-4">{authFailed}</p>
-        <button type="button" className="logbook-btn-navy" onClick={props.onBack}>
-          All research logs
-        </button>
-      </section>
+      <p className="m-0 px-[60px] py-5 text-[15px] leading-normal text-neutral-4" role="alert">
+        This page cannot be opened. {authFailed}
+      </p>
     );
-  if (isNil(copy) || copy.document.isDestroyed) return <PageSkeleton />;
+  if (isNil(copy) || copy.document.isDestroyed) return <PagePlaceholder />;
 
   return (
     <LogContext.Provider value={context}>
-      {/* One socket per page; the component ignores later `url` changes, hence the key on PageView's wrapper. */}
+      {/* One socket per page; the component ignores later `url` changes, hence the key on the section. */}
       <HocuspocusProviderWebsocketComponent url={collaborationUrl(page.id)}>
         <HocuspocusRoom
           name={page.id}

@@ -4,7 +4,7 @@ import type { Node as PmNode } from '@tiptap/pm/model';
 import type { Mapping } from '@tiptap/pm/transform';
 import type { DecorationSet } from '@tiptap/pm/view';
 import type { Editor } from '@tiptap/react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { LanguageInput } from 'shiki/core';
 import type { IndexeddbPersistence } from 'y-indexeddb';
 import type * as Y from 'yjs';
@@ -274,6 +274,18 @@ export interface IPageOutlineProps {
   readonly onOpen: (page: IPage, edit?: boolean) => void;
 }
 
+/** Which arrow keys move focus in a roving list: Left/Right in a row, Up/Down in a column. */
+export const FocusAxis = { Row: 'row', Column: 'column' } as const;
+
+export type TFocusAxis = TValueOf<typeof FocusAxis>;
+
+export interface IMoveFocus {
+  readonly items: readonly HTMLElement[];
+  readonly from: HTMLElement;
+  readonly key: string;
+  readonly axis: TFocusAxis;
+}
+
 export const TitleTag = { H1: 'h1', H2: 'h2' } as const;
 
 export type TTitleTag = TValueOf<typeof TitleTag>;
@@ -320,9 +332,9 @@ export interface ILogRail {
   /** Closes the phone's drawer; nothing elsewhere. */
   readonly close: () => void;
   /**
-   * The open log's own "show this page" (its tab model), set by the log view while it is mounted.
-   * A page row calls it, so a click clears an artifact shown over that same page, which a change of
-   * address alone cannot do (the address does not change).
+   * The open log's own "show this page", set by the log view while it is mounted: it scrolls to the
+   * page and clears an artifact shown over the pages, which a change of address alone cannot do
+   * (the address may not change).
    */
   readonly pageOpener: Latest<((page: IPage) => void) | null>;
   /** The edits of the log's other pages that the reader has not looked at yet. */
@@ -412,8 +424,32 @@ export interface IPausableSocket {
 
 export interface IPageVisibility {
   readonly visibilityState: DocumentVisibilityState;
+  hasFocus(): boolean;
   addEventListener(type: 'visibilitychange', listener: () => void): void;
   removeEventListener(type: 'visibilitychange', listener: () => void): void;
+}
+
+export const WindowEvent = {
+  Focus: 'focus',
+  Blur: 'blur',
+  PointerDown: 'pointerdown',
+  KeyDown: 'keydown',
+} as const;
+
+export type TWindowEvent = TValueOf<typeof WindowEvent>;
+
+export interface IWindowFocus {
+  addEventListener(type: TWindowEvent, listener: () => void, capture?: boolean): void;
+  removeEventListener(type: TWindowEvent, listener: () => void, capture?: boolean): void;
+}
+
+export interface IPauseWhenAway {
+  readonly socket: IPausableSocket;
+  readonly unsent: () => boolean;
+  readonly hiddenMs: number;
+  readonly blurMs: number;
+  readonly page?: IPageVisibility;
+  readonly view?: IWindowFocus;
 }
 
 export interface IPausableProvider {
@@ -782,12 +818,12 @@ export interface IBlockMenuProps {
   readonly onNotice: (notice: INotice) => void;
 }
 
-export interface IEditorCardProps extends ILogShared {
-  readonly style: CSSProperties;
-  readonly mTab: TMobileTab;
-  readonly setMTab: (tab: TMobileTab) => void;
-  readonly canShut: boolean;
-  readonly onShut: () => void;
+/** The log's one editor head and overlays: drawn by the active page into these slots. */
+export interface IStackChrome {
+  readonly head: HTMLElement | null;
+  readonly overlay: HTMLElement | null;
+  /** Brings the editor back on screen: on a phone, shuts the rail's drawer. */
+  readonly onRevealEditor: () => void;
 }
 
 export interface IEditorTab {
@@ -868,15 +904,58 @@ export interface IPageViewProps extends ILogViewProps {
   readonly page: IPage;
   readonly pages: readonly IPage[];
   readonly deleted: boolean;
+  /** Near the screen. */
   readonly shown: boolean;
+  /** The page the toolbar and rail tabs work on. */
+  readonly active: boolean;
   readonly keepMs: number | null;
   readonly onCool: (pageId: string) => void;
-  readonly tabs: readonly ITabRef[];
+  readonly artifacts: readonly string[];
   readonly artifactId: string | null;
+  readonly chrome: IStackChrome;
   readonly onOpenPage: (page: IPage) => void;
   readonly onOpenArtifact: (id: string) => void;
   readonly onSelectTab: (tab: ITabRef) => void;
   readonly onCloseTab: (tab: ITabRef) => void;
+  readonly onFocusPage: (pageId: string) => void;
+  readonly onEditor: (pageId: string, editor: Editor | null) => void;
+  readonly onEdge: (pageId: string, edge: TPageEdge) => boolean;
+}
+
+export const PageEdge = { Before: 'before', After: 'after' } as const;
+
+export type TPageEdge = TValueOf<typeof PageEdge>;
+
+/** Where the caret lands in a page entered from its edge. */
+export const CaretAt = { Start: 'start', End: 'end' } as const;
+
+export type TCaretAt = TValueOf<typeof CaretAt>;
+
+export interface IPendingFocus {
+  readonly pageId: string;
+  readonly at: TCaretAt;
+}
+
+export interface ILogIntroProps {
+  readonly log: IResearchLog | null;
+}
+
+export interface IPageEdgesOptions {
+  readonly onEdge: (edge: TPageEdge) => boolean;
+}
+
+/** The pages of the open log that are mounted, and the artifacts open as tabs. */
+export interface IPageStack {
+  /** Mounted pages: the ones near the screen first, then the rest, most recently near first. */
+  readonly live: readonly string[];
+  readonly artifacts: readonly string[];
+  readonly artifactId: string | null;
+}
+
+/** What the scroll area shows: the pages near the screen, and the page being read. */
+export interface IPageSight {
+  readonly near: readonly string[];
+  readonly reading: string | null;
 }
 
 export interface IInsertMenuProps {
@@ -928,13 +1007,6 @@ export interface ITabRef {
   readonly id: string;
 }
 
-export interface IOpenTabs {
-  readonly open: readonly ITabRef[];
-  readonly live: readonly string[];
-  readonly artifactId: string | null;
-  readonly followed: { readonly pageId: string | null; readonly found: boolean } | null;
-}
-
 export const Status = {
   Editing: 'editing',
   Writing: 'writing',
@@ -956,12 +1028,6 @@ export interface ISaveStatusProps {
   readonly notices: CollaborationNotices;
   readonly copy: LocalCopy;
   readonly iconOnly: boolean;
-}
-
-export interface ISidePaneProps extends ILogShared {
-  readonly editorShut: boolean;
-  readonly canShut: boolean;
-  readonly onShut: () => void;
 }
 
 export interface IAgentToastProps {
@@ -998,10 +1064,6 @@ export const Menu = {
 } as const;
 
 export type TMenu = TValueOf<typeof Menu>;
-
-export const MobileTab = { Write: 'write', Preview: 'preview' } as const;
-
-export type TMobileTab = TValueOf<typeof MobileTab>;
 
 export interface ISelection {
   readonly from: number;
@@ -1091,6 +1153,7 @@ export interface IEditorOptions {
   readonly highlights: () => boolean;
   readonly ready: () => boolean;
   readonly onOutdated: () => void;
+  readonly onEdge: (edge: TPageEdge) => boolean;
 }
 
 export interface ILogPageProps extends IPageViewProps {
@@ -1099,10 +1162,6 @@ export interface ILogPageProps extends IPageViewProps {
   readonly copy: LocalCopy;
   readonly openedAt: string;
 }
-
-export const SplitShut = { None: 'none', Editor: 'editor', Side: 'side' } as const;
-
-export type TSplitShut = TValueOf<typeof SplitShut>;
 
 export interface ILogShared extends ILogPageProps {
   readonly editor: Editor;

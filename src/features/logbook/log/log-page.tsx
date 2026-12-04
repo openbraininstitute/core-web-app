@@ -11,31 +11,28 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { match, P } from 'ts-pattern';
+import { match } from 'ts-pattern';
 
 import { PageKind, ReadOnlyReason } from '@/api/logbook/types';
 import { useAppNotification } from '@/components/notification';
-import { PaneSideResizeHandle, ShutPaneBar } from '@/features/circuit-viewer/pane-resize-handle';
 import { writersQuery } from '@/features/logbook/api/writers';
 import { peerActor, personActor, resolveActor } from '@/features/logbook/collaboration/actors';
-import { useCoolWhenAcked, usePauseWhenHidden } from '@/features/logbook/collaboration/idle';
+import { useCoolWhenAcked, usePauseWhenAway } from '@/features/logbook/collaboration/idle';
 import { useRejoin } from '@/features/logbook/collaboration/rejoin';
-import { NOTICE_SECONDS, PANE_FLOOR, PANE_SHUT_BELOW } from '@/features/logbook/constants';
+import { NOTICE_SECONDS } from '@/features/logbook/constants';
 import { editorExtensions } from '@/features/logbook/editor/extensions';
 import { insertAfterBlock } from '@/features/logbook/editor/insert';
 import { Latest } from '@/features/logbook/helpers';
 import { ArtifactsTab } from '@/features/logbook/log/artifacts-tab';
 import { EntityPickerContext, useLivePage, useLogRail } from '@/features/logbook/log/context';
-import { EditorCard } from '@/features/logbook/log/editor-card';
+import { EditorHead, PageBody } from '@/features/logbook/log/editor-card';
 import { EntitiesTab } from '@/features/logbook/log/entities-tab';
 import { EntityGridPicker } from '@/features/logbook/log/entity-grid-picker';
 import { HistoryTab } from '@/features/logbook/log/history-tab';
 import { useNotifySettings } from '@/features/logbook/log/notify-settings';
-import { ReadCard } from '@/features/logbook/log/read-card';
-import { SidePane } from '@/features/logbook/log/side-pane';
 import { AgentToast, PageEditToast, ToastStack } from '@/features/logbook/log/toasts';
 import { takeSeed } from '@/features/logbook/log/ui-state';
-import { Layout, Menu, MobileTab, RailTab, SplitShut, ViewMode } from '@/features/logbook/types';
+import { Layout, Menu, RailTab, ViewMode } from '@/features/logbook/types';
 
 import type {
   IActor,
@@ -45,16 +42,16 @@ import type {
   IPickedEntity,
   ISelection,
   TMenu,
-  TMobileTab,
   TOpenEntityPicker,
-  TSplitShut,
 } from '@/features/logbook/types';
 
 export function LogPage(props: ILogPageProps) {
-  const { me, log, layout, mode, notices, feed, logId, copy, shown, keepMs, onCool } = props;
+  const { me, log, layout, mode, notices, feed, logId, copy, shown, active, keepMs, onCool } =
+    props;
+  const { chrome, onEditor, onEdge, onFocusPage, onOpenArtifact: openArtifact } = props;
   const pageId = props.page.id;
   const provider = useLivePage();
-  usePauseWhenHidden(provider);
+  usePauseWhenAway(provider);
   const unsent = useCallback((): boolean => {
     const { readOnly } = notices.snapshot();
     return (
@@ -148,6 +145,7 @@ export function LogPage(props: ILogPageProps) {
         highlights: () => liveSettings.get().highlights,
         ready: () => provider.isSynced,
         onOutdated: () => notices.outdated(),
+        onEdge: (edge) => onEdge(pageId, edge),
       }),
       editable: mode === ViewMode.Edit,
       shouldRerenderOnTransaction: false,
@@ -155,6 +153,22 @@ export function LogPage(props: ILogPageProps) {
     },
     [provider]
   );
+
+  useEffect(() => {
+    onEditor(pageId, editor);
+    const focused = (): void => onFocusPage(pageId);
+    editor.on('focus', focused);
+    return () => {
+      editor.off('focus', focused);
+      onEditor(pageId, null);
+    };
+  }, [editor, pageId, onEditor, onFocusPage]);
+
+  useEffect(() => {
+    const attributes: Record<string, string> =
+      mode === ViewMode.Edit ? { tabindex: active ? '0' : '-1' } : {};
+    editor.setOptions({ editorProps: { attributes } });
+  }, [editor, mode, active]);
 
   const isMain = props.page.kind === PageKind.Main;
   useEffect(() => {
@@ -201,10 +215,7 @@ export function LogPage(props: ILogPageProps) {
       }))
     );
   };
-  const [split, setSplit] = useState(0.5);
-  const [splitShut, setSplitShut] = useState<TSplitShut>(SplitShut.None);
   const rail = useLogRail();
-  const [mTab, setMTab] = useState<TMobileTab>(MobileTab.Write);
   const [selection, setSelection] = useState<ISelection | null>(null);
   const notification = useAppNotification();
   const setNotice = useCallback(
@@ -218,19 +229,6 @@ export function LogPage(props: ILogPageProps) {
         placement: 'bottomRight',
       }),
     [notification]
-  );
-  const splitRef = useRef<HTMLDivElement>(null);
-  const { onOpenArtifact, onMode } = props;
-  const openArtifact = useCallback(
-    (id: string): void => {
-      onOpenArtifact(id);
-      // An artifact opens as a tab of the editor strip, which only the edit view has.
-      onMode(ViewMode.Edit);
-      setMTab(MobileTab.Write);
-      setSplitShut((shut) => (shut === SplitShut.Editor ? SplitShut.None : shut));
-      rail?.close();
-    },
-    [onOpenArtifact, onMode, rail]
   );
 
   useEffect(() => {
@@ -277,28 +275,14 @@ export function LogPage(props: ILogPageProps) {
       if (at > doc.content.size || doc.nodeAt(at)?.type.name !== 'entity') return;
       flushSync(() => {
         if (isNotNil(artifactId)) onOpenPage(page);
-        setMTab(MobileTab.Write);
-        setSplitShut((shut) => (shut === SplitShut.Editor ? SplitShut.None : shut));
-        rail?.close();
+        chrome.onRevealEditor();
       });
       editor.commands.setNodeSelection(at);
       const block = editor.view.nodeDOM(at);
       if (block instanceof HTMLElement) block.scrollIntoView({ block: 'center' });
     },
-    [editor, rail, artifactId, page, onOpenPage]
+    [editor, chrome, artifactId, page, onOpenPage]
   );
-
-  // The scan config's grab bar: it stays beside a shut pane, so dragging back opens it again.
-  const dragSplit = (left: number): void => {
-    const width = splitRef.current?.getBoundingClientRect().width;
-    if (isNil(width)) return;
-    const shut = match({ left, right: width - left })
-      .with({ left: P.number.lt(PANE_SHUT_BELOW) }, () => SplitShut.Editor)
-      .with({ right: P.number.lt(PANE_SHUT_BELOW) }, () => SplitShut.Side)
-      .otherwise(() => SplitShut.None);
-    setSplitShut(shut);
-    if (shut === SplitShut.None) setSplit(clamp(left, PANE_FLOOR, width - PANE_FLOOR) / width);
-  };
 
   const shared: ILogShared = {
     ...props,
@@ -320,9 +304,8 @@ export function LogPage(props: ILogPageProps) {
     awarenessStates: () => awareness.getStates(),
   };
 
-  // Only the page on screen fills the rail; warm pages kept behind it stay out.
   const railPane =
-    shown && isNotNil(rail?.slot)
+    active && isNotNil(rail?.slot)
       ? match(rail.tab)
           .with(RailTab.History, () =>
             createPortal(<HistoryTab {...shared} />, rail.slot as HTMLElement)
@@ -357,85 +340,38 @@ export function LogPage(props: ILogPageProps) {
           onClose={() => changeMenu(Menu.None)}
         />
       ) : null}
-      <ToastStack narrow={narrow}>
-        <AgentToast
-          feed={feed}
-          settings={settings}
-          me={me}
-          onShow={(change) => flash(change.from, change.to)}
-        />
-        {shown && isNotNil(rail) ? (
-          <PageEditToast
-            edits={rail.edits}
-            pages={props.pages}
+      {active ? (
+        <ToastStack narrow={narrow}>
+          <AgentToast
+            feed={feed}
             settings={settings}
             me={me}
-            onOpen={props.onOpenPage}
+            onShow={(change) => flash(change.from, change.to)}
           />
-        ) : null}
-      </ToastStack>
+          {isNotNil(rail) ? (
+            <PageEditToast
+              edits={rail.edits}
+              pages={props.pages}
+              settings={settings}
+              me={me}
+              onOpen={props.onOpenPage}
+            />
+          ) : null}
+        </ToastStack>
+      ) : null}
     </>
   );
-
-  if (mode === ViewMode.Read)
-    return (
-      <>
-        <ReadCard {...shared} />
-        {overlays}
-      </>
-    );
-
-  const editorShut = splitShut === SplitShut.Editor && !narrow;
-  const sideShut = splitShut === SplitShut.Side && !narrow;
-  const sideVisible = narrow ? mTab !== MobileTab.Write : !sideShut;
-  const bothOpen = !editorShut && !sideShut && !narrow;
+  const chromeOn = active && mode === ViewMode.Edit;
 
   return (
-    <EntityPickerContext.Provider value={canEdit ? openEntityPicker : null}>
-      <div
-        ref={splitRef}
-        className="flex min-w-0 flex-1 flex-row gap-0 data-[narrow=true]:flex-col data-[narrow=true]:gap-2"
-        data-narrow={narrow}
-      >
-        {editorShut ? (
-          <ShutPaneBar upright title="Editor" onOpen={() => setSplitShut(SplitShut.None)} />
-        ) : (
-          <EditorCard
-            {...shared}
-            style={match({ narrow, bothOpen })
-              .with({ narrow: true }, () =>
-                mTab === MobileTab.Write ? { flex: '1 1 0' } : { flex: '0 0 auto' }
-              )
-              .with({ bothOpen: true }, () => ({ flex: `0 0 calc(${split * 100}% - 8px)` }))
-              .otherwise(() => ({ flex: '1 1 0' }))}
-            mTab={mTab}
-            setMTab={setMTab}
-            canShut={bothOpen}
-            onShut={() => setSplitShut(SplitShut.Editor)}
-          />
-        )}
-        {narrow ? null : (
-          <div className="relative w-4 flex-none">
-            <div className="absolute inset-y-0 left-2">
-              <PaneSideResizeHandle containerRef={splitRef} minWidth={0} onResize={dragSplit} />
-            </div>
-          </div>
-        )}
-        {match({ sideOpen: sideVisible && shown, sideShut })
-          .with({ sideOpen: true }, () => (
-            <SidePane
-              {...shared}
-              editorShut={editorShut}
-              canShut={bothOpen}
-              onShut={() => setSplitShut(SplitShut.Side)}
-            />
-          ))
-          .with({ sideShut: true }, () => (
-            <ShutPaneBar upright title="Preview" onOpen={() => setSplitShut(SplitShut.None)} />
-          ))
-          .otherwise(() => null)}
-      </div>
-      {overlays}
-    </EntityPickerContext.Provider>
+    <>
+      <EntityPickerContext.Provider value={canEdit ? openEntityPicker : null}>
+        <PageBody {...shared} />
+      </EntityPickerContext.Provider>
+      {chromeOn && isNotNil(chrome.head)
+        ? createPortal(<EditorHead {...shared} />, chrome.head)
+        : null}
+      {isNotNil(chrome.overlay) ? createPortal(overlays, chrome.overlay) : null}
+    </>
   );
 }

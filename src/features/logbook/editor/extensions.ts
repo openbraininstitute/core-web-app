@@ -6,7 +6,7 @@ import { Markdown } from '@tiptap/markdown';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { ReactNodeViewRenderer } from '@tiptap/react';
-import { isNil, noop } from 'es-toolkit';
+import { isNil } from 'es-toolkit';
 
 import { BLOCK_TYPES, contentExtensions } from '@/features/logbook/blocks/extensions';
 import { CollaborationChanges } from '@/features/logbook/collaboration/changes';
@@ -17,10 +17,10 @@ import { FigureView } from '@/features/logbook/editor/blocks/figure-view';
 import { FileView } from '@/features/logbook/editor/blocks/file-view';
 import { PageLinkView } from '@/features/logbook/editor/blocks/page-link-view';
 import { tokenize } from '@/features/logbook/editor/highlight';
+import { PageEdges } from '@/features/logbook/editor/page-edges';
 import { PageLinkKeys } from '@/features/logbook/editor/page-link';
 import { TokenKind } from '@/features/logbook/types';
 
-import type { HocuspocusProvider } from '@hocuspocus/provider';
 import type { AnyExtension } from '@tiptap/core';
 import type { Node as PmNode } from '@tiptap/pm/model';
 import type { Transaction } from '@tiptap/pm/state';
@@ -170,6 +170,7 @@ export function editorExtensions(options: IEditorOptions): AnyExtension[] {
     Markdown,
     CodeHighlight,
     PageLinkKeys,
+    PageEdges.configure({ onEdge: options.onEdge }),
     CollaborationChanges.configure({
       doc: provider.document,
       feed: options.feed,
@@ -180,9 +181,3 @@ export function editorExtensions(options: IEditorOptions): AnyExtension[] {
     }),
   ];
 }
-
-export const previewExtensions = (document: HocuspocusProvider['document']): AnyExtension[] => [
-  ...withViews(),
-  Collaboration.configure({ document, field: FRAGMENT, ySyncOptions: guardedSync(noop) }),
-  CodeHighlight,
-];
