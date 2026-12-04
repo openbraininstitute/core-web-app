@@ -127,7 +127,8 @@ export function SpinyMorphologyPanes({
   const { settings, update } = useViewSettings();
   const colours = usePalette(settings.dark);
   // The list and the charts follow a drag in the colour picker as fast as they can.
-  const palette = useDeferredValue(colours.palette);
+  const { neurites, arbors: arborColours, spineTypes } = useDeferredValue(colours.palette);
+  const palette = { neurites, arbors: arborColours, spineTypes };
   const note = isError ? "Couldn't read the morphology" : packNote(status);
   const pane = (show: (m: TSpinyMorphology) => ReactNode) =>
     match({ note, morphology })

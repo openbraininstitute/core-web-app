@@ -32,7 +32,11 @@ export function ColorSwatch({
       open={open}
       getPopupContainer={fullscreenPopupContainer}
       onOpenChange={setOpen}
-      onChange={(c) => onChange(c.toHexString())}
+      onChange={(c) => {
+        const hex = c.toHexString();
+        // Dragged past its edge, the picker sends the colour it already has.
+        if (hex !== color) onChange(hex);
+      }}
     >
       <button
         type="button"

@@ -19,7 +19,7 @@ import { RowList, StatisticsColumn } from './statistics-column';
 import type {
   IArbor,
   TColourBy,
-  TPalette,
+  TMarkPalette,
   TSelection,
   TSpinControl,
   TSpinyMorphology,
@@ -98,10 +98,10 @@ export function SelectionStatistics({
   morphology: TSpinyMorphology;
   selection: TSelection;
   colourBy: TColourBy;
-  palette: TPalette;
+  palette: TMarkPalette;
   spin: TSpinControl | null;
   onCloseSpine(): void;
-  hint: string | null;
+  hint: string;
 }) {
   const arbor = selectedArbor(morphology.analysis, selection);
   const section = arbor && selection.section;

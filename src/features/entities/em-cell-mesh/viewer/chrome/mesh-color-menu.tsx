@@ -4,7 +4,7 @@ import { PillMenu } from '@/features/viewer-3d/chrome/pill-menu';
 import { PillOption } from '@/features/viewer-3d/chrome/pill-option';
 import { fullscreenPopupContainer } from '@/utils/fullscreen';
 
-import { MESH_COLORS } from '../mesh-color';
+import { MESH_COLORS, surfaceColor } from '../mesh-color';
 import { HelpButton } from './menu-rows';
 
 import type { ViewerTheme } from '@/features/scan-config/components/color-by/contrast';
@@ -45,7 +45,7 @@ export function MeshColorOptions({
         />
       ))}
       <ColorPicker
-        value={preset ? preset.colors[side] : value}
+        value={surfaceColor(value)[side]}
         disabledAlpha
         placement="leftTop"
         arrow={false}
@@ -72,16 +72,13 @@ interface MeshColorMenuProps {
 
 /** "Colour ● Cobalt ▾": the mesh's colour, one of a few or any from the picker. */
 export function MeshColorMenu({ value, onChange, dark, reason, theme }: MeshColorMenuProps) {
-  const side = dark ? 'dark' : 'light';
-  const preset = MESH_COLORS.find((c) => c.id === value);
-  const color = preset ? preset.colors[side] : value;
-  const label = preset?.label ?? 'Custom';
+  const label = MESH_COLORS.find((c) => c.id === value)?.label ?? 'Custom';
 
   return (
     <PillMenu
       title="Colour"
       value={label}
-      swatch={color}
+      swatch={surfaceColor(value)[dark ? 'dark' : 'light']}
       testId="em-mesh-color"
       theme={theme}
       reason={reason}

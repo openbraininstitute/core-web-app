@@ -6,7 +6,6 @@ import { match, P } from 'ts-pattern';
 
 import {
   arborColour,
-  ClickKind,
   ColourBy,
   HitKind,
   markedSection,
@@ -20,7 +19,6 @@ import {
 import type {
   IArbor,
   TAnalysis,
-  TClick,
   TColourBy,
   THit,
   TPalette,
@@ -127,13 +125,18 @@ export function paintSections(
       .with({ selected: true }, () => marked)
       .otherwise(() => colours[a]);
     out.set(rgb, r * 4);
-    const hovered = { row: r === hoveredRow, arbor: a === hoveredArbor };
-    out[r * 4 + 3] = match({ soma: a < 0, state: states[a], selected, hovered })
+    out[r * 4 + 3] = match({
+      soma: a < 0,
+      state: states[a],
+      selected,
+      rowHovered: r === hoveredRow,
+      arborHovered: a === hoveredArbor,
+    })
       .with({ soma: true }, () => Alpha.Normal)
       .with({ state: ArborState.Hidden }, () => Alpha.Hidden)
       .with({ selected: true }, () => Alpha.Selected)
-      .with({ hovered: { row: true } }, () => Alpha.Hover)
-      .with({ hovered: { arbor: true } }, () => Alpha.ArborHover)
+      .with({ rowHovered: true }, () => Alpha.Hover)
+      .with({ arborHovered: true }, () => Alpha.ArborHover)
       .otherwise(() => Alpha.Normal);
   }
 }
@@ -206,12 +209,32 @@ export function paintSpines(
   }
 }
 
-/** Sets how the texels glow under the pointer, as a full repaint would: not the selected or the hidden ones. */
-export function setGlow(out: Uint8Array, texels: Iterable<number>, glow: number): void {
+/** How the texels glow under the pointer: not the selected or the hidden ones. */
+function setGlow(out: Uint8Array, texels: Iterable<number>, glow: number): void {
   for (const i of texels) {
     const alpha = out[i * 4 + 3];
     if (alpha !== Alpha.Selected && alpha !== Alpha.Hidden) out[i * 4 + 3] = glow;
   }
+}
+
+/** Moves the pointer from a section to another, as `paintSections` would draw it. */
+export function moveSectionGlow(
+  out: Uint8Array,
+  { arbors, rows }: { arbors: Pick<IArbor, 'rows'>[]; rows: Pick<TAnalysis['rows'], 'arbor'> },
+  from: number | null,
+  to: number | null
+): void {
+  const arborOf = (row: number | null) =>
+    row === null ? [] : (arbors[rows.arbor[row]]?.rows ?? []);
+  setGlow(out, arborOf(from), Alpha.Normal);
+  setGlow(out, arborOf(to), Alpha.ArborHover);
+  if (to !== null) setGlow(out, [to], Alpha.Hover);
+}
+
+/** Moves the pointer from a spine to another, as `paintSpines` would draw it. */
+export function moveSpineGlow(out: Uint8Array, from: number | null, to: number | null): void {
+  if (from !== null) setGlow(out, [from], Alpha.Normal);
+  if (to !== null) setGlow(out, [to], Alpha.Hover);
 }
 
 /** Pick values: a spine's number, a structure row from here, and the soma's. */
@@ -230,34 +253,29 @@ export function decodePick(value: number | null): THit | null {
     .otherwise((v) => ({ kind: HitKind.Spine, spine: v }) as const);
 }
 
-/** What a click does: a spine is focused, a neurite's section selected, each with what it is on; nothing lets go. */
+/** The selection after a click, null where it changes nothing: a spine or a section with what it is on, or nothing. */
 export function clickOutcome(
   hit: THit | null,
   selection: TSelection,
   rowArbor: Int32Array,
   spineRow: Int32Array
-): TClick {
+): TSelection | null {
   return match(hit)
     .with(null, () =>
-      match(selection)
-        .with(P.union({ arbor: P.number }, { spine: P.number }), () => ({
-          kind: ClickKind.Select,
-          selection: { arbor: null, section: null, spine: null },
-        }))
-        .otherwise(() => ({ kind: ClickKind.None }) as const)
+      selection.arbor === null && selection.spine === null
+        ? null
+        : { arbor: null, section: null, spine: null }
     )
     .with({ kind: HitKind.Spine }, ({ spine }) => {
       const row = spineRow[spine];
       const off = row < 0 || rowArbor[row] < 0;
       const on = off ? { arbor: null, section: null } : { arbor: rowArbor[row], section: row };
-      return { kind: ClickKind.Focus, selection: { ...on, spine } };
+      return { ...on, spine };
     })
-    .with({ kind: HitKind.Section }, ({ row }) => {
-      const arbor = rowArbor[row];
-      if (arbor < 0) return { kind: ClickKind.None } as const;
-      return { kind: ClickKind.Select, selection: { arbor, section: row, spine: null } };
-    })
-    .with({ kind: HitKind.Soma }, () => ({ kind: ClickKind.None }) as const)
+    .with({ kind: HitKind.Section }, ({ row }) =>
+      rowArbor[row] < 0 ? null : { arbor: rowArbor[row], section: row, spine: null }
+    )
+    .with({ kind: HitKind.Soma }, () => null)
     .exhaustive();
 }
 

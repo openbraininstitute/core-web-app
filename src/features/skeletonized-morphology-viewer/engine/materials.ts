@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 import { InnerKind } from '../helpers';
-import { SECTION_PICK, SOMA_PICK, STATE_WIDTH } from './paint';
+import { Alpha, SECTION_PICK, SOMA_PICK, STATE_WIDTH } from './paint';
 
 import type { TInnerKind, TSharedUniforms, TShellUniforms } from '../types';
 
@@ -12,9 +12,17 @@ const SPINE_STATE = `int id = int(spineId);
   vec4 st = texelFetch(tSpineState, ${texel('id')}, 0);`;
 /** A tube vertex of no section: grey, as a soma row is painted. */
 const UNASSIGNED = 'vec4(0.5, 0.5, 0.5, 1.0)';
+/** Halfway between two alphas, as a shader reads them. */
+const between = (a: number, b: number) => ((a + b) / 2 / 255).toFixed(3);
+/** A value per state, from the alpha it is painted with. */
+const byState = (value: { normal: number; arborHover: number; hover: number; selected: number }) =>
+  `(st.a > ${between(Alpha.Normal, Alpha.ArborHover)} ? ${value.normal.toFixed(2)}
+    : st.a > ${between(Alpha.ArborHover, Alpha.Hover)} ? ${value.arborHover.toFixed(2)}
+    : st.a > ${between(Alpha.Hover, Alpha.Selected)} ? ${value.hover.toFixed(2)}
+    : ${value.selected.toFixed(2)})`;
+const GLOW = byState({ normal: 0, arborHover: 0.12, hover: 0.3, selected: 0.55 });
 /** Towards white under the pointer: a glow in its own colour can't show on one as strong as the neurites' red. */
-const PALER_UNDER_POINTER =
-  'vTint = mix(vTint, vec3(1.0), st.a > 0.9 || st.a < 0.55 ? 0.0 : st.a > 0.75 ? 0.08 : 0.4);';
+const PALER_UNDER_POINTER = `vTint = mix(vTint, vec3(1.0), ${byState({ normal: 0, arborHover: 0.08, hover: 0.4, selected: 0 })});`;
 
 /** Off the screen where the state's alpha says hidden. */
 const HIDE_IF_OFF = 'if (st.a < 0.05) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);';
@@ -69,7 +77,7 @@ export function innerMaterial(
            tinted
              ? `${state}
                 vTint = pow(st.rgb, vec3(2.2));
-                vGlow = st.a > 0.9 ? 0.0 : st.a > 0.75 ? 0.12 : st.a > 0.55 ? 0.3 : 0.55;
+                vGlow = ${GLOW};
                 ${kind === InnerKind.Section ? PALER_UNDER_POINTER : ''}
                 ${HIDE_IF_OFF}`
              : ''

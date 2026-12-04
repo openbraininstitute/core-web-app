@@ -56,10 +56,11 @@ import {
   arborStates,
   decodePick,
   frameRows,
+  moveSectionGlow,
+  moveSpineGlow,
   paintSections,
   paintSpines,
   STATE_WIDTH,
-  setGlow,
   spineColours,
 } from './paint';
 
@@ -237,7 +238,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     onlySelected: false,
   };
   private hoveredRow: number | null = null;
-  private hoverLine: { row: number; line: LineSegments2 } | null = null;
+  private hoverLine: LineSegments2 | null = null;
   private hoveredSpine: number | null = null;
   private mode: TMorphologyMode = MorphologyMode.Tube;
   private spinesShown = true;
@@ -570,10 +571,16 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   // What is shown
 
   setPalette(palette: TPalette): void {
-    if (palette === this.palette) return;
+    const before = this.palette;
     this.palette = palette;
     if (this.soma) (this.soma.material as THREE.MeshStandardMaterial).color.set(palette.soma);
-    this.repaint(true);
+    const { neurites, arbors, spineTypes } = palette;
+    if (
+      neurites !== before.neurites ||
+      arbors !== before.arbors ||
+      spineTypes !== before.spineTypes
+    )
+      this.repaint(true);
     this.invalidate();
   }
 
@@ -700,25 +707,21 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   private showHoverLine(): void {
     const a = this.morphology?.analysis;
     const hovered = this.mode === MorphologyMode.Line ? this.hoveredRow : null;
-    const off =
-      !a ||
-      hovered === null ||
-      hovered === markedSection(this.selection) ||
-      this.arborState[a.rows.arbor[hovered]] === ArborState.Hidden;
-    const row = off ? null : hovered;
-    if (row === (this.hoverLine?.row ?? null)) return;
-    if (this.hoverLine) {
-      const { line } = this.hoverLine;
-      this.lines.remove(line);
-      line.geometry.dispose();
-      line.material.dispose();
-    }
+    this.dropLine(this.hoverLine);
     this.hoverLine = null;
-    if (!a || row === null) return;
-    const color = arborColour(a.arbors[a.rows.arbor[row]], this.colourBy, this.palette);
-    const line = this.sectionSegments(row, { color, linewidth: 3.5 });
-    line.renderOrder = 9;
-    this.hoverLine = { row, line };
+    if (!a || hovered === null || hovered === markedSection(this.selection)) return;
+    const arbor = a.rows.arbor[hovered];
+    if (this.arborState[arbor] === ArborState.Hidden) return;
+    const color = arborColour(a.arbors[arbor], this.colourBy, this.palette);
+    this.hoverLine = this.sectionSegments(hovered, { color, linewidth: 3.5 });
+    this.hoverLine.renderOrder = 9;
+  }
+
+  private dropLine(object: LineSegments2 | THREE.Points | null): void {
+    if (!object) return;
+    this.lines.remove(object);
+    object.geometry.dispose();
+    (object.material as THREE.Material).dispose();
   }
 
   private sectionSegments(row: number, look: LineMaterialParameters): LineSegments2 {
@@ -803,12 +806,8 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
 
   /** The selected section's centre line in the highlight; with "Section centre line", through everything, with a dot per point. */
   private showOverlay(): void {
-    for (const o of [this.overlay.line, this.overlay.dots]) {
-      if (!o) continue;
-      this.lines.remove(o);
-      o.geometry.dispose();
-      (o.material as THREE.Material).dispose();
-    }
+    this.dropLine(this.overlay.line);
+    this.dropLine(this.overlay.dots);
     this.overlay = { line: null, dots: null };
     const a = this.morphology?.analysis;
     const row = markedSection(this.selection);
@@ -1167,18 +1166,11 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     const state = this.state;
     const a = this.morphology?.analysis;
     if (state && a && row !== this.hoveredRow) {
-      const sections = state.sections.image.data;
-      const arborOf = (r: number | null) =>
-        r === null ? [] : (a.arbors[a.rows.arbor[r]]?.rows ?? []);
-      setGlow(sections, arborOf(this.hoveredRow), Alpha.Normal);
-      setGlow(sections, arborOf(row), Alpha.ArborHover);
-      if (row !== null) setGlow(sections, [row], Alpha.Hover);
+      moveSectionGlow(state.sections.image.data, a, this.hoveredRow, row);
       state.sections.needsUpdate = true;
     }
     if (state && spine !== this.hoveredSpine) {
-      const spines = state.spines.image.data;
-      if (this.hoveredSpine !== null) setGlow(spines, [this.hoveredSpine], Alpha.Normal);
-      if (spine !== null) setGlow(spines, [spine], Alpha.Hover);
+      moveSpineGlow(state.spines.image.data, this.hoveredSpine, spine);
       state.spines.needsUpdate = true;
     }
     this.hoveredSpine = spine;
@@ -1231,7 +1223,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   }
 
   /** Fly to the spine, its tip up on the screen, seen from the side the camera is on; then turn about its axis. */
-  focusSpine(spine: number, keepDistance = false): void {
+  private focusSpine(spine: number, keepDistance = false): void {
     const spines = this.spines;
     if (!spines) return;
     this.announceSpineSpin(true);

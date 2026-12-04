@@ -18,7 +18,7 @@ import { FullscreenPortalScope } from '@/utils/fullscreen';
 
 import { clickOutcome } from '../engine/paint';
 import { SpinyMorphologyViewer } from '../engine/spiny-viewer';
-import { ClickKind, closesSpine, DotKind, LoadState } from '../helpers';
+import { closesSpine, DotKind, LoadState } from '../helpers';
 import { useInputMesh } from '../hooks';
 import { useSpinyViewLoad } from '../use-spiny-view';
 import { SpinyKey } from './spiny-key';
@@ -193,18 +193,11 @@ function SpinyView({
   }, [viewer, selection]);
 
   const onViewClick = useEffectEvent((hit: THit | null) => {
-    if (!viewer) return;
     const { rows, spineRow } = morphology.analysis;
-    match(clickOutcome(hit, selection, rows.arbor, spineRow))
-      .with({ kind: ClickKind.Select }, ({ selection: next }) => {
-        clicked.current = next;
-        onSelect(next);
-      })
-      .with({ kind: ClickKind.Focus }, ({ selection: next }) =>
-        next.spine === selection.spine ? viewer.focusSpine(next.spine) : onSelect(next)
-      )
-      .with({ kind: ClickKind.None }, () => {})
-      .exhaustive();
+    const next = clickOutcome(hit, selection, rows.arbor, spineRow);
+    if (!next) return;
+    if (next.spine === null) clicked.current = next;
+    onSelect(next);
   });
   useEffect(() => viewer?.onClick((hit) => onViewClick(hit)), [viewer]);
 

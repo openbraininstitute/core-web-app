@@ -10,7 +10,7 @@ import { arborColour, formatFixed, MEASURES, selectedArbor, spineOptions } from 
 import { StepSelect } from './step-select';
 
 import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
-import type { TArborRow, TColourBy, TPalette, TSelection, TSpinyMorphology } from '../types';
+import type { TArborRow, TColourBy, TMarkPalette, TSelection, TSpinyMorphology } from '../types';
 
 const ALL_ARBORS = 'all';
 
@@ -54,10 +54,11 @@ export function ArborsPane({
   morphology: TSpinyMorphology;
   selection: TSelection;
   colourBy: TColourBy;
-  palette: TPalette;
+  palette: TMarkPalette;
   onSelect: (selection: TSelection) => void;
 }) {
   const { analysis } = morphology;
+  const { neurites, arbors: arborColours } = palette;
   const rows = useMemo<TArborRow[]>(
     () => [
       { id: ALL_ARBORS, name: 'All arbors', measures: analysis.totals, colour: null },
@@ -65,10 +66,10 @@ export function ArborsPane({
         id: String(arbor.index),
         name: arbor.name,
         measures: arbor,
-        colour: arborColour(arbor, colourBy, palette),
+        colour: arborColour(arbor, colourBy, { neurites, arbors: arborColours }),
       })),
     ],
-    [analysis, colourBy, palette]
+    [analysis, colourBy, neurites, arborColours]
   );
   const arbor = selectedArbor(analysis, selection);
   const selectArbor = (id: string) =>
@@ -80,10 +81,7 @@ export function ArborsPane({
     value: r,
     label: `${r} · order ${analysis.rows.order[r]} · ${formatFixed(analysis.rows.length[r], 1)} µm`,
   }));
-  const spines = useMemo(
-    () => (section === null ? [] : spineOptions(morphology, section)),
-    [morphology, section]
-  );
+  const spines = section === null ? [] : spineOptions(morphology, section);
   const noSpines = match({ section, spines })
     .with({ section: null }, () => 'Select a section first')
     .with({ spines: [] }, () => 'No spines')
@@ -109,8 +107,6 @@ export function ArborsPane({
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2">
         <StepSelect
           label="Section"
-          noun="section"
-          all="All sections"
           empty={arbor ? null : 'Select an arbor first'}
           options={sections}
           value={section}
@@ -118,8 +114,6 @@ export function ArborsPane({
         />
         <StepSelect
           label="Spine"
-          noun="spine"
-          all="All spines"
           empty={noSpines}
           options={spines}
           value={selection.spine}

@@ -9,7 +9,7 @@ import { spineRows, spineTypeColour } from '../helpers';
 import { tableColumn } from '../pack/format';
 import { RowList, StatisticsColumn } from './statistics-column';
 
-import type { TPalette, TSpinControl, TSpinyMorphology } from '../types';
+import type { TMarkPalette, TSpinControl, TSpinyMorphology } from '../types';
 
 /** The spine in focus, its turn about its axis, and its close. */
 export function SpineCard({
@@ -21,7 +21,7 @@ export function SpineCard({
 }: {
   morphology: TSpinyMorphology;
   spine: number;
-  palette: TPalette;
+  palette: TMarkPalette;
   /** Null while the 3D view, which turns, is closed. */
   spin: TSpinControl | null;
   onClose(): void;

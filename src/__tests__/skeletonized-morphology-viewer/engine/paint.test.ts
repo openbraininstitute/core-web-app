@@ -10,17 +10,17 @@ import {
   decodePick,
   frameRows,
   hexBytes,
+  moveSectionGlow,
+  moveSpineGlow,
   paintSections,
   paintSpines,
   SECTION_PICK,
   SOMA_PICK,
-  setGlow,
   spineColours,
   spineSwatch,
   tint,
 } from '@/features/skeletonized-morphology-viewer/engine/paint';
 import {
-  ClickKind,
   ColourBy,
   DEFAULT_PALETTES,
   HitKind,
@@ -42,6 +42,7 @@ const ARBORS = [
 ];
 /** Rows: the soma, then two sections of arbor 0, one of arbor 1 and one of arbor 2. */
 const ROW_ARBOR = new Int32Array([-1, 0, 0, 1, 2]);
+const ARBOR_ROWS = [{ rows: [1, 2] }, { rows: [3] }, { rows: [4] }];
 const LIGHT = DEFAULT_PALETTES.light;
 const NOTHING: TSelection = { arbor: null, section: null, spine: null };
 
@@ -110,9 +111,7 @@ describe('the section under the pointer', () => {
     const selected = { arbor: 0, section: 1, spine: null };
     for (const selection of [NOTHING, selected]) {
       const moved = paint(selection, 4);
-      setGlow(moved, [4], Alpha.Normal);
-      setGlow(moved, [1, 2], Alpha.ArborHover);
-      setGlow(moved, [2], Alpha.Hover);
+      moveSectionGlow(moved, { ...analysis, arbors: ARBOR_ROWS }, 4, 2);
       expect(moved).toEqual(paint(selection, 2));
     }
   });
@@ -187,8 +186,7 @@ describe('the spine texture', () => {
       [null, null, 3],
     ] as const) {
       const moved = paint(focused, from);
-      setGlow(moved, from === null ? [] : [from], Alpha.Normal);
-      setGlow(moved, [to], Alpha.Hover);
+      moveSpineGlow(moved, from, to);
       expect(moved).toEqual(paint(focused, to));
     }
   });
@@ -205,10 +203,7 @@ describe('picking', () => {
   const spineRow = new Int32Array([3, -1, 0]);
 
   it("selects a neurite's section with its arbor, whatever is selected", () => {
-    const selected = {
-      kind: ClickKind.Select,
-      selection: { arbor: 1, section: 3, spine: null },
-    };
+    const selected = { arbor: 1, section: 3, spine: null };
     const hit = { kind: HitKind.Section, row: 3 } as const;
     for (const before of [
       NOTHING,
@@ -222,15 +217,8 @@ describe('picking', () => {
   it('focuses a spine with its section and arbor, where it has one', () => {
     const focus = (spine: number) =>
       clickOutcome({ kind: HitKind.Spine, spine }, NOTHING, ROW_ARBOR, spineRow);
-    expect(focus(0)).toEqual({
-      kind: ClickKind.Focus,
-      selection: { arbor: 1, section: 3, spine: 0 },
-    });
-    for (const spine of [1, 2])
-      expect(focus(spine)).toEqual({
-        kind: ClickKind.Focus,
-        selection: { arbor: null, section: null, spine },
-      });
+    expect(focus(0)).toEqual({ arbor: 1, section: 3, spine: 0 });
+    for (const spine of [1, 2]) expect(focus(spine)).toEqual({ arbor: null, section: null, spine });
   });
 
   it('lets go of the whole selection on empty space', () => {
@@ -240,17 +228,14 @@ describe('picking', () => {
       { arbor: 1, section: 3, spine: 0 },
       { arbor: null, section: null, spine: 1 },
     ])
-      expect(clickOutcome(null, before, ROW_ARBOR, spineRow)).toEqual({
-        kind: ClickKind.Select,
-        selection: NOTHING,
-      });
-    expect(clickOutcome(null, NOTHING, ROW_ARBOR, spineRow).kind).toBe(ClickKind.None);
+      expect(clickOutcome(null, before, ROW_ARBOR, spineRow)).toEqual(NOTHING);
+    expect(clickOutcome(null, NOTHING, ROW_ARBOR, spineRow)).toBeNull();
   });
 
   it('leaves the selection on the soma', () => {
     const focused = { arbor: 1, section: 3, spine: 0 };
     for (const hit of [{ kind: HitKind.Soma }, { kind: HitKind.Section, row: 0 }] as const)
-      expect(clickOutcome(hit, focused, ROW_ARBOR, spineRow).kind).toBe(ClickKind.None);
+      expect(clickOutcome(hit, focused, ROW_ARBOR, spineRow)).toBeNull();
   });
 });
 

@@ -82,8 +82,6 @@ export const OTHER_SPINE_TYPE = '#8b93a3';
 
 export const HitKind = { Spine: 'spine', Section: 'section', Soma: 'soma' } as const;
 
-export const ClickKind = { Select: 'select', Focus: 'focus', None: 'none' } as const;
-
 export const LoadState = { Loading: 'loading', Ready: 'ready', Failed: 'failed' } as const;
 
 export const MorphologyMode = { Tube: 'tube', Line: 'line', Off: 'off' } as const;
@@ -161,7 +159,7 @@ export function withColour(
 export function arborColour(
   arbor: Pick<IArbor, 'index' | 'type'>,
   colourBy: TColourBy,
-  palette: TPalette
+  palette: Pick<TPalette, 'neurites' | 'arbors'>
 ): string {
   return match(colourBy)
     .with(ColourBy.Type, () => palette.neurites[arbor.type] ?? OTHER_NEURITE)
@@ -214,19 +212,20 @@ export const MEASURES: TMeasureColumn[] = [
   { key: 'density', label: 'Spines / µm', unit: '', show: (m) => formatFixed(m.density, 3) },
 ];
 
-export const spineTypeColour = (type: string, palette: TPalette) =>
+export const spineTypeColour = (type: string, palette: Pick<TPalette, 'spineTypes'>) =>
   palette.spineTypes[type] ?? OTHER_SPINE_TYPE;
 
 /** The spine types present in `m`, most first. */
 export function spineTypeCounts(
   typeNames: string[],
   m: Pick<TMeasures, 'spineTypes'>,
-  palette: TPalette
-): { name: string; count: number; colour: string }[] {
+  palette: Pick<TPalette, 'spineTypes'>
+): { type: number; name: string; count: number; colour: string }[] {
   return typeNames
-    .map((name, t) => ({
+    .map((name, type) => ({
+      type,
       name,
-      count: m.spineTypes[t] ?? 0,
+      count: m.spineTypes[type] ?? 0,
       colour: spineTypeColour(name, palette),
     }))
     .filter((e) => e.count > 0)
@@ -302,15 +301,21 @@ export function spineRows(
   ];
 }
 
+function spinesOf({ spineRow }: TAnalysis, section: number): number[] {
+  const spines: number[] = [];
+  spineRow.forEach((row, spine) => {
+    if (row === section) spines.push(spine);
+  });
+  return spines;
+}
+
 export function sectionSpines(
   { index, table, analysis }: TSpineTable,
   section: number
 ): TSpineCounts {
   const typeOf = tableColumn(index, table, 'type');
   const spineTypes = index.typeNames.map(() => 0);
-  analysis.spineRow.forEach((row, spine) => {
-    if (row === section) spineTypes[typeOf(spine)]++;
-  });
+  for (const spine of spinesOf(analysis, section)) spineTypes[typeOf(spine)]++;
   const density = sectionDensity(analysis.rows, section);
   return { spines: analysis.rows.spines[section], density, spineTypes };
 }
@@ -357,16 +362,17 @@ export function spineOptions(
 ): TStepOption[] {
   const typeOf = tableColumn(index, table, 'type');
   const pathToSoma = tableColumn(index, table, 'pathToSoma');
-  const spines: { spine: number; path: number }[] = [];
-  analysis.spineRow.forEach((row, spine) => {
-    if (row === section) spines.push({ spine, path: pathToSoma(spine) });
-  });
-  return sortBy(spines, [({ path }) => (Number.isFinite(path) ? path : Infinity), 'spine']).map(
-    ({ spine, path }) => ({
-      value: spine,
-      label: `#${spine} · ${index.typeNames[typeOf(spine)] ?? '–'} · ${formatFixed(path, 1)} µm`,
-    })
-  );
+  const path = (spine: number) => {
+    const v = pathToSoma(spine);
+    return Number.isFinite(v) ? v : Infinity;
+  };
+  return sortBy(
+    spinesOf(analysis, section).map((spine) => ({ spine, path: path(spine) })),
+    ['path']
+  ).map((s) => ({
+    value: s.spine,
+    label: `#${s.spine} · ${index.typeNames[typeOf(s.spine)] ?? '–'} · ${formatFixed(s.path, 1)} µm`,
+  }));
 }
 
 type TKeyArbor = Pick<IArbor, 'index' | 'type'>;

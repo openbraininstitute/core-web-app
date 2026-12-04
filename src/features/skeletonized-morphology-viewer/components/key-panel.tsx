@@ -10,6 +10,7 @@ import {
 import { panelStyle } from '@/features/scan-config/components/color-by/contrast';
 import { ColorDot } from '@/features/viewer-3d/chrome/color-dot';
 import { ColorSwatch } from '@/features/viewer-3d/chrome/color-swatch';
+import { focusChosen } from '@/features/viewer-3d/chrome/pill-option';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
 import { cn } from '@/utils/css-class';
 
@@ -66,12 +67,7 @@ function Entry({
   return (
     <li className="flex min-h-6 items-center gap-2">
       {colour && onColour ? (
-        <ColorSwatch
-          label={label}
-          color={colour}
-          faded={!shown}
-          onChange={(next) => next !== colour && onColour(next)}
-        />
+        <ColorSwatch label={label} color={colour} faded={!shown} onChange={onColour} />
       ) : (
         (dot ?? (colour && <ColorDot color={colour} />))
       )}
@@ -112,13 +108,15 @@ function MeshColorDot({
       <PopoverTrigger
         aria-label="Change the colour of the EM mesh"
         data-testid="spiny-mesh-color"
-        className="size-3 shrink-0 rounded-full ring-1 ring-black/10"
-        style={{ background: surfaceColor(value)[dark ? 'dark' : 'light'] }}
-      />
+        className="flex rounded-full"
+      >
+        <ColorDot color={surfaceColor(value)[dark ? 'dark' : 'light']} />
+      </PopoverTrigger>
       <PopoverContent
         side="left"
         align="start"
         sideOffset={14}
+        onOpenAutoFocus={focusChosen}
         style={panelStyle(theme)}
         className="w-44 rounded-xl border-gray-100 p-1 shadow-xl backdrop-blur-xl"
       >
@@ -144,20 +142,14 @@ function SpineEntries({
   update,
   open,
   onOpen,
-}: Pick<
-  TSpinyKeyProps,
-  'morphology' | 'colourBy' | 'colours' | 'visibility' | 'onVisibility' | 'settings' | 'update'
-> & { open: boolean; onOpen(open: boolean): void }) {
+}: TSpinyKeyProps & { open: boolean; onOpen(open: boolean): void }) {
   const { analysis, index } = morphology;
-  const types = spineTypeCounts(index.typeNames, analysis.totals, palette).map((type) => ({
-    ...type,
-    t: index.typeNames.indexOf(type.name),
-  }));
+  const types = spineTypeCounts(index.typeNames, analysis.totals, palette);
   return (
     <>
       <Entry
         label="Spines"
-        dot={<ColorDot color={spineSwatch(analysis, index.typeNames, colourBy, palette)} />}
+        colour={spineSwatch(analysis, index.typeNames, colourBy, palette)}
         shown={settings.spinesShown}
         onToggle={() => update({ spinesShown: !settings.spinesShown })}
         extra={
@@ -182,15 +174,18 @@ function SpineEntries({
       {open && (
         <li>
           <ul className="flex flex-col gap-0.5 pl-5" data-testid="spiny-key-spine-types">
-            {types.map(({ name, t, count, colour }) => (
+            {types.map(({ type, name, count, colour }) => (
               <Entry
                 key={name}
                 label={name}
                 colour={colourBy === ColourBy.SpineType ? colour : undefined}
                 onColour={(next) => setColour({ kind: PaintedKind.SpineType, name }, next)}
-                shown={!visibility.hiddenSpineTypes.includes(t)}
+                shown={!visibility.hiddenSpineTypes.includes(type)}
                 onToggle={() =>
-                  onVisibility((v) => ({ ...v, hiddenSpineTypes: toggled(v.hiddenSpineTypes, t) }))
+                  onVisibility((v) => ({
+                    ...v,
+                    hiddenSpineTypes: toggled(v.hiddenSpineTypes, type),
+                  }))
                 }
                 extra={<span className="tabular-nums opacity-70">{formatInt(count)}</span>}
               />
@@ -208,7 +203,7 @@ function NeuriteEntries({
   colours: { palette, setColour },
   visibility,
   onVisibility,
-}: Pick<TSpinyKeyProps, 'morphology' | 'colourBy' | 'colours' | 'visibility' | 'onVisibility'>) {
+}: TSpinyKeyProps) {
   if (colourBy === ColourBy.Arbor) {
     return analysis.arbors.map((a) => (
       <Entry

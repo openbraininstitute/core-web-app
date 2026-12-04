@@ -1,4 +1,6 @@
-import type { TPackIndex } from '@/features/skeletonized-morphology-viewer/types';
+import { analyse } from '@/features/skeletonized-morphology-viewer/statistics/arbors';
+
+import type { TPackIndex, TSpinyMorphology } from '@/features/skeletonized-morphology-viewer/types';
 
 export const FIELDS = ['x', 'y', 'z', 'section', 'type', 'length'];
 export const TYPE_NAMES = ['mushroom', 'thin'];
@@ -29,6 +31,19 @@ export function neuron() {
 /** Three spines: two on the basal section, one on an apical branch; one of type `thin`. */
 export function spineTable(): Float32Array {
   return new Float32Array([10, 0, 1, 1, 0, 1.1, 30, 0, 1, 1, 1, 0.9, 0, 10, 4, 3, 0, 1.4]);
+}
+
+/** The neuron with its spines, as it is once loaded and analysed. */
+export function morphology(): TSpinyMorphology {
+  const { points, structure } = neuron();
+  const analysis = analyse(points, structure, {
+    positions: new Float32Array([10, 0, 1, 30, 0, 1, 0, 10, 4]),
+    sections: new Int32Array([1, 1, 3]),
+    types: new Uint8Array([0, 1, 0]),
+    typeCount: 2,
+  });
+  const index = { spines: 3, fields: FIELDS, typeNames: TYPE_NAMES } as TPackIndex;
+  return { index, base: 0, table: spineTable(), points, structure, analysis };
 }
 
 const align = (n: number) => (n + 3) & ~3;

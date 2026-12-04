@@ -20,23 +20,20 @@ const ALL = 'all';
 /** A menu of "all" and its options between the previous and the next, as one control. */
 export function StepSelect({
   label,
-  noun,
-  all,
   empty,
   options,
   value,
   onChange,
 }: {
+  /** What one option is. */
   label: string;
-  /** What one option is, in the names of the buttons. */
-  noun: string;
-  all: string;
   /** Why there is nothing to choose from; the menu is disabled and says so. */
   empty: string | null;
   options: TStepOption[];
   value: number | null;
   onChange(value: number | null): void;
 }) {
+  const noun = label.toLowerCase();
   const disabled = empty !== null;
   const step = (by: 1 | -1) =>
     onChange(
@@ -80,7 +77,7 @@ export function StepSelect({
           {!disabled && (
             <>
               <SelectItem value={ALL}>
-                {all} ({options.length})
+                All {noun}s ({options.length})
               </SelectItem>
               {options.map((o) => (
                 <SelectItem key={o.value} value={String(o.value)}>

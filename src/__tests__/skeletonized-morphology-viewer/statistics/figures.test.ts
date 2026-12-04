@@ -3,33 +3,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { ChartKind, DEFAULT_PALETTES } from '@/features/skeletonized-morphology-viewer/helpers';
-import { analyse } from '@/features/skeletonized-morphology-viewer/statistics/arbors';
 import {
   chartFigure,
   pointArbor,
   spineLengthBins,
 } from '@/features/skeletonized-morphology-viewer/statistics/figures';
 
-import { FIELDS, neuron, spineTable, TYPE_NAMES } from '../fixtures';
+import { morphology } from '../fixtures';
 
-import type {
-  TChartInput,
-  TPackIndex,
-  TSpinyMorphology,
-} from '@/features/skeletonized-morphology-viewer/types';
-
-function morphology(): TSpinyMorphology {
-  const { points, structure } = neuron();
-  const table = spineTable();
-  const analysis = analyse(points, structure, {
-    positions: new Float32Array([10, 0, 1, 30, 0, 1, 0, 10, 4]),
-    sections: new Int32Array([1, 1, 3]),
-    types: new Uint8Array([0, 1, 0]),
-    typeCount: 2,
-  });
-  const index = { spines: 3, fields: FIELDS, typeNames: TYPE_NAMES } as TPackIndex;
-  return { index, base: 0, table, points, structure, analysis };
-}
+import type { TChartInput } from '@/features/skeletonized-morphology-viewer/types';
 
 const input = (over: Partial<TChartInput> = {}): TChartInput => ({
   morphology: morphology(),

@@ -159,13 +159,12 @@ function spineTypes({ morphology, selected, colours, palette }: TChartInput): Fi
   const { analysis, index } = morphology;
   const { arbors } = analysis;
   const types = spineTypeCounts(index.typeNames, analysis.totals, palette);
-  const typeIndex = (name: string) => index.typeNames.indexOf(name);
   return {
     data: types.map((t) => ({
       type: 'bar',
       name: t.name,
       x: arbors.map((a) => a.name),
-      y: arbors.map((a) => a.spineTypes[typeIndex(t.name)] ?? 0),
+      y: arbors.map((a) => a.spineTypes[t.type] ?? 0),
       customdata: arbors.map((a) => a.index),
       marker: { color: t.colour, opacity: arbors.map((a) => opacity(selected, a.index)) },
       hoverinfo: 'none',
@@ -187,7 +186,7 @@ function spineTypes({ morphology, selected, colours, palette }: TChartInput): Fi
         rows: [
           {
             label: type.name,
-            value: formatInt(arbor.spineTypes[typeIndex(type.name)] ?? 0),
+            value: formatInt(arbor.spineTypes[type.type] ?? 0),
             strong: true,
           },
           { label: 'All spines', value: formatInt(arbor.spines) },
@@ -228,13 +227,12 @@ function spineLength(input: TChartInput): Figure {
   const centres = Array.from({ length: bins }, (_, b) => (b + 0.5) * SPINE_LENGTH_BIN_UM);
   const spineTypes = counts.map((c) => c.reduce((n, v) => n + v, 0));
   const types = spineTypeCounts(index.typeNames, { spineTypes }, palette);
-  const typeIndex = (name: string) => index.typeNames.indexOf(name);
   return {
     data: types.map((t) => ({
       type: 'bar',
       name: t.name,
       x: centres,
-      y: counts[typeIndex(t.name)],
+      y: counts[t.type],
       width: SPINE_LENGTH_BIN_UM,
       marker: { color: t.colour, line: { width: 0 } },
       hoverinfo: 'none',

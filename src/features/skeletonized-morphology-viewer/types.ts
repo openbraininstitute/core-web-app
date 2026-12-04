@@ -4,7 +4,6 @@ import type { TSpinyMorphologyPackParts } from '@/api/small-scale-simulator/cell
 import type { ViewerTheme } from '@/features/scan-config/components/color-by/contrast';
 import type {
   ChartKind,
-  ClickKind,
   ColourBy,
   DotKind,
   HitKind,
@@ -147,6 +146,9 @@ export type TPalette = {
   spineTypes: Record<string, string>;
 };
 
+/** The colours outside the 3D view, which do not follow the soma's. */
+export type TMarkPalette = Omit<TPalette, 'soma'>;
+
 /** One per background, as the morphology viewer's. */
 export type TPalettes = { light: TPalette; dark: TPalette };
 
@@ -174,7 +176,7 @@ export type TChartInput = {
   selected: number | null;
   /** Per arbor index. */
   colours: string[];
-  palette: TPalette;
+  palette: TMarkPalette;
   measure: TMeasure;
 };
 
@@ -245,12 +247,6 @@ export type TVisibility = {
   hiddenSpineTypes: number[];
   onlySelected: boolean;
 };
-
-/** What a click does: a new selection, a spine to focus, or nothing. */
-export type TClick =
-  | { kind: typeof ClickKind.Select; selection: TSelection }
-  | { kind: typeof ClickKind.Focus; selection: TSelection & { spine: number } }
-  | { kind: typeof ClickKind.None };
 
 export type TLoadState = (typeof LoadState)[keyof typeof LoadState];
 
@@ -337,21 +333,13 @@ export type TSpinyKeyProps = {
   theme: ViewerTheme;
 };
 
-export type TSpinyViewProps = {
+export type TSpinyViewProps = Omit<TSpinyKeyProps, 'meshAvailable' | 'theme'> & {
   morphologyId: string;
-  morphology: TSpinyMorphology;
   pack: TReadyPack;
   /** The EM mesh the morphology was skeletonized from, where the run says. */
   meshId: string | null;
   selection: TSelection;
   onSelect(selection: TSelection): void;
-  colourBy: TColourBy;
-  onColourBy(colourBy: TColourBy): void;
-  colours: TPaletteControl;
-  settings: TViewSettings;
-  update: TUpdateViewSettings;
-  visibility: TVisibility;
-  onVisibility: Dispatch<SetStateAction<TVisibility>>;
   /** Turn about the focused spine's axis once there. */
   spineSpin: boolean;
   onSpineSpin(on: boolean): void;

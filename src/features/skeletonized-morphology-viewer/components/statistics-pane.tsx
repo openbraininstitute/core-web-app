@@ -13,8 +13,8 @@ import type { HoverPoint } from '@/features/spike-viewer/spike-statistics/figure
 import type {
   TChartKind,
   TColourBy,
+  TMarkPalette,
   TMeasure,
-  TPalette,
   TSelection,
   TSpinyMorphology,
 } from '../types';
@@ -54,7 +54,7 @@ export function StatisticsPane({
   morphology: TSpinyMorphology;
   selection: TSelection;
   colourBy: TColourBy;
-  palette: TPalette;
+  palette: TMarkPalette;
   onSelect: (selection: TSelection) => void;
 }) {
   const [chart, setChart] = useState<TChartKind>(ChartKind.Arbors);

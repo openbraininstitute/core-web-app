@@ -6,27 +6,10 @@ import { viewerTheme } from '@/features/scan-config/components/color-by/contrast
 import { SpinyKey } from '@/features/skeletonized-morphology-viewer/components/spiny-key';
 import { ColourBy } from '@/features/skeletonized-morphology-viewer/helpers';
 import { usePalette } from '@/features/skeletonized-morphology-viewer/hooks';
-import { analyse } from '@/features/skeletonized-morphology-viewer/statistics/arbors';
 
-import { neuron, spineTable, TYPE_NAMES } from '../fixtures';
+import { morphology } from '../fixtures';
 
-import type {
-  TColourBy,
-  TSpinyMorphology,
-  TViewSettings,
-} from '@/features/skeletonized-morphology-viewer/types';
-
-function morphology(): TSpinyMorphology {
-  const { points, structure } = neuron();
-  const analysis = analyse(points, structure, {
-    positions: new Float32Array([10, 0, 1, 30, 0, 1, 0, 10, 4]),
-    sections: new Int32Array([1, 1, 3]),
-    types: new Uint8Array([0, 1, 0]),
-    typeCount: 2,
-  });
-  const index = { spines: 3, typeNames: TYPE_NAMES } as TSpinyMorphology['index'];
-  return { index, base: 0, table: spineTable(), points, structure, analysis };
-}
+import type { TColourBy, TViewSettings } from '@/features/skeletonized-morphology-viewer/types';
 
 const SETTINGS = {
   somaShown: true,
