@@ -541,6 +541,45 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   // What floats over the intro built, for the intro to start with it.
   const [floated, setFloated] = useState(0);
   const floatReady = useCallback(() => setFloated((built) => built + 1), []);
+  /** Down from the landing to the first chapter. */
+  const leaveLanding = useCallback(() => {
+    wheelHeldUntil.current = performance.now() + INTRO.scroll + 450;
+    heldWay.current = 1;
+    reversed.current = { px: 0, events: 0 };
+    flicked.current = NO_FLICK;
+    startTransition(() => {
+      setIntroState('playing');
+      setVisualChapter(0);
+      setIntroLeft(true);
+    });
+  }, []);
+  // Firefox keeps a wheel gesture on the element it began on: while the landing is up, take what it misses.
+  const landingUp = ownLanding && !introDone && !introLeft;
+  useEffect(() => {
+    const root = rootVersion === 0 ? null : rootRef.current;
+    if (!root || !landingUp) return;
+    let distance = 0;
+    let left = false;
+    const onWheel = (e: WheelEvent) => {
+      if (
+        e.ctrlKey ||
+        (e.target instanceof Element && e.target.closest('[data-walkthrough-intro]'))
+      )
+        return;
+      e.preventDefault();
+      if (left || notPaging(e) || e.deltaY < 0) {
+        distance = 0;
+        return;
+      }
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? root.clientHeight : 1;
+      distance += e.deltaY * unit;
+      if (distance < WHEEL_TURN_PX) return;
+      left = true;
+      leaveLanding();
+    };
+    root.addEventListener('wheel', onWheel, { passive: false });
+    return () => root.removeEventListener('wheel', onWheel);
+  }, [rootVersion, landingUp, leaveLanding]);
   // Back to the intro from the first screen, by the wheel, a key or its arrow.
   const backToIntro = useCallback(() => {
     setIntroState('returning');
@@ -1143,17 +1182,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
                   render={introContent}
                   args={[
                     {
-                      continue: () => {
-                        wheelHeldUntil.current = performance.now() + INTRO.scroll + 450;
-                        heldWay.current = 1;
-                        reversed.current = { px: 0, events: 0 };
-                        flicked.current = NO_FLICK;
-                        startTransition(() => {
-                          setIntroState('playing');
-                          setVisualChapter(0);
-                          setIntroLeft(true);
-                        });
-                      },
+                      continue: leaveLanding,
                       goTo: (id) => {
                         pendingIntroChapter.current = id;
                         // Keep the current screen painted if mounting the first chapter suspends.
