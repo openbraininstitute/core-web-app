@@ -50,7 +50,6 @@ const columns: ISimpleColumn<TArborRow>[] = [
       id: m.key,
       header: m.unit ? `${m.label} (${m.unit})` : m.label,
       align: Align.Right,
-      width: { minWidth: 110 },
       renderCell: (row) => m.show(row.measures),
     })
   ),
@@ -107,12 +106,14 @@ export function ArborsPane({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3" data-testid="spiny-arbors-pane">
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="min-h-0 flex-1">
         <SimpleGrid<TArborRow>
           columns={columns}
           rows={rows}
           getRowId={rowId}
           rowHeight={32}
+          autoHeight={false}
+          fitColumns
           className={GRID_CLASS}
           onRowClick={(row) => selectArbor(row.id)}
           rowSelection={{
