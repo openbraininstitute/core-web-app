@@ -51,8 +51,11 @@ export function FindOutMore({
         shown ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
       )}
     >
-      {['Features', 'Pricing'].map((label) => {
-        const href = `/${label.toLowerCase()}`;
+      {[
+        ...(pathname === '/' ? [] : [{ label: 'Home', href: '/' }]),
+        { label: 'Features', href: '/features' },
+        { label: 'Pricing', href: '/pricing' },
+      ].map(({ label, href }) => {
         const active = pathname === href;
         return (
           <Link
