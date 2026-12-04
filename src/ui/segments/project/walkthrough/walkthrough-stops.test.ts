@@ -54,10 +54,11 @@ describe('reverseOf', () => {
 });
 
 describe('freshFlickOf', () => {
-  const run = (deltas: number[], heldWay = 1) =>
+  // one event per 16 ms, or at the times given
+  const run = (deltas: number[], heldWay = 1, times = deltas.map((_, i) => 1000 + i * 16)) =>
     deltas.reduce<{ state: ReturnType<typeof freshFlickOf>; fresh: number }>(
-      ({ state, fresh }, delta) => {
-        const next = freshFlickOf(state, delta, heldWay);
+      ({ state, fresh }, delta, i) => {
+        const next = freshFlickOf(state, delta, heldWay, times[i]);
         return { state: next, fresh: fresh + (next.fresh ? 1 : 0) };
       },
       { state: { ...NO_FLICK, fresh: false }, fresh: 0 }
@@ -80,6 +81,20 @@ describe('freshFlickOf', () => {
     expect(run([...ramped, ...ramped])).toBe(1);
     // a smooth ramp, each event within 25 % of the one before
     expect(run([60, ...momentum(55, 30), 8, 14, 20, 24, 29, 35, 42, 50])).toBe(1);
+  });
+
+  it('takes the events of a stall handed over as one for the same momentum, not a new flick', () => {
+    const tail = momentum(50, 40);
+    // the 6 events of a 100 ms stall in one
+    const merged = [
+      ...tail.slice(0, 18),
+      tail.slice(18, 24).reduce((a, b) => a + b),
+      ...tail.slice(24),
+    ];
+    const times = merged.map((_, i) => 1000 + i * 16 + (i >= 18 ? 80 : 0));
+    expect(run(merged, 1, times)).toBe(0);
+    // the same event 16 ms after the one before is a finger again
+    expect(run(merged)).toBe(1);
   });
 
   it("never counts a mouse wheel's even notches, the other way, or with nothing held", () => {
