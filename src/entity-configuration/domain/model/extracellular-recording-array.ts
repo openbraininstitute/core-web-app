@@ -43,8 +43,8 @@ export const ExtracellularRecordingArray: EntityCoreTypeConfig<ISimulatableExtra
     asset: {
       extension: 'application/json',
     },
-    detailViewSections: [DetailViewSectionsDict.Overview, DetailViewSectionsDict.ThreeDView],
-    // the 3D tab draws this array's parent circuit and overlays the electrode
+    detailViewSections: [DetailViewSectionsDict.Overview],
+    // the overview draws this array's parent circuit and overlays the electrode
     // locations stored on the entity, so electrodes are on wherever the array
     // itself is the subject — unlike `circuit`, which only opts in during build
     viewer: { electrodes: true },

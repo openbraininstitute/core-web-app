@@ -10,6 +10,7 @@ import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity
 import { withErrorConfig } from '@/components/GenericErrorFallback';
 import { WorkspaceSection } from '@/constants';
 import { resolveViewerFeaturesForEntityType } from '@/entity-configuration/domain/helpers';
+import { visibleElectrodeIds } from '@/features/entities/extracellular-recording-array/helpers';
 import { ELECTRODE_FOCUSED_NEURON_OPACITY } from '@/features/scan-config/components/color-by/use-viewer-config';
 import { usePlacedElectrodeOverlays } from '@/features/scan-config/components/model-preview/use-electrode-overlays';
 import useWorkspace from '@/ui/hooks/use-workspace';
@@ -44,12 +45,10 @@ export function ElectrodeArrayViewer({
   array: ISimulatableExtracellularRecordingArray;
 }) {
   const context = useWorkspace();
-  // Starts empty: the viewer opens on the bare circuit and the user ticks in the
-  // electrodes they want to see.
-  const [visibleIds, setVisibleIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
 
   const toggleVisible = useCallback((id: string) => {
-    setVisibleIds((prev) => {
+    setHiddenIds((prev) => {
       const next = new Set(prev);
       if (!next.delete(id)) next.add(id);
       return next;
@@ -73,6 +72,10 @@ export function ElectrodeArrayViewer({
     arrayEntity: array,
   });
   const electrodes = useMemo(() => summariseElectrodes(overlays), [overlays]);
+  const visibleIds = useMemo(
+    () => new Set(visibleElectrodeIds(electrodes, hiddenIds)),
+    [electrodes, hiddenIds]
+  );
   // Stable identity so CircuitPreview's overlay memo does not rerun per render.
   // No `onConfigChange`: this view is read-only, which is what keeps the overlays
   // static and hides the drag/rotate help.
