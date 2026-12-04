@@ -16,6 +16,7 @@ import {
 } from '@/features/scan-config/components/color-by/use-viewer-config';
 import { usePublishAnchor } from '@/features/scan-config/components/model-preview/circuit-scene-anchor';
 import { usePlacedScene } from '@/features/scan-config/components/model-preview/use-placed-scene';
+import { NoPositionsNotice } from '@/features/scan-config/components/shared/no-positions-notice';
 import { UnplacedPopulationsNotice } from '@/features/scan-config/components/shared/unplaced-populations-notice';
 import { VisualizationLoadingIndicator } from '@/features/scan-config/components/shared/visualization-loading-indicator';
 import { cn } from '@/utils/css-class';
@@ -101,15 +102,26 @@ export function LargeCircuitPreview({
   // Somas only: positions are all that is read, for every population at once,
   // and they are kept across selection changes, so selecting a population
   // recolours the somas in place and the camera stays where the user left it.
-  const { placed, download, anchor, hidden, hasContext, error, unplaced, retry, somas, receded } =
-    usePlacedScene({
-      circuit,
-      population,
-      populations,
-      hiddenPopulations,
-      recededColor,
-      onPositionlessPopulationsChange,
-    });
+  const {
+    placed,
+    download,
+    anchor,
+    hidden,
+    hasContext,
+    error,
+    noPositions,
+    unplaced,
+    retry,
+    somas,
+    receded,
+  } = usePlacedScene({
+    circuit,
+    population,
+    populations,
+    hiddenPopulations,
+    recededColor,
+    onPositionlessPopulationsChange,
+  });
   const subjectName = population?.name;
 
   usePublishAnchor(anchor);
@@ -181,7 +193,10 @@ export function LargeCircuitPreview({
 
   return (
     <div className={cn(className, 'relative h-full w-full', styles.largeCircuitPreview)}>
-      {placed.length === 0 && !error && <VisualizationLoadingIndicator download={download} />}
+      {placed.length === 0 && !error && !noPositions && (
+        <VisualizationLoadingIndicator download={download} />
+      )}
+      {!error && noPositions && <NoPositionsNotice />}
       {error && (
         <div className={styles.error}>
           <h2>

@@ -76,8 +76,14 @@ export function usePlacedScene({
   // A population that could not be placed is context that goes undrawn, the one on show included: an input population
   // carries no positions, and picking it out of the checklist should not take the circuit off the screen. Only a scene
   // with nothing in it at all is worth covering the canvas for, and then the reason is whichever population failed.
+  // Nothing to draw because no population carries x/y/z, as in point-neuron exports: a state of the circuit, not a failure.
+  const noPositions =
+    settled &&
+    placed.length === 0 &&
+    failures.size > 0 &&
+    [...failures.keys()].every((name) => positionless.has(name));
   const noPlacement =
-    !settled || placed.length > 0 ? null : (failures.values().next().value ?? null);
+    !settled || placed.length > 0 || noPositions ? null : (failures.values().next().value ?? null);
   const error = configError ?? noPopulation ?? noPlacement;
   // What could not be read, as a file that stopped arriving: unlike a want of positions, worth asking again.
   const unplaced = useMemo(
@@ -140,6 +146,7 @@ export function usePlacedScene({
     hidden,
     hasContext,
     error,
+    noPositions,
     unplaced,
     retry,
     somas,
