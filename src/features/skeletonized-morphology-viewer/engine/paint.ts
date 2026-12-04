@@ -166,7 +166,7 @@ export function spineColours(
 
 /** The colours the spines are drawn in, as a CSS background split between them. */
 export function spineSwatch(
-  analysis: Pick<TAnalysis, 'arbors' | 'totals'>,
+  analysis: Pick<TAnalysis, 'arbors' | 'totals' | 'unassigned'>,
   typeNames: string[],
   colourBy: TColourBy,
   palette: TPalette
@@ -174,9 +174,12 @@ export function spineSwatch(
   const colours =
     colourBy === ColourBy.SpineType
       ? spineTypeCounts(typeNames, analysis.totals, palette).map((t) => t.colour)
-      : analysis.arbors
-          .filter((a) => a.spines > 0)
-          .map((a) => `rgb(${tint(arborColour(a, colourBy, palette), SPINE_TINT).join(' ')})`);
+      : [
+          ...analysis.arbors
+            .filter((a) => a.spines > 0)
+            .map((a) => arborColour(a, colourBy, palette)),
+          ...(analysis.unassigned > 0 ? [OTHER_NEURITE] : []),
+        ].map((hex) => `rgb(${tint(hex, SPINE_TINT).join(' ')})`);
   const distinct = [...new Set(colours)];
   if (distinct.length < 2) return distinct[0] ?? OTHER_NEURITE;
   const share = 100 / distinct.length;

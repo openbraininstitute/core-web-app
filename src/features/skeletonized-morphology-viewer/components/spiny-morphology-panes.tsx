@@ -21,7 +21,7 @@ import {
 import { StackedSplit } from '@/features/spike-viewer/types';
 import { logError } from '@/utils/logger';
 
-import { ColourBy } from '../helpers';
+import { CameraMove, ColourBy } from '../helpers';
 import { usePalette, useSpinyMorphology, useSpinyPackStatus } from '../hooks';
 import { packNote } from '../pack-note';
 import { useViewSettings } from '../use-view-settings';
@@ -30,7 +30,14 @@ import { SelectionStatistics } from './selection-statistics';
 import { StatisticsPane } from './statistics-pane';
 
 import type { ReactNode } from 'react';
-import type { TColourBy, TSelection, TSpinyMorphology, TVisibility } from '../types';
+import type {
+  TCameraMove,
+  TColourBy,
+  TSelect,
+  TSelection,
+  TSpinyMorphology,
+  TVisibility,
+} from '../types';
 
 const SpinyView = dynamic(() => import('./spiny-view'), {
   ssr: false,
@@ -120,10 +127,16 @@ export function SpinyMorphologyPanes({
   const sidePanel = useResultsSidePanel();
   const status = useSpinyPackStatus(morphologyId);
   const { data: morphology, isError } = useSpinyMorphology(morphologyId, status);
-  const [selection, setSelection] = useState<TSelection>(NOTHING_SELECTED);
+  const [picked, setPicked] = useState<{ selection: TSelection; camera: TCameraMove }>({
+    selection: NOTHING_SELECTED,
+    camera: CameraMove.Fly,
+  });
+  const { selection } = picked;
+  const select: TSelect = (next, camera = CameraMove.Fly) => setPicked({ selection: next, camera });
   const [colourBy, setColourBy] = useState<TColourBy>(ColourBy.Type);
   const [visibility, setVisibility] = useState<TVisibility>(SHOW_ALL);
-  const [spineSpin, setSpineSpin] = useState(true);
+  const [spinChoice, setSpinChoice] = useState({ on: true });
+  const [spinning, setSpinning] = useState(true);
   const { settings, update } = useViewSettings();
   const colours = usePalette(settings.dark);
   // The list and the charts follow a drag in the colour picker as fast as they can.
@@ -146,7 +159,7 @@ export function SpinyMorphologyPanes({
       selection={selection}
       colourBy={colourBy}
       palette={palette}
-      onSelect={setSelection}
+      onSelect={select}
     />
   ));
 
@@ -164,7 +177,8 @@ export function SpinyMorphologyPanes({
             pack={pack}
             meshId={meshId}
             selection={selection}
-            onSelect={setSelection}
+            camera={picked.camera}
+            onSelect={select}
             colourBy={colourBy}
             onColourBy={setColourBy}
             colours={colours}
@@ -172,8 +186,8 @@ export function SpinyMorphologyPanes({
             update={update}
             visibility={visibility}
             onVisibility={setVisibility}
-            spineSpin={spineSpin}
-            onSpineSpin={setSpineSpin}
+            spineSpin={spinChoice}
+            onSpineSpin={setSpinning}
           />
         </ErrorBoundary>
       ))
@@ -189,8 +203,8 @@ export function SpinyMorphologyPanes({
           colourBy={colourBy}
           palette={palette}
           hint={SPINE_HINTS[panelOpen ? 'open' : 'shut']}
-          spin={panelOpen ? { value: spineSpin, onChange: setSpineSpin } : null}
-          onCloseSpine={() => setSelection((s) => ({ ...s, spine: null }))}
+          spin={panelOpen ? { value: spinning, onChange: (on) => setSpinChoice({ on }) } : null}
+          onCloseSpine={() => select({ ...selection, spine: null }, CameraMove.Stay)}
         />
       ));
 
@@ -200,7 +214,7 @@ export function SpinyMorphologyPanes({
       selection={selection}
       colourBy={colourBy}
       palette={palette}
-      onSelect={setSelection}
+      onSelect={select}
     />
   ));
 

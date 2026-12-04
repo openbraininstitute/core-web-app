@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { DEFAULT_MESH_COLOR, MorphologyMode } from './helpers';
+import { MorphologyMode, SPINY_MESH_COLOR } from './helpers';
 
 import type { TViewSettings } from './types';
 
@@ -12,7 +12,7 @@ const DEFAULT_SETTINGS: TViewSettings = {
   morphology: MorphologyMode.Tube,
   meshShown: true,
   meshOpacity: 0.28,
-  meshColor: DEFAULT_MESH_COLOR,
+  meshColor: SPINY_MESH_COLOR,
   somaShown: true,
   spinesShown: true,
   wireframe: false,

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { viewerTheme } from '@/features/scan-config/components/color-by/contrast';
 import { SpinyKey } from '@/features/skeletonized-morphology-viewer/components/spiny-key';
-import { ColourBy } from '@/features/skeletonized-morphology-viewer/helpers';
+import { ColourBy, PaintedKind } from '@/features/skeletonized-morphology-viewer/helpers';
 import { usePalette } from '@/features/skeletonized-morphology-viewer/hooks';
 
 import { morphology } from '../fixtures';
@@ -26,7 +26,10 @@ function Key({ settings }: { settings?: Partial<TViewSettings> }) {
   const colours = usePalette(false);
   return (
     <>
-      <button type="button" onClick={() => colours.setColour({ kind: 'soma' }, '#123456')}>
+      <button
+        type="button"
+        onClick={() => colours.setColour({ kind: PaintedKind.Soma }, '#123456')}
+      >
         pick
       </button>
       <SpinyKey

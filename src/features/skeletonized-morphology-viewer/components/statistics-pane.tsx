@@ -15,6 +15,7 @@ import type {
   TColourBy,
   TMarkPalette,
   TMeasure,
+  TSelect,
   TSelection,
   TSpinyMorphology,
 } from '../types';
@@ -55,7 +56,7 @@ export function StatisticsPane({
   selection: TSelection;
   colourBy: TColourBy;
   palette: TMarkPalette;
-  onSelect: (selection: TSelection) => void;
+  onSelect: TSelect;
 }) {
   const [chart, setChart] = useState<TChartKind>(ChartKind.Arbors);
   const [measure, setMeasure] = useState<TMeasure>(MEASURES[0].key);

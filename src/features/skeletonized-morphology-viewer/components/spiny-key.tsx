@@ -50,8 +50,8 @@ export function SpinyKey(props: TSpinyKeyProps) {
                   selected={o.value === colourBy}
                   theme={theme}
                   onClick={() => {
+                    if (o.value !== colourBy) setTypesOpen(null);
                     onColourBy(o.value);
-                    setTypesOpen(null);
                     close();
                   }}
                 />

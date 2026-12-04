@@ -3,6 +3,7 @@ import type * as THREE from 'three';
 import type { TSpinyMorphologyPackParts } from '@/api/small-scale-simulator/cell-morphology/spiny-morphology-pack-format';
 import type { ViewerTheme } from '@/features/scan-config/components/color-by/contrast';
 import type {
+  CameraMove,
   ChartKind,
   ColourBy,
   DotKind,
@@ -135,6 +136,10 @@ export type TStatisticsRow = { label: string; value: ReactNode; unit?: string };
 export type TSpineTable = Pick<TSpinyMorphology, 'index' | 'table' | 'analysis'>;
 
 export type TSpineCounts = Pick<TMeasures, 'spines' | 'density' | 'spineTypes'>;
+
+export type TCameraMove = (typeof CameraMove)[keyof typeof CameraMove];
+
+export type TSelect = (selection: TSelection, camera?: TCameraMove) => void;
 
 export type TColourBy = (typeof ColourBy)[keyof typeof ColourBy];
 
@@ -339,8 +344,10 @@ export type TSpinyViewProps = Omit<TSpinyKeyProps, 'meshAvailable' | 'theme'> & 
   /** The EM mesh the morphology was skeletonized from, where the run says. */
   meshId: string | null;
   selection: TSelection;
-  onSelect(selection: TSelection): void;
-  /** Turn about the focused spine's axis once there. */
-  spineSpin: boolean;
+  camera: TCameraMove;
+  onSelect: TSelect;
+  /** The rotate button's choice, a new object per click. */
+  spineSpin: { on: boolean };
+  /** Whether the focused spine turns. */
   onSpineSpin(on: boolean): void;
 };

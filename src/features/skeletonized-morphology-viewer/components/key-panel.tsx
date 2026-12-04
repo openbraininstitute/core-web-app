@@ -19,11 +19,11 @@ import {
   arborColour,
   arborShown,
   ColourBy,
-  DEFAULT_MESH_COLOR,
   DOT_COLORS,
   formatInt,
   NEURITE_LABELS,
   PaintedKind,
+  SPINY_MESH_COLOR,
   spineTypeCounts,
   toggleArbor,
   toggleType,
@@ -240,10 +240,10 @@ export function KeyPanel(
   const { colourBy, colours, visibility, onVisibility, settings, update, meshAvailable, theme } =
     props;
   const { palette, setColour } = colours;
-  const meshPicked = settings.meshColor !== DEFAULT_MESH_COLOR;
+  const meshPicked = meshAvailable && settings.meshColor !== SPINY_MESH_COLOR;
   const reset = () => {
     colours.reset();
-    update({ meshColor: DEFAULT_MESH_COLOR });
+    if (meshAvailable) update({ meshColor: SPINY_MESH_COLOR });
   };
   return (
     <aside

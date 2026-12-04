@@ -6,7 +6,6 @@ import {
   arborRows,
   arborShown,
   ColourBy,
-  closesSpine,
   DEFAULT_PALETTES,
   markedSection,
   neuronRows,
@@ -160,13 +159,6 @@ describe('a spine in focus', () => {
   it('keeps its section unmarked until it is closed', () => {
     expect(markedSection(focused)).toBeNull();
     expect(markedSection({ ...focused, spine: null })).toBe(4);
-  });
-
-  it('is closed by a selection that only drops it', () => {
-    expect(closesSpine(focused, { ...focused, spine: null })).toBe(true);
-    expect(closesSpine(focused, { arbor: 0, section: null, spine: null })).toBe(false);
-    expect(closesSpine(focused, { ...focused, spine: 3 })).toBe(false);
-    expect(closesSpine({ ...focused, spine: null }, { ...focused, spine: null })).toBe(false);
   });
 });
 

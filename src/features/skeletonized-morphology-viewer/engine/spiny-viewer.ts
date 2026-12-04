@@ -255,9 +255,12 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   private detailTimer: ReturnType<typeof setTimeout> | null = null;
   private detailLast = 0;
 
-  /** The camera is on the focused spine, and turns about its axis where asked to (`spineSpin`). */
+  /** The camera is on the focused spine, and turns about its axis where asked to. */
   private landed = false;
-  private spineSpin = true;
+  /** The rotate button's choice; a gesture pauses the turn until the next spine. */
+  private spinChoice = true;
+  private spinPaused = false;
+  private spinning = true;
   private lastWork = performance.now();
   private down: { x: number; y: number; id: number; multi: boolean } | null = null;
   private hoverQueued = false;
@@ -464,7 +467,6 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
       this.pickScene.add(pick);
     }
     this.fitSpineIndex();
-    this.showSpines();
     this.updateDetail();
   }
 
@@ -608,6 +610,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     this.mode = mode;
     this.showMorphology();
     this.showOverlay();
+    this.showHoverLine();
   }
 
   setSomaShown(on: boolean): void {
@@ -618,7 +621,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
 
   setSpinesShown(on: boolean): void {
     this.spinesShown = on;
-    this.showSpines();
+    this.repaint(false);
     this.updateDetail();
   }
 
@@ -676,7 +679,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
       this.spineBase,
       analysis.spineArbor,
       this.arborState,
-      (s) => !hiddenTypes.has(spines.types[s]),
+      (s) => this.spinesShown && !hiddenTypes.has(spines.types[s]),
       this.selection.spine,
       this.hoveredSpine,
       state.spines.image.data
@@ -706,7 +709,9 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   /** With lines, the section under the pointer, thicker than its arbor's. */
   private showHoverLine(): void {
     const a = this.morphology?.analysis;
-    const hovered = this.mode === MorphologyMode.Line ? this.hoveredRow : null;
+    const linesDrawn =
+      this.mode === MorphologyMode.Line || (this.mode === MorphologyMode.Tube && !this.tube);
+    const hovered = linesDrawn ? this.hoveredRow : null;
     this.dropLine(this.hoverLine);
     this.hoverLine = null;
     if (!a || hovered === null || hovered === markedSection(this.selection)) return;
@@ -784,7 +789,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
       }
       drawIndex(mesh.geometry, n);
     });
-    for (const [s, mesh] of this.detailMeshes) mesh.visible = this.spinesShown && !off[s];
+    for (const [s, mesh] of this.detailMeshes) mesh.visible = !off[s];
   }
 
   private showMorphology(): void {
@@ -794,13 +799,6 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     });
     if (this.tube) this.tube.visible = mode === MorphologyMode.Tube;
     if (this.tubePick) this.tubePick.visible = mode === MorphologyMode.Tube;
-    this.invalidate();
-  }
-
-  private showSpines(): void {
-    for (const m of this.spineMeshes) m.visible = this.spinesShown;
-    for (const [s, m] of this.detailMeshes) m.visible = this.spinesShown && !this.spineOff[s];
-    for (const p of this.spinePicks) p.visible = this.spinesShown;
     this.invalidate();
   }
 
@@ -897,7 +895,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     const dt = Math.min(0.1, (now - this.lastWork) / 1000);
     this.lastWork = now;
     const uploading = this.layer.uploadSome(moving ? 4 : 12);
-    const spine = this.landed && this.spineSpin ? this.selection.spine : null;
+    const spine = this.landed && this.spinning ? this.selection.spine : null;
     if (spine === null || this.down !== null || !this.spines) return uploading;
     const a = this.spines.axes;
     const turn = new THREE.Quaternion().setFromAxisAngle(
@@ -1127,12 +1125,15 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   };
 
   private stopSpineSpin(): void {
-    if (this.selection.spine !== null) this.announceSpineSpin(false);
+    if (this.selection.spine === null) return;
+    this.spinPaused = true;
+    this.announceSpin();
   }
 
-  private announceSpineSpin(on: boolean): void {
-    if (this.spineSpin === on) return;
-    this.spineSpin = on;
+  private announceSpin(): void {
+    const on = this.spinChoice && !this.spinPaused;
+    if (this.spinning === on) return;
+    this.spinning = on;
     for (const listener of this.spinListeners) listener(on);
   }
 
@@ -1226,7 +1227,8 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   private focusSpine(spine: number, keepDistance = false): void {
     const spines = this.spines;
     if (!spines) return;
-    this.announceSpineSpin(true);
+    this.spinPaused = false;
+    this.announceSpin();
     const centre = new THREE.Vector3().fromArray(spines.centres, spine * 3);
     const axis = new THREE.Vector3().fromArray(spines.axes, spine * 3).normalize();
     const side = new THREE.Vector3()
@@ -1254,15 +1256,17 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     });
   }
 
-  /** The turn about the spine's axis, started by a focus and stopped by a drag. */
+  /** Whether the focused spine turns: as the rotate button chose, unless a gesture paused it. */
   onSpineSpin(listener: (on: boolean) => void): () => void {
     this.spinListeners.add(listener);
+    listener(this.spinning);
     return () => this.spinListeners.delete(listener);
   }
 
   setSpineSpin(on: boolean): void {
-    if (this.spineSpin === on) return;
-    this.spineSpin = on;
+    this.spinChoice = on;
+    this.spinPaused = false;
+    this.announceSpin();
     const spine = this.selection.spine;
     if (on && spine !== null) this.focusSpine(spine, this.landed);
     this.invalidate();
@@ -1308,7 +1312,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     const spines = this.spines;
     if (!spines || this.spineMeshes.length === 0 || this.disposed) return;
     const wanted: { s: number; px: number }[] = [];
-    if (this.detailOn && this.spinesShown && this.fetchFull) {
+    if (this.detailOn && this.fetchFull) {
       const camera = this.camera;
       camera.updateMatrixWorld();
       const frustum = new THREE.Frustum().setFromProjectionMatrix(
@@ -1391,7 +1395,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     );
     g.setAttribute('spineId', ids.onUpload(releaseArray));
     const mesh = placedMesh(g, this.detailMaterial);
-    mesh.visible = this.spinesShown;
+    mesh.visible = !this.spineOff[s];
     this.inner.add(mesh);
     this.detailMeshes.set(s, mesh);
     if (this.state) this.state.swapped.image.data[s] = 255;

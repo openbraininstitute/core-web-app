@@ -104,7 +104,7 @@ export function useInputMesh(meshId: string | null) {
   };
 }
 
-/** The colours on the background in use, and those picked over the defaults until the page reloads. */
+/** The colours on the background in use, and those picked over the defaults while the result is open. */
 export function usePalette(dark: boolean): TPaletteControl {
   const [palettes, setPalettes] = useState(DEFAULT_PALETTES);
   return {

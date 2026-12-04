@@ -6,11 +6,25 @@ import { match } from 'ts-pattern';
 import { Align, SelectionMode } from '@/features/data-grid/core';
 import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
 
-import { arborColour, formatFixed, MEASURES, selectedArbor, spineOptions } from '../helpers';
+import {
+  arborColour,
+  CameraMove,
+  formatFixed,
+  MEASURES,
+  selectedArbor,
+  spineOptions,
+} from '../helpers';
 import { StepSelect } from './step-select';
 
 import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
-import type { TArborRow, TColourBy, TMarkPalette, TSelection, TSpinyMorphology } from '../types';
+import type {
+  TArborRow,
+  TColourBy,
+  TMarkPalette,
+  TSelect,
+  TSelection,
+  TSpinyMorphology,
+} from '../types';
 
 const ALL_ARBORS = 'all';
 
@@ -55,7 +69,7 @@ export function ArborsPane({
   selection: TSelection;
   colourBy: TColourBy;
   palette: TMarkPalette;
-  onSelect: (selection: TSelection) => void;
+  onSelect: TSelect;
 }) {
   const { analysis } = morphology;
   const { neurites, arbors: arborColours } = palette;
@@ -117,7 +131,9 @@ export function ArborsPane({
           empty={noSpines}
           options={spines}
           value={selection.spine}
-          onChange={(spine) => onSelect({ ...selection, spine })}
+          onChange={(spine) =>
+            onSelect({ ...selection, spine }, spine === null ? CameraMove.Stay : CameraMove.Fly)
+          }
         />
       </div>
     </div>

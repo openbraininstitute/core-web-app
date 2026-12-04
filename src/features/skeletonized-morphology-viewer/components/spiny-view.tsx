@@ -18,7 +18,7 @@ import { FullscreenPortalScope } from '@/utils/fullscreen';
 
 import { clickOutcome } from '../engine/paint';
 import { SpinyMorphologyViewer } from '../engine/spiny-viewer';
-import { closesSpine, DotKind, LoadState } from '../helpers';
+import { CameraMove, DotKind, LoadState } from '../helpers';
 import { useInputMesh } from '../hooks';
 import { useSpinyViewLoad } from '../use-spiny-view';
 import { SpinyKey } from './spiny-key';
@@ -26,7 +26,7 @@ import { ViewSettingsMenu } from './view-settings-menu';
 
 import type { EmMeshLoad } from '@/features/entities/em-cell-mesh/viewer/use-em-mesh';
 import type { ViewerTheme } from '@/features/scan-config/components/color-by/contrast';
-import type { THit, TSelection, TSpinyViewProps, TViewLoad, TViewSettings } from '../types';
+import type { THit, TSpinyViewProps, TViewLoad, TViewSettings } from '../types';
 
 const NO_MESH = { entityId: '', asset: { id: '', size: 0 }, ctx: null };
 
@@ -131,6 +131,7 @@ function SpinyView({
   pack,
   meshId,
   selection,
+  camera,
   onSelect,
   colourBy,
   onColourBy,
@@ -176,28 +177,22 @@ function SpinyView({
   useEffect(() => viewer?.setColourBy(colourBy), [viewer, colourBy]);
   useEffect(() => viewer?.setPalette(colours.palette), [viewer, colours.palette]);
   useEffect(() => viewer?.setVisibility(visibility), [viewer, visibility]);
-  useEffect(() => viewer?.setSpineSpin(spineSpin), [viewer, spineSpin]);
+  useEffect(() => viewer?.setSpineSpin(spineSpin.on), [viewer, spineSpin]);
   useEffect(() => viewer?.onSpineSpin(onSpineSpin), [viewer, onSpineSpin]);
   useEffect(() => viewer?.setSelection(selection), [viewer, selection]);
 
-  // A spine, or what is selected outside the view, flies the camera to it; a section clicked here or a spine closed does not.
-  const clicked = useRef<TSelection | null>(null);
-  const last = useRef<{ viewer: SpinyMorphologyViewer; selection: TSelection } | null>(null);
+  const framedBy = useRef<SpinyMorphologyViewer | null>(null);
   useEffect(() => {
     if (!viewer) return;
-    const before = last.current?.viewer === viewer ? last.current.selection : null;
-    last.current = { viewer, selection };
-    const stays =
-      before !== null && (clicked.current === selection || closesSpine(before, selection));
-    if (!stays) viewer.frameSelection(selection);
-  }, [viewer, selection]);
+    const fresh = framedBy.current !== viewer;
+    framedBy.current = viewer;
+    if (fresh || camera === CameraMove.Fly) viewer.frameSelection(selection);
+  }, [viewer, selection, camera]);
 
   const onViewClick = useEffectEvent((hit: THit | null) => {
     const { rows, spineRow } = morphology.analysis;
     const next = clickOutcome(hit, selection, rows.arbor, spineRow);
-    if (!next) return;
-    if (next.spine === null) clicked.current = next;
-    onSelect(next);
+    if (next) onSelect(next, next.spine === null ? CameraMove.Stay : CameraMove.Fly);
   });
   useEffect(() => viewer?.onClick((hit) => onViewClick(hit)), [viewer]);
 

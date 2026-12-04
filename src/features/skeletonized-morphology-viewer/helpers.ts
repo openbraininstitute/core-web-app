@@ -40,7 +40,7 @@ export const NEURITE_LABELS: Record<number, string> = {
 const neuriteLabel = (type: number) => NEURITE_LABELS[type] ?? 'Other neurite';
 export const OTHER_NEURITE = '#8f98a8';
 /** One of the EM viewer's `MESH_COLORS`. */
-export const DEFAULT_MESH_COLOR = 'warm-grey';
+export const SPINY_MESH_COLOR = 'warm-grey';
 /** The selected section, on any neurite or arbor colour. */
 export const SECTION_HIGHLIGHT = '#ffd400';
 export const DotKind = { Centre: 'centre', Surface: 'surface' } as const;
@@ -79,6 +79,9 @@ const SPINE_TYPE_COLORS: Record<string, string> = {
   undefined: '#b5b9c2',
 };
 export const OTHER_SPINE_TYPE = '#8b93a3';
+
+/** Whether a new selection flies the camera to it. */
+export const CameraMove = { Fly: 'fly', Stay: 'stay' } as const;
 
 export const HitKind = { Spine: 'spine', Section: 'section', Soma: 'soma' } as const;
 
@@ -336,12 +339,6 @@ export function viewOrigin(points: Float32Array): [number, number, number] {
 
 export const selectedArbor = (analysis: TAnalysis, selection: TSelection): IArbor | null =>
   selection.arbor === null ? null : (analysis.arbors[selection.arbor] ?? null);
-
-export const closesSpine = (before: TSelection, after: TSelection): boolean =>
-  before.spine !== null &&
-  after.spine === null &&
-  before.arbor === after.arbor &&
-  before.section === after.section;
 
 /** The section drawn as selected: none while a spine is in focus. */
 export const markedSection = ({ section, spine }: TSelection): number | null =>

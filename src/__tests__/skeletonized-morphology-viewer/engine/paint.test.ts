@@ -24,6 +24,7 @@ import {
   ColourBy,
   DEFAULT_PALETTES,
   HitKind,
+  OTHER_NEURITE,
   SECTION_HIGHLIGHT,
 } from '@/features/skeletonized-morphology-viewer/helpers';
 
@@ -152,6 +153,10 @@ describe('the spine texture', () => {
     );
     const one = { arbors: [{ ...ARBORS[0], spines: 2 }], totals: { spineTypes: [] } } as never;
     expect(spineSwatch(one, names, ColourBy.Type, LIGHT)).toBe(pale('#0033aa'));
+    const loose = { ...(one as object), unassigned: 3 } as never;
+    expect(spineSwatch(loose, names, ColourBy.Type, LIGHT)).toBe(
+      `conic-gradient(${pale('#0033aa')} 0% 50%, ${pale(OTHER_NEURITE)} 50% 100%)`
+    );
   });
 
   it('fades the other spines around a focused one, and keeps it whatever hides its arbor', () => {
