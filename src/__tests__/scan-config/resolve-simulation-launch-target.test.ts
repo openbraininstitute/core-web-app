@@ -18,7 +18,7 @@ const memodel: TLaunchInput = {
 
 const circuit = (
   scale: TCircuitScaleDictionary | null,
-  targetSimulator: string | null = 'NEURON'
+  targetSimulator: TLaunchInput['targetSimulator'] = 'NEURON'
 ): TLaunchInput => ({ entityType: EntityTypeDict.Circuit, scale, targetSimulator });
 
 describe('resolveSimulationLaunchTarget', () => {
@@ -83,6 +83,22 @@ describe('resolveSimulationLaunchTarget', () => {
         requiresOfflineTokenConsent: true,
       });
     }
+  });
+
+  it('launches NEST on the generic circuit task at every scale, without consent', () => {
+    for (const scale of Object.values(CircuitScaleDictionary)) {
+      expect(resolveSimulationLaunchTarget(circuit(scale, 'NEST'))).toEqual({
+        taskType: ObiOneTaskTypeDict.CircuitSimulation,
+        requiresOfflineTokenConsent: false,
+      });
+    }
+  });
+
+  it('falls back to the scale for a simulator the dictionary does not list', () => {
+    const coreneuron = 'CORENEURON' as TLaunchInput['targetSimulator'];
+    expect(
+      resolveSimulationLaunchTarget(circuit(CircuitScaleDictionary.Single, coreneuron))?.taskType
+    ).toBe(ObiOneTaskTypeDict.SingleNeuronSynaptomeSimulationExecution);
   });
 
   it('returns null for a circuit with a null or unknown scale', () => {

@@ -4,7 +4,9 @@ import { getSimulations } from '@/api/entitycore/queries/simulation/campaign/sim
 import { getSimulationExecutions } from '@/api/entitycore/queries/simulation/campaign/simulation-execution';
 import {
   CircuitScaleDictionary,
+  CircuitTargetSimulator,
   type TCircuitScaleDictionary,
+  type TCircuitTargetSimulator,
 } from '@/api/entitycore/types/entities/circuit';
 import { EntityTypeDict, type TEntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
@@ -54,6 +56,20 @@ const ENTITY_TYPE_TARGETS: Partial<Record<TEntityTypeDict, TSimulationLaunchTarg
   },
 };
 
+// obi-one routes `circuit_simulation` to the LearningEngine and NEST tasks from the simulation config.
+const SIMULATOR_TARGETS: Partial<Record<TCircuitTargetSimulator, TSimulationLaunchTarget>> = {
+  [CircuitTargetSimulator.Brian2.key]: {
+    taskType: ObiOneTaskTypeDict.CircuitSimulationBrian2,
+    requiresOfflineTokenConsent: true,
+  },
+  [CircuitTargetSimulator.LearningEngine.key]: LARGE_CIRCUIT_TARGET,
+  // NEST runs as `circuit_simulation_nest_machine` at every scale; machine jobs need no offline token.
+  [CircuitTargetSimulator.Nest.key]: {
+    taskType: ObiOneTaskTypeDict.CircuitSimulation,
+    requiresOfflineTokenConsent: false,
+  },
+};
+
 export function resolveSimulationLaunchTarget({
   entityType,
   scale,
@@ -61,22 +77,13 @@ export function resolveSimulationLaunchTarget({
 }: {
   entityType: TEntityTypeDict | null;
   scale: TCircuitScaleDictionary | null;
-  targetSimulator: string | null;
+  targetSimulator: TCircuitTargetSimulator | null;
 }): TSimulationLaunchTarget | null {
   const entityTarget = entityType ? ENTITY_TYPE_TARGETS[entityType] : undefined;
-  if (entityTarget) return entityTarget;
-  if (targetSimulator === 'Brian2') {
-    return {
-      taskType: ObiOneTaskTypeDict.CircuitSimulationBrian2,
-      requiresOfflineTokenConsent: true,
-    };
-  }
-  if (targetSimulator === 'LearningEngine') {
-    return { taskType: ObiOneTaskTypeDict.CircuitSimulation, requiresOfflineTokenConsent: true };
-  }
-  if (scale === null) return null;
+  const simulatorTarget = targetSimulator ? SIMULATOR_TARGETS[targetSimulator] : undefined;
+  const scaleTarget = scale ? SCALE_TARGETS[scale] : undefined;
 
-  return SCALE_TARGETS[scale] ?? null;
+  return entityTarget ?? simulatorTarget ?? scaleTarget ?? null;
 }
 
 // TODO Remove this after the data is migrated

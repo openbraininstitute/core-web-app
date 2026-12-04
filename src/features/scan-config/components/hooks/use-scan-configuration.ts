@@ -29,6 +29,7 @@ import {
   ScanConfigDefaultTab,
   SchemaMappingKeyDict,
   type SchemaName,
+  SchemaNameDict,
   type TScanConfigActivity,
   type TScanConfigTabs,
   type TSupportedEntitiesForScanConfiguration,
@@ -159,7 +160,7 @@ export function useScanConfiguration({
   const isEntityLoading = shouldFetchEntity && loadingEntity;
 
   // Select the circuit-simulation generation endpoint + schema from the circuit's
-  // `target_simulator` (Brian2 / LearningEngine), falling back to the descriptor default.
+  // `target_simulator` (Brian2 / LearningEngine / NEST), falling back to the descriptor default.
   const simulatorOverride = useMemo(() => {
     if (activity !== ScanConfigActivity.Simulate) {
       return null;
@@ -167,6 +168,11 @@ export function useScanConfiguration({
     const targetSimulator = entity && 'target_simulator' in entity ? entity.target_simulator : null;
     return resolveSimulatorScanConfigOverride(targetSimulator);
   }, [activity, entity]);
+
+  const resolveFromIdType = useMemo(
+    () => (simulatorOverride ? () => simulatorOverride.fromIdType : resolveSessionFromIdType),
+    [simulatorOverride, resolveSessionFromIdType]
+  );
 
   const effectiveSchemaName = simulatorOverride?.schemaName ?? registryResolved.schemaName;
   const effectiveEndpoint = simulatorOverride
@@ -256,7 +262,12 @@ export function useScanConfiguration({
     // the same way useAgentState does downstream, rather than an activity-level allowlist
     // that can drift out of sync with getConfigKeyForEntity (e.g. it used to show on Build
     // pages with no entry in BUILD_CONFIG_KEY_BY_SCHEMA, like ion-channel fitting).
+    // The agent has no config key for the NEST form, so chat stays off for it rather than sharing
+    // it under a NEURON key. Brian2 and LearningEngine forms have the same gap; left as they are.
+    const isNestForm =
+      simulatorOverride?.schemaName === SchemaNameDict.NestCircuitSimulationScanConfig;
     const aiEnabled =
+      !isNestForm &&
       getConfigKeyForEntity(
         resolved.usedType,
         activity,
@@ -288,7 +299,7 @@ export function useScanConfiguration({
         generatedEndpoint: resolved.endpoint,
         aiEnabled,
         workflowSessionSelection,
-        resolveSessionFromIdType,
+        resolveSessionFromIdType: resolveFromIdType,
         seed,
         taskTypeBindings: resolveWorkflowTaskTypeBindings(taskTypeBindings, { entity }),
       },
@@ -303,11 +314,12 @@ export function useScanConfiguration({
     initialConfig,
     isLoading,
     readOnly,
-    resolveSessionFromIdType,
+    resolveFromIdType,
     resolved,
     schema,
     schemaMappingConfig,
     seed,
+    simulatorOverride,
     taskTypeBindings,
     workflowSessionSelection,
   ]);
