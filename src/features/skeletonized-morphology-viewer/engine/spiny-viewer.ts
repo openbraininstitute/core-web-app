@@ -94,7 +94,7 @@ const PICK_SIDE = 11;
 const SPINE_PICK_PX = 10;
 const LINE_PICK_PX = 6;
 const DOT_RADIUS_UM = 0.09;
-const SPIN_RAD_PER_S = 0.7;
+const SPIN_RAD_PER_S = 0.47;
 /** Around an arbor, a section and the whole neuron: the share of the view they take, and the least half width, µm. */
 const FRAMES = {
   arbor: { margin: 1.12, least: 5 },
