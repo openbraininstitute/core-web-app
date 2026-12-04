@@ -219,7 +219,7 @@ export function pointMaterial(size: { value: number }, color: string): THREE.Sha
       void main() {
         float d = length(gl_PointCoord - 0.5);
         if (d > 0.5) discard;
-        gl_FragColor = vec4(d > 0.3 ? uColor * 0.25 : uColor, 1.0);
+        gl_FragColor = vec4(d > 0.38 ? uColor * 0.25 : uColor, 1.0);
         #include <colorspace_fragment>
       }`,
     depthTest: false,
