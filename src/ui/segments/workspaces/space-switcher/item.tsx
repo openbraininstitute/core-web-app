@@ -383,7 +383,7 @@ export function Item({
                         'w-full justify-start bg-white! border shadow-none border-gray-200',
                         isDisabled
                           ? 'pointer-events-none opacity-50 text-gray-400! hover:bg-white!'
-                          : 'hover:bg-gray-100!',
+                          : 'hover:bg-gray-100! hover:text-primary-9',
                         {
                           'text-primary-8 scale-101 hover:text-primary-9 bg-gray-50! font-bold shadow-[inset_0_0_0_1px_#fff,0_0_0_1px_rgba(0,0,0,0.04)]':
                             isProjectActive && !isDisabled,
