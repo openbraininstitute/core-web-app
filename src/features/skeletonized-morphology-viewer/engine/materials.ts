@@ -203,19 +203,10 @@ export const sectionPickMaterial = () =>
 
 export const somaPickMaterial = () => pickMaterial(`${SOMA_PICK}`);
 
-/** A dot a spine at its position, the size of `size` device pixels; hidden spines left out. */
-/** Round dots of one fill and rim colour, `size` device pixels across. */
-export function pointMaterial(
-  size: { value: number },
-  fill: string,
-  rim: string
-): THREE.ShaderMaterial {
+/** Round dots of one colour, `size` device pixels across. */
+export function pointMaterial(size: { value: number }, color: string): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: {
-      uSize: size,
-      uFill: { value: new THREE.Color(fill) },
-      uRim: { value: new THREE.Color(rim) },
-    },
+    uniforms: { uSize: size, uColor: { value: new THREE.Color(color) } },
     vertexShader: /* glsl */ `
       uniform float uSize;
       void main() {
@@ -223,12 +214,11 @@ export function pointMaterial(
         gl_PointSize = uSize;
       }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uFill;
-      uniform vec3 uRim;
+      uniform vec3 uColor;
       void main() {
-        float d = length(gl_PointCoord - 0.5);
-        if (d > 0.5) discard;
-        gl_FragColor = vec4(d > 0.34 ? uRim : uFill, 1.0);
+        vec2 p = gl_PointCoord - 0.5;
+        if (dot(p, p) > 0.25) discard;
+        gl_FragColor = vec4(uColor, 1.0);
         #include <colorspace_fragment>
       }`,
     depthTest: false,

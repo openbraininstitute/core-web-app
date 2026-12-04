@@ -96,8 +96,8 @@ const PICK_SIDE = 11;
 const SPINE_PICK_PX = 10;
 const LINE_PICK_PX = 6;
 const DOT_RADIUS_UM = 0.09;
-/** A section's point dots: their share of the gap between points, their largest size and the least gap that shows them (CSS pixels), and their colours. */
-const POINT_DOT = { share: 0.8, max: 10, minGap: 4, fill: '#002766', rim: '#ffffff' } as const;
+/** A section's point dots: their share of the gap between points, their largest size and the least gap that shows them (CSS pixels), and their colour. */
+const POINT_DOT = { share: 0.25, max: 8, minGap: 4, color: '#141414' } as const;
 const SPIN_RAD_PER_S = 0.47;
 /** Around an arbor, a section and the whole neuron: the share of the view they take, and the least half width, µm. */
 const FRAMES = {
@@ -835,14 +835,11 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
         'position',
         new THREE.BufferAttribute(this.at.slice(a.rows.first[row] * 3, a.rows.end[row] * 3), 3)
       );
-      const dots = new THREE.Points(
-        points,
-        pointMaterial(this.pointDotSize, POINT_DOT.fill, POINT_DOT.rim)
-      );
+      const dots = new THREE.Points(points, pointMaterial(this.pointDotSize, POINT_DOT.color));
       const count = a.rows.end[row] - a.rows.first[row];
       this.pointGap = a.rows.length[row] / Math.max(1, count - 1);
       dots.frustumCulled = false;
-      dots.renderOrder = 9;
+      dots.renderOrder = 11;
       this.lines.add(dots);
       this.overlay.dots = dots;
     }
