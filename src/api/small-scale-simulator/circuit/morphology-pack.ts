@@ -1,6 +1,8 @@
 import { getEntityCoreContext } from '@/api/entitycore/utils';
-import { smallScaleSimulatorApi } from '@/api/small-scale-simulator/utils';
-import { getSession } from '@/auth-fetch';
+import {
+  smallScaleSimulatorApi,
+  smallScaleSimulatorHeaders,
+} from '@/api/small-scale-simulator/utils';
 import { config } from '@/config';
 
 import type { WorkspaceContext } from '@/types/common';
@@ -59,8 +61,6 @@ export async function buildMorphologyPackDownloadRequest({
   ctx: WorkspaceContext | null;
   circuitId: string;
 }): Promise<{ url: string; headers: Record<string, string> }> {
-  const session = await getSession();
-  const headers: Record<string, string> = { ...getEntityCoreContext(ctx).headers };
-  if (session?.accessToken) headers.Authorization = `Bearer ${session.accessToken}`;
+  const headers = await smallScaleSimulatorHeaders(ctx);
   return { url: `${config.SMALL_SCALE_SIMULATOR_URL}${packPath(circuitId)}`, headers };
 }

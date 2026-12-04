@@ -131,6 +131,11 @@ export interface ISimpleGridProps<Row> {
   autoHeight?: boolean;
   /** Fixed data-row height in pixels; useful for rows containing fixed-size previews. */
   rowHeight?: number;
+  /**
+   * Size each column without `flex` to fit its values, like a double-click on its edge,
+   * with long headers wrapped onto more lines. Basic engine only.
+   */
+  fitColumns?: boolean;
   /** Enable a pinned checkbox/radio selection column. Omit to disable selection. */
   rowSelection?: ISimpleRowSelection<Row>;
   /** Draw the divider border on pinned columns (default: true). */
@@ -265,6 +270,26 @@ function simpleGridWrapperClass(className?: string, pinnedColumnBorder = true): 
   );
 }
 
+/** Widths that keep each column's header on at most two lines, where its values leave it narrower. */
+function headerTwoLineWidths<Row>(api: GridApi<Row>, ids: string[], text: Element) {
+  const context = document.createElement('canvas').getContext('2d');
+  const cell = text.closest('.ag-header-cell');
+  if (!context || !cell) return [];
+  context.font = getComputedStyle(text).font;
+  const box = getComputedStyle(cell);
+  const padding = Number.parseFloat(box.paddingLeft) + Number.parseFloat(box.paddingRight);
+  return ids.flatMap((id) => {
+    const column = api.getColumn(id);
+    const words = (column?.getColDef().headerName ?? '').split(/\s+/);
+    const line = (part: string[]) => context.measureText(part.join(' ')).width;
+    const twoLines = Math.min(
+      ...words.map((_, k) => Math.max(line(words.slice(0, k + 1)), line(words.slice(k + 1))))
+    );
+    const width = Math.ceil(twoLines + padding) + 2;
+    return column && column.getActualWidth() < width ? [{ key: id, newWidth: width }] : [];
+  });
+}
+
 /**
  * The pinned selection column: fixed width, non-movable, checkbox/radio centred to
  * line up with the flex-centred data cells.
@@ -298,6 +323,8 @@ function SimpleGridBasic<Row>({
   sortable = false,
   hideHeader = false,
   rowHeight = 44,
+  autoHeight = true,
+  fitColumns = false,
   rowSelection,
   pinnedColumnBorder = true,
   className,
@@ -307,7 +334,24 @@ function SimpleGridBasic<Row>({
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  const colDefs = useMemo(() => buildSimpleColDefs(columns, { sortable }), [columns, sortable]);
+  const colDefs = useMemo(() => {
+    const defs = buildSimpleColDefs(columns, { sortable });
+    if (!fitColumns) return defs;
+    return defs.map((d) =>
+      d.flex == null ? { ...d, wrapHeaderText: true, autoHeaderHeight: true } : d
+    );
+  }, [columns, sortable, fitColumns]);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const fitToContent = (api: GridApi<Row>) => {
+    const ids = colDefs.filter((d) => d.flex == null).map((d) => d.colId as string);
+    api.autoSizeColumns(ids, true);
+    const text = wrapperRef.current?.querySelector('.ag-header-cell-text');
+    if (text) api.setColumnWidths(headerTwoLineWidths(api, ids, text));
+  };
+  const wrapperClass = cn(
+    simpleGridWrapperClass(className, pinnedColumnBorder),
+    !autoHeight && 'h-full min-h-0'
+  );
 
   const getRowIdCb = useMemo(
     () => (getRowId ? (p: GetRowIdParams<Row>) => getRowId(p.data) : undefined),
@@ -371,10 +415,10 @@ function SimpleGridBasic<Row>({
     applySelection();
   }, [applySelection]);
 
-  if (!mounted) return <div className={simpleGridWrapperClass(className, pinnedColumnBorder)} />;
+  if (!mounted) return <div className={wrapperClass} />;
 
   return (
-    <div className={simpleGridWrapperClass(className, pinnedColumnBorder)}>
+    <div ref={wrapperRef} className={wrapperClass}>
       <AgGridReact<Row>
         theme={dataGridTheme}
         localeText={dataGridLocaleText(noRowsText)}
@@ -382,7 +426,9 @@ function SimpleGridBasic<Row>({
         columnDefs={colDefs}
         rowData={rows}
         getRowId={getRowIdCb}
-        domLayout="autoHeight"
+        domLayout={autoHeight ? 'autoHeight' : 'normal'}
+        suppressColumnVirtualisation={fitColumns}
+        onFirstDataRendered={fitColumns ? (e) => fitToContent(e.api) : undefined}
         pagination={pagination}
         paginationPageSize={pageSize}
         paginationPageSizeSelector={false}

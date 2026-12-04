@@ -27,7 +27,7 @@ import { MAX_PIXEL_RATIO, SceneView } from './scene-view';
  * Ambient occlusion is computed at this fraction of the device resolution.
  * It is a low-frequency effect, and the pass costs several taps per pixel.
  */
-const AO_SCALE = 0.5;
+export const AO_SCALE = 0.5;
 /** Screen-space AO radius in CSS pixels; it follows the zoom, not the geometry. */
 const AO_RADIUS_CSS = 32;
 /** The layer of what `drawUnseen` draws, which the lights are on as well. */
@@ -71,6 +71,61 @@ function composerFormat(gl: WebGL2RenderingContext): {
   const half = samples(gl.RGBA16F);
   if (half !== null) return { type: THREE.HalfFloatType, samples: half };
   return { type: THREE.UnsignedByteType, samples: samples(gl.RGBA8) ?? 0 };
+}
+
+/**
+ * The occlusion's settings, in hundreds of pixels of the AO target, and its shader made to follow the zoom and to hold
+ * for an orthographic camera.
+ */
+export function configureGtao(gtao: GTAOPass): void {
+  // three's GTAO scales its depth range by the screen-space radius (distanceFalloffToUse) but tests the unscaled
+  // `thickness`: test the scaled one, so that `thickness` too is in hundreds of pixels at each fragment's depth.
+  const ao = gtao.gtaoMaterial;
+  const unscaled = ao.fragmentShader;
+  ao.fragmentShader = unscaled.replaceAll(
+    'abs(viewDelta.z) < thickness',
+    'abs(viewDelta.z) < distanceFalloffToUse'
+  );
+  if (ao.fragmentShader === unscaled) {
+    console.warn('GTAOShader has changed: the AO depth range no longer follows the zoom');
+  }
+  // GTAO also takes the way to the eye as -viewPos, which holds for a perspective camera only. For an orthographic
+  // one it is +z from anywhere, and part of the cell can be behind the camera (`orthoClip`): there -viewPos turns
+  // away from the eye, and GTAO finds the surface occluded all round, black.
+  const perspectiveOnly = ao.fragmentShader;
+  ao.fragmentShader = perspectiveOnly.replace(
+    'vec3 viewDir = normalize(-viewPos.xyz);',
+    'vec3 viewDir = PERSPECTIVE_CAMERA == 1 ? normalize(-viewPos.xyz) : vec3(0.0, 0.0, 1.0);'
+  );
+  if (ao.fragmentShader === perspectiveOnly) {
+    console.warn(
+      'GTAOShader has changed: an orthographic view may occlude what lies behind the camera'
+    );
+  }
+  // A radius in pixels of the AO target (`fitPipeline`), so the effect follows the zoom: neighbouring fibres shade
+  // each other close up, dense regions darken from afar. A sample occludes within a depth as long as the radius is
+  // wide.
+  gtao.updateGtaoMaterial({
+    distanceExponent: 1,
+    scale: 1.5,
+    samples: 16,
+    distanceFallOff: 1,
+    screenSpaceRadius: true,
+  });
+  gtao.updatePdMaterial({
+    lumaPhi: 10,
+    depthPhi: 2,
+    normalPhi: 3,
+    radius: 4,
+    radiusExponent: 1,
+    rings: 2,
+    samples: 16,
+  });
+}
+
+/** The occlusion's screen-space radius at `pixelRatio`, AO target pixels over a hundred. */
+export function aoRadius(pixelRatio: number): number {
+  return (AO_RADIUS_CSS * pixelRatio * AO_SCALE) / 100;
 }
 
 /** A composer whose scene target is multisampled where `antialias`, in the formats `composerFormat` finds. */
@@ -206,7 +261,7 @@ export class SceneViewer extends SceneView {
   protected look: Look;
   protected meshVisible = true;
   private wireframe = false;
-  private dark = false;
+  protected dark = false;
   private surfaceColor: ThemeColors = PLAIN;
   private ao = false;
   /** What frames are drawn through: the scene into a multisampled target, then the passes. */
@@ -514,7 +569,7 @@ export class SceneViewer extends SceneView {
     p.depthNormals?.resize(aoWidth, aoHeight);
     p.bloom?.setSize(w, h);
     // The shader counts a screen-space radius in hundreds of pixels of the AO target.
-    const radius = (AO_RADIUS_CSS * pr * AO_SCALE) / 100;
+    const radius = aoRadius(pr);
     p.gtao.updateGtaoMaterial({ radius, thickness: radius });
   }
 
@@ -597,49 +652,7 @@ export class SceneViewer extends SceneView {
     composer.addPass(render);
     const gtao = new GTAOPass(this.surfaces, this.camera, w, h);
     gtao.output = GTAOPass.OUTPUT.Default;
-    // three's GTAO scales its depth range by the screen-space radius (distanceFalloffToUse) but tests the unscaled
-    // `thickness`: test the scaled one, so that `thickness` too is in hundreds of pixels at each fragment's depth.
-    const ao = gtao.gtaoMaterial;
-    const unscaled = ao.fragmentShader;
-    ao.fragmentShader = unscaled.replaceAll(
-      'abs(viewDelta.z) < thickness',
-      'abs(viewDelta.z) < distanceFalloffToUse'
-    );
-    if (ao.fragmentShader === unscaled) {
-      console.warn('GTAOShader has changed: the AO depth range no longer follows the zoom');
-    }
-    // GTAO also takes the way to the eye as -viewPos, which holds for a perspective camera only. For an orthographic
-    // one it is +z from anywhere, and part of the cell can be behind the camera (`orthoClip`): there -viewPos turns
-    // away from the eye, and GTAO finds the surface occluded all round, black.
-    const perspectiveOnly = ao.fragmentShader;
-    ao.fragmentShader = perspectiveOnly.replace(
-      'vec3 viewDir = normalize(-viewPos.xyz);',
-      'vec3 viewDir = PERSPECTIVE_CAMERA == 1 ? normalize(-viewPos.xyz) : vec3(0.0, 0.0, 1.0);'
-    );
-    if (ao.fragmentShader === perspectiveOnly) {
-      console.warn(
-        'GTAOShader has changed: an orthographic view may occlude what lies behind the camera'
-      );
-    }
-    // A radius in pixels of the AO target (`fitPipeline`), so the effect follows the zoom: neighbouring fibres shade
-    // each other close up, dense regions darken from afar. A sample occludes within a depth as long as the radius is
-    // wide.
-    gtao.updateGtaoMaterial({
-      distanceExponent: 1,
-      scale: 1.5,
-      samples: 16,
-      distanceFallOff: 1,
-      screenSpaceRadius: true,
-    });
-    gtao.updatePdMaterial({
-      lumaPhi: 10,
-      depthPhi: 2,
-      normalPhi: 3,
-      radius: 4,
-      radiusExponent: 1,
-      rings: 2,
-      samples: 16,
-    });
+    configureGtao(gtao);
     gtao.blendIntensity = 1;
     let depthNormals: DepthNormalsPass | null = null;
     if (target.depthTexture) {

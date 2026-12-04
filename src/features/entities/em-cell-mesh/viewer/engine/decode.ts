@@ -182,7 +182,7 @@ function decodeDracoPrimitive(d: DracoModule, json: GltfJson, bin: Uint8Array, p
 }
 
 /** `length` values that `fill` writes into Draco's heap, copied out and freed. */
-function copyOut<T extends Uint16Array | Uint32Array | Float32Array>(
+export function copyOut<T extends Uint16Array | Uint32Array | Float32Array>(
   d: DracoModule,
   Type: { new (buffer: ArrayBuffer, offset: number, length: number): T },
   length: number,

@@ -16,8 +16,7 @@ import { clearLoading, markLoading, stoppedLoading } from './load-mark';
 import type { IAsset } from '@/api/entitycore/types/shared/global';
 import type { WorkspaceContext } from '@/types/common';
 import type { DownloadRequest } from './engine/download';
-import type { EmMeshViewer } from './engine/em-mesh-viewer';
-import type { Grid, PackedMesh } from './engine/types';
+import type { Grid, IEmMeshTarget, PackedMesh } from './engine/types';
 
 export interface EmMeshSource {
   entityId: string;
@@ -41,6 +40,9 @@ function summary(mesh: PackedMesh & { errorUm?: number }): MeshSummary {
   return { triangles, vertices, distinctVertices, grid, errorUm, chunks: mesh.chunks.length };
 }
 
+/** The GPU context: drawing, taken with the mesh, or not given back for a while. */
+export const GpuContext = { Drawn: 'drawn', Lost: 'lost', Gone: 'gone' } as const;
+
 export interface EmMeshState {
   /** Bytes of the GLB received, of all of them. */
   received: number;
@@ -54,7 +56,7 @@ export interface EmMeshState {
   /** The step at which loading this mesh stopped the page last time, which it isn't loaded again until asked. */
   stopped: Stage | null;
   /** The GPU took the context, with the mesh; and hasn't given it back for a while. */
-  context: 'drawn' | 'lost' | 'gone';
+  context: (typeof GpuContext)[keyof typeof GpuContext];
   /** After a second lost context the full mesh is not loaded again until asked. */
   fullDropped: boolean;
   report: LoadReport | null;
@@ -72,7 +74,7 @@ const INITIAL: EmMeshState = {
   refused: null,
   error: null,
   stopped: null,
-  context: 'drawn',
+  context: GpuContext.Drawn,
   fullDropped: false,
   report: null,
   times: { standIn: null, full: null, ready: null },
@@ -114,9 +116,11 @@ function fullscreenPixels(): number {
  * stand-in, if there is one.
  */
 export function useEmMesh(
-  viewer: EmMeshViewer | null,
+  viewer: IEmMeshTarget | null,
   source: EmMeshSource,
-  standInTriangles: number
+  standInTriangles: number,
+  /** Take only meshes that know their centre, as a view that places the mesh among other content needs. */
+  centred = false
 ) {
   const [state, setState] = useState(INITIAL);
   /** The mesh the user chose to load over the budget. */
@@ -136,7 +140,7 @@ export function useEmMesh(
   sourceRef.current = source;
 
   useEffect(() => {
-    if (!viewer) return;
+    if (!viewer?.onRebuildNeeded) return;
     let cancel = () => {};
     const off = viewer.onRebuildNeeded(() => {
       cancel();
@@ -157,9 +161,12 @@ export function useEmMesh(
     let timer: ReturnType<typeof setTimeout> | undefined;
     const off = viewer.onContextChange((lost) => {
       clearTimeout(timer);
-      setState((s) => ({ ...s, context: lost ? 'lost' : 'drawn' }));
+      setState((s) => ({ ...s, context: lost ? GpuContext.Lost : GpuContext.Drawn }));
       if (lost)
-        timer = setTimeout(() => setState((s) => ({ ...s, context: 'gone' })), RESTORE_WAIT_MS);
+        timer = setTimeout(
+          () => setState((s) => ({ ...s, context: GpuContext.Gone })),
+          RESTORE_WAIT_MS
+        );
     });
     return () => {
       off();
@@ -224,6 +231,7 @@ export function useEmMesh(
           seen: viewer.seen(),
           signal,
           standInTriangles,
+          centred,
         },
         {
           onStage: (stage) => {
@@ -277,7 +285,7 @@ export function useEmMesh(
       // Stopped by the page, for another mesh or as the card goes: not by the browser.
       unmark();
     };
-  }, [viewer, key, ignoreBudget, rebuilds, standInTriangles]);
+  }, [viewer, key, ignoreBudget, rebuilds, standInTriangles, centred]);
 
   const loadAnyway = () => setLoadAnywayKey(key);
   /** Load the mesh again: after it stopped the page last time, or after its full detail was let go of. */

@@ -1,12 +1,9 @@
 import { RiEyeLine, RiEyeOffLine, RiResetLeftLine } from '@remixicon/react';
-import { ColorPicker } from 'antd';
-import { useState } from 'react';
 
-import { useChromeDismiss } from '@/features/scan-config/components/color-by/chrome-menu';
 import { mutedStyle, panelStyle } from '@/features/scan-config/components/color-by/contrast';
 import { ColorDot } from '@/features/viewer-3d/chrome/color-dot';
+import { ColorSwatch } from '@/features/viewer-3d/chrome/color-swatch';
 import { cn } from '@/utils/css-class';
-import { fullscreenPopupContainer } from '@/utils/fullscreen';
 
 import { DISTANCE_RAMP, PALETTE_KEYS } from '../engine/colors';
 import { SWC_APICAL, SWC_AXON, SWC_BASAL, SWC_SOMA } from '../engine/swc';
@@ -16,6 +13,8 @@ import { HelpButton } from './menu-rows';
 import type { ViewerTheme } from '@/features/scan-config/components/color-by/contrast';
 import type { Look, LookLegend } from '@/features/viewer-3d/engine/looks';
 import type { ViewerActions } from '../use-viewer-settings';
+
+import styles from '@/features/scan-config/components/color-by/chrome-animations.module.css';
 
 const ROWS = [
   { type: SWC_SOMA, label: 'Soma' },
@@ -74,7 +73,10 @@ export function NeuritesKey({
     <aside
       aria-label="Neurite colours"
       data-testid="neurites-key"
-      className="flex w-56 flex-col gap-2 rounded-xl p-2.5 text-xs backdrop-blur-3xl"
+      className={cn(
+        styles.panelReveal,
+        'flex w-56 flex-col gap-2 rounded-xl p-2.5 text-xs backdrop-blur-3xl'
+      )}
       style={panelStyle(theme)}
     >
       {look.legend && <LookKey title={look.label} legend={look.legend} theme={theme} />}
@@ -102,7 +104,7 @@ export function NeuritesKey({
           return (
             <li key={r.type} className="flex min-h-6 items-center gap-2">
               {bySection ? (
-                <Swatch
+                <ColorSwatch
                   label={label}
                   color={palette[key]}
                   faded={isHidden}
@@ -148,45 +150,6 @@ export function NeuritesKey({
         <HelpButton topic="reset-colors" title="Reset colours" />
       </div>
     </aside>
-  );
-}
-
-/** A round swatch that opens the circuit legend's colour picker. */
-function Swatch({
-  label,
-  color,
-  faded,
-  onChange,
-}: {
-  label: string;
-  color: string;
-  faded: boolean;
-  onChange(color: string): void;
-}) {
-  const [open, setOpen] = useState(false);
-  // antd closes the picker on any other press outside it.
-  useChromeDismiss(open, () => setOpen(false));
-
-  // Mounted while closed too: a button swapped for the picker's would lose the keyboard focus.
-  return (
-    <ColorPicker
-      value={color}
-      size="small"
-      placement="bottomLeft"
-      arrow={false}
-      disabledAlpha
-      open={open}
-      getPopupContainer={fullscreenPopupContainer}
-      onOpenChange={setOpen}
-      onChange={(c) => onChange(c.toHexString())}
-    >
-      <button
-        type="button"
-        aria-label={`Change the colour of the ${label.toLowerCase()}`}
-        className={cn('size-3 shrink-0 rounded-full ring-1 ring-black/10', faded && 'opacity-40')}
-        style={{ backgroundColor: color }}
-      />
-    </ColorPicker>
   );
 }
 

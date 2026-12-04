@@ -21,6 +21,7 @@ import {
   makeTaskLogsFile,
   prependLogStreamFile,
 } from '@/features/task-logs-stream/descriptor';
+import { keyBuilderSkeletonizedMorphology } from '@/ui/use-query-keys/skeletonized-morphology';
 
 import type { ITaskActivity } from '@/api/entitycore/types/entities/task-activity';
 import type { ITaskConfig } from '@/api/entitycore/types/entities/task-config';
@@ -72,7 +73,11 @@ export function InOutFiles({
 
   const generatedMorphologies = execution?.generated ?? [];
   const { data: morphologies, isLoading } = useQuery({
-    queryKey: ['skeletonization-morphologies', generatedMorphologies.map((g) => g.id)],
+    queryKey: keyBuilderSkeletonizedMorphology.generated({
+      morphologyIds: generatedMorphologies.map((g) => g.id),
+      virtualLabId: context.virtualLabId,
+      projectId: context.projectId,
+    }),
     queryFn: async () => {
       const results = await Promise.all(
         generatedMorphologies.map((gen) =>
@@ -84,31 +89,46 @@ export function InOutFiles({
     enabled: generatedMorphologies.length > 0,
   });
 
-  const outputFiles: TActivityCustomFile[] = useMemo(() => {
-    const files = (morphologies ?? []).map(
-      (morphology) =>
-        ({
-          entity: morphology,
-          name: morphology.name,
-          dataType: morphology.type as TExtendedEntitiesTypeDict,
-          renderer: ActivityCustomFileRenderer.MiniDetailView,
-        }) as TActivityCustomFile
-    );
-    return prependLogStreamFile({
-      file:
-        logStreamFiles.output && execution
-          ? makeTaskLogsFile({ descriptor: logStreamFiles.output, execution })
-          : null,
-      files,
-    });
-  }, [morphologies, execution, logStreamFiles.output]);
+  const morphologyFiles: TActivityCustomFile[] = useMemo(
+    () =>
+      (morphologies ?? []).map(
+        (morphology) =>
+          ({
+            entity: morphology,
+            name: morphology.name,
+            dataType: morphology.type as TExtendedEntitiesTypeDict,
+            renderer: ActivityCustomFileRenderer.MiniDetailView,
+          }) as TActivityCustomFile
+      ),
+    [morphologies]
+  );
 
+  const logsFile = useMemo(
+    () =>
+      logStreamFiles.output && execution
+        ? makeTaskLogsFile({ descriptor: logStreamFiles.output, execution })
+        : null,
+    [execution, logStreamFiles.output]
+  );
+  const outputFiles = useMemo(
+    () => prependLogStreamFile<TActivityCustomFile>({ file: logsFile, files: morphologyFiles }),
+    [logsFile, morphologyFiles]
+  );
+
+  // A finished run opens on its morphology, not its logs: nothing is picked while the morphology loads.
+  const done = execStatus === ActivityStatus.DONE;
+  const resultsFirst = useMemo(
+    () => (done && logsFile ? [...morphologyFiles, logsFile] : outputFiles),
+    [done, logsFile, morphologyFiles, outputFiles]
+  );
   useAutoSelectFileOnConfigChange({
     configId: config.id,
     selectedFile,
     inputFiles,
-    outputFiles,
+    outputFiles: resultsFirst,
     onSelect,
+    resultReady: done,
+    awaitingResult: done && generatedMorphologies.length > 0 && isLoading,
   });
 
   return (

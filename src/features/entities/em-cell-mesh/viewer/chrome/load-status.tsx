@@ -7,6 +7,7 @@ import {
 
 import { DRACO_MAX_TRIANGLES } from '../engine/budget';
 import { useSaveGlb } from '../save-glb';
+import { GpuContext } from '../use-em-mesh';
 
 import type { ViewerTheme } from '@/features/scan-config/components/color-by/contrast';
 import type { EmMeshLoad } from '../use-em-mesh';
@@ -26,7 +27,7 @@ export function LoadStatus({
 }) {
   const { refused, error, fullReady, received, total, stopped, context } = load;
   const hasStandIn = load.meshes.standIn !== null;
-  if (context === 'gone') {
+  if (context === GpuContext.Gone) {
     return (
       <StatusAlert
         title="The graphics were reset"
@@ -37,7 +38,7 @@ export function LoadStatus({
       </StatusAlert>
     );
   }
-  if (context === 'lost') {
+  if (context === GpuContext.Lost) {
     return <StatusPill text="The graphics were reset, restoring…" kind="busy" theme={theme} />;
   }
   if (stopped) {
