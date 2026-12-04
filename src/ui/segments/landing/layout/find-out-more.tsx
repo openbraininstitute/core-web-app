@@ -3,7 +3,6 @@
 import { RiArrowDownSLine, RiMenuLine } from '@remixicon/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useRef } from 'react';
 
 import { learnFonts } from '@/features/learn/fonts';
 import {
@@ -18,8 +17,6 @@ import {
 import { MENU_ITEMS, SECTIONS } from '@/ui/segments/landing/constants';
 import { informationFont } from '@/ui/segments/landing/information-font';
 import { cn } from '@/utils/css-class';
-
-import { useHeaderContrast } from './use-header-contrast';
 
 import compact from './compact-header.module.css';
 
@@ -38,7 +35,6 @@ export function FindOutMore({
   informationTypography?: boolean;
   onHome?: () => void;
 }) {
-  const trigger = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   const informationPage =
     informationTypography ||
@@ -46,7 +42,6 @@ export function FindOutMore({
       (page) =>
         page.slug !== '/' && (pathname === page.slug || pathname.startsWith(`${page.slug}/`))
     );
-  const light = useHeaderContrast(trigger);
   return (
     <div
       aria-hidden={!shown}
@@ -56,8 +51,11 @@ export function FindOutMore({
         shown ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
       )}
     >
-      {['Features', 'Pricing'].map((label) => {
-        const href = `/${label.toLowerCase()}`;
+      {[
+        ...(pathname === '/' ? [] : [{ label: 'Home', href: '/' }]),
+        { label: 'Features', href: '/features' },
+        { label: 'Pricing', href: '/pricing' },
+      ].map(({ label, href }) => {
         const active = pathname === href;
         return (
           <Link
@@ -68,7 +66,7 @@ export function FindOutMore({
               headerLabel,
               compact.shortcut,
               'hidden hover:underline md:inline-flex',
-              light ? 'text-white' : 'text-primary-9',
+              'text-primary-9',
               active && 'underline underline-offset-4'
             )}
           >
@@ -78,13 +76,11 @@ export function FindOutMore({
       })}
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger
-          ref={trigger}
           aria-label="Find out more"
           className={cn(
             headerLabel,
             compact.menuTrigger,
-            'group flex items-center gap-[4px] transition-[color,opacity] duration-300 hover:opacity-60 max-sm:-m-[9px] max-sm:p-[9px]',
-            light ? 'text-white' : 'text-primary-9'
+            'group text-primary-9 flex items-center gap-[4px] transition-opacity duration-300 hover:opacity-60 max-sm:-m-[9px] max-sm:p-[9px]'
           )}
         >
           <RiMenuLine className={cn('size-[26px] sm:hidden', compact.menuIcon)} />
@@ -114,7 +110,11 @@ export function FindOutMore({
         >
           <DropdownMenuItem
             asChild
-            className={cn('cursor-pointer rounded-lg px-3 py-1.5', compact.landscapeOnly)}
+            className={cn(
+              'cursor-pointer rounded-lg px-3 py-1.5 max-sm:min-h-[44px]',
+              compact.landscapeOnly,
+              pathname !== '/' && compact.phoneHome
+            )}
           >
             {onHome && pathname === '/' ? (
               <button
@@ -130,7 +130,13 @@ export function FindOutMore({
               </Link>
             )}
           </DropdownMenuItem>
-          <DropdownMenuSeparator className={compact.landscapeOnly} />
+          <DropdownMenuSeparator
+            className={cn(
+              'bg-neutral-200',
+              compact.landscapeOnly,
+              pathname !== '/' && compact.phoneHome
+            )}
+          />
           {MENU_ITEMS.map((item) => (
             <DropdownMenuGroup
               key={item.caption}

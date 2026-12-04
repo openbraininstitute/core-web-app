@@ -30,7 +30,16 @@ import { AccountFlow, Initials, readDummyAccount } from './account-flow';
 import { ChapterFrameBackground } from './chapter-frame-background';
 import { FeatureTileBackground } from './feature-tile-background';
 import { CHAPTER_SWITCH, LandingCubeBackdrop } from './landing-cube-backdrop';
-import { reverseOf, stopFrom, type TReverse } from './stops';
+import {
+  freshFlickOf,
+  GLIDE_EASE,
+  glideEaseFrom,
+  NO_FLICK,
+  reverseOf,
+  stopFrom,
+  type TFlick,
+  type TReverse,
+} from './stops';
 import { type ChapterPlayback, useChapterPlayback } from './use-chapter-playback';
 
 import type { CSSProperties, ReactNode } from 'react';
@@ -108,6 +117,11 @@ const FINISH_MS = 800;
 
 /** How much longer a glide takes for each screen past the first, so that a long jump does not take a screen's time per screen, ms. */
 const GLIDE_PER_EXTRA_SCREEN_MS = 400;
+
+/** A wheel event the chapters don't page by: a pinch zoom, a sideways scroll, or no vertical travel. */
+function notPaging(event: WheelEvent) {
+  return event.ctrlKey || event.deltaY === 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY);
+}
 
 /** How far a wheel or trackpad must go to turn the page, px; and how long it must then rest before it can again, ms. */
 const WHEEL_TURN_PX = 24;
@@ -272,8 +286,14 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   const heldWay = useRef<1 | -1 | 0>(0);
   // How far the wheel has gone against that way while it is held.
   const reversed = useRef<TReverse>({ px: 0, events: 0 });
+  // The held way's momentum, for a new flick inside it to turn the page on.
+  const flicked = useRef<TFlick>(NO_FLICK);
+  // Whether the chapters' own handler would turn the page for a wheel event, for only such a new flick to be let through to it.
+  const turnsByWheel = useRef<((event: WheelEvent) => boolean) | null>(null);
   // Where the page is gliding to, while it does.
   const glideTarget = useRef<number | null>(null);
+  // The running glide's last place, time and speed (px/ms).
+  const glideMotion = useRef({ at: 0, time: 0, speed: 0 });
   const touchFrom = useRef<{ x: number; y: number } | null>(null);
   const glide = useRef<{ stop: () => void } | null>(null);
   const [finishing, setFinishing] = useState(false);
@@ -289,12 +309,15 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   // From the click, wheel or key that enters until the intro comes back: what floats over it goes then.
   const [introLeft, setIntroLeft] = useState(false);
   const ownLanding = !!introContent;
-  const introSpace = useRef(false);
+  // Whether the landing is up, for a resize then not to hold the chapter on.
+  const introUp = useRef(false);
 
   // On the public landing the logo stands over its words, where the landing marks (`data-landing-logo-at`), and glides
   // up into its corner with the page as the landing goes, and back down with it.
   const logoRef = useRef<HTMLAnchorElement>(null);
   const logoPlaced = useRef(false);
+  // When the logo's glide to or from its corner ends, for a new layout of the landing during it not to cut it short.
+  const logoGlideEnds = useRef(0);
   const logoOnLanding = !!introContent && !introDone && !introLeft;
   // For now it stays in its corner, level with the top bar's buttons, the landing's words beside it (user); with
   // LOGO_OVER_WORDS it stands over them as before.
@@ -338,7 +361,9 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       firstPaintReady('logo');
       return;
     }
-    const place = (glide: boolean) => {
+    const place = (asked: boolean) => {
+      const glide = asked || performance.now() < logoGlideEnds.current;
+      if (asked) logoGlideEnds.current = performance.now() + INTRO.scroll;
       const logo = logoRef.current;
       const bar = logo?.offsetParent;
       const at = document.querySelector<HTMLElement>('[data-landing-logo-at]');
@@ -405,6 +430,17 @@ export function Walkthrough<C extends IWalkthroughChapter>({
         reversed.current = { px: 0, events: 0 };
         return;
       }
+      const flick = freshFlickOf(
+        flicked.current,
+        event.deltaY * unit,
+        heldWay.current,
+        event.timeStamp
+      );
+      flicked.current = flick;
+      if (flick.fresh && turnsByWheel.current?.(event)) {
+        wheelHeldUntil.current = 0;
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       wheelHeldUntil.current = Math.max(wheelHeldUntil.current, now + WHEEL_REST_MS);
@@ -418,6 +454,9 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     (to: number, completed?: () => void): number => {
       const root = rootVersion === 0 ? null : rootRef.current;
       if (!root) return 0;
+      const carried = glide.current
+        ? glideMotion.current.speed * Math.sign(to - root.scrollTop)
+        : 0;
       glide.current?.stop();
       glide.current = null;
       glideTarget.current = null;
@@ -447,10 +486,15 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       window.dispatchEvent(new Event(CHAPTER_SWITCH));
       const extraScreens = Math.max(Math.round(distance / root.clientHeight) - 1, 0);
       const ms = INTRO.scroll + extraScreens * GLIDE_PER_EXTRA_SCREEN_MS;
+      glideMotion.current = { at: root.scrollTop, time: performance.now(), speed: 0 };
       glide.current = animate(root.scrollTop, to, {
         duration: ms / 1000,
-        ease: GLIDE_EASE,
+        ease: glideEaseFrom(carried, distance, ms),
         onUpdate: (at) => {
+          const motion = glideMotion.current;
+          const now = performance.now();
+          if (now > motion.time)
+            glideMotion.current = { at, time: now, speed: (at - motion.at) / (now - motion.time) };
           root.scrollTo({ top: at, behavior: 'instant' });
         },
         onComplete: () => {
@@ -465,24 +509,13 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   );
   useEffect(() => () => glide.current?.stop(), []);
 
-  // Put the public landing in the same scrolling document as the chapters. Move its actual
-  // scroll position through glideTo, then remove the temporary first screen without a jump.
+  // Put the public landing in the same scrolling document as the chapters, its screen above the first one, so the
+  // scrollbar shows it there. Move its actual scroll position through glideTo.
   useLayoutEffect(() => {
+    introUp.current = ownLanding && !introDone;
     const root = rootVersion === 0 ? null : rootRef.current;
-    if (!ownLanding || !root) return;
+    if (!ownLanding || !root || introDone) return;
     const screen = root.clientHeight;
-    if (introDone) {
-      if (introSpace.current) {
-        root.scrollTo({ top: Math.max(0, root.scrollTop - screen), behavior: 'instant' });
-        introSpace.current = false;
-      }
-      return;
-    }
-    if (!introSpace.current) {
-      introSpace.current = true;
-      if (introState === 'returning')
-        root.scrollTo({ top: root.scrollTop + screen, behavior: 'instant' });
-    }
     if (introState === 'returning') {
       glideTo(0);
     } else if (introLeft) {
@@ -513,11 +546,62 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   // What floats over the intro built, for the intro to start with it.
   const [floated, setFloated] = useState(0);
   const floatReady = useCallback(() => setFloated((built) => built + 1), []);
+  /** Down from the landing to the first chapter. */
+  const leaveLanding = useCallback(() => {
+    wheelHeldUntil.current = performance.now() + INTRO.scroll + 450;
+    heldWay.current = 1;
+    reversed.current = { px: 0, events: 0 };
+    flicked.current = NO_FLICK;
+    startTransition(() => {
+      setIntroState('playing');
+      setVisualChapter(0);
+      setIntroLeft(true);
+    });
+  }, []);
+  // Firefox keeps a wheel gesture on the element it began on: while the landing is up, take what it misses.
+  const landingUp = ownLanding && !introDone && !introLeft;
+  useEffect(() => {
+    const root = rootVersion === 0 ? null : rootRef.current;
+    if (!root || !landingUp) return;
+    let distance = 0;
+    let left = false;
+    const onWheel = (e: WheelEvent) => {
+      if (
+        e.ctrlKey ||
+        (e.target instanceof Element && e.target.closest('[data-walkthrough-intro]'))
+      )
+        return;
+      e.preventDefault();
+      if (left || notPaging(e) || e.deltaY < 0) {
+        distance = 0;
+        return;
+      }
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? root.clientHeight : 1;
+      distance += e.deltaY * unit;
+      if (distance < WHEEL_TURN_PX) return;
+      left = true;
+      leaveLanding();
+    };
+    root.addEventListener('wheel', onWheel, { passive: false });
+    return () => root.removeEventListener('wheel', onWheel);
+  }, [rootVersion, landingUp, leaveLanding]);
   // Back to the intro from the first screen, by the wheel, a key or its arrow.
   const backToIntro = useCallback(() => {
     setIntroState('returning');
     setIntroLeft(false);
   }, []);
+  // Home from any chapter: at once to the first, which then glides down under the landing as it comes back. With
+  // the landing up, or on its way out, it only comes back.
+  const homeToIntro = useCallback(() => {
+    const root = rootVersion === 0 ? null : rootRef.current;
+    const first = sections.current[0];
+    if (introDone && root && first)
+      root.scrollTo({
+        top: first.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop,
+        behavior: 'instant',
+      });
+    backToIntro();
+  }, [rootVersion, introDone, backToIntro]);
   // Entering asked for by what floats over the intro, as a click on the intro itself would.
   const [enterAsked, setEnterAsked] = useState(0);
   const askEnter = useCallback(() => setEnterAsked((asked) => asked + 1), []);
@@ -537,9 +621,10 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     const sized = new ResizeObserver(() => {
       const resized =
         scroller.clientHeight !== previousHeight || scroller.clientWidth !== previousWidth;
-      if (ownLanding && !introSpace.current && resized) {
+      if (ownLanding && !introUp.current && resized) {
         rotationChapter.current = currentChapter.current;
         glide.current?.stop();
+        glide.current = null;
         glideTarget.current = null;
       }
       previousHeight = scroller.clientHeight;
@@ -586,24 +671,35 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   useEffect(() => {
     const root = rootVersion === 0 ? null : rootRef.current;
     if (!intro || !introDone || !root) return;
-    let topSince = root.scrollTop <= 1 ? performance.now() : Number.POSITIVE_INFINITY;
+    const belowTop = () => {
+      const first = sections.current[0];
+      return first
+        ? first.getBoundingClientRect().top - root.getBoundingClientRect().top
+        : -root.scrollTop;
+    };
+    const atTop = () => belowTop() >= -1;
+    let topSince = atTop() ? performance.now() : Number.POSITIVE_INFINITY;
     const onScroll = () => {
-      if (root.scrollTop > 1) topSince = Number.POSITIVE_INFINITY;
+      // The landing's screen above is the scrollbar's only: a fling or a drag up stops at the first chapter.
+      const over = belowTop();
+      if (over > 1 && !glide.current)
+        root.scrollTo({ top: root.scrollTop + over, behavior: 'instant' });
+      if (!atTop()) topSince = Number.POSITIVE_INFINITY;
       else if (topSince === Number.POSITIVE_INFINITY) topSince = performance.now();
     };
     const back = backToIntro;
     const onWheel = (e: WheelEvent) => {
       const now = performance.now();
       const rested = now - topSince > AT_TOP_MS && now >= wheelHeldUntil.current;
-      if (e.deltaY < 0 && root.scrollTop <= 1 && rested) back();
+      if (e.deltaY < 0 && atTop() && rested) back();
     };
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key === 'ArrowLeft' || e.key === 'ArrowUp') && root.scrollTop <= 1) back();
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowUp') && atTop()) back();
     };
     // Told as the finger lifts: while it still moves, the intro would take that for a way in again.
     let pulledFrom: number | null = null;
     const onTouchStart = (e: TouchEvent) => {
-      const rested = root.scrollTop <= 1 && performance.now() - topSince > AT_TOP_MS;
+      const rested = atTop() && performance.now() - topSince > AT_TOP_MS;
       pulledFrom = rested ? (e.touches[0]?.clientY ?? null) : null;
     };
     const onTouchEnd = (e: TouchEvent) => {
@@ -762,8 +858,19 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     let lastWheel = 0;
     let lastWay = 0;
     let readingUntil = 0;
+    turnsByWheel.current = (event) => {
+      if (notPaging(event)) return false;
+      const way = event.deltaY > 0 ? 1 : -1;
+      return (
+        performance.now() >= readingUntil &&
+        !scrollsInside(event.target, root, way) &&
+        !roomInChapter(root, placedSections(), way) &&
+        (nextStop(root, placedSections(), way, glideTarget.current ?? root.scrollTop) !== null ||
+          (way < 0 && ownLanding))
+      );
+    };
     const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (notPaging(e)) return;
       const now = performance.now();
       if (now < wheelHeldUntil.current) return;
       const way = e.deltaY > 0 ? 1 : -1;
@@ -777,8 +884,11 @@ export function Walkthrough<C extends IWalkthroughChapter>({
         readingUntil = now + WHEEL_REST_MS;
         return;
       }
-      if (nextStop(root, placedSections(), way, glideTarget.current ?? root.scrollTop) === null)
+      if (nextStop(root, placedSections(), way, glideTarget.current ?? root.scrollTop) === null) {
+        // up from the first chapter is the landing's to take back, not a scroll into its empty screen
+        if (way < 0 && ownLanding) e.preventDefault();
         return;
+      }
       e.preventDefault();
       if (now - lastWheel > 300 || way !== lastWay) travelled = 0;
       lastWheel = now;
@@ -790,6 +900,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       wheelHeldUntil.current = now + (turnPage(way) ?? 0) + WHEEL_REST_MS;
       heldWay.current = way;
       reversed.current = { px: 0, events: 0 };
+      flicked.current = NO_FLICK;
     };
     let from: { x: number; y: number } | null = null;
     let paging = false;
@@ -803,12 +914,16 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       if (!paging) {
         const [dx, dy] = [e.touches[0].clientX - from.x, e.touches[0].clientY - from.y];
         const way = dy < 0 ? 1 : -1;
-        if (
+        const elsewhere =
           Math.abs(dx) > Math.abs(dy) ||
           scrollsInside(e.target, root, way) ||
-          roomInChapter(root, placedSections(), way) ||
-          nextStop(root, placedSections(), way) === null
-        ) {
+          roomInChapter(root, placedSections(), way);
+        const end = !elsewhere && nextStop(root, placedSections(), way) === null;
+        if (end && way < 0 && ownLanding) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        if (elsewhere || end) {
           from = null;
           return;
         }
@@ -831,12 +946,13 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     root.addEventListener('touchmove', onTouchMove, held);
     root.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
     return () => {
+      turnsByWheel.current = null;
       root.removeEventListener('wheel', onWheel, true);
       root.removeEventListener('touchstart', onTouchStart, true);
       root.removeEventListener('touchmove', onTouchMove, true);
       root.removeEventListener('touchend', onTouchEnd, true);
     };
-  }, [rootVersion, stageScrolls, introDone, accountFlow, placedSections, turnPage]);
+  }, [rootVersion, stageScrolls, introDone, accountFlow, placedSections, turnPage, ownLanding]);
 
   // The runway past the end is no chapter: the last one stays on while it is crossed.
   const on = Math.min(active, chapters.length - 1);
@@ -1071,14 +1187,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
                   render={introContent}
                   args={[
                     {
-                      continue: () => {
-                        wheelHeldUntil.current = performance.now() + INTRO.scroll + 450;
-                        startTransition(() => {
-                          setIntroState('playing');
-                          setVisualChapter(0);
-                          setIntroLeft(true);
-                        });
-                      },
+                      continue: leaveLanding,
                       goTo: (id) => {
                         pendingIntroChapter.current = id;
                         // Keep the current screen painted if mounting the first chapter suspends.
@@ -1100,9 +1209,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
               }
             </div>
           )}
-          {ownLanding && !introDone && (
-            <div aria-hidden="true" data-landing-spacer className="h-(--chapter-h)" />
-          )}
+          {ownLanding && <div aria-hidden="true" data-landing-spacer className="h-(--chapter-h)" />}
           {/* The stage's scenes take the pointer, unless one lets it through to what floats under it. */}
           <div
             ref={stageScrolls ? undefined : stageRef}
@@ -1153,10 +1260,18 @@ export function Walkthrough<C extends IWalkthroughChapter>({
             <div
               className={cn(
                 'pointer-events-none fixed inset-x-0 top-0 z-[70] flex items-start justify-between px-[clamp(20px,3vw,40px)] pt-[22px] max-sm:px-[16px] max-sm:pt-[14px] squat:pt-[10px]',
-                introContent && 'bg-transparent pb-[14px]',
+                introContent && 'pb-[10px]',
                 introContent && compactHeader.header
               )}
             >
+              {introContent && (
+                // the website header's glass, in with the header's buttons
+                <div
+                  aria-hidden
+                  className={cn('absolute inset-0 -z-10', compactHeader.glass)}
+                  style={{ opacity: buttonsWait ? 0 : 1, transition: 'opacity 700ms ease' }}
+                />
+              )}
               <Link
                 ref={logoRef}
                 href="/"
@@ -1182,11 +1297,9 @@ export function Walkthrough<C extends IWalkthroughChapter>({
                       }
                 }
                 onClick={(event) => {
-                  const root = rootVersion === 0 ? null : rootRef.current;
                   if (!introContent) return;
                   event.preventDefault();
-                  root?.scrollTo({ top: 0, behavior: 'instant' });
-                  backToIntro();
+                  homeToIntro();
                 }}
                 className={cn(
                   'pointer-events-auto inline-flex min-h-[44px] shrink-0 items-center rounded-sm transition-opacity duration-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#183f8b]',
@@ -1206,14 +1319,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
                 <FindOutMore
                   shown={introDone || !!introContent}
                   informationTypography={!!introContent}
-                  onHome={
-                    introContent
-                      ? () => {
-                          rootRef.current?.scrollTo({ top: 0, behavior: 'instant' });
-                          backToIntro();
-                        }
-                      : undefined
-                  }
+                  onHome={introContent ? homeToIntro : undefined}
                 />
                 {/* For now, the home it leads to, uncovered as the walkthrough lifts away. */}
                 <button
@@ -1470,7 +1576,6 @@ function heroClass(wide: boolean | undefined, bold: boolean): string {
  */
 const INTRO = { hold: 5000, logo: 1300, key: 45, typed: 700, scroll: 1000 };
 const typingMs = (line: string) => line.length * INTRO.key + INTRO.typed;
-const GLIDE_EASE = [0.65, 0, 0.35, 1] as const;
 const SCROLL_EASE = `cubic-bezier(${GLIDE_EASE.join(', ')})`;
 /** The page scrolling on from the intro to the first screen, or back. */
 const SCROLL = `transform ${INTRO.scroll}ms ${SCROLL_EASE}`;
