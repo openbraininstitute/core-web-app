@@ -330,6 +330,24 @@ describe('LargeCircuitPreview colours', () => {
     expect(container.textContent).toContain('nodes.h5 could not be opened');
   });
 
+  it('says there is nothing to draw, not an error, when no population has positions', () => {
+    fixtures.placement = {
+      placed: [],
+      failures: new Map([
+        ['cortex', new PopulationWithoutPositionsError('cortex')],
+        ['vpm', new PopulationWithoutPositionsError('vpm')],
+      ]),
+      positionless: new Set(['cortex', 'vpm']),
+      settled: true,
+      download: null,
+    };
+    const { container, getByTestId } = draw({ population: CORTEX });
+
+    expect(getByTestId('circuit-viz-no-positions')).toHaveTextContent('No positions to draw');
+    expect(container.textContent).not.toContain('Unable to load');
+    expect(fixtures.rendered).toHaveLength(0);
+  });
+
   // With nothing left on screen that a click could select, there is no click to
   // listen for.
   it('withdraws the click handler once the only other population is hidden', () => {
