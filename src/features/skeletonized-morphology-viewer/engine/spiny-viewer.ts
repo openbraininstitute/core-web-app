@@ -12,7 +12,7 @@ import {
   type IFullCallbacks,
   releaseArray,
 } from '@/features/entities/em-cell-mesh/viewer/engine/em-mesh-layer';
-import { distanceFor } from '@/features/viewer-3d/engine/camera';
+import { distanceFor, halfHeightAt } from '@/features/viewer-3d/engine/camera';
 import { type Axis, orientationFrom, type Sign } from '@/features/viewer-3d/engine/gizmo';
 import { backgroundStops } from '@/features/viewer-3d/engine/looks';
 import { cellNearMiddle, inView } from '@/features/viewer-3d/engine/pick';
@@ -99,6 +99,12 @@ const DOT_RADIUS_UM = 0.09;
 /** A section's point dots: their share of the gap between points, their largest size and the least gap that shows them (CSS pixels), and their colour. */
 const POINT_DOT = { share: 0.25, max: 8, minGap: 4, color: '#141414' } as const;
 const SPIN_RAD_PER_S = 0.47;
+/** µm a spine view keeps in front of and behind the spine: shares of its radius and of the view, and the fade (ms). */
+const SPINE_CUT = {
+  front: { share: 1.25, least: 0.6, view: 0.65 },
+  back: { share: 2.5, least: 1.5, view: 1.3 },
+  ms: { in: 500, out: 1000 },
+} as const;
 /** Around an arbor, a section and the whole neuron: the share of the view they take, and the least half width, µm. */
 const FRAMES = {
   arbor: { margin: 1.12, least: 5 },
@@ -267,6 +273,8 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   private spinChoice = true;
   private spinPaused = false;
   private spinning = true;
+  /** The spine-view cut, `share` 0 to 1 of the way in towards `on`, about a spine of `radius` landed on at `frame` half height. */
+  private cut = { radius: 0, frame: 1, share: 0, on: false };
   private lastWork = performance.now();
   private down: { x: number; y: number; id: number; multi: boolean } | null = null;
   private hoverQueued = false;
@@ -602,6 +610,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     const spineChanged = selection.spine !== this.selection.spine;
     this.selection = selection;
     if (spineChanged) this.landed = false;
+    if (selection.spine === null) this.releaseCut();
     this.repaint(false);
     this.showOverlay();
   }
@@ -893,6 +902,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     const now = performance.now();
     const dt = Math.min(0.1, (now - this.lastWork) / 1000);
     this.lastWork = now;
+    this.stepCut(dt);
     const uploading = this.layer.uploadSome(moving ? 4 : 12);
     const spine = this.landed && this.spinning ? this.selection.spine : null;
     if (spine === null || this.down !== null || !this.spines) return uploading;
@@ -908,6 +918,40 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     followScreenUp(this.controls);
     this.invalidate();
     return true;
+  }
+
+  private stepCut(dt: number): void {
+    const { on, share } = this.cut;
+    if (share === (on ? 1 : 0)) return;
+    const step = (dt * 1000) / SPINE_CUT.ms[on ? 'in' : 'out'];
+    this.cut.share = THREE.MathUtils.clamp(share + (on ? step : -step), 0, 1);
+    this.invalidate();
+  }
+
+  protected override cutRange(
+    distance: number,
+    reach: number,
+    range: { near: number; far: number }
+  ): { near: number; far: number } {
+    const { radius, frame, share } = this.cut;
+    if (share === 0) return range;
+    const half = halfHeightAt(reach, FOV);
+    const keep = (side: (typeof SPINE_CUT)['front' | 'back']) =>
+      Math.max(radius * side.share, side.least, (side.view * half * half) / frame);
+    const t = THREE.MathUtils.smoothstep(share, 0, 1);
+    const toward = (whole: number, kept: number) =>
+      whole <= kept ? whole : whole * (kept / whole) ** t;
+    return {
+      near: distance - toward(distance - range.near, keep(SPINE_CUT.front)),
+      far: distance + toward(range.far - distance, keep(SPINE_CUT.back)),
+    };
+  }
+
+  private releaseCut(): void {
+    if (!this.cut.on) return;
+    this.cut.on = false;
+    this.lastWork = performance.now();
+    this.invalidate();
   }
 
   protected override beforeDraw(moving: boolean): void {
@@ -1061,6 +1105,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
       const start = up >= 0 && type[up] !== SWC_SOMA ? end[up] - 1 : first[r];
       let ax = sx(start);
       let ay = sy(start);
+      let ai = start;
       for (let i = first[r]; i < end[r]; i++) {
         const bx = sx(i);
         const by = sy(i);
@@ -1069,13 +1114,15 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
         const l2 = dx * dx + dy * dy;
         const t = l2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
         const d = (x - ax - dx * t) ** 2 + (y - ay - dy * t) ** 2;
-        if (d < LINE_PICK_PX ** 2 && (best < 1 && d < 1 ? sz(i) < bestDepth : d < best)) {
+        const z = d < LINE_PICK_PX ** 2 ? sz(ai) + (sz(i) - sz(ai)) * t : Infinity;
+        if (Math.abs(z) <= 1 && (best < 1 && d < 1 ? z < bestDepth : d < best)) {
           best = d;
-          bestDepth = sz(i);
+          bestDepth = z;
           bestRow = r;
         }
         ax = bx;
         ay = by;
+        ai = i;
       }
     }
     return bestRow;
@@ -1121,6 +1168,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   override resetView(): void {
     this.stopSpineSpin();
     this.landed = false;
+    this.releaseCut();
     super.resetView();
   }
 
@@ -1253,9 +1301,15 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     if (there) return;
     this.landed = false;
     const half = Math.max(spines.radii[spine] * SPINE_FRAME.share, SPINE_FRAME.least);
+    this.cut.radius = spines.radii[spine];
+    this.cut.frame = half;
     const distance = keepDistance ? undefined : distanceFor(half, FOV);
     this.flyTo({ orientation, target: centre, distance }, () => {
       this.landed = this.selection.spine === spine;
+      if (this.landed) {
+        this.cut.on = true;
+        this.lastWork = performance.now();
+      }
       this.invalidate();
     });
   }
