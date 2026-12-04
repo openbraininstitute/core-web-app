@@ -10,6 +10,7 @@ import {
   BaseScanConfigTabs,
   ScanConfigActivity,
   type TScanConfigActivity,
+  type TScanConfigTabs,
 } from '@/features/scan-config/types';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { cn } from '@/utils/css-class';
@@ -88,9 +89,11 @@ function BoxedPreviewSkeleton() {
 export function ScanConfigSkeleton({
   className,
   activity = ScanConfigActivity.Simulate,
+  resultsTab,
 }: {
   className?: string;
   activity?: TScanConfigActivity;
+  resultsTab?: TScanConfigTabs;
 }) {
   return (
     <div className={cn('flex h-full min-h-0 flex-col', className)}>
@@ -101,6 +104,7 @@ export function ScanConfigSkeleton({
         setTab={() => {}}
         disableResultsTab
         disableConfigurationTab={false}
+        resultsTab={resultsTab}
         results={null}
         configuration={
           // As the configuration first lays out: the blocks' list alone in a slim window, the form

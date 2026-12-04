@@ -30,8 +30,8 @@ import {
   OptimizationTab,
   type TTaskNoun,
 } from '@/features/scan-config/use-cases/optimization/results';
+import { ProcessingTab } from '@/features/scan-config/use-cases/processing/results';
 import { SimulationsTab } from '@/features/scan-config/use-cases/simulations/results';
-import { SkeletonizationTab } from '@/features/scan-config/use-cases/skeletonization/results';
 import {
   ScanConfigErrorsProvider,
   ScanConfigStoreProvider,
@@ -148,6 +148,7 @@ function ScanConfigTemplateContent(props: ScanConfigTemplateProps) {
             // an invalid config never reaches the editor, even hidden
             configuration={invalidConfig ? null : configurationContent}
             results={resultsContent}
+            resultsTab={props.resultsTab}
             // the centre copy button exists only once a campaign has been generated (its id is known)
             railCenter={
               state.campaignId ? <CampaignCopyChip campaignId={state.campaignId} /> : undefined
@@ -238,11 +239,12 @@ function ScanConfigResults({
     .with(ScanConfigActivity.Process, () =>
       props.taskTypeBindings ? (
         <Suspense>
-          <SkeletonizationTab
+          <ProcessingTab
             campaignId={state.campaignId}
             campaignOriginAction={props.campaignOriginAction}
             isCampaignIdChanged={state.isCampaignIdChanged}
             taskTypeBindings={props.taskTypeBindings}
+            i18n={props.i18n}
           />
         </Suspense>
       ) : null

@@ -49,7 +49,10 @@ function legacyRightPreviewMode(options: {
     (activity === ScanConfigActivity.Build &&
       Boolean(entity) &&
       (entityType === ExtendedEntitiesTypeDict.Circuit ||
-        entityType === ExtendedEntitiesTypeDict.Memodel));
+        entityType === ExtendedEntitiesTypeDict.Memodel)) ||
+    (activity === ScanConfigActivity.Process &&
+      Boolean(entity) &&
+      entityType === ExtendedEntitiesTypeDict.Circuit);
 
   if (showIonChannel) return RightPreviewModeDict.IonChannel;
   if (showCircuit) return RightPreviewModeDict.CircuitModel;
@@ -115,8 +118,12 @@ describe('shouldShowCircuitModelPreview', () => {
     ).toBe(false);
   });
 
-  it('shows Circuit for Extract and Build, and Memodel for Build', () => {
-    for (const activity of [ScanConfigActivity.Extract, ScanConfigActivity.Build]) {
+  it('shows Circuit for Extract, Build, and Process, and Memodel for Build', () => {
+    for (const activity of [
+      ScanConfigActivity.Extract,
+      ScanConfigActivity.Build,
+      ScanConfigActivity.Process,
+    ]) {
       expect(
         shouldShowCircuitModelPreview({
           activity,
@@ -146,16 +153,6 @@ describe('shouldShowCircuitModelPreview', () => {
       shouldShowCircuitModelPreview({
         activity: ScanConfigActivity.Extract,
         entityType: ExtendedEntitiesTypeDict.Memodel,
-        hasEntity: true,
-      })
-    ).toBe(false);
-  });
-
-  it('hides Process (and any other non-circuit activities)', () => {
-    expect(
-      shouldShowCircuitModelPreview({
-        activity: ScanConfigActivity.Process,
-        entityType: ExtendedEntitiesTypeDict.Circuit,
         hasEntity: true,
       })
     ).toBe(false);

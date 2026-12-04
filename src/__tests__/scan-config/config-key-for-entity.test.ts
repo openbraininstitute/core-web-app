@@ -96,10 +96,16 @@ describe('getConfigKeyForEntity', () => {
   });
 
   describe('non-Build activities (unaffected by the Build branch)', () => {
-    it('still resolves Process to skeletonization_config', () => {
+    it('resolves Process on an EM cell mesh to skeletonization_config', () => {
+      expect(
+        getConfigKeyForEntity(ExtendedEntitiesTypeDict.EMCellMesh, ScanConfigActivity.Process)
+      ).toBe('skeletonization_config');
+    });
+
+    it('resolves Process on a circuit to circuit_simplification_config', () => {
       expect(
         getConfigKeyForEntity(ExtendedEntitiesTypeDict.Circuit, ScanConfigActivity.Process)
-      ).toBe('skeletonization_config');
+      ).toBe('circuit_simplification_config');
     });
 
     it('still resolves Optimize to emodel_optimization_config', () => {

@@ -31,6 +31,8 @@ export const messages: Record<TScanConfigActivity, Record<string, string>> = {
     LowFunds:
       'The project does not have enough credits to run the skeletonization, please add credits and try again',
     GenericFailed: 'We are having trouble running the skeletonization, please try again later',
+    Launch: 'Launch skeletonizations',
+    WorkflowLabel: 'skeletonizations',
   },
   [ScanConfigActivity.Build]: {
     CoordinateCountFailed: 'An error occurred generating the build campaign coordinates',
@@ -65,4 +67,21 @@ export const messages: Record<TScanConfigActivity, Record<string, string>> = {
       "You don't have enough credits to launch this validation. Please contact your administrator",
     GenericFailed: 'We are having trouble running the validation, please try again later',
   },
+};
+
+/** Circuit simplification copy over the Process messages, by the same keys. */
+export const circuitSimplificationMessages: Record<string, string> = {
+  CoordinateCountFailed:
+    'An error occurred generating the circuit simplification campaign coordinates',
+  ScanConfigGenerateGridFailed: 'An error occurred generating the circuit simplification campaign',
+  ScanConfigGenerateGridCampaignIdFailed: 'An error occurred updating the circuit simplification',
+  Generate: 'Generate simplification(s)',
+  New: 'New circuit simplification campaign',
+  GenerateNewCampaign: 'Generate new circuit simplification campaign',
+  LowFunds:
+    'The project does not have enough credits to run the circuit simplification, please add credits and try again',
+  GenericFailed: 'We are having trouble running the circuit simplification, please try again later',
+  LowCreditsSubject: 'run the circuit simplification',
+  Launch: 'Launch simplifications',
+  WorkflowLabel: 'simplifications',
 };

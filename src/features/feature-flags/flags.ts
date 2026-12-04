@@ -28,6 +28,14 @@ export const extracellularRecordingArrayBuildFlag = defineFlag<boolean>({
   visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
 });
 
+export const circuitSimplificationFlag = defineFlag<boolean>({
+  key: ExtendedEntitiesTypeDict.CircuitSimplificationCampaign,
+  defaultValue: false,
+  values: [true, false],
+  description: 'Circuit simplification workflow',
+  visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
+});
+
 /** Interactive electrode overlays in circuit preview (independent of the build workflow). */
 export const electrodeOverlaysFlag = defineFlag<boolean>({
   key: 'electrode-overlays',
@@ -114,6 +122,7 @@ export const logbookFlag = defineFlag<boolean>({
 
 export const flags = [
   aiPanelStateFlag,
+  circuitSimplificationFlag,
   brainRegionSimulationFlag,
   extracellularRecordingArrayBuildFlag,
   electrodeOverlaysFlag,

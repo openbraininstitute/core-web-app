@@ -9,21 +9,26 @@ import { ResultsLayout } from '@/features/scan-config/components/shared/results-
 import { TaskConfigSelectionList } from '@/features/scan-config/components/shared/task-config-selection-list';
 import { TaskLaunchButton } from '@/features/scan-config/components/shared/task-launch-button';
 import { useTaskTabState } from '@/features/scan-config/components/shared/use-task-tab-state';
-import { ActivityCustomFileRenderer, ScanConfigActivity } from '@/features/scan-config/types';
+import { scanConfigMessages } from '@/features/scan-config/helpers';
+import {
+  ActivityCustomFileRenderer,
+  ScanConfigActivity,
+  type TProcessingCampaignMeta,
+} from '@/features/scan-config/types';
+import { InOutFiles } from '@/features/scan-config/use-cases/processing/in-out-files';
 import { TaskConfigurationViewer, TaskLogsViewer } from '@/features/task-logs-stream';
 import { isTerminalActivityStatus } from '@/features/task-runner';
 import { useTaskLaunchMutation } from '@/features/task-runner/hooks/mutations';
 import { useTaskRunner } from '@/features/task-runner/hooks/queries';
-import { messages as textMessages } from '@/i18n/en/scan-config';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { MiniDetailViewRenderer } from '@/ui/segments/mini-detail-view';
 
-import { InOutFiles } from './in-out-files';
-
-import type { ICellMorphology } from '@/api/entitycore/types/entities/cell-morphology';
-import type { TSkeletonizationTaskConfigMeta } from '@/entity-configuration/domain/processing/skeletonization-campaign';
+import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
 import type { TScanConfigCampaignOriginActionDict } from '@/features/scan-config/helpers';
-import type { TWorkflowTaskTypeBindings } from '@/features/scan-config/workflow/types';
+import type {
+  TScanConfigWorkflowI18n,
+  TWorkflowTaskTypeBindings,
+} from '@/features/scan-config/workflow/types';
 
 type Props = {
   campaignId: string;
@@ -31,35 +36,37 @@ type Props = {
   isCampaignIdChanged: boolean;
   /** obi-one + entitycore task types for this workflow (from its definition) */
   taskTypeBindings: TWorkflowTaskTypeBindings;
+  i18n?: TScanConfigWorkflowI18n;
 };
 
-export function SkeletonizationTab({
+export function ProcessingTab({
   campaignId,
   campaignOriginAction,
   isCampaignIdChanged,
   taskTypeBindings,
+  i18n,
 }: Props) {
   const context = useWorkspace();
+  const text = scanConfigMessages(ScanConfigActivity.Process, i18n);
 
-  const { mutateAsync: runSkeletonization, isPending: runSkeletonizationPending } =
-    useTaskLaunchMutation({
-      context,
-      obiOneTaskType: taskTypeBindings.obiOne,
-      executionActivityType: taskTypeBindings.execution,
-      notificationKey: 'skeletonization-config-error',
-      failureMessage: textMessages[ScanConfigActivity.Process].GenericFailed,
-      logTopic: 'Skeletonization',
-      requiresConsent: true,
-    });
+  const { mutateAsync: runProcessing, isPending: runProcessingPending } = useTaskLaunchMutation({
+    context,
+    obiOneTaskType: taskTypeBindings.obiOne,
+    executionActivityType: taskTypeBindings.execution,
+    notificationKey: 'processing-config-error',
+    failureMessage: text.GenericFailed,
+    logTopic: 'Processing',
+    requiresConsent: true,
+  });
 
   const { configGenerationLoading, configsResponse, configsLoading } =
-    useTaskRunner<TSkeletonizationTaskConfigMeta>({
+    useTaskRunner<TProcessingCampaignMeta>({
       context,
       campaignId,
       configGenerationActivityType: taskTypeBindings.configGeneration,
       executionActivityType: taskTypeBindings.execution,
       taskConfigType: taskTypeBindings.config,
-      pauseExecutionPolling: runSkeletonizationPending,
+      pauseExecutionPolling: runProcessingPending,
       loadExecutions: false,
     });
 
@@ -70,7 +77,7 @@ export function SkeletonizationTab({
     act,
     selectableConfigIds,
     resolvedSelectedConfigIds,
-  } = useTaskTabState<TSkeletonizationTaskConfigMeta>(campaignId, configs);
+  } = useTaskTabState<TProcessingCampaignMeta>(campaignId, configs);
 
   const resolvedActiveConfig = activeConfig ?? configs[0] ?? null;
 
@@ -86,7 +93,7 @@ export function SkeletonizationTab({
     !!activeConfigExecStatus && isTerminalActivityStatus(activeConfigExecStatus);
 
   const onRun = async (configIdsToRun: string[]) => {
-    await runSkeletonization(configIdsToRun);
+    await runProcessing(configIdsToRun);
     act.onLaunched();
   };
 
@@ -101,7 +108,7 @@ export function SkeletonizationTab({
   const { openModal, modal: costConfirmationModal } = useCostConfirmation({
     items: costModalItems,
     taskType: taskTypeBindings.obiOne,
-    workflowLabel: 'skeletonizations',
+    workflowLabel: text.WorkflowLabel,
     context,
     onConfirm: onRun,
   });
@@ -116,7 +123,7 @@ export function SkeletonizationTab({
       <ResultsLayout
         campaignId={campaignId}
         left={
-          <div className="flex h-full flex-col gap-4 overflow-y-hidden w-full">
+          <div className="flex h-full w-full flex-col gap-4 overflow-y-hidden">
             <TaskConfigSelectionList
               campaignId={campaignId}
               configs={configs}
@@ -124,11 +131,11 @@ export function SkeletonizationTab({
               selectedConfigIds={resolvedSelectedConfigIds}
               activeConfigId={resolvedActiveConfig?.id}
               loading={loading}
-              selectionDisabled={runSkeletonizationPending}
+              selectionDisabled={runProcessingPending}
               fallbackColor="#8c8c8c"
               context={context}
               executionActivityType={taskTypeBindings.execution}
-              pauseStatusPolling={runSkeletonizationPending}
+              pauseStatusPolling={runProcessingPending}
               executionByConfigId={executionByConfigId}
               onSelectConfig={act.onActiveConfigChange}
               onCheckedChange={act.onCheckedChange}
@@ -136,11 +143,12 @@ export function SkeletonizationTab({
               onExecutionLoad={act.onExecutionLoad}
             />
             <TaskLaunchButton
-              label="Launch skeletonizations"
+              label={text.Launch}
               countLabel={launchBtnLabelPrefix}
-              pending={runSkeletonizationPending}
-              disabled={runSkeletonizationPending || resolvedSelectedConfigIds.length === 0}
+              pending={runProcessingPending}
+              disabled={runProcessingPending || resolvedSelectedConfigIds.length === 0}
               onClick={openModal}
+              className="rounded-full"
             />
           </div>
         }
@@ -153,6 +161,7 @@ export function SkeletonizationTab({
                 execution={activeConfigExecution}
                 selectedFile={selectedFile}
                 context={context}
+                campaignOrigin={campaignOriginAction}
                 onSelect={act.onSelectedFileChange}
               />
             </div>
@@ -167,7 +176,7 @@ export function SkeletonizationTab({
               <div className="h-full w-full">
                 <MiniDetailViewRenderer
                   section={WorkspaceSection.Data}
-                  record={selectedFile.entity as ICellMorphology}
+                  record={selectedFile.entity as EntityCoreObjectTypes}
                   dataType={selectedFile.dataType}
                   theme={ViewVariant.Light}
                   enableAnimation={false}

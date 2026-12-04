@@ -37,6 +37,7 @@ import {
   LEGACY_SIMULATION_ERROR_CODE,
   type TScanConfigErrorCode,
 } from '@/features/scan-config/components/utils';
+import { messages } from '@/i18n/en/scan-config';
 import { EntityTypeCatalog } from '@/ui/segments/workflows/config/entity-types';
 
 import { entityTypeForScanConfigFromIdType } from './workflow/workflow-schema-selection';
@@ -58,6 +59,7 @@ export const VALID_AI_CONFIG_KEYS = [
   'create_extracellular_recording_array_config',
   'synapse_parameterization_config',
   'ion_channel_fitting_config',
+  'circuit_simplification_config',
 ] as const;
 
 export type TAIConfigKey = (typeof VALID_AI_CONFIG_KEYS)[number];
@@ -99,7 +101,11 @@ export function getConfigKeyForEntity(
   entity?: { scale?: string },
   schemaName?: SchemaName
 ): TAIConfigKey | null {
-  if (activity === ScanConfigActivity.Process) return 'skeletonization_config';
+  if (activity === ScanConfigActivity.Process) {
+    return entityType === ExtendedEntitiesTypeDict.Circuit
+      ? 'circuit_simplification_config'
+      : 'skeletonization_config';
+  }
   if (activity === ScanConfigActivity.Optimize) return 'emodel_optimization_config';
   if (activity === ScanConfigActivity.Build) {
     return (schemaName && BUILD_CONFIG_KEY_BY_SCHEMA[schemaName]) ?? null;
@@ -201,6 +207,14 @@ export const ScanConfigConfigurationTab = {
   },
 } as const satisfies Record<TScanConfigActivity, TScanConfigTabs>;
 
+/** The activity's messages with the workflow's own copy over them. */
+export function scanConfigMessages(
+  activity: TScanConfigActivity,
+  i18n?: Record<string, string>
+): Record<string, string> {
+  return { ...messages[activity], ...i18n };
+}
+
 /**
  * The tab to actually render, given the campaign the editor holds. A campaign whose configuration
  * cannot be shown opens on its results instead.
@@ -209,11 +223,12 @@ export function resolveScanConfigTab(
   tab: TScanConfigTabs,
   activity: TScanConfigActivity,
   hasCampaign: boolean,
-  configurationUnavailable = false
+  configurationUnavailable = false,
+  resultsTab?: TScanConfigTabs
 ): TScanConfigTabs {
   if (!hasCampaign) return ScanConfigConfigurationTab[activity];
   if (configurationUnavailable && tab.id === ScanConfigConfigurationTab[activity].id) {
-    return ScanConfigResultsTab[activity];
+    return resultsTab ?? ScanConfigResultsTab[activity];
   }
   return tab;
 }

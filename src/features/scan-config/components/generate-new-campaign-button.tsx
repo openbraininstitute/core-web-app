@@ -3,7 +3,6 @@
 import { LoadingOutlined, WarningFilled } from '@ant-design/icons';
 import { useRouter } from '@bprogress/next';
 import { Tooltip } from 'antd';
-import { get } from 'es-toolkit/compat';
 import { useParams, usePathname } from 'next/navigation';
 import { useState } from 'react';
 
@@ -11,9 +10,11 @@ import { useAppNotification } from '@/components/notification';
 import { isLegacyMigratedEmodel } from '@/entity-configuration/domain/optimization/legacy-migrated-emodels';
 import { useFlags } from '@/features/feature-flags';
 import { generateButtonClass } from '@/features/scan-config/components/shared/box-class';
-import { ScanConfigCampaignOriginActionDict } from '@/features/scan-config/helpers';
+import {
+  ScanConfigCampaignOriginActionDict,
+  scanConfigMessages,
+} from '@/features/scan-config/helpers';
 import { ScanConfigActivity } from '@/features/scan-config/types';
-import { messages } from '@/i18n/en/scan-config';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import {
   resolveWorkflowConfigureHrefForEntity,
@@ -21,6 +22,7 @@ import {
 } from '@/ui/segments/workflows/config/entity-entry';
 
 import type { TScanConfigActivity } from '@/features/scan-config/types';
+import type { TScanConfigWorkflowI18n } from '@/features/scan-config/workflow/types';
 
 /**
  * Reopens a read-only campaign as a new, editable duplicate in the workflows editor — the same
@@ -29,9 +31,11 @@ import type { TScanConfigActivity } from '@/features/scan-config/types';
 export default function GenerateNewCampaignButton({
   campaignId,
   activity,
+  i18n,
 }: {
   campaignId: string;
   activity: TScanConfigActivity;
+  i18n?: TScanConfigWorkflowI18n;
 }) {
   const router = useRouter();
   const flags = useFlags();
@@ -89,7 +93,7 @@ export default function GenerateNewCampaignButton({
       disabled={loading}
     >
       <div className="flex items-center justify-between gap-5">
-        {get(messages, `${activity}.GenerateNewCampaign`, 'Generate new campaign')}
+        {scanConfigMessages(activity, i18n).GenerateNewCampaign ?? 'Generate new campaign'}
         {showLegacyMigrationWarning && (
           <Tooltip title="This e-model's campaign was reconstructed from its original optimisation export, not captured live, so the underlying e-feature data may be incomplete. A new optimisation run may not reproduce the original e-model's result.">
             <WarningFilled

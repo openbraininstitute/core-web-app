@@ -12,6 +12,7 @@ import GenerateConfigButton from '../generate-config-button';
 import GenerateNewCampaignButton from '../generate-new-campaign-button';
 
 import type { Config } from '@/features/scan-config/types';
+import type { TScanConfigWorkflowI18n } from '@/features/scan-config/workflow/types';
 
 export default function Left({
   schema,
@@ -33,6 +34,7 @@ export default function Left({
   selectedMechanismsTab,
   setSelectedMechanismsTab,
   formShown,
+  i18n,
 }: {
   schema: ConfigSchema;
   selectedRootElement: string;
@@ -54,6 +56,7 @@ export default function Left({
   setSelectedMechanismsTab: (tab: string) => void;
   /** Whether the form column is showing a form: a second click on its block then puts it away. */
   formShown?: boolean;
+  i18n?: TScanConfigWorkflowI18n;
 }) {
   const { aiConfig, setAiConfig } = useAIConfig();
   const [pendingRestoreConfig, setPendingRestoreConfig] = useAtom(pendingRestoreConfigAtom);
@@ -144,13 +147,18 @@ export default function Left({
         // Ruled off from the blocks, with room under it for its shadow, its foot level with the
         // preview's boxes.
         <div className="mt-auto w-full border-t border-gray-200 px-2 pt-3 pb-3">
-          <GenerateConfigButton loading={loading} campaignId={campaignId} activity={activity} />
+          <GenerateConfigButton
+            loading={loading}
+            campaignId={campaignId}
+            activity={activity}
+            i18n={i18n}
+          />
         </div>
       )}
 
       {readOnly && !!campaignId && (
         <div className="mt-auto w-full border-t border-gray-200 px-2 pt-3 pb-3">
-          <GenerateNewCampaignButton campaignId={campaignId} activity={activity} />
+          <GenerateNewCampaignButton campaignId={campaignId} activity={activity} i18n={i18n} />
         </div>
       )}
     </div>

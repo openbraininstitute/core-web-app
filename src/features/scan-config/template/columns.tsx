@@ -41,6 +41,8 @@ export function ConfigForm({
       entityType={props.entityType}
       campaignEntityType={props.campaignEntityType}
       schema={props.schema}
+      i18n={props.i18n}
+      resultsTab={props.resultsTab}
       className={className}
     >
       {children}
@@ -71,6 +73,7 @@ export function LeftColumn({ props, state, formShown }: ColumnProps & { formShow
       selectedMechanismsTab={state.selectedMechanismsTab}
       setSelectedMechanismsTab={state.setSelectedMechanismsTab}
       formShown={formShown ?? state.editing}
+      i18n={props.i18n}
     />
   );
 }

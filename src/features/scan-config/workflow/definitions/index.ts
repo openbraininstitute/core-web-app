@@ -44,6 +44,7 @@ export { createExtracellularRecordingArrayWorkflow } from '@/features/scan-confi
 export { extractCircuitWorkflow } from '@/features/scan-config/workflow/definitions/extract-circuit';
 export { extractEFeaturesWorkflow } from '@/features/scan-config/workflow/definitions/extract-efeatures';
 export { optimizeEModelWorkflow } from '@/features/scan-config/workflow/definitions/optimize-emodel';
+export { processCircuitSimplificationWorkflow } from '@/features/scan-config/workflow/definitions/process-circuit-simplification';
 export { processEmCellMeshWorkflow } from '@/features/scan-config/workflow/definitions/process-em-cell-mesh';
 export { simulateIonChannelWorkflow } from '@/features/scan-config/workflow/definitions/simulate-ion-channel';
 export { simulateMEModelWithSynapsesCircuitWorkflow } from '@/features/scan-config/workflow/definitions/simulate-me-model-with-synapses-circuit';
