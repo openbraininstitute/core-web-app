@@ -68,6 +68,9 @@
 /* "Try it now" under the words, as the live one is (643 down, 88 tall) and coming in as it does, 300 ms after them */
 .cta {
   composes: pill from "./cta-pill.module.css";
+}
+/* two classes, so the sizes beat the shared pill whichever stylesheet loads last */
+.firstPaint .cta {
   top: calc(var(--y0) + 543 * var(--u));
   left: calc(var(--x0) + 298 * var(--u));
   translate: -50% 0;
@@ -116,7 +119,7 @@
 @media (prefers-reduced-motion: reduce) {
   .logo,
   .words span,
-  .cta {
+  .firstPaint .cta {
     animation: none;
   }
 }
