@@ -6,6 +6,7 @@ import { ScanConfigCampaignOriginActionDict } from '@/features/scan-config/helpe
 import { ProcessScanConfigTabs, ScanConfigActivity } from '@/features/scan-config/types';
 import { defineScanConfigWorkflow } from '@/features/scan-config/workflow/define';
 import { ScanConfigEntitySourceMode } from '@/features/scan-config/workflow/types';
+import { circuitSimplificationMessages } from '@/i18n/en/scan-config';
 
 export const processCircuitSimplificationWorkflow = defineScanConfigWorkflow({
   id: 'process-circuit-simplification',
@@ -29,14 +30,12 @@ export const processCircuitSimplificationWorkflow = defineScanConfigWorkflow({
       __activity: ScanConfigActivity.Process,
       id: ProcessScanConfigTabs.configuration,
     },
+    resultsTab: {
+      __activity: ScanConfigActivity.Process,
+      id: ProcessScanConfigTabs.simplifications,
+    },
   },
-  i18n: {
-    resultsTabId: ProcessScanConfigTabs.simplifications,
-    generate: 'Generate simplification(s)',
-    new: 'New circuit simplification campaign',
-    launch: 'Launch simplifications',
-    workflowLabel: 'simplifications',
-  },
+  i18n: circuitSimplificationMessages,
   taskTypeBindings: {
     obiOne: ObiOneTaskTypeDict.CircuitSimplification,
     configGeneration: TaskActivityType.CircuitSimplificationConfigGeneration,

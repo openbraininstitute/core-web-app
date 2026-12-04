@@ -5,7 +5,7 @@ import { discardBrainRegionQueryParams } from '@/api/entitycore/transformers';
 import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { DetailViewSectionsDict } from '@/entity-configuration/definitions/types';
-import { EntityTypeGroup } from '@/entity-configuration/domain/group';
+import { EntityTypeGroup, type TEntityTypeGroup } from '@/entity-configuration/domain/group';
 import { Task } from '@/entity-configuration/domain/task-functions';
 
 import type {
@@ -23,6 +23,7 @@ type TTaskConfigCampaignMeta = {
 export function defineTaskConfigCampaign({
   campaignConfigType,
   campaignName,
+  group = EntityTypeGroup.Models,
   ...entity
 }: Pick<
   EntityCoreTypeConfig<ITaskConfig<TTaskConfigCampaignMeta>>,
@@ -30,6 +31,7 @@ export function defineTaskConfigCampaign({
 > & {
   campaignConfigType: TTaskConfigType;
   campaignName: string;
+  group?: TEntityTypeGroup;
 }) {
   async function list({
     withFacets,
@@ -92,7 +94,7 @@ export function defineTaskConfigCampaign({
     Awaited<ReturnType<typeof list>>
   > = {
     ...entity,
-    group: EntityTypeGroup.Models,
+    group,
     type: EntityTypeDict.TaskConfig,
     api: {
       config: {

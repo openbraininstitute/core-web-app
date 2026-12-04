@@ -33,7 +33,7 @@ export const circuitSimplificationFlag = defineFlag<boolean>({
   defaultValue: false,
   values: [true, false],
   description: 'Circuit simplification workflow',
-  visible: () => ['local', 'preview'].includes(config.DEPLOYMENT_ENV),
+  visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
 });
 
 /** Interactive electrode overlays in circuit preview (independent of the build workflow). */

@@ -42,6 +42,7 @@ export function ConfigForm({
       campaignEntityType={props.campaignEntityType}
       schema={props.schema}
       i18n={props.i18n}
+      resultsTab={props.resultsTab}
       className={className}
     >
       {children}

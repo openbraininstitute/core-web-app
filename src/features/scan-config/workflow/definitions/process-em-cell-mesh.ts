@@ -2,7 +2,7 @@ import { TaskActivityType } from '@/api/entitycore/types/entities/task-activity'
 import { TaskConfigType } from '@/api/entitycore/types/entities/task-config';
 import { ObiOneTaskTypeDict } from '@/api/one/types/task';
 import { SkeletonizationCampaign } from '@/entity-configuration/domain/processing/skeletonization-campaign';
-import { ProcessScanConfigTabs, ScanConfigActivity } from '@/features/scan-config/types';
+import { ScanConfigActivity } from '@/features/scan-config/types';
 import { defineScanConfigWorkflow } from '@/features/scan-config/workflow/define';
 import { ScanConfigEntitySourceMode } from '@/features/scan-config/workflow/types';
 
@@ -17,16 +17,6 @@ export const processEmCellMeshWorkflow = defineScanConfigWorkflow({
       // biome-ignore lint/style/noNonNullAssertion: function is guaranteed to be defined
       return await SkeletonizationCampaign.api.query.resolve!({ id, context });
     },
-  },
-  editor: {
-    className: 'px-4',
-  },
-  i18n: {
-    resultsTabId: ProcessScanConfigTabs.skeletonizations,
-    generate: 'Generate skeletonization(s)',
-    new: 'New skeletonization campaign',
-    launch: 'Launch skeletonizations',
-    workflowLabel: 'skeletonizations',
   },
   taskTypeBindings: {
     obiOne: ObiOneTaskTypeDict.Skeletonization,

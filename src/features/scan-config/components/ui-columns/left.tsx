@@ -158,7 +158,7 @@ export default function Left({
 
       {readOnly && !!campaignId && (
         <div className="mt-auto w-full border-t border-gray-200 px-2 pt-3 pb-3">
-          <GenerateNewCampaignButton campaignId={campaignId} activity={activity} />
+          <GenerateNewCampaignButton campaignId={campaignId} activity={activity} i18n={i18n} />
         </div>
       )}
     </div>

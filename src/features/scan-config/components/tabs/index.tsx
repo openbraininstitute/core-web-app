@@ -9,7 +9,7 @@ import {
   SCAN_CONFIG_ERRORS,
   type TScanConfigErrorCode,
 } from '@/features/scan-config/components/utils';
-import { getScanConfigResultsTab } from '@/features/scan-config/helpers';
+import { ScanConfigResultsTab } from '@/features/scan-config/helpers';
 import {
   BaseScanConfigTabs,
   type BuildScanConfigTabs,
@@ -39,7 +39,7 @@ type ScanConfigTabsPanelProps = {
   configurationErrorCode?: TScanConfigErrorCode;
   configuration: ReactNode;
   results: ReactNode;
-  resultsTabId?: TScanConfigTabs['id'];
+  resultsTab?: TScanConfigTabs;
   /** Rail-level content centred on the panel edge (e.g. the selection's copy action). */
   railCenter?: ReactNode;
 };
@@ -102,7 +102,7 @@ export function ScanConfigTabsPanel({
   configurationErrorCode = LEGACY_SIMULATION_ERROR_CODE,
   configuration,
   results,
-  resultsTabId,
+  resultsTab,
   railCenter,
 }: ScanConfigTabsPanelProps) {
   // the host's breadcrumb leads the rail, so the skeleton and the ready template share it
@@ -110,7 +110,7 @@ export function ScanConfigTabsPanel({
   // a results view's side panel takes the whole surface, rail and all
   const railCollapsed = useAtomValue(resultsSidePanelOpenAtom);
   // not memoised: `configuration` and `results` are fresh nodes on every render
-  const resultsId = getScanConfigResultsTab(activity, resultsTabId).id;
+  const resultsId = (resultsTab ?? ScanConfigResultsTab[activity]).id;
   const items: MorphingTabsItem[] = Object.entries(ScanConfigTabs[activity])
     .filter(([id]) => id === BaseScanConfigTabs.configuration || id === resultsId)
     .map(([id, label]) => {

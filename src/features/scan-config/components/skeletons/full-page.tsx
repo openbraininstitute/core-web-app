@@ -89,11 +89,11 @@ function BoxedPreviewSkeleton() {
 export function ScanConfigSkeleton({
   className,
   activity = ScanConfigActivity.Simulate,
-  resultsTabId,
+  resultsTab,
 }: {
   className?: string;
   activity?: TScanConfigActivity;
-  resultsTabId?: TScanConfigTabs['id'];
+  resultsTab?: TScanConfigTabs;
 }) {
   return (
     <div className={cn('flex h-full min-h-0 flex-col', className)}>
@@ -104,7 +104,7 @@ export function ScanConfigSkeleton({
         setTab={() => {}}
         disableResultsTab
         disableConfigurationTab={false}
-        resultsTabId={resultsTabId}
+        resultsTab={resultsTab}
         results={null}
         configuration={
           // As the configuration first lays out: the blocks' list alone in a slim window, the form

@@ -53,13 +53,10 @@ describe('resolveScanConfigTab', () => {
     } as const;
 
     expect(
-      resolveScanConfigTab(
-        configuration,
-        ScanConfigActivity.Process,
-        true,
-        true,
-        ProcessScanConfigTabs.simplifications
-      )
+      resolveScanConfigTab(configuration, ScanConfigActivity.Process, true, true, {
+        id: ProcessScanConfigTabs.simplifications,
+        __activity: ScanConfigActivity.Process,
+      })
     ).toEqual({
       id: ProcessScanConfigTabs.simplifications,
       __activity: ScanConfigActivity.Process,

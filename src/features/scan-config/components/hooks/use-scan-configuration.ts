@@ -71,6 +71,7 @@ export type TUseScanConfigurationParams = {
   seed?: TAnyWorkflowSeed;
   taskTypeBindings?: TWorkflowTaskTypeBindingsInput;
   i18n?: TScanConfigWorkflowI18n;
+  resultsTab?: TScanConfigTabs;
 };
 
 export type TScanConfigurationReadyState = {
@@ -98,6 +99,7 @@ export type TScanConfigurationReadyState = {
   seed?: TAnyWorkflowSeed;
   taskTypeBindings?: TWorkflowTaskTypeBindings;
   i18n?: TScanConfigWorkflowI18n;
+  resultsTab?: TScanConfigTabs;
 };
 
 /**
@@ -128,6 +130,7 @@ export function useScanConfiguration({
   seed,
   taskTypeBindings,
   i18n,
+  resultsTab,
 }: TUseScanConfigurationParams): TUseScanConfigurationResult {
   const registryResolved = useMemo(() => resolveScanConfigFromRegistry(scanConfig), [scanConfig]);
 
@@ -296,6 +299,7 @@ export function useScanConfiguration({
         seed,
         taskTypeBindings: resolveWorkflowTaskTypeBindings(taskTypeBindings, { entity }),
         i18n,
+        resultsTab,
       },
     };
   }, [
@@ -316,5 +320,6 @@ export function useScanConfiguration({
     taskTypeBindings,
     workflowSessionSelection,
     i18n,
+    resultsTab,
   ]);
 }

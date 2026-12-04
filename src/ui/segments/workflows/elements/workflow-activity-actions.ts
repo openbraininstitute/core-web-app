@@ -7,10 +7,10 @@ import { WorkflowActivityDictValue } from '@/constants';
 import { DetailViewSectionsDict } from '@/entity-configuration/definitions/types';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import {
-  getScanConfigResultsTab,
   ScanConfigCampaignOriginActionDict,
   ScanConfigModeSearchParam,
   ScanConfigOriginSearchParam,
+  ScanConfigResultsTab,
   ScanConfigTabSearchParam,
 } from '@/features/scan-config/helpers';
 import { ScanConfigEntitySourceMode } from '@/features/scan-config/workflow/types';
@@ -266,9 +266,9 @@ export function buildWorkflowActivityResultsHref(opts: {
       ...opts,
       query: {
         ...opts.query,
-        [ScanConfigTabSearchParam]: getScanConfigResultsTab(
-          scanConfigActivity,
-          workflow?.scanConfig?.definition.i18n?.resultsTabId
+        [ScanConfigTabSearchParam]: (
+          workflow?.scanConfig?.definition.editor?.resultsTab ??
+          ScanConfigResultsTab[scanConfigActivity]
         ).id,
       },
     });

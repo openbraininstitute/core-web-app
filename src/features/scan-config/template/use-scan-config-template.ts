@@ -59,9 +59,9 @@ export function useScanConfigTemplate({
   resolveSessionFromIdType,
   seed,
   hideTabs,
-  i18n,
+  resultsTab,
 }: ScanConfigTemplateProps) {
-  const [urlTab, setTab] = useScanConfigTab(activity, defaultTab, i18n?.resultsTabId);
+  const [urlTab, setTab] = useScanConfigTab(activity, defaultTab, resultsTab);
   const firstRoot = Object.entries(schema.properties).find(([, spec]) => !isType(spec))?.[0];
   const [selectedRootElement, setSelectedRootElement] = useState(firstRoot ?? '');
   const [editing, setEditing] = useState(true);
@@ -211,7 +211,7 @@ export function useScanConfigTemplate({
     activity,
     hasCampaignTabs({ campaignId, hideTabs: Boolean(hideTabs) }),
     unavailableReason !== null,
-    i18n?.resultsTabId
+    resultsTab
   );
   const isConfigurationTab = tab.id === ScanConfigTabs[activity].configuration;
 

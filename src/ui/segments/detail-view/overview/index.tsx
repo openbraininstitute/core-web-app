@@ -72,7 +72,6 @@ import { buildMEModelWorkflow } from '@/features/scan-config/workflow/definition
 import { extractEFeaturesWorkflow } from '@/features/scan-config/workflow/definitions/extract-efeatures';
 import { optimizeEModelWorkflow } from '@/features/scan-config/workflow/definitions/optimize-emodel';
 import { processCircuitSimplificationWorkflow } from '@/features/scan-config/workflow/definitions/process-circuit-simplification';
-import { processEmCellMeshWorkflow } from '@/features/scan-config/workflow/definitions/process-em-cell-mesh';
 import { validateEModelWorkflow } from '@/features/scan-config/workflow/definitions/validate-emodel';
 import EModelOverview from '@/ui/segments/detail-view/overview/e-model';
 import { Field } from '@/ui/segments/detail-view/overview/field';
@@ -358,7 +357,7 @@ export default async function Overview({
         resolveSimplificationCampaign({ id: entity.id, context })
       );
 
-      if (error || !simplificationConfig.circuitId) {
+      if (error || !simplificationConfig.sourceEntityId) {
         notFound();
       }
 
@@ -371,7 +370,7 @@ export default async function Overview({
 
       return (
         <ScanConfiguration
-          entityId={simplificationConfig.circuitId}
+          entityId={simplificationConfig.sourceEntityId}
           scanConfig={scanConfig}
           virtualLabId={context.virtualLabId}
           projectId={context.projectId}
@@ -386,6 +385,7 @@ export default async function Overview({
           campaignOriginAction={ScanConfigCampaignOriginActionDict.View}
           taskTypeBindings={processCircuitSimplificationWorkflow.taskTypeBindings}
           i18n={processCircuitSimplificationWorkflow.i18n}
+          resultsTab={processCircuitSimplificationWorkflow.editor?.resultsTab}
         />
       );
     }
@@ -638,7 +638,6 @@ export default async function Overview({
           id: ProcessScanConfigTabs.configuration,
         }}
         activity={ScanConfigActivity.Process}
-        i18n={processEmCellMeshWorkflow.i18n}
       />
     );
   }

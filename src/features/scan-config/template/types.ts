@@ -40,4 +40,5 @@ export type ScanConfigTemplateProps = {
   seed?: TAnyWorkflowSeed;
   taskTypeBindings?: TWorkflowTaskTypeBindings;
   i18n?: TScanConfigWorkflowI18n;
+  resultsTab?: TScanConfigTabs;
 };

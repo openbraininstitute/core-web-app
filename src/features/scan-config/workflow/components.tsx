@@ -121,6 +121,7 @@ function ScanConfigWorkflowEditor() {
         resolveSessionFromIdType={resolveSessionFromIdType}
         activity={definition.activity}
         defaultTab={editor.defaultTab}
+        resultsTab={editor.resultsTab}
         readOnly={editor.readOnly}
         campaignOriginAction={editor.campaignOriginAction}
         className={editor.className}

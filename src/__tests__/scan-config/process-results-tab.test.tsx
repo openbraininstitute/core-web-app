@@ -4,9 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 import ScanConfigTabsPanel from '@/features/scan-config/components/tabs';
 import { ProcessScanConfigTabs, ScanConfigActivity } from '@/features/scan-config/types';
 
-import type { TScanConfigTabs } from '@/features/scan-config/types';
-
-function renderProcessTabs(resultsTabId?: TScanConfigTabs['id']) {
+function renderProcessTabs(
+  resultsTabId?:
+    | typeof ProcessScanConfigTabs.skeletonizations
+    | typeof ProcessScanConfigTabs.simplifications
+) {
   render(
     <ScanConfigTabsPanel
       activity={ScanConfigActivity.Process}
@@ -14,7 +16,9 @@ function renderProcessTabs(resultsTabId?: TScanConfigTabs['id']) {
       setTab={vi.fn()}
       disableResultsTab
       disableConfigurationTab={false}
-      resultsTabId={resultsTabId}
+      resultsTab={
+        resultsTabId ? { __activity: ScanConfigActivity.Process, id: resultsTabId } : undefined
+      }
       configuration={null}
       results={null}
     />
@@ -36,7 +40,7 @@ describe('process results tab', () => {
       ProcessScanConfigTabs.simplifications,
       ProcessScanConfigTabs.skeletonizations,
     ],
-  ])('shows one results tab for resultsTabId=%s', (resultsTabId, shown, hidden) => {
+  ])('shows one results tab for resultsTab=%s', (resultsTabId, shown, hidden) => {
     renderProcessTabs(resultsTabId);
 
     expect(screen.getByTestId(tabTestId(ProcessScanConfigTabs.configuration))).toBeInTheDocument();

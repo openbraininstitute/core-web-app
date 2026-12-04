@@ -9,6 +9,7 @@ import { ResultsLayout } from '@/features/scan-config/components/shared/results-
 import { TaskConfigSelectionList } from '@/features/scan-config/components/shared/task-config-selection-list';
 import { TaskLaunchButton } from '@/features/scan-config/components/shared/task-launch-button';
 import { useTaskTabState } from '@/features/scan-config/components/shared/use-task-tab-state';
+import { scanConfigMessages } from '@/features/scan-config/helpers';
 import {
   ActivityCustomFileRenderer,
   ScanConfigActivity,
@@ -19,13 +20,15 @@ import { TaskConfigurationViewer, TaskLogsViewer } from '@/features/task-logs-st
 import { isTerminalActivityStatus } from '@/features/task-runner';
 import { useTaskLaunchMutation } from '@/features/task-runner/hooks/mutations';
 import { useTaskRunner } from '@/features/task-runner/hooks/queries';
-import { messages as textMessages } from '@/i18n/en/scan-config';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { MiniDetailViewRenderer } from '@/ui/segments/mini-detail-view';
 
 import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
 import type { TScanConfigCampaignOriginActionDict } from '@/features/scan-config/helpers';
-import type { TWorkflowTaskTypeBindings } from '@/features/scan-config/workflow/types';
+import type {
+  TScanConfigWorkflowI18n,
+  TWorkflowTaskTypeBindings,
+} from '@/features/scan-config/workflow/types';
 
 type Props = {
   campaignId: string;
@@ -33,8 +36,7 @@ type Props = {
   isCampaignIdChanged: boolean;
   /** obi-one + entitycore task types for this workflow (from its definition) */
   taskTypeBindings: TWorkflowTaskTypeBindings;
-  launchLabel?: string;
-  workflowLabel?: string;
+  i18n?: TScanConfigWorkflowI18n;
 };
 
 export function ProcessingTab({
@@ -42,17 +44,17 @@ export function ProcessingTab({
   campaignOriginAction,
   isCampaignIdChanged,
   taskTypeBindings,
-  launchLabel = 'Launch processing',
-  workflowLabel = 'processes',
+  i18n,
 }: Props) {
   const context = useWorkspace();
+  const text = scanConfigMessages(ScanConfigActivity.Process, i18n);
 
   const { mutateAsync: runProcessing, isPending: runProcessingPending } = useTaskLaunchMutation({
     context,
     obiOneTaskType: taskTypeBindings.obiOne,
     executionActivityType: taskTypeBindings.execution,
     notificationKey: 'processing-config-error',
-    failureMessage: textMessages[ScanConfigActivity.Process].GenericFailed,
+    failureMessage: text.GenericFailed,
     logTopic: 'Processing',
     requiresConsent: true,
   });
@@ -106,7 +108,7 @@ export function ProcessingTab({
   const { openModal, modal: costConfirmationModal } = useCostConfirmation({
     items: costModalItems,
     taskType: taskTypeBindings.obiOne,
-    workflowLabel,
+    workflowLabel: text.WorkflowLabel,
     context,
     onConfirm: onRun,
   });
@@ -141,7 +143,7 @@ export function ProcessingTab({
               onExecutionLoad={act.onExecutionLoad}
             />
             <TaskLaunchButton
-              label={launchLabel}
+              label={text.Launch}
               countLabel={launchBtnLabelPrefix}
               pending={runProcessingPending}
               disabled={runProcessingPending || resolvedSelectedConfigIds.length === 0}

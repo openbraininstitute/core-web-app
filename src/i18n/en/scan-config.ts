@@ -22,15 +22,17 @@ export const messages: Record<TScanConfigActivity, Record<string, string>> = {
       "You don't have enough credits to launch such extraction. Please contact your administrator",
   },
   [ScanConfigActivity.Process]: {
-    CoordinateCountFailed: 'An error occurred generating the processing campaign coordinates',
-    ScanConfigGenerateGridFailed: 'An error occurred generating the processing campaign',
-    ScanConfigGenerateGridCampaignIdFailed: 'An error occurred updating the processing',
-    Generate: 'Generate process(es)',
-    New: 'New processing campaign',
-    GenerateNewCampaign: 'Generate new processing campaign',
+    CoordinateCountFailed: 'An error occurred generating the skeletonization campaign coordinates',
+    ScanConfigGenerateGridFailed: 'An error occurred generating the skeletonization campaign',
+    ScanConfigGenerateGridCampaignIdFailed: 'An error occurred updating the skeletonization',
+    Generate: 'Generate skeletonization(s)',
+    New: 'New skeletonization campaign',
+    GenerateNewCampaign: 'Generate new skeletonization campaign',
     LowFunds:
-      'The project does not have enough credits to run the processing, please add credits and try again',
-    GenericFailed: 'We are having trouble running the processing, please try again later',
+      'The project does not have enough credits to run the skeletonization, please add credits and try again',
+    GenericFailed: 'We are having trouble running the skeletonization, please try again later',
+    Launch: 'Launch skeletonizations',
+    WorkflowLabel: 'skeletonizations',
   },
   [ScanConfigActivity.Build]: {
     CoordinateCountFailed: 'An error occurred generating the build campaign coordinates',
@@ -65,4 +67,21 @@ export const messages: Record<TScanConfigActivity, Record<string, string>> = {
       "You don't have enough credits to launch this validation. Please contact your administrator",
     GenericFailed: 'We are having trouble running the validation, please try again later',
   },
+};
+
+/** Circuit simplification copy over the Process messages, by the same keys. */
+export const circuitSimplificationMessages: Record<string, string> = {
+  CoordinateCountFailed:
+    'An error occurred generating the circuit simplification campaign coordinates',
+  ScanConfigGenerateGridFailed: 'An error occurred generating the circuit simplification campaign',
+  ScanConfigGenerateGridCampaignIdFailed: 'An error occurred updating the circuit simplification',
+  Generate: 'Generate simplification(s)',
+  New: 'New circuit simplification campaign',
+  GenerateNewCampaign: 'Generate new circuit simplification campaign',
+  LowFunds:
+    'The project does not have enough credits to run the circuit simplification, please add credits and try again',
+  GenericFailed: 'We are having trouble running the circuit simplification, please try again later',
+  LowCreditsSubject: 'run the circuit simplification',
+  Launch: 'Launch simplifications',
+  WorkflowLabel: 'simplifications',
 };

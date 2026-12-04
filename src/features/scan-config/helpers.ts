@@ -37,6 +37,7 @@ import {
   LEGACY_SIMULATION_ERROR_CODE,
   type TScanConfigErrorCode,
 } from '@/features/scan-config/components/utils';
+import { messages } from '@/i18n/en/scan-config';
 import { EntityTypeCatalog } from '@/ui/segments/workflows/config/entity-types';
 
 import { entityTypeForScanConfigFromIdType } from './workflow/workflow-schema-selection';
@@ -178,16 +179,6 @@ export const ScanConfigResultsTab = {
   },
 } as const satisfies Record<TScanConfigActivity, TScanConfigTabs>;
 
-/** The workflow's own results tab when it names one, else the activity's. */
-export function getScanConfigResultsTab(
-  activity: TScanConfigActivity,
-  resultsTabId?: TScanConfigTabs['id']
-): TScanConfigTabs {
-  return resultsTabId
-    ? ({ id: resultsTabId, __activity: activity } as TScanConfigTabs)
-    : ScanConfigResultsTab[activity];
-}
-
 /** each activity's configuration tab — the editor's landing tab. */
 export const ScanConfigConfigurationTab = {
   [ScanConfigActivity.Simulate]: {
@@ -216,6 +207,14 @@ export const ScanConfigConfigurationTab = {
   },
 } as const satisfies Record<TScanConfigActivity, TScanConfigTabs>;
 
+/** The activity's messages with the workflow's own copy over them. */
+export function scanConfigMessages(
+  activity: TScanConfigActivity,
+  i18n?: Record<string, string>
+): Record<string, string> {
+  return { ...messages[activity], ...i18n };
+}
+
 /**
  * The tab to actually render, given the campaign the editor holds. A campaign whose configuration
  * cannot be shown opens on its results instead.
@@ -225,11 +224,11 @@ export function resolveScanConfigTab(
   activity: TScanConfigActivity,
   hasCampaign: boolean,
   configurationUnavailable = false,
-  resultsTabId?: TScanConfigTabs['id']
+  resultsTab?: TScanConfigTabs
 ): TScanConfigTabs {
   if (!hasCampaign) return ScanConfigConfigurationTab[activity];
   if (configurationUnavailable && tab.id === ScanConfigConfigurationTab[activity].id) {
-    return getScanConfigResultsTab(activity, resultsTabId);
+    return resultsTab ?? ScanConfigResultsTab[activity];
   }
   return tab;
 }

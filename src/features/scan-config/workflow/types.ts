@@ -96,19 +96,15 @@ export function resolveWorkflowTaskTypeBindings(
 
 export type TScanConfigEditorOptions = {
   defaultTab?: TScanConfigTabs;
+  /** The results tab, when the activity's own one is another workflow's. */
+  resultsTab?: TScanConfigTabs;
   campaignOriginAction?: TScanConfigCampaignOriginActionDict;
   className?: string;
   readOnly?: boolean;
 };
 
-/** Per-workflow labels; the activity's messages fill in what is left out. */
-export type TScanConfigWorkflowI18n = {
-  resultsTabId?: TScanConfigTabs['id'];
-  generate?: string;
-  new?: string;
-  launch?: string;
-  workflowLabel?: string;
-};
+/** Per-workflow copy over the activity's `messages`, by the same keys. */
+export type TScanConfigWorkflowI18n = Record<string, string>;
 
 /** Declarative contract for a scan-config configure route. */
 export type TScanConfigWorkflowDefinition = {
