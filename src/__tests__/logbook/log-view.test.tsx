@@ -26,6 +26,8 @@ const LOG = '57577a8b-3a80-4f16-95a8-92b0ffb3214c';
 const state = vi.hoisted(() => ({
   pages: [] as unknown[],
   pending: false,
+  fetchedAt: 1,
+  unready: new Set<string>(),
   sockets: new Set<string>(),
   views: new Map<string, unknown>(),
   stateless: new Map<string, (data: { payload: string }) => void>(),
@@ -39,6 +41,8 @@ vi.mock('@/features/logbook/api/pages', () => ({
     isPending: state.pending,
     isError: false,
     error: null,
+    dataUpdatedAt: state.fetchedAt,
+    errorUpdatedAt: 0,
   }),
   useRefreshPages: () => state.refreshPages,
 }));
@@ -73,20 +77,29 @@ vi.mock('@hocuspocus/provider-react', async () => {
     },
   };
 });
-vi.mock('@/features/logbook/log/log-page', () => ({
-  LogPage: (props: ILogPageProps) => {
-    state.views.set(props.page.id, props);
-    return (
-      <div
-        data-testid={`view-${props.page.id}`}
-        data-active={props.active}
-        data-keep={String(props.keepMs)}
-        data-artifacts={props.artifacts.join(' ')}
-        data-file={props.artifactId ?? ''}
-      />
-    );
-  },
-}));
+vi.mock('@/features/logbook/log/log-page', async () => {
+  const { useEffect } = await import('react');
+  return {
+    LogPage: (props: ILogPageProps) => {
+      state.views.set(props.page.id, props);
+      const { page, onEditor } = props;
+      useEffect(() => {
+        if (state.unready.has(page.id)) return;
+        onEditor(page.id, { commands: { focus: () => true } } as unknown as Editor);
+        return () => onEditor(page.id, null);
+      }, [page.id, onEditor]);
+      return (
+        <div
+          data-testid={`view-${props.page.id}`}
+          data-active={props.active}
+          data-keep={String(props.keepMs)}
+          data-artifacts={props.artifacts.join(' ')}
+          data-file={props.artifactId ?? ''}
+        />
+      );
+    },
+  };
+});
 
 const page = (id: string, kind: IPage['kind'] = PageKind.Section): IPage => ({
   id,
@@ -151,6 +164,8 @@ const scrolled = vi.fn();
 beforeEach(() => {
   state.pages = [main, a, b, c];
   state.pending = false;
+  state.fetchedAt = 1;
+  state.unready.clear();
   state.sockets.clear();
   state.views.clear();
   state.stateless.clear();
@@ -268,6 +283,48 @@ test('the address names the page with the caret while it is near, so a reload op
   await waitFor(() =>
     expect(state.navigate).toHaveBeenLastCalledWith(pathOf(project, LOG, null), true)
   );
+});
+
+test('a link to a page the list does not have yet reads the list once, then opens the page', async () => {
+  state.pages = [main, a, b];
+  const shown = render(<LogView {...props('c')} />);
+  await waitFor(() => expect(state.refreshPages).toHaveBeenCalledTimes(1));
+  expect(scrolled).not.toHaveBeenCalled();
+  shown.rerender(<LogView {...props('c')} />);
+  expect(state.refreshPages).toHaveBeenCalledTimes(1);
+
+  state.pages = [main, a, b, c];
+  state.fetchedAt = 2;
+  shown.rerender(<LogView {...props('c')} />);
+  await waitFor(() => expect(scrolled).toHaveBeenLastCalledWith('c'));
+  expect(state.navigate).not.toHaveBeenCalled();
+});
+
+test('a link to a page that is gone shows main once a fresh list still lacks it', async () => {
+  const shown = render(<LogView {...props('gone')} />);
+  await waitFor(() => expect(state.refreshPages).toHaveBeenCalledTimes(1));
+  state.fetchedAt = 2;
+  shown.rerender(<LogView {...props('gone')} />);
+  await waitFor(() => expect(scrolled).toHaveBeenLastCalledWith('main'));
+  const project = { virtualLabId: LAB, projectId: PROJECT };
+  await waitFor(() =>
+    expect(state.navigate).toHaveBeenLastCalledWith(pathOf(project, LOG, null), true)
+  );
+});
+
+test('the toolbar stays on the last page until the page jumped to has its editor', async () => {
+  state.unready.add('c');
+  render(<LogView {...props(null)} />);
+  near(['main', true]);
+  await screen.findByTestId('view-main');
+  act(() => propsOf('main').onOpenPage(c));
+  near(['c', true]);
+  await screen.findByTestId('view-c');
+  expect(data('main', 'active')).toBe('true');
+  expect(data('c', 'active')).toBe('false');
+
+  act(() => propsOf('c').onEditor('c', { commands: { focus: () => true } } as unknown as Editor));
+  expect(data('c', 'active')).toBe('true');
 });
 
 test('a page opened from inside a page (an edit notice) is written to the address', async () => {

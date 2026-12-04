@@ -53,18 +53,18 @@ test('the page list is one Tab stop: the open page and its actions', () => {
   expect(screen.getByRole('button', { name: 'Actions for b' }).tabIndex).toBe(-1);
 });
 
-test('Up, Down, Home and End move to the page beside and open it', () => {
+test('Up, Down, Home and End move to the page beside and open it, replacing the address', () => {
   const onOpen = vi.fn();
   outline(onOpen);
   fireEvent.keyDown(row('a'), { key: 'ArrowDown' });
   expect(document.activeElement).toBe(row('b'));
-  expect(onOpen).toHaveBeenLastCalledWith(pages[2]);
+  expect(onOpen).toHaveBeenLastCalledWith(pages[2], { replace: true });
 
   fireEvent.keyDown(row('b'), { key: 'ArrowDown' });
-  expect(onOpen).toHaveBeenLastCalledWith(pages[0]);
+  expect(onOpen).toHaveBeenLastCalledWith(pages[0], { replace: true });
 
   fireEvent.keyDown(row('Main'), { key: 'End' });
-  expect(onOpen).toHaveBeenLastCalledWith(pages[2]);
+  expect(onOpen).toHaveBeenLastCalledWith(pages[2], { replace: true });
 
   fireEvent.keyDown(row('b'), { key: 'Home' });
   expect(document.activeElement).toBe(row('Main'));

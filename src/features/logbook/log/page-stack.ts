@@ -13,6 +13,14 @@ export const tabKey = (tab: ITabRef): string => `${tab.kind}:${tab.id}`;
 export const sameList = <T>(a: readonly T[], b: readonly T[]): boolean =>
   a.length === b.length && a.every((item, index) => item === b[index]);
 
+export function withMember<T>(set: ReadonlySet<T>, item: T, member: boolean): ReadonlySet<T> {
+  if (set.has(item) === member) return set;
+  const next = new Set(set);
+  if (member) next.add(item);
+  else next.delete(item);
+  return next;
+}
+
 /** Pages near the screen go first in `live`, in page order; the others keep their order. */
 export function nearStack(stack: IPageStack, near: readonly string[]): IPageStack {
   const live = [...near, ...stack.live.filter((id) => !near.includes(id))];

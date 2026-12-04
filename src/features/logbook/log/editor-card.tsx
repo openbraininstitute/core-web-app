@@ -196,6 +196,11 @@ export function EditorHead(props: ILogShared) {
           }
         />
       ) : null}
+      {onLog && props.readOnly === ReadOnlyReason.ReadAccess ? (
+        <p className={BANNER} role="status">
+          You can read this log, not change it.
+        </p>
+      ) : null}
       {isNotNil(artifact) ? <ArtifactView key={artifact.id} artifact={artifact} /> : null}
       {whoWrote ? (
         <button
@@ -295,11 +300,12 @@ export function PageBody(props: ILogShared) {
           </button>
         </p>
       ) : null}
-      {editing && isNotNil(props.readOnly) && !props.deleted ? (
+      {editing &&
+      isNotNil(props.readOnly) &&
+      props.readOnly !== ReadOnlyReason.ReadAccess &&
+      !props.deleted ? (
         <p className={BANNER} role="status">
-          {props.readOnly === ReadOnlyReason.ReadAccess
-            ? 'You can read this log, not change it.'
-            : 'The page cannot take changes right now; what you type is kept and sent when it can.'}
+          The page cannot take changes right now; what you type is kept and sent when it can.
         </p>
       ) : null}
       {editing && isNotNil(rejoinAt) && isNil(props.readOnly) ? (

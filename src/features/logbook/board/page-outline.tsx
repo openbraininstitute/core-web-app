@@ -70,7 +70,7 @@ export function PageOutline(props: IPageOutlineProps) {
     if (isNil(to)) return;
     event.preventDefault();
     const page = list.find((p) => p.id === to.dataset['pageRow']);
-    if (isNotNil(page)) props.onOpen(page);
+    if (isNotNil(page)) props.onOpen(page, { replace: true });
   };
   const fail = (error: unknown): void =>
     setFailed(error instanceof Error ? error.message : 'It did not work.');
@@ -81,7 +81,7 @@ export function PageOutline(props: IPageOutlineProps) {
       .mutateAsync({ title, key })
       .then((page) => {
         setAdding(null);
-        props.onOpen(page, true);
+        props.onOpen(page, { edit: true });
       })
       .catch(fail);
   };

@@ -41,6 +41,7 @@ import {
   openArtifact,
   sectionsOf,
   showPages,
+  withMember,
 } from '@/features/logbook/log/page-stack';
 import { PAGE_HEIGHT_VAR, PageWatch, SHEET_HEIGHT_VAR } from '@/features/logbook/log/page-watch';
 import { LogIntro, ReadHeader } from '@/features/logbook/log/read-card';
@@ -54,6 +55,7 @@ import type { CSSProperties } from 'react';
 import type { IPage } from '@/api/logbook/types';
 import type { LocalCopy } from '@/features/logbook/collaboration/local-copy';
 import type {
+  IAskedPage,
   ILogViewProps,
   IPageStack,
   IPageViewProps,
@@ -105,7 +107,7 @@ function PagePlaceholder() {
 
 /** The open log as one scroll of pages; a page near the screen has its own editor and socket. */
 export function LogView(props: ILogViewProps) {
-  const { project, logId, layout, mode, onMode } = props;
+  const { project, logId, pageId, layout, mode, onMode } = props;
   const narrow = layout === Layout.Narrow;
   const editing = mode === ViewMode.Edit;
   const reduce = useReducedMotion();
@@ -128,10 +130,11 @@ export function LogView(props: ILogViewProps) {
 
   const [focused, setFocused] = useState<string | null>(null);
   const [lastActive, setLastActive] = useState<string | null>(null);
+  const [ready, setReady] = useState<ReadonlySet<string>>(() => new Set());
   const wanted = isNotNil(focused) && sight.near.includes(focused) ? focused : sight.reading;
   const activeId =
     [wanted, lastActive, stack.live[0]].find(
-      (id): id is string => isNotNil(id) && stack.live.includes(id)
+      (id): id is string => isNotNil(id) && stack.live.includes(id) && ready.has(id)
     ) ?? null;
   if (activeId !== lastActive) setLastActive(activeId);
 
@@ -151,21 +154,32 @@ export function LogView(props: ILogViewProps) {
 
   const mainId = sections.find((page) => page.kind === PageKind.Main)?.id ?? null;
   const written = useRef<string | null | undefined>(undefined);
+  const asked = useRef<IAskedPage | null>(null);
+  const refreshPages = useRefreshPages(logId);
+  const fetchedAt = Math.max(pages.dataUpdatedAt, pages.errorUpdatedAt);
   const hasPages = sections.length > 0;
   useEffect(() => {
-    if (!hasPages || props.pageId === written.current) return;
-    written.current = props.pageId;
-    const target = order.includes(props.pageId ?? '') ? props.pageId : mainId;
+    if (!hasPages || pageId === written.current) return;
+    const found = isNil(pageId) || order.includes(pageId);
+    if (!found && asked.current?.pageId !== pageId) {
+      asked.current = { pageId, at: fetchedAt };
+      refreshPages();
+      return;
+    }
+    if (!found && fetchedAt <= (asked.current?.at ?? 0)) return;
+    asked.current = null;
+    written.current = pageId;
+    const target = found ? pageId : mainId;
     if (isNotNil(target)) watch.scrollTo(target);
-  }, [watch, hasPages, props.pageId, order, mainId]);
+  }, [watch, hasPages, pageId, order, mainId, fetchedAt, refreshPages]);
   useEffect(() => {
     if (written.current === undefined) return;
     const target = sections.find((page) => page.id === wanted);
     if (isNil(target)) return;
-    const pageId = target.kind === PageKind.Main ? null : target.id;
-    if (pageId === written.current) return;
-    written.current = pageId;
-    navigate(pathOf(project, logId, pageId), true);
+    const next = target.kind === PageKind.Main ? null : target.id;
+    if (next === written.current) return;
+    written.current = next;
+    navigate(pathOf(project, logId, next), true);
   }, [wanted, sections, project, logId]);
 
   const openPage = (target: IPage): void => {
@@ -214,6 +228,7 @@ export function LogView(props: ILogViewProps) {
     setFocused(pageId);
   }, []);
   const onEditor = useCallback((pageId: string, editor: Editor | null): void => {
+    setReady((now) => withMember(now, pageId, isNotNil(editor)));
     if (isNil(editor)) {
       editors.current.delete(pageId);
       return;

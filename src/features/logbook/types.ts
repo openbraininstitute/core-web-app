@@ -271,7 +271,12 @@ export interface IPageOutlineProps {
   readonly logName: string;
   readonly pageId: string | null;
   readonly edits: PageEdits;
-  readonly onOpen: (page: IPage, edit?: boolean) => void;
+  readonly onOpen: (page: IPage, how?: IOpenPageHow) => void;
+}
+
+export interface IOpenPageHow {
+  readonly edit?: boolean;
+  readonly replace?: boolean;
 }
 
 /** Which arrow keys move focus in a roving list: Left/Right in a row, Up/Down in a column. */
@@ -934,6 +939,11 @@ export type TCaretAt = TValueOf<typeof CaretAt>;
 export interface IPendingFocus {
   readonly pageId: string;
   readonly at: TCaretAt;
+}
+
+export interface IAskedPage {
+  readonly pageId: string;
+  readonly at: number;
 }
 
 export interface ILogIntroProps {
