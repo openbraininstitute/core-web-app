@@ -430,7 +430,12 @@ export function Walkthrough<C extends IWalkthroughChapter>({
         reversed.current = { px: 0, events: 0 };
         return;
       }
-      const flick = freshFlickOf(flicked.current, event.deltaY * unit, heldWay.current, now);
+      const flick = freshFlickOf(
+        flicked.current,
+        event.deltaY * unit,
+        heldWay.current,
+        event.timeStamp
+      );
       flicked.current = flick;
       if (flick.fresh && turnsByWheel.current?.(event)) {
         wheelHeldUntil.current = 0;

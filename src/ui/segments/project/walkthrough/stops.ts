@@ -39,8 +39,8 @@ export function reverseOf(
  * `FLICK_FALLS` events to `FLICK_DECAYED` of its peak, an event that rises `FLICK_RISE` times over the lowest since,
  * and `FLICK_PX` at least, is the visitor's finger again. A smaller rise is the start of that flick or noise. A
  * rise any sooner (an uneven drag, a mouse's uneven notches) is the same gesture, and its decay is counted again
- * from there. Even notches never decay, so never count. Sizes are per `FLICK_FRAME_MS`: a busy browser hands over
- * the events of a stall as one, larger by the stall, not faster.
+ * from there. Even notches never decay, so never count. An event made over `FLICK_GAP_MS` after the last one
+ * neither starts nor ends a flick: a busy browser hands over the events of a stall as one, larger by the stall.
  */
 export const FLICK_PX = 24;
 export const FLICK_RISE = 2.5;
@@ -48,7 +48,7 @@ export const FLICK_DECAYED = 0.5;
 export const FLICK_FALLS = 4;
 /** How much an event may rise over the one before and still be momentum decaying unevenly. */
 export const FLICK_BUMP = 1.25;
-export const FLICK_FRAME_MS = 1000 / 60;
+export const FLICK_GAP_MS = 25;
 
 /** The held way's momentum so far: its largest event, the smallest since it began to decay, the last one, how long it has decayed, and when the last event came (ms). */
 export type TFlick = { peak: number; low: number; last: number; falls: number; at: number };
@@ -66,9 +66,9 @@ export function freshFlickOf(
   heldWay: number,
   at: number
 ): TFlick & { fresh: boolean } {
-  const gap = before.at ? at - before.at : FLICK_FRAME_MS;
-  const size = Math.abs(delta) * Math.min(1, FLICK_FRAME_MS / gap);
-  if (!heldWay || Math.sign(delta) !== heldWay) return { ...before, at, fresh: false };
+  const late = before.at > 0 && at - before.at > FLICK_GAP_MS;
+  if (!heldWay || Math.sign(delta) !== heldWay || late) return { ...before, at, fresh: false };
+  const size = Math.abs(delta);
   const ramp = {
     peak: size,
     low: Number.POSITIVE_INFINITY,

@@ -95,6 +95,15 @@ describe('freshFlickOf', () => {
     expect(run(merged, 1, times)).toBe(0);
     // the same event 16 ms after the one before is a finger again
     expect(run(merged)).toBe(1);
+    // a plain event made 100 ms after the one before, and the momentum on after it
+    const stalled = momentum(80, 40);
+    expect(
+      run(
+        stalled,
+        1,
+        stalled.map((_, i) => 1000 + i * 16 + (i >= 10 ? 84 : 0))
+      )
+    ).toBe(0);
   });
 
   it("never counts a mouse wheel's even notches, the other way, or with nothing held", () => {
