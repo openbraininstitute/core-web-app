@@ -309,7 +309,8 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   // From the click, wheel or key that enters until the intro comes back: what floats over it goes then.
   const [introLeft, setIntroLeft] = useState(false);
   const ownLanding = !!introContent;
-  const introSpace = useRef(false);
+  // Whether the landing is up, for a resize then not to hold the chapter on.
+  const introUp = useRef(false);
 
   // On the public landing the logo stands over its words, where the landing marks (`data-landing-logo-at`), and glides
   // up into its corner with the page as the landing goes, and back down with it.
@@ -503,24 +504,13 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   );
   useEffect(() => () => glide.current?.stop(), []);
 
-  // Put the public landing in the same scrolling document as the chapters. Move its actual
-  // scroll position through glideTo, then remove the temporary first screen without a jump.
+  // Put the public landing in the same scrolling document as the chapters, its screen above the first one, so the
+  // scrollbar shows it there. Move its actual scroll position through glideTo.
   useLayoutEffect(() => {
+    introUp.current = ownLanding && !introDone;
     const root = rootVersion === 0 ? null : rootRef.current;
-    if (!ownLanding || !root) return;
+    if (!ownLanding || !root || introDone) return;
     const screen = root.clientHeight;
-    if (introDone) {
-      if (introSpace.current) {
-        root.scrollTo({ top: Math.max(0, root.scrollTop - screen), behavior: 'instant' });
-        introSpace.current = false;
-      }
-      return;
-    }
-    if (!introSpace.current) {
-      introSpace.current = true;
-      if (introState === 'returning')
-        root.scrollTo({ top: root.scrollTop + screen, behavior: 'instant' });
-    }
     if (introState === 'returning') {
       glideTo(0);
     } else if (introLeft) {
@@ -556,6 +546,17 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     setIntroState('returning');
     setIntroLeft(false);
   }, []);
+  // Home from any chapter: at once to the first, which then glides down under the landing as it comes back.
+  const homeToIntro = useCallback(() => {
+    const root = rootVersion === 0 ? null : rootRef.current;
+    const first = sections.current[0];
+    if (root && first)
+      root.scrollTo({
+        top: first.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop,
+        behavior: 'instant',
+      });
+    backToIntro();
+  }, [rootVersion, backToIntro]);
   // Entering asked for by what floats over the intro, as a click on the intro itself would.
   const [enterAsked, setEnterAsked] = useState(0);
   const askEnter = useCallback(() => setEnterAsked((asked) => asked + 1), []);
@@ -575,7 +576,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     const sized = new ResizeObserver(() => {
       const resized =
         scroller.clientHeight !== previousHeight || scroller.clientWidth !== previousWidth;
-      if (ownLanding && !introSpace.current && resized) {
+      if (ownLanding && !introUp.current && resized) {
         rotationChapter.current = currentChapter.current;
         glide.current?.stop();
         glide.current = null;
@@ -625,24 +626,29 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   useEffect(() => {
     const root = rootVersion === 0 ? null : rootRef.current;
     if (!intro || !introDone || !root) return;
-    let topSince = root.scrollTop <= 1 ? performance.now() : Number.POSITIVE_INFINITY;
+    const atTop = () => {
+      const first = sections.current[0];
+      if (!first) return root.scrollTop <= 1;
+      return first.getBoundingClientRect().top - root.getBoundingClientRect().top >= -1;
+    };
+    let topSince = atTop() ? performance.now() : Number.POSITIVE_INFINITY;
     const onScroll = () => {
-      if (root.scrollTop > 1) topSince = Number.POSITIVE_INFINITY;
+      if (!atTop()) topSince = Number.POSITIVE_INFINITY;
       else if (topSince === Number.POSITIVE_INFINITY) topSince = performance.now();
     };
     const back = backToIntro;
     const onWheel = (e: WheelEvent) => {
       const now = performance.now();
       const rested = now - topSince > AT_TOP_MS && now >= wheelHeldUntil.current;
-      if (e.deltaY < 0 && root.scrollTop <= 1 && rested) back();
+      if (e.deltaY < 0 && atTop() && rested) back();
     };
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key === 'ArrowLeft' || e.key === 'ArrowUp') && root.scrollTop <= 1) back();
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowUp') && atTop()) back();
     };
     // Told as the finger lifts: while it still moves, the intro would take that for a way in again.
     let pulledFrom: number | null = null;
     const onTouchStart = (e: TouchEvent) => {
-      const rested = root.scrollTop <= 1 && performance.now() - topSince > AT_TOP_MS;
+      const rested = atTop() && performance.now() - topSince > AT_TOP_MS;
       pulledFrom = rested ? (e.touches[0]?.clientY ?? null) : null;
     };
     const onTouchEnd = (e: TouchEvent) => {
@@ -744,6 +750,11 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       if (boxes.some((box) => box.top - top < 0 && box.bottom - top >= screen - 2)) return;
       const stops = chapterStops(root, placed);
       if (stops.length === 0 || stops.some((stop) => Math.abs(stop - now) <= 2)) return;
+      // let go of nearer the landing's screen than the first chapter: the landing again
+      if (ownLanding && intro && now < stops[0] / 2) {
+        backToIntro();
+        return;
+      }
       const nearest = stops.reduce((best, stop) =>
         Math.abs(stop - now) < Math.abs(best - now) ? stop : best
       );
@@ -759,7 +770,17 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       root.removeEventListener('scroll', onScroll);
       clearTimeout(timer);
     };
-  }, [fullscreen, rootVersion, stageScrolls, introDone, placedSections, glideTo]);
+  }, [
+    fullscreen,
+    rootVersion,
+    stageScrolls,
+    introDone,
+    placedSections,
+    glideTo,
+    ownLanding,
+    intro,
+    backToIntro,
+  ]);
 
   // ← and → go a chapter back and on, as on everyneuron; where the page turns by itself, up and down and the
   // like do too, unless a tall chapter has more to read that way.
@@ -826,8 +847,11 @@ export function Walkthrough<C extends IWalkthroughChapter>({
         readingUntil = now + WHEEL_REST_MS;
         return;
       }
-      if (nextStop(root, placedSections(), way, glideTarget.current ?? root.scrollTop) === null)
+      if (nextStop(root, placedSections(), way, glideTarget.current ?? root.scrollTop) === null) {
+        // up from the first chapter is the landing's to take back, not a scroll into its empty screen
+        if (way < 0 && ownLanding) e.preventDefault();
         return;
+      }
       e.preventDefault();
       if (now - lastWheel > 300 || way !== lastWay) travelled = 0;
       lastWheel = now;
@@ -853,12 +877,16 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       if (!paging) {
         const [dx, dy] = [e.touches[0].clientX - from.x, e.touches[0].clientY - from.y];
         const way = dy < 0 ? 1 : -1;
-        if (
+        const elsewhere =
           Math.abs(dx) > Math.abs(dy) ||
           scrollsInside(e.target, root, way) ||
-          roomInChapter(root, placedSections(), way) ||
-          nextStop(root, placedSections(), way) === null
-        ) {
+          roomInChapter(root, placedSections(), way);
+        const end = !elsewhere && nextStop(root, placedSections(), way) === null;
+        if (end && way < 0 && ownLanding) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        if (elsewhere || end) {
           from = null;
           return;
         }
@@ -887,7 +915,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       root.removeEventListener('touchmove', onTouchMove, true);
       root.removeEventListener('touchend', onTouchEnd, true);
     };
-  }, [rootVersion, stageScrolls, introDone, accountFlow, placedSections, turnPage]);
+  }, [rootVersion, stageScrolls, introDone, accountFlow, placedSections, turnPage, ownLanding]);
 
   // The runway past the end is no chapter: the last one stays on while it is crossed.
   const on = Math.min(active, chapters.length - 1);
@@ -1124,6 +1152,9 @@ export function Walkthrough<C extends IWalkthroughChapter>({
                     {
                       continue: () => {
                         wheelHeldUntil.current = performance.now() + INTRO.scroll + 450;
+                        heldWay.current = 1;
+                        reversed.current = { px: 0, events: 0 };
+                        flicked.current = NO_FLICK;
                         startTransition(() => {
                           setIntroState('playing');
                           setVisualChapter(0);
@@ -1151,9 +1182,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
               }
             </div>
           )}
-          {ownLanding && !introDone && (
-            <div aria-hidden="true" data-landing-spacer className="h-(--chapter-h)" />
-          )}
+          {ownLanding && <div aria-hidden="true" data-landing-spacer className="h-(--chapter-h)" />}
           {/* The stage's scenes take the pointer, unless one lets it through to what floats under it. */}
           <div
             ref={stageScrolls ? undefined : stageRef}
@@ -1241,11 +1270,9 @@ export function Walkthrough<C extends IWalkthroughChapter>({
                       }
                 }
                 onClick={(event) => {
-                  const root = rootVersion === 0 ? null : rootRef.current;
                   if (!introContent) return;
                   event.preventDefault();
-                  root?.scrollTo({ top: 0, behavior: 'instant' });
-                  backToIntro();
+                  homeToIntro();
                 }}
                 className={cn(
                   'pointer-events-auto inline-flex min-h-[44px] shrink-0 items-center rounded-sm transition-opacity duration-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#183f8b]',
@@ -1265,14 +1292,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
                 <FindOutMore
                   shown={introDone || !!introContent}
                   informationTypography={!!introContent}
-                  onHome={
-                    introContent
-                      ? () => {
-                          rootRef.current?.scrollTo({ top: 0, behavior: 'instant' });
-                          backToIntro();
-                        }
-                      : undefined
-                  }
+                  onHome={introContent ? homeToIntro : undefined}
                 />
                 {/* For now, the home it leads to, uncovered as the walkthrough lifts away. */}
                 <button
