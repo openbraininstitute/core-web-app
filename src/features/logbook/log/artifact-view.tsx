@@ -47,7 +47,11 @@ const TOOL =
   'grid size-8 place-items-center rounded-full text-primary-9 transition-colors hover:bg-fill-2';
 
 function PageReader({ text }: { readonly text: string }) {
-  const reader = useEditor({ extensions: [...withViews(), Markdown], editable: false });
+  const reader = useEditor({
+    extensions: [...withViews(), Markdown],
+    editable: false,
+    immediatelyRender: true,
+  });
   useEffect(() => {
     reader.commands.setContent(text, { contentType: 'markdown' });
   }, [reader, text]);

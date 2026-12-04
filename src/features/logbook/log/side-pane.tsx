@@ -9,9 +9,10 @@ import type { ISidePaneProps } from '@/features/logbook/types';
 
 function PreviewTab() {
   const { document } = useLivePage();
-  const preview = useEditor({ extensions: previewExtensions(document), editable: false }, [
-    document,
-  ]);
+  const preview = useEditor(
+    { extensions: previewExtensions(document), editable: false, immediatelyRender: true },
+    [document]
+  );
   return (
     <div className="scroll-thin min-h-0 flex-[1_1_0] overflow-y-auto">
       <article className="mx-auto max-w-[760px] pt-4 pr-11 pb-[72px] pl-8 max-md:px-4 max-md:pt-3">
