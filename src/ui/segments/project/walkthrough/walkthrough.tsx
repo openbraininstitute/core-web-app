@@ -821,7 +821,8 @@ export function Walkthrough<C extends IWalkthroughChapter>({
         performance.now() >= readingUntil &&
         !scrollsInside(event.target, root, way) &&
         !roomInChapter(root, placedSections(), way) &&
-        nextStop(root, placedSections(), way, glideTarget.current ?? root.scrollTop) !== null
+        (nextStop(root, placedSections(), way, glideTarget.current ?? root.scrollTop) !== null ||
+          (way < 0 && ownLanding))
       );
     };
     const onWheel = (e: WheelEvent) => {
