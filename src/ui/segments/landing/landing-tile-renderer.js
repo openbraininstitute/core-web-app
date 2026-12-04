@@ -4,6 +4,9 @@ import { createLandingPlayback } from './landing-video-playback';
 import { mobileIconLayout } from './mobile-icon-layout';
 import { limitTileOverlap, TILE_AXES } from './tile-overlap';
 
+/** The canvas size the tiles stepped down to on this page, kept for the next time the landing is built. */
+let learnedDprCap = Number.POSITIVE_INFINITY;
+
 /**
  * Canvas artwork adapted from LandingPage_V1; application UI stays in React.
  * @param {HTMLCanvasElement} canvas
@@ -226,7 +229,8 @@ export function createLandingTileRenderer(
   let ctx = cv.getContext('2d');
   if (!ctx) throw new Error('Canvas rendering is unavailable');
   const defaultDPR = Math.min(whiteField && !heroAbove ? 2 : 1.5, window.devicePixelRatio || 1);
-  let DPR = defaultDPR;
+  let dprCap = Math.min(defaultDPR, learnedDprCap);
+  let DPR = dprCap;
   let artworkLayout = null;
   cv.width = 1920 * DPR;
   cv.height = STAGE_H * DPR;
@@ -2217,8 +2221,10 @@ export function createLandingTileRenderer(
   function loop(now) {
     if (disposed || !visible) {
       looping = false;
+      lastTick = 0;
       return;
     }
+    slowerIfBehind(now);
     // 30 fps is enough for this slow artwork; avoid redrawing every 60/120 Hz display tick.
     if (lastNow && now - lastNow < 1000 / 30 - 1) {
       requestFrame(loop);
@@ -2229,7 +2235,41 @@ export function createLandingTileRenderer(
     else {
       looping = false;
       lastNow = 0;
+      lastTick = 0;
     }
+  }
+  function fitCanvas() {
+    // The enlarged logical stage still needs only the viewport's physical
+    // pixels, rather than allocating an oversized offscreen bitmap.
+    DPR = artworkLayout
+      ? Math.min(dprCap, artworkLayout.scale * (window.devicePixelRatio || 1))
+      : dprCap;
+    const width = Math.ceil((artworkLayout?.width ?? 1920) * DPR);
+    const height = Math.ceil(STAGE_H * DPR);
+    if (cv.width !== width || cv.height !== height) {
+      cv.width = width;
+      cv.height = height;
+    }
+    kick();
+  }
+  // Dynamic resolution: a 2D canvas this big is slow in some browsers (Firefox draws it at 2x at ~20 fps), so it
+  // steps down a size (2x, 1.5x, 1x; at once to 1x under 25 fps) while the page's frames keep coming under 40 fps.
+  let frameGap = 0;
+  let framesMeasured = 0;
+  let lastTick = 0;
+  const measureFrom = performance.now() + 2000;
+  function slowerIfBehind(now) {
+    const gap = Math.min(100, now - lastTick);
+    const counted = lastTick && now > measureFrom;
+    lastTick = now;
+    if (!counted || dprCap <= 1) return;
+    frameGap = framesMeasured ? frameGap * 0.95 + gap * 0.05 : gap;
+    framesMeasured += 1;
+    if (framesMeasured < 60 || frameGap < 25) return;
+    dprCap = dprCap > 1.5 && frameGap < 40 ? 1.5 : 1;
+    learnedDprCap = dprCap;
+    framesMeasured = 0;
+    fitCanvas();
   }
   function kick() {
     if (!disposed && visible && !looping) {
@@ -2566,18 +2606,7 @@ export function createLandingTileRenderer(
   return {
     setArtworkLayout(layout) {
       artworkLayout = layout;
-      // The enlarged logical stage still needs only the viewport's physical
-      // pixels, rather than allocating an oversized offscreen bitmap.
-      DPR = layout
-        ? Math.min(defaultDPR, layout.scale * (window.devicePixelRatio || 1))
-        : defaultDPR;
-      const width = Math.ceil((layout?.width ?? 1920) * DPR);
-      const height = Math.ceil(STAGE_H * DPR);
-      if (cv.width !== width || cv.height !== height) {
-        cv.width = width;
-        cv.height = height;
-      }
-      kick();
+      fitCanvas();
     },
     selectFeature(index) {
       if (heroCell?.feature === index) return;
