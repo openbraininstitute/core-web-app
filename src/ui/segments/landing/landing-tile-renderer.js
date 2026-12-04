@@ -6,6 +6,8 @@ import { limitTileOverlap, TILE_AXES } from './tile-overlap';
 
 /** The canvas size the tiles stepped down to on this page, kept for the next time the landing is built. */
 let learnedDprCap = Number.POSITIVE_INFINITY;
+/** The most one draw of the tiles may take, ms: half the 33 ms frame the loop aims for, the rest left to the page. */
+const DRAW_BUDGET_MS = 16;
 
 /**
  * Canvas artwork adapted from LandingPage_V1; application UI stays in React.
@@ -2221,21 +2223,18 @@ export function createLandingTileRenderer(
   function loop(now) {
     if (disposed || !visible) {
       looping = false;
-      lastTick = 0;
       return;
     }
-    slowerIfBehind(now);
     // 30 fps is enough for this slow artwork; avoid redrawing every 60/120 Hz display tick.
     if (lastNow && now - lastNow < 1000 / 30 - 1) {
       requestFrame(loop);
       return;
     }
-    const active = render(now);
+    const active = drawTimed(now);
     if (active) requestFrame(loop);
     else {
       looping = false;
       lastNow = 0;
-      lastTick = 0;
     }
   }
   function fitCanvas() {
@@ -2249,27 +2248,31 @@ export function createLandingTileRenderer(
     if (cv.width !== width || cv.height !== height) {
       cv.width = width;
       cv.height = height;
+      // a resize clears the canvas: the next tick draws at once instead of waiting for its 30 fps turn
+      lastNow = 0;
     }
     kick();
   }
-  // Dynamic resolution: a 2D canvas this big is slow in some browsers (Firefox draws it at 2x at ~20 fps), so it
-  // steps down a size (2x, 1.5x, 1x; at once to 1x under 25 fps) while the page's frames keep coming under 40 fps.
-  let frameGap = 0;
-  let framesMeasured = 0;
-  let lastTick = 0;
+  // Dynamic resolution: a 2D canvas this big draws slowly in some browsers (Firefox at 2x), so once the timed draws
+  // average over budget it steps down a size (2x, 1.5x, 1x; at once to 1x over twice the budget).
+  let drawMs = 0;
+  let drawsMeasured = 0;
   const measureFrom = performance.now() + 2000;
-  function slowerIfBehind(now) {
-    const gap = Math.min(100, now - lastTick);
-    const counted = lastTick && now > measureFrom;
-    lastTick = now;
-    if (!counted || dprCap <= 1) return;
-    frameGap = framesMeasured ? frameGap * 0.95 + gap * 0.05 : gap;
-    framesMeasured += 1;
-    if (framesMeasured < 60 || frameGap < 25) return;
-    dprCap = dprCap > 1.5 && frameGap < 40 ? 1.5 : 1;
-    learnedDprCap = dprCap;
-    framesMeasured = 0;
-    fitCanvas();
+  function drawTimed(now) {
+    if (dprCap > 1 && drawsMeasured >= 30 && drawMs >= DRAW_BUDGET_MS) {
+      dprCap = dprCap > 1.5 && drawMs < 2 * DRAW_BUDGET_MS ? 1.5 : 1;
+      learnedDprCap = dprCap;
+      drawsMeasured = 0;
+      fitCanvas();
+    }
+    const start = performance.now();
+    const active = render(now);
+    if (dprCap > 1 && start > measureFrom) {
+      const ms = Math.min(100, performance.now() - start);
+      drawMs = drawsMeasured ? drawMs * 0.9 + ms * 0.1 : ms;
+      drawsMeasured += 1;
+    }
+    return active;
   }
   function kick() {
     if (!disposed && visible && !looping) {
