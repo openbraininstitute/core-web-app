@@ -50,6 +50,7 @@ import { EmCellMeshMetadata } from '@/features/entities/em-cell-mesh';
 import { EmCellMeshViewerCard } from '@/features/entities/em-cell-mesh/detail-view';
 import { meshAsset } from '@/features/entities/em-cell-mesh/viewer/mesh-asset';
 import { ElectrodeArrayImage } from '@/features/entities/extracellular-recording-array/array-image';
+import { ElectrodeArrayViewer } from '@/features/entities/extracellular-recording-array/detail-view';
 import MEModelDetails from '@/features/entities/neuron-simulation/elements/me-model-details';
 import SynaptomeDetails from '@/features/entities/neuron-simulation/elements/synaptome-details';
 import { EphysViewer } from '@/features/ephys-viewer';
@@ -654,9 +655,16 @@ export default async function Overview({
       ? meshAsset((entity as IEMCellMesh).assets)
       : null;
 
+  const recordingArray =
+    extendedType === ExtendedEntitiesTypeDict.SimulatableExtracellularRecordingArray
+      ? (entity as ISimulatableExtracellularRecordingArray)
+      : null;
+  const electrodeArray = recordingArray?.circuit_id ? recordingArray : null;
+
   const hasVisualization =
     includes(morphologyTypes, extendedType) ||
     Boolean(meshGlb) ||
+    Boolean(electrodeArray) ||
     extendedType === ExtendedEntitiesTypeDict.ElectricalCellRecording ||
     extendedType === ExtendedEntitiesTypeDict.IonChannelRecording ||
     extendedType === ExtendedEntitiesTypeDict.IonChannelModel;
@@ -707,6 +715,7 @@ export default async function Overview({
       {meshGlb && (
         <EmCellMeshViewerCard entity={{ id: entity.id, name: entity.name }} asset={meshGlb} />
       )}
+      {electrodeArray && <ElectrodeArrayViewer array={electrodeArray} />}
       {extendedType === ExtendedEntitiesTypeDict.ElectricalCellRecording && (
         <EphysViewer
           entity={entity as IElectricalCellRecording}
@@ -771,12 +780,9 @@ export default async function Overview({
       <EmCellMeshMetadata id={entity.id} ctx={context} variant={fieldVariant} />
     ) : null;
 
-  // The rendered schematic of the array; the circuit + contacts in 3D live in
-  // the "3D view" tab.
-  const electrodeArraySection =
-    extendedType === ExtendedEntitiesTypeDict.SimulatableExtracellularRecordingArray ? (
-      <ElectrodeArrayImage record={entity as ISimulatableExtracellularRecordingArray} />
-    ) : null;
+  const electrodeArraySection = recordingArray ? (
+    <ElectrodeArrayImage record={recordingArray} />
+  ) : null;
 
   const morphometricsSection = includes(morphologyTypes, extendedType) ? (
     <Morphometrics

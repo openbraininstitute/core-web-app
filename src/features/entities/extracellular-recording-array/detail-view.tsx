@@ -16,7 +16,6 @@ import useWorkspace from '@/ui/hooks/use-workspace';
 import { Checkbox } from '@/ui/molecules/checkbox';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { keyBuilder } from '@/ui/use-query-keys/data';
-import { cn } from '@/utils/css-class';
 
 import type { ISimulatableExtracellularRecordingArray } from '@/api/entitycore/types/entities/simulatable-extracellular-recording-array';
 
@@ -44,12 +43,10 @@ export function ElectrodeArrayViewer({
   array: ISimulatableExtracellularRecordingArray;
 }) {
   const context = useWorkspace();
-  // Starts empty: the viewer opens on the bare circuit and the user ticks in the
-  // electrodes they want to see.
-  const [visibleIds, setVisibleIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
 
-  const toggleVisible = useCallback((id: string) => {
-    setVisibleIds((prev) => {
+  const toggleHidden = useCallback((id: string) => {
+    setHiddenIds((prev) => {
       const next = new Set(prev);
       if (!next.delete(id)) next.add(id);
       return next;
@@ -77,8 +74,11 @@ export function ElectrodeArrayViewer({
   // No `onConfigChange`: this view is read-only, which is what keeps the overlays
   // static and hides the drag/rotate help.
   const electrodeOptions = useMemo(
-    () => ({ arrayEntity: array, visibleIds: [...visibleIds] }),
-    [array, visibleIds]
+    () => ({
+      arrayEntity: array,
+      visibleIds: electrodes.map(({ id }) => id).filter((id) => !hiddenIds.has(id)),
+    }),
+    [array, electrodes, hiddenIds]
   );
 
   if (!array.circuit_id) return null;
@@ -93,8 +93,8 @@ export function ElectrodeArrayViewer({
       <ElectrodeList
         electrodes={electrodes}
         isLoading={overlaysLoading}
-        visibleIds={visibleIds}
-        onToggle={toggleVisible}
+        hiddenIds={hiddenIds}
+        onToggle={toggleHidden}
       />
       <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-neutral-2 bg-white text-primary-9">
         <ErrorBoundary
@@ -153,12 +153,12 @@ function summariseElectrodes(
 function ElectrodeList({
   electrodes,
   isLoading,
-  visibleIds,
+  hiddenIds,
   onToggle,
 }: {
   electrodes: ElectrodeSummary[];
   isLoading: boolean;
-  visibleIds: ReadonlySet<string>;
+  hiddenIds: ReadonlySet<string>;
   onToggle: (id: string) => void;
 }) {
   // Electrode ids are display names ("Electrode locations 0"), so pair each row
@@ -183,17 +183,14 @@ function ElectrodeList({
       <ul className="min-h-0 overflow-y-auto">
         {electrodes.map((electrode, index) => {
           const rowId = `${rowIdBase}-${index}`;
-          const checked = visibleIds.has(electrode.id);
+          const checked = !hiddenIds.has(electrode.id);
           return (
             <li key={electrode.id}>
               {/* label, not button: the row must stay clickable without nesting a
                   second control inside the checkbox's own button element */}
               <label
                 htmlFor={rowId}
-                className={cn(
-                  'flex w-full cursor-pointer items-center gap-3 px-4 py-3 hover:bg-neutral-1',
-                  checked && 'bg-neutral-1'
-                )}
+                className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 hover:bg-neutral-1"
               >
                 <span
                   aria-hidden

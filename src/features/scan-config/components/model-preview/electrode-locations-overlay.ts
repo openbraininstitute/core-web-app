@@ -342,11 +342,6 @@ export function electrodeDictionaryToPlaceholderOverlays(
 /**
  * Narrow the drawn overlays to the ones the host wants visible.
  *
- * Why: read-only hosts (the data detail view) let the user tick electrodes on
- * and off, starting from an empty scene so a stored array does not dump every
- * probe into the viewer at once. Scan-config omits `visibleIds` and keeps
- * showing the whole array while it is built.
- *
  * @param overlays - Every overlay group for the array
  * @param visibleIds - Electrode ids to draw; omit to draw all, `[]` to draw none
  * @returns The groups to draw
