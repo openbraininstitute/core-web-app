@@ -380,7 +380,7 @@ export function Item({
                       size="md"
                       variant="outline"
                       className={cn(
-                        'w-full justify-start bg-white! border shadow-none border-gray-200',
+                        'group w-full justify-start bg-white! border shadow-none border-gray-200',
                         isDisabled
                           ? 'pointer-events-none opacity-50 text-gray-400! hover:bg-white!'
                           : 'hover:bg-gray-100! hover:text-primary-9',
@@ -409,7 +409,12 @@ export function Item({
                         {project.name}
                       </span>
                       <RiArrowRightSLine
-                        className={`ml-auto ${isProjectActive ? 'text-primary-9! translate-x-0.5' : 'text-gray-300!'}`}
+                        className={cn(
+                          'ml-auto',
+                          isProjectActive
+                            ? 'text-primary-9! translate-x-0.5'
+                            : 'text-gray-300! group-hover:text-primary-9!'
+                        )}
                       />
                     </Button>
                   </motion.div>
