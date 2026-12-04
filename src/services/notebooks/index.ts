@@ -1,4 +1,6 @@
-import authFetch, { getSession } from '@/auth-fetch';
+import { z } from 'zod';
+
+import authFetch, { authFetchWithoutRetry, getSession } from '@/auth-fetch';
 import { config } from '@/config';
 import { assertApiResponse } from '@/util/utils';
 
@@ -53,22 +55,34 @@ export interface NotebookGradingLaunch {
   assignment_id: string;
 }
 
-export interface EmptyNotebookStartRequest {
-  vlabId: string;
-  projectId: string;
-  session: {
-    idToken: string;
-    accessToken: string;
-    user: {
-      email: string;
-      id: string;
-      name: string;
-      username: string;
-    };
-  };
-  cloud: string;
-  /** Optional session size profile name (see getNotebookProfiles). Omit for the default size. */
-  profile?: string;
+const KNOWN_NOTEBOOK_ERRORS: Record<number, { name: string; error_code: string; hint: string }> = {
+  460: {
+    name: 'AccountingReservationError',
+    error_code: 'ACCOUNTING_RESERVATION_ERROR',
+    hint: 'No reservation could be made in the accounting service',
+  },
+  461: {
+    name: 'InsufficientFundsError',
+    error_code: 'INSUFFICIENT_FUNDS_ERROR',
+    hint: 'Not enough credits to run the notebook',
+  },
+  462: {
+    name: 'JupyterError',
+    error_code: 'JUPYTER_ERROR',
+    hint: 'The notebook could not be launched in Jupyter',
+  },
+  470: {
+    name: 'SessionLimitReached',
+    error_code: 'SESSION_LIMIT_REACHED',
+    hint: 'You reached the maximum number of concurrent sessions in this project. Stop one to start another.',
+  },
+};
+
+function throwIfKnownNotebookError(res: Response) {
+  const known = res.ok ? undefined : KNOWN_NOTEBOOK_ERRORS[res.status];
+  if (known) {
+    throw Error(known.name, { cause: { error_code: known.error_code, hint: known.hint } });
+  }
 }
 
 /**
@@ -105,8 +119,6 @@ export async function startNotebook(
     });
   }
 
-  let res: Response;
-
   const request: NotebookStartInNumberedPodRequest = {
     analysis_notebook_template_id: id,
     analysis_notebook_template_filename: filename,
@@ -128,7 +140,7 @@ export async function startNotebook(
     ...(profile ? { profile } : {}),
   };
 
-  res = await authFetch(
+  const res = await authFetch(
     `${config.NOTEBOOK_API_URL}/analysis_notebook_template/start_in_numbered_pod`,
     {
       method: 'POST',
@@ -137,32 +149,7 @@ export async function startNotebook(
     }
   );
 
-  if (!res.ok) {
-    if (res.status === 460) {
-      throw Error('AccountingReservationError', {
-        cause: {
-          error_code: 'ACCOUNTING_RESERVATION_ERROR',
-          hint: 'No reservation could be made in the accounting service',
-        },
-      });
-    }
-    if (res.status === 461) {
-      throw Error('InsufficientFundsError', {
-        cause: {
-          error_code: 'INSUFFICIENT_FUNDS_ERROR',
-          hint: 'Not enough credits to run the notebook',
-        },
-      });
-    }
-    if (res.status === 462) {
-      throw Error('JupyterError', {
-        cause: {
-          error_code: 'JUPYTER_ERROR',
-          hint: 'The notebook could not be launched in Jupyter',
-        },
-      });
-    }
-  }
+  throwIfKnownNotebookError(res);
 
   return assertApiResponse(res);
 }
@@ -170,7 +157,7 @@ export async function startNotebook(
 /**
  * Fetch the session size profiles the notebook service offers.
  * Use the returned `name` values as the `profile` argument of startNotebook /
- * startEmptyNotebook, and `default_profile` to preselect the default option.
+ * startNotebookSession, and `default_profile` to preselect the default option.
  */
 export async function getNotebookProfiles(): Promise<NotebookProfilesResponse> {
   const res = await authFetch(`${config.NOTEBOOK_API_URL}/profiles`, {
@@ -181,78 +168,175 @@ export async function getNotebookProfiles(): Promise<NotebookProfilesResponse> {
   return assertApiResponse(res);
 }
 
-/**
- * Start an empty jupyterhub notebook
- * @param vlabId : ID of the virtual lab
- * @param projectId : ID of the project
- * @param cloud : notebook service accepts 'cell_a', 'aws', 'cell_b', 'azure'
- * @param profile : optional session size profile name (see getNotebookProfiles). Omit for the default size.
- */
-export async function startEmptyNotebook(
-  virtualLabId: string,
-  projectId: string,
-  computeCell: string, // accepted: aws, azure, cell_a, cell_b as notebook service does conversion
-  profile?: string
-): Promise<NotebookStartResponse> {
-  const session = await getSession();
+export const NotebookSessionKind = { Notebook: 'notebook', Sandbox: 'sandbox' } as const;
 
-  if (!session) {
-    throw Error('no session found', {
-      cause: {
-        error_code: 'SESSION_NOT_FOUND',
-        hint: 'You need to be logged in to start a notebook',
-      },
-    });
-  }
+export const NotebookSessionState = {
+  Running: 'running',
+  Starting: 'starting',
+  Stopping: 'stopping',
+} as const;
 
-  const request: EmptyNotebookStartRequest = {
-    vlabId: virtualLabId,
-    projectId: projectId,
-    session: {
-      idToken: session.idToken,
-      accessToken: session.accessToken,
-      user: {
-        email: session.user.email ?? '',
-        id: session.user.id,
-        name: session.user.name ?? '',
-        username: session.user.username,
-      },
-    },
-    cloud: computeCell,
-    ...(profile ? { profile } : {}),
-  };
-  const res = await authFetch(`${config.NOTEBOOK_API_URL}/empty/start`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(request),
+const sessionFields = {
+  state: z.enum(NotebookSessionState),
+  profile: z.string().nullable(),
+  started_on: z.string().nullable(),
+  url: z.string(),
+};
+
+const NotebookSessionSchema = z.discriminatedUnion('kind', [
+  z.object({
+    ...sessionFields,
+    kind: z.literal(NotebookSessionKind.Notebook),
+    session_number: z.number().int(),
+  }),
+  z.object({
+    ...sessionFields,
+    kind: z.literal(NotebookSessionKind.Sandbox),
+    session_number: z.number().int().nullable(),
+  }),
+]);
+
+const NotebookSessionsResponseSchema = z.object({
+  sessions: z.array(NotebookSessionSchema),
+  max_sessions: z.number().int(),
+});
+
+/** Entries this client does not recognise (a new state or kind) are skipped, not fatal. */
+const LenientSessionsResponseSchema = z.object({
+  sessions: z.array(z.unknown()).transform((entries) =>
+    entries.flatMap((entry) => {
+      const parsed = NotebookSessionSchema.safeParse(entry);
+      return parsed.success ? [parsed.data] : [];
+    })
+  ),
+  max_sessions: z.number().int(),
+});
+
+export type TNotebookSession = z.infer<typeof NotebookSessionSchema>;
+/** A session the user can open or stop, as opposed to an agent sandbox. */
+export type TOpenableSession = Extract<
+  TNotebookSession,
+  { kind: typeof NotebookSessionKind.Notebook }
+>;
+export type TNotebookSessionState = TNotebookSession['state'];
+export type TNotebookSessionsResponse = z.infer<typeof NotebookSessionsResponseSchema>;
+
+export interface INotebookSessionResponse {
+  message: string;
+  session_number: number;
+  url: string;
+}
+
+export interface INotebookTemplateRef {
+  id: string;
+  filename: string;
+}
+
+export type TNotebookSessionScope = { vlabId: string; projectId: string; cloud: string };
+
+const sessionsUrl = (path = '') => `${config.NOTEBOOK_API_URL}/sessions${path}`;
+
+const scopeQuery = ({ vlabId, projectId, cloud }: TNotebookSessionScope) =>
+  new URLSearchParams({ vlabId, projectId, cloud }).toString();
+
+const templateFields = (template?: INotebookTemplateRef) =>
+  template
+    ? {
+        analysis_notebook_template_id: template.id,
+        analysis_notebook_template_filename: template.filename,
+      }
+    : {};
+
+async function sessionRequest<T>(
+  url: string,
+  init: RequestInit,
+  fetcher: typeof authFetch = authFetch
+): Promise<T> {
+  const res = await fetcher(url, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...init.headers },
   });
-
-  if (!res.ok) {
-    if (res.status === 460) {
-      throw Error('AccountingReservationError', {
-        cause: {
-          error_code: 'ACCOUNTING_RESERVATION_ERROR',
-          hint: 'No reservation could be made in the accounting service',
-        },
-      });
-    }
-    if (res.status === 461) {
-      throw Error('InsufficientFundsError', {
-        cause: {
-          error_code: 'INSUFFICIENT_FUNDS_ERROR',
-          hint: 'Not enough credits to run the notebook',
-        },
-      });
-    }
-    if (res.status === 462) {
-      throw Error('JupyterError', {
-        cause: {
-          error_code: 'JUPYTER_ERROR',
-          hint: 'The notebook could not be launched in Jupyter',
-        },
-      });
-    }
-  }
-
+  throwIfKnownNotebookError(res);
   return assertApiResponse(res);
+}
+
+/** Running notebook sessions of the current user in a project, plus agent sandboxes. */
+export async function listNotebookSessions(
+  scope: TNotebookSessionScope
+): Promise<TNotebookSessionsResponse> {
+  const data = await sessionRequest(`${sessionsUrl()}?${scopeQuery(scope)}`, { method: 'GET' });
+  return LenientSessionsResponseSchema.parse(data);
+}
+
+/**
+ * Start a new session; the service picks its number and enforces the concurrent limit.
+ * Not retried: every request starts another session.
+ */
+export function startNotebookSession(
+  scope: TNotebookSessionScope & { profile?: string; template?: INotebookTemplateRef }
+): Promise<INotebookSessionResponse> {
+  const { vlabId, projectId, cloud, profile, template } = scope;
+  return sessionRequest(
+    sessionsUrl(),
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        vlabId,
+        projectId,
+        cloud,
+        ...(profile ? { profile } : {}),
+        ...templateFields(template),
+      }),
+    },
+    authFetchWithoutRetry
+  );
+}
+
+/** Open a running session without starting a pod or a new accounting session. */
+export function openNotebookSession(
+  sessionNumber: number,
+  scope: TNotebookSessionScope & { template?: INotebookTemplateRef }
+): Promise<INotebookSessionResponse> {
+  const { vlabId, projectId, cloud, template } = scope;
+  return sessionRequest(sessionsUrl(`/${sessionNumber}/open`), {
+    method: 'POST',
+    body: JSON.stringify({
+      vlabId,
+      projectId,
+      cloud,
+      ...templateFields(template),
+    }),
+  });
+}
+
+export interface INotebookSessionActivity {
+  /** False when the session's Jupyter server could not be queried. */
+  reachable: boolean;
+  notebooks: {
+    path: string;
+    type: string;
+    kernel_name: string | null;
+    execution_state: string | null;
+    last_activity: string | null;
+  }[];
+  terminals: { name: string; last_activity: string | null }[];
+}
+
+/** Notebooks and terminals open in a running session. */
+export function getNotebookSessionActivity(
+  sessionNumber: number,
+  scope: TNotebookSessionScope
+): Promise<INotebookSessionActivity> {
+  return sessionRequest(sessionsUrl(`/${sessionNumber}/activity?${scopeQuery(scope)}`), {
+    method: 'GET',
+  });
+}
+
+export function stopNotebookSession(
+  sessionNumber: number,
+  scope: TNotebookSessionScope
+): Promise<INotebookSessionResponse> {
+  return sessionRequest(sessionsUrl(`/${sessionNumber}?${scopeQuery(scope)}`), {
+    method: 'DELETE',
+  });
 }
