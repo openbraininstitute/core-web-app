@@ -283,6 +283,25 @@ export interface IReportedIssues {
 /** One issue of the form at a field (`/section/field`, `/section/entry/field`) or at an entry. */
 export type TFieldIssue = { path: string; message: string };
 
+/** How the scanned fields of a config combine: every combination, or paired by position. */
+export const ScanType = { Grid: 'grid', Coupled: 'coupled' } as const;
+export type TScanType = (typeof ScanType)[keyof typeof ScanType];
+
+/** The root field of obi-one's scan configs that holds the scan type. */
+export const SCAN_TYPE_KEY = 'scan_type';
+
+/** A field of the config that holds a list where the schema also takes one value. */
+export interface IScanDimension {
+  path: readonly (string | number)[];
+  root: string;
+  /** The dictionary entry holding it; empty for a block with a form of its own. */
+  entry: string;
+  /** The entry's name, or the title of the root element. */
+  owner: string;
+  label: string;
+  values: readonly unknown[];
+}
+
 /** Every issue of the form: the schema errors, per field too, and the issues that fields report. */
 export interface IScanConfigIssues {
   getErrors: () => TConfigErrors;

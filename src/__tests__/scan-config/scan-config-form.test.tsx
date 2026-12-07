@@ -127,6 +127,31 @@ describe('ScanConfigForm', () => {
     expect(setLoading).toHaveBeenLastCalledWith(false);
   });
 
+  it('asks obi-one for the number of configurations of a coupled scan, not a grid', async () => {
+    const schema = {
+      properties: {
+        ...SCHEMA.properties,
+        scan_type: { anyOf: [{ type: 'string' }, { type: 'null' }], ui_hidden: true },
+        stimuli: {
+          ui_element: 'block_single',
+          properties: { amplitude: { anyOf: [{ type: 'number' }, { type: 'array' }] } },
+        },
+      },
+    } as unknown as ConfigSchema;
+    const { store, setCampaignId } = renderForm({ schema });
+    store.set({ info: { campaign_name: 'name' }, stimuli: { amplitude: [0.1, 0.2, 0.3] } });
+
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(setCampaignId).toHaveBeenCalledTimes(1));
+    store.set((config) => ({ ...config, scan_type: 'coupled' }));
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(setCampaignId).toHaveBeenCalledTimes(2));
+
+    expect(
+      generateScanConfigCampaign.mock.calls.map(([args]) => args.expectedCoordinateCount)
+    ).toEqual([undefined, 3]);
+  });
+
   it('does not generate when Enter is pressed in a text input', () => {
     renderForm();
     const input = screen.getByLabelText('Campaign name');

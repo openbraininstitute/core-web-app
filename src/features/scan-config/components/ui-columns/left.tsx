@@ -1,4 +1,4 @@
-import { useAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai';
 import { useEffect } from 'react';
 
 import { RootElement } from '@/features/scan-config/components/root-element';
@@ -9,13 +9,18 @@ import {
   type TScanConfigActivity,
 } from '@/features/scan-config/types';
 import { useAIConfig } from '@/services/ai-agent';
-import { pendingRestoreConfigAtom, restorePreviewActiveAtom } from '@/state/config-highlights';
+import {
+  expandedRootElementsAtom,
+  pendingRestoreConfigAtom,
+  restorePreviewActiveAtom,
+} from '@/state/config-highlights';
 
 import { EditWithChatButton } from '../edit-with-chat-button';
 import GenerateConfigButton from '../generate-config-button';
 import GenerateNewCampaignButton from '../generate-new-campaign-button';
+import { ScanTypePanel } from '../scan-mode/panel';
 
-import type { Config } from '@/features/scan-config/types';
+import type { Config, IScanDimension } from '@/features/scan-config/types';
 import type { TScanConfigWorkflowI18n } from '@/features/scan-config/workflow/types';
 
 export default function Left({
@@ -65,6 +70,14 @@ export default function Left({
   const { aiConfig, setAiConfig } = useAIConfig();
   const [pendingRestoreConfig, setPendingRestoreConfig] = useAtom(pendingRestoreConfigAtom);
   const [restorePreviewActive] = useAtom(restorePreviewActiveAtom);
+  const setExpandedRootElements = useSetAtom(expandedRootElementsAtom);
+
+  const showDimension = (dimension: IScanDimension) => {
+    setExpandedRootElements((previous) => new Set(previous).add(dimension.root));
+    setSelectedRootElement(dimension.root);
+    setSelectedEntry(dimension.entry);
+    setEditing(true);
+  };
 
   // Compute flash animations from config updates (replaces per-RootElement CustomEvent listeners)
   useConfigUpdateFlashes();
@@ -151,6 +164,11 @@ export default function Left({
         // Ruled off from the blocks, with room under it for its shadow, its foot level with the
         // preview's boxes.
         <div className="mt-auto w-full border-t border-gray-200 px-2 pt-3 pb-3">
+          <ScanTypePanel
+            schema={schema}
+            disabled={loading || !!campaignId}
+            onPick={showDimension}
+          />
           <GenerateConfigButton
             loading={loading}
             campaignId={campaignId}
@@ -162,6 +180,7 @@ export default function Left({
 
       {readOnly && !!campaignId && (
         <div className="mt-auto w-full border-t border-gray-200 px-2 pt-3 pb-3">
+          <ScanTypePanel schema={schema} disabled onPick={showDimension} />
           <GenerateNewCampaignButton campaignId={campaignId} activity={activity} i18n={i18n} />
         </div>
       )}
