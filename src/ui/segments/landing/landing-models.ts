@@ -19,10 +19,10 @@ type LandingModel = {
 const MODELS: readonly LandingModel[] = [
   {
     label: 'Experiment with neural circuits',
-    img: '/static/landing-v1/microcircuits.jpg',
-    video: '/static/landing-v1/microcircuits.mp4',
+    img: '/static/landing-v1/microcircuits.jpg?v=2',
+    video: '/static/landing-v1/microcircuits.mp4?v=2',
     originalVideo: true,
-    heroBounds: { x: 0.31328, y: 0.08472, width: 0.36953, height: 0.83056 },
+    heroBounds: { x: 0.09212, y: 0.02963, width: 0.86349, height: 0.94259 },
     zoom: 1.7,
     hero: 640,
     alt: 'Simulated cortical microcircuit, its neurons firing',
