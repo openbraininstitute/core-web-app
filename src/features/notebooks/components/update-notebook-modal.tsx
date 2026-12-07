@@ -20,14 +20,11 @@ import {
 } from '@/api/entitycore/queries/analysis-notebook-template';
 import { deleteAsset, getAssets } from '@/api/entitycore/queries/assets';
 import { uploadNotebookTemplateFile } from '@/api/entitycore/queries/experimental/analysis-notebook-template';
-import { getConsortia } from '@/api/entitycore/queries/general/consortium-agent';
 import {
   createContribution,
   deleteContribution,
   getContributions,
 } from '@/api/entitycore/queries/general/contribution';
-import { getOrganizations } from '@/api/entitycore/queries/general/organization-agent';
-import { getPersons } from '@/api/entitycore/queries/general/person-agent';
 import { getRoles } from '@/api/entitycore/queries/general/role';
 import { isNotebook } from '@/api/entitycore/types';
 import { AssetContentType, AssetLabel } from '@/api/entitycore/types/shared/global';
@@ -48,6 +45,7 @@ import { Input } from '@/ui/molecules/input';
 import { Modal } from '@/ui/molecules/modal';
 import { SelectPopover } from '@/ui/molecules/select-popover';
 import { AssetUpload } from '@/ui/segments/contribute/shared/components/asset-upload';
+import { useAgentQueryFns } from '@/ui/segments/contribute/shared/hooks';
 import { AgentType } from '@/ui/segments/contribute/shared/types';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 import { cn } from '@/utils/css-class';
@@ -139,12 +137,6 @@ const ASSET_FILE_CONFIGS = [
     },
   },
 ] as const;
-
-const QUERY_FN_MAPPING = {
-  [AgentType.Person.key]: getPersons,
-  [AgentType.Organization.key]: getOrganizations,
-  [AgentType.Consortium.key]: getConsortia,
-} as const;
 
 const AGENT_TYPE_OPTIONS = Object.entries(AgentType).map(([, value]) => ({
   label: value.label,
@@ -1136,9 +1128,11 @@ function NewContributionRow({
     []
   );
 
+  const agentQueryFns = useAgentQueryFns();
+
   const AgentDropdown = useMemo(() => {
     if (!value.agent_type) return null;
-    const queryFn = QUERY_FN_MAPPING[value.agent_type as keyof typeof QUERY_FN_MAPPING];
+    const queryFn = agentQueryFns[value.agent_type];
     if (!queryFn) return null;
     return AsyncSelectFormItem<PaginationFilter, Agent>({
       id: `update-agent-${value.agent_type}-selector`,
@@ -1152,7 +1146,7 @@ function NewContributionRow({
       searchable: true,
       searchField: 'pref_label__ilike',
     });
-  }, [value.agent_type]);
+  }, [value.agent_type, agentQueryFns]);
 
   return (
     <Card className="relative mb-2 gap-0 p-4 shadow-sm!" borderless>

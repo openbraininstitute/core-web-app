@@ -231,6 +231,7 @@ export const keyBuilder = {
     `${prefix}-agents`,
     { agentType },
   ],
+  ownPerson: () => [`${prefix}-own-person`],
   roles: ({ roleType }: { roleType: 'contributor' | 'owner' | 'viewer' }) => [
     `${prefix}-roles`,
     { roleType },
