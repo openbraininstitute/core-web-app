@@ -12,6 +12,8 @@ OUT = ROOT / 'public/static/website-optimized'
 OUT.mkdir(parents=True, exist_ok=True)
 models = ['fly-brain', 'microcircuits', 'somatosensory', 'hippocampus-growth', 'full-brain', 'thalamus-growth', 'dendrite-ride', 'neocortex-growth']
 films = ['virtual-labs', 'explore-data-models', 'models-mosaic', 'simulation-configuration', 'notebooks', 'education', 'get-started-mosaic']
+# Portrait masters scaled to the 16:9 variants' height rather than their width.
+height_capped = {'microcircuits'}
 jobs = []
 for name in models:
     source = f'/static/landing-v1/{name}.mp4'
@@ -22,11 +24,13 @@ for name in films:
 def encode(job):
     source, variant = job
     original = ROOT / 'public' / source.lstrip('/')
-    recipe = f'v2-{variant}-crf27-fps24'
+    capped = original.stem in height_capped
+    recipe = f'v2-{variant}-crf27-fps24' + ('-height' if capped else '')
     digest = hashlib.sha256(original.read_bytes() + recipe.encode()).hexdigest()[:12]
     output = OUT / f'{original.stem}-{variant}-{digest}.mp4'
     if not output.exists():
         width = 960 if variant == 'preview' else 1280 if variant == 'full' else 1440
+        scale = f'scale=-2:min({width * 9 // 16}\\,ih)' if capped else f'scale=min({width}\\,iw):-2'
         args = ['ffmpeg', '-v', 'error', '-y', '-i', str(original)]
         if variant == 'preview':
             # Growth clips must show a developed model, rather than their sparse opening frames.
@@ -34,7 +38,7 @@ def encode(job):
                 'format=duration', '-of', 'default=nw=1:nk=1', str(original)]))
             offset = max(0, duration - 3) if 'growth' in source else 0
             args += ['-ss', str(offset), '-t', '3']
-        args += ['-map', '0:v:0', '-an', '-vf', f'scale=min({width}\\,iw):-2,fps=24',
+        args += ['-map', '0:v:0', '-an', '-vf', f'{scale},fps=24',
                  '-c:v', 'libx264', '-crf', '27', '-preset', 'slow', '-threads', '2',
                  '-maxrate', '2500k' if variant == 'chapter' else '1500k', '-bufsize', '5000k',
                  '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(output)]
