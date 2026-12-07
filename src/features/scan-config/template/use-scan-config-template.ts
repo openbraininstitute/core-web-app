@@ -37,7 +37,7 @@ import { clearDiffStateAtom, expandedRootElementsAtom } from '@/state/config-hig
 
 import { useFormRevealed } from './use-form-revealed';
 
-import type { ConfigValue, TRootBlockElement } from '@/features/scan-config/types';
+import type { ConfigValue } from '@/features/scan-config/types';
 import type { ScanConfigTemplateProps } from './types';
 
 /**
@@ -153,8 +153,9 @@ export function useScanConfigTemplate({
     [configStore, schema, setConfig, setExpandedRootElements]
   );
 
-  // the left column lists block elements only, so a value field is never selected
-  const selectedSchema = schema.properties[selectedRootElement] as TRootBlockElement;
+  const selectedRoot = schema.properties[selectedRootElement];
+  const selectedSchema =
+    selectedRoot && isRootBlockElement(selectedRoot) ? selectedRoot : undefined;
   const previousCampaignId = usePrevious(campaignId);
   const isCampaignIdChanged = previousCampaignId !== campaignId;
 

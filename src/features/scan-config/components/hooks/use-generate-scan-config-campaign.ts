@@ -42,11 +42,8 @@ export function useGenerateScanConfigCampaign({
     campaignEntityType ?? getTargetType({ activity, sourceType: entityType });
 
   return useMutation({
-    mutationFn: (variables: {
-      config: unknown;
-      generatedApiUrl: string;
-      expectedCoordinateCount?: number;
-    }) => generateScanConfigCampaign({ ctx, ...variables }),
+    mutationFn: (variables: { config: unknown; generatedApiUrl: string }) =>
+      generateScanConfigCampaign({ ctx, ...variables }),
     onSuccess: (campaignId) => {
       queryClient.invalidateQueries({
         predicate: (query) => {

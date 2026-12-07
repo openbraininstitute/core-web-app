@@ -2,11 +2,13 @@
 
 import { WarningFilled } from '@ant-design/icons';
 import { Switch } from 'antd';
-import { useState } from 'react';
+import { isEqual } from 'es-toolkit';
+import { useCallback, useState } from 'react';
 
 import { Chevron } from '@/features/scan-config/components/components';
 import { renderMathInText } from '@/features/scan-config/components/shared/render-math-in-text';
 import {
+  type Config,
   type ConfigSchema,
   type IScanDimension,
   SCAN_TYPE_KEY,
@@ -14,13 +16,19 @@ import {
   type TScanType,
 } from '@/features/scan-config/types';
 import {
+  useConfigValue,
   useReportIssue,
   useSetConfig,
-  useWholeConfig,
 } from '@/features/scan-config/use-config-store';
+import { Collapse } from '@/ui/molecules/collapse';
 import { cn } from '@/utils/css-class';
 
-import { coupledSize, gridSize, hasScanType, scanDimensions, scanTypeOf } from './scan-dimensions';
+import { coupledSize, gridSize, scanDimensions, scanTypeOf } from './scan-dimensions';
+
+const TYPE_LABEL: Record<TScanType, string> = {
+  [ScanType.Grid]: 'Grid',
+  [ScanType.Coupled]: 'Coupled',
+};
 
 const TYPE_HINT: Record<TScanType, string> = {
   [ScanType.Grid]: 'Every combination of the scanned values runs.',
@@ -34,10 +42,7 @@ const COUPLED_LENGTHS_ISSUE =
 const configurations = (count: number) =>
   `${count} ${count === 1 ? 'configuration' : 'configurations'}`;
 
-/**
- * Grid or coupled, with the number of configurations; it opens upwards onto the scanned fields.
- * Shown once two fields are scanned, or while the config is coupled.
- */
+/** Shown once two fields are scanned, or while the config is coupled. */
 export function ScanTypePanel({
   schema,
   disabled,
@@ -47,17 +52,24 @@ export function ScanTypePanel({
   disabled: boolean;
   onPick: (dimension: IScanDimension) => void;
 }) {
-  const config = useWholeConfig();
+  const { scanType, dimensions } = useConfigValue(
+    useCallback(
+      (config: Config) => ({
+        scanType: scanTypeOf(config),
+        dimensions: scanDimensions(config, schema),
+      }),
+      [schema]
+    ),
+    isEqual
+  );
   const setConfig = useSetConfig();
   const [open, setOpen] = useState(false);
 
-  const dimensions = scanDimensions(config, schema);
-  const scanType = scanTypeOf(config);
   const coupled = scanType === ScanType.Coupled;
   const size = coupledSize(dimensions);
   const isShort = (dimension: IScanDimension) => coupled && dimension.values.length < size;
   const mismatched = dimensions.some(isShort);
-  const shown = hasScanType(schema) && (dimensions.length > 1 || coupled);
+  const shown = SCAN_TYPE_KEY in schema.properties && (dimensions.length > 1 || coupled);
 
   useReportIssue(SCAN_TYPE_KEY, shown && mismatched ? COUPLED_LENGTHS_ISSUE : undefined);
 
@@ -74,17 +86,12 @@ export function ScanTypePanel({
       aria-label="Scan"
       className="border-neutral-2 mb-3 rounded-xl border bg-white px-3 py-2"
     >
-      <div
-        className={cn(
-          'grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none',
-          open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-        )}
-        inert={!open}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <ul className="flex max-h-40 flex-col gap-0.5 overflow-y-auto text-xs">
-            {dimensions.map((dimension) => (
-              <li key={JSON.stringify(dimension.path)}>
+      <Collapse open={open}>
+        <ul className="flex max-h-40 flex-col gap-0.5 overflow-y-auto text-xs">
+          {dimensions.map((dimension) => {
+            const short = isShort(dimension);
+            return (
+              <li key={dimension.path.join('/')}>
                 <button
                   type="button"
                   data-testid="scan-config-scan-dimension"
@@ -99,28 +106,25 @@ export function ScanTypePanel({
                   <span
                     className={cn(
                       'shrink-0 font-semibold tabular-nums',
-                      isShort(dimension) ? 'text-warning' : 'text-primary-9'
+                      short ? 'text-warning' : 'text-primary-9'
                     )}
                   >
-                    {isShort(dimension)
-                      ? `${dimension.values.length} of ${size}`
-                      : dimension.values.length}
+                    {short ? `${dimension.values.length} of ${size}` : dimension.values.length}
                   </span>
                 </button>
               </li>
-            ))}
-          </ul>
-          <div className="border-neutral-2 mt-1.5 mb-2 border-b" />
-        </div>
-      </div>
+            );
+          })}
+        </ul>
+        <div className="border-neutral-2 mt-1.5 mb-2 border-b" />
+      </Collapse>
 
       <div className="flex items-center gap-2">
         <h4 className="text-primary-9 shrink-0 text-sm font-semibold">Scan:</h4>
         <div className="flex shrink-0 items-center gap-1.5">
           <TypeLabel
             type={ScanType.Grid}
-            label="Grid"
-            active={!coupled}
+            current={scanType}
             disabled={disabled}
             onPick={setScanType}
           />
@@ -135,8 +139,7 @@ export function ScanTypePanel({
           />
           <TypeLabel
             type={ScanType.Coupled}
-            label="Coupled"
-            active={coupled}
+            current={scanType}
             disabled={disabled}
             onPick={setScanType}
           />
@@ -176,17 +179,16 @@ export function ScanTypePanel({
 
 function TypeLabel({
   type,
-  label,
-  active,
+  current,
   disabled,
   onPick,
 }: {
   type: TScanType;
-  label: string;
-  active: boolean;
+  current: TScanType;
   disabled: boolean;
   onPick: (type: TScanType) => void;
 }) {
+  const active = type === current;
   return (
     <button
       type="button"
@@ -202,7 +204,7 @@ function TypeLabel({
         active ? 'text-primary-9 font-bold' : 'text-neutral-4 hover:text-primary-8'
       )}
     >
-      {label}
+      {TYPE_LABEL[type]}
     </button>
   );
 }

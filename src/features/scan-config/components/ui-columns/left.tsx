@@ -20,7 +20,7 @@ import GenerateConfigButton from '../generate-config-button';
 import GenerateNewCampaignButton from '../generate-new-campaign-button';
 import { ScanTypePanel } from '../scan-mode/panel';
 
-import type { Config, IScanDimension } from '@/features/scan-config/types';
+import type { Config, IScanDimension, TRootBlockElement } from '@/features/scan-config/types';
 import type { TScanConfigWorkflowI18n } from '@/features/scan-config/workflow/types';
 
 export default function Left({
@@ -119,42 +119,37 @@ export default function Left({
               {schema.properties &&
                 Object.entries(schema.properties)
                   .filter(
-                    ([_, rootElementSchema]) =>
-                      'group' in rootElementSchema &&
-                      rootElementSchema.group === group &&
+                    (entry): entry is [string, TRootBlockElement] =>
+                      isRootBlockElement(entry[1]) &&
+                      'group' in entry[1] &&
+                      entry[1].group === group &&
                       // schema-driven hide: skip root elements flagged `ui_hidden`
-                      !('ui_hidden' in rootElementSchema && rootElementSchema.ui_hidden)
+                      !('ui_hidden' in entry[1] && entry[1].ui_hidden)
                   )
-                  .sort(([_, a], [__, b]) => {
-                    if (!isRootBlockElement(a) || !isRootBlockElement(b)) return 0;
-                    return a.group_order - b.group_order;
-                  })
-                  .map(([k, rootElementSchema]) => {
-                    if (!isRootBlockElement(rootElementSchema)) return null;
-                    return (
-                      <RootElement
-                        key={k}
-                        rootElement={k}
-                        schema={schema}
-                        rootElementSchema={rootElementSchema}
-                        selectedRootElement={selectedRootElement}
-                        setSelectedRootElement={setSelectedRootElement}
-                        campaignId={campaignId}
-                        loading={loading}
-                        selectedEntry={selectedEntry}
-                        setSelectedEntry={setSelectedEntry}
-                        setEditing={setEditing}
-                        readOnly={readOnly}
-                        newKey={newKey}
-                        setNewKey={setNewKey}
-                        isEditingKey={isEditingKey}
-                        setIsEditingKey={setIsEditingKey}
-                        selectedMechanismsTab={selectedMechanismsTab}
-                        setSelectedMechanismsTab={setSelectedMechanismsTab}
-                        formShown={formShown}
-                      />
-                    );
-                  })}
+                  .sort(([_, a], [__, b]) => a.group_order - b.group_order)
+                  .map(([k, rootElementSchema]) => (
+                    <RootElement
+                      key={k}
+                      rootElement={k}
+                      schema={schema}
+                      rootElementSchema={rootElementSchema}
+                      selectedRootElement={selectedRootElement}
+                      setSelectedRootElement={setSelectedRootElement}
+                      campaignId={campaignId}
+                      loading={loading}
+                      selectedEntry={selectedEntry}
+                      setSelectedEntry={setSelectedEntry}
+                      setEditing={setEditing}
+                      readOnly={readOnly}
+                      newKey={newKey}
+                      setNewKey={setNewKey}
+                      isEditingKey={isEditingKey}
+                      setIsEditingKey={setIsEditingKey}
+                      selectedMechanismsTab={selectedMechanismsTab}
+                      setSelectedMechanismsTab={setSelectedMechanismsTab}
+                      formShown={formShown}
+                    />
+                  ))}
             </div>
           );
         })}

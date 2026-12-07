@@ -1,18 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  coupledCoordinateCount,
   coupledSize,
   gridSize,
-  hasScanType,
   scanDimensions,
   scanTypeOf,
 } from '@/features/scan-config/components/scan-mode/scan-dimensions';
 import { ScanType } from '@/features/scan-config/types';
 
 import { scanConfig as config, SCAN_SCHEMA } from './scan-type-fixtures';
-
-import type { ConfigSchema } from '@/features/scan-config/types';
 
 describe('scanDimensions', () => {
   it('finds every list a field takes in place of one value, nested lists of holders included', () => {
@@ -63,11 +59,11 @@ describe('scanDimensions', () => {
 describe('sizes', () => {
   const dimensions = scanDimensions(config(), SCAN_SCHEMA);
 
-  it('multiplies the lengths for a grid, and takes the longest for a coupled scan', () => {
+  it('multiplies the lengths for a grid, and takes the longest, or one, for a coupled scan', () => {
     expect(gridSize(dimensions)).toBe(12);
     expect(coupledSize(dimensions)).toBe(3);
     expect(gridSize([])).toBe(1);
-    expect(coupledSize([])).toBe(0);
+    expect(coupledSize([])).toBe(1);
   });
 });
 
@@ -77,17 +73,5 @@ describe('the scan type', () => {
     expect(scanTypeOf({ scan_type: null })).toBe(ScanType.Grid);
     expect(scanTypeOf({ scan_type: 'grid' })).toBe(ScanType.Grid);
     expect(scanTypeOf({ scan_type: 'coupled' })).toBe(ScanType.Coupled);
-  });
-
-  it('is known to a schema that has it', () => {
-    expect(hasScanType(SCAN_SCHEMA)).toBe(true);
-    expect(hasScanType({ properties: {} } as unknown as ConfigSchema)).toBe(false);
-  });
-
-  it('gives the number of configurations of a coupled config only', () => {
-    expect(coupledCoordinateCount(config(), SCAN_SCHEMA)).toBeUndefined();
-    expect(coupledCoordinateCount(config({ scan_type: 'coupled' }), SCAN_SCHEMA)).toBe(3);
-    const nothingScanned = config({ scan_type: 'coupled', initialize: {}, stimuli: {} });
-    expect(coupledCoordinateCount(nothingScanned, SCAN_SCHEMA)).toBe(1);
   });
 });

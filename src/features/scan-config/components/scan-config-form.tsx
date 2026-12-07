@@ -10,7 +10,6 @@ import {
   withCampaignInfo,
 } from '@/features/scan-config/components/campaign-info/info-block';
 import { useGenerateScanConfigCampaign } from '@/features/scan-config/components/hooks/use-generate-scan-config-campaign';
-import { coupledCoordinateCount } from '@/features/scan-config/components/scan-mode/scan-dimensions';
 import { ScanConfigResultsTab, scanConfigMessages } from '@/features/scan-config/helpers';
 import {
   ScanConfigActivity,
@@ -134,14 +133,7 @@ export function ScanConfigForm({
 
   const generate = (config: Config) => {
     setLoading(true);
-    generateCampaign.mutate(
-      {
-        config,
-        generatedApiUrl,
-        expectedCoordinateCount: coupledCoordinateCount(config, schema),
-      },
-      { onSettled: () => setLoading(false) }
-    );
+    generateCampaign.mutate({ config, generatedApiUrl }, { onSettled: () => setLoading(false) });
   };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {

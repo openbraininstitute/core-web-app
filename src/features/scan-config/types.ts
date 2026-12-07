@@ -970,7 +970,7 @@ export type TRootBlockElement = Exclude<ConfigSchema['properties'][string], IRoo
 export function isRootBlockElement(
   v: ConfigSchema['properties'][string] | Type
 ): v is TRootBlockElement {
-  return !isType(v) && !isRootValueField(v);
+  return !isType(v) && !!v.ui_element;
 }
 
 /** Whether a root field accepts `null`, which is then its default. */

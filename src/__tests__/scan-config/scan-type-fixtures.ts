@@ -7,13 +7,17 @@ const ONE_OR_SEVERAL = (title: string) => ({
   anyOf: [{ type: 'number' }, { type: 'array', items: { type: 'number' } }],
 });
 
+/** As obi-one's OpenAPI document gives it once dereferenced: FastAPI drops the `null` default. */
+export const SCAN_TYPE = {
+  anyOf: [{ enum: ['grid', 'coupled'], title: 'ScanType', type: 'string' }, { type: 'null' }],
+  title: 'Scan type',
+  ui_hidden: true,
+};
+
 export const SCAN_SCHEMA = {
   properties: {
     type: { const: 'CircuitSimulationScanConfig' },
-    scan_type: {
-      anyOf: [{ enum: ['grid', 'coupled'], type: 'string' }, { type: 'null' }],
-      ui_hidden: true,
-    },
+    scan_type: SCAN_TYPE,
     initialize: {
       title: 'Initialize',
       ui_element: ScanConfigUIElementDict.BlockSingle,

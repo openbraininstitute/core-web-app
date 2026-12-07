@@ -4,14 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { useConfigStoreSetup } from '@/features/scan-config/components/hooks/schema';
 import { isRootBlockElement, ScanConfigUIElementDict } from '@/features/scan-config/types';
 
-import type { Config, ConfigSchema } from '@/features/scan-config/types';
+import { SCAN_TYPE } from './scan-type-fixtures';
 
-// as obi-one's OpenAPI document gives it once dereferenced: FastAPI drops the `null` default
-const SCAN_TYPE = {
-  anyOf: [{ enum: ['grid', 'coupled'], title: 'ScanType', type: 'string' }, { type: 'null' }],
-  title: 'Scan type',
-  ui_hidden: true,
-};
+import type { Config, ConfigSchema } from '@/features/scan-config/types';
 
 const INFO = {
   title: 'Info',

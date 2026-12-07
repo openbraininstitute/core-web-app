@@ -2,6 +2,7 @@ import chroma from 'chroma-js';
 import { atom } from 'jotai';
 
 import { blockPaletteIndex } from '@/features/scan-config/components/color-by/palette';
+import { isSweepArray } from '@/features/scan-config/components/utils';
 
 import type {
   ElectrodeLocationPoint,
@@ -510,17 +511,6 @@ export function resolveScanIndex(
   const raw = selection?.[block]?.[param];
   if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0) return 0;
   return raw < length ? raw : 0;
-}
-
-/** A sweep value: array entries may be null while the user is typing. */
-type SweepValue = (number | null)[];
-
-function isSweepArray(value: unknown): value is SweepValue {
-  return (
-    Array.isArray(value) &&
-    value.length > 0 &&
-    value.every((entry) => entry === null || typeof entry === 'number')
-  );
 }
 
 /**

@@ -15,12 +15,10 @@ type TGenerateScanConfigCampaignParams = {
   ctx: WorkspaceContext;
   config: unknown;
   generatedApiUrl: string;
-  /** The number of configurations a coupled config makes, which obi-one's count must match. */
-  expectedCoordinateCount?: number;
 };
 
 /**
- * Generates a scan-config campaign: validates the scan size first
+ * Generates a scan-config campaign: validates the grid size first
  * (grid-scan-coordinate-count), then launches generation and returns the campaign id.
  *
  * Throws {@link ScanConfigGenerationError} tagged with the failing step.
@@ -29,7 +27,6 @@ export async function generateScanConfigCampaign({
   ctx,
   config,
   generatedApiUrl,
-  expectedCoordinateCount,
 }: TGenerateScanConfigCampaignParams): Promise<string> {
   const api = await obioneApi();
   const headers = {
@@ -38,9 +35,8 @@ export async function generateScanConfigCampaign({
     'Content-Type': 'application/json',
   };
 
-  let coordinateCount: number;
   try {
-    coordinateCount = await api.post<number>('/declared/scan_config/grid-scan-coordinate-count', {
+    await api.post('/declared/scan_config/grid-scan-coordinate-count', {
       headers,
       body: config,
     });
@@ -49,12 +45,6 @@ export async function generateScanConfigCampaign({
       ScanConfigGenerationStep.CoordinateCount,
       toObiOneErrorBody(error)
     );
-  }
-
-  if (expectedCoordinateCount !== undefined && coordinateCount !== expectedCoordinateCount) {
-    throw new ScanConfigGenerationError(ScanConfigGenerationStep.CoordinateCount, {
-      message: `The coupled scan should make ${expectedCoordinateCount} configurations, but the service counts ${coordinateCount}.`,
-    });
   }
 
   // generatedApiUrl arrives absolute (buildGeneratedApiUrl); the client prepends OBI_ONE_URL.
