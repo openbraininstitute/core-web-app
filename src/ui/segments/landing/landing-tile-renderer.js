@@ -131,6 +131,9 @@ export function createLandingTileRenderer(
   const BIG_W = heroAbove ? 960 : whiteField ? 760 : 720,
     BIG_H = heroAbove ? PHONE_HERO_H : whiteField ? 860 : 620,
     HERO_K = HERO_TILE.r / 330;
+  // on a phone, the band the small tiles keep clear round the chosen one, which stays inside it
+  const PHONE_MODEL_BAND = { x0: 720, x1: 1140 },
+    PHONE_MODEL_W = 0.85 * (PHONE_MODEL_BAND.x1 - PHONE_MODEL_BAND.x0);
   // ---- small white tiles round them, a new set on every pick, as on the first landing: each grown until its straight
   // edge almost touches a picture tile; a fade of lower, smaller ones round them; a few tiny ones for depth ----
   // (smaller in step with the picture tiles on a phone)
@@ -1175,7 +1178,11 @@ export function createLandingTileRenderer(
     const sourceH = nh * (1 + ((bounds?.height ?? 1) - 1) * progress);
     const aspect = bounds ? (nw * bounds.width) / (nh * bounds.height) : nw / nh;
     const maximumWidth =
-      heroAbove && bounds ? BIG_W * bounds.width : bounds && !whiteField ? 600 : BIG_W;
+      heroAbove && bounds
+        ? Math.min(BIG_W * bounds.width, PHONE_MODEL_W)
+        : bounds && !whiteField
+          ? 600
+          : BIG_W;
     // On phones, fit the complete source rather than letting framing bounds crop its branches.
     const maximumHeight = BIG_H * (heroAbove && bounds ? bounds.height : 1);
     // (whiteField) as big as the right third lets it be, whatever the film's own size
@@ -1616,8 +1623,8 @@ export function createLandingTileRenderer(
           )
             continue;
           const behindModel =
-            p.x + p.r > 720 &&
-            p.x - p.r < 1140 &&
+            p.x + p.r > PHONE_MODEL_BAND.x0 &&
+            p.x - p.r < PHONE_MODEL_BAND.x1 &&
             p.y + p.r > modelY - PHONE_HERO_H / 2 - 12 &&
             p.y - p.r < modelY + PHONE_HERO_H / 2 + 12;
           if (behindModel || !fits(p, occupied, 6)) continue;
