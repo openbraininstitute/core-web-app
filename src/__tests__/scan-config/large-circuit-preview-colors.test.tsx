@@ -348,6 +348,26 @@ describe('LargeCircuitPreview colours', () => {
     expect(fixtures.rendered).toHaveLength(0);
   });
 
+  // "Try again" reads the failed file again, so the reason beside it is that file's, not the
+  // positions another population lacks, whichever failed first.
+  it('gives the reason of the population that failed to load, beside "Try again"', () => {
+    fixtures.placement = {
+      placed: [],
+      failures: new Map([
+        ['vpm', new PopulationWithoutPositionsError('vpm')],
+        ['cortex', new Error('nodes.h5 could not be opened')],
+      ]),
+      positionless: new Set(['vpm']),
+      settled: true,
+      download: null,
+      retry: vi.fn(),
+    };
+    const { container } = draw({ population: CORTEX });
+
+    expect(container.textContent).toContain('nodes.h5 could not be opened');
+    expect(container.textContent).not.toContain(new PopulationWithoutPositionsError('vpm').message);
+  });
+
   // With nothing left on screen that a click could select, there is no click to
   // listen for.
   it('withdraws the click handler once the only other population is hidden', () => {
