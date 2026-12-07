@@ -3,6 +3,7 @@ import { isPlainObject } from '@/features/scan-config/components/utils';
 import {
   CIRCUIT_NEURONAL_MANIPULATION_SOURCE_FIELD,
   isCircuitNeuronalManipulationType,
+  isRootBlockElement,
   isType,
   ScanConfigUIElementDict,
 } from '@/features/scan-config/types';
@@ -89,7 +90,7 @@ function getBlockSchemaForState(
   rootSchema: ConfigSchema['properties'][string] | undefined,
   state: ConfigObject
 ): TBlock | null {
-  if (!rootSchema) return null;
+  if (!rootSchema || !isRootBlockElement(rootSchema)) return null;
 
   if (rootSchema.ui_element === ScanConfigUIElementDict.BlockDictionary) {
     return findMatchingBlock(rootSchema.additionalProperties?.oneOf, state);

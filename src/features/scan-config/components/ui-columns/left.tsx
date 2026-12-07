@@ -3,7 +3,11 @@ import { useEffect } from 'react';
 
 import { RootElement } from '@/features/scan-config/components/root-element';
 import { useConfigUpdateFlashes } from '@/features/scan-config/hooks/use-config-update-flashes';
-import { type ConfigSchema, isType, type TScanConfigActivity } from '@/features/scan-config/types';
+import {
+  type ConfigSchema,
+  isRootBlockElement,
+  type TScanConfigActivity,
+} from '@/features/scan-config/types';
 import { useAIConfig } from '@/services/ai-agent';
 import { pendingRestoreConfigAtom, restorePreviewActiveAtom } from '@/state/config-highlights';
 
@@ -109,11 +113,11 @@ export default function Left({
                       !('ui_hidden' in rootElementSchema && rootElementSchema.ui_hidden)
                   )
                   .sort(([_, a], [__, b]) => {
-                    if (isType(a) || isType(b)) return 0;
+                    if (!isRootBlockElement(a) || !isRootBlockElement(b)) return 0;
                     return a.group_order - b.group_order;
                   })
                   .map(([k, rootElementSchema]) => {
-                    if (isType(rootElementSchema)) return null;
+                    if (!isRootBlockElement(rootElementSchema)) return null;
                     return (
                       <RootElement
                         key={k}

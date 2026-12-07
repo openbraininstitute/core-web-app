@@ -25,6 +25,7 @@ import { useScanConfigEditingLocked } from '@/features/scan-config/hooks/use-con
 import { useScanConfigTab } from '@/features/scan-config/hooks/use-scan-config-tab';
 import {
   EModelOptimisationMechanismsTabs,
+  isRootBlockElement,
   isType,
   ScanConfigActivity,
   ScanConfigDefaultTab,
@@ -36,7 +37,7 @@ import { clearDiffStateAtom, expandedRootElementsAtom } from '@/state/config-hig
 
 import { useFormRevealed } from './use-form-revealed';
 
-import type { ConfigValue } from '@/features/scan-config/types';
+import type { ConfigValue, TRootBlockElement } from '@/features/scan-config/types';
 import type { ScanConfigTemplateProps } from './types';
 
 /**
@@ -62,7 +63,9 @@ export function useScanConfigTemplate({
   resultsTab,
 }: ScanConfigTemplateProps) {
   const [urlTab, setTab] = useScanConfigTab(activity, defaultTab, resultsTab);
-  const firstRoot = Object.entries(schema.properties).find(([, spec]) => !isType(spec))?.[0];
+  const firstRoot = Object.entries(schema.properties).find(([, spec]) =>
+    isRootBlockElement(spec)
+  )?.[0];
   const [selectedRootElement, setSelectedRootElement] = useState(firstRoot ?? '');
   const [editing, setEditing] = useState(true);
   const [selectedEntry, setSelectedEntry] = useState('');
@@ -150,7 +153,8 @@ export function useScanConfigTemplate({
     [configStore, schema, setConfig, setExpandedRootElements]
   );
 
-  const selectedSchema = schema.properties[selectedRootElement];
+  // the left column lists block elements only, so a value field is never selected
+  const selectedSchema = schema.properties[selectedRootElement] as TRootBlockElement;
   const previousCampaignId = usePrevious(campaignId);
   const isCampaignIdChanged = previousCampaignId !== campaignId;
 
