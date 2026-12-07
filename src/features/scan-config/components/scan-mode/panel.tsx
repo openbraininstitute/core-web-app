@@ -91,7 +91,7 @@ export function ScanTypePanel({
           {dimensions.map((dimension) => {
             const short = isShort(dimension);
             return (
-              <li key={dimension.path.join('/')}>
+              <li key={JSON.stringify(dimension.path)}>
                 <button
                   type="button"
                   data-testid="scan-config-scan-dimension"

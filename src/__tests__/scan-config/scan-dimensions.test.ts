@@ -46,6 +46,16 @@ describe('scanDimensions', () => {
     expect(scanDimensions(one, SCAN_SCHEMA)[0]?.values).toEqual([100]);
   });
 
+  it('counts a list of tuples for a field whose one value is a tuple', () => {
+    const tuples = config({ initialize: { section_types: [[1, 2], [3]] }, stimuli: {} });
+    expect(scanDimensions(tuples, SCAN_SCHEMA)).toMatchObject([
+      { label: 'Section types', values: [[1, 2], [3]] },
+    ]);
+
+    const oneTuple = config({ initialize: { section_types: [1, 2] }, stimuli: {} });
+    expect(scanDimensions(oneTuple, SCAN_SCHEMA)).toEqual([]);
+  });
+
   it('skips single values and the scan type itself', () => {
     const plain = config({
       scan_type: ScanType.Coupled,

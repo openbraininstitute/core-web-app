@@ -21,7 +21,18 @@ export const SCAN_SCHEMA = {
     initialize: {
       title: 'Initialize',
       ui_element: ScanConfigUIElementDict.BlockSingle,
-      properties: { simulation_length: ONE_OR_SEVERAL('Duration'), name: { title: 'Name' } },
+      properties: {
+        simulation_length: ONE_OR_SEVERAL('Duration'),
+        name: { title: 'Name' },
+        section_types: {
+          title: 'Section types',
+          anyOf: [
+            { type: 'array', items: { type: 'integer' } },
+            { type: 'array', items: { type: 'array', items: { type: 'integer' } } },
+            { type: 'null' },
+          ],
+        },
+      },
     },
     stimuli: {
       title: 'Stimuli',

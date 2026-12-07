@@ -21,10 +21,19 @@ const HOLDERS: ReadonlySet<unknown> = new Set([
   ScanConfigUIElementDict.ionChannelVariableModificationBySectionList,
 ]);
 
-function takesOneOrSeveral(paramSchema: { anyOf?: unknown }): boolean {
+/** A field whose one value is a tuple is scanned as a list of tuples. */
+function isScanned(paramSchema: { anyOf?: unknown }, value: unknown[]): boolean {
   if (!Array.isArray(paramSchema.anyOf)) return false;
-  const types = paramSchema.anyOf.map((branch) => (branch as { type?: unknown } | null)?.type);
-  return types.includes('array') && types.some((type) => type !== 'array' && type !== 'null');
+  const branches = paramSchema.anyOf as ({ type?: unknown; items?: { type?: unknown } } | null)[];
+  const types = branches.map((branch) => branch?.type);
+  if (types.includes('array') && types.some((type) => type !== 'array' && type !== 'null')) {
+    return true;
+  }
+  return (
+    value.length > 0 &&
+    value.every(Array.isArray) &&
+    branches.some((branch) => branch?.type === 'array' && branch.items?.type === 'array')
+  );
 }
 
 function titleOf(schema: { title?: unknown }, fallback: string): string {
@@ -70,7 +79,7 @@ function blockDimensions(
       }));
     }
 
-    if (!Array.isArray(value) || !takesOneOrSeveral(paramSchema)) return [];
+    if (!Array.isArray(value) || !isScanned(paramSchema, value)) return [];
     return [{ ...at, path: [...base, field], label, values: value }];
   });
 }
