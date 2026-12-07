@@ -144,6 +144,10 @@ const config: NextConfig = {
         source: '/images/start/:path*',
         headers: [{ key: 'Cache-Control', value: UNHASHED_MEDIA_CACHE_CONTROL }],
       },
+      {
+        source: '/summer-school-2026/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      },
       { source: '/', headers: cacheHeader },
       // Single-segment public landing pages (excluding `/app/*` and `/api/*`).
       // `[^/]+` keeps the match to one segment so nested routes don't pick this up.

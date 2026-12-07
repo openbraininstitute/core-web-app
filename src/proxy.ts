@@ -49,6 +49,7 @@ const ASSETS = [
   '/_next*',
   '/favicon.ico',
   '/video*',
+  '/summer-school-2026/*',
   '*.map',
 ];
 
