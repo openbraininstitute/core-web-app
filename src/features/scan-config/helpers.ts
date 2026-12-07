@@ -60,6 +60,8 @@ export const VALID_AI_CONFIG_KEYS = [
   'synapse_parameterization_config',
   'ion_channel_fitting_config',
   'circuit_simplification_config',
+  'circuit_extraction_config',
+  'emodel_efeature_extraction_config',
 ] as const;
 
 export type TAIConfigKey = (typeof VALID_AI_CONFIG_KEYS)[number];
@@ -76,7 +78,7 @@ export function findConfigKeyInState(state: Record<string, unknown>): TAIConfigK
  * Handles the circuit-scale ambiguity where Circuit + Simulate can map to
  * either circuit_simulation_config or me_model_with_synapses_simulation_config.
  *
- * Returns null when the activity has no AI config key (e.g. Validate and Extract: the AI agent has
+ * Returns null when the activity has no AI config key (e.g. Validate: the AI agent has
  * no key for them, so chat editing is off), rather than falling back to a
  * circuit-simulation key. The old fallback meant any unhandled activity silently published
  * its config under the wrong key, which is how Optimize behaved before it was handled here.
@@ -95,6 +97,12 @@ const BUILD_CONFIG_KEY_BY_SCHEMA: Partial<Record<SchemaName, TAIConfigKey>> = {
   [SchemaNameDict.IonChannelFittingScanConfig]: 'ion_channel_fitting_config',
 };
 
+/** Extract has several schemas under one activity too, so it dispatches the same way. */
+const EXTRACT_CONFIG_KEY_BY_SCHEMA: Partial<Record<SchemaName, TAIConfigKey>> = {
+  [SchemaNameDict.CircuitExtractionScanConfig]: 'circuit_extraction_config',
+  [SchemaNameDict.EModelEFeatureExtractionScanConfig]: 'emodel_efeature_extraction_config',
+};
+
 export function getConfigKeyForEntity(
   entityType: TExtendedEntitiesTypeDict,
   activity: TScanConfigActivity,
@@ -109,6 +117,9 @@ export function getConfigKeyForEntity(
   if (activity === ScanConfigActivity.Optimize) return 'emodel_optimization_config';
   if (activity === ScanConfigActivity.Build) {
     return (schemaName && BUILD_CONFIG_KEY_BY_SCHEMA[schemaName]) ?? null;
+  }
+  if (activity === ScanConfigActivity.Extract) {
+    return (schemaName && EXTRACT_CONFIG_KEY_BY_SCHEMA[schemaName]) ?? null;
   }
 
   if (activity !== ScanConfigActivity.Simulate) return null;
