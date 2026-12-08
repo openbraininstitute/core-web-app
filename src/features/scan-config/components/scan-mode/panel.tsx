@@ -7,6 +7,7 @@ import { useCallback, useState } from 'react';
 
 import { Chevron } from '@/features/scan-config/components/components';
 import { renderMathInText } from '@/features/scan-config/components/shared/render-math-in-text';
+import { ScanHintTooltip } from '@/features/scan-config/components/shared/scan-hint';
 import {
   type Config,
   type ConfigSchema,
@@ -31,10 +32,13 @@ const TYPE_LABEL: Record<TScanType, string> = {
 };
 
 const TYPE_HINT: Record<TScanType, string> = {
-  [ScanType.Grid]: 'Every combination of the scanned values runs.',
+  [ScanType.Grid]: 'every combination of the scanned values runs.',
   [ScanType.Coupled]:
-    'The scanned values are paired by position: the first value of every scanned field runs as one configuration, then the second, and so on.',
+    'values are paired by position, the first of every field together, then the second, and so on. Every scanned field needs the same number of values.',
 };
+
+const SCAN_TYPE_HINT_TITLE = 'How the scanned values combine';
+const ONE_FIELD_HINT = 'Both give the same result until you scan a second field.';
 
 const COUPLED_LENGTHS_ISSUE =
   'A coupled scan pairs values by position, so every scanned field needs the same number of values.';
@@ -77,7 +81,8 @@ export function ScanTypePanel({
 
   if (!shown) return null;
 
-  const total = coupled ? size : gridSize(dimensions);
+  const grid = gridSize(dimensions);
+  const total = coupled ? size : grid;
   const setScanType = (next: TScanType) =>
     setConfig((previous) => ({ ...previous, [SCAN_TYPE_KEY]: next }));
 
@@ -123,29 +128,39 @@ export function ScanTypePanel({
 
       <div className="flex items-center gap-2">
         <h4 className="text-primary-9 shrink-0 text-sm font-semibold">Scan:</h4>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <TypeLabel
-            type={ScanType.Grid}
-            current={scanType}
-            disabled={disabled}
-            onPick={setScanType}
-          />
-          <Switch
-            size="small"
-            data-testid="scan-config-scan-type-switch"
-            aria-label="Pair the scanned values by position"
-            checked={coupled}
-            disabled={disabled}
-            onChange={(checked) => setScanType(checked ? ScanType.Coupled : ScanType.Grid)}
-            style={{ backgroundColor: 'var(--color-primary-8)' }}
-          />
-          <TypeLabel
-            type={ScanType.Coupled}
-            current={scanType}
-            disabled={disabled}
-            onPick={setScanType}
-          />
-        </div>
+        <ScanHintTooltip
+          title={SCAN_TYPE_HINT_TITLE}
+          hint={
+            <ScanTypeHint
+              counts={{ [ScanType.Grid]: grid, [ScanType.Coupled]: size }}
+              oneField={dimensions.length === 1}
+            />
+          }
+        >
+          <div data-testid="scan-config-scan-type" className="flex shrink-0 items-center gap-1.5">
+            <TypeLabel
+              type={ScanType.Grid}
+              current={scanType}
+              disabled={disabled}
+              onPick={setScanType}
+            />
+            <Switch
+              size="small"
+              data-testid="scan-config-scan-type-switch"
+              aria-label="Pair the scanned values by position"
+              checked={coupled}
+              disabled={disabled}
+              onChange={(checked) => setScanType(checked ? ScanType.Coupled : ScanType.Grid)}
+              style={{ backgroundColor: 'var(--color-primary-8)' }}
+            />
+            <TypeLabel
+              type={ScanType.Coupled}
+              current={scanType}
+              disabled={disabled}
+              onPick={setScanType}
+            />
+          </div>
+        </ScanHintTooltip>
 
         <div className="ml-auto flex min-w-0 items-center gap-2">
           {mismatched && (
@@ -181,6 +196,26 @@ export function ScanTypePanel({
   );
 }
 
+function ScanTypeHint({
+  counts,
+  oneField,
+}: {
+  counts: Record<TScanType, number>;
+  oneField: boolean;
+}) {
+  return (
+    <>
+      {[ScanType.Grid, ScanType.Coupled].map((type) => (
+        <span key={type} data-testid={`scan-config-scan-type-hint-${type}`} className="mt-1 block">
+          <span className="font-semibold">{TYPE_LABEL[type]}:</span> {TYPE_HINT[type]} Here:{' '}
+          {configurations(counts[type])}.
+        </span>
+      ))}
+      {oneField && <span className="mt-1 block">{ONE_FIELD_HINT}</span>}
+    </>
+  );
+}
+
 function TypeLabel({
   type,
   current,
@@ -198,7 +233,6 @@ function TypeLabel({
       type="button"
       tabIndex={-1}
       data-testid={`scan-config-scan-type-${type}`}
-      title={TYPE_HINT[type]}
       disabled={disabled}
       onClick={() => {
         if (!active) onPick(type);

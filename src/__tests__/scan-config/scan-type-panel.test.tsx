@@ -37,6 +37,8 @@ function renderPanel(config: Config, { schema = SCAN_SCHEMA, disabled = false } 
 const panel = () => screen.queryByTestId('scan-config-scan-panel');
 const size = () => screen.getByTestId('scan-config-scan-size').textContent;
 const generate = () => screen.getByTestId('scan-config-submit') as HTMLButtonElement;
+const hint = (type: string) =>
+  screen.getAllByTestId(`scan-config-scan-type-hint-${type}`)[0]?.textContent;
 const SAME_LENGTHS = {
   initialize: { simulation_length: [100, 200] },
   stimuli: { 'Stimulus 1': { type: 'ConstantCurrentClampSomaticStimulus', amplitude: [0.1, 0.2] } },
@@ -138,6 +140,27 @@ describe('ScanTypePanel', () => {
     expect(onPick).toHaveBeenCalledWith(
       expect.objectContaining({ root: 'stimuli', entry: 'Stimulus 1' })
     );
+  });
+
+  it('explains both types with the configurations each makes here, once the switch is focused', () => {
+    renderPanel(scanConfig());
+    expect(screen.queryByText(/Both give the same result/)).toBeNull();
+
+    act(() => screen.getByTestId('scan-config-scan-type-switch').focus());
+    expect(hint('grid')).toMatch(/^Grid: every combination .* Here: 12 configurations\.$/);
+    expect(hint('coupled')).toMatch(
+      /^Coupled: values are paired by position.* Here: 3 configurations\.$/
+    );
+    expect(screen.queryByText(/Both give the same result/)).toBeNull();
+  });
+
+  it('says both types give the same result while one field is scanned', () => {
+    renderPanel(scanConfig({ stimuli: {} }));
+
+    act(() => screen.getByTestId('scan-config-scan-type-switch').focus());
+    expect(hint('grid')).toMatch(/Here: 3 configurations\.$/);
+    expect(hint('coupled')).toMatch(/Here: 3 configurations\.$/);
+    expect(screen.getAllByText(/Both give the same result/).length).toBeGreaterThan(0);
   });
 
   it('cannot be switched while disabled', () => {
