@@ -1265,11 +1265,11 @@ export function Walkthrough<C extends IWalkthroughChapter>({
               )}
             >
               {introContent && (
-                // the website header's glass, in with the header's buttons
+                // the website header's glass, not over the landing's hero
                 <div
                   aria-hidden
                   className={cn('absolute inset-0 -z-10', compactHeader.glass)}
-                  style={{ opacity: buttonsWait ? 0 : 1, transition: 'opacity 700ms ease' }}
+                  style={{ opacity: logoOnLanding ? 0 : 1, transition: 'opacity 700ms ease' }}
                 />
               )}
               <Link
