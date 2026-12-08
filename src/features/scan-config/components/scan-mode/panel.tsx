@@ -34,7 +34,7 @@ const TYPE_LABEL: Record<TScanType, string> = {
 const TYPE_HINT: Record<TScanType, string> = {
   [ScanType.Grid]: 'Every combination of the scanned parameters (i.e. the Cartesian product).',
   [ScanType.Coupled]:
-    'Values are paired by position, the first of every field together, then the second, and so on. Every scanned field needs the same number of values.',
+    'Every scanned field must have the same number of values. Values are then matched by position, the first of every field make one combination, then the second, and so on.',
 };
 
 const SCAN_TYPE_HINT_TITLE = 'How the scanned values combine';

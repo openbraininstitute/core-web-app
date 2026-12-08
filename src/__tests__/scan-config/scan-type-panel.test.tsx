@@ -167,7 +167,7 @@ describe('ScanTypePanel', () => {
       'Grid: Every combination of the scanned parameters (i.e. the Cartesian product).'
     );
     expect(hint('coupled')).toBe(
-      'Coupled: Values are paired by position, the first of every field together, then the second, and so on. Every scanned field needs the same number of values.'
+      'Coupled: Every scanned field must have the same number of values. Values are then matched by position, the first of every field make one combination, then the second, and so on.'
     );
   });
 
