@@ -1160,18 +1160,28 @@ export function createLandingTileRenderer(
     g.fillRect(0, 0, W, H);
     return featherLayer;
   }
-  // a film's current frame on a canvas: Safari ignores the blend mode when a video is drawn directly
-  const frameLayer = document.createElement('canvas');
-  function blendable(src) {
+  const MAX_FRAME_LAYERS = 2;
+  const frameLayers = [];
+  function videoFrameCanvas(src) {
     if (!(src instanceof HTMLVideoElement)) return src;
-    if (frameLayer.width !== src.videoWidth || frameLayer.height !== src.videoHeight) {
-      frameLayer.width = src.videoWidth;
-      frameLayer.height = src.videoHeight;
+    const layer =
+      frameLayers.find((l) => l.video === src) ??
+      (frameLayers.length < MAX_FRAME_LAYERS
+        ? { canvas: document.createElement('canvas') }
+        : frameLayers[0]);
+    layer.video = src;
+    const index = frameLayers.indexOf(layer);
+    if (index >= 0) frameLayers.splice(index, 1);
+    frameLayers.push(layer);
+    const { canvas } = layer;
+    if (canvas.width !== src.videoWidth || canvas.height !== src.videoHeight) {
+      canvas.width = src.videoWidth;
+      canvas.height = src.videoHeight;
     }
-    const g = frameLayer.getContext('2d');
+    const g = canvas.getContext('2d');
     if (!g) return src;
     g.drawImage(src, 0, 0);
-    return frameLayer;
+    return canvas;
   }
   // the example itself, out of its cube: from the size it has in the cube, on its way, to its own beside the field
   function drawFree(c, at, x, y, t, alpha) {
@@ -1225,16 +1235,32 @@ export function createLandingTileRenderer(
       // so fine branches outside those bounds remain visible, including over the navigation.
       const pixels = w / sourceW;
       ctx.drawImage(
-        blendable(src),
+        videoFrameCanvas(src),
         x - (sourceX + sourceW / 2) * pixels,
         y - (sourceY + sourceH / 2) * pixels,
         nw * pixels,
         nh * pixels
       );
     } else if (bounds) {
-      ctx.drawImage(blendable(src), sourceX, sourceY, sourceW, sourceH, x - w / 2, y - h / 2, w, h);
+      ctx.drawImage(
+        videoFrameCanvas(src),
+        sourceX,
+        sourceY,
+        sourceW,
+        sourceH,
+        x - w / 2,
+        y - h / 2,
+        w,
+        h
+      );
     } else {
-      ctx.drawImage(f.feather ? feathered(src, w, h) : blendable(src), x - w / 2, y - h / 2, w, h);
+      ctx.drawImage(
+        f.feather ? feathered(src, w, h) : videoFrameCanvas(src),
+        x - w / 2,
+        y - h / 2,
+        w,
+        h
+      );
     }
     ctx.restore();
   }
