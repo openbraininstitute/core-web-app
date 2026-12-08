@@ -1,3 +1,5 @@
+import { isEqual } from 'es-toolkit';
+
 import { DEFAULT_PAGE_SIZE_OPTIONS } from '@/features/data-grid/config';
 import { pruneAdvancedFilters } from '@/features/data-grid/core/domain/advanced-filters';
 import {
@@ -182,7 +184,7 @@ export class GridController<Row> {
   }
 
   private applyBrowseState({ page, pageSize, sort }: TBrowseState): void {
-    if (JSON.stringify(this.store.getSnapshot().sort) !== JSON.stringify(sort)) {
+    if (!isEqual(this.store.getSnapshot().sort, sort)) {
       this.store.dispatch({ type: GridActionType.SetSort, sort });
     }
     this.store.dispatch({ type: GridActionType.SetPageSize, pageSize });

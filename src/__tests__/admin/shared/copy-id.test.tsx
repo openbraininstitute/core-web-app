@@ -27,12 +27,11 @@ describe('copying an id', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(ID));
   });
 
-  it('shows an icon-first ID button in the header and copies the full id', async () => {
+  it('shows an ID button in the header and copies the full id', async () => {
     render(<PageHeader title="CA1 microcircuit" id={ID} />);
 
     const button = screen.getByRole('button', { name: 'Copy ID' });
     expect(button).toHaveTextContent(/^ID$/);
-    expect(button.firstElementChild?.textContent).toBe('');
     fireEvent.click(button);
 
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(ID));

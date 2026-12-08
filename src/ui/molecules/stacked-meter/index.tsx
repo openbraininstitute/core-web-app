@@ -1,4 +1,5 @@
 import { cn } from '@/utils/css-class';
+import { formatNumber } from '@/utils/format';
 
 import { MeterTone } from './types';
 
@@ -13,8 +14,6 @@ const TONE_CLASS: Record<TMeterTone, string> = {
   [MeterTone.Hatched]:
     'bg-[repeating-linear-gradient(135deg,var(--color-neutral-4)_0_2px,var(--color-neutral-2)_2px_5px)]',
 };
-
-const formatAmount = (value: number) => value.toLocaleString('en-US');
 
 const percent = (value: number, total: number) => `${Math.round((value / total) * 100)}%`;
 
@@ -32,7 +31,7 @@ export function MeterSwatch({ tone, className }: { tone: TMeterTone; className?:
 export function StackedMeter({
   parts,
   label,
-  format = formatAmount,
+  format = formatNumber,
   className,
 }: {
   parts: TMeterPart[];

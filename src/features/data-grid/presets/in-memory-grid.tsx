@@ -231,20 +231,22 @@ const BROWSE_KEY = 'browse';
 
 function createBrowseSource(initial: TBrowseState | undefined) {
   let value = initial;
-  const listeners = new Set<(state: TBrowseState) => void>();
+  let current: ((state: TBrowseState) => void) | undefined;
   const persistence: IStatePersistence = {
     load: () => value ?? null,
     save: () => {},
     subscribe: (_key, listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
+      current = listener;
+      return () => {
+        if (current === listener) current = undefined;
+      };
     },
   };
   return {
     persistence,
     set(next: TBrowseState) {
       value = next;
-      for (const listener of listeners) listener(next);
+      current?.(next);
     },
   };
 }
@@ -445,15 +447,10 @@ export function InMemoryGrid<Row>({
 
   const state = useGridState(controller);
 
-  const browsePage = browseState?.value.page;
-  const browsePageSize = browseState?.value.pageSize;
-  const browseSort = browseState && JSON.stringify(browseState.value.sort);
+  const browseKey = browseState && JSON.stringify(browseState.value);
   useEffect(() => {
-    if (browsePage === undefined || browsePageSize === undefined || browseSort === undefined) {
-      return;
-    }
-    browseSource.set({ page: browsePage, pageSize: browsePageSize, sort: JSON.parse(browseSort) });
-  }, [browseSource, browsePage, browsePageSize, browseSort]);
+    if (browseKey) browseSource.set(JSON.parse(browseKey));
+  }, [browseSource, browseKey]);
   const isServerMode = Boolean(dataSource);
   // Keyed on the slices the query reads, NOT on `state`: selection/expansion changes
   // must not give `query` a new identity and re-run the in-memory filter/sort/slice.
@@ -633,7 +630,6 @@ export function InMemoryGrid<Row>({
   );
 
   const colDefs = useMemo<Array<ColDef<TDisplayRow<Row>>>>(() => {
-    const rowHref = getRowHref && ((row: TDisplayRow<Row>) => getRowHref(row as Row));
     const expandInside = expansion?.columnId;
     const expandAlign = expansion?.align ?? 'right';
 
@@ -728,7 +724,10 @@ export function InMemoryGrid<Row>({
 
       return colDef;
     });
-    const linked = withRowLinks(defs, rowHref);
+    const linked = withRowLinks(
+      defs,
+      getRowHref as ((row: TDisplayRow<Row>) => string) | undefined
+    );
 
     // Fixed leading expander column when no host column was named.
     if (expansion && !expandInside) {

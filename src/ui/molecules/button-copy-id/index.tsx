@@ -17,8 +17,6 @@ interface ButtonCopyIdProps {
   value: string;
   /** Drops the visible label; the tooltip becomes the only affordance. */
   iconOnly?: boolean;
-  /** Puts the icon before the visible label. */
-  iconFirst?: boolean;
   /** Replaces the visible `label` text (`label` still names the button for assistive tech). */
   children?: ReactNode;
   classNames?: {
@@ -38,28 +36,10 @@ export function ButtonCopyId({
   tooltip = 'Database ID',
   label = 'Copy ID',
   iconOnly = false,
-  iconFirst = false,
   children,
   classNames,
 }: ButtonCopyIdProps) {
   const [, copyCampaignId, , copyingCampaignId] = useCopyToClipboard();
-
-  const text = !iconOnly && (children ?? <span className="text-base">{label}</span>);
-  const icon = (
-    <div
-      className={cn(
-        'flex size-8 items-center justify-center border',
-        'rounded-full border-neutral-2 border-solid hover:bg-gray-100 transition-colors',
-        classNames?.icon
-      )}
-    >
-      {copyingCampaignId ? (
-        <RiCheckLine className="text-green-400! text-sm" />
-      ) : (
-        <RiFileCopyLine className={cn('text-sm text-gray-400', classNames?.glyph)} />
-      )}
-    </div>
-  );
 
   const button = (
     <Button
@@ -67,17 +47,24 @@ export function ButtonCopyId({
       variant="ghost"
       type="button"
       aria-label={label}
-      className={cn(
-        'text-primary-9',
-        iconOnly ? 'size-9 p-0' : iconFirst ? 'pl-1' : 'pr-1',
-        classNames?.button
-      )}
+      className={cn('text-primary-9', iconOnly ? 'size-9 p-0' : 'pr-1', classNames?.button)}
       size="md"
       onClick={() => copyCampaignId(value)}
     >
-      {iconFirst && icon}
-      {text}
-      {!iconFirst && icon}
+      {!iconOnly && (children ?? <span className="text-base">{label}</span>)}
+      <div
+        className={cn(
+          'flex size-8 items-center justify-center border',
+          'rounded-full border-neutral-2 border-solid hover:bg-gray-100 transition-colors',
+          classNames?.icon
+        )}
+      >
+        {copyingCampaignId ? (
+          <RiCheckLine className="text-green-400! text-sm" />
+        ) : (
+          <RiFileCopyLine className={cn('text-sm text-gray-400', classNames?.glyph)} />
+        )}
+      </div>
     </Button>
   );
 

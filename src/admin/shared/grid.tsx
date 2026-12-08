@@ -74,7 +74,11 @@ function useUrlBrowseState({
 }): ISimpleBrowseState {
   const name = (key: string) => (urlKey ? `${urlKey}-${key}` : key);
   const [url, setUrl] = useQueryStates(
-    { page: parseAsInteger, size: parseAsInteger, sort: parseAsString },
+    {
+      page: parseAsInteger.withDefault(1),
+      size: parseAsInteger.withDefault(ADMIN_PAGE_SIZE),
+      sort: parseAsString,
+    },
     { shallow: true, urlKeys: { page: name('page'), size: name('size'), sort: name('sort') } }
   );
   const paramsKey = JSON.stringify(params);
@@ -84,19 +88,15 @@ function useUrlBrowseState({
   const onChange = useCallback(
     ({ page, pageSize, sort }: TBrowseState) => {
       setPageParams(paramsKey);
-      setUrl({
-        page: page > 1 ? page : null,
-        size: pageSize === ADMIN_PAGE_SIZE ? null : pageSize,
-        sort: sortParam(sort),
-      });
+      setUrl({ page, size: pageSize, sort: sortParam(sort) });
     },
     [paramsKey, setUrl]
   );
 
   return {
     value: {
-      page: filtersChanged ? 1 : Math.max(url.page ?? 1, 1),
-      pageSize: url.size && ADMIN_PAGE_SIZES.includes(url.size) ? url.size : ADMIN_PAGE_SIZE,
+      page: filtersChanged ? 1 : Math.max(url.page, 1),
+      pageSize: ADMIN_PAGE_SIZES.includes(url.size) ? url.size : ADMIN_PAGE_SIZE,
       sort: parseSort(url.sort, sortable),
     },
     onChange,
