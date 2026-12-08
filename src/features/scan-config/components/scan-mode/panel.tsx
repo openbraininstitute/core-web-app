@@ -32,13 +32,12 @@ const TYPE_LABEL: Record<TScanType, string> = {
 };
 
 const TYPE_HINT: Record<TScanType, string> = {
-  [ScanType.Grid]: 'every combination of the scanned values runs.',
+  [ScanType.Grid]: 'Every combination of the scanned parameters (i.e. the Cartesian product).',
   [ScanType.Coupled]:
-    'values are paired by position, the first of every field together, then the second, and so on. Every scanned field needs the same number of values.',
+    'Values are paired by position, the first of every field together, then the second, and so on. Every scanned field needs the same number of values.',
 };
 
 const SCAN_TYPE_HINT_TITLE = 'How the scanned values combine';
-const ONE_FIELD_HINT = 'Both give the same result until you scan a second field.';
 
 const COUPLED_LENGTHS_ISSUE =
   'A coupled scan pairs values by position, so every scanned field needs the same number of values.';
@@ -81,8 +80,7 @@ export function ScanTypePanel({
 
   if (!shown) return null;
 
-  const grid = gridSize(dimensions);
-  const total = coupled ? size : grid;
+  const total = coupled ? size : gridSize(dimensions);
   const setScanType = (next: TScanType) =>
     setConfig((previous) => ({ ...previous, [SCAN_TYPE_KEY]: next }));
 
@@ -131,15 +129,7 @@ export function ScanTypePanel({
 
       <div className="flex items-center gap-2">
         <h4 className="text-primary-9 shrink-0 text-sm font-semibold">Scan:</h4>
-        <ScanHintTooltip
-          title={SCAN_TYPE_HINT_TITLE}
-          hint={
-            <ScanTypeHint
-              counts={{ [ScanType.Grid]: grid, [ScanType.Coupled]: size }}
-              oneField={dimensions.length === 1}
-            />
-          }
-        >
+        <ScanHintTooltip title={SCAN_TYPE_HINT_TITLE} hint={<ScanTypeHint />}>
           <div data-testid="scan-config-scan-type" className="flex shrink-0 items-center gap-1.5">
             <TypeLabel
               type={ScanType.Grid}
@@ -199,24 +189,12 @@ export function ScanTypePanel({
   );
 }
 
-function ScanTypeHint({
-  counts,
-  oneField,
-}: {
-  counts: Record<TScanType, number>;
-  oneField: boolean;
-}) {
-  return (
-    <>
-      {[ScanType.Grid, ScanType.Coupled].map((type) => (
-        <span key={type} data-testid={`scan-config-scan-type-hint-${type}`} className="mt-1 block">
-          <span className="font-semibold">{TYPE_LABEL[type]}:</span> {TYPE_HINT[type]} Here:{' '}
-          {configurations(counts[type])}.
-        </span>
-      ))}
-      {oneField && <span className="mt-1 block">{ONE_FIELD_HINT}</span>}
-    </>
-  );
+function ScanTypeHint() {
+  return [ScanType.Grid, ScanType.Coupled].map((type) => (
+    <span key={type} data-testid={`scan-config-scan-type-hint-${type}`} className="mt-1 block">
+      <span className="font-semibold">{TYPE_LABEL[type]}:</span> {TYPE_HINT[type]}
+    </span>
+  ));
 }
 
 function TypeLabel({

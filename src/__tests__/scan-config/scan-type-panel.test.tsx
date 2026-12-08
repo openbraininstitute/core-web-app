@@ -158,25 +158,17 @@ describe('ScanTypePanel', () => {
     );
   });
 
-  it('explains both types with the configurations each makes here, once the switch is focused', () => {
+  it('explains both types once the switch is focused, the same for every config', () => {
     renderPanel(scanConfig());
-    expect(screen.queryByText(/Both give the same result/)).toBeNull();
+    expect(screen.queryAllByTestId('scan-config-scan-type-hint-grid')).toHaveLength(0);
 
     act(() => screen.getByTestId('scan-config-scan-type-switch').focus());
-    expect(hint('grid')).toMatch(/^Grid: every combination .* Here: 12 configurations\.$/);
-    expect(hint('coupled')).toMatch(
-      /^Coupled: values are paired by position.* Here: 3 configurations\.$/
+    expect(hint('grid')).toBe(
+      'Grid: Every combination of the scanned parameters (i.e. the Cartesian product).'
     );
-    expect(screen.queryByText(/Both give the same result/)).toBeNull();
-  });
-
-  it('says both types give the same result while one field is scanned', () => {
-    renderPanel(scanConfig({ stimuli: {} }));
-
-    act(() => screen.getByTestId('scan-config-scan-type-switch').focus());
-    expect(hint('grid')).toMatch(/Here: 3 configurations\.$/);
-    expect(hint('coupled')).toMatch(/Here: 3 configurations\.$/);
-    expect(screen.getAllByText(/Both give the same result/).length).toBeGreaterThan(0);
+    expect(hint('coupled')).toBe(
+      'Coupled: Values are paired by position, the first of every field together, then the second, and so on. Every scanned field needs the same number of values.'
+    );
   });
 
   it('cannot be switched while disabled', () => {
