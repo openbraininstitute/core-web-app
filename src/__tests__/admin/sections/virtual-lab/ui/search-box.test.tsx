@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SearchBox } from '@/admin/sections/virtual-lab/ui/search-box';
@@ -14,7 +14,10 @@ vi.mock('@/admin/sections/virtual-lab/api/admin', () => ({ lookUpIds: lookUpIdsM
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: pushMock }) }));
 
 const LAB_ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+const PROJECT_ID = '9b2c7e10-4d3a-4f6b-8e21-5a7c0d9e1f42';
 const LAB = { id: LAB_ID, name: 'Cortex lab', deleted: true };
+const PROJECT = { id: PROJECT_ID, name: 'Layer 5', deleted: false, virtual_lab_name: 'Cortex lab' };
+const PROJECT_LINK = `https://staging.example.org/app/virtual-lab/${LAB_ID}/${PROJECT_ID}/data`;
 
 function renderBox(onNameSearch = vi.fn()) {
   render(
@@ -26,6 +29,7 @@ function renderBox(onNameSearch = vi.fn()) {
 }
 
 const enter = (box: HTMLElement) => fireEvent.keyDown(box, { key: 'Enter', keyCode: 13 });
+const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -46,7 +50,48 @@ describe('SearchBox', () => {
     );
 
     enter(box);
-    expect(pushMock).toHaveBeenCalledWith(adminHref('vlab', LAB_ID));
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith(adminHref('vlab', LAB_ID)));
+  });
+
+  it('opens the lab on Enter right after pasting, before the panel shows it', async () => {
+    lookUpIdsMock.mockResolvedValue({ lab: LAB, project: null });
+    const box = renderBox();
+
+    fireEvent.change(box, { target: { value: LAB_ID } });
+    enter(box);
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith(adminHref('vlab', LAB_ID)));
+  });
+
+  it('shows the lab and the project of a link, and opens the lab on Enter', async () => {
+    lookUpIdsMock.mockResolvedValue({ lab: LAB, project: PROJECT });
+    const box = renderBox();
+
+    fireEvent.change(box, { target: { value: PROJECT_LINK } });
+
+    expect(await screen.findByRole('link', { name: 'Layer 5' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Cortex lab' })).toBeTruthy();
+    expect(lookUpIdsMock).toHaveBeenCalledWith(
+      { labId: LAB_ID, projectId: PROJECT_ID },
+      expect.anything()
+    );
+
+    enter(box);
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith(adminHref('vlab', LAB_ID)));
+  });
+
+  it('stays put on a link whose lab does not exist', async () => {
+    lookUpIdsMock.mockResolvedValue({ lab: null, project: null });
+    const box = renderBox();
+
+    fireEvent.change(box, { target: { value: PROJECT_LINK } });
+    expect(
+      await screen.findByText('No virtual lab or project has the ids in this link.')
+    ).toBeTruthy();
+
+    enter(box);
+    await settle();
+    expect(pushMock).not.toHaveBeenCalled();
   });
 
   it('says when no lab or project has the id', async () => {
@@ -57,6 +102,7 @@ describe('SearchBox', () => {
 
     expect(await screen.findByText('No virtual lab or project has this id.')).toBeTruthy();
     enter(box);
+    await settle();
     expect(pushMock).not.toHaveBeenCalled();
   });
 

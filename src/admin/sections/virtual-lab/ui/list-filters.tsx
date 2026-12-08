@@ -3,6 +3,8 @@
 import { Input, Segmented } from 'antd';
 import { parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs';
 
+import { cn } from '@/utils/css-class';
+
 import { SearchBox } from './search-box';
 
 import type { DeletedScope } from '../api/admin-types';
@@ -38,7 +40,7 @@ export function useListFilters({
   return {
     params: { query: query || undefined, ...(scoped ? SCOPES[scope].params : {}) },
     controls: (
-      <div className="flex flex-wrap items-start gap-3">
+      <div className={cn('flex flex-wrap gap-3', findIds ? 'items-start' : 'items-center')}>
         {findIds ? (
           <SearchBox
             key={query}
