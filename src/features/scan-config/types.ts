@@ -857,6 +857,8 @@ export type TBlock = {
   description: string;
   /** Initial key the UI suggests when adding this block to a dictionary (obi-one metadata). */
   default_name?: string;
+  /** Heading the block type is listed under when a dictionary or union offers it (obi-one metadata). */
+  block_type_group?: string;
   properties: Record<string, ParamSchema> & { type: Type };
   required?: string[];
   block_usability_entity_dependent: boolean;
@@ -865,6 +867,18 @@ export type TBlock = {
     property: string;
     property_group: string;
   };
+};
+
+export type TBlockTypePillProps = {
+  block: TBlock;
+  onClick: () => void;
+  testId: string;
+  itemAttribute: string;
+};
+
+export type TBlockTypeGroup<T extends TBlock = TBlock> = {
+  name?: string;
+  blocks: T[];
 };
 
 export interface IBlockSingle extends TRootElement, TBlock {
@@ -892,6 +906,10 @@ export interface IBlockDictionary extends TRootElement {
   ui_element: typeof ScanConfigUIElementDict.BlockDictionary;
   reference_types: Array<string>;
   singular_name: string;
+  /** Heading over the block types offered when an entry is added (obi-one metadata). */
+  add_new_title?: string;
+  /** Markdown shown under that heading (obi-one metadata). */
+  add_new_description?: string;
   additionalProperties: {
     oneOf: Array<TBlock>;
   };
