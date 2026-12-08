@@ -1,7 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-
 import { adminQueryKeys } from '../../../query-keys';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { AdminLink, adminHref } from '../../../shell/admin-link';
@@ -39,8 +37,6 @@ export function ProjectsGrid({
   params: Record<string, unknown>;
   fill?: boolean;
 }) {
-  const router = useRouter();
-
   return (
     <AdminPagedGrid<AdminProject>
       fill={fill}
@@ -50,7 +46,7 @@ export function ProjectsGrid({
       dataSource={PROJECTS_SOURCE}
       queryKey={adminQueryKeys.projects()}
       params={params}
-      onRowClick={(project) => router.push(adminHref('project', project.id))}
+      getRowHref={(project) => adminHref('project', project.id)}
     />
   );
 }

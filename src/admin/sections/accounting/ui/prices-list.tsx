@@ -1,7 +1,6 @@
 'use client';
 
 import { Segmented } from 'antd';
-import { useRouter } from 'next/navigation';
 import { parseAsBoolean, useQueryState } from 'nuqs';
 
 import { adminQueryKeys } from '../../../query-keys';
@@ -71,7 +70,6 @@ const COLUMNS: Array<ISimpleColumn<TPrice>> = [
 ];
 
 export function PricesList() {
-  const router = useRouter();
   const lab = useIdFilter(AccountingFilter.Vlab, 'Lab');
   const type = useOptionFilter({
     key: 'type',
@@ -130,7 +128,7 @@ export function PricesList() {
             only_default: !lab.id && defaultsOnly ? true : undefined,
           } satisfies TPriceFilters
         }
-        onRowClick={(price) => router.push(adminHref('accountingPrice', String(price.id)))}
+        getRowHref={(price) => adminHref('accountingPrice', String(price.id))}
       />
     </div>
   );

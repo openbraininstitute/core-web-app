@@ -50,7 +50,7 @@ export function AdminPagedGrid<Row>({
   dataSource,
   queryKey,
   params,
-  onRowClick,
+  getRowHref,
   fill,
 }: {
   what: string;
@@ -59,7 +59,7 @@ export function AdminPagedGrid<Row>({
   dataSource: IGridDataSource<Row>;
   queryKey: QueryKey;
   params?: Record<string, unknown>;
-  onRowClick?: (row: Row) => void;
+  getRowHref?: (row: Row) => string;
   fill?: boolean;
 }) {
   return (
@@ -75,7 +75,7 @@ export function AdminPagedGrid<Row>({
         autoHeight={!fill}
         loadingLabel={what}
         noRowsText={`No ${what}`}
-        onRowClick={onRowClick}
+        getRowHref={getRowHref}
         serverSide={{
           dataSource,
           queryKey,
@@ -92,7 +92,7 @@ type RowsGridProps<Row> = {
   columns: Array<ISimpleColumn<Row>>;
   rows: Row[];
   getRowId: (row: Row) => string;
-  onRowClick?: (row: Row) => void;
+  getRowHref?: (row: Row) => string;
 };
 
 export function AdminRowsGrid<Row>({
@@ -100,7 +100,7 @@ export function AdminRowsGrid<Row>({
   columns,
   rows,
   getRowId,
-  onRowClick,
+  getRowHref,
 }: RowsGridProps<Row>) {
   return (
     <div className="border-neutral-2 rounded-lg border bg-white">
@@ -110,7 +110,7 @@ export function AdminRowsGrid<Row>({
         getRowId={getRowId}
         rowHeight={ROW_HEIGHT}
         noRowsText={`No ${what}`}
-        onRowClick={onRowClick}
+        getRowHref={getRowHref}
       />
     </div>
   );

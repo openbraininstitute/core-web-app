@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 import { Button } from '@/ui/molecules/button';
 
@@ -34,7 +33,6 @@ const PROJECT_COLUMNS: Array<ISimpleColumn<TProjectAccount>> = [
 ];
 
 function AccountView({ account }: { account: TAccount }) {
-  const router = useRouter();
   const isLab = account.account_type === AccountType.VirtualLab;
   const isProject = account.account_type === AccountType.Project;
 
@@ -88,7 +86,7 @@ function AccountView({ account }: { account: TAccount }) {
             dataSource={PROJECTS_SOURCE}
             queryKey={adminQueryKeys.accountingProjects(account.id)}
             params={{ vlabId: account.id }}
-            onRowClick={(project) => router.push(adminHref('account', project.id))}
+            getRowHref={(project) => adminHref('account', project.id)}
           />
         </>
       )}

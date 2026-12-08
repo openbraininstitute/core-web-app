@@ -1,7 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-
 import { adminQueryKeys } from '../../../query-keys';
 import { formatDateTime } from '../../../shared/format';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
@@ -53,7 +51,6 @@ const COLUMNS: Array<ISimpleColumn<AdminUser>> = [
 ];
 
 export function UsersList() {
-  const router = useRouter();
   const { params, controls } = useListFilters({
     placeholder: 'Search by name, username or email',
   });
@@ -72,7 +69,7 @@ export function UsersList() {
         dataSource={USERS_SOURCE}
         queryKey={adminQueryKeys.users()}
         params={params}
-        onRowClick={(user) => router.push(adminHref('user', user.id))}
+        getRowHref={(user) => adminHref('user', user.id)}
       />
     </div>
   );

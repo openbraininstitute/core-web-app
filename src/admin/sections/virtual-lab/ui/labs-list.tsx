@@ -1,7 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-
 import { adminQueryKeys } from '../../../query-keys';
 import { formatDateTime } from '../../../shared/format';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
@@ -41,7 +39,6 @@ const COLUMNS: Array<ISimpleColumn<AdminLab>> = [
 ];
 
 export function LabsList() {
-  const router = useRouter();
   const { params, controls } = useListFilters({
     scoped: true,
     placeholder: 'Search by name',
@@ -59,7 +56,7 @@ export function LabsList() {
         dataSource={LABS_SOURCE}
         queryKey={adminQueryKeys.labs()}
         params={params}
-        onRowClick={(lab) => router.push(adminHref('vlab', lab.id))}
+        getRowHref={(lab) => adminHref('vlab', lab.id)}
       />
     </div>
   );

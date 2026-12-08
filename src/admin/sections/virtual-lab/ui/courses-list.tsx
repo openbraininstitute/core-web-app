@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { Button } from '@/ui/molecules/button';
@@ -63,7 +62,6 @@ const COLUMNS: Array<ISimpleColumn<AdminCourse>> = [
 ];
 
 export function CoursesList() {
-  const router = useRouter();
   const [creating, setCreating] = useState(false);
   const { params, controls } = useListFilters({ placeholder: 'Search by virtual lab name' });
   const { query } = params;
@@ -89,7 +87,7 @@ export function CoursesList() {
           getRowId={({ id, status }) => `${id}:${status}`}
           queryKey={adminQueryKeys.courses(query)}
           queryFn={(signal) => searchCourses(query, signal)}
-          onRowClick={(course) => router.push(adminHref('course', course.id))}
+          getRowHref={(course) => adminHref('course', course.id)}
         />
       ) : (
         <p className="text-neutral-4">Search to see courses.</p>

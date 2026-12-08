@@ -140,7 +140,7 @@ export function JobsList() {
             started_before: bounds.before,
           } satisfies TJobFilters
         }
-        onRowClick={(job) => router.push(adminHref('accountingJob', job.id))}
+        getRowHref={(job) => adminHref('accountingJob', job.id)}
       />
     </div>
   );

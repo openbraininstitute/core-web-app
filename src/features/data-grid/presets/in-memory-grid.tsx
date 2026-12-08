@@ -44,6 +44,7 @@ import { isExpanderClick } from '@/features/data-grid/renderers/aggrid/expand-ce
 import { AgHeader } from '@/features/data-grid/renderers/aggrid/header';
 import { isInteractiveClick } from '@/features/data-grid/renderers/aggrid/interactive-target';
 import { registerDataGridModules } from '@/features/data-grid/renderers/aggrid/register-modules';
+import { withRowLinks } from '@/features/data-grid/renderers/aggrid/row-link-cell';
 import {
   dataGridLocaleText,
   dataGridTheme,
@@ -71,6 +72,7 @@ import type { IAgGridContext } from '@/features/data-grid/renderers/aggrid/ag-co
 registerDataGridModules();
 
 const EXPAND_COL_ID = '__im_expand';
+const ROW_LINK_SKIPPED: ReadonlySet<string> = new Set([EXPAND_COL_ID]);
 const DETAIL_ID_PREFIX = 'im-detail:';
 const SYNTHETIC_COL_IDS = new Set([EXPAND_COL_ID, 'ag-Grid-SelectionColumn']);
 
@@ -208,6 +210,8 @@ export interface IInMemoryGridProps<Row> {
   /** per-row class hook (e.g. hierarchy filtered-in/out styling). */
   getRowClass?: (row: Row) => string | undefined;
   onRowClick?: (row: Row) => void;
+  /** Makes each row a link; links and buttons inside its cells still work. */
+  getRowHref?: (row: Row) => string;
   /** Empty-state text, for rows that aren't entities. */
   noRowsText?: string;
   /** AG Grid `domLayout` (default: 'autoHeight' so it embeds in expanded rows). */
@@ -330,6 +334,7 @@ export function InMemoryGrid<Row>({
   expansion,
   getRowClass,
   onRowClick,
+  getRowHref,
   noRowsText,
   autoHeight = true,
   className,
@@ -579,6 +584,7 @@ export function InMemoryGrid<Row>({
   );
 
   const colDefs = useMemo<Array<ColDef<TDisplayRow<Row>>>>(() => {
+    const rowHref = getRowHref && ((row: TDisplayRow<Row>) => getRowHref(row as Row));
     const expandInside = expansion?.columnId;
     const expandAlign = expansion?.align ?? 'right';
 
@@ -694,10 +700,19 @@ export function InMemoryGrid<Row>({
         cellRenderer: InMemoryRenderCell,
         cellRendererParams: { render: (row: Row) => renderExpander(row) },
       };
-      return [leading, ...defs];
+      return withRowLinks([leading, ...defs], rowHref, ROW_LINK_SKIPPED);
     }
-    return defs;
-  }, [orderedColumns, hidden, state.columnWidths, sortable, filterable, expansion, renderExpander]);
+    return withRowLinks(defs, rowHref, ROW_LINK_SKIPPED);
+  }, [
+    orderedColumns,
+    hidden,
+    state.columnWidths,
+    sortable,
+    filterable,
+    expansion,
+    renderExpander,
+    getRowHref,
+  ]);
 
   // ── display rows (interleave synthetic detail rows after expanded rows) ────────
   const displayRows = useMemo<Array<TDisplayRow<Row>>>(() => {

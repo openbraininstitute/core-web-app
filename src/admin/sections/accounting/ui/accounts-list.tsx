@@ -1,7 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-
 import { adminQueryKeys } from '../../../query-keys';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
@@ -23,7 +21,6 @@ const COLUMNS: Array<ISimpleColumn<TVlabAccount>> = [
 ];
 
 export function AccountsList() {
-  const router = useRouter();
   const search = useListFilters({ placeholder: 'Search by name' });
   const enabled = useEnabledFilter();
 
@@ -51,7 +48,7 @@ export function AccountsList() {
             enabled: enabled.enabled,
           } satisfies TVlabAccountFilters
         }
-        onRowClick={(account) => router.push(adminHref('account', account.id))}
+        getRowHref={(account) => adminHref('account', account.id)}
       />
     </div>
   );

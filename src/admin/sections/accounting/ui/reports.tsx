@@ -1,7 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
 
 import { adminQueryKeys } from '../../../query-keys';
 import { useDayRange } from '../../../shared/day';
@@ -76,7 +75,6 @@ function SystemBalance() {
 }
 
 export function Reports() {
-  const router = useRouter();
   const vlab = useIdFilter(AccountingFilter.Vlab, 'Virtual lab');
   const project = useIdFilter(AccountingFilter.Project, 'Project');
   const range = useDayRange();
@@ -112,7 +110,7 @@ export function Reports() {
             started_before: bounds.before,
           } satisfies { path: string } & TReportFilters
         }
-        onRowClick={(report) => router.push(adminHref('accountingJob', report.job_id))}
+        getRowHref={(report) => adminHref('accountingJob', report.job_id)}
       />
     </div>
   );

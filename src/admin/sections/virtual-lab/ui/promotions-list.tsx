@@ -2,7 +2,6 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Segmented } from 'antd';
-import { useRouter } from 'next/navigation';
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import { useState } from 'react';
 
@@ -67,7 +66,6 @@ const COLUMNS: Array<ISimpleColumn<AdminPromotion>> = [
 ];
 
 export function PromotionsList() {
-  const router = useRouter();
   const [creating, setCreating] = useState(false);
   const { params, controls } = useListFilters({ placeholder: 'Search by code' });
   const [status, setStatus] = useQueryState(
@@ -117,7 +115,7 @@ export function PromotionsList() {
           search: params.query,
           active: status === 'any' ? undefined : status === 'active',
         }}
-        onRowClick={(promotion) => router.push(adminHref('promotion', promotion.id))}
+        getRowHref={(promotion) => adminHref('promotion', promotion.id)}
       />
       {creating && <PromotionCreate onClose={() => setCreating(false)} />}
     </div>

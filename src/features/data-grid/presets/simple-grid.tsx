@@ -10,6 +10,7 @@ import {
   withEmptyPlaceholder,
 } from '@/features/data-grid/renderers/aggrid/empty-cell';
 import { registerDataGridModules } from '@/features/data-grid/renderers/aggrid/register-modules';
+import { withRowLinks } from '@/features/data-grid/renderers/aggrid/row-link-cell';
 import { dataGridLocaleText, dataGridTheme } from '@/features/data-grid/renderers/aggrid/theme';
 import { cn } from '@/utils/css-class';
 
@@ -140,6 +141,8 @@ export interface ISimpleGridProps<Row> {
   /** Extra classes for the grid wrapper. */
   className?: string;
   onRowClick?: (row: Row) => void;
+  /** Makes each row a link; links and buttons inside its cells still work. */
+  getRowHref?: (row: Row) => string;
 
   /**
    * Enable per-column header filter popovers; only columns declaring a `filter` show
@@ -302,12 +305,16 @@ function SimpleGridBasic<Row>({
   pinnedColumnBorder = true,
   className,
   onRowClick,
+  getRowHref,
   noRowsText,
 }: ISimpleGridProps<Row>) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  const colDefs = useMemo(() => buildSimpleColDefs(columns, { sortable }), [columns, sortable]);
+  const colDefs = useMemo(
+    () => withRowLinks(buildSimpleColDefs(columns, { sortable }), getRowHref),
+    [columns, sortable, getRowHref]
+  );
 
   const getRowIdCb = useMemo(
     () => (getRowId ? (p: GetRowIdParams<Row>) => getRowId(p.data) : undefined),
@@ -449,6 +456,7 @@ export function SimpleGrid<Row>(props: ISimpleGridProps<Row>) {
       operators={props.operators}
       cellRenderers={props.cellRenderers}
       onRowClick={props.onRowClick}
+      getRowHref={props.getRowHref}
       className={cn(
         props.className,
         props.pinnedColumnBorder === false ? NO_PINNED_BORDER_CLASS : undefined
