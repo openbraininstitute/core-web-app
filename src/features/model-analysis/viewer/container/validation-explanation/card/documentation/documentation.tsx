@@ -73,7 +73,7 @@ export default function Documentation({
         </>
       )}
       {resultDescription ? (
-        <div>{resultDescription}</div>
+        <div className="whitespace-pre-line">{resultDescription}</div>
       ) : (
         <DictionaryDocumentation documentation={documentation} variant={variant} />
       )}
