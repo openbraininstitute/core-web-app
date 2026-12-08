@@ -1160,6 +1160,29 @@ export function createLandingTileRenderer(
     g.fillRect(0, 0, W, H);
     return featherLayer;
   }
+  const MAX_FRAME_LAYERS = 2;
+  const frameLayers = [];
+  function videoFrameCanvas(src) {
+    if (!(src instanceof HTMLVideoElement)) return src;
+    const layer =
+      frameLayers.find((l) => l.video === src) ??
+      (frameLayers.length < MAX_FRAME_LAYERS
+        ? { canvas: document.createElement('canvas') }
+        : frameLayers[0]);
+    layer.video = src;
+    const index = frameLayers.indexOf(layer);
+    if (index >= 0) frameLayers.splice(index, 1);
+    frameLayers.push(layer);
+    const { canvas } = layer;
+    if (canvas.width !== src.videoWidth || canvas.height !== src.videoHeight) {
+      canvas.width = src.videoWidth;
+      canvas.height = src.videoHeight;
+    }
+    const g = canvas.getContext('2d');
+    if (!g) return src;
+    g.drawImage(src, 0, 0);
+    return canvas;
+  }
   // the example itself, out of its cube: from the size it has in the cube, on its way, to its own beside the field
   function drawFree(c, at, x, y, t, alpha) {
     if (alpha <= 0.001) return;
@@ -1212,16 +1235,32 @@ export function createLandingTileRenderer(
       // so fine branches outside those bounds remain visible, including over the navigation.
       const pixels = w / sourceW;
       ctx.drawImage(
-        src,
+        videoFrameCanvas(src),
         x - (sourceX + sourceW / 2) * pixels,
         y - (sourceY + sourceH / 2) * pixels,
         nw * pixels,
         nh * pixels
       );
     } else if (bounds) {
-      ctx.drawImage(src, sourceX, sourceY, sourceW, sourceH, x - w / 2, y - h / 2, w, h);
+      ctx.drawImage(
+        videoFrameCanvas(src),
+        sourceX,
+        sourceY,
+        sourceW,
+        sourceH,
+        x - w / 2,
+        y - h / 2,
+        w,
+        h
+      );
     } else {
-      ctx.drawImage(f.feather ? feathered(src, w, h) : src, x - w / 2, y - h / 2, w, h);
+      ctx.drawImage(
+        f.feather ? feathered(src, w, h) : videoFrameCanvas(src),
+        x - w / 2,
+        y - h / 2,
+        w,
+        h
+      );
     }
     ctx.restore();
   }
