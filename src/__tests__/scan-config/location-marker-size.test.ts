@@ -31,10 +31,11 @@ describe('the location marker size', () => {
     expect(DEFAULT_MORPHOLOGY_LOCATION_SIZE).toBe('medium');
     expect(resolveViewerConfigDefaults().morphologyLocationSize).toBe('medium');
   });
-  it('draws Medium at the automatic sizes the old default of 2 µm gave', () => {
-    // The old setting scaled them by sqrt(radius / 2), so 2 µm was a factor of 1.
-    expect(MORPHOLOGY_LOCATION_SIZE_SCALE.medium).toBe(Math.sqrt(2 / 2));
-    expect(markerLimits(MORPHOLOGY_LOCATION_SIZE_SCALE.medium)).toEqual({
+  it('draws Small at the automatic sizes the old default of 2 µm gave, and Medium one step above', () => {
+    // The old setting scaled them by sqrt(radius / 2), so 2 µm was a factor of 1; that is Small now (Follow-up 32).
+    expect(MORPHOLOGY_LOCATION_SIZE_SCALE.small).toBe(Math.sqrt(2 / 2));
+    expect(MORPHOLOGY_LOCATION_SIZE_SCALE.medium).toBe(1.6);
+    expect(markerLimits(MORPHOLOGY_LOCATION_SIZE_SCALE.small)).toEqual({
       basePx: MARKER_BASE_PX,
       floorPx: MARKER_FLOOR_PX,
       sectionShare: MARKER_SECTION_SHARE,
@@ -42,7 +43,7 @@ describe('the location marker size', () => {
   });
   it('draws Small and Large by the factor on the pixel sizes and the floor, and compresses the section share above Medium', () => {
     const { small, medium, large } = MORPHOLOGY_LOCATION_SIZE_SCALE;
-    expect([small, medium, large]).toEqual([0.8, 1, 1.6]);
+    expect([small, medium, large]).toEqual([1, 1.6, 2.4]);
     for (const [k, name] of [
       [small, 'small'],
       [large, 'large'],
@@ -82,12 +83,12 @@ describe('the location marker size', () => {
 // dense, muted 0.85. The section radius on screen: a dendrite's at whole-cell zoom, and progressively closer.
 const STATES = { idle: 1, emphasizedSparse: 2.4, emphasizedDense: 1.3, muted: 0.85 };
 const ZOOMS = [0.4, 1, 2, 4, 8, 16, 32];
-// Whole-cell diameters in px (section radius at most 1 px), Small / Medium / Large, from Follow-up 16.
+// Whole-cell diameters in px (section radius at most 1 px), Small / Medium / Large, from Follow-up 32 (presets 1 / 1.6 / 2.4).
 const WHOLE_CELL_DIAMETER: Record<string, [number, number, number]> = {
-  idle: [2, 2.5, 4],
-  emphasizedSparse: [4.8, 6, 9.6],
-  emphasizedDense: [2.6, 3.25, 5.2],
-  muted: [1.7, 2.125, 3.4],
+  idle: [2.5, 4, 6],
+  emphasizedSparse: [6, 9.6, 14.4],
+  emphasizedDense: [3.25, 5.2, 7.8],
+  muted: [2.125, 3.4, 5.1],
 };
 describe('the marker size on screen', () => {
   const { small, medium, large } = MORPHOLOGY_LOCATION_SIZE_SCALE;
@@ -138,12 +139,13 @@ describe('the marker size on screen', () => {
       for (const look of Object.values(STATES)) {
         for (const sectionPx of [8, 16, 32])
           expect(markerRadiusPx(k, look, sectionPx)).toBeLessThan(sectionPx);
-        expect(markerRadiusPx(k, look, 16) / 16).toBeLessThan(0.65);
-        expect(markerRadiusPx(k, look, 32) / 32).toBeLessThan(0.55);
+        expect(markerRadiusPx(k, look, 16) / 16).toBeLessThan(0.8);
+        expect(markerRadiusPx(k, look, 32) / 32).toBeLessThan(0.65);
       }
-    // Medium idle is about a third of the dendrite close up.
-    expect(markerRadiusPx(medium, 1, 16) / 16).toBeGreaterThan(0.25);
-    expect(markerRadiusPx(medium, 1, 16) / 16).toBeLessThan(0.4);
+    // Small idle (the former Medium) is about a third of the dendrite close up, Medium well under half.
+    expect(markerRadiusPx(small, 1, 16) / 16).toBeGreaterThan(0.25);
+    expect(markerRadiusPx(small, 1, 16) / 16).toBeLessThan(0.4);
+    expect(markerRadiusPx(medium, 1, 16) / 16).toBeLessThan(0.45);
   });
   it('keeps markers on very thin sections visible: the pixel term wins', () => {
     for (const k of sizes)
@@ -230,14 +232,14 @@ describe('the marker size at extreme zoom', () => {
       for (const look of Object.values(STATES))
         for (const sectionPx of EXTREME)
           expect(diameter(k, look, sectionPx)).toBeLessThan(limit(k, look));
-    expect(diameter(medium, STATES.idle, 5000)).toBeGreaterThan(17);
-    expect(diameter(medium, STATES.idle, 5000)).toBeLessThan(18.1);
-    expect(diameter(medium, STATES.emphasizedSparse, 5000)).toBeGreaterThan(24);
-    expect(diameter(medium, STATES.emphasizedSparse, 5000)).toBeLessThan(25.3);
-    expect(diameter(small, STATES.idle, 5000)).toBeLessThan(15);
-    expect(diameter(large, STATES.emphasizedSparse, 5000)).toBeLessThan(32.1);
+    expect(diameter(medium, STATES.idle, 5000)).toBeGreaterThan(22);
+    expect(diameter(medium, STATES.idle, 5000)).toBeLessThan(22.9);
+    expect(diameter(medium, STATES.emphasizedSparse, 5000)).toBeGreaterThan(31);
+    expect(diameter(medium, STATES.emphasizedSparse, 5000)).toBeLessThan(32);
+    expect(diameter(small, STATES.idle, 5000)).toBeLessThan(18.1);
+    expect(diameter(large, STATES.emphasizedSparse, 5000)).toBeLessThan(39.2);
     // At the camera's maximum zoom (a 115 px section radius on a 2.3 um trunk) Follow-up 17 gave 58 px for Medium idle.
-    expect(diameter(medium, STATES.idle, 115)).toBeLessThan(18.1);
+    expect(diameter(medium, STATES.idle, 115)).toBeLessThan(22.9);
   });
 
   it('never decreases and never steps, from the soma to the extreme', () => {

@@ -38,14 +38,14 @@ export const DEFAULT_ELECTRODE_RADIUS = 5;
 export const DEFAULT_MORPHOLOGY_LOCATION_SIZE: MorphologyLocationSize = 'medium';
 /**
  * What each marker size does to the automatic dot sizes (screen pixels by state and density, and the least share of
- * the section when zoomed in, and the floor). Medium is today's sizes exactly. Small and Large are 0.6 and 1.6 times
- * every marker's size, selected or not: steps of -40 % and +60 % are clearly apart (0.7 / 1.5 were hard to tell from
- * Medium on the 2 to 3 px markers). The cap on the section share is on the look scale, so it never levels the steps.
+ * the section when zoomed in, and the floor). Small, Medium and Large are 1, 1.6 and 2.4 times
+ * every marker's size, selected or not: steps of 1.5x are clearly apart, and each preset is one step above the
+ * former 0.8 / 1 / 1.6, which tested too small. The cap on the section share is on the look scale, so it never levels the steps.
  */
 export const MORPHOLOGY_LOCATION_SIZE_SCALE: Record<MorphologyLocationSize, number> = {
-  small: 0.8,
-  medium: 1,
-  large: 1.6,
+  small: 1,
+  medium: 1.6,
+  large: 2.4,
 };
 export const MORPHOLOGY_LOCATION_SIZES = ['small', 'medium', 'large'] as const;
 /**

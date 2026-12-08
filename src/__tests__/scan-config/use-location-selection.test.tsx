@@ -101,17 +101,17 @@ describe('the location markers', () => {
       expect.objectContaining({ cell: 4, sonataId: 3, offset: 0.5 }),
       expect.objectContaining({ cell: 9, sonataId: 3, offset: 0.5 }),
     ]);
-    expect(result.current.locations?.scale).toBe(1);
+    expect(result.current.locations?.scale).toBe(1.6);
   });
   it('are drawn at the scale of the size, Medium unless told, Medium as the old default', () => {
     const scaleOf = (markerSize?: MorphologyLocationSize) =>
       render({ config: configWith([{ section_id: 3, offset: 0.5 }]), markerSize }).result.current
         .locations?.scale;
-    expect(scaleOf()).toBe(1);
-    expect(scaleOf('small')).toBe(0.8);
-    expect(scaleOf('medium')).toBe(1);
-    expect(scaleOf('large')).toBe(1.6);
-    expect(scaleOf('huge' as MorphologyLocationSize)).toBe(1);
+    expect(scaleOf()).toBe(1.6);
+    expect(scaleOf('small')).toBe(1);
+    expect(scaleOf('medium')).toBe(1.6);
+    expect(scaleOf('large')).toBe(2.4);
+    expect(scaleOf('huge' as MorphologyLocationSize)).toBe(1.6);
   });
   it('keep the open block bright and mute the others', () => {
     const { result } = render({
