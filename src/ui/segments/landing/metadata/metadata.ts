@@ -1,3 +1,5 @@
+import { headers } from 'next/headers';
+
 import { getLocalMetadata } from '@/content/website/content';
 import { usesSanityContent } from '@/content/website/sources';
 import { tryType, typeStringOrNull } from '@/services/sanity/type-utils';
@@ -19,6 +21,7 @@ export async function generateWebsiteMetadata(slug: string): Promise<Metadata> {
     if (!content) return DEFAULT_METADATA;
 
     return {
+      metadataBase: await getRequestOrigin(),
       title: content.seoTitle ?? content.title,
       description: content.seoDescription,
       keywords: content.seoKeywords ?? [],
@@ -43,6 +46,14 @@ export async function generateWebsiteMetadata(slug: string): Promise<Metadata> {
     logError('Unable to retrieve website SEO content!', ex, query);
     return DEFAULT_METADATA;
   }
+}
+
+async function getRequestOrigin(): Promise<URL | null> {
+  const requestHeaders = await headers();
+  const host = requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host');
+  if (!host) return null;
+  const protocol = requestHeaders.get('x-forwarded-proto') ?? 'https';
+  return new URL(`${protocol}://${host}`);
 }
 
 interface ContentForSeo {

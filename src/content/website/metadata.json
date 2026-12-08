@@ -1,9 +1,9 @@
 {
   "/": {
-    "imageHeight": 630,
-    "imageURL": "/static/website-media/images/ed2098c6832ea8faf1e4b5b8c4fff6fd86feac25-1200x630.jpg",
-    "imageWidth": 1200,
-    "seoDescription": "Neuroscience platform that offers exploration of experimental, model and simulation data in addition to brain model building and simulating..",
+    "imageHeight": 256,
+    "imageURL": "/images/og-logo.png",
+    "imageWidth": 256,
+    "seoDescription": "Explore, Build and Simulate Digital Brain Models",
     "seoKeywords": [
       "Neuroscience",
       "Brain",
@@ -15,7 +15,7 @@
       "Digital Brain Models"
     ],
     "seoTitle": "Open Brain Platform, Launch your virtual lab and perform neuroscience at the speed of thought",
-    "title": "Create your Virtual Lab to Perform Neuroscience at the Speed of Thought"
+    "title": "Neuroscience at the speed of thought"
   },
   "about": {
     "imageHeight": 630,
