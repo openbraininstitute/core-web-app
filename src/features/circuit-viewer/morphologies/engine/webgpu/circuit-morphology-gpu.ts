@@ -4,12 +4,7 @@ import * as THREE from 'three/webgpu';
 import { MAX_PIXEL_RATIO } from '@/features/viewer-3d/engine/scene-view';
 import { logError } from '@/utils/logger';
 
-import {
-  type ArenaDrawing,
-  type CircuitMaterials,
-  CircuitView,
-  type PickWindow,
-} from '../circuit-view';
+import { type ArenaDrawing, type CircuitMaterials, CircuitView } from '../circuit-view';
 import { pixelSpan, SEGMENT_BUDGET } from '../detail';
 import { GLOW_SWELL } from '../soma-cloud';
 import { type ArenaStorage, arenaOnGpu, arenaStorage } from './arena-gpu';
@@ -31,6 +26,7 @@ import { somaCloudMaterials } from './soma-cloud-gpu';
 import { SomaCulling } from './soma-culling';
 import { checkHooks, FrameTimes, gpuTexture, threeLoop, trackTimestamps } from './three-hooks';
 
+import type { IPickWindow } from '@/features/viewer-3d/engine/pick';
 import type { GlowRowsWriter } from '../cell-table';
 import type { Lost } from '../create-view';
 
@@ -550,7 +546,7 @@ export class CircuitMorphologyGPU extends CircuitView {
     return pixelSpan(camera.projectionMatrix, this.height) * away;
   }
 
-  protected override readPick(scene: THREE.Scene, at: PickWindow): Promise<Uint8Array> {
+  protected override readPick(scene: THREE.Scene, at: IPickWindow): Promise<Uint8Array> {
     const { renderer } = this;
     const target = this.pickTarget();
     const side = target.width;

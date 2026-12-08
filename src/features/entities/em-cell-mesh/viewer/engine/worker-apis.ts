@@ -114,7 +114,8 @@ export function createStandInApi(
 /** Splits and packs the full mesh. */
 export const buildApi = {
   build(mesh: DecodedMesh): { mesh: PackedMesh; timings: Timing[] } {
-    const result = packMesh(mesh.positions, mesh.grid, mesh.indices);
+    const { mesh: packed, timings } = packMesh(mesh.positions, mesh.grid, mesh.indices);
+    const result = { mesh: { ...packed, centre: mesh.centre }, timings };
     return Comlink.transfer(result, packedBuffers(result.mesh));
   },
 };
