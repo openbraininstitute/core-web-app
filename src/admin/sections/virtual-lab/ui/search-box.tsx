@@ -9,29 +9,29 @@ import { match, P } from 'ts-pattern';
 import { cn } from '@/utils/css-class';
 
 import { adminQueryKeys } from '../../../query-keys';
-import { LoadFailure } from '../../../shared/load-state';
+import { Loaded } from '../../../shared/load-state';
 import { StatusPill } from '../../../shared/status-pill';
 import { AdminLink, adminHref } from '../../../shell/admin-link';
 import { lookUpIds } from '../api/admin';
-import { idLookup, parseLabSearch } from '../helpers';
+import { parseLabSearch } from '../helpers';
 import { LabSearchKind } from '../types';
 
-import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import type { TIdLookup, TLabSearch } from '../types';
+import type { TIdMatches } from '../api/admin-types';
+import type { TLabSearch, TSearchInputProps } from '../types';
 
-type TFound = Awaited<ReturnType<typeof lookUpIds>>;
-
-const lookupQuery = (lookup: TIdLookup | null) =>
-  queryOptions({
-    queryKey: adminQueryKeys.idLookup(lookup?.labId ?? '', lookup?.projectId ?? null),
-    queryFn: lookup ? ({ signal }) => lookUpIds(lookup, signal) : skipToken,
+const matchesQuery = (search: TLabSearch) => {
+  const ids = 'labId' in search ? search : null;
+  return queryOptions({
+    queryKey: adminQueryKeys.idLookup(ids?.labId ?? '', ids?.projectId ?? null),
+    queryFn: ids ? ({ signal }) => lookUpIds(ids.labId, ids.projectId, signal) : skipToken,
   });
+};
 
-const soleHref = (found: TFound) =>
-  match(found)
-    .with({ lab: P.nonNullable, project: null }, ({ lab }) => adminHref('vlab', lab.id))
-    .with({ lab: null, project: P.nonNullable }, ({ project }) => adminHref('project', project.id))
+const hitHref = ({ lab, project }: TIdMatches) =>
+  match({ lab, project })
+    .with({ lab: P.nonNullable }, ({ lab: found }) => adminHref('vlab', found.id))
+    .with({ project: P.nonNullable }, ({ project: found }) => adminHref('project', found.id))
     .otherwise(() => null);
 
 function Hit({
@@ -55,10 +55,13 @@ function Hit({
   );
 }
 
-function Found({ found: { lab, project }, search }: { found: TFound; search: TLabSearch }) {
+function Found({ matches: { lab, project }, link }: { matches: TIdMatches; link: boolean }) {
   if (!lab && !project) {
-    const what = search.kind === LabSearchKind.Link ? 'the ids in this link' : 'this id';
-    return <p className="text-neutral-4">No virtual lab or project has {what}.</p>;
+    return (
+      <p className="text-neutral-4">
+        No virtual lab or project has {link ? 'the ids in this link' : 'this id'}.
+      </p>
+    );
   }
   return (
     <>
@@ -75,39 +78,18 @@ function Found({ found: { lab, project }, search }: { found: TFound; search: TLa
   );
 }
 
-function Matches({ search, found }: { search: TLabSearch; found: UseQueryResult<TFound> }) {
-  return match({ search, found })
-    .with({ search: { kind: LabSearchKind.BadLink } }, () => (
-      <p className="text-neutral-4">This link has no virtual lab in it.</p>
-    ))
-    .with({ found: { error: P.nonNullable } }, ({ found: { error } }) => (
-      <LoadFailure error={error} what="this id" />
-    ))
-    .with({ found: { data: P.nonNullable } }, ({ found: { data } }) => (
-      <Found found={data} search={search} />
-    ))
-    .otherwise(() => <p className="text-neutral-4">Looking up the id</p>);
-}
-
-type TSearchBoxProps = {
-  initial?: string;
-  placeholder: string;
-  className?: string;
-  onNameSearch: (query: string) => void;
-};
-
 /** A name search box that also finds a lab or project from a pasted id or app link. */
 export function useSearchBox({
   initial = '',
   placeholder,
   className,
   onNameSearch,
-}: TSearchBoxProps): { input: ReactNode; matches: ReactNode } {
+}: TSearchInputProps): { input: ReactNode; matches: ReactNode } {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [text, setText] = useState(initial);
   const search = parseLabSearch(text);
-  const found = useQuery(lookupQuery(idLookup(search)));
+  const found = useQuery(matchesQuery(search));
 
   const submit = async (value: string) => {
     const submitted = parseLabSearch(value);
@@ -115,14 +97,9 @@ export function useSearchBox({
       onNameSearch(submitted.query);
       return;
     }
-    const lookup = idLookup(submitted);
-    if (!lookup) return;
-    const hits = await queryClient.ensureQueryData(lookupQuery(lookup)).catch(() => null);
-    if (!hits) return;
-    const href =
-      submitted.kind === LabSearchKind.Link
-        ? hits.lab && adminHref('vlab', hits.lab.id)
-        : soleHref(hits);
+    if (submitted.kind === LabSearchKind.BadLink) return;
+    const hits = await queryClient.ensureQueryData(matchesQuery(submitted)).catch(() => null);
+    const href = hits && hitHref(hits);
     if (href) router.push(href);
   };
 
@@ -143,13 +120,19 @@ export function useSearchBox({
         className="border-neutral-2 flex flex-col gap-2 rounded-lg border bg-white p-3"
         data-testid="admin-search-matches"
       >
-        <Matches search={search} found={found} />
+        {search.kind === LabSearchKind.BadLink ? (
+          <p className="text-neutral-4">This link has no virtual lab in it.</p>
+        ) : (
+          <Loaded query={found} what="this id">
+            {(matches) => <Found matches={matches} link={search.kind === LabSearchKind.Link} />}
+          </Loaded>
+        )}
       </div>
     ),
   };
 }
 
-export function SearchBox({ className, ...props }: TSearchBoxProps) {
+export function SearchBox({ className, ...props }: TSearchInputProps) {
   const { input, matches } = useSearchBox(props);
   return (
     <div className={cn('flex flex-col gap-3', className)}>

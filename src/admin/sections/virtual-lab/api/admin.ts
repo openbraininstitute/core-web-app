@@ -4,7 +4,6 @@ import { compactRecord } from '@/utils/dictionary';
 
 import type { TUserRole } from '@/api/virtual-lab-svc/validation';
 import type { VlmResponse } from '@/types/virtual-lab/common';
-import type { TIdLookup } from '../types';
 import type {
   AdminCreditRate,
   AdminCreditRateUpdate,
@@ -33,6 +32,7 @@ import type {
   PaymentFilters,
   PromotionFilters,
   SubscriptionFilters,
+  TIdMatches,
 } from './admin-types';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json', accept: 'application/json' };
@@ -145,8 +145,12 @@ async function orMissing<T>(request: Promise<T>) {
   }
 }
 
-/** The lab and the project with these ids, deleted ones included; null where none exists. */
-export async function lookUpIds({ labId, projectId }: TIdLookup, signal?: AbortSignal) {
+/** Deleted labs and projects included. */
+export async function lookUpIds(
+  labId: string,
+  projectId: string | null,
+  signal?: AbortSignal
+): Promise<TIdMatches> {
   const [lab, project] = await Promise.all([
     orMissing(getLab(labId, signal)),
     projectId ? orMissing(getProject(projectId, signal)) : null,

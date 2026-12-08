@@ -10,6 +10,7 @@ import { AdminLink, adminHref } from '../../../shell/admin-link';
 import { listLabs } from '../api/admin';
 import { createdColumn, deletableRowId, nameColumn } from './columns';
 import { useListFilters } from './list-filters';
+import { SearchBox } from './search-box';
 
 import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
 import type { AdminLab } from '../api/admin-types';
@@ -45,7 +46,7 @@ export function LabsList() {
   const { params, controls } = useListFilters({
     scoped: true,
     placeholder: 'Search by name, or paste an id or a link',
-    findIds: true,
+    searchInput: SearchBox,
   });
 
   return (

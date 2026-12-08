@@ -139,11 +139,11 @@ describe('virtual-lab admin client', () => {
       throw new ApiError('Not found', { status: path.endsWith('/v1') ? 422 : 404 });
     });
 
-    await expect(lookUpIds({ labId: 'id', projectId: 'id' })).resolves.toEqual({
+    await expect(lookUpIds('id', 'id')).resolves.toEqual({
       lab,
       project: null,
     });
-    await expect(lookUpIds({ labId: 'id', projectId: 'v1' })).resolves.toEqual({
+    await expect(lookUpIds('id', 'v1')).resolves.toEqual({
       lab,
       project: null,
     });
@@ -153,7 +153,7 @@ describe('virtual-lab admin client', () => {
   it('skips the project without an id and passes other failures on', async () => {
     api.get.mockRejectedValueOnce(new ApiError('Boom', { status: 500 }));
 
-    await expect(lookUpIds({ labId: 'id', projectId: null })).rejects.toThrow('Boom');
+    await expect(lookUpIds('id', null)).rejects.toThrow('Boom');
     expect(api.get).toHaveBeenCalledTimes(1);
   });
 });

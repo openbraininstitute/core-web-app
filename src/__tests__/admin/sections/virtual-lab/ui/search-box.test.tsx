@@ -44,10 +44,7 @@ describe('SearchBox', () => {
 
     expect(await screen.findByRole('link', { name: 'Cortex lab' })).toBeTruthy();
     expect(screen.getByText('Deleted')).toBeTruthy();
-    expect(lookUpIdsMock).toHaveBeenCalledWith(
-      { labId: LAB_ID, projectId: LAB_ID },
-      expect.anything()
-    );
+    expect(lookUpIdsMock).toHaveBeenCalledWith(LAB_ID, LAB_ID, expect.anything());
 
     enter(box);
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith(adminHref('vlab', LAB_ID)));
@@ -71,10 +68,7 @@ describe('SearchBox', () => {
 
     expect(await screen.findByRole('link', { name: 'Layer 5' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Cortex lab' })).toBeTruthy();
-    expect(lookUpIdsMock).toHaveBeenCalledWith(
-      { labId: LAB_ID, projectId: PROJECT_ID },
-      expect.anything()
-    );
+    expect(lookUpIdsMock).toHaveBeenCalledWith(LAB_ID, PROJECT_ID, expect.anything());
 
     enter(box);
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith(adminHref('vlab', LAB_ID)));

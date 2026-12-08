@@ -5,10 +5,19 @@ export const LabSearchKind = {
   BadLink: 'badLink',
 } as const;
 
+/** An id is looked up as a lab and as a project; a link gives each its own id. */
 export type TLabSearch =
   | { kind: typeof LabSearchKind.Name; query: string }
-  | { kind: typeof LabSearchKind.Id; id: string }
-  | { kind: typeof LabSearchKind.Link; labId: string; projectId: string | null }
+  | {
+      kind: typeof LabSearchKind.Id | typeof LabSearchKind.Link;
+      labId: string;
+      projectId: string | null;
+    }
   | { kind: typeof LabSearchKind.BadLink };
 
-export type TIdLookup = { labId: string; projectId: string | null };
+export type TSearchInputProps = {
+  initial?: string;
+  placeholder: string;
+  className?: string;
+  onNameSearch: (query: string) => void;
+};
