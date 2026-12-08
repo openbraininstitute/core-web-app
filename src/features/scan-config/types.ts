@@ -283,6 +283,25 @@ export interface IReportedIssues {
 /** One issue of the form at a field (`/section/field`, `/section/entry/field`) or at an entry. */
 export type TFieldIssue = { path: string; message: string };
 
+/** How the scanned fields of a config combine: every combination, or paired by position. */
+export const ScanType = { Grid: 'grid', Coupled: 'coupled' } as const;
+export type TScanType = (typeof ScanType)[keyof typeof ScanType];
+
+/** The root field of obi-one's scan configs that holds the scan type. */
+export const SCAN_TYPE_KEY = 'scan_type';
+
+/** A field of the config that holds a list where the schema also takes one value. */
+export interface IScanDimension {
+  path: readonly (string | number)[];
+  root: string;
+  /** The dictionary entry holding it; empty for a block with a form of its own. */
+  entry: string;
+  /** The entry's name, or the title of the root element. */
+  owner: string;
+  label: string;
+  values: readonly unknown[];
+}
+
 /** Every issue of the form: the schema errors, per field too, and the issues that fields report. */
 export interface IScanConfigIssues {
   getErrors: () => TConfigErrors;
@@ -906,7 +925,11 @@ export type ConfigSchema = {
   group_order: string[];
   properties: Record<
     string,
-    IBlockSingle | IBlockDictionary | IRootBlockUnion | IEModelOptimisationParameters
+    | IBlockSingle
+    | IBlockDictionary
+    | IRootBlockUnion
+    | IEModelOptimisationParameters
+    | IRootValueField
   > & {
     type: Type;
   };
@@ -919,8 +942,40 @@ type Type = {
   default: string;
 };
 
-export function isType(v: TRootElement | Type | TBlockElement): v is Type {
+export function isType(v: TRootElement | Type | TBlockElement | IRootValueField): v is Type {
   return 'const' in v;
+}
+
+/** A root field that holds one value rather than blocks, such as the hidden `scan_type`. */
+export interface IRootValueField {
+  ui_element?: undefined;
+  ui_hidden?: boolean;
+  title?: string;
+  description?: string;
+  default?: Primitive;
+  type?: string;
+  enum?: Primitive[];
+  anyOf?: Array<{ type?: string; enum?: Primitive[] }>;
+}
+
+export function isRootValueField(
+  v: ConfigSchema['properties'][string] | Type
+): v is IRootValueField {
+  return !isType(v) && !v.ui_element;
+}
+
+/** A root element that holds blocks: any but the `type` constant and value fields. */
+export type TRootBlockElement = Exclude<ConfigSchema['properties'][string], IRootValueField | Type>;
+
+export function isRootBlockElement(
+  v: ConfigSchema['properties'][string] | Type
+): v is TRootBlockElement {
+  return !isType(v) && !!v.ui_element;
+}
+
+/** Whether a root field accepts `null`, which is then its default. */
+export function acceptsNull(field: IRootValueField): boolean {
+  return field.type === 'null' || !!field.anyOf?.some((branch) => branch.type === 'null');
 }
 
 /** Whether a root section is one block (`block_single`, `block_info`), not a dictionary or a union. */

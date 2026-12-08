@@ -25,6 +25,7 @@ import { useScanConfigEditingLocked } from '@/features/scan-config/hooks/use-con
 import { useScanConfigTab } from '@/features/scan-config/hooks/use-scan-config-tab';
 import {
   EModelOptimisationMechanismsTabs,
+  isRootBlockElement,
   isType,
   ScanConfigActivity,
   ScanConfigDefaultTab,
@@ -62,7 +63,9 @@ export function useScanConfigTemplate({
   resultsTab,
 }: ScanConfigTemplateProps) {
   const [urlTab, setTab] = useScanConfigTab(activity, defaultTab, resultsTab);
-  const firstRoot = Object.entries(schema.properties).find(([, spec]) => !isType(spec))?.[0];
+  const firstRoot = Object.entries(schema.properties).find(([, spec]) =>
+    isRootBlockElement(spec)
+  )?.[0];
   const [selectedRootElement, setSelectedRootElement] = useState(firstRoot ?? '');
   const [editing, setEditing] = useState(true);
   const [selectedEntry, setSelectedEntry] = useState('');
@@ -150,7 +153,9 @@ export function useScanConfigTemplate({
     [configStore, schema, setConfig, setExpandedRootElements]
   );
 
-  const selectedSchema = schema.properties[selectedRootElement];
+  const selectedRoot = schema.properties[selectedRootElement];
+  const selectedSchema =
+    selectedRoot && isRootBlockElement(selectedRoot) ? selectedRoot : undefined;
   const previousCampaignId = usePrevious(campaignId);
   const isCampaignIdChanged = previousCampaignId !== campaignId;
 

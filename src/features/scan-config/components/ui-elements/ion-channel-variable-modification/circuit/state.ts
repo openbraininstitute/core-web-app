@@ -1,5 +1,5 @@
 import { referencesBlock } from '@/features/scan-config/components/rewrite-block-references';
-import { isPlainObject } from '@/features/scan-config/components/utils';
+import { blockSchemaFor, isPlainObject } from '@/features/scan-config/components/utils';
 import {
   CIRCUIT_NEURONAL_MANIPULATION_SOURCE_FIELD,
   isCircuitNeuronalManipulationType,
@@ -72,34 +72,6 @@ function stableStringify(value: unknown): string {
   }
 
   return JSON.stringify(value);
-}
-
-function findMatchingBlock(blocks: TBlock[] | undefined, state: ConfigObject): TBlock | null {
-  if (!blocks) return null;
-  const stateType = state.type;
-  return (
-    blocks.find((block) => {
-      const typeSchema = block.properties?.type;
-      return isPlainObject(typeSchema) && typeSchema.const === stateType;
-    }) ?? null
-  );
-}
-
-function getBlockSchemaForState(
-  rootSchema: ConfigSchema['properties'][string] | undefined,
-  state: ConfigObject
-): TBlock | null {
-  if (!rootSchema) return null;
-
-  if (rootSchema.ui_element === ScanConfigUIElementDict.BlockDictionary) {
-    return findMatchingBlock(rootSchema.additionalProperties?.oneOf, state);
-  }
-
-  if (rootSchema.ui_element === ScanConfigUIElementDict.BlockUnion) {
-    return findMatchingBlock(rootSchema.oneOf, state);
-  }
-
-  return rootSchema;
 }
 
 function getDependentManipulationFields(
@@ -243,7 +215,7 @@ export function clearDeletedBlockReferences(
         if (!isPlainObject(entryValue)) continue;
         clearDeletedReferencesInState({
           state: entryValue,
-          blockSchema: getBlockSchemaForState(rootSchema, entryValue),
+          blockSchema: blockSchemaFor(rootSchema, entryValue),
           rootKey,
           deletedBlockDictionaryName,
           deletedBlockName,
@@ -254,7 +226,7 @@ export function clearDeletedBlockReferences(
 
     clearDeletedReferencesInState({
       state: rootValue,
-      blockSchema: getBlockSchemaForState(rootSchema, rootValue),
+      blockSchema: blockSchemaFor(rootSchema, rootValue),
       rootKey,
       deletedBlockDictionaryName,
       deletedBlockName,

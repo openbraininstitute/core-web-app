@@ -170,7 +170,7 @@ export async function obiOneWorkflows(): Promise<Workflows> {
     .map(([name, sc]): WfConfig => {
       const s = sc as Json;
       const sections = Object.entries((s.properties ?? {}) as Json)
-        .filter(([key]) => key !== 'type')
+        .filter(([key, p]) => key !== 'type' && !(p.ui_hidden && !p.ui_element))
         .map(([key, p]): WfSection => {
           const kinds = refsOf(p).filter((r) => schemas[r]?.properties);
           for (const k of kinds) blocks[k] ??= blockOf(k, schemas);
