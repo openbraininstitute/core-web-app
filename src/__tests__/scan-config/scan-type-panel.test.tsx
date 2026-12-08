@@ -42,6 +42,8 @@ const SAME_LENGTHS = {
   stimuli: { 'Stimulus 1': { type: 'ConstantCurrentClampSomaticStimulus', amplitude: [0.1, 0.2] } },
 };
 
+const ONE_VALUE = { initialize: { simulation_length: 100 }, stimuli: {} };
+
 describe('ScanTypePanel', () => {
   it('shows a grid with its size, once two fields are scanned', () => {
     renderPanel(scanConfig());
@@ -50,9 +52,34 @@ describe('ScanTypePanel', () => {
     expect(size()).toBe('12 = 3 × 2 × 2');
   });
 
-  it('is hidden with one scanned field, or none', () => {
+  it('shows once one field holds several values, without a product to spell out', () => {
     renderPanel(scanConfig({ stimuli: {} }));
+
+    expect(panel()).toHaveAttribute('data-scan-type', 'grid');
+    expect(size()).toBe('3');
+  });
+
+  it('appears as soon as a single value becomes a list of two', () => {
+    const { store } = renderPanel(scanConfig(ONE_VALUE));
     expect(panel()).toBeNull();
+
+    act(() =>
+      store.set((config) => ({ ...config, initialize: { simulation_length: [100, null] } }))
+    );
+    expect(panel()).toHaveAttribute('data-scan-type', 'grid');
+  });
+
+  it('is hidden while the only list holds one value, such as one picked model', () => {
+    renderPanel(scanConfig({ initialize: { simulation_length: [100] }, stimuli: {} }));
+    expect(panel()).toBeNull();
+  });
+
+  it('pairs the values of a single scanned field without holding Generate', () => {
+    renderPanel(scanConfig({ stimuli: {}, scan_type: 'coupled' }));
+
+    expect(size()).toBe('3');
+    expect(screen.queryByTestId('scan-config-scan-mismatch')).toBeNull();
+    expect(generate()).toBeEnabled();
   });
 
   it('is hidden while the schema has no scan type', () => {
@@ -63,10 +90,10 @@ describe('ScanTypePanel', () => {
   });
 
   it('stays while the config is coupled, so it can be switched back', () => {
-    renderPanel(scanConfig({ scan_type: 'coupled', stimuli: {} }));
+    renderPanel(scanConfig({ ...ONE_VALUE, scan_type: 'coupled' }));
 
     expect(panel()).toHaveAttribute('data-scan-type', 'coupled');
-    expect(size()).toBe('3');
+    expect(size()).toBe('1');
   });
 
   it('writes the scan type into the config, and leaves the lists as they are', () => {

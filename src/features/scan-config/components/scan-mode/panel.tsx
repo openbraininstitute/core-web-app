@@ -42,7 +42,7 @@ const COUPLED_LENGTHS_ISSUE =
 const configurations = (count: number) =>
   `${count} ${count === 1 ? 'configuration' : 'configurations'}`;
 
-/** Shown once two fields are scanned, or while the config is coupled. */
+/** Shown once a field holds several values, or while the config is coupled. */
 export function ScanTypePanel({
   schema,
   disabled,
@@ -69,7 +69,9 @@ export function ScanTypePanel({
   const size = coupledSize(dimensions);
   const isShort = (dimension: IScanDimension) => coupled && dimension.values.length < size;
   const mismatched = dimensions.some(isShort);
-  const shown = SCAN_TYPE_KEY in schema.properties && (dimensions.length > 1 || coupled);
+  const shown =
+    SCAN_TYPE_KEY in schema.properties &&
+    (dimensions.some((dimension) => dimension.values.length > 1) || coupled);
 
   useReportIssue(SCAN_TYPE_KEY, shown && mismatched ? COUPLED_LENGTHS_ISSUE : undefined);
 
@@ -159,7 +161,9 @@ export function ScanTypePanel({
             className="text-primary-9 min-w-0 truncate text-xs font-bold tabular-nums"
           >
             {total}
-            {!coupled && ` = ${dimensions.map((dimension) => dimension.values.length).join(' × ')}`}
+            {!coupled &&
+              dimensions.length > 1 &&
+              ` = ${dimensions.map((dimension) => dimension.values.length).join(' × ')}`}
           </span>
           <button
             type="button"
