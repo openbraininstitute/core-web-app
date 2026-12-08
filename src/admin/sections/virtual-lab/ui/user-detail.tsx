@@ -78,6 +78,7 @@ function UserSummary({
     <div className="flex flex-col gap-6">
       <PageHeader
         title={userDisplayName(user)}
+        id={user.id}
         parent={{ label: 'Users', href: `${ADMIN_ROOT}/users` }}
       />
       <DetailList>

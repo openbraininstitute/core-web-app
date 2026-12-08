@@ -1,3 +1,5 @@
+import { ButtonCopyId } from '@/ui/molecules/button-copy-id';
+
 import type { ReactNode } from 'react';
 
 export function DetailList({ children }: { children: ReactNode }) {
@@ -21,5 +23,19 @@ export function Detail({ label, children }: { label: string; children: ReactNode
 }
 
 export function DetailId({ children }: { children: string }) {
-  return <span className="font-mono text-sm">{children}</span>;
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span className="font-mono text-sm">{children}</span>
+      <ButtonCopyId
+        iconOnly
+        value={children}
+        tooltip={false}
+        classNames={{
+          button: 'size-6 shrink-0 p-0',
+          icon: 'size-6 border-transparent',
+          glyph: 'size-3.5',
+        }}
+      />
+    </span>
+  );
 }
