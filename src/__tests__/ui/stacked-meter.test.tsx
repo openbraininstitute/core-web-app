@@ -37,13 +37,13 @@ describe('foldSmallest', () => {
   }));
   const others = { key: 'others', label: 'Others', tone: MeterTone.Muted };
 
-  it('keeps the largest parts and sums the rest', () => {
+  it('keeps the largest parts in their order and sums the rest', () => {
     expect(foldSmallest(projects, 5, others).map(({ key, value }) => [key, value])).toEqual([
-      ['p1', 50],
-      ['p4', 30],
-      ['p2', 20],
-      ['p5', 10],
       ['p0', 5],
+      ['p1', 50],
+      ['p2', 20],
+      ['p4', 30],
+      ['p5', 10],
       ['others', 3],
     ]);
   });

@@ -42,7 +42,10 @@ export function Sheet({
       aria-label={title}
       rootClassName="max-w-full"
       styles={{
-        wrapper: { maxWidth: '100%', boxShadow: '-8px 0 24px rgba(0, 39, 102, 0.08)' },
+        wrapper: {
+          maxWidth: '100%',
+          boxShadow: '-8px 0 24px color-mix(in srgb, var(--color-primary-9) 8%, transparent)',
+        },
         body: { padding: '20px 24px 32px' },
       }}
     >

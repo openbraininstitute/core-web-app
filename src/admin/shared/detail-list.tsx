@@ -24,7 +24,7 @@ export function Detail({ label, children }: { label: string; children: ReactNode
 
 export function DetailId({ children }: { children: string }) {
   return (
-    <span className="inline-flex items-center gap-1">
+    <div className="inline-flex items-center gap-1">
       <span className="font-mono text-sm">{children}</span>
       <ButtonCopyId
         iconOnly
@@ -36,6 +36,6 @@ export function DetailId({ children }: { children: string }) {
           glyph: 'size-3.5',
         }}
       />
-    </span>
+    </div>
   );
 }
