@@ -8,11 +8,13 @@ import {
   getPromotion,
   listLabs,
   listPromotions,
+  lookUpIds,
   restoreProject,
   updateComputeCell,
   updateCreditRate,
   updatePromotion,
 } from '@/admin/sections/virtual-lab/api/admin';
+import { ApiError } from '@/api/error';
 
 const api = vi.hoisted(() => ({
   get: vi.fn(),
@@ -128,5 +130,30 @@ describe('virtual-lab admin client', () => {
       '/admin/credit-rates/rate-1',
       expect.objectContaining({ body: { rate: '0.050' } })
     );
+  });
+
+  it('looks up an id as a lab and a project, a 404 or a 422 meaning none', async () => {
+    const lab = { id: 'lab', name: 'Lab' };
+    api.get.mockImplementation(async (path: string) => {
+      if (path.startsWith('/admin/labs/')) return lab;
+      throw new ApiError('Not found', { status: path.endsWith('/v1') ? 422 : 404 });
+    });
+
+    await expect(lookUpIds({ labId: 'id', projectId: 'id' })).resolves.toEqual({
+      lab,
+      project: null,
+    });
+    await expect(lookUpIds({ labId: 'id', projectId: 'v1' })).resolves.toEqual({
+      lab,
+      project: null,
+    });
+    expect(api.get).toHaveBeenCalledWith('/admin/projects/id', expect.anything());
+  });
+
+  it('skips the project without an id and passes other failures on', async () => {
+    api.get.mockRejectedValueOnce(new ApiError('Boom', { status: 500 }));
+
+    await expect(lookUpIds({ labId: 'id', projectId: null })).rejects.toThrow('Boom');
+    expect(api.get).toHaveBeenCalledTimes(1);
   });
 });

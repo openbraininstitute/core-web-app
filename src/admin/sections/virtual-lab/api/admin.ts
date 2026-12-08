@@ -1,8 +1,10 @@
+import { ApiError } from '@/api/error';
 import { virtualLabRootApi } from '@/api/virtual-lab-svc/utils';
 import { compactRecord } from '@/utils/dictionary';
 
 import type { TUserRole } from '@/api/virtual-lab-svc/validation';
 import type { VlmResponse } from '@/types/virtual-lab/common';
+import type { TIdLookup } from '../types';
 import type {
   AdminCreditRate,
   AdminCreditRateUpdate,
@@ -98,7 +100,8 @@ export const listLabs = (
   signal?: AbortSignal
 ) => getJson<Paged<AdminLab>>('/labs', params, signal);
 
-export const getLab = (vlabId: string) => getJson<AdminLab>(at`/labs/${vlabId}`);
+export const getLab = (vlabId: string, signal?: AbortSignal) =>
+  getJson<AdminLab>(at`/labs/${vlabId}`, undefined, signal);
 
 export const updateLab = (vlabId: string, update: AdminLabUpdate) =>
   patchJson(at`/labs/${vlabId}`, update);
@@ -125,7 +128,31 @@ export const listProjects = (
   signal?: AbortSignal
 ) => getJson<Paged<AdminProject>>('/projects', params, signal);
 
-export const getProject = (projectId: string) => getJson<AdminProject>(at`/projects/${projectId}`);
+export const getProject = (projectId: string, signal?: AbortSignal) =>
+  getJson<AdminProject>(at`/projects/${projectId}`, undefined, signal);
+
+// The routes take a v4 UUID, so any other UUID is a 422 rather than a 404.
+const MISSING_STATUSES = [404, 422];
+
+async function orMissing<T>(request: Promise<T>) {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof ApiError && MISSING_STATUSES.includes(error.cause?.status ?? 0)) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/** The lab and the project with these ids, deleted ones included; null where none exists. */
+export async function lookUpIds({ labId, projectId }: TIdLookup, signal?: AbortSignal) {
+  const [lab, project] = await Promise.all([
+    orMissing(getLab(labId, signal)),
+    projectId ? orMissing(getProject(projectId, signal)) : null,
+  ]);
+  return { lab, project };
+}
 
 export const updateProject = (projectId: string, update: AdminProjectUpdate) =>
   patchJson(at`/projects/${projectId}`, update);

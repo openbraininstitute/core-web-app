@@ -1,7 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Input } from 'antd';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -9,6 +8,7 @@ import { adminQueryKeys } from '../../../query-keys';
 import { LoadFailure } from '../../../shared/load-state';
 import { adminHref } from '../../../shell/admin-link';
 import { listLabs, listProjects, searchUsers } from '../api/admin';
+import { useSearchBox } from './search-box';
 import { userDisplayName } from './user-roles';
 
 const RESULT_LIMIT = 8;
@@ -54,16 +54,17 @@ function SearchGroup({
 export function GlobalSearch() {
   const [query, setQuery] = useState('');
   const params = { query, page_size: RESULT_LIMIT };
+  const { input, matches } = useSearchBox({
+    placeholder: 'Search virtual labs, projects and users, or paste an id or a link',
+    className: 'max-w-xl',
+    onNameSearch: setQuery,
+  });
 
   return (
     <div className="flex flex-col gap-3">
-      <Input.Search
-        allowClear
-        placeholder="Search virtual labs, projects and users"
-        onSearch={(value) => setQuery(value.trim())}
-        className="max-w-xl"
-      />
-      {query && (
+      {input}
+      {matches}
+      {query && !matches && (
         <div className="grid grid-cols-3 gap-4">
           <SearchGroup
             title="Virtual labs"

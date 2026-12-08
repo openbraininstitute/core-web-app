@@ -44,7 +44,8 @@ export function LabsList() {
   const router = useRouter();
   const { params, controls } = useListFilters({
     scoped: true,
-    placeholder: 'Search by name',
+    placeholder: 'Search by name, or paste an id or a link',
+    findIds: true,
   });
 
   return (
