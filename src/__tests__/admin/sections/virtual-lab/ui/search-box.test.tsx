@@ -60,7 +60,7 @@ describe('SearchBox', () => {
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith(adminHref('vlab', LAB_ID)));
   });
 
-  it('shows the lab and the project of a link, and opens the lab on Enter', async () => {
+  it('shows the lab and the project of a link, and opens the project on Enter', async () => {
     lookUpIdsMock.mockResolvedValue({ lab: LAB, project: PROJECT });
     const box = renderBox();
 
@@ -71,7 +71,31 @@ describe('SearchBox', () => {
     expect(lookUpIdsMock).toHaveBeenCalledWith(LAB_ID, PROJECT_ID, expect.anything());
 
     enter(box);
-    await waitFor(() => expect(pushMock).toHaveBeenCalledWith(adminHref('vlab', LAB_ID)));
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith(adminHref('project', PROJECT_ID)));
+  });
+
+  it('says when the project in a link does not exist', async () => {
+    lookUpIdsMock.mockResolvedValue({ lab: LAB, project: null });
+    const box = renderBox();
+
+    fireEvent.change(box, { target: { value: PROJECT_LINK } });
+
+    expect(await screen.findByText('No project has the id in this link.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Cortex lab' })).toBeTruthy();
+  });
+
+  it('does not open a hit once the box has changed', async () => {
+    let resolve: (value: unknown) => void = () => undefined;
+    lookUpIdsMock.mockReturnValue(new Promise((done) => (resolve = done)));
+    const box = renderBox();
+
+    fireEvent.change(box, { target: { value: LAB_ID } });
+    enter(box);
+    fireEvent.change(box, { target: { value: 'Cortex' } });
+    await act(async () => resolve({ lab: LAB, project: null }));
+    await settle();
+
+    expect(pushMock).not.toHaveBeenCalled();
   });
 
   it('stays put on a link whose lab does not exist', async () => {
@@ -100,12 +124,12 @@ describe('SearchBox', () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
-  it('says a link has no lab in it, without looking anything up', () => {
+  it('says a link has no lab or project in it, without looking anything up', () => {
     const box = renderBox();
 
     fireEvent.change(box, { target: { value: 'https://example.com/somewhere' } });
 
-    expect(screen.getByText('This link has no virtual lab in it.')).toBeTruthy();
+    expect(screen.getByText('This link has no virtual lab or project in it.')).toBeTruthy();
     expect(lookUpIdsMock).not.toHaveBeenCalled();
   });
 

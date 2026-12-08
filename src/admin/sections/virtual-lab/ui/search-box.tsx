@@ -20,19 +20,25 @@ import type { ReactNode } from 'react';
 import type { TIdMatches } from '../api/admin-types';
 import type { TLabSearch, TSearchInputProps } from '../types';
 
+type TIdSearch = Extract<TLabSearch, { labId: string | null }>;
+
+const isIdSearch = (search: TLabSearch): search is TIdSearch => 'labId' in search;
+
 const matchesQuery = (search: TLabSearch) => {
-  const ids = 'labId' in search ? search : null;
+  const ids = isIdSearch(search) ? search : null;
   return queryOptions({
-    queryKey: adminQueryKeys.idLookup(ids?.labId ?? '', ids?.projectId ?? null),
+    queryKey: adminQueryKeys.idLookup(ids?.labId ?? null, ids?.projectId ?? null),
     queryFn: ids ? ({ signal }) => lookUpIds(ids.labId, ids.projectId, signal) : skipToken,
   });
 };
 
 const hitHref = ({ lab, project }: TIdMatches) =>
   match({ lab, project })
-    .with({ lab: P.nonNullable }, ({ lab: found }) => adminHref('vlab', found.id))
     .with({ project: P.nonNullable }, ({ project: found }) => adminHref('project', found.id))
+    .with({ lab: P.nonNullable }, ({ lab: found }) => adminHref('vlab', found.id))
     .otherwise(() => null);
+
+const what = (search: TIdSearch) => (search.kind === LabSearchKind.Link ? 'this link' : 'this id');
 
 function Hit({
   label,
@@ -55,14 +61,16 @@ function Hit({
   );
 }
 
-function Found({ matches: { lab, project }, link }: { matches: TIdMatches; link: boolean }) {
+function Found({ matches: { lab, project }, search }: { matches: TIdMatches; search: TIdSearch }) {
   if (!lab && !project) {
     return (
       <p className="text-neutral-4">
-        No virtual lab or project has {link ? 'the ids in this link' : 'this id'}.
+        No virtual lab or project has{' '}
+        {search.kind === LabSearchKind.Link ? 'the ids in this link' : 'this id'}.
       </p>
     );
   }
+  const projectMissing = search.kind === LabSearchKind.Link && search.projectId && !project;
   return (
     <>
       {lab && <Hit label="Virtual lab" kind="vlab" entity={lab} />}
@@ -74,11 +82,36 @@ function Found({ matches: { lab, project }, link }: { matches: TIdMatches; link:
           detail={project.virtual_lab_name && `in ${project.virtual_lab_name}`}
         />
       )}
+      {projectMissing && <p className="text-neutral-4">No project has the id in this link.</p>}
     </>
   );
 }
 
-/** A name search box that also finds a lab or project from a pasted id or app link. */
+function Matches({
+  search,
+  found,
+}: {
+  search: TLabSearch;
+  found: { data: TIdMatches | undefined; error: unknown };
+}) {
+  return match(search)
+    .with({ kind: LabSearchKind.Name }, () => null)
+    .with({ kind: LabSearchKind.BadLink }, () => (
+      <p className="text-neutral-4 p-5">This link has no virtual lab or project in it.</p>
+    ))
+    .with({ kind: P.union(LabSearchKind.Id, LabSearchKind.Link) }, (idSearch) => (
+      <Loaded query={found} what={what(idSearch)}>
+        {(matches) => (
+          <div className="flex flex-col gap-2 p-5">
+            <Found matches={matches} search={idSearch} />
+          </div>
+        )}
+      </Loaded>
+    ))
+    .exhaustive();
+}
+
+/** A name search box that also finds a lab or project from a pasted id or link. */
 export function useSearchBox({
   initial = '',
   placeholder,
@@ -91,17 +124,18 @@ export function useSearchBox({
   const search = parseLabSearch(text);
   const found = useQuery(matchesQuery(search));
 
-  const submit = async (value: string) => {
-    const submitted = parseLabSearch(value);
-    if (submitted.kind === LabSearchKind.Name) {
-      onNameSearch(submitted.query);
-      return;
-    }
-    if (submitted.kind === LabSearchKind.BadLink) return;
-    const hits = await queryClient.ensureQueryData(matchesQuery(submitted)).catch(() => null);
+  const openHit = async (idSearch: TIdSearch) => {
+    const hits = await queryClient.ensureQueryData(matchesQuery(idSearch)).catch(() => null);
     const href = hits && hitHref(hits);
     if (href) router.push(href);
   };
+
+  const submit = (value: string) =>
+    match(parseLabSearch(value))
+      .with({ kind: LabSearchKind.Name }, ({ query }) => onNameSearch(query))
+      .with({ kind: LabSearchKind.BadLink }, () => undefined)
+      .with({ kind: P.union(LabSearchKind.Id, LabSearchKind.Link) }, openHit)
+      .exhaustive();
 
   return {
     input: (
@@ -117,16 +151,10 @@ export function useSearchBox({
     ),
     matches: search.kind !== LabSearchKind.Name && (
       <div
-        className="border-neutral-2 flex flex-col gap-2 rounded-lg border bg-white p-3"
+        className="border-neutral-2 rounded-lg border bg-white"
         data-testid="admin-search-matches"
       >
-        {search.kind === LabSearchKind.BadLink ? (
-          <p className="text-neutral-4">This link has no virtual lab in it.</p>
-        ) : (
-          <Loaded query={found} what="this id">
-            {(matches) => <Found matches={matches} link={search.kind === LabSearchKind.Link} />}
-          </Loaded>
-        )}
+        <Matches search={search} found={found} />
       </div>
     ),
   };

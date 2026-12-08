@@ -3,6 +3,8 @@
 import { Input, Segmented } from 'antd';
 import { parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs';
 
+import { cn } from '@/utils/css-class';
+
 import type { ComponentType } from 'react';
 import type { DeletedScope } from '../api/admin-types';
 import type { TSearchInputProps } from '../types';
@@ -32,12 +34,13 @@ function NameSearch({ initial, placeholder, className, onNameSearch }: TSearchIn
 export function useListFilters({
   scoped,
   placeholder,
-  searchInput: SearchInput = NameSearch,
+  searchInput,
 }: {
   scoped?: boolean;
   placeholder: string;
   searchInput?: ComponentType<TSearchInputProps>;
 }) {
+  const SearchInput = searchInput ?? NameSearch;
   const [query, setQuery] = useQueryState('q', parseAsString.withDefault('').withOptions(shallow));
   const [scope, setScope] = useQueryState(
     'deleted',
@@ -47,7 +50,7 @@ export function useListFilters({
   return {
     params: { query: query || undefined, ...(scoped ? SCOPES[scope].params : {}) },
     controls: (
-      <div className="flex flex-wrap items-start gap-3">
+      <div className={cn('flex flex-wrap gap-3', searchInput ? 'items-start' : 'items-center')}>
         <SearchInput
           key={query}
           initial={query}

@@ -1,7 +1,8 @@
-import { match } from 'ts-pattern';
+import { match, P } from 'ts-pattern';
 
 import { isUuid } from '@/features/data-grid/react/filters/id-tokens';
 
+import { ADMIN_ROOT } from '../../routes';
 import { CourseStatus } from './api/admin-types';
 import { LabSearchKind } from './types';
 
@@ -26,30 +27,49 @@ export function courseActions(
   return actions.filter((action) => action !== false);
 }
 
-const LINK = /^https?:\/\//i;
-const LAB_PATH = '/app/virtual-lab/';
+const LINK = /^(https?:\/\/|[\w.-]+(:\d+)?\/app\/|\/app\/)/i;
+const LINK_BASE = 'https://link.invalid';
+const APP_LAB_PATH = '/app/virtual-lab/';
+const ADMIN_LAB_PATH = `${ADMIN_ROOT}/virtual-labs/`;
+const ADMIN_PROJECT_PATH = `${ADMIN_ROOT}/projects/`;
 
-function linkIds(link: string) {
-  try {
-    const { pathname } = new URL(link);
-    const start = pathname.indexOf(LAB_PATH);
-    if (start === -1) return [];
-    return pathname
-      .slice(start + LAB_PATH.length)
-      .split('/')
-      .filter(isUuid)
-      .map((id) => id.toLowerCase());
-  } catch {
-    return [];
-  }
+function idsAfter(pathname: string, prefix: string) {
+  const start = pathname.indexOf(prefix);
+  if (start === -1) return [];
+  return pathname
+    .slice(start + prefix.length)
+    .split('/')
+    .filter(isUuid)
+    .map((id) => id.toLowerCase());
 }
 
 function linkSearch(link: string): TLabSearch {
-  const [labId, projectId = null] = linkIds(link);
-  return labId ? { kind: LabSearchKind.Link, labId, projectId } : { kind: LabSearchKind.BadLink };
+  const { pathname } = new URL(link, LINK_BASE);
+  const [labId = null, projectId = null] = idsAfter(pathname, APP_LAB_PATH);
+  const [adminLabId = null] = idsAfter(pathname, ADMIN_LAB_PATH);
+  const [adminProjectId = null] = idsAfter(pathname, ADMIN_PROJECT_PATH);
+  return match({ labId, adminLabId, adminProjectId })
+    .with({ labId: P.string }, (): TLabSearch => ({ kind: LabSearchKind.Link, labId, projectId }))
+    .with(
+      { adminLabId: P.string },
+      ({ adminLabId: id }): TLabSearch => ({
+        kind: LabSearchKind.Link,
+        labId: id,
+        projectId: null,
+      })
+    )
+    .with(
+      { adminProjectId: P.string },
+      ({ adminProjectId: id }): TLabSearch => ({
+        kind: LabSearchKind.Link,
+        labId: null,
+        projectId: id,
+      })
+    )
+    .otherwise((): TLabSearch => ({ kind: LabSearchKind.BadLink }));
 }
 
-/** Reads a search box's text as a lab or project id, an app link, or a name. */
+/** Reads a search box's text as a lab or project id, a platform or admin link, or a name. */
 export function parseLabSearch(text: string): TLabSearch {
   return match(text.trim())
     .when(isUuid, (value): TLabSearch => {

@@ -5,12 +5,12 @@ export const LabSearchKind = {
   BadLink: 'badLink',
 } as const;
 
-/** An id is looked up as a lab and as a project; a link gives each its own id. */
+/** An id is looked up as a lab and as a project; a link gives one or both of them. */
 export type TLabSearch =
   | { kind: typeof LabSearchKind.Name; query: string }
   | {
       kind: typeof LabSearchKind.Id | typeof LabSearchKind.Link;
-      labId: string;
+      labId: string | null;
       projectId: string | null;
     }
   | { kind: typeof LabSearchKind.BadLink };

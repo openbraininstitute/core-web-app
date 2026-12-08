@@ -131,7 +131,6 @@ export const listProjects = (
 export const getProject = (projectId: string, signal?: AbortSignal) =>
   getJson<AdminProject>(at`/projects/${projectId}`, undefined, signal);
 
-// The routes take a v4 UUID, so any other UUID is a 422 rather than a 404.
 const MISSING_STATUSES = [404, 422];
 
 async function orMissing<T>(request: Promise<T>) {
@@ -145,16 +144,23 @@ async function orMissing<T>(request: Promise<T>) {
   }
 }
 
-/** Deleted labs and projects included. */
+const settledValue = <T>(result: PromiseSettledResult<T | null>) =>
+  result.status === 'fulfilled' ? result.value : null;
+
+/** Deleted labs and projects included. A failed half only fails the lookup if nothing was found. */
 export async function lookUpIds(
-  labId: string,
+  labId: string | null,
   projectId: string | null,
   signal?: AbortSignal
 ): Promise<TIdMatches> {
-  const [lab, project] = await Promise.all([
-    orMissing(getLab(labId, signal)),
+  const results = await Promise.allSettled([
+    labId ? orMissing(getLab(labId, signal)) : null,
     projectId ? orMissing(getProject(projectId, signal)) : null,
   ]);
+  const lab = settledValue(results[0]);
+  const project = settledValue(results[1]);
+  const failure = results.find((result) => result.status === 'rejected');
+  if (failure && !lab && !project) throw failure.reason;
   return { lab, project };
 }
 

@@ -150,10 +150,30 @@ describe('virtual-lab admin client', () => {
     expect(api.get).toHaveBeenCalledWith('/admin/projects/id', expect.anything());
   });
 
-  it('skips the project without an id and passes other failures on', async () => {
-    api.get.mockRejectedValueOnce(new ApiError('Boom', { status: 500 }));
+  it('skips a half without an id', async () => {
+    api.get.mockResolvedValue({ id: 'project' });
 
-    await expect(lookUpIds('id', null)).rejects.toThrow('Boom');
+    await expect(lookUpIds(null, 'id')).resolves.toEqual({ lab: null, project: { id: 'project' } });
     expect(api.get).toHaveBeenCalledTimes(1);
+    expect(api.get).toHaveBeenCalledWith('/admin/projects/id', expect.anything());
+  });
+
+  it('keeps a found lab when the project half fails', async () => {
+    const lab = { id: 'lab', name: 'Lab' };
+    api.get.mockImplementation(async (path: string) => {
+      if (path.startsWith('/admin/labs/')) return lab;
+      throw new ApiError('Boom', { status: 500 });
+    });
+
+    await expect(lookUpIds('id', 'id')).resolves.toEqual({ lab, project: null });
+  });
+
+  it('fails when a half fails and the other finds nothing', async () => {
+    api.get.mockImplementation(async (path: string) => {
+      if (path.startsWith('/admin/labs/')) throw new ApiError('Boom', { status: 500 });
+      throw new ApiError('Not found', { status: 404 });
+    });
+
+    await expect(lookUpIds('id', 'id')).rejects.toThrow('Boom');
   });
 });

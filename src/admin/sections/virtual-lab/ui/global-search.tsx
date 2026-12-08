@@ -55,7 +55,7 @@ export function GlobalSearch() {
   const [query, setQuery] = useState('');
   const params = { query, page_size: RESULT_LIMIT };
   const { input, matches } = useSearchBox({
-    placeholder: 'Search virtual labs, projects and users, or paste an id or a link',
+    placeholder: 'Search virtual labs, projects and users, or paste a lab or project id or link',
     className: 'max-w-xl',
     onNameSearch: setQuery,
   });
