@@ -8,11 +8,13 @@ import {
   getPromotion,
   listLabs,
   listPromotions,
+  lookUpIds,
   restoreProject,
   updateComputeCell,
   updateCreditRate,
   updatePromotion,
 } from '@/admin/sections/virtual-lab/api/admin';
+import { ApiError } from '@/api/error';
 
 const api = vi.hoisted(() => ({
   get: vi.fn(),
@@ -128,5 +130,54 @@ describe('virtual-lab admin client', () => {
       '/admin/credit-rates/rate-1',
       expect.objectContaining({ body: { rate: '0.050' } })
     );
+  });
+
+  it('looks up an id as a lab and a project, a 404 or a 422 meaning none', async () => {
+    const lab = { id: 'lab', name: 'Lab' };
+    api.get.mockImplementation(async (path: string) => {
+      if (path.startsWith('/admin/labs/')) return lab;
+      throw new ApiError('Not found', { status: path.endsWith('/v1') ? 422 : 404 });
+    });
+
+    await expect(lookUpIds('id', 'id')).resolves.toEqual({
+      lab,
+      project: null,
+    });
+    await expect(lookUpIds('id', 'v1')).resolves.toEqual({
+      lab,
+      project: null,
+    });
+    expect(api.get).toHaveBeenCalledWith('/admin/projects/id', expect.anything());
+  });
+
+  it('skips a half without an id', async () => {
+    api.get.mockResolvedValue({ id: 'project' });
+
+    await expect(lookUpIds(null, 'id')).resolves.toEqual({ lab: null, project: { id: 'project' } });
+    expect(api.get).toHaveBeenCalledTimes(1);
+    expect(api.get).toHaveBeenCalledWith('/admin/projects/id', expect.anything());
+  });
+
+  it('keeps a found lab when the project half fails', async () => {
+    const lab = { id: 'lab', name: 'Lab' };
+    api.get.mockImplementation(async (path: string) => {
+      if (path.startsWith('/admin/labs/')) return lab;
+      throw new ApiError('Boom', { status: 500 });
+    });
+
+    await expect(lookUpIds('id', 'id')).resolves.toEqual({
+      lab,
+      project: null,
+      projectError: expect.any(ApiError),
+    });
+  });
+
+  it('fails when a half fails and the other finds nothing', async () => {
+    api.get.mockImplementation(async (path: string) => {
+      if (path.startsWith('/admin/labs/')) throw new ApiError('Boom', { status: 500 });
+      throw new ApiError('Not found', { status: 404 });
+    });
+
+    await expect(lookUpIds('id', 'id')).rejects.toThrow('Boom');
   });
 });
