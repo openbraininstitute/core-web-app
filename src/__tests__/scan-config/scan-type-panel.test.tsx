@@ -133,6 +133,22 @@ describe('ScanTypePanel', () => {
     expect(generate()).toBeEnabled();
   });
 
+  it('gives the full name of every scanned field on hover, without math markers', () => {
+    const schema = structuredClone(SCAN_SCHEMA) as unknown as {
+      properties: { initialize: { properties: { simulation_length: { title: string } } } };
+    };
+    schema.properties.initialize.properties.simulation_length.title = 'Duration $t_{max}$';
+    renderPanel(scanConfig(), { schema: schema as unknown as ConfigSchema });
+
+    expect(
+      screen.getAllByTestId('scan-config-scan-dimension').map((row) => row.getAttribute('title'))
+    ).toEqual([
+      'Initialize · Duration t_{max}',
+      'Stimulus 1 · Amplitude',
+      'clamp · Voltage levels · 1 · voltage',
+    ]);
+  });
+
   it('opens the block of a scanned field', () => {
     const { onPick } = renderPanel(scanConfig());
 

@@ -102,11 +102,14 @@ export function ScanTypePanel({
                 <button
                   type="button"
                   data-testid="scan-config-scan-dimension"
-                  title="Show this field"
+                  title={`${dimension.owner} · ${dimension.label.replaceAll('$', '')}`}
                   onClick={() => onPick(dimension)}
                   className="hover:bg-neutral-1 flex w-full cursor-pointer items-baseline gap-2 rounded px-1 py-0.5 text-left"
                 >
-                  <span className="min-w-0 flex-1 truncate">
+                  <span
+                    data-testid="scan-config-scan-dimension-name"
+                    className="line-clamp-2 min-w-0 flex-1 wrap-anywhere"
+                  >
                     <span className="text-neutral-4">{dimension.owner} · </span>
                     <span className="text-primary-9">{renderMathInText(dimension.label)}</span>
                   </span>
