@@ -367,12 +367,13 @@ function CircuitVizView({
     () => (locations && focus ? { ...locations, focus } : locations),
     [locations, focus]
   );
+  const hoveredEntry = hover?.entry;
   const hoveredUsedBy = useMemo(
     () =>
-      hasSynapseGroups(locationsConfig) && hover?.entry !== undefined
-        ? groupsUsingBlock(locationsConfig, hover.entry)
+      hasSynapseGroups(locationsConfig) && hoveredEntry !== undefined
+        ? groupsUsingBlock(locationsConfig, hoveredEntry)
         : undefined,
-    [locationsConfig, hover?.entry]
+    [locationsConfig, hoveredEntry]
   );
   // A tap on a ball is told as its pick first, then as a click on the cell under it or on empty
   // space: the ball's own is then the only click. The next press forgets it, should none follow.

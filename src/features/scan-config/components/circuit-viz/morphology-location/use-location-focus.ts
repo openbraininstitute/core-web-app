@@ -76,11 +76,10 @@ export function useLocationFocus(
   located: ReadonlySet<string>;
 } {
   const [focus, setFocus] = useState<LocationFocus>();
-  const state = useRef<AutoFrameState | null>(null);
-  if (state.current === null) state.current = initialAutoFrame(entries);
+  const [initialState] = useState(() => initialAutoFrame(entries));
+  const state = useRef<AutoFrameState>(initialState);
   const located = useMemo(() => new Set(markerEntries), [markerEntries]);
   useEffect(() => {
-    if (state.current === null) return;
     const step = stepAutoFrame(state.current, entries, located);
     state.current = step.state;
     if (step.frame.length > 0) {

@@ -95,7 +95,7 @@ const spies = { setEditing: vi.fn(), setSelectedEntry: vi.fn(), setSelectedRootE
 function Host({
   initial,
   readOnly,
-  jotai = createStore(),
+  jotai,
   onClose,
 }: {
   initial: Config;
@@ -104,6 +104,7 @@ function Host({
   onClose?: () => void;
 }) {
   const [store] = useState(() => createScanConfigStore(initial));
+  const [ownJotai] = useState(() => createStore());
   const [root, setRoot] = useState('');
   const [entry, setEntry] = useState('');
   const [editing, setEditing] = useState(false);
@@ -134,7 +135,7 @@ function Host({
     setIsEditingKey: vi.fn(),
   } as never;
   return (
-    <Provider store={jotai}>
+    <Provider store={jotai ?? ownJotai}>
       <ScanConfigStoreProvider store={store}>
         <ScanConfigErrorsProvider schema={ISSUES_SCHEMA}>
           {KEYS.map((key) => (
