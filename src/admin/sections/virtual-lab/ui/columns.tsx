@@ -1,19 +1,26 @@
 import { formatDateTime } from '../../../shared/format';
 import { StatusPill } from '../../../shared/status-pill';
+import { AdminLink } from '../../../shell/admin-link';
 
 import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
+import type { TAdminLinkKind } from '../../../shell/admin-link';
 
 type Deletable = { id: string; name: string; deleted: boolean };
 
-export function nameColumn<Row extends Deletable>(): ISimpleColumn<Row> {
+export function nameColumn<Row extends Deletable>(kind: TAdminLinkKind): ISimpleColumn<Row> {
   return {
     id: 'name',
     header: 'Name',
     sortable: true,
     width: { flex: 3, minWidth: 260 },
     renderCell: (row) => (
-      <span className="flex items-center gap-3">
-        <span className="text-primary-9 truncate font-semibold">{row.name}</span>
+      <span className="flex min-w-0 items-center gap-3">
+        <AdminLink
+          kind={kind}
+          id={row.id}
+          label={row.name || undefined}
+          className="truncate font-semibold"
+        />
         {row.deleted && <StatusPill tone="bad">Deleted</StatusPill>}
       </span>
     ),

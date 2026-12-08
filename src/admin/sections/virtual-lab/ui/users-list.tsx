@@ -5,7 +5,7 @@ import { formatDateTime } from '../../../shared/format';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
 import { StatusPill } from '../../../shared/status-pill';
-import { adminHref } from '../../../shell/admin-link';
+import { AdminLink } from '../../../shell/admin-link';
 import { searchUsers } from '../api/admin';
 import { useListFilters } from './list-filters';
 import { userDisplayName } from './user-roles';
@@ -21,7 +21,14 @@ const COLUMNS: Array<ISimpleColumn<AdminUser>> = [
     header: 'Name',
     width: { flex: 2, minWidth: 220 },
     renderCell: (user) => (
-      <span className="text-primary-9 truncate font-semibold">{userDisplayName(user)}</span>
+      <span className="flex min-w-0">
+        <AdminLink
+          kind="user"
+          id={user.id}
+          label={userDisplayName(user) || undefined}
+          className="truncate font-semibold"
+        />
+      </span>
     ),
   },
   {
@@ -69,7 +76,6 @@ export function UsersList() {
         dataSource={USERS_SOURCE}
         queryKey={adminQueryKeys.users()}
         params={params}
-        getRowHref={(user) => adminHref('user', user.id)}
       />
     </div>
   );

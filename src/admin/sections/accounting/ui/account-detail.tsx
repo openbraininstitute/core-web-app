@@ -10,7 +10,7 @@ import { formatDateTime } from '../../../shared/format';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { Loaded } from '../../../shared/load-state';
 import { PageHeader } from '../../../shared/page-header';
-import { AdminLink, adminHref } from '../../../shell/admin-link';
+import { AdminLink } from '../../../shell/admin-link';
 import { CapabilityGate } from '../../../shell/capability-gate';
 import { listProjectAccounts } from '../api';
 import { ACCOUNT_TYPE_LABELS, accountingHref, accountLinks } from '../helpers';
@@ -86,7 +86,6 @@ function AccountView({ account }: { account: TAccount }) {
             dataSource={PROJECTS_SOURCE}
             queryKey={adminQueryKeys.accountingProjects(account.id)}
             params={{ vlabId: account.id }}
-            getRowHref={(project) => adminHref('account', project.id)}
           />
         </>
       )}

@@ -6,7 +6,7 @@ import { parseAsBoolean, useQueryState } from 'nuqs';
 import { adminQueryKeys } from '../../../query-keys';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
-import { AdminLink, adminHref } from '../../../shell/admin-link';
+import { AdminLink } from '../../../shell/admin-link';
 import { CapabilityGate } from '../../../shell/capability-gate';
 import { shallow } from '../../virtual-lab/ui/list-filters';
 import { listPrices } from '../api';
@@ -40,7 +40,12 @@ const COLUMNS: Array<ISimpleColumn<TPrice>> = [
     width: { flex: 2, minWidth: 240 },
     renderCell: (price) => (
       <span className="flex min-w-0 flex-col">
-        <span className="text-primary-9 truncate font-semibold">{price.service_subtype}</span>
+        <AdminLink
+          kind="accountingPrice"
+          id={String(price.id)}
+          label={price.service_subtype || undefined}
+          className="max-w-full self-start truncate font-semibold"
+        />
         <span className="text-neutral-4 truncate text-sm">
           #{price.id} · {SERVICE_TYPE_LABELS[price.service_type]}
         </span>
@@ -128,7 +133,6 @@ export function PricesList() {
             only_default: !lab.id && defaultsOnly ? true : undefined,
           } satisfies TPriceFilters
         }
-        getRowHref={(price) => adminHref('accountingPrice', String(price.id))}
       />
     </div>
   );

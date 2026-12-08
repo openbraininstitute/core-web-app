@@ -12,7 +12,7 @@ import { errorReason } from '../../../shared/errors';
 import { formatDateTime } from '../../../shared/format';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
-import { adminHref } from '../../../shell/admin-link';
+import { AdminLink } from '../../../shell/admin-link';
 import { getPromotionAnalytics, listPromotions } from '../api/admin';
 import { shallow, useListFilters } from './list-filters';
 import { PromotionCreate } from './promotion-form';
@@ -35,7 +35,16 @@ const COLUMNS: Array<ISimpleColumn<AdminPromotion>> = [
     id: 'code',
     header: 'Code',
     width: { flex: 1, minWidth: 180 },
-    getValue: (promotion) => promotion.code,
+    renderCell: (promotion) => (
+      <span className="flex min-w-0">
+        <AdminLink
+          kind="promotion"
+          id={promotion.id}
+          label={promotion.code || undefined}
+          className="truncate font-mono font-semibold"
+        />
+      </span>
+    ),
   },
   {
     id: 'status',
@@ -115,7 +124,6 @@ export function PromotionsList() {
           search: params.query,
           active: status === 'any' ? undefined : status === 'active',
         }}
-        getRowHref={(promotion) => adminHref('promotion', promotion.id)}
       />
       {creating && <PromotionCreate onClose={() => setCreating(false)} />}
     </div>

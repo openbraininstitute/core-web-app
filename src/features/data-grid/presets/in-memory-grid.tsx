@@ -46,7 +46,6 @@ import { isExpanderClick } from '@/features/data-grid/renderers/aggrid/expand-ce
 import { AgHeader } from '@/features/data-grid/renderers/aggrid/header';
 import { isInteractiveClick } from '@/features/data-grid/renderers/aggrid/interactive-target';
 import { registerDataGridModules } from '@/features/data-grid/renderers/aggrid/register-modules';
-import { withRowLinks } from '@/features/data-grid/renderers/aggrid/row-link-cell';
 import {
   dataGridLocaleText,
   dataGridTheme,
@@ -215,8 +214,6 @@ export interface IInMemoryGridProps<Row> {
   /** per-row class hook (e.g. hierarchy filtered-in/out styling). */
   getRowClass?: (row: Row) => string | undefined;
   onRowClick?: (row: Row) => void;
-  /** Makes each row a link; links and buttons inside its cells still work. */
-  getRowHref?: (row: Row) => string;
   browseState?: ISimpleBrowseState;
   /** Empty-state text, for rows that aren't entities. */
   noRowsText?: string;
@@ -364,7 +361,6 @@ export function InMemoryGrid<Row>({
   expansion,
   getRowClass,
   onRowClick,
-  getRowHref,
   browseState,
   noRowsText,
   autoHeight = true,
@@ -724,10 +720,6 @@ export function InMemoryGrid<Row>({
 
       return colDef;
     });
-    const linked = withRowLinks(
-      defs,
-      getRowHref as ((row: TDisplayRow<Row>) => string) | undefined
-    );
 
     // Fixed leading expander column when no host column was named.
     if (expansion && !expandInside) {
@@ -749,19 +741,10 @@ export function InMemoryGrid<Row>({
         cellRenderer: InMemoryRenderCell,
         cellRendererParams: { render: (row: Row) => renderExpander(row) },
       };
-      return [leading, ...linked];
+      return [leading, ...defs];
     }
-    return linked;
-  }, [
-    orderedColumns,
-    hidden,
-    state.columnWidths,
-    sortable,
-    filterable,
-    expansion,
-    renderExpander,
-    getRowHref,
-  ]);
+    return defs;
+  }, [orderedColumns, hidden, state.columnWidths, sortable, filterable, expansion, renderExpander]);
 
   // ── display rows (interleave synthetic detail rows after expanded rows) ────────
   const displayRows = useMemo<Array<TDisplayRow<Row>>>(() => {

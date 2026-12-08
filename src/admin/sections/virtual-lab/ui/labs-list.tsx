@@ -4,7 +4,7 @@ import { adminQueryKeys } from '../../../query-keys';
 import { formatDateTime } from '../../../shared/format';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
-import { AdminLink, adminHref } from '../../../shell/admin-link';
+import { AdminLink } from '../../../shell/admin-link';
 import { listLabs } from '../api/admin';
 import { createdColumn, deletableRowId, nameColumn } from './columns';
 import { useListFilters } from './list-filters';
@@ -15,7 +15,7 @@ import type { AdminLab } from '../api/admin-types';
 const LABS_SOURCE = pagedSource(listLabs);
 
 const COLUMNS: Array<ISimpleColumn<AdminLab>> = [
-  nameColumn(),
+  nameColumn('vlab'),
   {
     id: 'owner',
     header: 'Owner',
@@ -56,7 +56,6 @@ export function LabsList() {
         dataSource={LABS_SOURCE}
         queryKey={adminQueryKeys.labs()}
         params={params}
-        getRowHref={(lab) => adminHref('vlab', lab.id)}
       />
     </div>
   );

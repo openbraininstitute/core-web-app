@@ -42,8 +42,13 @@ export function accountNameColumn<Row extends TVlabAccount>(header: string): ISi
     header,
     width: { flex: 3, minWidth: 240 },
     renderCell: (account) => (
-      <span className="flex items-center gap-3">
-        <span className="text-primary-9 truncate font-semibold">{account.name}</span>
+      <span className="flex min-w-0 items-center gap-3">
+        <AdminLink
+          kind="account"
+          id={account.id}
+          label={account.name || undefined}
+          className="truncate font-semibold"
+        />
         <EnabledPill enabled={account.enabled} />
       </span>
     ),

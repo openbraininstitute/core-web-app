@@ -62,7 +62,6 @@ function sortParam([primary]: TSortModel): string | null {
   return primary.direction === SortDirection.Desc ? `${DESC}${primary.columnId}` : primary.columnId;
 }
 
-// Defaults stay out of the URL, and a change of filters returns to page 1.
 function useUrlBrowseState({
   urlKey,
   sortable,
@@ -106,8 +105,7 @@ function useUrlBrowseState({
 // `what` is the plural noun for the loading, empty and error text. Filters belong outside the
 // grid, in `params`, and a change to them returns to page 1. A column sorts only if it says so,
 // and its id is then the API's `order_by` value. A `renderCell` cell has no value, so it only
-// refreshes as a new row: put whatever such a cell shows into `getRowId`. Page, page size and
-// sort live in the URL; `urlKey` names them apart when a page shows more than one grid.
+// refreshes as a new row: put whatever such a cell shows into `getRowId`.
 export function AdminPagedGrid<Row>({
   what,
   columns,
@@ -115,7 +113,6 @@ export function AdminPagedGrid<Row>({
   dataSource,
   queryKey,
   params,
-  getRowHref,
   fill,
   urlKey,
 }: {
@@ -125,7 +122,6 @@ export function AdminPagedGrid<Row>({
   dataSource: IGridDataSource<Row>;
   queryKey: QueryKey;
   params?: Record<string, unknown>;
-  getRowHref?: (row: Row) => string;
   fill?: boolean;
   urlKey?: string;
 }) {
@@ -149,7 +145,6 @@ export function AdminPagedGrid<Row>({
         autoHeight={!fill}
         loadingLabel={what}
         noRowsText={`No ${what}`}
-        getRowHref={getRowHref}
         serverSide={{
           dataSource,
           queryKey,
@@ -166,16 +161,9 @@ type RowsGridProps<Row> = {
   columns: Array<ISimpleColumn<Row>>;
   rows: Row[];
   getRowId: (row: Row) => string;
-  getRowHref?: (row: Row) => string;
 };
 
-export function AdminRowsGrid<Row>({
-  what,
-  columns,
-  rows,
-  getRowId,
-  getRowHref,
-}: RowsGridProps<Row>) {
+export function AdminRowsGrid<Row>({ what, columns, rows, getRowId }: RowsGridProps<Row>) {
   return (
     <div className="border-neutral-2 rounded-lg border bg-white">
       <SimpleGrid<Row>
@@ -184,7 +172,6 @@ export function AdminRowsGrid<Row>({
         getRowId={getRowId}
         rowHeight={ROW_HEIGHT}
         noRowsText={`No ${what}`}
-        getRowHref={getRowHref}
       />
     </div>
   );

@@ -3,7 +3,6 @@
 import { adminQueryKeys } from '../../../query-keys';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
-import { adminHref } from '../../../shell/admin-link';
 import { useListFilters } from '../../virtual-lab/ui/list-filters';
 import { listVlabAccounts } from '../api';
 import { accountNameColumn, createdColumn, creditsColumn } from './columns';
@@ -48,7 +47,6 @@ export function AccountsList() {
             enabled: enabled.enabled,
           } satisfies TVlabAccountFilters
         }
-        getRowHref={(account) => adminHref('account', account.id)}
       />
     </div>
   );

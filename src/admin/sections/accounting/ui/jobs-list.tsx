@@ -36,7 +36,12 @@ const COLUMNS: Array<ISimpleColumn<TAccountingJob>> = [
     width: { flex: 2, minWidth: 220 },
     renderCell: (job) => (
       <span className="flex min-w-0 flex-col">
-        <span className="text-primary-9 truncate font-semibold">{job.name ?? job.id}</span>
+        <AdminLink
+          kind="accountingJob"
+          id={job.id}
+          label={job.name || undefined}
+          className="max-w-full self-start truncate font-semibold"
+        />
         <span className="text-neutral-4 truncate text-sm">{job.service_subtype}</span>
       </span>
     ),
@@ -140,7 +145,6 @@ export function JobsList() {
             started_before: bounds.before,
           } satisfies TJobFilters
         }
-        getRowHref={(job) => adminHref('accountingJob', job.id)}
       />
     </div>
   );
