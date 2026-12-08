@@ -165,7 +165,11 @@ describe('virtual-lab admin client', () => {
       throw new ApiError('Boom', { status: 500 });
     });
 
-    await expect(lookUpIds('id', 'id')).resolves.toEqual({ lab, project: null });
+    await expect(lookUpIds('id', 'id')).resolves.toEqual({
+      lab,
+      project: null,
+      projectError: expect.any(ApiError),
+    });
   });
 
   it('fails when a half fails and the other finds nothing', async () => {

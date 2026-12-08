@@ -9,6 +9,7 @@ import { match, P } from 'ts-pattern';
 import { cn } from '@/utils/css-class';
 
 import { adminQueryKeys } from '../../../query-keys';
+import { errorReason } from '../../../shared/errors';
 import { Loaded } from '../../../shared/load-state';
 import { StatusPill } from '../../../shared/status-pill';
 import { AdminLink, adminHref } from '../../../shell/admin-link';
@@ -18,9 +19,7 @@ import { LabSearchKind } from '../types';
 
 import type { ReactNode } from 'react';
 import type { TIdMatches } from '../api/admin-types';
-import type { TLabSearch, TSearchInputProps } from '../types';
-
-type TIdSearch = Extract<TLabSearch, { labId: string | null }>;
+import type { TIdSearch, TLabSearch, TSearchInputProps } from '../types';
 
 const isIdSearch = (search: TLabSearch): search is TIdSearch => 'labId' in search;
 
@@ -47,7 +46,7 @@ function Hit({
   detail,
 }: {
   label: string;
-  kind: 'vlab' | 'project';
+  kind: Parameters<typeof adminHref>[0];
   entity: { id: string; name: string; deleted: boolean };
   detail?: string | null;
 }) {
@@ -61,7 +60,23 @@ function Hit({
   );
 }
 
-function Found({ matches: { lab, project }, search }: { matches: TIdMatches; search: TIdSearch }) {
+function LinkGap({ what, error }: { what: string; error: unknown }) {
+  return (
+    <p className="text-neutral-4">
+      {error
+        ? `Couldn't load the ${what} in this link. ${errorReason(error)}`
+        : `No ${what} has the id in this link.`}
+    </p>
+  );
+}
+
+function Found({
+  matches: { lab, project, labError, projectError },
+  search,
+}: {
+  matches: TIdMatches;
+  search: TIdSearch;
+}) {
   if (!lab && !project) {
     return (
       <p className="text-neutral-4">
@@ -70,10 +85,11 @@ function Found({ matches: { lab, project }, search }: { matches: TIdMatches; sea
       </p>
     );
   }
-  const projectMissing = search.kind === LabSearchKind.Link && search.projectId && !project;
+  const link = search.kind === LabSearchKind.Link;
   return (
     <>
       {lab && <Hit label="Virtual lab" kind="vlab" entity={lab} />}
+      {!lab && link && search.labId && <LinkGap what="virtual lab" error={labError} />}
       {project && (
         <Hit
           label="Project"
@@ -82,7 +98,7 @@ function Found({ matches: { lab, project }, search }: { matches: TIdMatches; sea
           detail={project.virtual_lab_name && `in ${project.virtual_lab_name}`}
         />
       )}
-      {projectMissing && <p className="text-neutral-4">No project has the id in this link.</p>}
+      {!project && link && search.projectId && <LinkGap what="project" error={projectError} />}
     </>
   );
 }

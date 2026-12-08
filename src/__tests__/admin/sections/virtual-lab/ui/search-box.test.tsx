@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SearchBox } from '@/admin/sections/virtual-lab/ui/search-box';
 import { adminHref } from '@/admin/shell/admin-link';
+import { ApiError } from '@/api/error';
 
 const { lookUpIdsMock, pushMock } = vi.hoisted(() => ({
   lookUpIdsMock: vi.fn(),
@@ -84,6 +85,29 @@ describe('SearchBox', () => {
     expect(screen.getByRole('link', { name: 'Cortex lab' })).toBeTruthy();
   });
 
+  it('says when the lab in a link does not exist', async () => {
+    lookUpIdsMock.mockResolvedValue({ lab: null, project: PROJECT });
+    const box = renderBox();
+
+    fireEvent.change(box, { target: { value: PROJECT_LINK } });
+
+    expect(await screen.findByText('No virtual lab has the id in this link.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Layer 5' })).toBeTruthy();
+  });
+
+  it('says why the project in a link could not load', async () => {
+    lookUpIdsMock.mockResolvedValue({
+      lab: LAB,
+      project: null,
+      projectError: new ApiError('Boom', { status: 500 }),
+    });
+    const box = renderBox();
+
+    fireEvent.change(box, { target: { value: PROJECT_LINK } });
+
+    expect(await screen.findByText("Couldn't load the project in this link. Boom")).toBeTruthy();
+  });
+
   it('does not open a hit once the box has changed', async () => {
     let resolve: (value: unknown) => void = () => undefined;
     lookUpIdsMock.mockReturnValue(new Promise((done) => (resolve = done)));
@@ -128,7 +152,9 @@ describe('SearchBox', () => {
     const box = renderBox();
 
     fireEvent.change(box, { target: { value: 'https://example.com/somewhere' } });
+    expect(screen.getByText('This link has no virtual lab or project in it.')).toBeTruthy();
 
+    fireEvent.change(box, { target: { value: 'http://' } });
     expect(screen.getByText('This link has no virtual lab or project in it.')).toBeTruthy();
     expect(lookUpIdsMock).not.toHaveBeenCalled();
   });

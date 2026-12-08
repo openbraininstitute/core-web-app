@@ -15,6 +15,8 @@ export type TLabSearch =
     }
   | { kind: typeof LabSearchKind.BadLink };
 
+export type TIdSearch = Extract<TLabSearch, { labId: string | null }>;
+
 export type TSearchInputProps = {
   initial?: string;
   placeholder: string;

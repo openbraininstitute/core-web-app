@@ -44,6 +44,7 @@ function idsAfter(pathname: string, prefix: string) {
 }
 
 function linkSearch(link: string): TLabSearch {
+  if (!URL.canParse(link, LINK_BASE)) return { kind: LabSearchKind.BadLink };
   const { pathname } = new URL(link, LINK_BASE);
   const [labId = null, projectId = null] = idsAfter(pathname, APP_LAB_PATH);
   const [adminLabId = null] = idsAfter(pathname, ADMIN_LAB_PATH);

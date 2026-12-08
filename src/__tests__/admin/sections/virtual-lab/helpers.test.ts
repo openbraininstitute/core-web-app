@@ -105,6 +105,11 @@ describe('parseLabSearch', () => {
     expect(parseLabSearch(`https://example.org/app/admin/users/${LAB}`)).toEqual(BAD_LINK);
   });
 
+  it('reads a link that cannot be parsed, such as one still being typed, as a bad link', () => {
+    expect(parseLabSearch('http://')).toEqual(BAD_LINK);
+    expect(parseLabSearch(`https://a b/app/virtual-lab/${LAB}`)).toEqual(BAD_LINK);
+  });
+
   it('searches names for anything else, including a short id', () => {
     expect(parseLabSearch(' Neuro lab ')).toEqual({ kind: LabSearchKind.Name, query: 'Neuro lab' });
     expect(parseLabSearch('3fa85f64')).toEqual({ kind: LabSearchKind.Name, query: '3fa85f64' });

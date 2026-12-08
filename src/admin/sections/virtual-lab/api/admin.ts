@@ -147,21 +147,28 @@ async function orMissing<T>(request: Promise<T>) {
 const settledValue = <T>(result: PromiseSettledResult<T | null>) =>
   result.status === 'fulfilled' ? result.value : null;
 
+const settledError = (result: PromiseSettledResult<unknown>) =>
+  result.status === 'rejected' ? result.reason : undefined;
+
 /** Deleted labs and projects included. A failed half only fails the lookup if nothing was found. */
 export async function lookUpIds(
   labId: string | null,
   projectId: string | null,
   signal?: AbortSignal
 ): Promise<TIdMatches> {
-  const results = await Promise.allSettled([
+  const [labResult, projectResult] = await Promise.allSettled([
     labId ? orMissing(getLab(labId, signal)) : null,
     projectId ? orMissing(getProject(projectId, signal)) : null,
   ]);
-  const lab = settledValue(results[0]);
-  const project = settledValue(results[1]);
-  const failure = results.find((result) => result.status === 'rejected');
-  if (failure && !lab && !project) throw failure.reason;
-  return { lab, project };
+  const matches = {
+    lab: settledValue(labResult),
+    project: settledValue(projectResult),
+    labError: settledError(labResult),
+    projectError: settledError(projectResult),
+  };
+  const error = matches.labError ?? matches.projectError;
+  if (error && !matches.lab && !matches.project) throw error;
+  return matches;
 }
 
 export const updateProject = (projectId: string, update: AdminProjectUpdate) =>
