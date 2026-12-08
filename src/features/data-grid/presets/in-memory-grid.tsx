@@ -214,6 +214,7 @@ export interface IInMemoryGridProps<Row> {
   /** per-row class hook (e.g. hierarchy filtered-in/out styling). */
   getRowClass?: (row: Row) => string | undefined;
   onRowClick?: (row: Row) => void;
+  cellTextSelection?: boolean;
   browseState?: ISimpleBrowseState;
   /** Empty-state text, for rows that aren't entities. */
   noRowsText?: string;
@@ -361,6 +362,7 @@ export function InMemoryGrid<Row>({
   expansion,
   getRowClass,
   onRowClick,
+  cellTextSelection,
   browseState,
   noRowsText,
   autoHeight = true,
@@ -917,6 +919,7 @@ export function InMemoryGrid<Row>({
           loadingOverlayComponent={GridLoaderOverlay}
           loadingOverlayComponentParams={{ label: loadingLabel ?? 'entities' }}
           suppressCellFocus
+          enableCellTextSelection={cellTextSelection}
           suppressDragLeaveHidesColumns
           // `maintainColumnOrder` is deliberately NOT set: this grid's column set
           // changes whenever the chooser is ticked, and AG Grid would append each

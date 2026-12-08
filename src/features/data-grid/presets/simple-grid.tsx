@@ -148,6 +148,8 @@ export interface ISimpleGridProps<Row> {
   /** Extra classes for the grid wrapper. */
   className?: string;
   onRowClick?: (row: Row) => void;
+  /** Lets the user select and copy cell text. */
+  cellTextSelection?: boolean;
   /** Activates the enhanced engine. */
   browseState?: ISimpleBrowseState;
 
@@ -312,6 +314,7 @@ function SimpleGridBasic<Row>({
   pinnedColumnBorder = true,
   className,
   onRowClick,
+  cellTextSelection,
   noRowsText,
 }: ISimpleGridProps<Row>) {
   const [mounted, setMounted] = useState(false);
@@ -397,6 +400,7 @@ function SimpleGridBasic<Row>({
         paginationPageSize={pageSize}
         paginationPageSizeSelector={false}
         suppressCellFocus
+        enableCellTextSelection={cellTextSelection}
         animateRows={false}
         headerHeight={hideHeader ? 0 : 48}
         rowHeight={rowHeight}
@@ -463,6 +467,7 @@ export function SimpleGrid<Row>(props: ISimpleGridProps<Row>) {
       operators={props.operators}
       cellRenderers={props.cellRenderers}
       onRowClick={props.onRowClick}
+      cellTextSelection={props.cellTextSelection}
       browseState={props.browseState}
       className={cn(
         props.className,

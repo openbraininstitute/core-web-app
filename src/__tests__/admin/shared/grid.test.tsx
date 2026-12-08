@@ -117,6 +117,12 @@ describe('AdminPagedGrid URL state', () => {
     await waitFor(() => expect(lastUrl()).toBe(''));
   });
 
+  it('lets cell text be selected', async () => {
+    const { findByText } = setup('');
+
+    expect((await findByText('Row 0')).closest('.ag-selectable')).not.toBeNull();
+  });
+
   it('reads its own params when given a urlKey', async () => {
     const { list } = setup('?page=3&payments-page=2', { urlKey: 'payments' });
 

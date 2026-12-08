@@ -29,6 +29,7 @@ describe('admin list name column', () => {
 
     const projects = screen.getByText('4');
     expect(projects.closest('a')).toBeNull();
+    expect(projects.closest('.ag-selectable')).not.toBeNull();
   });
 
   it('falls back to the short id when a row has no name', async () => {

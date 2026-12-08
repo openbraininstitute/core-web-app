@@ -39,7 +39,7 @@ const COLUMNS: Array<ISimpleColumn<TAccountingJob>> = [
         <AdminLink
           kind="accountingJob"
           id={job.id}
-          label={job.name || undefined}
+          label={job.name || job.id}
           className="max-w-full self-start truncate font-semibold"
         />
         <span className="text-neutral-4 truncate text-sm">{job.service_subtype}</span>

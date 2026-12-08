@@ -145,6 +145,7 @@ export function AdminPagedGrid<Row>({
         autoHeight={!fill}
         loadingLabel={what}
         noRowsText={`No ${what}`}
+        cellTextSelection
         serverSide={{
           dataSource,
           queryKey,
@@ -172,6 +173,7 @@ export function AdminRowsGrid<Row>({ what, columns, rows, getRowId }: RowsGridPr
         getRowId={getRowId}
         rowHeight={ROW_HEIGHT}
         noRowsText={`No ${what}`}
+        cellTextSelection
       />
     </div>
   );
