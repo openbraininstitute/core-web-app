@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { showRestoreAtom } from '@/features/ai-assistant/message-item/collapsible-message/collapsible-message';
 import { presignedUrlCache } from '@/features/ai-assistant/message-item/storage-image-part';
-import { atomRateLimit } from '@/features/ai-assistant/state';
+import { atomContextTokens, atomRateLimit } from '@/features/ai-assistant/state';
 import { isPlainObject } from '@/features/scan-config/components/utils';
 import { findConfigKeyInState } from '@/features/scan-config/helpers';
 import { useAccessToken } from '@/hooks/useAccessToken';
@@ -45,6 +45,7 @@ export function useServiceAiAgentChat(threadId: string) {
   const virtualLabId = useParamVirtualLabId();
   const projectId = useParamProjectId();
   const setRateLimit = useSetAtom(atomRateLimit);
+  const setContextTokens = useSetAtom(atomContextTokens);
   const setShowRestore = useSetAtom(showRestoreAtom);
 
   // Keep a ref to the latest token so the transport headers function
@@ -145,6 +146,13 @@ export function useServiceAiAgentChat(threadId: string) {
           reset_in: parseInt(resp.headers.get('x-ratelimit-reset') ?? '-1', 10),
         };
         setRateLimit(newRateLimit);
+
+        const tokensUsed = parseInt(resp.headers.get('x-context-tokens-used') ?? '', 10);
+        const tokensBudget = parseInt(resp.headers.get('x-context-tokens-budget') ?? '', 10);
+        if (!Number.isNaN(tokensUsed) && !Number.isNaN(tokensBudget)) {
+          setContextTokens({ used: tokensUsed, budget: tokensBudget });
+        }
+
         return resp;
       },
     }),

@@ -21,7 +21,7 @@ import FreeCreditsNotification from '../free-credits-notification';
 import { MessageItem } from '../message-item';
 import { PendingUserMessage } from '../message-item/pending-user-message';
 import { ThinkingIndicator } from '../message-item/thinking-indicator';
-import { atomRateLimit } from '../state';
+import { atomContextTokens, atomRateLimit } from '../state';
 import DiffBar from './diff-bar';
 import Footer from './footer';
 import { OverlayScrollbar } from './overlay-scrollbar';
@@ -76,6 +76,7 @@ export default function Chat({
   const accessToken = useAccessToken();
   const rateLimit = useAtomValue(atomRateLimit);
   const setRateLimit = useSetAtom(atomRateLimit);
+  const contextTokens = useAtomValue(atomContextTokens);
   const [activeDiffMessageId, setActiveDiffMessageId] = useAtom(activeDiffMessageIdAtom);
   const clearDiffState = useSetAtom(clearDiffStateAtom);
   const setMessageSubmittedCounter = useSetAtom(messageSubmittedCounterAtom);
@@ -286,6 +287,12 @@ export default function Chat({
           style={{ marginTop: messages.length === 0 ? '-1.2em' : '0em' }}
         >
           Using Credit Balance
+        </div>
+      )}
+      {contextTokens && contextTokens.budget > 0 && (
+        <div className={styles.contextTokensIndicator}>
+          Context used:{' '}
+          {Math.min(100, Math.round((contextTokens.used / contextTokens.budget) * 100))}%
         </div>
       )}
       <div className={styles.bottomBar}>
