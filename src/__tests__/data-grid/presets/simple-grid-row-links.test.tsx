@@ -37,7 +37,7 @@ async function expectRowLinks(container: HTMLElement) {
   const [first, second] = links;
   expect(first.getAttribute('tabindex')).toBeNull();
   expect(first.getAttribute('aria-labelledby')).toBeTruthy();
-  expect(document.getElementById(first.getAttribute('aria-labelledby')!)?.textContent).toBe(
+  expect(document.getElementById(first.getAttribute('aria-labelledby') ?? '')?.textContent).toBe(
     'Alpha'
   );
   expect(second.getAttribute('tabindex')).toBe('-1');

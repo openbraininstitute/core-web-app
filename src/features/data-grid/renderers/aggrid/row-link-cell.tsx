@@ -54,25 +54,20 @@ function RowLinkCell<Row>(props: ICellRendererParams<Row> & TRowLinkParams<Row>)
  */
 export function withRowLinks<Row>(
   colDefs: Array<ColDef<Row>>,
-  rowHref: ((row: Row) => string) | undefined,
-  skipColIds: ReadonlySet<string> = new Set()
+  rowHref: ((row: Row) => string) | undefined
 ): Array<ColDef<Row>> {
   if (!rowHref) return colDefs;
-  const focusId = colDefs.find((d) => !d.hide && !skipColIds.has(d.colId ?? ''))?.colId;
+  const focusId = colDefs.find((colDef) => !colDef.hide)?.colId;
 
-  return colDefs.map((colDef) =>
-    skipColIds.has(colDef.colId ?? '')
-      ? colDef
-      : {
-          ...colDef,
-          cellRenderer: RowLinkCell,
-          cellRendererParams: {
-            rowHref,
-            focusable: colDef.colId === focusId,
-            wrapText: colDef.wrapText,
-            inner: colDef.cellRenderer,
-            innerParams: colDef.cellRendererParams,
-          } satisfies TRowLinkParams<Row>,
-        }
-  );
+  return colDefs.map((colDef) => ({
+    ...colDef,
+    cellRenderer: RowLinkCell,
+    cellRendererParams: {
+      rowHref,
+      focusable: colDef.colId === focusId,
+      wrapText: colDef.wrapText,
+      inner: colDef.cellRenderer,
+      innerParams: colDef.cellRendererParams,
+    } satisfies TRowLinkParams<Row>,
+  }));
 }

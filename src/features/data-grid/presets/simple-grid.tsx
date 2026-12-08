@@ -32,6 +32,7 @@ import type {
   IGridDataSource,
   IGridPage,
   OperatorRegistry,
+  TBrowseState,
   TSelectionMode,
   TSortModel,
 } from '@/features/data-grid/core';
@@ -105,6 +106,13 @@ export interface ISimpleServerSide<Row> {
   onStateChange?: (result: IServerGridState) => void;
 }
 
+/** Page, page size and sort kept by the host, such as in the URL, instead of by the grid. */
+export interface ISimpleBrowseState {
+  value: TBrowseState;
+  /** Also called on mount. Keep it stable: a new function reports the state again. */
+  onChange: (value: TBrowseState) => void;
+}
+
 export interface ISimpleGridProps<Row> {
   /** Column definitions. */
   columns: Array<ISimpleColumn<Row>>;
@@ -143,6 +151,8 @@ export interface ISimpleGridProps<Row> {
   onRowClick?: (row: Row) => void;
   /** Makes each row a link; links and buttons inside its cells still work. */
   getRowHref?: (row: Row) => string;
+  /** Activates the enhanced engine. */
+  browseState?: ISimpleBrowseState;
 
   /**
    * Enable per-column header filter popovers; only columns declaring a `filter` show
@@ -422,7 +432,11 @@ export function SimpleGrid<Row>(props: ISimpleGridProps<Row>) {
   // Server mode and a `cellRenderers` registry both need the enhanced engine;
   // `SimpleGridBasic` ignores the registry and leaves keyed columns blank.
   const enhanced = Boolean(
-    props.filterable || props.showColumnChooser || props.serverSide || props.cellRenderers
+    props.filterable ||
+      props.showColumnChooser ||
+      props.serverSide ||
+      props.cellRenderers ||
+      props.browseState
   );
   if (!enhanced) return <SimpleGridBasic {...props} />;
 
@@ -457,6 +471,7 @@ export function SimpleGrid<Row>(props: ISimpleGridProps<Row>) {
       cellRenderers={props.cellRenderers}
       onRowClick={props.onRowClick}
       getRowHref={props.getRowHref}
+      browseState={props.browseState}
       className={cn(
         props.className,
         props.pinnedColumnBorder === false ? NO_PINNED_BORDER_CLASS : undefined

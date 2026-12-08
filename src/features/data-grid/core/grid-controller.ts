@@ -17,7 +17,10 @@ import type { IGridContext } from '@/features/data-grid/core/domain/grid-context
 import type { IGridQuery } from '@/features/data-grid/core/domain/query';
 import type { IResolvedColumn } from '@/features/data-grid/core/domain/resolve-schema';
 import type { IGridSchema } from '@/features/data-grid/core/domain/schema';
-import type { IStatePersistence } from '@/features/data-grid/core/ports/state-persistence';
+import type {
+  IStatePersistence,
+  TBrowseState,
+} from '@/features/data-grid/core/ports/state-persistence';
 import type { IGridState } from '@/features/data-grid/core/state/grid-state';
 
 export interface IGridControllerOptions<Row> {
@@ -163,12 +166,27 @@ export class GridController<Row> {
     const instanceKey = this.instanceKey;
     const persistence = this.persistence;
     if (!this.unsubscribePersistence && instanceKey && persistence?.length) {
-      this.unsubscribePersistence = this.store.subscribe(() => {
+      const unsubscribeStore = this.store.subscribe(() => {
         const snapshot = this.store.getSnapshot();
         for (const p of persistence) p.save(instanceKey, snapshot);
       });
+      const unsubscribeStorage = persistence.map((p) =>
+        p.subscribe?.(instanceKey, (state) => this.applyBrowseState(state))
+      );
+      this.unsubscribePersistence = () => {
+        unsubscribeStore();
+        for (const unsubscribe of unsubscribeStorage) unsubscribe?.();
+      };
     }
     return () => this.dispose();
+  }
+
+  private applyBrowseState({ page, pageSize, sort }: TBrowseState): void {
+    if (JSON.stringify(this.store.getSnapshot().sort) !== JSON.stringify(sort)) {
+      this.store.dispatch({ type: GridActionType.SetSort, sort });
+    }
+    this.store.dispatch({ type: GridActionType.SetPageSize, pageSize });
+    this.store.dispatch({ type: GridActionType.SetPage, page });
   }
 
   /** Columns visible/filterable in the current context, in canonical order. */

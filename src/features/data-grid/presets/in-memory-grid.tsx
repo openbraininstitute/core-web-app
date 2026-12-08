@@ -23,10 +23,12 @@ import {
   type IGridPage,
   type IGridQuery,
   type IGridSchema,
+  type IStatePersistence,
   type OperatorRegistry,
   reconcileColumnOrder,
   resolveFilterTargets,
   SelectionMode,
+  type TBrowseState,
   type TFacets,
   type TSortModel,
 } from '@/features/data-grid/core';
@@ -65,14 +67,17 @@ import type {
   SelectionChangedEvent,
 } from 'ag-grid-community';
 import type { ReactNode } from 'react';
-import type { ISimpleColumn, ISimpleRowSelection } from '@/features/data-grid/presets/simple-grid';
+import type {
+  ISimpleBrowseState,
+  ISimpleColumn,
+  ISimpleRowSelection,
+} from '@/features/data-grid/presets/simple-grid';
 import type { IServerGridState } from '@/features/data-grid/react';
 import type { IAgGridContext } from '@/features/data-grid/renderers/aggrid/ag-context';
 
 registerDataGridModules();
 
 const EXPAND_COL_ID = '__im_expand';
-const ROW_LINK_SKIPPED: ReadonlySet<string> = new Set([EXPAND_COL_ID]);
 const DETAIL_ID_PREFIX = 'im-detail:';
 const SYNTHETIC_COL_IDS = new Set([EXPAND_COL_ID, 'ag-Grid-SelectionColumn']);
 
@@ -212,6 +217,7 @@ export interface IInMemoryGridProps<Row> {
   onRowClick?: (row: Row) => void;
   /** Makes each row a link; links and buttons inside its cells still work. */
   getRowHref?: (row: Row) => string;
+  browseState?: ISimpleBrowseState;
   /** Empty-state text, for rows that aren't entities. */
   noRowsText?: string;
   /** AG Grid `domLayout` (default: 'autoHeight' so it embeds in expanded rows). */
@@ -219,6 +225,28 @@ export interface IInMemoryGridProps<Row> {
   className?: string;
   /** wrapper class for the grid element itself (excludes chooser/pagination chrome). */
   gridClassName?: string;
+}
+
+const BROWSE_KEY = 'browse';
+
+function createBrowseSource(initial: TBrowseState | undefined) {
+  let value = initial;
+  const listeners = new Set<(state: TBrowseState) => void>();
+  const persistence: IStatePersistence = {
+    load: () => value ?? null,
+    save: () => {},
+    subscribe: (_key, listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+  return {
+    persistence,
+    set(next: TBrowseState) {
+      value = next;
+      for (const listener of listeners) listener(next);
+    },
+  };
 }
 
 /** Strip the presentation-only extras so `ISimpleColumn` fits the pure schema. */
@@ -335,6 +363,7 @@ export function InMemoryGrid<Row>({
   getRowClass,
   onRowClick,
   getRowHref,
+  browseState,
   noRowsText,
   autoHeight = true,
   className,
@@ -381,6 +410,7 @@ export function InMemoryGrid<Row>({
   );
 
   const context = useMemo<IGridContext>(() => ({ dataType: 'in-memory-grid' }), []);
+  const [browseSource] = useState(() => createBrowseSource(browseState?.value));
   const controllerRef = useRef<{
     sig: string;
     controller: GridController<Row>;
@@ -404,16 +434,35 @@ export function InMemoryGrid<Row>({
         schema,
         context,
         defaultPageSize: pageSize,
+        ...(browseState && {
+          instanceKey: BROWSE_KEY,
+          persistence: [browseSource.persistence],
+        }),
       }),
     };
   }
   const controller = controllerRef.current.controller;
 
   const state = useGridState(controller);
+
+  const browsePage = browseState?.value.page;
+  const browsePageSize = browseState?.value.pageSize;
+  const browseSort = browseState && JSON.stringify(browseState.value.sort);
+  useEffect(() => {
+    if (browsePage === undefined || browsePageSize === undefined || browseSort === undefined) {
+      return;
+    }
+    browseSource.set({ page: browsePage, pageSize: browsePageSize, sort: JSON.parse(browseSort) });
+  }, [browseSource, browsePage, browsePageSize, browseSort]);
   const isServerMode = Boolean(dataSource);
   // Keyed on the slices the query reads, NOT on `state`: selection/expansion changes
   // must not give `query` a new identity and re-run the in-memory filter/sort/slice.
   const { page: statePage, pageSize: statePageSize, sort, filters, freeTextSearch } = state;
+
+  const onBrowseChange = browseState?.onChange;
+  useEffect(() => {
+    onBrowseChange?.({ page: statePage, pageSize: statePageSize, sort });
+  }, [onBrowseChange, statePage, statePageSize, sort]);
   const query = useMemo<IGridQuery>(
     () =>
       buildGridQuery(
@@ -679,6 +728,7 @@ export function InMemoryGrid<Row>({
 
       return colDef;
     });
+    const linked = withRowLinks(defs, rowHref);
 
     // Fixed leading expander column when no host column was named.
     if (expansion && !expandInside) {
@@ -700,9 +750,9 @@ export function InMemoryGrid<Row>({
         cellRenderer: InMemoryRenderCell,
         cellRendererParams: { render: (row: Row) => renderExpander(row) },
       };
-      return withRowLinks([leading, ...defs], rowHref, ROW_LINK_SKIPPED);
+      return [leading, ...linked];
     }
-    return withRowLinks(defs, rowHref, ROW_LINK_SKIPPED);
+    return linked;
   }, [
     orderedColumns,
     hidden,
