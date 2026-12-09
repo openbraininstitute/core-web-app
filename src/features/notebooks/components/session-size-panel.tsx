@@ -46,6 +46,9 @@ const SESSION_LABELS: Record<
   },
 };
 
+const PANEL_WIDTH_CLASS = 'w-80';
+const STOP_CONFIRM_WIDTH_CLASS = 'w-72';
+
 const CARD_CLASS =
   'text-primary-8 flex items-center justify-between gap-2 rounded-md border border-neutral-2 bg-white px-2.5 py-1.5';
 
@@ -245,7 +248,10 @@ function SessionRow({
           arrow={{ pointAtCenter: true }}
           icon={null}
           classNames={{
-            root: 'w-72 [&_.ant-popconfirm-message-text]:min-w-0 [&_.ant-popconfirm-message-text]:flex-1',
+            root: cn(
+              STOP_CONFIRM_WIDTH_CLASS,
+              '[&_.ant-popconfirm-message-text]:min-w-0 [&_.ant-popconfirm-message-text]:flex-1'
+            ),
           }}
           disabled={starting || isStopping}
           title={
@@ -323,7 +329,12 @@ export function SessionSizePanel({
   };
 
   return (
-    <div className="border-neutral-2 bg-neutral-1 w-80 rounded-lg border p-2 shadow-xl">
+    <div
+      className={cn(
+        'border-neutral-2 bg-neutral-1 rounded-lg border p-2 shadow-xl',
+        PANEL_WIDTH_CLASS
+      )}
+    >
       {checking && (
         <p data-testid="notebook-sessions-loading" className="text-neutral-4 mb-2 text-sm">
           Checking your running sessions…
