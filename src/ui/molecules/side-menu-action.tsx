@@ -63,8 +63,7 @@ export function Action(props: Props) {
     // `min-h-*`, so it doesn't get deduped away): override it so the pill can grow for a wrapped
     // two-line label instead of clipping it. Sized to match DetailMenu's Tab pills (40/48px).
     'h-auto min-h-10 gap-1.5 text-md py-3 px-4 has-[>svg]:px-3 xl:h-auto xl:min-h-12 xl:py-3 xl:px-6 xl:text-lg xl:has-[>svg]:px-4',
-    compact &&
-      'w-auto min-h-7 gap-2 py-0.5! pl-3 pr-0.5! text-sm xl:min-h-8 xl:py-0.5! xl:pl-3 xl:text-sm whitespace-nowrap',
+    compact && 'w-auto min-h-7 gap-2 py-0.5! pl-3! pr-0.5! text-sm! whitespace-nowrap xl:min-h-8',
     !disabled && 'cursor-pointer',
     disabled &&
       'cursor-not-allowed bg-gray-100! text-gray-400! border-gray-200! shadow-none disabled:opacity-100 hover:bg-gray-100! hover:text-gray-400! hover:shadow-none hover:border-gray-200!',

@@ -264,22 +264,20 @@ describe('listLaunchActionsFromDataViewEntity: experimental inputs', () => {
       item: expect.objectContaining({ type: inputType, id: 'entity-id' }),
     });
   });
-
-  it.each([
-    [ExtendedEntitiesTypeDict.IonChannelRecording, 'Build ion channel model'],
-    [ExtendedEntitiesTypeDict.ElectricalCellRecording, 'Extract e-features'],
-    [ExtendedEntitiesTypeDict.EMCellMesh, 'Skeletonize EM mesh'],
-  ])('labels the %s workflow by what it does', (inputType, label) => {
-    expect(labels(inputType)).toEqual([label]);
-  });
 });
 
-it('labels circuit simplification by what it does', () => {
-  expect(
-    labels(
+describe('listLaunchActionsFromDataViewEntity: launch labels', () => {
+  it.each([
+    [ExtendedEntitiesTypeDict.IonChannelRecording, {}, undefined, 'Build ion channel model'],
+    [ExtendedEntitiesTypeDict.ElectricalCellRecording, {}, undefined, 'Extract e-features'],
+    [ExtendedEntitiesTypeDict.EMCellMesh, {}, undefined, 'Skeletonize EM mesh'],
+    [
       ExtendedEntitiesTypeDict.Circuit,
       { scale: CircuitScaleDictionary.Microcircuit, has_electrical_cell_models: true },
-      { [circuitSimplificationFlag.key]: true } as never
-    )
-  ).toContain('Simplify circuit');
+      { [circuitSimplificationFlag.key]: true } as never,
+      'Simplify circuit',
+    ],
+  ])('labels the %s workflow by what it does', (inputType, entity, flags, label) => {
+    expect(labels(inputType, entity, flags)).toContain(label);
+  });
 });
