@@ -30,8 +30,8 @@ import type {
   IColumnModel,
   IGridDataSource,
   IGridPage,
+  IStatePersistence,
   OperatorRegistry,
-  TBrowseState,
   TSelectionMode,
   TSortModel,
 } from '@/features/data-grid/core';
@@ -105,13 +105,6 @@ export interface ISimpleServerSide<Row> {
   onStateChange?: (result: IServerGridState) => void;
 }
 
-/** Page, page size and sort kept by the host, such as in the URL, instead of by the grid. */
-export interface ISimpleBrowseState {
-  value: TBrowseState;
-  /** Also called on mount. Keep it stable: a new function reports the state again. */
-  onChange: (value: TBrowseState) => void;
-}
-
 export interface ISimpleGridProps<Row> {
   /** Column definitions. */
   columns: Array<ISimpleColumn<Row>>;
@@ -150,8 +143,10 @@ export interface ISimpleGridProps<Row> {
   onRowClick?: (row: Row) => void;
   /** Lets the user select and copy cell text. */
   cellTextSelection?: boolean;
+  /** Key the `persistence` adapters load and save the grid's state under. */
+  instanceKey?: string;
   /** Activates the enhanced engine. */
-  browseState?: ISimpleBrowseState;
+  persistence?: IStatePersistence[];
 
   /**
    * Enable per-column header filter popovers; only columns declaring a `filter` show
@@ -434,7 +429,7 @@ export function SimpleGrid<Row>(props: ISimpleGridProps<Row>) {
       props.showColumnChooser ||
       props.serverSide ||
       props.cellRenderers ||
-      props.browseState
+      props.persistence
   );
   if (!enhanced) return <SimpleGridBasic {...props} />;
 
@@ -469,7 +464,8 @@ export function SimpleGrid<Row>(props: ISimpleGridProps<Row>) {
       cellRenderers={props.cellRenderers}
       onRowClick={props.onRowClick}
       cellTextSelection={props.cellTextSelection}
-      browseState={props.browseState}
+      instanceKey={props.instanceKey}
+      persistence={props.persistence}
       className={cn(
         props.className,
         props.pinnedColumnBorder === false ? NO_PINNED_BORDER_CLASS : undefined

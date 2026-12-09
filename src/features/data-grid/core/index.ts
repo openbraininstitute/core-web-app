@@ -145,7 +145,7 @@ export type {
 } from './operators/operator-registry';
 export type { IGridDataSource } from './ports/data-source';
 export type { IDetailProvider } from './ports/detail-provider';
-export type { IStatePersistence, TBrowseState } from './ports/state-persistence';
+export type { IStatePersistence } from './ports/state-persistence';
 export type {
   IGridState,
   TGridAction,

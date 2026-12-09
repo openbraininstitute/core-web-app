@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { Sheet } from '@/ui/molecules/sheet';
+import { Sheet } from '@/admin/shared/sheet';
 
 describe('Sheet', () => {
   it('shows its kind, title, extras, actions and body when open, and closes from its button', () => {

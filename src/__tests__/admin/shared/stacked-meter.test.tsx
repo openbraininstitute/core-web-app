@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { StackedMeter } from '@/ui/molecules/stacked-meter';
-import { foldSmallest } from '@/ui/molecules/stacked-meter/helpers';
-import { MeterTone } from '@/ui/molecules/stacked-meter/types';
+import { StackedMeter } from '@/admin/shared/stacked-meter';
+import { foldSmallest } from '@/admin/shared/stacked-meter/helpers';
+import { MeterTone } from '@/admin/shared/stacked-meter/types';
 
-import type { TMeterPart } from '@/ui/molecules/stacked-meter/types';
+import type { TMeterPart } from '@/admin/shared/stacked-meter/types';
 
 const PARTS: TMeterPart[] = [
   { key: 'lab', label: 'Lab account', value: 4200, tone: MeterTone.Ink },
