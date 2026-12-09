@@ -41,7 +41,7 @@ export function AdminLink({
     <Link
       href={adminHref(kind, id)}
       prefetch={false}
-      title={id}
+      title={label ? undefined : id}
       className={cn('text-primary-9 hover:underline', !label && 'font-mono text-sm', className)}
     >
       {label ?? `${id.slice(0, 8)}…`}
