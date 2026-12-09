@@ -35,9 +35,6 @@ const SIDES = [
   { value: Side.Reserve, label: 'Reserve' },
 ];
 
-/** The query params the Journal tab owns. */
-export const JOURNAL_PARAMS = ['account', 'side', 'type', 'from', 'to', 'entry'];
-
 function Accounts({ ledgers, known }: { ledgers: TLedgerEntry[]; known: Map<string, string> }) {
   return (
     <span className="flex min-w-0 flex-col leading-tight">

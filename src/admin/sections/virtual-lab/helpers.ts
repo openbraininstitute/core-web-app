@@ -83,6 +83,8 @@ export function parseLabSearch(text: string): TLabSearch {
     .otherwise((query): TLabSearch => ({ kind: LabSearchKind.Name, query }));
 }
 
+export const LABS_HREF = `${ADMIN_ROOT}/virtual-labs`;
+
 const PLAN_NAMES: Record<SubscriptionType, string> = {
   FREE: 'Free',
   PRO: 'Pro',

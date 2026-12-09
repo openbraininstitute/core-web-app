@@ -23,8 +23,6 @@ import type { TAccountingJob, TJobFilters } from '../types';
 const JOBS_SOURCE = pagedSource(listJobs);
 
 /** The query params the Usage tab owns. */
-export const USAGE_PARAMS = [AccountingFilter.Project, 'subtype', 'status', 'from', 'to', 'job'];
-
 const plainClick = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 

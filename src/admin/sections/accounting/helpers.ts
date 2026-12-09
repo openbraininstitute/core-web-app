@@ -136,6 +136,23 @@ export const TRANSACTION_OPTIONS = Object.values(TransactionType).map((value) =>
   label: TRANSACTION_LABELS[value],
 }));
 
+/** The query params a lab or project page's tabs own; switching tabs clears them. */
+export const TAB_PARAMS = [
+  'page',
+  'size',
+  'sort',
+  AccountingFilter.Project,
+  'subtype',
+  'status',
+  'from',
+  'to',
+  'job',
+  'account',
+  'side',
+  'type',
+  'entry',
+];
+
 /** What each movement is called on the lab and project pages. */
 export const MOVEMENT_NAMES: Record<TTransactionType, string> = {
   [TransactionType.TopUp]: 'Top up',

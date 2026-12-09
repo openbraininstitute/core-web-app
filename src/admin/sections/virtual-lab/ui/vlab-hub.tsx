@@ -13,7 +13,6 @@ import {
 } from '@/ui/molecules/dropdown-menu';
 
 import { adminQueryKeys } from '../../../query-keys';
-import { ADMIN_ROOT } from '../../../routes';
 import { AdminTabs } from '../../../shared/admin-tabs';
 import { Detail, DetailId, DetailList } from '../../../shared/detail-list';
 import {
@@ -28,28 +27,23 @@ import { PageHeader } from '../../../shared/page-header';
 import { useAdminWrite } from '../../../shared/use-admin-write';
 import { AdminLink } from '../../../shell/admin-link';
 import { CapabilityGate, useCapability } from '../../../shell/capability-gate';
+import { TAB_PARAMS } from '../../accounting/helpers';
 import { AccountStatusDialog } from '../../accounting/ui/account-status';
-import { JOURNAL_PARAMS, JournalTab } from '../../accounting/ui/journal-tab';
+import { JournalTab } from '../../accounting/ui/journal-tab';
 import { LabAccountingBilling, LabDiscount } from '../../accounting/ui/lab-billing';
 import { LabCredits } from '../../accounting/ui/lab-credits';
 import { ManageCredits } from '../../accounting/ui/manage-credits';
 import { useLabCredits } from '../../accounting/ui/queries';
 import { RecentActivity } from '../../accounting/ui/recent-activity';
-import { USAGE_PARAMS, UsageTab } from '../../accounting/ui/usage-tab';
+import { UsageTab } from '../../accounting/ui/usage-tab';
 import { deleteLab, getLab, listSubscriptions, updateComputeCell, updateLab } from '../api/admin';
-import { planText } from '../helpers';
+import { LABS_HREF, planText } from '../helpers';
 import { Billing } from './billing';
 import { LabMembers } from './lab-members';
 import { ProjectsGrid } from './projects-grid';
 import { useTenancyWrite } from './use-tenancy-write';
 
 import type { AdminLab, AdminLabUpdate, ComputeCell } from '../api/admin-types';
-
-export const LABS_HREF = `${ADMIN_ROOT}/virtual-labs`;
-
-export const LAB_TAB_PARAMS = [
-  ...new Set(['page', 'size', 'sort', ...USAGE_PARAMS, ...JOURNAL_PARAMS]),
-];
 
 const COMPUTE_CELLS: { value: ComputeCell; label: string }[] = [
   { value: 'cell_a', label: 'Cell A' },
@@ -274,7 +268,7 @@ function LabPage({ lab }: { lab: AdminLab }) {
           `Deleted${lab.deleted_at ? ` on ${formatDateTime(lab.deleted_at)}` : ''}. The API has no way to restore a lab.`}
       </PageHeader>
       <AdminTabs
-        resets={LAB_TAB_PARAMS}
+        resets={TAB_PARAMS}
         tabs={[
           {
             key: 'overview',

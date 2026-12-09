@@ -21,6 +21,7 @@ import { Loaded } from '../../../shared/load-state';
 import { PageHeader } from '../../../shared/page-header';
 import { AdminLink, adminHref } from '../../../shell/admin-link';
 import { CapabilityGate, useCapability } from '../../../shell/capability-gate';
+import { TAB_PARAMS } from '../../accounting/helpers';
 import { AccountStatusDialog } from '../../accounting/ui/account-status';
 import { JournalTab } from '../../accounting/ui/journal-tab';
 import { ProjectCredits, RecentJobs } from '../../accounting/ui/project-credits';
@@ -35,9 +36,9 @@ import {
   restoreProject,
   updateProject,
 } from '../api/admin';
+import { LABS_HREF } from '../helpers';
 import { MembersGrid } from './members-grid';
 import { useTenancyWrite } from './use-tenancy-write';
-import { LAB_TAB_PARAMS, LABS_HREF } from './vlab-hub';
 
 import type { AdminProject, AdminProjectUpdate } from '../api/admin-types';
 
@@ -191,7 +192,7 @@ function ProjectPage({ project }: { project: AdminProject }) {
           `Deleted on ${formatDateTime(project.deleted_at)}.`}
       </PageHeader>
       <AdminTabs
-        resets={LAB_TAB_PARAMS}
+        resets={TAB_PARAMS}
         tabs={[
           {
             key: 'overview',
