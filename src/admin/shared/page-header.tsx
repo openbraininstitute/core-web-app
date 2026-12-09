@@ -5,6 +5,8 @@ import { StatusPill } from './status-pill';
 
 import type { ReactNode } from 'react';
 
+type TCrumb = { label: string; href: string };
+
 export function PageHeader({
   title,
   id,
@@ -15,7 +17,8 @@ export function PageHeader({
 }: {
   title: string;
   id?: string;
-  parent?: { label: string; href: string };
+  /** The pages above this one, outermost first. */
+  parent?: TCrumb | TCrumb[];
   deleted?: boolean;
   actions?: ReactNode;
   children?: ReactNode;
@@ -25,7 +28,7 @@ export function PageHeader({
       {parent && (
         <BreadcrumbTrail
           items={[
-            { key: 'parent', label: parent.label, href: parent.href },
+            ...[parent].flat().map(({ label, href }) => ({ key: href, label, href })),
             { key: 'current', label: title },
           ]}
         />
