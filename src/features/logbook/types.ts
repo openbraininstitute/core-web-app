@@ -70,6 +70,11 @@ export interface IEntity
   readonly created_by?: Readonly<Pick<IPlatformUser, 'pref_label'>>;
   readonly brain_region?: Readonly<Pick<BrainRegionHierarchyBase, 'name'>> | null;
   readonly subject?: { readonly species?: Readonly<Pick<NestedSpecies, 'name'>> | null } | null;
+  /** A simulation or campaign: the entity it ran on, and that entity's type. */
+  readonly entity_id?: string;
+  readonly entity_type?: string;
+  /** A single-neuron simulation: the ME-model it ran on. */
+  readonly me_model?: { readonly id: string };
 }
 
 /** Where an entity card's picture comes from: the thumbnail service draws it, or the entity holds one. */
@@ -186,6 +191,7 @@ export const EntityType = {
   Morphology: 'morphology',
   Emodel: 'emodel',
   Simulation: 'simulation',
+  SimulationResult: 'simulation_result',
   IonChannelModel: 'ion_channel_model',
   Trace: 'trace',
   BrainRegion: 'brain_region',
@@ -583,6 +589,12 @@ export interface IRejoinProvider {
 export interface IShikiToken {
   readonly content: string;
   readonly color?: string | undefined;
+}
+
+/** What a card shows in 3D: its own entity, or the one its simulation ran on. */
+export interface IViewTarget {
+  readonly type: string;
+  readonly entityId: string;
 }
 
 export interface IViewer3dProps {

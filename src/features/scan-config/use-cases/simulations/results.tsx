@@ -99,6 +99,7 @@ export function SimulationsTab({
   } = useModelQuery({
     context,
     id: simulations[0]?.entity_id,
+    type: simulations[0]?.entity_type,
   });
 
   const launchTarget = resolveSimulationLaunchTarget({

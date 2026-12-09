@@ -1,47 +1,107 @@
 import { expect, test } from 'vitest';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import { coreTypeOf } from '@/features/logbook/api/entities';
-import { has3dView } from '@/features/logbook/editor/blocks/viewers-3d';
+import { coreTypeOf, routeOfType } from '@/features/logbook/api/entities';
+import { viewTargetOf } from '@/features/logbook/editor/blocks/viewers-3d';
+
+import type { IEntity } from '@/features/logbook/types';
+
+const ID = 'e-1';
+const targetOf = (type: string, entity?: Partial<IEntity>) =>
+  viewTargetOf({
+    type,
+    entityId: ID,
+    entity: entity === undefined ? undefined : { id: ID, name: 'x', ...entity },
+  });
 
 test('reconstructed and synthesized morphologies both offer the 3D view', () => {
-  expect(has3dView('morphology')).toBe(true);
-  expect(has3dView('synthesized_cell_morphology')).toBe(true);
-  expect(has3dView('emodel')).toBe(false);
+  expect(targetOf('morphology')).toEqual({ type: 'cell_morphology', entityId: ID });
+  expect(targetOf('synthesized_cell_morphology')).toEqual({
+    type: 'cell_morphology',
+    entityId: ID,
+  });
+  expect(targetOf('emodel')).toBeNull();
 });
 
 test.each([
-  ExtendedEntitiesTypeDict.EMCellMesh,
-  ExtendedEntitiesTypeDict.Memodel,
-  ExtendedEntitiesTypeDict.MemodelCircuit,
-  ExtendedEntitiesTypeDict.UniversalCellMorphology,
-])('a %s card offers the 3D view, as on the workflows page', (type) => {
-  expect(has3dView(type)).toBe(true);
-});
-
-test.each([
-  'circuit',
-  ExtendedEntitiesTypeDict.SingleNeuronCircuit,
-  ExtendedEntitiesTypeDict.PairedNeuronCircuit,
-  ExtendedEntitiesTypeDict.SmallMicrocircuit,
-  ExtendedEntitiesTypeDict.Microcircuit,
-  ExtendedEntitiesTypeDict.WholeBrain,
-])('a %s card is a circuit underneath, so it offers the 3D view', (type) => {
-  expect(has3dView(type)).toBe(true);
+  [ExtendedEntitiesTypeDict.EMCellMesh, 'em_cell_mesh'],
+  [ExtendedEntitiesTypeDict.Memodel, 'memodel'],
+  [ExtendedEntitiesTypeDict.MemodelCircuit, 'memodel'],
+  [ExtendedEntitiesTypeDict.UniversalCellMorphology, 'cell_morphology'],
+  ['circuit', 'circuit'],
+  [ExtendedEntitiesTypeDict.SingleNeuronCircuit, 'circuit'],
+  [ExtendedEntitiesTypeDict.PairedNeuronCircuit, 'circuit'],
+  [ExtendedEntitiesTypeDict.SmallMicrocircuit, 'circuit'],
+  [ExtendedEntitiesTypeDict.Microcircuit, 'circuit'],
+  [ExtendedEntitiesTypeDict.WholeBrain, 'circuit'],
+])('a %s card opens the %s viewer, as on the workflows page', (type, viewer) => {
+  expect(targetOf(type)).toEqual({ type: viewer, entityId: ID });
 });
 
 test('a brain region card stays a brain region, not the region circuit of the same name', () => {
   expect(coreTypeOf('brain_region')).toBeNull();
-  expect(has3dView('brain_region')).toBe(false);
+  expect(targetOf('brain_region')).toBeNull();
 });
 
-test('a recording array card offers its electrodes in 3D only with the electrode overlays flag', () => {
-  const type = ExtendedEntitiesTypeDict.SimulatableExtracellularRecordingArray;
-  expect(has3dView(type)).toBe(false);
-  expect(has3dView(type, { 'electrode-overlays': false })).toBe(false);
-  expect(has3dView(type, { 'electrode-overlays': true })).toBe(true);
+test('a recording array card offers its electrodes in 3D, as its Data page does, with no flag', () => {
+  expect(targetOf(ExtendedEntitiesTypeDict.SimulatableExtracellularRecordingArray)).not.toBeNull();
 });
 
-test('a simulation card is read from its own route, so it has no core details panel', () => {
-  expect(coreTypeOf('simulation')).toBeNull();
+test.each([
+  ['simulation', 'simulation'],
+  ['simulation_result', 'simulation-result'],
+])('a %s card is read from the EntityCore route of its own type', (type, route) => {
+  expect(routeOfType(type)).toBe(route);
+  expect(coreTypeOf(type)).toBeNull();
+});
+
+test.each([
+  ['simulation', 'circuit', 'circuit'],
+  [ExtendedEntitiesTypeDict.SimulationCampaign, 'memodel', 'memodel'],
+  [ExtendedEntitiesTypeDict.MicrocircuitSimulation, 'circuit', 'circuit'],
+  [ExtendedEntitiesTypeDict.WholeBrainCircuitSimulation, 'circuit', 'circuit'],
+  [ExtendedEntitiesTypeDict.MemodelCircuitSimulation, 'memodel', 'memodel'],
+])('a %s card on a %s opens the %s viewer on it', (type, entityType, viewer) => {
+  expect(targetOf(type, { entity_type: entityType, entity_id: 'm-9' })).toEqual({
+    type: viewer,
+    entityId: 'm-9',
+  });
+});
+
+test.each([
+  ['circuit', { type: 'circuit', entityId: 'c-1' }],
+  ['memodel', { type: 'memodel', entityId: 'c-1' }],
+  ['ion_channel_model', null],
+])('a simulation from an EntityCore with no entity_type opens what its entity is looked up as (%s)', (ranOnType, target) => {
+  expect(
+    viewTargetOf({
+      type: 'simulation',
+      entityId: ID,
+      entity: { id: ID, name: 'x', entity_id: 'c-1' },
+      ranOnType,
+    })
+  ).toEqual(target);
+});
+
+test('a single-neuron simulation card opens the ME-model it ran on', () => {
+  expect(
+    targetOf(ExtendedEntitiesTypeDict.SingleNeuronSimulation, { me_model: { id: 'm-1' } })
+  ).toEqual({ type: 'memodel', entityId: 'm-1' });
+});
+
+test.each([
+  [
+    'an ion channel model campaign',
+    ExtendedEntitiesTypeDict.IonChannelModelSimulation,
+    { entity_type: 'ion_channel_model', entity_id: 'i-1' },
+  ],
+  ['a simulation still loading', 'simulation', undefined],
+  [
+    'a simulation from an EntityCore with no entity_type, before the lookup',
+    'simulation',
+    { entity_id: 'c-1' },
+  ],
+  ['a simulation result', 'simulation_result', {}],
+])('%s has no 3D view', (_, type, entity) => {
+  expect(targetOf(type, entity)).toBeNull();
 });

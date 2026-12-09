@@ -16,7 +16,8 @@ import type { WorkspaceContext } from '@/types/common';
 const EntityIdSchema = z.uuid();
 
 const routes: Readonly<Partial<Record<TEntityType, string>>> = {
-  [EntityType.Simulation]: 'simulation-result',
+  [EntityType.Simulation]: 'simulation',
+  [EntityType.SimulationResult]: 'simulation-result',
   [EntityType.BrainRegion]: 'brain-region',
 };
 
