@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { withCurrentCampaignInfo } from '@/features/scan-config/components/hooks/use-scan-origin-campaign';
+import {
+  originCampaignForm,
+  withCurrentCampaignInfo,
+} from '@/features/scan-config/components/hooks/use-scan-origin-campaign';
 
 import type { Config } from '@/features/scan-config/types';
 
@@ -40,5 +43,21 @@ describe('withCurrentCampaignInfo', () => {
   it('keeps the stored config without a campaign entity', () => {
     expect(withCurrentCampaignInfo(stored, undefined)).toBe(stored);
     expect(withCurrentCampaignInfo(undefined, { name: 'B' })).toBeUndefined();
+  });
+});
+
+describe('originCampaignForm', () => {
+  const renamed = { name: 'A (renamed)', description: 'second try' };
+
+  it("renames a campaign's own config like its campaign", () => {
+    expect(originCampaignForm({ form: stored }, renamed)?.info).toEqual({
+      type: 'Info',
+      campaign_name: 'A (renamed)',
+      campaign_description: 'second try',
+    });
+  });
+
+  it('keeps a single coordinate config as it was saved', () => {
+    expect(originCampaignForm(stored, renamed)).toBe(stored);
   });
 });

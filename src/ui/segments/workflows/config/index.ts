@@ -23,14 +23,12 @@ export {
   workflowHasMultipleSources,
 } from './helpers';
 export {
-  buildBuildConfigureUrlFromDataViewEntity,
   buildConfigureUrlForEntity,
   buildScanConfigConfigureHref,
-  buildSimulateConfigureUrlFromDataViewEntity,
   buildWorkflowCrumbs,
   buildWorkflowHomeHref,
   buildWorkflowStartingPageUrl,
-  findBuildWorkflowForEntity,
+  listLaunchActionsFromDataViewEntity,
   resolveSimulateSourceTypeFromDataView,
   WORKFLOW_HOME_QUERY_KEYS,
 } from './routes';

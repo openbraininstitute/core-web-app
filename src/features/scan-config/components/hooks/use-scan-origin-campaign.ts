@@ -12,6 +12,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { isPlainObject } from '@/features/scan-config/components/utils';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 
 import type { Config } from '@/features/scan-config/types';
@@ -23,6 +24,17 @@ type CampaignWithFormConfig = {
     form?: Config;
   };
 };
+
+/**
+ * The form a campaign's own stored config holds, as the editor's form: `{ form: ... }` for a
+ * campaign's submitted config, but a single coordinate's own `task_config`/`simulation_generation_config`
+ * asset has no `form` wrapper at all; it already *is* the form (a strict subset of the schema).
+ */
+function formOf(config: unknown): Config | undefined {
+  if (!isPlainObject(config)) return undefined;
+  const { form } = config;
+  return (isPlainObject(form) ? form : config) as Config;
+}
 
 /**
  * The stored config, with its campaign's name and description as the entity has them now:
@@ -39,6 +51,13 @@ export function withCurrentCampaignInfo(form: Config | undefined, campaign: unkn
     current.campaign_description = description;
   }
   return Object.keys(current).length > 0 ? { ...form, info: { ...info, ...current } } : form;
+}
+
+/** The editor's form, renamed like its campaign only when it is the campaign's own `{ form }` config. */
+export function originCampaignForm(config: unknown, campaign: unknown) {
+  const form = formOf(config);
+  const isCampaignConfig = isPlainObject(config) && isPlainObject(config.form);
+  return isCampaignConfig ? withCurrentCampaignInfo(form, campaign) : form;
 }
 
 export type UseScanConfigOriginCampaignParams<T extends CampaignWithFormConfig> = {
@@ -75,13 +94,13 @@ export function useScanConfigOriginCampaign<T extends CampaignWithFormConfig>({
     enabled: enabled && !!origin,
   });
 
-  const shouldRenderScanConfig =
-    !origin || (Boolean(origin) && !isLoading && Boolean(data?.config?.form));
   const campaign = data && 'campaign' in data ? data.campaign : undefined;
   const initialConfig = useMemo(
-    () => withCurrentCampaignInfo(data?.config?.form, campaign),
-    [data?.config?.form, campaign]
+    () => originCampaignForm(data?.config, campaign),
+    [data?.config, campaign]
   );
+  const shouldRenderScanConfig =
+    !origin || (Boolean(origin) && !isLoading && Boolean(initialConfig));
 
   return {
     campaignData: data,

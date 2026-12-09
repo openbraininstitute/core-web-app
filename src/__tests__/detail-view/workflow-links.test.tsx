@@ -1,0 +1,38 @@
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { ViewVariant } from '@/constants';
+import { WorkflowLinks } from '@/ui/segments/detail-view/workflow-links';
+import { ENTITY_NAME_ACTIONS_SLOT_ID } from '@/ui/segments/explore/entity-name-display';
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/data/view/emodel/id/configuration' }));
+
+describe('WorkflowLinks', () => {
+  it('sits beside the entity name when the header has a slot for it', () => {
+    render(
+      <>
+        <div id={ENTITY_NAME_ACTIONS_SLOT_ID} data-testid="slot" />
+        <div data-testid="tab">
+          <WorkflowLinks configHref="/config" outputHref="/output" variant={ViewVariant.Default} />
+        </div>
+      </>
+    );
+
+    const slot = screen.getByTestId('slot');
+    expect(within(slot).getByTestId('workflow-link-config')).toHaveAttribute('href', '/config');
+    expect(within(slot).getByTestId('workflow-link-output')).toHaveAttribute('href', '/output');
+    expect(within(screen.getByTestId('tab')).queryByTestId('workflow-links')).toBeNull();
+  });
+
+  it('stays in the tab when the page has no name header', () => {
+    render(
+      <div data-testid="tab">
+        <WorkflowLinks configHref="/config" outputHref={null} variant={ViewVariant.Default} />
+      </div>
+    );
+
+    const links = within(screen.getByTestId('tab')).getByTestId('workflow-links');
+    expect(within(links).getByTestId('workflow-link-config')).toBeInTheDocument();
+    expect(within(links).queryByTestId('workflow-link-output')).toBeNull();
+  });
+});

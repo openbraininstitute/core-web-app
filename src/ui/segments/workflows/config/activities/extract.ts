@@ -50,6 +50,7 @@ export const ExtractionWorkflows: readonly IWorkflowDescriptor[] = [
     },
     configurationInputs: [{ type: ExtendedEntitiesTypeDict.ElectricalCellRecording }],
     label: 'Intracellular E-features',
+    launchActionLabel: 'Extract e-features',
     disabled: false,
   },
 ];

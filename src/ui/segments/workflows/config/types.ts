@@ -160,6 +160,8 @@ export type IWorkflowDescriptor = {
    * Not used to decide single vs multiple selection (schema only).
    */
   configurationInputs?: readonly IWorkflowConfigurationInput[];
+  /** narrows {@link configurationInputs} to the entities the backend accepts (e.g. circuit scale) */
+  acceptsInput?: (entity: object) => boolean;
   /**
    * optional per-entity-type browse prerequisite + loader configuration
    * lets a browse input require a "parent" pick first (prerequisite) and/or fetch its rows
@@ -170,7 +172,10 @@ export type IWorkflowDescriptor = {
    * explicit breadcrumb for the `/new/{type}` browse page
    */
   breadcrumb?: TWorkflowBreadcrumb;
+  /** the workflow's name in the workflow browser and breadcrumbs (e.g. "Single neuron") */
   label?: string;
+  /** the launch action on an input entity's detail page (e.g. "Build synaptome"); defaults to the activity label plus the input type */
+  launchActionLabel?: string;
   description?: string;
   tags?: readonly string[];
   filters?: Record<string, unknown>;

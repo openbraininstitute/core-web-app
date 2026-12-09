@@ -59,6 +59,7 @@ export function LeftColumn({ props, state, formShown }: ColumnProps & { formShow
       setSelectedRootElement={state.setSelectedRootElement}
       setConfig={state.setConfig}
       campaignId={state.campaignId}
+      singleScanId={props.singleScanId}
       loading={state.loading}
       selectedEntry={state.selectedEntry}
       setSelectedEntry={state.setSelectedEntry}

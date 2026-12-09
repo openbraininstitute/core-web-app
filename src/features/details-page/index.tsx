@@ -41,7 +41,7 @@ export function detailPageSectionRenderer({
       );
     })
     .with({ section: DetailViewSectionsDict.Analysis }, () => {
-      return <Analysis entity={entity} extendedType={entityType.extendedType} />;
+      return <Analysis entity={entity} extendedType={entityType.extendedType} context={context} />;
     })
     .with(
       { section: DetailViewSectionsDict.Configuration },

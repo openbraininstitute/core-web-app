@@ -14,7 +14,9 @@ import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { type TViewVariant, ViewVariant, WorkspaceScope } from '@/constants';
 import { usedTaskConfigId } from '@/entity-configuration/domain/task-functions';
 import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
+import { useListingAreaClass } from '@/ui/segments/detail-view/related-artifacts/use-listing-area-class';
 import { detailViewGridContainerClass } from '@/ui/segments/detail-view/variant-styles';
+import { cn } from '@/utils/css-class';
 
 import type { IExecutionActivity } from '@/api/entitycore/types/entities/execution';
 import type { IonChannelModel } from '@/api/entitycore/types/entities/ion-channel';
@@ -95,6 +97,7 @@ export function IonChannelRecordingRelatedArtifacts({
   context: WorkspaceContext;
   variant?: TViewVariant;
 }) {
+  const listingAreaClass = useListingAreaClass();
   const { data, error } = useSuspenseQuery({
     queryKey: ['ion-channel-recording-related-artifacts', { id: icm.id, context }],
     queryFn: async () => {
@@ -118,19 +121,23 @@ export function IonChannelRecordingRelatedArtifacts({
   }
 
   return (
-    <BrowseEntityScope
-      dataType={ExtendedEntitiesTypeDict.IonChannelRecording}
-      extraQueryParams={{ id__in: data }}
-      scope={WorkspaceScope.Combined}
-      detailVariant={variant}
-      contentOnInsetPanel={variant === ViewVariant.Default}
-      classNames={{
-        container: detailViewGridContainerClass(variant),
-      }}
-      allowFilter={false}
-      allowSearch={false}
-      requireMiniDetailView={false}
-      requireBrainRegion={false}
-    />
+    <div className={listingAreaClass}>
+      <BrowseEntityScope
+        id={`related-icm-recording-${icm.id}`}
+        requireMiniDetailView
+        dataType={ExtendedEntitiesTypeDict.IonChannelRecording}
+        extraQueryParams={{ id__in: data }}
+        scope={WorkspaceScope.Combined}
+        detailVariant={variant}
+        contentOnInsetPanel={variant === ViewVariant.Default}
+        classNames={{
+          container: cn(detailViewGridContainerClass(variant), '[grid-area:body]'),
+          miniView: '[grid-area:mini-view]',
+        }}
+        allowFilter={false}
+        allowSearch={false}
+        requireBrainRegion={false}
+      />
+    </div>
   );
 }

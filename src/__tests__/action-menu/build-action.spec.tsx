@@ -8,15 +8,12 @@ import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity
 import { EntityLifecycleStatus } from '@/api/entitycore/types/shared/global';
 import ActionMenu from '@/ui/segments/action-menu';
 
-import { makeMemodel } from '../mini-detail-view/fixtures';
-
 import type { ReactNode } from 'react';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { EntityTypeValue } from '@/entity-configuration/domain';
 
-const push = vi.fn();
-const buildHref = vi.fn();
-const findBuildWorkflow = vi.fn();
+const push = vi.hoisted(() => vi.fn());
+const buildHref = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
   notFound: vi.fn(),
@@ -36,12 +33,21 @@ vi.mock('@/hooks/useCopyClipboard', () => ({
 }));
 
 vi.mock('@/ui/segments/workflows/config', () => ({
-  buildSimulateConfigureUrlFromDataViewEntity: () => null,
-  buildBuildConfigureUrlFromDataViewEntity: (...args: unknown[]) => buildHref(...args),
-  findBuildWorkflowForEntity: (...args: unknown[]) => findBuildWorkflow(...args),
+  listLaunchActionsFromDataViewEntity: ({ extendedType }: { extendedType: string }) =>
+    extendedType === 'ion_channel_recording'
+      ? [
+          {
+            activity: 'build',
+            workflow: { targetType: 'ion_channel_build_campaign' },
+            label: 'Build ion channel model',
+            buildHref,
+          },
+        ]
+      : [],
 }));
 
 const workspace = { virtualLabId: 'vl-1', projectId: 'proj-1' };
+const buildTestId = 'data-view-action-build-ion_channel_build_campaign';
 
 function makeIonChannelRecording(lifecycle_status?: string) {
   return {
@@ -64,12 +70,10 @@ function renderActionMenu(entity: EntityTypeValue, type: TExtendedEntitiesTypeDi
   );
 }
 
-describe('ActionMenu Build action', () => {
+describe('ActionMenu build launch action', () => {
   beforeEach(() => {
     push.mockReset();
     buildHref.mockReset();
-    findBuildWorkflow.mockReset();
-    findBuildWorkflow.mockReturnValue({ sourceType: ExtendedEntitiesTypeDict.IonChannelRecording });
   });
 
   it('starts the build workflow with the recording selected', () => {
@@ -82,46 +86,21 @@ describe('ActionMenu Build action', () => {
     // nothing is written before the user asks for it
     expect(buildHref).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: /Build/ }));
+    fireEvent.click(screen.getByTestId(buildTestId));
 
-    expect(buildHref).toHaveBeenCalledWith({
-      workspace,
-      extendedType: ExtendedEntitiesTypeDict.IonChannelRecording,
-      entityId: 'recording-1',
-      flags: {},
-    });
+    expect(buildHref).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith('/workflows/build/configure/ion-channel-build-campaign/wf_1');
   });
 
-  it('hides Build when no build workflow is available', () => {
-    findBuildWorkflow.mockReturnValue(null);
-    renderActionMenu(
-      makeIonChannelRecording(EntityLifecycleStatus.Active),
-      ExtendedEntitiesTypeDict.IonChannelRecording
-    );
-
-    expect(findBuildWorkflow).toHaveBeenCalledWith(
-      ExtendedEntitiesTypeDict.IonChannelRecording,
-      {}
-    );
-    expect(screen.queryByTestId('data-view-action-build')).not.toBeInTheDocument();
-  });
-
-  it('disables Build for a draft recording', () => {
+  it('disables the build for a draft recording', () => {
     renderActionMenu(
       makeIonChannelRecording(EntityLifecycleStatus.Draft),
       ExtendedEntitiesTypeDict.IonChannelRecording
     );
 
-    expect(screen.getByTestId('data-view-action-build')).toBeDisabled();
-  });
-
-  it('hides Build for entity types that are not buildable', () => {
-    renderActionMenu(
-      makeMemodel({ lifecycle_status: EntityLifecycleStatus.Active }) as EntityTypeValue,
-      ExtendedEntitiesTypeDict.Memodel
-    );
-
-    expect(screen.queryByTestId('data-view-action-build')).not.toBeInTheDocument();
+    const build = screen.getByTestId(buildTestId);
+    expect(build).toBeDisabled();
+    fireEvent.click(build);
+    expect(buildHref).not.toHaveBeenCalled();
   });
 });
