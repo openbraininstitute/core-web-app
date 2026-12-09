@@ -9,6 +9,9 @@ import { cn } from '@/utils/css-class';
 
 import type { ReactNode } from 'react';
 
+/** id of the spot beside the entity name where a detail tab can put its own actions */
+export const ENTITY_NAME_ACTIONS_SLOT_ID = 'entity-name-actions';
+
 type EntityNameDisplayProps = {
   name: string;
   description?: string | null;
@@ -48,7 +51,10 @@ export function EntityNameDisplay({
 
   return (
     <div className="mb-4">
-      <div className="line-clamp-3 text-2xl font-bold text-white">{name}</div>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="line-clamp-3 min-w-0 text-2xl font-bold text-white">{name}</div>
+        <div id={ENTITY_NAME_ACTIONS_SLOT_ID} className="flex shrink-0 gap-2 empty:hidden" />
+      </div>
       {description && (
         <ExpandableText
           id="entity-description"

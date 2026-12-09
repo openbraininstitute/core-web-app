@@ -1,10 +1,18 @@
 'use client';
 
 import { BarChartOutlined, SettingOutlined } from '@ant-design/icons';
+import { useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 
 import { Action, ActionKind } from '@/ui/molecules/side-menu-action';
+import { ENTITY_NAME_ACTIONS_SLOT_ID } from '@/ui/segments/explore/entity-name-display';
+import { cn } from '@/utils/css-class';
 
 import type { TViewVariant } from '@/constants';
+
+const noSubscription = () => () => {};
+const findSlot = () => document.getElementById(ENTITY_NAME_ACTIONS_SLOT_ID);
+const noSlotOnServer = () => undefined;
 
 type Props = {
   configHref: string | null;
@@ -12,12 +20,18 @@ type Props = {
   variant: TViewVariant;
 };
 
-/** The Configuration tab's links to the generating workflow, styled like the side menu actions. */
+/**
+ * The Configuration tab's links to the generating workflow, beside the entity name; above the
+ * form when the page has no name header.
+ */
 export function WorkflowLinks({ configHref, outputHref, variant }: Props) {
-  if (!configHref && !outputHref) return null;
+  // undefined on the server: the slot is in the layout's DOM, so it can only be looked up in the browser
+  const slot = useSyncExternalStore(noSubscription, findSlot, noSlotOnServer);
 
-  return (
-    <div data-testid="workflow-links" className="mb-3 flex justify-end gap-2">
+  if (slot === undefined || (!configHref && !outputHref)) return null;
+
+  const links = (
+    <div data-testid="workflow-links" className={cn('flex gap-2', !slot && 'mb-3 justify-end')}>
       {configHref && (
         <Action
           kind={ActionKind.Link}
@@ -44,4 +58,6 @@ export function WorkflowLinks({ configHref, outputHref, variant }: Props) {
       )}
     </div>
   );
+
+  return slot ? createPortal(links, slot) : links;
 }
