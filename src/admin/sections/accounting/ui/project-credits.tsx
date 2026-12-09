@@ -1,7 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { match, P } from 'ts-pattern';
 
@@ -9,12 +8,12 @@ import { adminQueryKeys } from '../../../query-keys';
 import { isNotFound } from '../../../shared/errors';
 import { formatDateTime } from '../../../shared/format';
 import { Loaded, LoadFailure } from '../../../shared/load-state';
-import { StatusPill } from '../../../shared/status-pill';
+import { CARD_CLASS, SummaryCard, SummaryList, SummaryRow } from '../../../shared/summary-card';
+import { tabHref } from '../../../shared/tab-href';
 import { AdminLink } from '../../../shell/admin-link';
 import { listJobs } from '../api';
-import { formatCredits, holdsAny } from '../helpers';
-import { JobStatusFilter } from '../types';
-import { JobPhasePill } from './cells';
+import { formatCredits } from '../helpers';
+import { EnabledPill, HeldLink, JobPhasePill } from './cells';
 import { ManageCredits } from './manage-credits';
 import { useLabCredits } from './queries';
 
@@ -23,30 +22,12 @@ import type { TCreditAccount } from '../types';
 
 const RECENT_JOBS = 5;
 
-const CARD = 'border-neutral-2 flex flex-col gap-4 rounded-lg border bg-white p-5';
-
 function Figure({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <dt className="text-neutral-4 text-sm">{label}</dt>
       <dd className="text-primary-9 font-mono text-xl font-bold tabular-nums">{children}</dd>
     </div>
-  );
-}
-
-function Held({ account }: { account: TCreditAccount }) {
-  const pathname = usePathname();
-  if (!holdsAny(account.held)) return formatCredits(account.held);
-  const query = new URLSearchParams({ tab: 'usage', status: JobStatusFilter.Open });
-  return (
-    <Link
-      href={`${pathname}?${query}`}
-      prefetch={false}
-      title="Open the jobs holding these credits"
-      className="hover:underline"
-    >
-      {formatCredits(account.held)}
-    </Link>
   );
 }
 
@@ -62,18 +43,18 @@ function CreditsCard({
   const [lab] = accounts;
 
   return (
-    <section aria-label="Credits" data-testid="project-credits" className={CARD}>
+    <section aria-label="Credits" data-testid="project-credits" className={CARD_CLASS}>
       <div className="flex items-start justify-between gap-4">
         <span className="flex items-center gap-2">
           <h2 className="text-neutral-4">Credits</h2>
-          {!project.enabled && <StatusPill tone="bad">Disabled</StatusPill>}
+          <EnabledPill enabled={project.enabled} />
         </span>
         <ManageCredits accounts={accounts} labName={labName} preselect={project.id} />
       </div>
       <dl className="grid grid-cols-3 gap-4">
         <Figure label="Balance">{formatCredits(project.balance)}</Figure>
         <Figure label="Held for running jobs">
-          <Held account={project} />
+          <HeldLink held={project.held} />
         </Figure>
         <Figure label="The lab can still give">{formatCredits(lab.balance)}</Figure>
       </dl>
@@ -97,7 +78,7 @@ export function ProjectCredits({
   return match({ data, project, error })
     .when(
       () => isNotFound(error) || (data && !project),
-      () => <p className={CARD}>No credits account for this project.</p>
+      () => <p className={CARD_CLASS}>No credits account for this project.</p>
     )
     .with({ data: P.nonNullable, project: P.nonNullable }, (found) => (
       <CreditsCard accounts={found.data} project={found.project} labName={labName} />
@@ -118,44 +99,35 @@ export function RecentJobs({ vlabId, projectId }: { vlabId: string; projectId: s
   });
 
   return (
-    <section aria-label="Recent jobs" className={CARD}>
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-neutral-4">Recent jobs</h2>
-        <Link
-          href={`${pathname}?tab=usage`}
-          prefetch={false}
-          className="text-primary-9 text-sm hover:underline"
-        >
-          Open the usage
-        </Link>
-      </div>
+    <SummaryCard
+      title="Recent jobs"
+      link={{ href: tabHref(pathname, 'usage'), label: 'Open the usage' }}
+    >
       <Loaded query={query} what="the recent jobs">
         {({ data }) =>
           data.length ? (
-            <ul className="flex flex-col text-sm">
+            <SummaryList>
               {data.map((job) => (
-                <li
+                <SummaryRow
                   key={job.id}
-                  className="border-neutral-2 flex items-center justify-between gap-3 border-t py-1.5"
-                >
-                  <span className="flex min-w-0 flex-col leading-tight">
+                  title={
                     <AdminLink
                       kind="accountingJob"
                       id={job.id}
                       label={job.name || undefined}
                       className="truncate"
                     />
-                    <span className="text-neutral-4">{formatDateTime(job.started_at)}</span>
-                  </span>
-                  <JobPhasePill job={job} />
-                </li>
+                  }
+                  detail={formatDateTime(job.started_at)}
+                  end={<JobPhasePill job={job} />}
+                />
               ))}
-            </ul>
+            </SummaryList>
           ) : (
             <p className="text-neutral-4 text-sm">No jobs yet.</p>
           )
         }
       </Loaded>
-    </section>
+    </SummaryCard>
   );
 }

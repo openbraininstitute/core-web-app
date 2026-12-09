@@ -42,6 +42,7 @@ import type {
   TAccountType,
   TChargeType,
   TCreditAccount,
+  TCreditAccountKind,
   TCreditCall,
   TCreditValues,
   TDiscount,
@@ -639,6 +640,30 @@ export const sumCredits = (amounts: string[]) =>
 const holdsCredits = (account: TCreditAccount) =>
   toCents(account.balance) + toCents(account.held) > 0;
 
+/** One account as the Credits cards list it; a plain account holds nothing for jobs. */
+export const creditAccountOf = (
+  account: TVlabAccount,
+  kind: TCreditAccountKind,
+  name: string
+): TCreditAccount => ({
+  id: account.id,
+  kind,
+  name,
+  balance: account.balance,
+  held: '0.00',
+  enabled: account.enabled,
+  deleted: false,
+});
+
+/** The Disable / Enable item: a project can't be enabled while its lab is disabled. */
+export const statusMenuAction = (enabled: boolean, labEnabled: boolean) => ({
+  label: match({ enabled, labEnabled })
+    .with({ enabled: true }, () => 'Disable account')
+    .with({ labEnabled: true }, () => 'Enable account')
+    .otherwise(() => 'Enable the lab first'),
+  disabled: !enabled && !labEnabled,
+});
+
 /** The lab account first, then its projects by balance. */
 export function creditAccounts(
   lab: TVlabAccount,
@@ -662,18 +687,7 @@ export function creditAccounts(
         a.name.localeCompare(b.name)
     );
 
-  return [
-    {
-      id: lab.id,
-      kind: CreditAccountKind.Lab,
-      name: 'Lab account',
-      balance: lab.balance,
-      held: '0.00',
-      enabled: lab.enabled,
-      deleted: false,
-    },
-    ...rows,
-  ];
+  return [creditAccountOf(lab, CreditAccountKind.Lab, 'Lab account'), ...rows];
 }
 
 /** Deleted projects that hold nothing are counted, not listed. */
@@ -739,6 +753,17 @@ export const takeBackTotal = (accounts: TCreditAccount[]) =>
       .filter((account) => account.kind === CreditAccountKind.Lab || account.enabled)
       .map((account) => account.balance)
   );
+
+/** A lab's projects as Select options. */
+export const projectOptions = (names: Map<string, TProjectName>) =>
+  [...names].map(([id, { name }]) => ({ value: id, label: name }));
+
+export const movementName = (entry: TJournalEntry) =>
+  MOVEMENT_NAMES[entry.transaction_type] ?? entry.transaction_type;
+
+/** What an entry moves: the sum of its credited side. */
+export const creditedAmount = (entry: TJournalEntry) =>
+  sumCredits(splitLedgers(entry.ledgers).credited.map(({ amount }) => amount));
 
 /** A project's reserve account, read from one of its reserve entries. */
 export const reserveIdFrom = (entry: TJournalEntry | undefined) =>

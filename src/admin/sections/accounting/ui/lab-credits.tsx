@@ -1,8 +1,6 @@
 'use client';
 
 import { RiMore2Fill } from '@remixicon/react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { match, P } from 'ts-pattern';
 
@@ -15,6 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/ui/molecules/dropdown-menu';
+import { ListPagination } from '@/ui/molecules/list-pagination';
 import { formatNumber } from '@/utils/format';
 
 import { isNotFound } from '../../../shared/errors';
@@ -31,11 +30,12 @@ import {
   formatCredits,
   holdsAny,
 } from '../helpers';
-import { AccountingFilter, CreditAccountKind, JobStatusFilter } from '../types';
-import { AccountStatusDialog } from './account-status';
+import { CreditAccountKind } from '../types';
+import { AccountStatusDialog, AccountStatusItem } from './account-status';
+import { EnabledPill, HeldLink } from './cells';
+import { ManageCredits } from './manage-credits';
 import { useLabCredits, useReserveId } from './queries';
 
-import type { ReactNode } from 'react';
 import type { TCreditAccount } from '../types';
 
 const ROWS_PER_PAGE = 20;
@@ -93,38 +93,10 @@ function ProjectMenu({
         <DropdownMenuItem onSelect={() => copy(account.id)}>Copy account id</DropdownMenuItem>
         {open && <ReserveIdItem projectId={account.id} />}
         {canWrite && (
-          <DropdownMenuItem disabled={!account.enabled && !labEnabled} onSelect={onStatus}>
-            {match({ enabled: account.enabled, labEnabled })
-              .with({ enabled: true }, () => 'Disable account')
-              .with({ labEnabled: true }, () => 'Enable account')
-              .otherwise(() => 'Enable the lab first')}
-          </DropdownMenuItem>
+          <AccountStatusItem account={account} labEnabled={labEnabled} onSelect={onStatus} />
         )}
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function HeldAmount({ account }: { account: TCreditAccount }) {
-  const pathname = usePathname();
-  if (account.kind === CreditAccountKind.Lab || !holdsAny(account.held)) {
-    return <span className="text-neutral-4">—</span>;
-  }
-  const query = new URLSearchParams({
-    tab: 'usage',
-    [AccountingFilter.Project]: account.id,
-    status: JobStatusFilter.Open,
-  });
-
-  return (
-    <Link
-      href={`${pathname}?${query}`}
-      prefetch={false}
-      title="Open the jobs holding these credits"
-      className="text-primary-9 hover:underline"
-    >
-      {formatCredits(account.held)}
-    </Link>
   );
 }
 
@@ -146,14 +118,20 @@ function AccountRows({
           <MeterSwatch tone={tones.get(account.id) ?? MeterTone.Muted} />
           <span className="text-primary-9 truncate font-semibold">{account.name}</span>
           {account.deleted && <StatusPill tone="neutral">Deleted</StatusPill>}
-          {!account.enabled && <StatusPill tone="bad">Disabled</StatusPill>}
+          <EnabledPill enabled={account.enabled} />
         </span>
       </td>
       <td className="py-2 pr-3 text-right font-mono tabular-nums">
         {formatCredits(account.balance)}
       </td>
       <td className="py-2 pr-3 text-right font-mono tabular-nums">
-        <HeldAmount account={account} />
+        {account.kind === CreditAccountKind.Lab || !holdsAny(account.held) ? (
+          <span className="text-neutral-4">—</span>
+        ) : (
+          <span className="text-primary-9">
+            <HeldLink held={account.held} projectId={account.id} />
+          </span>
+        )}
       </td>
       <td className="w-10 py-1 text-right">
         {account.kind === CreditAccountKind.Project && (
@@ -168,17 +146,15 @@ function AccountRows({
   ));
 }
 
-function CreditsCard({ accounts, actions }: { accounts: TCreditAccount[]; actions?: ReactNode }) {
-  const [page, setPage] = useState(0);
+function CreditsCard({ accounts, labName }: { accounts: TCreditAccount[]; labName: string }) {
+  const [page, setPage] = useState(1);
   const [showFolded, setShowFolded] = useState(false);
   const [changing, setChanging] = useState<TCreditAccount | null>(null);
   const [lab] = accounts;
-  const projectCount = accounts.length - 1;
   const tones = creditTones(accounts);
   const { listed, folded } = foldDeletedEmpty(accounts);
   const rows = showFolded ? [...listed, ...folded] : listed;
-  const pages = Math.ceil(rows.length / ROWS_PER_PAGE);
-  const shown = rows.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE);
+  const shown = rows.slice((page - 1) * ROWS_PER_PAGE, page * ROWS_PER_PAGE);
 
   return (
     <section
@@ -193,10 +169,10 @@ function CreditsCard({ accounts, actions }: { accounts: TCreditAccount[]; action
             <span className="text-primary-9 font-mono text-2xl font-bold tabular-nums">
               {formatCredits(creditTotal(accounts))}
             </span>
-            {!lab.enabled && <StatusPill tone="bad">Disabled</StatusPill>}
+            <EnabledPill enabled={lab.enabled} />
           </span>
         </div>
-        {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
+        <ManageCredits accounts={accounts} labName={labName} />
       </div>
       <StackedMeter parts={creditParts(accounts)} label="Credits" format={formatNumber} />
       <table className="w-full table-fixed text-sm">
@@ -220,65 +196,30 @@ function CreditsCard({ accounts, actions }: { accounts: TCreditAccount[]; action
           />
         </tbody>
       </table>
-      {(pages > 1 || folded.length > 0) && (
-        <div className="text-neutral-4 flex flex-wrap items-center justify-between gap-2 text-sm">
-          {folded.length > 0 ? (
-            <button
-              type="button"
-              className="hover:text-primary-9 underline-offset-2 hover:underline"
-              onClick={() => setShowFolded(!showFolded)}
-            >
-              {showFolded
-                ? 'Hide the deleted projects that hold no credits'
-                : `${folded.length} deleted ${folded.length === 1 ? 'project holds' : 'projects hold'} no credits`}
-            </button>
-          ) : (
-            <span />
-          )}
-          {pages > 1 && (
-            <span className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                rounded
-                disabled={page === 0}
-                onClick={() => setPage(page - 1)}
-              >
-                Previous
-              </Button>
-              {page * ROWS_PER_PAGE + 1}–{page * ROWS_PER_PAGE + shown.length} of {rows.length}
-              <Button
-                variant="outline"
-                size="sm"
-                rounded
-                disabled={page >= pages - 1}
-                onClick={() => setPage(page + 1)}
-              >
-                Next
-              </Button>
-            </span>
-          )}
-        </div>
+      {folded.length > 0 && (
+        <button
+          type="button"
+          className="text-neutral-4 hover:text-primary-9 self-start text-sm underline-offset-2 hover:underline"
+          onClick={() => setShowFolded(!showFolded)}
+        >
+          {showFolded
+            ? 'Hide the deleted projects that hold no credits'
+            : `${folded.length} deleted ${folded.length === 1 ? 'project holds' : 'projects hold'} no credits`}
+        </button>
       )}
-      {changing && (
-        <AccountStatusDialog
-          account={changing}
-          projects={projectCount}
-          onClose={() => setChanging(null)}
-        />
-      )}
+      <ListPagination
+        current={page}
+        pageSize={ROWS_PER_PAGE}
+        total={rows.length}
+        onChange={setPage}
+      />
+      {changing && <AccountStatusDialog account={changing} onClose={() => setChanging(null)} />}
     </section>
   );
 }
 
 /** Where a lab's credits sit: the lab account, each project and what running jobs hold. */
-export function LabCredits({
-  vlabId,
-  actions,
-}: {
-  vlabId: string;
-  actions?: (accounts: TCreditAccount[]) => ReactNode;
-}) {
+export function LabCredits({ vlabId, labName }: { vlabId: string; labName: string }) {
   const { data, error } = useLabCredits(vlabId);
 
   return match({ data, error })
@@ -291,7 +232,7 @@ export function LabCredits({
       )
     )
     .with({ data: P.nonNullable }, (found) => (
-      <CreditsCard accounts={found.data} actions={actions?.(found.data)} />
+      <CreditsCard accounts={found.data} labName={labName} />
     ))
     .with({ error: P.nonNullable }, (failed) => (
       <LoadFailure error={failed.error} what="the lab's credits" />

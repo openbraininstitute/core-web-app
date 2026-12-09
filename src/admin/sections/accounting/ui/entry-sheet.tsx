@@ -4,7 +4,7 @@ import { Detail } from '../../../shared/detail-list';
 import { formatDateTime } from '../../../shared/format';
 import { Sheet } from '../../../shared/sheet';
 import { AdminLink } from '../../../shell/admin-link';
-import { ledgerAccountName, MOVEMENT_NAMES, splitLedgers } from '../helpers';
+import { ledgerAccountName, movementName, splitLedgers } from '../helpers';
 import { Credits } from './cells';
 
 import type { TJournalEntry, TLedgerEntry } from '../types';
@@ -37,12 +37,7 @@ export function EntrySheet({
   const properties = Object.entries(entry.properties ?? {});
 
   return (
-    <Sheet
-      open
-      onClose={onClose}
-      kind={`Journal entry #${entry.id}`}
-      title={MOVEMENT_NAMES[entry.transaction_type] ?? entry.transaction_type}
-    >
+    <Sheet open onClose={onClose} kind={`Journal entry #${entry.id}`} title={movementName(entry)}>
       <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
         <Detail label="When">{formatDateTime(entry.transaction_datetime)}</Detail>
         <Detail label="From">

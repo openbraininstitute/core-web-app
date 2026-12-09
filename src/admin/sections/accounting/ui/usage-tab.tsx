@@ -9,7 +9,7 @@ import { formatDateTime } from '../../../shared/format';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { AdminLink, adminHref } from '../../../shell/admin-link';
 import { listJobs } from '../api';
-import { dayBounds, JOB_STATUS_OPTIONS, SUBTYPE_OPTIONS } from '../helpers';
+import { dayBounds, JOB_STATUS_OPTIONS, projectOptions, SUBTYPE_OPTIONS } from '../helpers';
 import { AccountingFilter } from '../types';
 import { JobPhasePill } from './cells';
 import { useOptionFilter } from './filters';
@@ -22,7 +22,6 @@ import type { TAccountingJob, TJobFilters } from '../types';
 
 const JOBS_SOURCE = pagedSource(listJobs);
 
-/** The query params the Usage tab owns. */
 const plainClick = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
@@ -56,7 +55,7 @@ export function UsageTab({ vlabId, projectId }: { vlabId: string; projectId?: st
   const project = useOptionFilter({
     key: AccountingFilter.Project,
     placeholder: 'Any project',
-    options: [...names].map(([id, { name }]) => ({ value: id, label: name })),
+    options: projectOptions(names),
     loose: true,
   });
   const subtype = useOptionFilter({

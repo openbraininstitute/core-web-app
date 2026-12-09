@@ -11,11 +11,11 @@ import { formatDateTime } from '../../../shared/format';
 import { Loaded } from '../../../shared/load-state';
 import { CopyIdButton } from '../../../shared/page-header';
 import { Sheet } from '../../../shared/sheet';
+import { SummaryList } from '../../../shared/summary-card';
 import { AdminLink, adminHref } from '../../../shell/admin-link';
 import { CapabilityGate } from '../../../shell/capability-gate';
 import { getJob } from '../api';
-import { MOVEMENT_NAMES, splitLedgers, sumCredits } from '../helpers';
-import { Credits, JobPhasePill } from './cells';
+import { Credits, JobPhasePill, MovementRow } from './cells';
 import { RefundJob } from './refund-job';
 
 import type { TAccountingJobDetail, TProjectName } from '../types';
@@ -56,22 +56,11 @@ function JobMovements({ job }: { job: TAccountingJobDetail }) {
   return (
     <section className="flex flex-col gap-2">
       <h3 className="text-primary-9 font-semibold">Movements, oldest first</h3>
-      <ul className="flex flex-col text-sm">
+      <SummaryList>
         {job.journal.map((entry) => (
-          <li
-            key={entry.id}
-            className="border-neutral-2 flex items-center justify-between gap-3 border-t py-1.5"
-          >
-            <span className="flex min-w-0 flex-col leading-tight">
-              <span className="text-primary-9">{MOVEMENT_NAMES[entry.transaction_type]}</span>
-              <span className="text-neutral-4">{formatDateTime(entry.transaction_datetime)}</span>
-            </span>
-            <Credits
-              amount={sumCredits(splitLedgers(entry.ledgers).credited.map(({ amount }) => amount))}
-            />
-          </li>
+          <MovementRow key={entry.id} entry={entry} />
         ))}
-      </ul>
+      </SummaryList>
     </section>
   );
 }

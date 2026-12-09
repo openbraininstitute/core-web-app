@@ -2,11 +2,13 @@
 
 import { useQuery } from '@tanstack/react-query';
 
+import { DropdownMenuItem } from '@/ui/molecules/dropdown-menu';
+
 import { adminQueryKeys } from '../../../query-keys';
 import { FormModal } from '../../../shared/form-modal';
 import { AdminLink } from '../../../shell/admin-link';
 import { listJobs, setAccountEnabled } from '../api';
-import { describeStatusChange } from '../helpers';
+import { describeStatusChange, statusMenuAction } from '../helpers';
 import { CreditAccountKind, JobStatusFilter } from '../types';
 import { useDialogWrite } from './action-button';
 
@@ -49,20 +51,35 @@ function OpenJobs({ account }: { account: TCreditAccount }) {
   );
 }
 
+/** The menu item that opens `AccountStatusDialog` for an account. */
+export function AccountStatusItem({
+  account,
+  labEnabled,
+  onSelect,
+}: {
+  account: TCreditAccount;
+  labEnabled: boolean;
+  onSelect: () => void;
+}) {
+  const { label, disabled } = statusMenuAction(account.enabled, labEnabled);
+  return (
+    <DropdownMenuItem disabled={disabled} onSelect={onSelect}>
+      {label}
+    </DropdownMenuItem>
+  );
+}
+
 /** Disables or enables one account; a lab's change reaches all its projects. */
 export function AccountStatusDialog({
   account,
-  projects,
   onClose,
 }: {
   account: TCreditAccount;
-  /** How many projects the lab has, for a lab's change. */
-  projects: number;
   onClose: () => void;
 }) {
   const enabling = !account.enabled;
   const isLab = account.kind === CreditAccountKind.Lab;
-  const subject = isLab ? `the lab and its ${projects} projects` : 'this project';
+  const subject = isLab ? 'the lab and all its projects' : 'this project';
   const { pending, send } = useDialogWrite(
     {
       write: () => setAccountEnabled(account.id, { enabled: enabling }),

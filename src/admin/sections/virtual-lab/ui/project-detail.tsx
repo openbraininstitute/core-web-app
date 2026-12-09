@@ -2,7 +2,6 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { match } from 'ts-pattern';
 
 import { Button } from '@/ui/molecules/button';
 import {
@@ -21,11 +20,12 @@ import { Loaded } from '../../../shared/load-state';
 import { PageHeader } from '../../../shared/page-header';
 import { AdminLink, adminHref } from '../../../shell/admin-link';
 import { CapabilityGate, useCapability } from '../../../shell/capability-gate';
-import { TAB_PARAMS } from '../../accounting/helpers';
-import { AccountStatusDialog } from '../../accounting/ui/account-status';
+import { creditAccountOf, TAB_PARAMS } from '../../accounting/helpers';
+import { CreditAccountKind } from '../../accounting/types';
+import { AccountStatusDialog, AccountStatusItem } from '../../accounting/ui/account-status';
 import { JournalTab } from '../../accounting/ui/journal-tab';
 import { ProjectCredits, RecentJobs } from '../../accounting/ui/project-credits';
-import { useLabCredits } from '../../accounting/ui/queries';
+import { useAccount } from '../../accounting/ui/queries';
 import { UsageTab } from '../../accounting/ui/usage-tab';
 import {
   changeProjectMemberRole,
@@ -55,9 +55,12 @@ function ProjectActions({ project }: { project: AdminProject }) {
   const close = () => setOpen(null);
   const canEdit = useCapability('virtualLab.admin');
   const canChangeAccount = useCapability('accounting.write');
-  const credits = useLabCredits(project.virtual_lab_id, canChangeAccount);
-  const [labAccount] = credits.data ?? [];
-  const account = credits.data?.find(({ id }) => id === project.id);
+  const projectAccount = useAccount(canChangeAccount ? project.id : undefined);
+  const labAccount = useAccount(canChangeAccount ? project.virtual_lab_id : undefined);
+  const account =
+    projectAccount.data &&
+    labAccount.data &&
+    creditAccountOf(projectAccount.data, CreditAccountKind.Project, project.name);
 
   const editWrite = useTenancyWrite({
     write: (update: AdminProjectUpdate) => updateProject(project.id, update),
@@ -95,15 +98,11 @@ function ProjectActions({ project }: { project: AdminProject }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {account && (
-            <DropdownMenuItem
-              disabled={!account.enabled && !labAccount.enabled}
+            <AccountStatusItem
+              account={account}
+              labEnabled={labAccount.data?.enabled ?? false}
               onSelect={() => setOpen(ProjectDialog.Status)}
-            >
-              {match({ enabled: account.enabled, labEnabled: labAccount.enabled })
-                .with({ enabled: true }, () => 'Disable account')
-                .with({ labEnabled: true }, () => 'Enable account')
-                .otherwise(() => 'Enable the lab first')}
-            </DropdownMenuItem>
+            />
           )}
           {canEdit && project.deleted && (
             <DropdownMenuItem onSelect={() => setOpen(ProjectDialog.Restore)}>
@@ -118,7 +117,7 @@ function ProjectActions({ project }: { project: AdminProject }) {
         </DropdownMenuContent>
       </DropdownMenu>
       {open === ProjectDialog.Status && account && (
-        <AccountStatusDialog account={account} projects={0} onClose={close} />
+        <AccountStatusDialog account={account} onClose={close} />
       )}
       {open === ProjectDialog.Edit && (
         <FormModal<{ name: string; description?: string }>

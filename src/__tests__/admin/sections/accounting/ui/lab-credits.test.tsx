@@ -65,7 +65,7 @@ const renderCredits = (groups = [ACCOUNTING_ADMIN_GROUP]) =>
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <LabCredits vlabId="lab-1" />
+        <LabCredits vlabId="lab-1" labName="Blue lab" />
       </QueryClientProvider>
     </CapabilitiesProvider>
   );

@@ -28,13 +28,13 @@ import { PageHeader } from '../../../shared/page-header';
 import { useAdminWrite } from '../../../shared/use-admin-write';
 import { AdminLink } from '../../../shell/admin-link';
 import { CapabilityGate, useCapability } from '../../../shell/capability-gate';
-import { TAB_PARAMS } from '../../accounting/helpers';
-import { AccountStatusDialog } from '../../accounting/ui/account-status';
+import { creditAccountOf, TAB_PARAMS } from '../../accounting/helpers';
+import { CreditAccountKind } from '../../accounting/types';
+import { AccountStatusDialog, AccountStatusItem } from '../../accounting/ui/account-status';
 import { JournalTab } from '../../accounting/ui/journal-tab';
 import { LabAccountingBilling, LabDiscount } from '../../accounting/ui/lab-billing';
 import { LabCredits } from '../../accounting/ui/lab-credits';
-import { ManageCredits } from '../../accounting/ui/manage-credits';
-import { useLabCredits } from '../../accounting/ui/queries';
+import { useAccount } from '../../accounting/ui/queries';
 import { RecentActivity } from '../../accounting/ui/recent-activity';
 import { UsageTab } from '../../accounting/ui/usage-tab';
 import { deleteLab, getLab, listSubscriptions, updateComputeCell, updateLab } from '../api/admin';
@@ -111,8 +111,9 @@ function LabActions({ lab }: { lab: AdminLab }) {
   const close = () => setOpen(null);
   const canEdit = useCapability('virtualLab.admin');
   const canMoveCredits = useCapability('accounting.write');
-  const credits = useLabCredits(lab.id, canMoveCredits);
-  const [labAccount] = credits.data ?? [];
+  const account = useAccount(canMoveCredits ? lab.id : undefined);
+  const labAccount =
+    account.data && creditAccountOf(account.data, CreditAccountKind.Lab, 'Lab account');
 
   const editWrite = useTenancyWrite({
     write: (update: AdminLabUpdate) => updateLab(lab.id, update),
@@ -156,9 +157,7 @@ function LabActions({ lab }: { lab: AdminLab }) {
             </DropdownMenuItem>
           )}
           {labAccount && (
-            <DropdownMenuItem onSelect={() => setOpen('status')}>
-              {labAccount.enabled ? 'Disable account' : 'Enable account'}
-            </DropdownMenuItem>
+            <AccountStatusItem account={labAccount} labEnabled onSelect={() => setOpen('status')} />
           )}
           {canEdit && (
             <DropdownMenuItem variant="destructive" onSelect={() => setOpen('delete')}>
@@ -168,11 +167,7 @@ function LabActions({ lab }: { lab: AdminLab }) {
         </DropdownMenuContent>
       </DropdownMenu>
       {open === 'status' && labAccount && (
-        <AccountStatusDialog
-          account={labAccount}
-          projects={(credits.data?.length ?? 1) - 1}
-          onClose={close}
-        />
+        <AccountStatusDialog account={labAccount} onClose={close} />
       )}
       {open === 'edit' && (
         <FormModal<{
@@ -282,13 +277,8 @@ function LabPage({ lab }: { lab: AdminLab }) {
                 <LabOverview lab={lab} />
                 <CapabilityGate need="accounting.admin">
                   <div className="flex flex-col gap-4">
-                    <LabCredits
-                      vlabId={lab.id}
-                      actions={(accounts) => (
-                        <ManageCredits accounts={accounts} labName={lab.name} />
-                      )}
-                    />
-                    <RecentActivity accountId={lab.id} title="Recent activity on the lab account" />
+                    <LabCredits vlabId={lab.id} labName={lab.name} />
+                    <RecentActivity accountId={lab.id} />
                   </div>
                 </CapabilityGate>
               </div>

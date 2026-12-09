@@ -121,7 +121,7 @@ function ManageCreditsDialog({
   const offered = offeredAccounts(values.mode, accounts, values.from);
   const { pending, send: write } = useDialogWrite(
     {
-      write: (credit: TCreditCall) => send(credit),
+      write: send,
       done: 'Credits updated',
       failed: "Couldn't update the credits",
     },
@@ -130,25 +130,21 @@ function ManageCreditsDialog({
   const call = creditCall(values, accounts);
   const nothingToTake =
     values.mode === CreditMode.TakeBack && !holdsAny(takeBackAmount(accounts, values.from));
-  const fromLab =
-    values.mode === CreditMode.TakeBack &&
-    accounts.find(({ id }) => id === values.from)?.kind === CreditAccountKind.Lab;
   const source = accounts.find(({ id }) => id === values.from);
+  const fromLab = values.mode === CreditMode.TakeBack && source?.kind === CreditAccountKind.Lab;
+  const preselected = (list: TCreditAccount[]) =>
+    list.some(({ id }) => id === preselect) ? preselect : undefined;
 
-  const changeMode = (mode: TCreditMode) =>
+  const changeMode = (mode: TCreditMode) => {
+    const next = offeredAccounts(mode, accounts);
     form.setFieldsValue({
       mode,
       amount: undefined,
       name: undefined,
-      from: offeredAccounts(mode, accounts).from.some(({ id }) => id === preselect)
-        ? preselect
-        : undefined,
-      to:
-        mode === CreditMode.Add &&
-        offeredAccounts(mode, accounts).to.some(({ id }) => id === preselect)
-          ? preselect
-          : undefined,
+      from: preselected(next.from),
+      to: mode === CreditMode.Add ? preselected(next.to) : undefined,
     });
+  };
 
   return (
     <Modal
@@ -167,7 +163,7 @@ function ManageCreditsDialog({
         requiredMark={false}
         initialValues={{
           mode: CreditMode.Add,
-          to: preselect && offered.to.some(({ id }) => id === preselect) ? preselect : undefined,
+          to: preselected(offered.to),
         }}
         onFinish={() => {
           if (!pending && call) write(call);

@@ -12,11 +12,12 @@ import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { AdminLink } from '../../../shell/admin-link';
 import { listJournal } from '../api';
 import {
+  creditedAmount,
   dayBounds,
   ledgerAccountName,
-  MOVEMENT_NAMES,
+  movementName,
+  projectOptions,
   splitLedgers,
-  sumCredits,
   TRANSACTION_OPTIONS,
 } from '../helpers';
 import { Credits } from './cells';
@@ -47,9 +48,6 @@ function Accounts({ ledgers, known }: { ledgers: TLedgerEntry[]; known: Map<stri
   );
 }
 
-const creditedAmount = (entry: TJournalEntry) =>
-  sumCredits(splitLedgers(entry.ledgers).credited.map(({ amount }) => amount));
-
 function useEntryDrawer() {
   const [entryId, setEntryId] = useQueryState(
     'entry',
@@ -65,7 +63,7 @@ function useEntryDrawer() {
   return {
     open: entryId === null ? null : (opened.get(entryId) ?? null),
     show: (next: TJournalEntry) => {
-      setOpened(new Map(opened).set(next.id, next));
+      setOpened((prev) => new Map(prev).set(next.id, next));
       setEntryId(next.id);
     },
     close: () => setEntryId(null, { history: 'replace' }),
@@ -105,12 +103,7 @@ export function JournalTab({ vlabId, projectId }: { vlabId: string; projectId?: 
       ? [[reserve.data, `${projectName(account)}, reserve`] as [string, string]]
       : []),
   ]);
-  const accountOptions = [
-    ...(projectId ? [] : [{ value: vlabId, label: 'Lab account' }]),
-    ...(projectId
-      ? [{ value: projectId, label: projectName(projectId) }]
-      : [...names].map(([id, { name }]) => ({ value: id, label: name }))),
-  ];
+  const accountOptions = [{ value: vlabId, label: 'Lab account' }, ...projectOptions(names)];
 
   const columns: Array<ISimpleColumn<TJournalEntry>> = [
     {
@@ -129,7 +122,7 @@ export function JournalTab({ vlabId, projectId }: { vlabId: string; projectId?: 
           onClick={() => drawer.show(entry)}
           className="text-primary-9 font-semibold hover:underline"
         >
-          {MOVEMENT_NAMES[entry.transaction_type] ?? entry.transaction_type}
+          {movementName(entry)}
         </button>
       ),
     },
