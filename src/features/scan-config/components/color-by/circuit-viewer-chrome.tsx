@@ -160,11 +160,15 @@ export function CircuitViewerChrome({
   // what is drawn. Not worth saying when nothing is: the empty state says it of
   // every population at once.
   const selected = populations?.selected;
+  // When no population has positions, the scene's own notice says so of the
+  // whole circuit, so this would only repeat it.
   const unplaceableSubject =
-    selected !== undefined && positionless?.has(selected) ? selected : undefined;
+    selected !== undefined && positionless?.has(selected) && drawable.length > 0
+      ? selected
+      : undefined;
   const hiddenSubject =
     selected !== undefined &&
-    unplaceableSubject === undefined &&
+    !positionless?.has(selected) &&
     hiddenNames.has(selected) &&
     !allHidden
       ? selected
