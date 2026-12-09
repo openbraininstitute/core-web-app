@@ -11,7 +11,6 @@ import { cn } from '@/utils/css-class';
 import type { TViewVariant } from '@/constants';
 
 const noSubscription = () => () => {};
-// read after commit too, so a slot rendered in the same pass as the tab is still found
 const findSlot = () => document.getElementById(ENTITY_NAME_ACTIONS_SLOT_ID);
 const noSlotOnServer = () => undefined;
 
@@ -21,10 +20,7 @@ type Props = {
   variant: TViewVariant;
 };
 
-/**
- * The Configuration tab's links to the generating workflow, beside the entity name; above the
- * form when the page has no name header.
- */
+/** Links to the generating workflow, beside the entity name, or above the form without a name header */
 export function WorkflowLinks({ configHref, outputHref, variant }: Props) {
   const slot = useSyncExternalStore(noSubscription, findSlot, noSlotOnServer);
   const items = [
