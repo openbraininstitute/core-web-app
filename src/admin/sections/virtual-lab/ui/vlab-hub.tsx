@@ -5,6 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { Button } from '@/ui/molecules/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/ui/molecules/dropdown-menu';
 
 import { adminQueryKeys } from '../../../query-keys';
 import { ADMIN_ROOT } from '../../../routes';
@@ -21,8 +27,10 @@ import { Loaded } from '../../../shared/load-state';
 import { PageHeader } from '../../../shared/page-header';
 import { useAdminWrite } from '../../../shared/use-admin-write';
 import { AdminLink } from '../../../shell/admin-link';
-import { CapabilityGate } from '../../../shell/capability-gate';
+import { CapabilityGate, useCapability } from '../../../shell/capability-gate';
+import { AccountStatusDialog } from '../../accounting/ui/account-status';
 import { LabCredits } from '../../accounting/ui/lab-credits';
+import { useLabCredits } from '../../accounting/ui/queries';
 import { deleteLab, getLab, updateComputeCell, updateLab } from '../api/admin';
 import { Billing } from './billing';
 import { LabMembers } from './lab-members';
@@ -70,8 +78,12 @@ function LabOverview({ lab }: { lab: AdminLab }) {
 
 function LabActions({ lab }: { lab: AdminLab }) {
   const router = useRouter();
-  const [open, setOpen] = useState<'edit' | 'cell' | 'delete' | null>(null);
+  const [open, setOpen] = useState<'edit' | 'cell' | 'delete' | 'status' | null>(null);
   const close = () => setOpen(null);
+  const canEdit = useCapability('virtualLab.admin');
+  const canMoveCredits = useCapability('accounting.write');
+  const credits = useLabCredits(lab.id, canMoveCredits);
+  const [labAccount] = credits.data ?? [];
 
   const editWrite = useTenancyWrite({
     write: (update: AdminLabUpdate) => updateLab(lab.id, update),
@@ -93,17 +105,46 @@ function LabActions({ lab }: { lab: AdminLab }) {
     onSuccess: () => router.push(LABS_HREF),
   });
 
+  if (!canEdit && !labAccount) return null;
+
   return (
-    <CapabilityGate need="virtualLab.admin">
-      <Button rounded variant="outline" size="sm" onClick={() => setOpen('edit')}>
-        Edit
-      </Button>
-      <Button rounded variant="outline" size="sm" onClick={() => setOpen('cell')}>
-        Change compute cell
-      </Button>
-      <Button rounded variant="outline" size="sm" onClick={() => setOpen('delete')}>
-        Delete
-      </Button>
+    <>
+      {canEdit && (
+        <Button rounded variant="outline" size="sm" onClick={() => setOpen('edit')}>
+          Edit
+        </Button>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button rounded variant="outline" size="sm">
+            More
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {canEdit && (
+            <DropdownMenuItem onSelect={() => setOpen('cell')}>
+              Change compute cell
+            </DropdownMenuItem>
+          )}
+          {labAccount && (
+            <DropdownMenuItem onSelect={() => setOpen('status')}>
+              {labAccount.enabled ? 'Disable account' : 'Enable account'}
+            </DropdownMenuItem>
+          )}
+          {canEdit && (
+            <DropdownMenuItem variant="destructive" onSelect={() => setOpen('delete')}>
+              Delete
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {open === 'status' && labAccount && (
+        <AccountStatusDialog
+          account={labAccount}
+          projects={(credits.data?.length ?? 1) - 1}
+          onClose={close}
+        />
+      )}
       {open === 'edit' && (
         <FormModal<{
           name: string;
@@ -169,7 +210,7 @@ function LabActions({ lab }: { lab: AdminLab }) {
           onClose={close}
         />
       )}
-    </CapabilityGate>
+    </>
   );
 }
 

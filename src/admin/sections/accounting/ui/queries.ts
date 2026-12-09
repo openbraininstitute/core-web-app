@@ -21,15 +21,17 @@ export const usePricesFor = (scope: TPriceScope) =>
   });
 
 /** The lab's accounts with platform names; without names, accounting's own. */
-export function useLabCredits(vlabId: string) {
-  const lab = useAccount(vlabId);
+export function useLabCredits(vlabId: string, enabled = true) {
+  const lab = useAccount(enabled ? vlabId : undefined);
   const projects = useQuery({
     queryKey: adminQueryKeys.accountingAllProjects(vlabId),
     queryFn: ({ signal }) => listAllProjectAccounts(vlabId, signal),
+    enabled,
   });
   const names = useQuery({
     queryKey: adminQueryKeys.labProjectNames(vlabId),
     queryFn: ({ signal }) => listAllLabProjects(vlabId, signal),
+    enabled,
   });
   const named = new Map<string, TProjectName>(
     (names.data ?? []).map(({ id, name, deleted }) => [id, { name, deleted }])
