@@ -2,7 +2,7 @@ import dayjs from 'dayjs';
 import { match, P } from 'ts-pattern';
 
 import { ApiError } from '@/api/error';
-import { formatBytes, formatDurationFromSeconds } from '@/utils/format';
+import { formatBytes, formatDurationFromSeconds, formatNumber } from '@/utils/format';
 
 import { ADMIN_ROOT } from '../../routes';
 import { changedFields } from '../../shared/changed-fields';
@@ -579,6 +579,11 @@ export function checkPriceEdit({ lists, truncated }: TPriceLists, price: TPrice,
 }
 
 const toCents = (amount: string) => Math.round(Number(amount) * 100);
+
+/** "12,550.5" for an amount of credits. */
+export const formatCredits = (amount: string) => formatNumber(Number(amount));
+
+export const holdsAny = (amount: string) => toCents(amount) > 0;
 
 /** Accounting's amounts have two decimals, so they add up in cents. */
 export const sumCredits = (amounts: string[]) =>

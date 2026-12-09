@@ -22,6 +22,7 @@ import { PageHeader } from '../../../shared/page-header';
 import { useAdminWrite } from '../../../shared/use-admin-write';
 import { AdminLink } from '../../../shell/admin-link';
 import { CapabilityGate } from '../../../shell/capability-gate';
+import { LabCredits } from '../../accounting/ui/lab-credits';
 import { deleteLab, getLab, updateComputeCell, updateLab } from '../api/admin';
 import { Billing } from './billing';
 import { LabMembers } from './lab-members';
@@ -200,7 +201,18 @@ function LabPage({ lab }: { lab: AdminLab }) {
       </PageHeader>
       <AdminTabs
         tabs={[
-          { key: 'overview', label: 'Overview', content: <LabOverview lab={lab} /> },
+          {
+            key: 'overview',
+            label: 'Overview',
+            content: (
+              <div className="grid items-start gap-4 xl:grid-cols-2">
+                <LabOverview lab={lab} />
+                <CapabilityGate need="accounting.admin">
+                  <LabCredits vlabId={lab.id} />
+                </CapabilityGate>
+              </div>
+            ),
+          },
           {
             key: 'members',
             label: 'Admins and pending invites',

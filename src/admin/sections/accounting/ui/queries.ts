@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { adminQueryKeys } from '../../../query-keys';
-import { getAccount, listPricesFor } from '../api';
-import { priceKey } from '../helpers';
+import { listAllLabProjects } from '../../virtual-lab/api/admin';
+import { findReserveId, getAccount, listAllProjectAccounts, listPricesFor } from '../api';
+import { creditAccounts, priceKey } from '../helpers';
 
-import type { TPriceScope } from '../types';
+import type { TPriceScope, TProjectName } from '../types';
 
 export const useAccount = (accountId?: string) =>
   useQuery({
@@ -17,4 +18,33 @@ export const usePricesFor = (scope: TPriceScope) =>
   useQuery({
     queryKey: adminQueryKeys.accountingPricesFor(priceKey(scope)),
     queryFn: ({ signal }) => listPricesFor(scope, signal),
+  });
+
+/** The lab's accounts with platform names; without names, accounting's own. */
+export function useLabCredits(vlabId: string) {
+  const lab = useAccount(vlabId);
+  const projects = useQuery({
+    queryKey: adminQueryKeys.accountingAllProjects(vlabId),
+    queryFn: ({ signal }) => listAllProjectAccounts(vlabId, signal),
+  });
+  const names = useQuery({
+    queryKey: adminQueryKeys.labProjectNames(vlabId),
+    queryFn: ({ signal }) => listAllLabProjects(vlabId, signal),
+  });
+  const named = new Map<string, TProjectName>(
+    (names.data ?? []).map(({ id, name, deleted }) => [id, { name, deleted }])
+  );
+
+  return {
+    data: lab.data && projects.data ? creditAccounts(lab.data, projects.data, named) : undefined,
+    error: lab.error ?? projects.error,
+  };
+}
+
+export const useReserveId = (projectId: string, enabled = true) =>
+  useQuery({
+    queryKey: adminQueryKeys.accountingReserveId(projectId),
+    queryFn: ({ signal }) => findReserveId(projectId, signal),
+    enabled,
+    staleTime: 10 * 60_000,
   });
