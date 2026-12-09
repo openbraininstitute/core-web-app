@@ -70,8 +70,8 @@ export function UsersList() {
         fill
         what="users"
         columns={COLUMNS}
-        getRowId={({ id, enabled, firstName, lastName }) =>
-          `${id}:${enabled}:${firstName}:${lastName}`
+        getRowId={({ id, enabled, username, firstName, lastName }) =>
+          `${id}:${enabled}:${username}:${firstName}:${lastName}`
         }
         dataSource={USERS_SOURCE}
         queryKey={adminQueryKeys.users()}

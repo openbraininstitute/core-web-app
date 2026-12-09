@@ -401,6 +401,7 @@ function SimpleGridBasic<Row>({
         paginationPageSizeSelector={false}
         suppressCellFocus
         enableCellTextSelection={cellTextSelection}
+        ensureDomOrder={cellTextSelection}
         animateRows={false}
         headerHeight={hideHeader ? 0 : 48}
         rowHeight={rowHeight}

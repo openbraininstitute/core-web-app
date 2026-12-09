@@ -43,7 +43,7 @@ const COLUMNS: Array<ISimpleColumn<TPrice>> = [
         <AdminLink
           kind="accountingPrice"
           id={String(price.id)}
-          label={price.service_subtype || undefined}
+          label={price.service_subtype || `#${price.id}`}
           className="max-w-full self-start truncate font-semibold"
         />
         <span className="text-neutral-4 truncate text-sm">

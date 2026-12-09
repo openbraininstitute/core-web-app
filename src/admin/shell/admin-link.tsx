@@ -40,6 +40,7 @@ export function AdminLink({
   return (
     <Link
       href={adminHref(kind, id)}
+      prefetch={false}
       title={id}
       className={cn('text-primary-9 hover:underline', !label && 'font-mono text-sm', className)}
     >

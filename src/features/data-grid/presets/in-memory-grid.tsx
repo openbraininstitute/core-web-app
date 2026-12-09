@@ -920,6 +920,7 @@ export function InMemoryGrid<Row>({
           loadingOverlayComponentParams={{ label: loadingLabel ?? 'entities' }}
           suppressCellFocus
           enableCellTextSelection={cellTextSelection}
+          ensureDomOrder={cellTextSelection}
           suppressDragLeaveHidesColumns
           // `maintainColumnOrder` is deliberately NOT set: this grid's column set
           // changes whenever the chooser is ticked, and AG Grid would append each
