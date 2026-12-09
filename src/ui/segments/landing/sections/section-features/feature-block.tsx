@@ -14,7 +14,7 @@ export default function FeatureBlock({ content }: { content: ContentForFeatures 
       <div
         className={cn(
           styleBlockFullWidth,
-          'relative min-h-screen md:min-h-0 flex flex-col lg:flex-row items-center gap-12 flex-nowrap py-[16vh] md:py-8 px-4 sm:px-8 md:pr-20 lg:pl-32 lg:pr-32'
+          'relative min-h-screen md:min-h-0 flex flex-col lg:flex-row items-center gap-12 flex-nowrap py-[16vh] md:py-8 px-4 sm:px-8 md:pr-20 lg:px-32'
         )}
       >
         <aside className="relative w-full lg:w-1/3" style={{ color: '#002766' }}>
