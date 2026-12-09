@@ -45,9 +45,11 @@ import { useTenancyWrite } from './use-tenancy-write';
 
 import type { AdminLab, AdminLabUpdate, ComputeCell } from '../api/admin-types';
 
-const LABS_HREF = `${ADMIN_ROOT}/virtual-labs`;
+export const LABS_HREF = `${ADMIN_ROOT}/virtual-labs`;
 
-const LAB_TAB_PARAMS = [...new Set(['page', 'size', 'sort', ...USAGE_PARAMS, ...JOURNAL_PARAMS])];
+export const LAB_TAB_PARAMS = [
+  ...new Set(['page', 'size', 'sort', ...USAGE_PARAMS, ...JOURNAL_PARAMS]),
+];
 
 const COMPUTE_CELLS: { value: ComputeCell; label: string }[] = [
   { value: 'cell_a', label: 'Cell A' },

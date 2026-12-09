@@ -2,19 +2,30 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { match } from 'ts-pattern';
 
 import { Button } from '@/ui/molecules/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/ui/molecules/dropdown-menu';
 
 import { adminQueryKeys } from '../../../query-keys';
-import { ADMIN_ROOT } from '../../../routes';
 import { AdminTabs } from '../../../shared/admin-tabs';
 import { Detail, DetailId, DetailList } from '../../../shared/detail-list';
 import { DESCRIPTION_FIELD, FormModal, NAME_FIELD } from '../../../shared/form-modal';
 import { formatDateTime } from '../../../shared/format';
 import { Loaded } from '../../../shared/load-state';
 import { PageHeader } from '../../../shared/page-header';
-import { AdminLink } from '../../../shell/admin-link';
-import { CapabilityGate } from '../../../shell/capability-gate';
+import { AdminLink, adminHref } from '../../../shell/admin-link';
+import { CapabilityGate, useCapability } from '../../../shell/capability-gate';
+import { AccountStatusDialog } from '../../accounting/ui/account-status';
+import { JournalTab } from '../../accounting/ui/journal-tab';
+import { ProjectCredits, RecentJobs } from '../../accounting/ui/project-credits';
+import { useLabCredits } from '../../accounting/ui/queries';
+import { UsageTab } from '../../accounting/ui/usage-tab';
 import {
   changeProjectMemberRole,
   deleteProject,
@@ -26,12 +37,26 @@ import {
 } from '../api/admin';
 import { MembersGrid } from './members-grid';
 import { useTenancyWrite } from './use-tenancy-write';
+import { LAB_TAB_PARAMS, LABS_HREF } from './vlab-hub';
 
 import type { AdminProject, AdminProjectUpdate } from '../api/admin-types';
 
+const ProjectDialog = {
+  Edit: 'edit',
+  Delete: 'delete',
+  Restore: 'restore',
+  Status: 'status',
+} as const;
+type TProjectDialog = (typeof ProjectDialog)[keyof typeof ProjectDialog];
+
 function ProjectActions({ project }: { project: AdminProject }) {
-  const [open, setOpen] = useState<'edit' | 'delete' | 'restore' | null>(null);
+  const [open, setOpen] = useState<TProjectDialog | null>(null);
   const close = () => setOpen(null);
+  const canEdit = useCapability('virtualLab.admin');
+  const canChangeAccount = useCapability('accounting.write');
+  const credits = useLabCredits(project.virtual_lab_id, canChangeAccount);
+  const [labAccount] = credits.data ?? [];
+  const account = credits.data?.find(({ id }) => id === project.id);
 
   const editWrite = useTenancyWrite({
     write: (update: AdminProjectUpdate) => updateProject(project.id, update),
@@ -52,23 +77,49 @@ function ProjectActions({ project }: { project: AdminProject }) {
     onSuccess: close,
   });
 
+  if (!canEdit && !account) return null;
+
   return (
-    <CapabilityGate need="virtualLab.admin">
-      {project.deleted ? (
-        <Button rounded variant="outline" size="sm" onClick={() => setOpen('restore')}>
-          Restore
+    <>
+      {canEdit && !project.deleted && (
+        <Button rounded variant="outline" size="sm" onClick={() => setOpen(ProjectDialog.Edit)}>
+          Edit
         </Button>
-      ) : (
-        <>
-          <Button rounded variant="outline" size="sm" onClick={() => setOpen('edit')}>
-            Edit
-          </Button>
-          <Button rounded variant="outline" size="sm" onClick={() => setOpen('delete')}>
-            Delete
-          </Button>
-        </>
       )}
-      {open === 'edit' && (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button rounded variant="outline" size="sm">
+            More
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {account && (
+            <DropdownMenuItem
+              disabled={!account.enabled && !labAccount.enabled}
+              onSelect={() => setOpen(ProjectDialog.Status)}
+            >
+              {match({ enabled: account.enabled, labEnabled: labAccount.enabled })
+                .with({ enabled: true }, () => 'Disable account')
+                .with({ labEnabled: true }, () => 'Enable account')
+                .otherwise(() => 'Enable the lab first')}
+            </DropdownMenuItem>
+          )}
+          {canEdit && project.deleted && (
+            <DropdownMenuItem onSelect={() => setOpen(ProjectDialog.Restore)}>
+              Restore
+            </DropdownMenuItem>
+          )}
+          {canEdit && !project.deleted && (
+            <DropdownMenuItem variant="destructive" onSelect={() => setOpen(ProjectDialog.Delete)}>
+              Delete
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {open === ProjectDialog.Status && account && (
+        <AccountStatusDialog account={account} projects={0} onClose={close} />
+      )}
+      {open === ProjectDialog.Edit && (
         <FormModal<{ name: string; description?: string }>
           title="Edit project"
           fields={[NAME_FIELD, DESCRIPTION_FIELD]}
@@ -79,7 +130,7 @@ function ProjectActions({ project }: { project: AdminProject }) {
           onClose={close}
         />
       )}
-      {open === 'delete' && (
+      {open === ProjectDialog.Delete && (
         <FormModal
           title={`Delete ${project.name}?`}
           description="Its members lose access until it's restored. You can restore it from this page."
@@ -91,7 +142,7 @@ function ProjectActions({ project }: { project: AdminProject }) {
           onClose={close}
         />
       )}
-      {open === 'restore' && (
+      {open === ProjectDialog.Restore && (
         <FormModal
           title={`Restore ${project.name}?`}
           description="Its members get access back. This fails if its lab is deleted, or if a live project in the lab has the same name."
@@ -102,7 +153,7 @@ function ProjectActions({ project }: { project: AdminProject }) {
           onClose={close}
         />
       )}
-    </CapabilityGate>
+    </>
   );
 }
 
@@ -120,12 +171,18 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
 }
 
 function ProjectPage({ project }: { project: AdminProject }) {
+  const readsAccounting = useCapability('accounting.admin');
+  const labName = project.virtual_lab_name ?? project.virtual_lab_id;
+
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
         title={project.name}
         id={project.id}
-        parent={{ label: 'Projects', href: `${ADMIN_ROOT}/projects` }}
+        parent={[
+          { label: 'Virtual labs', href: LABS_HREF },
+          { label: labName, href: adminHref('vlab', project.virtual_lab_id) },
+        ]}
         deleted={project.deleted}
         actions={<ProjectActions project={project} />}
       >
@@ -134,31 +191,44 @@ function ProjectPage({ project }: { project: AdminProject }) {
           `Deleted on ${formatDateTime(project.deleted_at)}.`}
       </PageHeader>
       <AdminTabs
+        resets={LAB_TAB_PARAMS}
         tabs={[
           {
             key: 'overview',
             label: 'Overview',
             content: (
-              <DetailList>
-                <Detail label="Description">{project.description}</Detail>
-                <Detail label="Project ID">
-                  <DetailId>{project.id}</DetailId>
-                </Detail>
-                <Detail label="Virtual lab">
-                  <AdminLink
-                    kind="vlab"
-                    id={project.virtual_lab_id}
-                    label={project.virtual_lab_name}
-                  />
-                </Detail>
-                <Detail label="Owner">
-                  <AdminLink kind="user" id={project.owner_id} />
-                </Detail>
-                <Detail label="Created">{formatDateTime(project.created_at)}</Detail>
-                <Detail label="Updated">
-                  {project.updated_at && formatDateTime(project.updated_at)}
-                </Detail>
-              </DetailList>
+              <div className="grid items-start gap-4 xl:grid-cols-2">
+                <DetailList>
+                  <Detail label="Description">{project.description}</Detail>
+                  <Detail label="Project ID">
+                    <DetailId>{project.id}</DetailId>
+                  </Detail>
+                  <Detail label="Virtual lab">
+                    <AdminLink
+                      kind="vlab"
+                      id={project.virtual_lab_id}
+                      label={project.virtual_lab_name}
+                    />
+                  </Detail>
+                  <Detail label="Owner">
+                    <AdminLink kind="user" id={project.owner_id} />
+                  </Detail>
+                  <Detail label="Created">{formatDateTime(project.created_at)}</Detail>
+                  <Detail label="Updated">
+                    {project.updated_at && formatDateTime(project.updated_at)}
+                  </Detail>
+                </DetailList>
+                <CapabilityGate need="accounting.admin">
+                  <div className="flex flex-col gap-4">
+                    <ProjectCredits
+                      vlabId={project.virtual_lab_id}
+                      projectId={project.id}
+                      labName={labName}
+                    />
+                    <RecentJobs vlabId={project.virtual_lab_id} projectId={project.id} />
+                  </div>
+                </CapabilityGate>
+              </div>
             ),
           },
           {
@@ -179,6 +249,18 @@ function ProjectPage({ project }: { project: AdminProject }) {
                 remove={(userId) => removeProjectMember(project.id, userId)}
               />
             ),
+          },
+          {
+            key: 'usage',
+            label: 'Usage',
+            hidden: !readsAccounting,
+            content: <UsageTab vlabId={project.virtual_lab_id} projectId={project.id} />,
+          },
+          {
+            key: 'journal',
+            label: 'Journal',
+            hidden: !readsAccounting,
+            content: <JournalTab vlabId={project.virtual_lab_id} projectId={project.id} />,
           },
         ]}
       />
