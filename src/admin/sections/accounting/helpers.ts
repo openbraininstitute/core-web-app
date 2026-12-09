@@ -9,6 +9,7 @@ import { changedFields } from '../../shared/changed-fields';
 import { parseDay } from '../../shared/day';
 import { afterDate, REQUIRED } from '../../shared/form-modal';
 import { formatDateTime } from '../../shared/format';
+import { gridParams } from '../../shared/grid-params';
 import { MeterTone } from '../../shared/stacked-meter/types';
 import { Amount, Fraction, MAX_QUANTITY } from './schemas';
 import {
@@ -138,9 +139,7 @@ export const TRANSACTION_OPTIONS = Object.values(TransactionType).map((value) =>
 
 /** The query params a lab or project page's tabs own; switching tabs clears them. */
 export const TAB_PARAMS = [
-  'page',
-  'size',
-  'sort',
+  ...gridParams(undefined, 'subscriptions', 'payments', 'discounts', 'prices'),
   AccountingFilter.Project,
   'subtype',
   'status',

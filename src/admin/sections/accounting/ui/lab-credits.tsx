@@ -4,7 +4,7 @@ import { RiMore2Fill } from '@remixicon/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { match } from 'ts-pattern';
+import { match, P } from 'ts-pattern';
 
 import { useAppNotification } from '@/components/notification';
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
@@ -281,14 +281,20 @@ export function LabCredits({
 }) {
   const { data, error } = useLabCredits(vlabId);
 
-  if (isNotFound(error)) {
-    return (
-      <p className="border-neutral-2 text-neutral-4 rounded-lg border bg-white p-5">
-        No credits account for this lab.
-      </p>
-    );
-  }
-  if (data) return <CreditsCard accounts={data} actions={actions?.(data)} />;
-  if (error) return <LoadFailure error={error} what="the lab's credits" />;
-  return <p className="text-neutral-4 p-5">Loading the lab's credits</p>;
+  return match({ data, error })
+    .when(
+      () => isNotFound(error),
+      () => (
+        <p className="border-neutral-2 text-neutral-4 rounded-lg border bg-white p-5">
+          No credits account for this lab.
+        </p>
+      )
+    )
+    .with({ data: P.nonNullable }, (found) => (
+      <CreditsCard accounts={found.data} actions={actions?.(found.data)} />
+    ))
+    .with({ error: P.nonNullable }, (failed) => (
+      <LoadFailure error={failed.error} what="the lab's credits" />
+    ))
+    .otherwise(() => <p className="text-neutral-4 p-5">Loading the lab's credits</p>);
 }

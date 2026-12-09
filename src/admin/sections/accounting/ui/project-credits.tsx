@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { match, P } from 'ts-pattern';
 
 import { adminQueryKeys } from '../../../query-keys';
 import { isNotFound } from '../../../shared/errors';
@@ -93,12 +94,18 @@ export function ProjectCredits({
   const { data, error } = useLabCredits(vlabId);
   const project = data?.find(({ id }) => id === projectId);
 
-  if (isNotFound(error) || (data && !project)) {
-    return <p className={CARD}>No credits account for this project.</p>;
-  }
-  if (data && project) return <CreditsCard accounts={data} project={project} labName={labName} />;
-  if (error) return <LoadFailure error={error} what="the project's credits" />;
-  return <p className="text-neutral-4 p-5">Loading the project's credits</p>;
+  return match({ data, project, error })
+    .when(
+      () => isNotFound(error) || (data && !project),
+      () => <p className={CARD}>No credits account for this project.</p>
+    )
+    .with({ data: P.nonNullable, project: P.nonNullable }, (found) => (
+      <CreditsCard accounts={found.data} project={found.project} labName={labName} />
+    ))
+    .with({ error: P.nonNullable }, (failed) => (
+      <LoadFailure error={failed.error} what="the project's credits" />
+    ))
+    .otherwise(() => <p className="text-neutral-4 p-5">Loading the project's credits</p>);
 }
 
 /** The project's last few jobs, with a way into its Usage tab. */

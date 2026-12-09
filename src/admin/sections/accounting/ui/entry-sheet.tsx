@@ -29,7 +29,6 @@ export function EntrySheet({
   onClose,
 }: {
   entry: TJournalEntry | null;
-  /** The lab's own accounts by id, as the page names them. */
   known: Map<string, string>;
   onClose: () => void;
 }) {

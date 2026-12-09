@@ -58,7 +58,6 @@ function useEntryDrawer() {
   const [opened, setOpened] = useState(() => new Map<number, TJournalEntry>());
   const unknown = entryId !== null && !opened.has(entryId);
 
-  // Accounting can't fetch one entry yet, so a link to one not opened here is dropped.
   useEffect(() => {
     if (unknown) setEntryId(null, { history: 'replace' });
   }, [unknown, setEntryId]);

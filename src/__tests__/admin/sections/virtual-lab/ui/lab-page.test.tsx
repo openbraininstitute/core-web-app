@@ -383,3 +383,15 @@ describe('the plan and discount', () => {
     expect(screen.queryByText('Discount')).toBeNull();
   });
 });
+
+describe('switching tabs', () => {
+  it("clears the Billing grids' pages", async () => {
+    const { lastUrl } = renderLabPage(
+      [VLAB_ADMIN_GROUP, ACCOUNTING_ADMIN_GROUP],
+      '?tab=billing&payments-page=2&discounts-page=3&prices-sort=id'
+    );
+
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Usage' }), { button: 0 });
+    await waitFor(() => expect(lastUrl()).toBe('tab=usage'));
+  });
+});

@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { match, P } from 'ts-pattern';
 
 import { adminQueryKeys } from '../../../query-keys';
 import { CapabilityGate } from '../../../shell/capability-gate';
@@ -17,9 +18,14 @@ export function LabDiscount({ vlabId }: { vlabId: string }) {
     queryKey: adminQueryKeys.accountingLabDiscounts(vlabId),
     queryFn: ({ signal }) => listLabDiscounts(vlabId, signal),
   });
-  if (query.isError) return <span className="text-neutral-4">Couldn't load the discount</span>;
-  if (!query.data) return <span className="text-neutral-4">Loading</span>;
-  return currentDiscountText(currentDiscount(query.data.data));
+  return match(query)
+    .with({ isError: true }, () => (
+      <span className="text-neutral-4">Couldn't load the discount</span>
+    ))
+    .with({ data: P.select(P.nonNullable) }, (paged) =>
+      currentDiscountText(currentDiscount(paged.data))
+    )
+    .otherwise(() => <span className="text-neutral-4">Loading</span>);
 }
 
 /** What accounting charges this lab: its discounts and its own prices. */

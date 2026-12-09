@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { match, P } from 'ts-pattern';
 
 import { Button } from '@/ui/molecules/button';
 import {
@@ -57,10 +58,13 @@ function LabPlan({ lab }: { lab: AdminLab }) {
       listSubscriptions({ virtual_lab_id: lab.id, page: 1, page_size: 10 }, signal),
     enabled: !lab.course,
   });
-  if (lab.course) return 'None: a course lab has no plan';
-  if (query.isError) return <span className="text-neutral-4">Couldn't load the plan</span>;
-  if (!query.data) return <span className="text-neutral-4">Loading</span>;
-  return planText(query.data.data);
+  return match({ course: !!lab.course, query })
+    .with({ course: true }, () => 'None: a course lab has no plan')
+    .with({ query: { isError: true } }, () => (
+      <span className="text-neutral-4">Couldn't load the plan</span>
+    ))
+    .with({ query: { data: P.select(P.nonNullable) } }, (paged) => planText(paged.data))
+    .otherwise(() => <span className="text-neutral-4">Loading</span>);
 }
 
 function LabOverview({ lab }: { lab: AdminLab }) {

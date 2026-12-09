@@ -1,5 +1,6 @@
 import { match, P } from 'ts-pattern';
 
+import { SubscriptionStatus } from '@/api/virtual-lab-svc/queries/types';
 import { isUuid } from '@/features/data-grid/react/filters/id-tokens';
 
 import { ADMIN_ROOT } from '../../routes';
@@ -93,7 +94,7 @@ const PLAN_NAMES: Record<SubscriptionType, string> = {
 
 /** The lab's active plan as one line; free plans never end, which the API stores as 9999. */
 export function planText(subscriptions: AdminSubscription[]) {
-  const active = subscriptions.find(({ status }) => status === 'active');
+  const active = subscriptions.find(({ status }) => status === SubscriptionStatus.ACTIVE);
   if (!active) return 'No active plan';
   const tier = active.tier ?? active.type;
   const name = PLAN_NAMES[tier as SubscriptionType] ?? tier;
