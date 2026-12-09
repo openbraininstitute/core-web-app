@@ -22,6 +22,7 @@ import {
   CreditCall,
   CreditMode,
   JobPhase,
+  JobStatusFilter,
   TransactionType,
   WindowStatus,
 } from './types';
@@ -47,6 +48,7 @@ import type {
   TDiscountValues,
   TJobPhase,
   TJobReport,
+  TJobStatusFilter,
   TJournalEntry,
   TLedgerEntry,
   TPrice,
@@ -90,6 +92,12 @@ export const JOB_PHASES: Record<TJobPhase, { label: string; tone: TStatusTone }>
   [JobPhase.Expired]: { label: 'Expired', tone: 'warn' },
   [JobPhase.Cancelled]: { label: 'Cancelled', tone: 'neutral' },
 };
+
+export const JOB_STATUS_OPTIONS: Array<{ value: TJobStatusFilter; label: string }> = [
+  { value: JobStatusFilter.Open, label: 'Open' },
+  { value: JobStatusFilter.Finished, label: 'Finished' },
+  { value: JobStatusFilter.Cancelled, label: 'Cancelled' },
+];
 
 export const jobPhase = (job: TAccountingJob): TJobPhase =>
   match(job)

@@ -13,7 +13,7 @@ const ROUTES = {
   promotion: 'promotions',
   course: 'courses',
   account: 'accounting/accounts',
-  accountingJob: 'accounting/jobs',
+  accountingJob: 'accounting/usage',
   accountingPrice: 'accounting/prices',
 };
 

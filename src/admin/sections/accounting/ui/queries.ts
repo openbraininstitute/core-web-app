@@ -20,6 +20,18 @@ export const usePricesFor = (scope: TPriceScope) =>
     queryFn: ({ signal }) => listPricesFor(scope, signal),
   });
 
+/** A lab's projects by id, as the platform names them; empty until they load. */
+export function useLabProjectNames(vlabId: string, enabled = true) {
+  const names = useQuery({
+    queryKey: adminQueryKeys.labProjectNames(vlabId),
+    queryFn: ({ signal }) => listAllLabProjects(vlabId, signal),
+    enabled,
+  });
+  return new Map<string, TProjectName>(
+    (names.data ?? []).map(({ id, name, deleted }) => [id, { name, deleted }])
+  );
+}
+
 /** The lab's accounts with platform names; without names, accounting's own. */
 export function useLabCredits(vlabId: string, enabled = true) {
   const lab = useAccount(enabled ? vlabId : undefined);
@@ -28,14 +40,7 @@ export function useLabCredits(vlabId: string, enabled = true) {
     queryFn: ({ signal }) => listAllProjectAccounts(vlabId, signal),
     enabled,
   });
-  const names = useQuery({
-    queryKey: adminQueryKeys.labProjectNames(vlabId),
-    queryFn: ({ signal }) => listAllLabProjects(vlabId, signal),
-    enabled,
-  });
-  const named = new Map<string, TProjectName>(
-    (names.data ?? []).map(({ id, name, deleted }) => [id, { name, deleted }])
-  );
+  const named = useLabProjectNames(vlabId, enabled);
 
   return {
     data: lab.data && projects.data ? creditAccounts(lab.data, projects.data, named) : undefined,

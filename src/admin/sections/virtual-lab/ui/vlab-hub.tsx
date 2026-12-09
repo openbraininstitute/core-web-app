@@ -32,6 +32,7 @@ import { AccountStatusDialog } from '../../accounting/ui/account-status';
 import { LabCredits } from '../../accounting/ui/lab-credits';
 import { ManageCredits } from '../../accounting/ui/manage-credits';
 import { useLabCredits } from '../../accounting/ui/queries';
+import { USAGE_PARAMS, UsageTab } from '../../accounting/ui/usage-tab';
 import { deleteLab, getLab, updateComputeCell, updateLab } from '../api/admin';
 import { Billing } from './billing';
 import { LabMembers } from './lab-members';
@@ -41,6 +42,8 @@ import { useTenancyWrite } from './use-tenancy-write';
 import type { AdminLab, AdminLabUpdate, ComputeCell } from '../api/admin-types';
 
 const LABS_HREF = `${ADMIN_ROOT}/virtual-labs`;
+
+const LAB_TAB_PARAMS = ['page', 'size', 'sort', ...USAGE_PARAMS];
 
 const COMPUTE_CELLS: { value: ComputeCell; label: string }[] = [
   { value: 'cell_a', label: 'Cell A' },
@@ -229,6 +232,8 @@ export function VlabHub({ vlabId }: { vlabId: string }) {
 }
 
 function LabPage({ lab }: { lab: AdminLab }) {
+  const readsAccounting = useCapability('accounting.admin');
+
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
@@ -242,6 +247,7 @@ function LabPage({ lab }: { lab: AdminLab }) {
           `Deleted${lab.deleted_at ? ` on ${formatDateTime(lab.deleted_at)}` : ''}. The API has no way to restore a lab.`}
       </PageHeader>
       <AdminTabs
+        resets={LAB_TAB_PARAMS}
         tabs={[
           {
             key: 'overview',
@@ -267,6 +273,12 @@ function LabPage({ lab }: { lab: AdminLab }) {
             key: 'projects',
             label: 'Projects',
             content: <ProjectsGrid params={{ virtual_lab_id: lab.id, include_deleted: true }} />,
+          },
+          {
+            key: 'usage',
+            label: 'Usage',
+            hidden: !readsAccounting,
+            content: <UsageTab vlabId={lab.id} />,
           },
           {
             key: 'billing',
