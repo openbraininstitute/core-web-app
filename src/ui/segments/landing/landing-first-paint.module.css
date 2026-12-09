@@ -10,6 +10,9 @@
   z-index: 90;
   container-type: size;
   pointer-events: none;
+  /* the same room as the tour's scrollbar takes from the live landing */
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
 .firstPaint[data-handed-off] {
   display: none;
