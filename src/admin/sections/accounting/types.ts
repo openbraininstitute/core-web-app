@@ -339,6 +339,24 @@ export type TAction<Values, Result = null> = {
   failed: string;
 };
 
+/** Where a lab's credits sit, one row per account on its Credits card. */
+export const CreditAccountKind = { Lab: 'lab', Project: 'project' } as const;
+export type TCreditAccountKind = (typeof CreditAccountKind)[keyof typeof CreditAccountKind];
+
+export type TCreditAccount = {
+  id: string;
+  kind: TCreditAccountKind;
+  name: string;
+  balance: string;
+  /** Held in the project's reserve for its running jobs. */
+  held: string;
+  enabled: boolean;
+  deleted: boolean;
+};
+
+/** A project as virtual-lab-api names it. */
+export type TProjectName = { name: string; deleted: boolean };
+
 export type TPriceBody = z.infer<typeof PriceBody>;
 
 /** Price lists that bear on one scope; `truncated` when a list has more rows than it holds. */

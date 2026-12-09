@@ -9,6 +9,7 @@ import { changedFields } from '../../shared/changed-fields';
 import { parseDay } from '../../shared/day';
 import { afterDate, REQUIRED } from '../../shared/form-modal';
 import { formatDateTime } from '../../shared/format';
+import { MeterTone } from '../../shared/stacked-meter/types';
 import { Amount, Fraction, MAX_QUANTITY } from './schemas';
 import {
   AccountingErrorCode,
@@ -17,6 +18,7 @@ import {
   AccountingSubtype,
   AccountType,
   ChargeType,
+  CreditAccountKind,
   JobPhase,
   TransactionType,
   WindowStatus,
@@ -25,6 +27,7 @@ import {
 import type { Rule } from 'antd/es/form';
 import type { ZodType } from 'zod';
 import type { FormModalField } from '../../shared/form-modal';
+import type { TMeterPart, TMeterTone } from '../../shared/stacked-meter/types';
 import type { TStatusTone } from '../../shared/status-pill';
 import type {
   TAccount,
@@ -34,11 +37,13 @@ import type {
   TAccountStatus,
   TAccountType,
   TChargeType,
+  TCreditAccount,
   TDiscount,
   TDiscountPatchBody,
   TDiscountValues,
   TJobPhase,
   TJobReport,
+  TJournalEntry,
   TLedgerEntry,
   TPrice,
   TPriceBody,
@@ -48,9 +53,12 @@ import type {
   TPriceTier,
   TPriceValues,
   TPricing,
+  TProjectAccount,
+  TProjectName,
   TTierValues,
   TTransactionType,
   TValidity,
+  TVlabAccount,
   TWindowStatus,
 } from './types';
 
@@ -108,6 +116,22 @@ export const TRANSACTION_LABELS: Record<TTransactionType, string> = {
   [TransactionType.OverchargeRefund]: 'Overcharge refund',
   [TransactionType.ManualRefund]: 'Manual refund',
   [TransactionType.Deplete]: 'Deplete',
+};
+
+/** What each movement is called on the lab and project pages. */
+export const MOVEMENT_NAMES: Record<TTransactionType, string> = {
+  [TransactionType.TopUp]: 'Top up',
+  [TransactionType.AssignBudget]: 'Move',
+  [TransactionType.ReverseBudget]: 'Move',
+  [TransactionType.MoveBudget]: 'Move',
+  [TransactionType.Reserve]: 'Reserve',
+  [TransactionType.Release]: 'Release',
+  [TransactionType.ChargeOneshot]: 'Charge, one shot',
+  [TransactionType.ChargeLongrun]: 'Charge, long run',
+  [TransactionType.ChargeStorage]: 'Charge, storage',
+  [TransactionType.OverchargeRefund]: 'Refund, overcharge',
+  [TransactionType.ManualRefund]: 'Refund',
+  [TransactionType.Deplete]: 'Take back',
 };
 
 /** Debited ledgers carry a negative amount. */
@@ -553,3 +577,123 @@ export function checkPriceEdit({ lists, truncated }: TPriceLists, price: TPrice,
   }
   if (endMoved) checkPriceEnd(lists, price, next.valid_to);
 }
+
+const toCents = (amount: string) => Math.round(Number(amount) * 100);
+
+/** Accounting's amounts have two decimals, so they add up in cents. */
+export const sumCredits = (amounts: string[]) =>
+  (amounts.reduce((sum, amount) => sum + toCents(amount), 0) / 100).toFixed(2);
+
+const holdsCredits = (account: TCreditAccount) =>
+  toCents(account.balance) + toCents(account.held) > 0;
+
+/** The lab account first, then its projects by balance. */
+export function creditAccounts(
+  lab: TVlabAccount,
+  projects: TProjectAccount[],
+  names: Map<string, TProjectName>
+): TCreditAccount[] {
+  const rows = projects
+    .map((project) => ({
+      id: project.id,
+      kind: CreditAccountKind.Project,
+      name: names.get(project.id)?.name ?? project.name,
+      balance: project.balance,
+      held: project.reservation,
+      enabled: project.enabled,
+      deleted: names.get(project.id)?.deleted ?? false,
+    }))
+    .sort(
+      (a, b) =>
+        toCents(b.balance) - toCents(a.balance) ||
+        toCents(b.held) - toCents(a.held) ||
+        a.name.localeCompare(b.name)
+    );
+
+  return [
+    {
+      id: lab.id,
+      kind: CreditAccountKind.Lab,
+      name: 'Lab account',
+      balance: lab.balance,
+      held: '0.00',
+      enabled: lab.enabled,
+      deleted: false,
+    },
+    ...rows,
+  ];
+}
+
+/** Deleted projects that hold nothing are counted, not listed. */
+export function foldDeletedEmpty(accounts: TCreditAccount[]) {
+  return {
+    listed: accounts.filter((account) => !account.deleted || holdsCredits(account)),
+    folded: accounts.filter((account) => account.deleted && !holdsCredits(account)),
+  };
+}
+
+const NAMED_PROJECT_TONES: TMeterTone[] = [MeterTone.Deep, MeterTone.Mid, MeterTone.Light];
+
+/** The meter names the three largest projects and sums the rest into Other projects. */
+export function creditTones(accounts: TCreditAccount[]) {
+  const named = accounts
+    .filter((account) => account.kind === CreditAccountKind.Project && toCents(account.balance) > 0)
+    .slice(0, NAMED_PROJECT_TONES.length);
+  return new Map<string, TMeterTone>(
+    accounts.map((account) => [
+      account.id,
+      account.kind === CreditAccountKind.Lab
+        ? MeterTone.Ink
+        : (NAMED_PROJECT_TONES[named.indexOf(account)] ?? MeterTone.Muted),
+    ])
+  );
+}
+
+export function creditParts(accounts: TCreditAccount[]): TMeterPart[] {
+  const tones = creditTones(accounts);
+  const value = (amounts: string[]) => Number(sumCredits(amounts));
+  const named = accounts.filter((account) => tones.get(account.id) !== MeterTone.Muted);
+  const others = accounts.filter((account) => tones.get(account.id) === MeterTone.Muted);
+
+  return [
+    ...named.map((account) => ({
+      key: account.id,
+      label: account.name,
+      value: value([account.balance]),
+      tone: tones.get(account.id) ?? MeterTone.Muted,
+    })),
+    {
+      key: 'others',
+      label: 'Other projects',
+      value: value(others.map((account) => account.balance)),
+      tone: MeterTone.Muted,
+    },
+    {
+      key: 'held',
+      label: 'Held for running jobs',
+      value: value(accounts.map((account) => account.held)),
+      tone: MeterTone.Hatched,
+    },
+  ];
+}
+
+export const creditTotal = (accounts: TCreditAccount[]) =>
+  sumCredits(accounts.flatMap((account) => [account.balance, account.held]));
+
+/** What taking back the whole lab moves: disabled projects and every reserve keep theirs. */
+export const takeBackTotal = (accounts: TCreditAccount[]) =>
+  sumCredits(
+    accounts
+      .filter((account) => account.kind === CreditAccountKind.Lab || account.enabled)
+      .map((account) => account.balance)
+  );
+
+/** A project's reserve account, read from one of its reserve entries. */
+export const reserveIdFrom = (entry: TJournalEntry | undefined) =>
+  entry?.ledgers.find((ledger) => ledger.account_type === AccountType.Reservation)?.account_id ??
+  null;
+
+/** `known` names the lab's own accounts; others keep accounting's name. */
+export const ledgerAccountName = (ledger: TLedgerEntry, known: Map<string, string>) =>
+  known.get(ledger.account_id) ??
+  (ledger.account_type === AccountType.System ? 'System' : ledger.account_name);
