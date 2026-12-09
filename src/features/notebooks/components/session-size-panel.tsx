@@ -1,3 +1,4 @@
+import { ExclamationCircleFilled } from '@ant-design/icons';
 import { RiExternalLinkLine, RiPlayFill, RiStopCircleLine } from '@remixicon/react';
 import { useQuery } from '@tanstack/react-query';
 import { Popconfirm } from 'antd';
@@ -19,6 +20,7 @@ import {
   type TSessionPanelMode,
   type TSessionPanelProps,
 } from '@/features/notebooks/types';
+import { useAntdToken } from '@/hooks/use-antd-token';
 import {
   type NotebookProfile,
   NotebookSessionState,
@@ -167,7 +169,7 @@ function SessionActivitySummary({
     ));
 
   return (
-    <div aria-live="polite" className="flex w-60 flex-col gap-2">
+    <div aria-live="polite" className="flex w-full flex-col gap-2">
       <div className="border-neutral-2 bg-neutral-1 h-32 overflow-y-auto rounded-md border px-2.5 py-2">
         {content}
       </div>
@@ -200,6 +202,7 @@ function SessionRow({
   onOpen: (sessionNumber: number) => void;
   onStop: (sessionNumber: number) => void;
 }) {
+  const { colorWarning } = useAntdToken();
   const number = session.session_number;
   const starting = session.state === NotebookSessionState.Starting;
   const isStopping = stopping || session.state === NotebookSessionState.Stopping;
@@ -239,8 +242,18 @@ function SessionRow({
         <Popconfirm
           destroyOnHidden
           placement="bottomRight"
+          arrow={{ pointAtCenter: true }}
+          icon={null}
+          classNames={{
+            root: 'w-72 [&_.ant-popconfirm-message-text]:min-w-0 [&_.ant-popconfirm-message-text]:flex-1',
+          }}
           disabled={starting || isStopping}
-          title={`Stop “${sessionTitle(session)}”${size ? ` (${size})` : ''}?`}
+          title={
+            <span className="flex items-center gap-1.5">
+              <ExclamationCircleFilled style={{ color: colorWarning }} />
+              <span>{`Stop “${sessionTitle(session)}”${size ? ` (${size})` : ''}?`}</span>
+            </span>
+          }
           description={<SessionActivitySummary query={activityQuery} sessionNumber={number} />}
           okText="Stop"
           cancelText="Cancel"
