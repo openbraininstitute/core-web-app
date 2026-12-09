@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
-import { getLearnCourse, learnCoursePath } from '@/features/learn/catalogue';
+import { CourseStyle, getLearnCourse, learnCoursePath } from '@/features/learn/catalogue';
 import Walkthrough from '@/features/learn/components/walkthrough/Walkthrough';
 import { recordSlide } from '@/features/learn/progress';
+import { Buddy } from '@/features/learn/ui/buddy';
 
 /** A course's slides, full screen, keeping the learner's place as they go. */
 export function CourseDeck({
@@ -18,8 +19,12 @@ export function CourseDeck({
 }) {
   const deck = getLearnCourse(courseId);
   const slides = deck?.slides ?? [];
+  const [shown, setShown] = useState(startAt);
   const onSlide = useCallback(
-    (index: number) => recordSlide(courseId, index, slides.length),
+    (index: number) => {
+      setShown(index);
+      recordSlide(courseId, index, slides.length);
+    },
     [courseId, slides.length]
   );
   // a closing slide's link: to another course, leading back to the Learn page with that one chosen;
@@ -37,14 +42,19 @@ export function CourseDeck({
   );
 
   return (
-    <Walkthrough
-      slides={slides}
-      typewriter="titles"
-      startAt={startAt}
-      home={home}
-      onSlide={onSlide}
-      ctaHref={ctaHref}
-      terms={deck?.terms}
-    />
+    <>
+      <Walkthrough
+        slides={slides}
+        typewriter="titles"
+        startAt={startAt}
+        home={home}
+        onSlide={onSlide}
+        ctaHref={ctaHref}
+        terms={deck?.terms}
+      />
+      {deck?.style === CourseStyle.Kids && (
+        <Buddy index={shown} count={slides.length} line={slides[shown]?.buddy} />
+      )}
+    </>
   );
 }

@@ -43,6 +43,7 @@ export default async function Page({ params, searchParams }: Props) {
       // the inline script puts the saved settings on this element before React hydrates
       suppressHydrationWarning
       className={`learn-root ${learnFonts}`}
+      data-course-style={course.style}
     >
       <InlineScript html={SETTINGS_SCRIPT} />
       <SiteBar home={home} />

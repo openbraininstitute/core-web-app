@@ -1,5 +1,6 @@
 'use client';
 
+import Fuse from 'fuse.js';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
@@ -13,9 +14,47 @@ import {
 import { platformHref } from '@/features/learn/glossary-links';
 import { Callout } from '@/features/learn/ui/callout';
 import { listBox } from '@/features/learn/ui/category-tiles';
+import {
+  AllTopicsIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ElectrophysiologyIcon,
+  ModellingIcon,
+  NeuroscienceIcon,
+  PlatformIcon,
+  SimulateIcon,
+} from '@/features/learn/ui/icons';
+import { ScrollableRow } from '@/ui/molecules/scrollable';
 import { cn } from '@/utils/css-class';
 
 const byName = [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term));
+
+/**
+ * The search index, built once when this file loads: the glossary is fixed for the page's life, so
+ * typing only queries it. Fuzzy (typos still match), anywhere in a field, best match first; the
+ * name and its abbreviations count most, the long text least.
+ */
+const glossarySearch = new Fuse(byName, {
+  keys: [
+    { name: 'term', weight: 0.45 },
+    { name: 'aka', weight: 0.3 },
+    { name: 'short', weight: 0.15 },
+    { name: 'body', weight: 0.1 },
+  ],
+  threshold: 0.3,
+  ignoreLocation: true,
+  minMatchCharLength: 2,
+});
+
+/** Each field's icon on its filter chip. */
+const FIELD_ICON: Record<GlossaryCategory, typeof NeuroscienceIcon> = {
+  Neuroscience: NeuroscienceIcon,
+  Electrophysiology: ElectrophysiologyIcon,
+  Modelling: ModellingIcon,
+  Simulation: SimulateIcon,
+  Platform: PlatformIcon,
+};
+const CHIP_ICON = 'size-[12px] shrink-0';
 
 function CategoryTag({ category, className }: { category: GlossaryCategory; className?: string }) {
   const [text, fill] = CATEGORY_COLOURS[category];
@@ -43,7 +82,7 @@ function SearchIcon() {
 
 /**
  * The left-hand side for the glossary, in the same faint box as the courses: a search, a filter
- * per category, and the terms A to Z under their letters.
+ * per category, and the terms A to Z under their letters, or best match first while searching.
  */
 export function GlossaryIndex({
   selected,
@@ -56,26 +95,22 @@ export function GlossaryIndex({
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<GlossaryCategory | null>(null);
 
+  const q = query.trim();
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return byName.filter(
-      (t) =>
-        (!category || t.category === category) &&
-        (!q ||
-          t.term.toLowerCase().includes(q) ||
-          t.aka?.some((a) => a.toLowerCase().includes(q)) ||
-          t.short.toLowerCase().includes(q))
-    );
-  }, [query, category]);
+    const found = q ? glossarySearch.search(q).map((r) => r.item) : byName;
+    return category ? found.filter((t) => t.category === category) : found;
+  }, [q, category]);
 
+  // A to Z under their letters; while searching, one list, best match first, with no heading
   const letters = useMemo(() => {
+    if (q) return shown.length ? [['', shown] as const] : [];
     const groups = new Map<string, GlossaryTerm[]>();
     for (const t of shown) {
       const letter = t.term[0].toUpperCase();
       groups.set(letter, [...(groups.get(letter) ?? []), t]);
     }
     return [...groups];
-  }, [shown]);
+  }, [q, shown]);
 
   const lb = listBox();
   const chip = lb.chip;
@@ -103,22 +138,27 @@ export function GlossaryIndex({
         )}
       </label>
 
-      <div className="flex flex-wrap gap-[6px]">
+      <ScrollableRow contentClassName="gap-[6px]">
         <button type="button" className={chip(!category)} onClick={() => setCategory(null)}>
+          <AllTopicsIcon className={CHIP_ICON} />
           All
         </button>
-        {GLOSSARY_CATEGORIES.map((c) => (
-          <button
-            key={c}
-            type="button"
-            className={chip(category === c)}
-            aria-pressed={category === c}
-            onClick={() => setCategory(category === c ? null : c)}
-          >
-            {c}
-          </button>
-        ))}
-      </div>
+        {GLOSSARY_CATEGORIES.map((c) => {
+          const Icon = FIELD_ICON[c];
+          return (
+            <button
+              key={c}
+              type="button"
+              className={chip(category === c)}
+              aria-pressed={category === c}
+              onClick={() => setCategory(category === c ? null : c)}
+            >
+              <Icon className={CHIP_ICON} />
+              {c}
+            </button>
+          );
+        })}
+      </ScrollableRow>
 
       <div className="secondary-scrollbar -mr-[6px] min-h-0 flex-1 overflow-y-auto pr-[6px]">
         {letters.length === 0 && (
@@ -128,14 +168,16 @@ export function GlossaryIndex({
         )}
         {letters.map(([letter, terms]) => (
           <section key={letter} className="mb-[10px]">
-            <h3
-              className={cn(
-                lb.stickyBg,
-                'sticky top-0 z-[1] px-[4px] py-[3px] text-[11px] leading-[15px] font-bold tracking-[0.8px]'
-              )}
-            >
-              {letter}
-            </h3>
+            {letter && (
+              <h3
+                className={cn(
+                  lb.stickyBg,
+                  'sticky top-0 z-[1] px-[4px] py-[3px] text-[11px] leading-[15px] font-bold tracking-[0.8px]'
+                )}
+              >
+                {letter}
+              </h3>
+            )}
             <ul className="flex flex-col gap-[4px]">
               {terms.map((t) => {
                 const on = t.id === selected.id;
@@ -208,15 +250,22 @@ export function GlossaryCard({
     'flex h-[34px] items-center gap-[6px] rounded-full border border-[#e8e8e8] px-[14px] text-[12px] font-semibold text-[#003a8c] hover:border-[#d9d9d9] hover:bg-[#f5f9ff]';
 
   return (
-    <section className={cn(className, 'pt-0 pr-[44px] pb-[34px] pl-[40px]')}>
+    <section className={cn(className, 'pt-[12px] pr-[44px] pb-[34px] pl-[40px] max-md:px-[20px]')}>
       <div className="flex max-w-[760px] flex-col gap-[22px]">
         {/* level with the middle of the category tiles, as a course's title is */}
         <header
           data-learn="head"
-          className="flex min-h-[84px] items-center justify-between gap-[20px]"
+          // on a phone the steps to the terms either side go under the name, not beside it, which ran past the card
+          className="flex min-h-[86px] items-center justify-between gap-[20px] max-md:min-h-0 max-md:flex-col max-md:items-start max-md:gap-[14px]"
         >
           <div className="flex flex-col gap-[7px]">
-            <h1 className="text-[31px] leading-[38px] font-bold text-[#002766]">{term.term}</h1>
+            {/* hyphenated where a long name would run past a phone's card (Afterhyperpolarisation) */}
+            <h1
+              lang="en"
+              className="text-[31px] leading-[38px] font-bold text-[#002766] hyphens-auto max-md:text-[26px] max-md:leading-[32px]"
+            >
+              {term.term}
+            </h1>
             <p className="flex flex-wrap items-center gap-[8px] text-[12.5px] leading-[17px] text-[#8c8c8c]">
               <CategoryTag category={term.category} />
               {term.aka?.length ? <span>also {term.aka.join(' · ')}</span> : null}
@@ -229,7 +278,8 @@ export function GlossaryCard({
               onClick={() => onSelect(prev.id)}
               title={prev.term}
             >
-              ‹ <span className="max-w-[110px] truncate">{prev.term}</span>
+              <ChevronLeftIcon className="-ml-[4px] size-[16px] shrink-0" />
+              <span className="max-w-[110px] truncate">{prev.term}</span>
             </button>
             <button
               type="button"
@@ -237,7 +287,8 @@ export function GlossaryCard({
               onClick={() => onSelect(next.id)}
               title={next.term}
             >
-              <span className="max-w-[110px] truncate">{next.term}</span> ›
+              <span className="max-w-[110px] truncate">{next.term}</span>
+              <ChevronRightIcon className="-mr-[4px] size-[16px] shrink-0" />
             </button>
           </div>
         </header>

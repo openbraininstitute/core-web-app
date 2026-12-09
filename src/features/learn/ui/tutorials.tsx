@@ -1,10 +1,25 @@
 'use client';
 
-import Image from 'next/image';
 import { useMemo, useState } from 'react';
 
 import YouTubePlayer from '@/components/documentation/tutorials/youtube-player';
 import { listBox } from '@/features/learn/ui/category-tiles';
+import {
+  AllTopicsIcon,
+  AnalysisIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  DataIcon,
+  GenerationIcon,
+  OtherTopicIcon,
+  SimulateIcon,
+  VirtualLabIcon,
+  WorkflowsIcon,
+} from '@/features/learn/ui/icons';
+import { VideoCard } from '@/features/learn/ui/video-card';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { ScrollableRow } from '@/ui/molecules/scrollable';
+import { VideoPlayer } from '@/ui/segments/project/get-started/elements/video-player';
 import { cn } from '@/utils/css-class';
 import { parseYouTubeId } from '@/utils/youtube';
 
@@ -16,32 +31,26 @@ import type { TTutorial } from '@/ui/segments/project/get-started/query';
  */
 
 const OTHER = 'Other';
+/** The playing tutorial's kind over it, on a phone, in the home's green. */
+const GREEN = '#008c05';
 const categoryOf = (t: TTutorial) => t.category?.trim() || OTHER;
 /** Sanity's titles come in mixed case; the home page shows them in sentence case too. */
 const sentence = (s: string) => (s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : s);
+/** A category as Sanity names it (`virtual-lab`), as shown (`Virtual lab`). */
+const topicLabel = (category: string) => sentence(category.replaceAll('-', ' '));
 
-function PlayIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" className={className}>
-      <path
-        d="M5.5 3.8v8.4a.6.6 0 0 0 .92.5l6.5-4.2a.6.6 0 0 0 0-1L6.42 3.3a.6.6 0 0 0-.92.5Z"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
-
-function Poster({ src, className }: { src: string | null; className?: string }) {
-  return (
-    <span className={cn('relative block overflow-hidden bg-[#002766]', className)}>
-      {src ? (
-        <Image src={src} alt="" fill sizes="200px" className="object-cover" />
-      ) : (
-        <PlayIcon className="absolute inset-0 m-auto size-[18px] text-white/70" />
-      )}
-    </span>
-  );
-}
+/** Each Sanity category's icon, by its lower-case name; one not listed here gets OtherTopicIcon. */
+const TopicIcon = {
+  analysis: AnalysisIcon,
+  data: DataIcon,
+  generation: GenerationIcon,
+  simulate: SimulateIcon,
+  'virtual-lab': VirtualLabIcon,
+  workflows: WorkflowsIcon,
+} as const;
+const iconOf = (category: string) =>
+  TopicIcon[category.toLowerCase() as keyof typeof TopicIcon] ?? OtherTopicIcon;
+const TOPIC_ICON = 'size-[12px] shrink-0';
 
 /** The left-hand side: the tutorials in the faint box, filterable by category. */
 export function TutorialsIndex({
@@ -66,68 +75,90 @@ export function TutorialsIndex({
 
   const lb = listBox();
   const chip = lb.chip;
+  // On a phone as the phone's home has its videos (the user asked): the one picked pinned at the top, playing, its
+  // kind and title over it, and the small blue cards two to a row under it; a tap plays one there.
+  const phone = useMediaQuery('(max-width: 767px)', false);
+  const playing = selected ?? shown[0];
+  const card = (t: TTutorial, i: number, small: boolean) => (
+    <VideoCard
+      small={small}
+      video={{
+        key: t.slug,
+        title: sentence(t.title),
+        kind: topicLabel(categoryOf(t)),
+        poster: t.posterImage,
+      }}
+      selected={t.slug === playing?.slug}
+      onPick={() => onSelect(t.slug)}
+      delayMs={Math.min(i, 10) * 40}
+    />
+  );
 
   return (
     <div className={lb.box}>
       {categories.length > 1 && (
-        <div className="flex flex-wrap gap-[6px]">
+        <ScrollableRow contentClassName="gap-[6px]">
           <button type="button" className={chip(!category)} onClick={() => setCategory(null)}>
+            <AllTopicsIcon className={TOPIC_ICON} />
             All
           </button>
-          {categories.map((c) => (
-            <button
-              key={c}
-              type="button"
-              className={chip(category === c)}
-              aria-pressed={category === c}
-              onClick={() => setCategory(category === c ? null : c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
+          {categories.map((c) => {
+            const Icon = iconOf(c);
+            return (
+              <button
+                key={c}
+                type="button"
+                className={chip(category === c)}
+                aria-pressed={category === c}
+                onClick={() => setCategory(category === c ? null : c)}
+              >
+                <Icon className={TOPIC_ICON} />
+                {topicLabel(c)}
+              </button>
+            );
+          })}
+        </ScrollableRow>
       )}
 
       {tutorials.length === 0 ? (
         <p className="px-[4px] py-[20px] text-center text-[13px] text-[#8c8c8c]">
           No tutorials could be loaded.
         </p>
-      ) : (
-        <ul className="secondary-scrollbar -mr-[6px] flex min-h-0 flex-col gap-[9px] overflow-y-auto pr-[6px]">
-          {shown.map((t) => {
-            const on = t.slug === selected?.slug;
-            return (
-              <li key={t.slug}>
-                <button
-                  type="button"
-                  aria-pressed={on}
-                  data-learn="row"
-                  onClick={() => onSelect(t.slug)}
-                  className={cn(
-                    'flex w-full items-center gap-[12px] rounded-[12px] p-[10px] text-left transition-shadow',
-                    on
-                      ? 'bg-[#bae7ff] shadow-[inset_0_0_0_1.5px_#003a8c]'
-                      : 'bg-white shadow-[inset_0_0_0_1px_#f0f0f0] hover:shadow-[inset_0_0_0_1px_#d9d9d9]'
-                  )}
+      ) : phone ? (
+        <div className="secondary-scrollbar -mr-[6px] min-h-0 flex-1 overflow-y-auto pr-[6px]">
+          {playing && (
+            // pinned at the top while the cards scroll under it, on the box's own colour
+            <div className="sticky top-0 z-10 flex flex-col gap-2 bg-[#f0f2f4] pb-3">
+              <div className="flex flex-col">
+                <span
+                  className="text-[12px] font-semibold tracking-[0.12em] uppercase"
+                  style={{ color: GREEN }}
                 >
-                  <span className="relative shrink-0">
-                    <Poster src={t.posterImage} className="h-[58px] w-[103px] rounded-[8px]" />
-                    <span className="absolute inset-0 m-auto flex size-[24px] items-center justify-center rounded-full bg-white/90 text-[#002766] shadow">
-                      <PlayIcon className="ml-px size-[12px]" />
-                    </span>
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-[5px]">
-                    <span className="line-clamp-2 text-[14px] leading-[19px] font-semibold text-[#002766]">
-                      {sentence(t.title)}
-                    </span>
-                    <span className="self-start rounded-[4px] bg-[#fafafa] px-[7px] py-[2px] text-[10px] leading-[14px] font-semibold tracking-[0.3px] text-[#595959] uppercase shadow-[inset_0_0_0_1px_#f0f0f0]">
-                      {categoryOf(t)}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
+                  {topicLabel(categoryOf(playing))}
+                </span>
+                <span className="text-primary-9 font-serif text-[22px] leading-[27px]">
+                  {sentence(playing.title)}
+                </span>
+              </div>
+              <div className="aspect-video w-full overflow-hidden rounded-2xl shadow-[0_12px_30px_rgb(20_40_90/0.18)]">
+                <VideoPlayer key={playing.slug} url={playing.url} title={playing.title} />
+              </div>
+            </div>
+          )}
+          <ul className="grid grid-cols-2 gap-2.5">
+            {shown.map((t, i) => (
+              <li key={t.slug}>{card(t, i, true)}</li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        // the home's blue video cards, two to a row (the user asked), the one playing ringed
+        // padded on every side by as much as a card lifts and casts its shadow when pointed at, so the
+        // scrolling list does not cut it off
+        <ul className="secondary-scrollbar -mx-[6px] -mt-[6px] grid min-h-0 grid-cols-2 content-start gap-[10px] overflow-y-auto px-[6px] pt-[6px] pb-[10px] max-sm:grid-cols-1">
+          {shown.map((t, i) => (
+            <li key={t.slug}>{card(t, i, false)}</li>
+          ))}
         </ul>
       )}
     </div>
@@ -168,7 +199,7 @@ export function TutorialCard({
     <TutorialPlayer
       key={tutorial.slug}
       tutorial={tutorial}
-      meta={`Video tutorial · ${categoryOf(tutorial)} · ${index + 1} of ${tutorials.length}`}
+      meta={`Video tutorial · ${topicLabel(categoryOf(tutorial))} · ${index + 1} of ${tutorials.length}`}
       nav={
         tutorials.length > 1 && (
           <div className="flex shrink-0 gap-[6px] pt-[2px]">
@@ -178,7 +209,8 @@ export function TutorialCard({
               onClick={() => onSelect(prev.slug)}
               title={prev.title}
             >
-              ‹ Previous
+              <ChevronLeftIcon className="-ml-[4px] size-[16px]" />
+              Previous
             </button>
             <button
               type="button"
@@ -186,7 +218,8 @@ export function TutorialCard({
               onClick={() => onSelect(next.slug)}
               title={next.title}
             >
-              Next ›
+              Next
+              <ChevronRightIcon className="-mr-[4px] size-[16px]" />
             </button>
           </div>
         )
@@ -214,7 +247,7 @@ function TutorialPlayer({
   const youTubeId = parseYouTubeId(tutorial.url);
   return (
     <section className="flex min-h-0 w-full flex-1 flex-col gap-[16px] overflow-y-auto">
-      <div className="relative overflow-hidden rounded-[12px] bg-[#002766]">
+      <div className="border-primary-9 bg-primary-9 relative shrink-0 overflow-hidden rounded-[14px] border-[3px] shadow-[0_14px_30px_-14px_rgb(0_39_102/0.55)]">
         {/* not autoplaying, since the section opens on one */}
         {youTubeId ? (
           <YouTubePlayer

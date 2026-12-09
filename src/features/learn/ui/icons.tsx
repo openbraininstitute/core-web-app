@@ -153,3 +153,157 @@ export function WorkflowsIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function AllTopicsIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
+      <rect {...LINE} x="2.2" y="2.2" width="4.6" height="4.6" rx="1" />
+      <rect {...LINE} x="9.2" y="2.2" width="4.6" height="4.6" rx="1" />
+      <rect {...LINE} x="2.2" y="9.2" width="4.6" height="4.6" rx="1" />
+      <rect {...LINE} x="9.2" y="9.2" width="4.6" height="4.6" rx="1" />
+    </svg>
+  );
+}
+
+export function AnalysisIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
+      <path {...LINE} strokeLinecap="round" strokeLinejoin="round" d="M2.2 2.2v11.6h11.6" />
+      <path {...LINE} strokeLinecap="round" d="M5.4 11V8.4M8.4 11V5.2M11.4 11V7" />
+    </svg>
+  );
+}
+
+export function DataIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
+      <ellipse {...LINE} cx="8" cy="3.8" rx="5.2" ry="1.9" />
+      <path
+        {...LINE}
+        d="M2.8 3.8v8.4c0 1.05 2.33 1.9 5.2 1.9s5.2-.85 5.2-1.9V3.8M2.8 8c0 1.05 2.33 1.9 5.2 1.9s5.2-.85 5.2-1.9"
+      />
+    </svg>
+  );
+}
+
+export function GenerationIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
+      <path
+        {...LINE}
+        strokeLinejoin="round"
+        d="M7 1.8 8.3 5.3l3.5 1.3-3.5 1.3L7 11.4 5.7 7.9 2.2 6.6l3.5-1.3L7 1.8Z"
+      />
+      <path {...LINE} strokeLinecap="round" d="M12.4 10.2v3.6M10.6 12h3.6" />
+    </svg>
+  );
+}
+
+export function SimulateIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
+      <circle {...LINE} cx="8" cy="8" r="6.1" />
+      <path {...LINE} strokeLinejoin="round" d="M6.7 5.5v5l3.9-2.5-3.9-2.5Z" />
+    </svg>
+  );
+}
+
+export function NeuroscienceIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
+      <circle {...LINE} cx="5.8" cy="8" r="2.1" />
+      <path
+        {...LINE}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M4.3 6.5 2.2 4.4M4.3 9.5l-2 2.1M5.8 5.9V2.4M7.9 8h6M11.8 8l1.5-1.7M11.8 8l1.5 1.7"
+      />
+    </svg>
+  );
+}
+
+export function ElectrophysiologyIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
+      <path
+        {...LINE}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M1.6 9.4h3l1.5-6 2.3 10 1.6-5.4h4.4"
+      />
+    </svg>
+  );
+}
+
+export function ModellingIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
+      <path
+        {...LINE}
+        strokeLinejoin="round"
+        d="M8 1.8 13.4 4.9v6.2L8 14.2l-5.4-3.1V4.9L8 1.8ZM2.6 4.9 8 8l5.4-3.1M8 8v6.2"
+      />
+    </svg>
+  );
+}
+
+export function PlatformIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
+      <rect {...LINE} x="1.8" y="2.6" width="12.4" height="10.8" rx="1.4" />
+      <path {...LINE} d="M1.8 5.6h12.4" />
+      <path {...LINE} strokeLinecap="round" d="M3.9 4.1h.01M5.5 4.1h.01" />
+    </svg>
+  );
+}
+
+export function VirtualLabIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
+      <path
+        {...LINE}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M5.8 1.9h4.4M6.6 1.9v4.3L2.9 12.6a1.1 1.1 0 0 0 .95 1.6h8.3a1.1 1.1 0 0 0 .95-1.6L9.4 6.2V1.9M4.5 9.8h7"
+      />
+    </svg>
+  );
+}
+
+export function OtherTopicIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
+      <circle cx="3.6" cy="8" r="1.1" fill="currentColor" />
+      <circle cx="8" cy="8" r="1.1" fill="currentColor" />
+      <circle cx="12.4" cy="8" r="1.1" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function ChevronLeftIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
+      <path
+        {...LINE}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M10 3.5 5.5 8l4.5 4.5"
+      />
+    </svg>
+  );
+}
+
+export function ChevronRightIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
+      <path
+        {...LINE}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M6 3.5 10.5 8 6 12.5"
+      />
+    </svg>
+  );
+}
