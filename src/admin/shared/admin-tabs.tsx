@@ -30,7 +30,7 @@ export function AdminTabs<Key extends string>({
     });
 
   return (
-    <PillTabs value={state.tab} onValueChange={switchTo}>
+    <PillTabs value={state.tab ?? keys[0]} onValueChange={switchTo}>
       <PillTabsList className="h-10 bg-white p-0 shadow-sm">
         {shown.map(({ key, label }) => (
           <PillTabsTrigger
