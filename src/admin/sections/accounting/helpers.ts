@@ -19,6 +19,8 @@ import {
   AccountType,
   ChargeType,
   CreditAccountKind,
+  CreditCall,
+  CreditMode,
   JobPhase,
   TransactionType,
   WindowStatus,
@@ -38,6 +40,8 @@ import type {
   TAccountType,
   TChargeType,
   TCreditAccount,
+  TCreditCall,
+  TCreditValues,
   TDiscount,
   TDiscountPatchBody,
   TDiscountValues,
@@ -702,3 +706,108 @@ export const reserveIdFrom = (entry: TJournalEntry | undefined) =>
 export const ledgerAccountName = (ledger: TLedgerEntry, known: Map<string, string>) =>
   known.get(ledger.account_id) ??
   (ledger.account_type === AccountType.System ? 'System' : ledger.account_name);
+
+/** What Manage credits offers in each mode: disabled accounts take no write, deleted ones give only. */
+export function offeredAccounts(
+  mode: TCreditValues['mode'],
+  accounts: TCreditAccount[],
+  from?: string
+) {
+  const open = accounts.filter((account) => account.enabled);
+  const receiving = open.filter((account) => !account.deleted);
+  const giving = open.filter((account) => holdsAny(account.balance));
+
+  return match(mode)
+    .with(CreditMode.Add, () => ({ from: [], to: receiving }))
+    .with(CreditMode.Move, () => ({
+      from: giving,
+      to: receiving.filter(
+        (account) =>
+          account.id !== from &&
+          // The lab moves only to its projects.
+          !(
+            account.kind === CreditAccountKind.Lab &&
+            accounts.find(({ id }) => id === from)?.kind === CreditAccountKind.Lab
+          )
+      ),
+    }))
+    .with(CreditMode.TakeBack, () => ({
+      from: open.filter(
+        (account) => account.kind === CreditAccountKind.Lab || holdsAny(account.balance)
+      ),
+      to: [],
+    }))
+    .exhaustive();
+}
+
+/** Take back empties what it takes from: a project, or the lab with its enabled projects. */
+export function takeBackAmount(accounts: TCreditAccount[], from?: string) {
+  const account = accounts.find(({ id }) => id === from);
+  if (!account) return '0.00';
+  return account.kind === CreditAccountKind.Lab ? takeBackTotal(accounts) : account.balance;
+}
+
+export function creditCall(
+  { mode, from, to, amount = '' }: TCreditValues,
+  accounts: TCreditAccount[]
+): TCreditCall | null {
+  const lab = accounts.find(({ kind }) => kind === CreditAccountKind.Lab);
+  const source = accounts.find(({ id }) => id === from);
+  const target = accounts.find(({ id }) => id === to);
+  if (!lab) return null;
+  const vlab_id = lab.id;
+
+  return match({ mode, source: source?.kind, target: target?.kind })
+    .with({ mode: CreditMode.Add, target: CreditAccountKind.Lab }, () => ({
+      call: CreditCall.TopUp,
+      body: { vlab_id, amount },
+    }))
+    .with({ mode: CreditMode.Add, target: CreditAccountKind.Project }, () => ({
+      call: CreditCall.Grant,
+      body: { proj_id: target?.id ?? '', amount },
+    }))
+    .with(
+      { mode: CreditMode.Move, source: CreditAccountKind.Lab, target: CreditAccountKind.Project },
+      () => ({ call: CreditCall.Assign, body: { vlab_id, proj_id: target?.id ?? '', amount } })
+    )
+    .with(
+      { mode: CreditMode.Move, source: CreditAccountKind.Project, target: CreditAccountKind.Lab },
+      () => ({ call: CreditCall.Reverse, body: { vlab_id, proj_id: source?.id ?? '', amount } })
+    )
+    .with(
+      {
+        mode: CreditMode.Move,
+        source: CreditAccountKind.Project,
+        target: CreditAccountKind.Project,
+      },
+      () => ({
+        call: CreditCall.Move,
+        body: { vlab_id, debited_from: source?.id ?? '', credited_to: target?.id ?? '', amount },
+      })
+    )
+    .with({ mode: CreditMode.TakeBack, source: CreditAccountKind.Lab }, () => ({
+      call: CreditCall.DepleteLab,
+      body: { vlab_id },
+    }))
+    .with({ mode: CreditMode.TakeBack, source: CreditAccountKind.Project }, () => ({
+      call: CreditCall.DepleteProject,
+      body: { proj_id: source?.id ?? '' },
+    }))
+    .otherwise(() => null) as TCreditCall | null;
+}
+
+/** The button names the action and its amount. */
+export function creditButtonLabel(values: TCreditValues, accounts: TCreditAccount[]) {
+  const amount = (value: string | undefined) => (value ? ` ${formatCredits(value)}` : '');
+  const target = accounts.find(({ id }) => id === values.to);
+
+  return match(values.mode)
+    .with(CreditMode.Add, () =>
+      target?.kind === CreditAccountKind.Project
+        ? `Add${amount(values.amount)} to ${target.name}`
+        : `Top up${amount(values.amount)}`
+    )
+    .with(CreditMode.Move, () => `Move${amount(values.amount)}`)
+    .with(CreditMode.TakeBack, () => `Take back${amount(takeBackAmount(accounts, values.from))}`)
+    .exhaustive();
+}

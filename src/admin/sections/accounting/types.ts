@@ -354,6 +354,32 @@ export type TCreditAccount = {
   deleted: boolean;
 };
 
+export const CreditMode = { Add: 'add', Move: 'move', TakeBack: 'take-back' } as const;
+export type TCreditMode = (typeof CreditMode)[keyof typeof CreditMode];
+
+/** Manage credits' form; `from` is the lab's id for the whole lab when taking back. */
+export type TCreditValues = { mode: TCreditMode; from?: string; to?: string; amount?: string };
+
+export const CreditCall = {
+  TopUp: 'top-up',
+  Grant: 'grant',
+  Assign: 'assign',
+  Reverse: 'reverse',
+  Move: 'move',
+  DepleteProject: 'deplete-project',
+  DepleteLab: 'deplete-lab',
+} as const;
+
+/** The one accounting write a Manage credits choice makes. */
+export type TCreditCall =
+  | { call: typeof CreditCall.TopUp; body: TTopUpBody }
+  | { call: typeof CreditCall.Grant; body: TGrantBody }
+  | { call: typeof CreditCall.Assign; body: TAssignBody }
+  | { call: typeof CreditCall.Reverse; body: TReverseBody }
+  | { call: typeof CreditCall.Move; body: TMoveBody }
+  | { call: typeof CreditCall.DepleteProject; body: TDepleteProjectBody }
+  | { call: typeof CreditCall.DepleteLab; body: TDepleteVlabBody };
+
 /** A project as virtual-lab-api names it. */
 export type TProjectName = { name: string; deleted: boolean };
 

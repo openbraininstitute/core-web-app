@@ -30,6 +30,7 @@ import { AdminLink } from '../../../shell/admin-link';
 import { CapabilityGate, useCapability } from '../../../shell/capability-gate';
 import { AccountStatusDialog } from '../../accounting/ui/account-status';
 import { LabCredits } from '../../accounting/ui/lab-credits';
+import { ManageCredits } from '../../accounting/ui/manage-credits';
 import { useLabCredits } from '../../accounting/ui/queries';
 import { deleteLab, getLab, updateComputeCell, updateLab } from '../api/admin';
 import { Billing } from './billing';
@@ -249,7 +250,10 @@ function LabPage({ lab }: { lab: AdminLab }) {
               <div className="grid items-start gap-4 xl:grid-cols-2">
                 <LabOverview lab={lab} />
                 <CapabilityGate need="accounting.admin">
-                  <LabCredits vlabId={lab.id} />
+                  <LabCredits
+                    vlabId={lab.id}
+                    actions={(accounts) => <ManageCredits accounts={accounts} labName={lab.name} />}
+                  />
                 </CapabilityGate>
               </div>
             ),
