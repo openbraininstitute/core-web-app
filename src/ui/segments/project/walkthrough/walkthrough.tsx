@@ -370,14 +370,16 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       const landing = at?.closest<HTMLElement>('[data-walkthrough-intro]');
       if (!logo || !(bar instanceof HTMLElement) || !at || !landing) return false;
       const box = at.getBoundingClientRect();
-      if (!box.height || !logo.offsetHeight) return false;
+      // unrounded and without the logo's current transform, unlike offsetHeight and getBoundingClientRect
+      const logoHeight = Number.parseFloat(getComputedStyle(logo).height);
+      if (!box.height || !logoHeight) return false;
       // where the mark is with the landing at rest, which it may be on its way back to
       const from = landing.getBoundingClientRect();
       const barBox = bar.getBoundingClientRect();
       const x = box.left - from.left - (barBox.left + logo.offsetLeft);
       const y = box.top - from.top - (barBox.top + logo.offsetTop);
       setLogoPose({
-        transform: `translate(${x}px, ${y}px) scale(${box.height / logo.offsetHeight})`,
+        transform: `translate(${x}px, ${y}px) scale(${box.height / logoHeight})`,
         glide,
         atOnce: !glide && firstPaintShown(),
       });
