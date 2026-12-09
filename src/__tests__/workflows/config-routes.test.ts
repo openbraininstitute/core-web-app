@@ -148,12 +148,7 @@ describe('listLaunchActionsFromDataViewEntity', () => {
   const flagsOn = {
     [extracellularRecordingArrayBuildFlag.key]: true,
   } as never;
-  const all = [
-    'Simulate circuit',
-    'Recording array',
-    'Parameterize synapse physiology',
-    'Extract circuit',
-  ];
+  const all = ['Simulate circuit', 'Recording array', 'Parameterize synapses', 'Extract circuit'];
   it.each([
     [ExtendedEntitiesTypeDict.Circuit, CircuitScaleDictionary.Microcircuit, all.toSpliced(2, 1)],
     [
@@ -186,7 +181,7 @@ describe('listLaunchActionsFromDataViewEntity', () => {
         },
         {} as never
       )
-    ).toEqual(['Simulate circuit', 'Parameterize synapse physiology', 'Extract circuit']);
+    ).toEqual(['Simulate circuit', 'Parameterize synapses', 'Extract circuit']);
   });
 
   it('omits the recording array for circuits over its neuron limit', () => {

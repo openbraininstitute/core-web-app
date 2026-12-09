@@ -352,7 +352,7 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     sourceType: ExtendedEntitiesTypeDict.Circuit,
     targetType: ExtendedEntitiesTypeDict.CircuitSynapticPhysiologyCampaign,
     label: 'Circuit synaptic physiology',
-    launchActionLabel: 'Parameterize synapse physiology',
+    launchActionLabel: 'Parameterize synapses',
     breadcrumb: {
       root: 'Circuit synaptic physiology build',
       steps: {
