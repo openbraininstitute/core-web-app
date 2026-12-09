@@ -18,6 +18,10 @@ import type { UrlUpdateEvent } from 'nuqs/adapters/testing';
 const api = vi.hoisted(() => ({
   getLab: vi.fn(),
   listAllLabProjects: vi.fn(),
+  listSubscriptions: vi.fn(),
+  listLabDiscounts: vi.fn(),
+  listDiscounts: vi.fn(),
+  listPrices: vi.fn(),
   getAccount: vi.fn(),
   listAllProjectAccounts: vi.fn(),
   listJobs: vi.fn(),
@@ -31,10 +35,14 @@ vi.mock('@/admin/sections/virtual-lab/api/admin', async (original) => ({
   ...(await original()),
   getLab: api.getLab,
   listAllLabProjects: api.listAllLabProjects,
+  listSubscriptions: api.listSubscriptions,
 }));
 vi.mock('@/admin/sections/accounting/api', async (original) => ({
   ...(await original()),
   getAccount: api.getAccount,
+  listLabDiscounts: api.listLabDiscounts,
+  listDiscounts: api.listDiscounts,
+  listPrices: api.listPrices,
   listAllProjectAccounts: api.listAllProjectAccounts,
   listJobs: api.listJobs,
   getJob: api.getJob,
@@ -85,6 +93,10 @@ beforeEach(() => {
   api.listAllProjectAccounts.mockResolvedValue([]);
   api.listJobs.mockResolvedValue({ data: [], pagination: { total: 0 } });
   api.listJournal.mockResolvedValue({ data: [], pagination: { total: 0 } });
+  api.listSubscriptions.mockResolvedValue({ data: [], pagination: { total: 0 } });
+  api.listLabDiscounts.mockResolvedValue({ data: [], pagination: { total: 0 } });
+  api.listDiscounts.mockResolvedValue({ data: [], pagination: { total: 0 } });
+  api.listPrices.mockResolvedValue({ data: [], pagination: { total: 0 } });
 });
 
 function renderLabPage(groups: string[], searchParams = '') {
@@ -312,5 +324,62 @@ describe('the Journal tab', () => {
       'href',
       '/app/admin/virtual-labs/lab-1?tab=journal'
     );
+  });
+});
+
+describe('the plan and discount', () => {
+  it('shows the active plan and the discount accounting applies now', async () => {
+    api.listSubscriptions.mockResolvedValue({
+      data: [
+        {
+          id: 's1',
+          status: 'active',
+          current_period_start: '2026-11-01T00:00:00Z',
+          current_period_end: '2027-11-01T00:00:00Z',
+          type: 'PAID',
+          user_id: 'user-1',
+          virtual_lab_id: 'lab-1',
+          tier: 'PRO',
+        },
+      ],
+      pagination: { total: 1 },
+    });
+    api.listLabDiscounts.mockResolvedValue({
+      data: [
+        {
+          id: 1,
+          vlab_id: 'lab-1',
+          discount: '0.5',
+          valid_from: '2026-11-01T00:00:00Z',
+          valid_to: '2099-11-01T00:00:00Z',
+        },
+      ],
+      pagination: { total: 1 },
+    });
+    renderLabPage([VLAB_ADMIN_GROUP, ACCOUNTING_ADMIN_GROUP]);
+
+    expect(await screen.findByText(/^Pro, current period ends/)).toBeInTheDocument();
+    expect(await screen.findByText(/^50% until/)).toBeInTheDocument();
+  });
+
+  it("adds the lab's discounts and own prices to Billing for accounting admins", async () => {
+    renderLabPage([VLAB_ADMIN_GROUP, ACCOUNTING_ADMIN_GROUP], '?tab=billing');
+
+    expect(await screen.findByRole('heading', { name: 'Discounts' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Own prices' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(api.listPrices).toHaveBeenCalledWith(
+        expect.objectContaining({ vlab_id: 'lab-1' }),
+        expect.anything()
+      )
+    );
+  });
+
+  it('leaves them out without accounting access', async () => {
+    renderLabPage([VLAB_ADMIN_GROUP], '?tab=billing');
+
+    expect(await screen.findByRole('heading', { name: 'Payments' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Discounts' })).toBeNull();
+    expect(screen.queryByText('Discount')).toBeNull();
   });
 });

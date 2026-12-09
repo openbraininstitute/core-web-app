@@ -383,6 +383,19 @@ export const discountSummary = (discount: TDiscount) =>
     discount.valid_to ? ` to ${formatDateTime(discount.valid_to)}` : ', no end'
   }`;
 
+/** The discount that applies now: of those in their dates, the one that started last. */
+export const currentDiscount = (discounts: TDiscount[], now = new Date()) =>
+  discounts
+    .filter((discount) => windowStatus(discount, now) === WindowStatus.Active)
+    .sort((a, b) => Date.parse(b.valid_from) - Date.parse(a.valid_from))[0] ?? null;
+
+export const currentDiscountText = (discount: TDiscount | null) =>
+  discount
+    ? `${fractionToPercent(discount.discount)}%${
+        discount.valid_to ? ` until ${formatDateTime(discount.valid_to)}` : ', no end date'
+      }`
+    : 'None';
+
 export function discountUpdate(
   discount: TDiscount,
   values: Partial<TDiscountValues>

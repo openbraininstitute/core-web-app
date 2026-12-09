@@ -3,10 +3,12 @@ import { match, P } from 'ts-pattern';
 import { isUuid } from '@/features/data-grid/react/filters/id-tokens';
 
 import { ADMIN_ROOT } from '../../routes';
+import { formatDateTime } from '../../shared/format';
 import { CourseStatus } from './api/admin-types';
 import { LabSearchKind } from './types';
 
-import type { AdminCourse } from './api/admin-types';
+import type { SubscriptionType } from '@/api/virtual-lab-svc/queries/types';
+import type { AdminCourse, AdminSubscription } from './api/admin-types';
 import type { TLabSearch } from './types';
 
 export type CourseAction = 'edit' | 'activate' | 'provision' | 'transfer' | 'void' | 'delete';
@@ -79,4 +81,21 @@ export function parseLabSearch(text: string): TLabSearch {
     })
     .when((value) => LINK.test(value), linkSearch)
     .otherwise((query): TLabSearch => ({ kind: LabSearchKind.Name, query }));
+}
+
+const PLAN_NAMES: Record<SubscriptionType, string> = {
+  FREE: 'Free',
+  PRO: 'Pro',
+  PREMIUM: 'Premium',
+};
+
+/** The lab's active plan as one line; free plans never end, which the API stores as 9999. */
+export function planText(subscriptions: AdminSubscription[]) {
+  const active = subscriptions.find(({ status }) => status === 'active');
+  if (!active) return 'No active plan';
+  const tier = active.tier ?? active.type;
+  const name = PLAN_NAMES[tier as SubscriptionType] ?? tier;
+  return active.current_period_end.startsWith('9999')
+    ? name
+    : `${name}, current period ends ${formatDateTime(active.current_period_end)}`;
 }

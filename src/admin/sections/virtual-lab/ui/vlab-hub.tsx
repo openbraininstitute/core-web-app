@@ -30,12 +30,14 @@ import { AdminLink } from '../../../shell/admin-link';
 import { CapabilityGate, useCapability } from '../../../shell/capability-gate';
 import { AccountStatusDialog } from '../../accounting/ui/account-status';
 import { JOURNAL_PARAMS, JournalTab } from '../../accounting/ui/journal-tab';
+import { LabAccountingBilling, LabDiscount } from '../../accounting/ui/lab-billing';
 import { LabCredits } from '../../accounting/ui/lab-credits';
 import { ManageCredits } from '../../accounting/ui/manage-credits';
 import { useLabCredits } from '../../accounting/ui/queries';
 import { RecentActivity } from '../../accounting/ui/recent-activity';
 import { USAGE_PARAMS, UsageTab } from '../../accounting/ui/usage-tab';
-import { deleteLab, getLab, updateComputeCell, updateLab } from '../api/admin';
+import { deleteLab, getLab, listSubscriptions, updateComputeCell, updateLab } from '../api/admin';
+import { planText } from '../helpers';
 import { Billing } from './billing';
 import { LabMembers } from './lab-members';
 import { ProjectsGrid } from './projects-grid';
@@ -52,10 +54,31 @@ const COMPUTE_CELLS: { value: ComputeCell; label: string }[] = [
   { value: 'cell_b', label: 'Cell B' },
 ];
 
+function LabPlan({ lab }: { lab: AdminLab }) {
+  const query = useQuery({
+    queryKey: adminQueryKeys.labPlan(lab.id),
+    queryFn: ({ signal }) =>
+      listSubscriptions({ virtual_lab_id: lab.id, page: 1, page_size: 10 }, signal),
+    enabled: !lab.course,
+  });
+  if (lab.course) return 'None: a course lab has no plan';
+  if (query.isError) return <span className="text-neutral-4">Couldn't load the plan</span>;
+  if (!query.data) return <span className="text-neutral-4">Loading</span>;
+  return planText(query.data.data);
+}
+
 function LabOverview({ lab }: { lab: AdminLab }) {
   return (
     <DetailList>
       <Detail label="Description">{lab.description}</Detail>
+      <Detail label="Plan">
+        <LabPlan lab={lab} />
+      </Detail>
+      <CapabilityGate need="accounting.admin">
+        <Detail label="Discount">
+          <LabDiscount vlabId={lab.id} />
+        </Detail>
+      </CapabilityGate>
       <Detail label="Lab ID">
         <DetailId>{lab.id}</DetailId>
       </Detail>
@@ -296,7 +319,14 @@ function LabPage({ lab }: { lab: AdminLab }) {
           {
             key: 'billing',
             label: 'Billing',
-            content: <Billing owner={{ virtual_lab_id: lab.id }} />,
+            content: (
+              <div className="flex flex-col gap-6">
+                <Billing owner={{ virtual_lab_id: lab.id }} />
+                <CapabilityGate need="accounting.admin">
+                  <LabAccountingBilling vlabId={lab.id} />
+                </CapabilityGate>
+              </div>
+            ),
           },
         ]}
       />

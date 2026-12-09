@@ -19,6 +19,7 @@ export const adminQueryKeys = {
   users: () => [...TENANCY, 'users'] as const,
   user: (userId: string) => [...TENANCY, 'user', userId] as const,
   subscriptions: () => [...TENANCY, 'subscriptions'] as const,
+  labPlan: (vlabId: string) => [...TENANCY, 'subscriptions', 'lab', vlabId] as const,
   payments: () => [...TENANCY, 'payments'] as const,
   search: (query: string) => [...TENANCY, 'search', query] as const,
   idLookup: (labId: string | null, projectId: string | null) =>
