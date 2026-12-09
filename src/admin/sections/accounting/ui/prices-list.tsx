@@ -39,7 +39,7 @@ const COLUMNS: Array<ISimpleColumn<TPrice>> = [
     header: 'Price',
     width: { flex: 2, minWidth: 240 },
     renderCell: (price) => (
-      <span className="flex min-w-0 flex-col">
+      <span className="flex min-w-0 flex-col leading-tight">
         <AdminLink
           kind="accountingPrice"
           id={String(price.id)}

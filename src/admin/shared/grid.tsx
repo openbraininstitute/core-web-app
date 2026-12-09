@@ -24,7 +24,6 @@ import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
 const ADMIN_PAGE_SIZE = 20;
 const ADMIN_PAGE_SIZES = [ADMIN_PAGE_SIZE, 50, 100];
 const DESC = '-';
-const ROW_HEIGHT = 56;
 
 function toPageParams({ page, pageSize, sort, params }: IGridQuery) {
   const [primary] = sort;
@@ -157,7 +156,6 @@ export function AdminPagedGrid<Row>({
         instanceKey={paramsKey}
         persistence={[persistence]}
         sortable
-        rowHeight={ROW_HEIGHT}
         autoHeight={!fill}
         loadingLabel={what}
         noRowsText={`No ${what}`}
@@ -187,7 +185,6 @@ export function AdminRowsGrid<Row>({ what, columns, rows, getRowId }: RowsGridPr
         columns={columns}
         rows={rows}
         getRowId={getRowId}
-        rowHeight={ROW_HEIGHT}
         noRowsText={`No ${what}`}
         cellTextSelection
       />

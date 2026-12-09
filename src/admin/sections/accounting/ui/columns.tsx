@@ -66,7 +66,7 @@ export function createdColumn<Row extends { created_at: string }>(): ISimpleColu
 
 function LedgerAccounts({ ledgers }: { ledgers: TLedgerEntry[] }) {
   return (
-    <span className="flex min-w-0 flex-col">
+    <span className="flex min-w-0 flex-col leading-tight">
       {ledgers.map((ledger) => (
         <span key={ledger.id} className="truncate">
           <AdminLink kind="account" id={ledger.account_id} label={ledger.account_name} />

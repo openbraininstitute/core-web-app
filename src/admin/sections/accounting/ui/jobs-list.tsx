@@ -35,7 +35,7 @@ const COLUMNS: Array<ISimpleColumn<TAccountingJob>> = [
     header: 'Job',
     width: { flex: 2, minWidth: 220 },
     renderCell: (job) => (
-      <span className="flex min-w-0 flex-col">
+      <span className="flex min-w-0 flex-col leading-tight">
         <AdminLink
           kind="accountingJob"
           id={job.id}
