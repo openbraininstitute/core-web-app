@@ -1,4 +1,5 @@
 import { BreadcrumbTrail } from '@/ui/molecules/breadcrumb';
+import { ButtonCopyId } from '@/ui/molecules/button-copy-id';
 
 import { StatusPill } from './status-pill';
 
@@ -6,12 +7,14 @@ import type { ReactNode } from 'react';
 
 export function PageHeader({
   title,
+  id,
   parent,
   deleted,
   actions,
   children,
 }: {
   title: string;
+  id?: string;
   parent?: { label: string; href: string };
   deleted?: boolean;
   actions?: ReactNode;
@@ -30,6 +33,19 @@ export function PageHeader({
       <div className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <h1 className="text-primary-9 truncate text-xl font-bold">{title}</h1>
+          {id && (
+            <ButtonCopyId
+              value={id}
+              tooltip={<span className="font-mono">{id}</span>}
+              classNames={{
+                button: 'h-8 shrink-0 flex-row-reverse gap-1 pr-2 pl-1',
+                icon: 'size-6 border-transparent',
+                glyph: 'size-3.5',
+              }}
+            >
+              <span className="text-sm">ID</span>
+            </ButtonCopyId>
+          )}
           {deleted && <StatusPill tone="bad">Deleted</StatusPill>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}

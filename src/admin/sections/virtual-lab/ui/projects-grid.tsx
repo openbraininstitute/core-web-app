@@ -1,10 +1,8 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-
 import { adminQueryKeys } from '../../../query-keys';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
-import { AdminLink, adminHref } from '../../../shell/admin-link';
+import { AdminLink } from '../../../shell/admin-link';
 import { listProjects } from '../api/admin';
 import { createdColumn, deletableRowId, nameColumn } from './columns';
 
@@ -14,7 +12,7 @@ import type { AdminProject } from '../api/admin-types';
 const PROJECTS_SOURCE = pagedSource(listProjects);
 
 const COLUMNS: Array<ISimpleColumn<AdminProject>> = [
-  nameColumn(),
+  nameColumn('project'),
   {
     id: 'virtual_lab',
     header: 'Virtual lab',
@@ -39,8 +37,6 @@ export function ProjectsGrid({
   params: Record<string, unknown>;
   fill?: boolean;
 }) {
-  const router = useRouter();
-
   return (
     <AdminPagedGrid<AdminProject>
       fill={fill}
@@ -50,7 +46,6 @@ export function ProjectsGrid({
       dataSource={PROJECTS_SOURCE}
       queryKey={adminQueryKeys.projects()}
       params={params}
-      onRowClick={(project) => router.push(adminHref('project', project.id))}
     />
   );
 }

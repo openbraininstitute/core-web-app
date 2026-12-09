@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { Button } from '@/ui/molecules/button';
@@ -10,7 +9,7 @@ import { formatDateTime } from '../../../shared/format';
 import { AdminQueryGrid } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
 import { StatusPill } from '../../../shared/status-pill';
-import { adminHref } from '../../../shell/admin-link';
+import { AdminLink } from '../../../shell/admin-link';
 import { CourseStatus } from '../api/admin-types';
 import { searchCourses } from '../api/education';
 import { CourseCreate } from './course-form';
@@ -34,7 +33,16 @@ const COLUMNS: Array<ISimpleColumn<AdminCourse>> = [
     id: 'lab',
     header: 'Virtual lab',
     width: { flex: 2, minWidth: 240 },
-    getValue: (course) => course.virtual_lab_name,
+    renderCell: (course) => (
+      <span className="flex min-w-0">
+        <AdminLink
+          kind="course"
+          id={course.id}
+          label={course.virtual_lab_name || undefined}
+          className="truncate font-semibold"
+        />
+      </span>
+    ),
   },
   {
     id: 'status',
@@ -63,7 +71,6 @@ const COLUMNS: Array<ISimpleColumn<AdminCourse>> = [
 ];
 
 export function CoursesList() {
-  const router = useRouter();
   const [creating, setCreating] = useState(false);
   const { params, controls } = useListFilters({ placeholder: 'Search by virtual lab name' });
   const { query } = params;
@@ -86,10 +93,9 @@ export function CoursesList() {
         <AdminQueryGrid<AdminCourse>
           what="courses"
           columns={COLUMNS}
-          getRowId={({ id, status }) => `${id}:${status}`}
+          getRowId={({ id, status, virtual_lab_name: lab }) => `${id}:${status}:${lab}`}
           queryKey={adminQueryKeys.courses(query)}
           queryFn={(signal) => searchCourses(query, signal)}
-          onRowClick={(course) => router.push(adminHref('course', course.id))}
         />
       ) : (
         <p className="text-neutral-4">Search to see courses.</p>

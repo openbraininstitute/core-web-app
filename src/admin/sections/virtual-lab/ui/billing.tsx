@@ -157,6 +157,7 @@ export function SubscriptionsGrid({ params, acrossOwners }: BillingGridProps<Sub
       <AdminPagedGrid<AdminSubscription>
         fill={acrossOwners}
         what="subscriptions"
+        urlKey={acrossOwners ? undefined : 'subscriptions'}
         columns={columns}
         getRowId={({ id, status }) => `${id}:${status}`}
         dataSource={SUBSCRIPTIONS_SOURCE}
@@ -193,6 +194,7 @@ export function PaymentsGrid({ params, acrossOwners }: BillingGridProps<PaymentF
     <AdminPagedGrid<AdminPayment>
       fill={acrossOwners}
       what="payments"
+      urlKey={acrossOwners ? undefined : 'payments'}
       columns={acrossOwners ? PAYMENT_COLUMNS_ACROSS_OWNERS : PAYMENT_COLUMNS}
       getRowId={(payment) => payment.id}
       dataSource={PAYMENTS_SOURCE}

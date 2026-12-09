@@ -1,12 +1,10 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-
 import { adminQueryKeys } from '../../../query-keys';
 import { formatDateTime } from '../../../shared/format';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
-import { AdminLink, adminHref } from '../../../shell/admin-link';
+import { AdminLink } from '../../../shell/admin-link';
 import { listLabs } from '../api/admin';
 import { createdColumn, deletableRowId, nameColumn } from './columns';
 import { useListFilters } from './list-filters';
@@ -18,7 +16,7 @@ import type { AdminLab } from '../api/admin-types';
 const LABS_SOURCE = pagedSource(listLabs);
 
 const COLUMNS: Array<ISimpleColumn<AdminLab>> = [
-  nameColumn(),
+  nameColumn('vlab'),
   {
     id: 'owner',
     header: 'Owner',
@@ -42,7 +40,6 @@ const COLUMNS: Array<ISimpleColumn<AdminLab>> = [
 ];
 
 export function LabsList() {
-  const router = useRouter();
   const { params, controls } = useListFilters({
     scoped: true,
     placeholder: 'Search by name, or paste an id or a link',
@@ -61,7 +58,6 @@ export function LabsList() {
         dataSource={LABS_SOURCE}
         queryKey={adminQueryKeys.labs()}
         params={params}
-        onRowClick={(lab) => router.push(adminHref('vlab', lab.id))}
       />
     </div>
   );

@@ -1,13 +1,12 @@
 'use client';
 
 import { Segmented } from 'antd';
-import { useRouter } from 'next/navigation';
 import { parseAsBoolean, useQueryState } from 'nuqs';
 
 import { adminQueryKeys } from '../../../query-keys';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
-import { AdminLink, adminHref } from '../../../shell/admin-link';
+import { AdminLink } from '../../../shell/admin-link';
 import { CapabilityGate } from '../../../shell/capability-gate';
 import { shallow } from '../../virtual-lab/ui/list-filters';
 import { listPrices } from '../api';
@@ -40,8 +39,13 @@ const COLUMNS: Array<ISimpleColumn<TPrice>> = [
     header: 'Price',
     width: { flex: 2, minWidth: 240 },
     renderCell: (price) => (
-      <span className="flex min-w-0 flex-col">
-        <span className="text-primary-9 truncate font-semibold">{price.service_subtype}</span>
+      <span className="flex min-w-0 flex-col leading-tight">
+        <AdminLink
+          kind="accountingPrice"
+          id={String(price.id)}
+          label={price.service_subtype || `#${price.id}`}
+          className="max-w-full self-start truncate font-semibold"
+        />
         <span className="text-neutral-4 truncate text-sm">
           #{price.id} · {SERVICE_TYPE_LABELS[price.service_type]}
         </span>
@@ -71,7 +75,6 @@ const COLUMNS: Array<ISimpleColumn<TPrice>> = [
 ];
 
 export function PricesList() {
-  const router = useRouter();
   const lab = useIdFilter(AccountingFilter.Vlab, 'Lab');
   const type = useOptionFilter({
     key: 'type',
@@ -130,7 +133,6 @@ export function PricesList() {
             only_default: !lab.id && defaultsOnly ? true : undefined,
           } satisfies TPriceFilters
         }
-        onRowClick={(price) => router.push(adminHref('accountingPrice', String(price.id)))}
       />
     </div>
   );

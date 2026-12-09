@@ -17,7 +17,9 @@ const ROUTES = {
   accountingPrice: 'accounting/prices',
 };
 
-export function adminHref(kind: keyof typeof ROUTES, id: string) {
+export type TAdminLinkKind = keyof typeof ROUTES;
+
+export function adminHref(kind: TAdminLinkKind, id: string) {
   return `${ADMIN_ROOT}/${ROUTES[kind]}/${encodeURIComponent(id)}`;
 }
 
@@ -26,18 +28,21 @@ export function AdminLink({
   kind,
   id,
   label,
+  className,
 }: {
-  kind: keyof typeof ROUTES;
+  kind: TAdminLinkKind;
   id: string | null | undefined;
   label?: ReactNode;
+  className?: string;
 }) {
   if (!id) return <span className="text-neutral-4">—</span>;
 
   return (
     <Link
       href={adminHref(kind, id)}
-      title={id}
-      className={cn('text-primary-9 hover:underline', !label && 'font-mono text-sm')}
+      prefetch={false}
+      title={label ? undefined : id}
+      className={cn('text-primary-9 hover:underline', !label && 'font-mono text-sm', className)}
     >
       {label ?? `${id.slice(0, 8)}…`}
     </Link>

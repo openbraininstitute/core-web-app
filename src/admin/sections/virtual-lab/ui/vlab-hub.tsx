@@ -190,6 +190,7 @@ function LabPage({ lab }: { lab: AdminLab }) {
     <div className="flex flex-col gap-4">
       <PageHeader
         title={lab.name}
+        id={lab.id}
         parent={{ label: 'Virtual labs', href: LABS_HREF }}
         deleted={lab.deleted}
         actions={!lab.deleted && <LabActions lab={lab} />}

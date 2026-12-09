@@ -1,11 +1,8 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-
 import { adminQueryKeys } from '../../../query-keys';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
-import { adminHref } from '../../../shell/admin-link';
 import { useListFilters } from '../../virtual-lab/ui/list-filters';
 import { listVlabAccounts } from '../api';
 import { accountNameColumn, createdColumn, creditsColumn } from './columns';
@@ -23,7 +20,6 @@ const COLUMNS: Array<ISimpleColumn<TVlabAccount>> = [
 ];
 
 export function AccountsList() {
-  const router = useRouter();
   const search = useListFilters({ placeholder: 'Search by name' });
   const enabled = useEnabledFilter();
 
@@ -51,7 +47,6 @@ export function AccountsList() {
             enabled: enabled.enabled,
           } satisfies TVlabAccountFilters
         }
-        onRowClick={(account) => router.push(adminHref('account', account.id))}
       />
     </div>
   );

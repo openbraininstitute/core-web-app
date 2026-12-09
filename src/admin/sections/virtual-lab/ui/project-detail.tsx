@@ -124,6 +124,7 @@ function ProjectPage({ project }: { project: AdminProject }) {
     <div className="flex flex-col gap-4">
       <PageHeader
         title={project.name}
+        id={project.id}
         parent={{ label: 'Projects', href: `${ADMIN_ROOT}/projects` }}
         deleted={project.deleted}
         actions={<ProjectActions project={project} />}

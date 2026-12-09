@@ -1,7 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
 
 import { adminQueryKeys } from '../../../query-keys';
 import { useDayRange } from '../../../shared/day';
@@ -9,7 +8,7 @@ import { errorReason } from '../../../shared/errors';
 import { formatDateTime } from '../../../shared/format';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
-import { AdminLink, adminHref } from '../../../shell/admin-link';
+import { AdminLink } from '../../../shell/admin-link';
 import { getSystemBalance, listReport, reportPath } from '../api';
 import { dayBounds, reportUsage } from '../helpers';
 import { AccountingFilter } from '../types';
@@ -34,10 +33,13 @@ const COLUMNS: Array<ISimpleColumn<TJobReport>> = [
     header: 'Service',
     width: { flex: 2, minWidth: 220 },
     renderCell: (report) => (
-      <span className="flex min-w-0 flex-col">
-        <span className="text-primary-9 truncate">
-          {'name' in report && report.name ? report.name : report.subtype}
-        </span>
+      <span className="flex min-w-0 flex-col leading-tight">
+        <AdminLink
+          kind="accountingJob"
+          id={report.job_id}
+          label={('name' in report && report.name) || report.subtype || undefined}
+          className="max-w-full self-start truncate"
+        />
         <span className="text-neutral-4 truncate text-sm">{report.type}</span>
       </span>
     ),
@@ -76,7 +78,6 @@ function SystemBalance() {
 }
 
 export function Reports() {
-  const router = useRouter();
   const vlab = useIdFilter(AccountingFilter.Vlab, 'Virtual lab');
   const project = useIdFilter(AccountingFilter.Project, 'Project');
   const range = useDayRange();
@@ -112,7 +113,6 @@ export function Reports() {
             started_before: bounds.before,
           } satisfies { path: string } & TReportFilters
         }
-        onRowClick={(report) => router.push(adminHref('accountingJob', report.job_id))}
       />
     </div>
   );

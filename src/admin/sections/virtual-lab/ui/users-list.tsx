@@ -1,13 +1,11 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-
 import { adminQueryKeys } from '../../../query-keys';
 import { formatDateTime } from '../../../shared/format';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
 import { StatusPill } from '../../../shared/status-pill';
-import { adminHref } from '../../../shell/admin-link';
+import { AdminLink } from '../../../shell/admin-link';
 import { searchUsers } from '../api/admin';
 import { useListFilters } from './list-filters';
 import { userDisplayName } from './user-roles';
@@ -23,7 +21,14 @@ const COLUMNS: Array<ISimpleColumn<AdminUser>> = [
     header: 'Name',
     width: { flex: 2, minWidth: 220 },
     renderCell: (user) => (
-      <span className="text-primary-9 truncate font-semibold">{userDisplayName(user)}</span>
+      <span className="flex min-w-0">
+        <AdminLink
+          kind="user"
+          id={user.id}
+          label={userDisplayName(user) || undefined}
+          className="truncate font-semibold"
+        />
+      </span>
     ),
   },
   {
@@ -53,7 +58,6 @@ const COLUMNS: Array<ISimpleColumn<AdminUser>> = [
 ];
 
 export function UsersList() {
-  const router = useRouter();
   const { params, controls } = useListFilters({
     placeholder: 'Search by name, username or email',
   });
@@ -66,13 +70,12 @@ export function UsersList() {
         fill
         what="users"
         columns={COLUMNS}
-        getRowId={({ id, enabled, firstName, lastName }) =>
-          `${id}:${enabled}:${firstName}:${lastName}`
+        getRowId={({ id, enabled, username, firstName, lastName }) =>
+          `${id}:${enabled}:${username}:${firstName}:${lastName}`
         }
         dataSource={USERS_SOURCE}
         queryKey={adminQueryKeys.users()}
         params={params}
-        onRowClick={(user) => router.push(adminHref('user', user.id))}
       />
     </div>
   );
