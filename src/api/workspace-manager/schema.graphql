@@ -1,0 +1,1853 @@
+"""
+The name this had in the old virtual-lab-api.
+"""
+directive @legacy(name: String!) on OBJECT | FIELD_DEFINITION | ENUM_VALUE
+
+schema {
+  query: Query
+  mutation: Mutation
+  subscription: SubscriptionRoot
+}
+
+input AcceptInviteInput {
+  """
+  The token from the emailed link.
+  """
+  token: String!
+}
+
+type AcceptInvitePayload {
+  invite: Invite
+
+  """
+  The caller's role after accepting. An invite never lowers a role.
+  """
+  role: Role
+  errors: [UserError!]!
+}
+
+input ActivateEnrolmentInput {
+  courseUuid: UUID!
+}
+
+type ActivateEnrolmentPayload {
+  enrolment: Enrolment
+  errors: [UserError!]!
+}
+
+input AddressInput {
+  street: String = null
+  postalCode: String = null
+  locality: String = null
+  region: String = null
+}
+
+input AssignSeatsInput {
+  courseUuid: UUID! @legacy(name: "course_id")
+  students: [StudentInput!]!
+
+  """
+  UUIDv7 idempotency key, if no header can be sent.
+  """
+  clientMutationId: String = null
+}
+
+type AssignSeatsPayload {
+  assignments: [SeatAssignment!]!
+  errors: [UserError!]!
+}
+
+type Balance @legacy(name: "VlabBalance | ProjBalance") {
+  balance: Decimal!
+  reservation: Decimal!
+}
+
+type BasicUserError implements UserError {
+  code: ErrorCode!
+  message: String!
+
+  """
+  Input field the error is about, when there is one.
+  """
+  path: [String!]
+}
+
+input BillingAddressInput {
+  country: String!
+  name: String = null
+  line1: String = null
+  line2: String = null
+  city: String = null
+  state: String = null
+  postalCode: String = null
+}
+
+enum BillingFlow {
+  STANDALONE
+  SUBSCRIPTION
+}
+
+enum BillingInterval {
+  MONTH
+  YEAR
+}
+
+type BillingQuote @legacy(name: "BillingQuoteResponse") {
+  uuid: UUID! @legacy(name: "quote_id")
+  flow: BillingFlow!
+  virtualLabUuid: UUID @legacy(name: "virtual_lab_id")
+  credits: Int
+  subtotalMinor: Int! @legacy(name: "subtotal")
+  taxMinor: Int! @legacy(name: "tax_amount")
+  totalMinor: Int! @legacy(name: "total")
+  currency: String!
+  taxCountry: String
+  discountPct: Int
+  expiresAt: DateTime!
+}
+
+"""
+Ids and names the circle shows. Null until known.
+"""
+type BootstrapData {
+  virtualLabUuid: UUID
+  virtualLabName: String
+  projectUuid: UUID
+  projectName: String
+}
+
+input BootstrapProfileInput {
+  firstName: String!
+  lastName: String!
+  email: String!
+
+  """
+  ISO 3166-1 alpha-2, e.g. CH.
+  """
+  country: String!
+}
+
+"""
+WAITING: the run needs a name from the user.
+"""
+enum BootstrapRunStatus {
+  PENDING
+  RUNNING
+  WAITING
+  COMPLETED
+  FAILED
+}
+
+"""
+A step of the circle: identity, lab or project.
+"""
+enum BootstrapStep {
+  IDENTITY
+  VIRTUAL_LAB
+  PROJECT
+}
+
+type BootstrapStepEvent @legacy(name: "StreamChunk (api/sync/boot)") {
+  step: BootstrapStep!
+  status: BootstrapStepStatus!
+  progress: Int!
+  message: String!
+  errorCode: String
+  data: BootstrapData!
+}
+
+enum BootstrapStepStatus {
+  IN_PROGRESS
+  COMPLETED
+  PASSED
+  ERROR
+  RETRYABLE
+}
+
+input BootstrapWorkspaceInput {
+  profile: BootstrapProfileInput = null
+
+  """
+  Affiliation.
+  """
+  entity: String = null
+
+  """
+  Only after a VIRTUAL_LAB_NAME_TAKEN answer: the name the user chose. Omit to use the derived name.
+  """
+  virtualLabName: String = null
+}
+
+type BootstrapWorkspacePayload {
+  bootstrap: WorkspaceBootstrap
+  errors: [UserError!]!
+}
+
+input CancelInviteInput {
+  inviteUuid: UUID!
+}
+
+type CancelInvitePayload {
+  invite: Invite
+  errors: [UserError!]!
+}
+
+input CancelSubscriptionInput {
+  subscriptionUuid: UUID! @legacy(name: "subscription_id")
+  reason: String = null
+}
+
+type CancelSubscriptionPayload {
+  subscription: Subscription
+  processing: Boolean!
+  errors: [UserError!]!
+}
+
+input ChangeMemberRoleInput {
+  virtualLabUuid: UUID!
+  userId: UUID!
+
+  """
+  ADMIN or MEMBER; any other role is BAD_USER_INPUT.
+  """
+  role: Role!
+
+  """
+  Set for a project role. Omit for the lab role.
+  """
+  projectUuid: UUID = null
+}
+
+type ChangeMemberRolePayload {
+  member: Member
+  errors: [UserError!]!
+}
+
+input ClaimEnrolmentInput {
+  enrolmentUuid: UUID! @legacy(name: "enrolment_id")
+}
+
+type ClaimEnrolmentPayload {
+  enrolment: Enrolment
+  errors: [UserError!]!
+}
+
+enum ComputeCell {
+  CELL_A
+  CELL_B
+}
+
+input ConfirmEmailVerificationInput {
+  virtualLabUuid: UUID! @legacy(name: "virtual_lab_id")
+  email: String!
+  code: String!
+}
+
+type Country @legacy(name: "static/country.json") {
+  code: String!
+  name: String!
+}
+
+type Course implements Node @legacy(name: "CourseOut") {
+  """
+  The Globally Unique ID of this object
+  """
+  id: ID!
+  uuid: UUID! @legacy(name: "id")
+  virtualLabUuid: UUID! @legacy(name: "virtual_lab_id")
+  institutionUuid: UUID! @legacy(name: "institution_id")
+  templateProjectUuid: UUID! @legacy(name: "template_project_id")
+  startDate: DateTime!
+  endDate: DateTime!
+  lastDropDate: DateTime!
+  status: CourseStatus!
+  creditsPerSeat: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+
+  """
+  Students of the course, newest first, dropped ones flagged. Lab admins only.
+  """
+  enrolments(offset: Int! = 0, limit: Int! = 20): EnrolmentPage!
+    @legacy(name: "GET /courses/{course_id}/enrolments")
+
+  """
+  Seats of the course in creation order. Lab admins only.
+  """
+  seats(offset: Int! = 0, limit: Int! = 20): SeatPage!
+    @legacy(name: "GET /seats/courses/{course_id}")
+}
+
+enum CourseStatus {
+  DRAFT
+  ACTIVE
+  VOIDED
+}
+
+input CreateBillingQuoteInput {
+  virtualLabUuid: UUID! @legacy(name: "virtual_lab_id")
+  flow: BillingFlow!
+  currency: String!
+  billingAddress: BillingAddressInput!
+  credits: Int = null
+  tier: TierCode = null
+  interval: BillingInterval = null
+
+  """
+  UUIDv7 idempotency key, if no header can be sent.
+  """
+  clientMutationId: String = null
+}
+
+type CreateBillingQuotePayload {
+  quote: BillingQuote
+  errors: [UserError!]!
+}
+
+input CreateProjectInput {
+  virtualLabUuid: UUID! @legacy(name: "virtual_lab_id (path)")
+  name: String!
+  description: String = null
+
+  """
+  UUIDv7 idempotency key, if no header can be sent.
+  """
+  clientMutationId: String = null
+}
+
+type CreateProjectPayload {
+  project: Project
+  errors: [UserError!]!
+}
+
+input CreateSetupIntentInput {
+  """
+  UUIDv7 idempotency key, if no header can be sent.
+  """
+  clientMutationId: String = null
+}
+
+type CreateSetupIntentPayload {
+  setupIntent: SetupIntent
+  errors: [UserError!]!
+}
+
+input CreateSubscriptionInput {
+  quoteUuid: UUID! @legacy(name: "billing_quote_id")
+  paymentMethodId: String!
+
+  """
+  Also save the billing address in the user's profile.
+  """
+  syncBillingAddressToProfile: Boolean! = true
+
+  """
+  UUIDv7 idempotency key, if no header can be sent.
+  """
+  clientMutationId: String = null
+}
+
+type CreateSubscriptionPayload {
+  subscription: Subscription
+  processing: Boolean!
+  errors: [UserError!]!
+}
+
+input CreateVirtualLabInput {
+  name: String!
+  referenceEmail: String!
+  entity: String!
+  description: String = null
+  computeCell: ComputeCell! = CELL_A
+  kind: VirtualLabKind! = REGULAR @legacy(name: "is_course")
+
+  """
+  UUIDv7 idempotency key, if no header can be sent.
+  """
+  clientMutationId: String = null
+}
+
+type CreateVirtualLabPayload {
+  virtualLab: VirtualLab
+  errors: [UserError!]!
+}
+
+type CreditConversion @legacy(name: "CreditConversionResponse") {
+  credits: Int!
+  currency: String!
+
+  """
+  Price per credit, in major units.
+  """
+  rate: Decimal!
+  discountPct: Int!
+  subtotalMinor: Int! @legacy(name: "amount")
+}
+
+type CreditPurchase @legacy(name: "StandalonePaymentResponse") {
+  status: CreditPurchaseStatus!
+  paymentIntentId: String
+
+  """
+  Set while the browser must confirm, in REQUIRES_ACTION.
+  """
+  clientSecret: String
+  receiptUrl: String
+}
+
+enum CreditPurchaseStatus {
+  SUCCEEDED
+  REQUIRES_ACTION
+  PROCESSING
+}
+
+"""
+Date with time (isoformat)
+"""
+scalar DateTime
+
+"""
+Decimal (fixed-point)
+"""
+scalar Decimal
+
+input DropSeatsInput {
+  courseUuid: UUID! @legacy(name: "course_id")
+  seatUuids: [UUID!]! @legacy(name: "seat_ids")
+}
+
+type DropSeatsPayload {
+  seats: [SeatDrop!]!
+  errors: [UserError!]!
+}
+
+type EmailVerificationPayload @legacy(name: "VerificationCodeEmailResponseData") {
+  status: EmailVerificationStatus
+
+  """
+  Seconds the code stays valid, or seconds until tries are allowed again.
+  """
+  remainingSeconds: Int @legacy(name: "remaining_time")
+  remainingAttempts: Int @legacy(name: "remaining_attempts")
+  errors: [UserError!]!
+}
+
+enum EmailVerificationStatus {
+  LOCKED
+  NOT_MATCH
+  REGISTERED
+  CODE_SENT
+  EXPIRED
+  VERIFIED
+  WAITING
+}
+
+type Enrolment @legacy(name: "EnrolmentOut | ClaimEnrolmentResponse") {
+  uuid: UUID! @legacy(name: "id | enrolment_id")
+  courseUuid: UUID! @legacy(name: "course_id")
+  projectUuid: UUID! @legacy(name: "project_id")
+
+  """
+  The seat. Empty once a dropped student's seat went back to the pool.
+  """
+  seatUuid: UUID @legacy(name: "seat.id")
+  contactEmail: String!
+  studentId: String!
+  claimedBy: UUID
+  isDropped: Boolean!
+  droppedAt: DateTime
+  activatedAt: DateTime
+  state: EnrolmentState!
+  createdAt: DateTime!
+}
+
+"""
+One page of a list (offset paging).
+"""
+type EnrolmentPage {
+  items: [Enrolment!]!
+  pageInfo: PageInfo!
+
+  """
+  Number of all matching items. Costs one COUNT, so select it only if needed.
+  """
+  totalCount: Int!
+}
+
+"""
+Where an enrolment's project stands.
+"""
+enum EnrolmentState {
+  ACTIVE
+  PROVISIONING
+  FAILED
+}
+
+enum ErrorCode {
+  IDEMPOTENCY_KEY_REQUIRED
+  IDEMPOTENCY_KEY_INVALID
+  IDEMPOTENCY_KEY_REUSED
+  CONFLICT
+  RUN_NOT_WAITING
+  RUN_NOT_FAILED
+  RUN_NOT_REPAIRABLE
+  INCIDENT_NOT_OPEN
+  PROVISIONING_FAILED
+  SEARCH_TEXT_INVALID
+  NOTHING_TO_UPDATE
+  PROFILE_EMAIL_TAKEN
+  PROFILE_REQUIRED
+  EMAIL_CODE_RATE_LIMITED
+  EMAIL_VERIFY_RATE_LIMITED
+  EMAIL_CODE_NOT_ACTIVE
+  EMAIL_CODE_INVALID
+  EMAIL_ALREADY_VERIFIED
+  EMAIL_CHECK_RATE_LIMITED
+  BOOTSTRAP_RATE_LIMITED
+  USER_NOT_FOUND
+  VIRTUAL_LAB_NAME_INVALID
+  VIRTUAL_LAB_NAME_TAKEN
+  OWNER_ALREADY_HAS_VIRTUAL_LAB
+  COURSE_LAB_NOT_ALLOWED
+  VIRTUAL_LAB_NOT_FOUND
+  VIRTUAL_LAB_NOT_ACTIVE
+  VIRTUAL_LAB_DELETED
+  VIRTUAL_LAB_HAS_COURSE
+  PROJECT_NAME_INVALID
+  PROJECT_NAME_TAKEN
+  PROJECT_LIMIT_REACHED
+  PROJECT_NOT_FOUND
+  PROJECT_NOT_READY
+  PROJECT_ALREADY_DELETED
+  PROJECT_NOT_DELETED
+  OWNER_ROLE_LOCKED
+  LAST_ADMIN
+  NOT_A_MEMBER
+  SELF_ROLE_CHANGE
+  INVITE_NOT_PENDING
+  INVITE_EXPIRED
+  INVITE_TOKEN_INVALID
+  INVITE_NOT_FOUND
+  INVITE_RATE_LIMITED
+  CREDITS_INVALID
+  CREDIT_RATE_NOT_FOUND
+  CREDIT_RATE_OVERLAPS
+  CREDITS_NOT_APPLIED
+  CURRENCY_INVALID
+  TIER_NOT_FOUND
+  QUOTE_NOT_FOUND
+  QUOTE_EXPIRED
+  QUOTE_MISMATCH
+  CARD_COUNTRY_MISMATCH
+  PAYMENT_DECLINED
+  PAYMENT_REJECTED
+  PAYMENT_PROVIDER_UNAVAILABLE
+  SUBSCRIPTION_ALREADY_ACTIVE
+  SUBSCRIPTION_NOT_FOUND
+  SUBSCRIPTION_ALREADY_CANCELED
+  COURSE_LAB_BUDGET_LOCKED
+  PROMOTION_CODE_NOT_FOUND
+  PROMOTION_CODE_NOT_YET_VALID
+  PROMOTION_CODE_EXPIRED
+  PROMOTION_CODE_EXHAUSTED
+  PROMOTION_CODE_ALREADY_USED
+  PROMOTION_CODE_OVERLAPS
+  PROMOTION_RATE_LIMITED
+  PROMOTION_WINDOW_INVALID
+  PROMOTION_MAX_USES_TOO_LOW
+  INSTITUTION_NOT_FOUND
+  INSTITUTION_NAME_TAKEN
+  COURSE_NOT_FOUND
+  COURSE_NOT_ACTIVE
+  COURSE_NOT_STARTED
+  COURSE_ENDED
+  COURSE_DROP_DATE_PASSED
+  COURSE_DROP_DATE_NOT_PASSED
+  COURSE_DATES_INVALID
+  COURSE_NOT_DRAFT
+  COURSE_IS_ACTIVE
+  COURSE_BUSY
+  COURSE_ALREADY_EXISTS
+  COURSE_INSTITUTION_MISMATCH
+  NOT_A_COURSE_LAB
+  ENROLMENT_NOT_FOUND
+  ENROLMENT_DROPPED
+  ENROLMENT_ALREADY_CLAIMED
+  ENROLMENT_NOT_CLAIMED
+  ENROLMENT_NOT_READY
+  ENROLMENT_ALREADY_EXISTS
+  SEATS_NOT_AVAILABLE
+  SEAT_NOT_FOUND
+  SEAT_HAS_NO_ENROLMENT
+  SEAT_DROP_FAILED
+}
+
+type Invite implements Node @legacy(name: "VirtualLabInvite | ProjectInvite") {
+  """
+  The Globally Unique ID of this object
+  """
+  id: ID!
+  uuid: UUID! @legacy(name: "id | invite_id")
+  virtualLabUuid: UUID! @legacy(name: "virtual_lab_id")
+  projectUuid: UUID @legacy(name: "project_id")
+  email: String! @legacy(name: "user_email")
+  role: Role!
+  status: InviteStatus! @legacy(name: "accepted")
+  inviterId: UUID!
+  inviteeUserId: UUID @legacy(name: "user_id")
+  expiresAt: DateTime!
+  acceptedAt: DateTime
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+input InviteMemberInput {
+  virtualLabUuid: UUID!
+  email: String!
+
+  """
+  ADMIN or MEMBER; any other role is BAD_USER_INPUT.
+  """
+  role: Role!
+
+  """
+  Set to invite into a project. Omit for the lab.
+  """
+  projectUuid: UUID = null
+}
+
+type InviteMemberPayload {
+  invite: Invite
+  errors: [UserError!]!
+}
+
+"""
+One page of a list (offset paging).
+"""
+type InvitePage {
+  items: [Invite!]!
+  pageInfo: PageInfo!
+
+  """
+  Number of all matching items. Costs one COUNT, so select it only if needed.
+  """
+  totalCount: Int!
+}
+
+"""
+Life cycle of an invite.
+"""
+enum InviteStatus {
+  PENDING
+  ACCEPTED
+  CANCELED
+  EXPIRED
+}
+
+"""
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+"""
+scalar JSON
+  @specifiedBy(
+    url: "https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf"
+  )
+
+type LimitExceededError implements UserError {
+  code: ErrorCode!
+  message: String!
+
+  """
+  Input field the error is about, when there is one.
+  """
+  path: [String!]
+  limit: Int!
+}
+
+type Member @legacy(name: "UserWithInviteStatus | VirtualLabUser") {
+  userId: UUID! @legacy(name: "id")
+  username: String!
+  email: String
+  firstName: String
+  lastName: String
+  role: Role!
+}
+
+"""
+One page of a list (offset paging).
+"""
+type MemberPage {
+  items: [Member!]!
+  pageInfo: PageInfo!
+
+  """
+  Number of all matching items. Costs one COUNT, so select it only if needed.
+  """
+  totalCount: Int!
+}
+
+input MoveProjectBudgetInput {
+  projectUuid: UUID! @legacy(name: "project_id (path)")
+  amount: Decimal!
+
+  """
+  UUIDv7 idempotency key, if no header can be sent.
+  """
+  clientMutationId: String = null
+}
+
+type MoveProjectBudgetPayload @legacy(name: "BudgetAssignResponse | BudgetReverseResponse") {
+  project: Project
+  processing: Boolean!
+  errors: [UserError!]!
+}
+
+type Mutation {
+  """
+  Invite an email address into a lab or project. Resends the invite if one is pending.
+  """
+  inviteMember(input: InviteMemberInput!): InviteMemberPayload!
+    @legacy(name: "POST /virtual-labs/{id}/invites | POST …/projects/{id}/invites")
+
+  """
+  Cancel a pending invite.
+  """
+  cancelInvite(input: CancelInviteInput!): CancelInvitePayload!
+    @legacy(name: "POST /virtual-labs/{id}/invites/cancel | DELETE /admin/labs/{id}/invites/{id}")
+
+  """
+  Accept the invite an emailed link points at. The caller joins with its role.
+  """
+  acceptInvite(input: AcceptInviteInput!): AcceptInvitePayload!
+    @legacy(name: "POST /invites?token=")
+
+  """
+  Set a member's role, ADMIN or MEMBER, in a lab or project.
+  """
+  changeMemberRole(input: ChangeMemberRoleInput!): ChangeMemberRolePayload!
+    @legacy(name: "PATCH /virtual-labs/{lab}/users/role | PATCH …/projects/{project}/users/role")
+
+  """
+  Remove a member from a lab or project.
+  """
+  removeMember(input: RemoveMemberInput!): RemoveMemberPayload!
+    @legacy(
+      name: "DELETE /virtual-labs/{lab}/users/{user} | POST …/projects/{project}/users/detach"
+    )
+
+  """
+  Create a virtual lab. It is PROVISIONING until the worker finishes.
+  """
+  createVirtualLab(input: CreateVirtualLabInput!): CreateVirtualLabPayload!
+    @legacy(name: "POST /virtual-labs")
+
+  """
+  Create a project in a lab the caller administers.
+  """
+  createProject(input: CreateProjectInput!): CreateProjectPayload!
+    @legacy(name: "POST /virtual-labs/{virtual_lab_id}/projects")
+
+  """
+  Set up the caller's profile, first lab and first project in one durable run. Returns the caller's live run when there is one. Watch it with the workspaceBootstrap subscription or the SSE stream.
+  """
+  bootstrapWorkspace(input: BootstrapWorkspaceInput!): BootstrapWorkspacePayload!
+    @legacy(name: "POST /api/sync/boot (web app)")
+
+  """
+  Give a WAITING bootstrap run the name the user chose. It continues at once. A taken name leaves the run waiting.
+  """
+  resumeWorkspaceBootstrap(input: ResumeWorkspaceBootstrapInput!): BootstrapWorkspacePayload!
+    @legacy(name: "POST /api/sync/boot with resumeFromStep (web app)")
+
+  """
+  Rename or describe a lab the caller administers. A taken name gives VIRTUAL_LAB_NAME_TAKEN.
+  """
+  updateVirtualLab(input: UpdateVirtualLabInput!): UpdateVirtualLabPayload!
+    @legacy(name: "PATCH /virtual-labs/{virtual_lab_id}")
+
+  """
+  Rename or describe a project the caller administers. A taken name gives PROJECT_NAME_TAKEN.
+  """
+  updateProject(input: UpdateProjectInput!): UpdateProjectPayload!
+    @legacy(name: "PATCH /virtual-labs/{virtual_lab_id}/projects/{project_id}")
+
+  """
+  Create a Stripe SetupIntent so the browser can save a card.
+  """
+  createSetupIntent(input: CreateSetupIntentInput!): CreateSetupIntentPayload!
+    @legacy(name: "GET /payments/setup-intent")
+
+  """
+  Price credits or a tier for a lab, with tax where it applies.
+  """
+  createBillingQuote(input: CreateBillingQuoteInput!): CreateBillingQuotePayload!
+    @legacy(name: "POST /billing/quotes")
+
+  """
+  Buy credits for a lab with a saved card, at a quoted price.
+  """
+  purchaseCredits(input: PurchaseCreditsInput!): PurchaseCreditsPayload!
+    @legacy(name: "POST /payments/standalone")
+
+  """
+  Start a paid tier from a subscription quote, paid now or not at all.
+  """
+  createSubscription(input: CreateSubscriptionInput!): CreateSubscriptionPayload!
+    @legacy(name: "POST /subscriptions")
+
+  """
+  Stop renewal of the caller's paid tier. It runs to the end of the period.
+  """
+  cancelSubscription(input: CancelSubscriptionInput!): CancelSubscriptionPayload!
+    @legacy(name: "DELETE /subscriptions")
+
+  """
+  Claim the enrolment a course email links to. Any signed-in user may. A Keycloak refusal gives KEYCLOAK_UNAVAILABLE and changes nothing.
+  """
+  claimEnrolment(input: ClaimEnrolmentInput!): ClaimEnrolmentPayload!
+    @legacy(name: "POST /courses/claim")
+
+  """
+  Activate the caller's enrolment in a course that has started. An enrolment already active answers at once.
+  """
+  activateEnrolment(input: ActivateEnrolmentInput!): ActivateEnrolmentPayload!
+    @legacy(name: "POST /courses/{course_id}/enrolment/activate")
+
+  """
+  Enrol students on free seats. Each gets one project, funded with the course's credits per seat. All students get a seat, or none does.
+  """
+  assignSeats(input: AssignSeatsInput!): AssignSeatsPayload!
+    @legacy(name: "POST /seats/courses/{course_id}/assign")
+
+  """
+  Drop students. Removes their access, takes their credits back, and frees the seat once on an early drop. Works at any time and in any course status.
+  """
+  dropSeats(input: DropSeatsInput!): DropSeatsPayload!
+    @legacy(name: "POST /seats/courses/{course_id}/drop")
+
+  """
+  Redeem a promotion code for credits on a lab. Lab admins only. Uses are limited per user, per lab and in total.
+  """
+  redeemPromotionCode(input: RedeemPromotionCodeInput!): RedeemPromotionCodePayload!
+    @legacy(name: "POST /promotions/redeem")
+
+  """
+  Mail a six-digit code to an address. Lab admins only. Asking again while the code is valid mails the same code. At most three requests per hour per lab and address.
+  """
+  requestEmailVerificationCode(input: RequestEmailVerificationCodeInput!): EmailVerificationPayload!
+    @legacy(name: "POST /users/email/verification/generate")
+
+  """
+  Check the code. Lab admins only. A right code makes the address the lab's verified reference email. At most five tries per 15 minutes per lab and address.
+  """
+  confirmEmailVerification(input: ConfirmEmailVerificationInput!): EmailVerificationPayload!
+    @legacy(name: "POST /users/email/verification/confirm")
+
+  """
+  Set the caller's profile in Keycloak and mirror it on their Stripe customer.
+  """
+  updateProfile(input: UpdateProfileInput!): UpdateProfilePayload!
+    @legacy(name: "PATCH /users/profile | PATCH /users/onboarding/profile")
+
+  """
+  Remember the lab and project the caller opened.
+  """
+  setRecentWorkspace(input: SetRecentWorkspaceInput!): SetRecentWorkspacePayload!
+    @legacy(name: "POST /users/preferences/recent-workspace")
+
+  """
+  Change one feature's onboarding status. The answer lists every feature.
+  """
+  setOnboardingStatus(input: SetOnboardingStatusInput!): SetOnboardingStatusPayload!
+    @legacy(name: "PUT /users/preferences/onboarding/{feature}")
+
+  """
+  Set the caller's workspace hierarchy and species preference.
+  """
+  updatePreferences(input: UpdatePreferencesInput!): UpdatePreferencesPayload!
+    @legacy(name: "PATCH /users/preferences/workspace-hierarchy-species")
+
+  """
+  Move credits from the lab to one of its projects. Lab admins only. Send an Idempotency-Key.
+  """
+  assignProjectBudget(input: MoveProjectBudgetInput!): MoveProjectBudgetPayload!
+    @legacy(name: "POST …/projects/{project_id}/accounting/budget/assign")
+
+  """
+  Move credits from a project back to its lab. Lab admins only. Send an Idempotency-Key.
+  """
+  reverseProjectBudget(input: MoveProjectBudgetInput!): MoveProjectBudgetPayload!
+    @legacy(name: "POST …/projects/{project_id}/accounting/budget/reverse")
+}
+
+"""
+An object with a Globally Unique ID
+"""
+interface Node {
+  """
+  The Globally Unique ID of this object
+  """
+  id: ID!
+}
+
+enum OnboardingFeature {
+  WORKSPACE_DATA
+  WORKSPACE_PROJECT
+  WORKSPACE_WORKFLOW
+  SIMULATION_SPIKE_REPLAY
+}
+
+type OnboardingStatus @legacy(name: "OnboardingStatus (dict by feature)") {
+  feature: OnboardingFeature!
+  completed: Boolean!
+  completedAt: DateTime
+  currentStep: Int
+  dismissed: Boolean!
+}
+
+"""
+Where this page is in the full list.
+"""
+type PageInfo {
+  offset: Int!
+  limit: Int!
+  hasNextPage: Boolean!
+}
+
+type Payment @legacy(name: "SubscriptionPayment | PaymentDetails") {
+  uuid: UUID! @legacy(name: "id")
+  kind: PaymentKind! @legacy(name: "standalone")
+  status: PaymentStatus!
+  virtualLabUuid: UUID @legacy(name: "virtual_lab_id")
+  amountPaidMinor: Int! @legacy(name: "amount_paid")
+  amountSubtotalMinor: Int @legacy(name: "amount_subtotal")
+  amountTaxMinor: Int @legacy(name: "amount_tax")
+  amountTotalMinor: Int @legacy(name: "amount_total")
+  currency: String!
+  taxCountry: String
+  creditsPurchased: Int
+  cardBrand: String
+  cardLast4: String
+  cardExpMonth: Int
+  cardExpYear: Int
+  receiptUrl: String
+  invoicePdfUrl: String @legacy(name: "invoice_pdf")
+  periodStart: DateTime
+  periodEnd: DateTime
+  paidAt: DateTime @legacy(name: "payment_date")
+  createdAt: DateTime!
+}
+
+enum PaymentKind {
+  SUBSCRIPTION
+  STANDALONE
+}
+
+"""
+One page of a list (offset paging).
+"""
+type PaymentPage {
+  items: [Payment!]!
+  pageInfo: PageInfo!
+
+  """
+  Number of all matching items. Costs one COUNT, so select it only if needed.
+  """
+  totalCount: Int!
+}
+
+enum PaymentStatus {
+  SUCCEEDED
+  PENDING
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+type Preferences @legacy(name: "WorkspaceHierarchySpeciesPreferenceResponse") {
+  workspaceHierarchySpecies: WorkspaceHierarchySpecies
+  updatedAt: DateTime
+}
+
+type Profile @legacy(name: "UserProfile") {
+  uuid: UUID! @legacy(name: "id")
+  username: String! @legacy(name: "preferred_username")
+  email: String
+  firstName: String
+  lastName: String
+  emailVerified: Boolean!
+  country: String
+  address: ProfileAddress
+}
+
+type ProfileAddress @legacy(name: "Address") {
+  street: String
+  postalCode: String
+  locality: String
+  region: String
+}
+
+type Project implements Node
+  @legacy(name: "Project | ProjectVlOut | ProjectDetailOut | ProjectCreateOut")
+{
+  """
+  The Globally Unique ID of this object
+  """
+  id: ID!
+
+  """
+  Raw id, for other OBI services.
+  """
+  uuid: UUID! @legacy(name: "id")
+  virtualLabUuid: UUID! @legacy(name: "virtual_lab_id")
+  ownerId: UUID!
+  status: ProvisioningStatus!
+  name: String!
+  description: String
+
+  """
+  The caller's role in this project, from Keycloak. Lab admins are admins.
+  """
+  viewerRole: Role!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+
+  """
+  The lab this project belongs to. Null if the caller is not in it.
+  """
+  virtualLab: VirtualLab
+
+  """
+  Members of this project with their role, from Keycloak, admins first.
+  """
+  members(offset: Int! = 0, limit: Int! = 20): MemberPage!
+    @legacy(name: "GET /virtual-labs/{virtual_lab_id}/projects/{project_id}/users")
+
+  """
+  Number of members (admins and members), live from Keycloak.
+  """
+  memberCount: Int! @legacy(name: "total_members | ProjectUsersCountOut.total")
+
+  """
+  Credits from accounting. Null when accounting did not answer in time.
+  """
+  balance: Balance @legacy(name: "GET …/projects/{project_id}/accounting/balance")
+
+  """
+  Job reports from accounting, for members and admins of the project's own groups. The offset must be a multiple of the limit. Null when accounting does not answer in time.
+  """
+  usageReports(offset: Int! = 0, limit: Int! = 20): UsageReportPage
+    @legacy(name: "GET …/projects/{project_id}/accounting/reports")
+
+  """
+  Invites to this project, newest first. Pending by default.
+  """
+  invites(status: InviteStatus = PENDING, offset: Int! = 0, limit: Int! = 20): InvitePage!
+    @legacy(name: "GET …/projects/{project_id}/users (invite_accepted=false)")
+}
+
+input ProjectFilter {
+  """
+  Part of the name or description, any case.
+  """
+  query: String = null @legacy(name: "query")
+}
+
+enum ProjectOrder {
+  CREATED_AT
+  UPDATED_AT
+  NAME
+}
+
+"""
+One page of a list (offset paging).
+"""
+type ProjectPage {
+  items: [Project!]!
+  pageInfo: PageInfo!
+
+  """
+  Number of all matching items. Costs one COUNT, so select it only if needed.
+  """
+  totalCount: Int!
+}
+
+input ProjectSort {
+  orderBy: ProjectOrder! = CREATED_AT @legacy(name: "order_by")
+  direction: SortDirection! = DESC @legacy(name: "order_direction")
+}
+
+type ProjectVirtualLab @legacy(name: "ProjectVirtualLabMapping") {
+  projectUuid: UUID!
+  virtualLabUuid: UUID!
+}
+
+type PromotionRedemption @legacy(name: "PromotionRedeemResponse") {
+  uuid: UUID! @legacy(name: "usage_id")
+  credits: Decimal! @legacy(name: "credits_granted")
+}
+
+"""
+Setup state of a lab or project.
+"""
+enum ProvisioningStatus {
+  PROVISIONING
+  ACTIVE
+  FAILED
+  DISABLED
+}
+
+input PurchaseCreditsInput {
+  virtualLabUuid: UUID! @legacy(name: "virtual_lab_id")
+  quoteUuid: UUID! @legacy(name: "billing_quote_id")
+  paymentMethodId: String!
+
+  """
+  Also save the billing address in the user's profile.
+  """
+  syncBillingAddressToProfile: Boolean! = true
+
+  """
+  UUIDv7 idempotency key, if no header can be sent.
+  """
+  clientMutationId: String = null
+}
+
+type PurchaseCreditsPayload {
+  purchase: CreditPurchase
+  errors: [UserError!]!
+}
+
+type Query {
+  node(
+    """
+    The ID of the object.
+    """
+    id: ID!
+  ): Node
+
+  """
+  The caller.
+  """
+  viewer: Viewer!
+
+  """
+  Labs the caller belongs to, newest first.
+  """
+  virtualLabs(
+    filter: VirtualLabFilter = null
+    sort: VirtualLabSort = null
+    offset: Int! = 0
+    limit: Int! = 20
+  ): VirtualLabPage! @legacy(name: "GET /virtual-labs")
+
+  """
+  One lab by raw id. Null when it does not exist or the caller is not a member.
+  """
+  virtualLab(uuid: UUID!): VirtualLab @legacy(name: "GET /virtual-labs/{virtual_lab_id}")
+
+  """
+  One project by raw id. Null when not visible to the caller.
+  """
+  project(uuid: UUID!): Project
+    @legacy(name: "GET /virtual-labs/{virtual_lab_id}/projects/{project_id}")
+
+  """
+  The lab a project belongs to, for service accounts that are not members of it. Null when the project does not exist.
+  """
+  projectVirtualLab(projectUuid: UUID!): ProjectVirtualLab
+    @legacy(name: "GET /virtual-labs/projects/{project_id}/virtual-lab")
+
+  """
+  Whether a lab name is free, in any case.
+  """
+  virtualLabNameAvailable(name: String!): Boolean! @legacy(name: "GET /virtual-labs/_check")
+
+  """
+  Whether a project name is free in a lab the caller belongs to.
+  """
+  projectNameAvailable(virtualLabUuid: UUID!, name: String!): Boolean!
+    @legacy(name: "GET /virtual-labs/{virtual_lab_id}/projects/_check")
+
+  """
+  The invite an emailed link points at, for the accept page. Any signed-in user with the link may look. Null when unknown.
+  """
+  inviteByToken(token: String!): Invite @legacy(name: "GET /invites?token=")
+
+  """
+  Labs and projects the caller can see whose name contains the text.
+  """
+  search(
+    query: String!
+    kinds: [SearchKind!] = null
+    offset: Int! = 0
+    limit: Int! = 20
+  ): SearchResultPage!
+
+  """
+  One of the caller's bootstrap runs. Null when unknown or not the caller's.
+  """
+  workspaceBootstrap(runId: UUID!): WorkspaceBootstrap
+
+  """
+  The active tiers with their prices, FREE first.
+  """
+  tiers: [Tier!]! @legacy(name: "GET /subscriptions/tiers")
+
+  """
+  The price of an amount of credits in a currency, before tax.
+  """
+  creditConversion(credits: Int!, currency: String!): CreditConversion!
+    @legacy(name: "POST /billing/credit-conversions")
+
+  """
+  Whether no other user has this email. The caller's own counts as free. Rate limited per user.
+  """
+  emailAvailable(email: String!): Boolean! @legacy(name: "GET /users/profile/email/_check")
+
+  """
+  Countries for the sign-up and billing forms, by name. No token needed.
+  """
+  countries: [Country!]! @legacy(name: "GET /config/countries")
+
+  """
+  Where the verification of a lab's reference email stands, both sides.
+  """
+  emailVerificationState(virtualLabUuid: UUID!, email: String!): VerificationState!
+    @legacy(
+      name: "GET /users/email/verification/initiate-status | GET …/verification/verify-status"
+    )
+}
+
+type RecentWorkspace @legacy(name: "RecentWorkspaceOutWithDetails") {
+  virtualLabUuid: UUID! @legacy(name: "workspace.virtual_lab_id")
+  projectUuid: UUID! @legacy(name: "workspace.project_id")
+  updatedAt: DateTime
+
+  """
+  The lab, through the caller's loader.
+  """
+  virtualLab: VirtualLab
+
+  """
+  The project, through the caller's loader.
+  """
+  project: Project
+}
+
+input RedeemPromotionCodeInput {
+  virtualLabUuid: UUID! @legacy(name: "virtual_lab_id")
+  code: String!
+
+  """
+  UUIDv7 idempotency key, if no header can be sent.
+  """
+  clientMutationId: String = null
+}
+
+type RedeemPromotionCodePayload {
+  redemption: PromotionRedemption
+  processing: Boolean!
+  errors: [UserError!]!
+}
+
+input RemoveMemberInput {
+  virtualLabUuid: UUID!
+  userId: UUID!
+
+  """
+  Set to remove from a project. Omit to remove from the lab.
+  """
+  projectUuid: UUID = null
+}
+
+type RemoveMemberPayload {
+  removed: Boolean!
+  errors: [UserError!]!
+}
+
+input RequestEmailVerificationCodeInput {
+  virtualLabUuid: UUID! @legacy(name: "virtual_lab_id")
+  email: String!
+}
+
+input ResumeWorkspaceBootstrapInput {
+  runId: UUID!
+  virtualLabName: String = null
+  projectName: String = null
+}
+
+"""
+Role of a member.
+"""
+enum Role {
+  ADMIN
+  MEMBER
+  WAITLISTED
+}
+
+union SearchHit = VirtualLab | Project
+
+enum SearchKind {
+  VIRTUAL_LAB
+  PROJECT
+}
+
+type SearchResult {
+  """
+  Name similarity, 0 to 1.
+  """
+  score: Float!
+  node: SearchHit!
+}
+
+"""
+One page of a list (offset paging).
+"""
+type SearchResultPage {
+  items: [SearchResult!]!
+  pageInfo: PageInfo!
+
+  """
+  Number of all matching items. Costs one COUNT, so select it only if needed.
+  """
+  totalCount: Int!
+}
+
+type Seat @legacy(name: "SeatOut") {
+  uuid: UUID! @legacy(name: "id")
+  courseUuid: UUID! @legacy(name: "course_id")
+  batchUuid: UUID! @legacy(name: "batch_id")
+  isConsumed: Boolean!
+  previouslyDropped: Boolean!
+  enrolmentUuid: UUID @legacy(name: "enrolment_id")
+  expiryDate: DateTime!
+  creditValue: Int!
+  createdAt: DateTime!
+}
+
+type SeatAssignment @legacy(name: "SeatAssignmentResult") {
+  email: String!
+  studentId: String!
+
+  """
+  PROVISIONING while the worker is still setting the project up.
+  """
+  state: EnrolmentState! @legacy(name: "assignment_successful")
+
+  """
+  Null when the setup failed. The seat is free again.
+  """
+  enrolment: Enrolment
+  error: UserError @legacy(name: "error")
+}
+
+type SeatDrop @legacy(name: "SeatDropResult") {
+  seatUuid: UUID! @legacy(name: "seat_id")
+  state: SeatDropState! @legacy(name: "is_dropped")
+
+  """
+  Whether the seat is back in the pool. Null until the drop is done.
+  """
+  seatRecovered: Boolean
+  error: UserError @legacy(name: "error")
+}
+
+"""
+What a drop request came to for one seat.
+"""
+enum SeatDropState {
+  DROPPED
+  PROCESSING
+  FAILED
+}
+
+"""
+One page of a list (offset paging).
+"""
+type SeatPage {
+  items: [Seat!]!
+  pageInfo: PageInfo!
+
+  """
+  Number of all matching items. Costs one COUNT, so select it only if needed.
+  """
+  totalCount: Int!
+}
+
+input SetOnboardingStatusInput {
+  feature: OnboardingFeature!
+  completed: Boolean = null
+  currentStep: Int = null
+  dismissed: Boolean = null
+}
+
+type SetOnboardingStatusPayload {
+  onboarding: [OnboardingStatus!]!
+  errors: [UserError!]!
+}
+
+input SetRecentWorkspaceInput {
+  virtualLabUuid: UUID!
+  projectUuid: UUID!
+}
+
+type SetRecentWorkspacePayload {
+  recentWorkspace: RecentWorkspace
+  errors: [UserError!]!
+}
+
+type SetupIntent @legacy(name: "SetupIntentOut") {
+  id: String! @legacy(name: "setup_intent_id")
+  clientSecret: String!
+}
+
+enum SortDirection {
+  ASC
+  DESC
+}
+
+enum SpeciesSelectionMode {
+  FOCUSED
+  ALL
+}
+
+input StudentInput {
+  email: String!
+  studentId: String!
+}
+
+type Subscription @legacy(name: "SubscriptionDetails | FreeSubscription | PaidSubscription") {
+  uuid: UUID! @legacy(name: "id")
+  userId: UUID!
+  virtualLabUuid: UUID @legacy(name: "virtual_lab_id")
+  tierCode: TierCode! @legacy(name: "subscription_type | tier")
+  kind: SubscriptionKind! @legacy(name: "type")
+  status: SubscriptionStatus!
+  currentPeriodStart: DateTime!
+  currentPeriodEnd: DateTime
+  cancelAtPeriodEnd: Boolean!
+  interval: BillingInterval
+  amountMinor: Int @legacy(name: "amount")
+  currency: String
+  createdAt: DateTime!
+}
+
+enum SubscriptionKind {
+  FREE
+  PAID
+  MANUAL
+}
+
+type SubscriptionRoot {
+  """
+  The run's circle steps: first all started steps, then each change, until the run is COMPLETED or FAILED. A WAITING run stays open until resumed. Send the token in the header or in the authorization field of connection_init.
+  """
+  workspaceBootstrap(runId: UUID!): WorkspaceBootstrap!
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  UNPAID
+  CANCELED
+  INCOMPLETE
+  INCOMPLETE_EXPIRED
+  PAUSED
+}
+
+type Tier @legacy(name: "SubscriptionTier | SubscriptionTierOut") {
+  uuid: UUID!
+  code: TierCode! @legacy(name: "tier")
+  name: String!
+  description: String
+  features: JSON
+
+  """
+  The tier's document id in the Sanity CMS. The web app joins its plan text on it.
+  """
+  sanityId: String @legacy(name: "sanity_id")
+  prices: [TierPrice!]!
+}
+
+enum TierCode {
+  FREE
+  PRO
+  PREMIUM
+}
+
+type TierPrice @legacy(name: "SubscriptionTier (monthly_*/yearly_* columns)") {
+  uuid: UUID!
+  interval: BillingInterval!
+  currency: String!
+  amountMinor: Int! @legacy(name: "monthly_amount | yearly_amount")
+  discountMinor: Int! @legacy(name: "monthly_discount | yearly_discount")
+  credits: Int! @legacy(name: "monthly_credits | yearly_credits")
+  stripePriceId: String
+}
+
+scalar UUID
+
+input UpdatePreferencesInput {
+  workspaceHierarchySpecies: WorkspaceHierarchySpeciesInput!
+}
+
+type UpdatePreferencesPayload {
+  preferences: Preferences
+  errors: [UserError!]!
+}
+
+input UpdateProfileInput {
+  firstName: String!
+  lastName: String!
+  email: String!
+
+  """
+  ISO 3166-1 alpha-2.
+  """
+  country: String!
+  address: AddressInput = null
+
+  """
+  Also store the address on the Stripe customer.
+  """
+  syncBillingAddress: Boolean! = false
+}
+
+type UpdateProfilePayload {
+  profile: Profile
+  processing: Boolean!
+  errors: [UserError!]!
+}
+
+input UpdateProjectInput {
+  virtualLabUuid: UUID!
+  projectUuid: UUID!
+  name: String = null
+  description: String = null
+}
+
+type UpdateProjectPayload {
+  project: Project
+  errors: [UserError!]!
+}
+
+input UpdateVirtualLabInput {
+  virtualLabUuid: UUID!
+  name: String = null
+  description: String = null
+  referenceEmail: String = null
+  entity: String = null
+}
+
+type UpdateVirtualLabPayload {
+  virtualLab: VirtualLab
+  errors: [UserError!]!
+}
+
+type UsageReport @legacy(name: "ProjectJobReport") {
+  jobId: UUID!
+  userId: UUID!
+  name: String
+  type: String!
+  subtype: String!
+  reservedAt: DateTime
+  startedAt: DateTime
+  amount: Decimal!
+  count: Int
+  reservedAmount: Decimal!
+  reservedCount: Int
+  duration: Int
+  reservedDuration: Int
+}
+
+"""
+One page of a list (offset paging).
+"""
+type UsageReportPage {
+  items: [UsageReport!]!
+  pageInfo: PageInfo!
+
+  """
+  Number of all matching items. Costs one COUNT, so select it only if needed.
+  """
+  totalCount: Int!
+}
+
+"""
+An expected business failure.
+"""
+interface UserError {
+  code: ErrorCode!
+  message: String!
+
+  """
+  Input field the error is about, when there is one.
+  """
+  path: [String!]
+}
+
+type UserLabMembership @legacy(name: "AdminUserVlabMembership") {
+  virtualLabUuid: UUID! @legacy(name: "id")
+
+  """
+  Null when the lab no longer exists.
+  """
+  name: String
+  role: Role!
+}
+
+type UserMemberships {
+  """
+  The Keycloak group paths, as they are.
+  """
+  groups: [String!]!
+  virtualLabs: [UserLabMembership!]!
+  projects: [UserProjectMembership!]!
+}
+
+type UserProjectMembership @legacy(name: "AdminUserProjectMembership") {
+  projectUuid: UUID! @legacy(name: "id")
+
+  """
+  Null when the project no longer exists.
+  """
+  name: String
+  virtualLabUuid: UUID @legacy(name: "virtual_lab_id")
+  role: Role!
+}
+
+type VerificationState {
+  request: VerificationStep! @legacy(name: "initiate-status")
+  verify: VerificationStep! @legacy(name: "verify-status")
+}
+
+type VerificationStep @legacy(name: "VerificationCodeEmailResponseData") {
+  status: EmailVerificationStatus!
+  remainingSeconds: Int @legacy(name: "remaining_time")
+  remainingAttempts: Int!
+}
+
+type Viewer {
+  """
+  Keycloak user id.
+  """
+  uuid: UUID!
+
+  """
+  Projects the caller belongs to, in all labs. Newest first unless sorted.
+  """
+  projects(
+    filter: ProjectFilter = null
+    sort: ProjectSort = null
+    offset: Int! = 0
+    limit: Int! = 20
+  ): ProjectPage! @legacy(name: "GET /virtual-labs/projects")
+
+  """
+  The caller's active subscription: a paid or manual one, else the free one.
+  """
+  activeSubscription: Subscription @legacy(name: "GET /subscriptions/active")
+
+  """
+  The caller's payments, newest first. Filter by lab, or by kind: STANDALONE credit purchases or SUBSCRIPTION invoices.
+  """
+  payments(
+    virtualLabUuid: UUID = null
+    kind: PaymentKind = null
+    offset: Int! = 0
+    limit: Int! = 20
+  ): PaymentPage! @legacy(name: "GET /subscriptions/payments")
+
+  """
+  Pending invites to the caller's email from the token, newest first. Empty when the token has no email.
+  """
+  invites(offset: Int! = 0, limit: Int! = 20): InvitePage!
+    @legacy(name: "GET /users/invites | get_pending_invites_for_user")
+
+  """
+  The caller's newest first sign-in run, so a return visit shows where it stands, or the rename prompt of a WAITING run. Null when there is none.
+  """
+  workspaceBootstrap: WorkspaceBootstrap
+
+  """
+  The caller's Keycloak profile.
+  """
+  profile: Profile @legacy(name: "GET /users/profile")
+
+  """
+  The caller's labs and projects with their roles, from Keycloak.
+  """
+  memberships: UserMemberships! @legacy(name: "GET /users/groups")
+
+  """
+  The lab and project the caller opened last, or the default one.
+  """
+  recentWorkspace: RecentWorkspace @legacy(name: "GET /users/preferences/recent-workspace")
+
+  """
+  The caller's onboarding status, one entry per feature.
+  """
+  onboarding: [OnboardingStatus!]! @legacy(name: "GET /users/preferences/onboarding")
+
+  """
+  The caller's settings.
+  """
+  preferences: Preferences! @legacy(name: "GET /users/preferences/workspace-hierarchy-species")
+
+  """
+  The lab the caller owns. Null when they own none.
+  """
+  ownedVirtualLab: VirtualLab @legacy(name: "GET /virtual-labs/self")
+}
+
+type VirtualLab implements Node
+  @legacy(name: "VirtualLabDetails | VirtualLab | VirtualLabWithAdmins")
+{
+  """
+  The Globally Unique ID of this object
+  """
+  id: ID!
+
+  """
+  Raw id, for other OBI services.
+  """
+  uuid: UUID! @legacy(name: "id")
+  kind: VirtualLabKind! @legacy(name: "is_course")
+  status: ProvisioningStatus!
+  ownerId: UUID! @legacy(name: "created_by | owner_id")
+  name: String!
+  description: String
+  referenceEmail: String!
+  referenceEmailVerifiedAt: DateTime @legacy(name: "email_verified")
+  entity: String!
+  computeCell: String!
+  projectCount: Int! @legacy(name: "projects_count")
+
+  """
+  The caller's role in this lab, from Keycloak. The owner is always ADMIN.
+  """
+  viewerRole: Role!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+
+  """
+  Projects of this lab the caller can see, newest first.
+  """
+  projects(
+    filter: ProjectFilter = null
+    sort: ProjectSort = null
+    offset: Int! = 0
+    limit: Int! = 20
+  ): ProjectPage!
+
+  """
+  Members of this lab with their role, from Keycloak, admins first. A member who is not an admin sees the admins only.
+  """
+  members(offset: Int! = 0, limit: Int! = 20): MemberPage!
+    @legacy(name: "GET /virtual-labs/{virtual_lab_id}/users")
+
+  """
+  Number of members (admins and members), live from Keycloak.
+  """
+  memberCount: Int! @legacy(name: "total_active | total_members")
+
+  """
+  The lab's active subscription, for its subscriber only (null for anyone else). FREE until the owner subscribes.
+  """
+  subscription: Subscription @legacy(name: "GET /subscriptions/active (lab part)")
+
+  """
+  Credits from accounting. Null when accounting did not answer in time.
+  """
+  balance: Balance @legacy(name: "GET /virtual-labs/{virtual_lab_id}/accounting/balance")
+
+  """
+  The course this lab is for. Null for a regular lab.
+  """
+  course: Course @legacy(name: "GET /courses/{course_id} (by lab)")
+
+  """
+  Invites to this lab, not its projects, newest first. Pending by default.
+  """
+  invites(status: InviteStatus = PENDING, offset: Int! = 0, limit: Int! = 20): InvitePage!
+    @legacy(name: "GET /virtual-labs/{virtual_lab_id}/users (invite_accepted=false)")
+}
+
+input VirtualLabFilter {
+  """
+  Part of the name or description, any case.
+  """
+  query: String = null
+
+  """
+  The caller's role in the lab: ADMIN (admins and the owner) or MEMBER.
+  """
+  role: Role = null @legacy(name: "admin_access_only")
+
+  """
+  true: only the caller's own lab. false: only the others.
+  """
+  owned: Boolean = null @legacy(name: "scope=self | scope=external")
+}
+
+"""
+Regular or course lab.
+"""
+enum VirtualLabKind {
+  REGULAR
+  COURSE
+}
+
+"""
+What labs are sorted by. OWNER puts the caller's own lab first with ASC.
+"""
+enum VirtualLabOrder {
+  CREATED_AT
+  UPDATED_AT
+  NAME
+  OWNER
+}
+
+"""
+One page of a list (offset paging).
+"""
+type VirtualLabPage {
+  items: [VirtualLab!]!
+  pageInfo: PageInfo!
+
+  """
+  Number of all matching items. Costs one COUNT, so select it only if needed.
+  """
+  totalCount: Int!
+}
+
+input VirtualLabSort {
+  orderBy: VirtualLabOrder! = CREATED_AT @legacy(name: "order_by")
+  direction: SortDirection! = DESC @legacy(name: "order_direction")
+}
+
+"""
+A first sign-in run and its started circle steps, in order. In a subscription event, steps holds only the steps that changed.
+"""
+type WorkspaceBootstrap {
+  runId: UUID!
+  status: BootstrapRunStatus!
+  steps: [BootstrapStepEvent!]!
+}
+
+type WorkspaceHierarchySpecies @legacy(name: "WorkspaceHierarchySpeciesPreference") {
+  hierarchyId: UUID
+  speciesName: String
+  brainRegionId: UUID
+  brainRegionName: String
+  speciesSelectionMode: SpeciesSelectionMode!
+}
+
+input WorkspaceHierarchySpeciesInput {
+  hierarchyId: UUID = null
+  speciesName: String = null
+  brainRegionId: UUID = null
+  brainRegionName: String = null
+  speciesSelectionMode: SpeciesSelectionMode! = FOCUSED
+}

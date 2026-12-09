@@ -1,56 +1,48 @@
-import { useQueries, useSuspenseQuery } from '@tanstack/react-query';
-import { find, groupBy } from 'es-toolkit/compat';
+import { useQuery, useSuspenseQuery } from '@apollo/client/react';
 
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
-import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
-import { getSelfVirtualLab, getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { getFragmentData } from '@/api/workspace-manager/gql';
+import {
+  ViewerMembershipsDocument,
+  ViewerMembershipsFragmentDoc,
+  WorkspaceMembershipDocument,
+} from '@/api/workspace-manager/gql/graphql';
 
-import type { UserGroup, VlmUserGroupsResponse } from '@/api/virtual-lab-svc/queries/types';
+import type { FragmentType } from '@/api/workspace-manager/gql';
+import type { ViewerMembershipsFragment } from '@/api/workspace-manager/gql/graphql';
 
-// waitlisted groups are named "proj/{virtual_lab_id}/{project_id}/waitlisted"
-const isWaitlistedGroup = (group: UserGroup) => group.name.endsWith('/waitlisted');
+export type WorkspaceRoles = {
+  isVirtualLabMember: boolean;
+  isVirtualLabAdmin: boolean;
+  isProjectMember: boolean;
+  isProjectAdmin: boolean;
+  isProjectWaitlisted: boolean;
+};
 
+export type MaskedMemberships = FragmentType<typeof ViewerMembershipsFragmentDoc>;
+
+/**
+ * Roles in one workspace from the caller's memberships (`viewer.memberships`). A waitlisted
+ * project member is neither member nor admin. Works on the server and in the browser.
+ */
 export function makeRoles(
-  data: VlmUserGroupsResponse | undefined,
+  memberships: MaskedMemberships | ViewerMembershipsFragment | null | undefined,
   virtualLabId: string | undefined,
   projectId: string | undefined
-) {
-  const userGroups = data?.data?.groups;
-  const groupedUserGroups = groupBy(userGroups, 'group_type');
-
-  // if virtual lab id is provided, return whether the user is a member or admin of the virtual lab
-  // if project id is provided (which requires virtual lab id too),
-  // return whether the user is a member or admin of the project and virtual lab too
-  const isVirtualLabMember = !!find(groupedUserGroups.vlab, { virtual_lab_id: virtualLabId });
-  const isVirtualLabAdmin = !!find(groupedUserGroups.vlab, {
-    virtual_lab_id: virtualLabId,
-    role: 'admin',
-  });
-  const isProjectMember = !!find(
-    groupedUserGroups.project,
-    (group: UserGroup) => group.project_id === projectId && !isWaitlistedGroup(group)
-  );
-  const isProjectAdmin = !!find(
-    groupedUserGroups.project,
-    (group: UserGroup) =>
-      group.project_id === projectId && group.role === 'admin' && !isWaitlistedGroup(group)
-  );
-  const isProjectWaitlisted = !!find(
-    groupedUserGroups.project,
-    (group: UserGroup) => group.project_id === projectId && isWaitlistedGroup(group)
-  );
+): WorkspaceRoles {
+  const data = getFragmentData(ViewerMembershipsFragmentDoc, memberships as MaskedMemberships);
+  const lab = data?.virtualLabs.find((m) => m.virtualLabUuid === virtualLabId);
+  const project = data?.projects.find((m) => m.projectUuid === projectId);
+  const isProjectWaitlisted = project?.role === 'WAITLISTED';
   return {
-    userGroups,
-    isVirtualLabMember,
-    isVirtualLabAdmin,
-    isProjectMember,
-    isProjectAdmin,
+    isVirtualLabMember: !!lab,
+    isVirtualLabAdmin: lab?.role === 'ADMIN',
+    isProjectMember: !!project && !isProjectWaitlisted,
+    isProjectAdmin: project?.role === 'ADMIN',
     isProjectWaitlisted,
   };
 }
 
-export function hasWorkspaceAccess(roles: ReturnType<typeof makeRoles>) {
+export function hasWorkspaceAccess(roles: WorkspaceRoles) {
   return (
     roles.isVirtualLabMember ||
     roles.isVirtualLabAdmin ||
@@ -64,90 +56,44 @@ type Props = {
   projectId?: string;
 };
 
+/**
+ * The caller's roles in one lab (and project), the lab's owner and its course.
+ * Reads `viewerRole`, which the server takes from the token grants: no Keycloak call.
+ * Lists of admins are not here: a team screen reads its `members`.
+ */
 export function useWorkspaceMembership({ virtualLabId, projectId }: Props) {
-  const [
-    { data, isLoading: loadingGroups },
-    { data: myVirtualLab, isLoading: loadingVirtualLab },
-    { data: currentVirtualLab, isLoading: loadingCurrentVirtualLab },
-    { data: currentProject, isLoading: loadingCurrentProject },
-  ] = useQueries({
-    queries: [
-      {
-        queryKey: keyBuilder.membership(),
-        queryFn: getUserGroups,
-      },
-      {
-        queryKey: keyBuilder.myLab(),
-        queryFn: async () => await getSelfVirtualLab(),
-      },
-      {
-        queryKey: keyBuilder.getOneLab({ virtualLabId: virtualLabId || '' }),
-        queryFn: async () => await getVirtualLab({ id: virtualLabId! }),
-        enabled: !!virtualLabId,
-      },
-      {
-        queryKey: keyBuilder.getWorkspace({
-          virtualLabId: virtualLabId || '',
-          projectId: projectId || '',
-          expand: ['admins'],
-        }),
-        queryFn: async () =>
-          await getProject({
-            virtualLabId: virtualLabId!,
-            projectId: projectId!,
-            expand: ['admins'],
-          }),
-        enabled: !!virtualLabId && !!projectId,
-      },
-    ],
+  const { data, loading } = useQuery(WorkspaceMembershipDocument, {
+    variables: {
+      virtualLabUuid: virtualLabId ?? '',
+      projectUuid: projectId ?? '',
+      withProject: !!projectId,
+    },
+    skip: !virtualLabId,
   });
 
-  const ownerVirtualLabId = myVirtualLab?.data?.id;
-  const {
-    userGroups,
-    isVirtualLabMember,
-    isVirtualLabAdmin,
-    isProjectMember,
-    isProjectAdmin,
-    isProjectWaitlisted,
-  } = makeRoles(data, virtualLabId, projectId);
-  const isVirtualLabOwner = ownerVirtualLabId === virtualLabId;
-  const virtualLabAdmins = currentVirtualLab?.admins;
-  const virtualLabOwnerId = currentVirtualLab?.created_by;
-  // list endpoints return a trimmed course; the single-lab fetch has the full one
-  const course = currentVirtualLab?.course ?? null;
-  const projectAdmins = currentProject?.admins;
-  const isLoading =
-    loadingGroups || loadingVirtualLab || loadingCurrentVirtualLab || loadingCurrentProject;
+  const lab = data?.virtualLab;
+  const labRole = lab?.viewerRole;
+  const projectRole = data?.project?.viewerRole;
+  const isProjectWaitlisted = projectRole === 'WAITLISTED';
 
   return {
-    isLoading,
-    userGroups,
-    course,
-    virtualLabAdmins,
-    virtualLabOwnerId,
-    projectAdmins,
-    isVirtualLabMember,
-    isVirtualLabAdmin,
-    isVirtualLabOwner,
-    isProjectMember,
-    isProjectAdmin,
+    isLoading: loading,
+    course: lab?.course ?? null,
+    virtualLabOwnerId: lab?.ownerId,
+    viewerId: data?.viewer.uuid,
+    isVirtualLabMember: !!labRole,
+    isVirtualLabAdmin: labRole === 'ADMIN',
+    isVirtualLabOwner: !!lab && lab.ownerId === data?.viewer.uuid,
+    isProjectMember: !!projectRole && !isProjectWaitlisted,
+    isProjectAdmin: projectRole === 'ADMIN',
     isProjectWaitlisted,
   };
 }
 
+/** Suspends until the caller's memberships are known. A failed read keeps the page open
+ * (the server still refuses what the caller may not see). */
 export function useSuspenseWorkspaceAccessControl({ virtualLabId, projectId }: Props) {
-  const { data, error } = useSuspenseQuery({
-    queryKey: keyBuilder.membership(),
-    queryFn: getUserGroups,
-    staleTime: Infinity,
-  });
-
-  const roles = makeRoles(data, virtualLabId, projectId);
-
-  return {
-    error,
-    userGroups: roles.userGroups,
-    hasWorkspaceAccess: hasWorkspaceAccess(roles),
-  };
+  const { data, error } = useSuspenseQuery(ViewerMembershipsDocument, { errorPolicy: 'all' });
+  const roles = makeRoles(data?.viewer.memberships, virtualLabId, projectId);
+  return { error, hasWorkspaceAccess: hasWorkspaceAccess(roles) };
 }

@@ -7,6 +7,7 @@ import { MotionConfig } from 'motion/react';
 import { SessionProvider } from 'next-auth/react';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 
+import { WorkspaceManagerProvider } from '@/api/workspace-manager/provider';
 import { ProgressBarProvider } from '@/app/app/progress-provider';
 import SessionStateProvider from '@/components/SessionStateProvider';
 import ThemeProvider from '@/components/ThemeProvider';
@@ -34,18 +35,20 @@ export function Providers({ children, session, flags }: ProvidersProps) {
             <AtomProvider>
               <NuqsAdapter>
                 <QueryProvider>
-                  <JotaiProvider>
-                    <JotaiDevTools />
-                    <ThemeProvider>
-                      <SessionProvider session={session} refetchInterval={2 * 60}>
-                        <SessionStateProvider>
-                          <FlagsProvider flags={flags}>
-                            <ProgressBarProvider>{children}</ProgressBarProvider>
-                          </FlagsProvider>
-                        </SessionStateProvider>
-                      </SessionProvider>
-                    </ThemeProvider>
-                  </JotaiProvider>
+                  <WorkspaceManagerProvider accessToken={session?.accessToken}>
+                    <JotaiProvider>
+                      <JotaiDevTools />
+                      <ThemeProvider>
+                        <SessionProvider session={session} refetchInterval={2 * 60}>
+                          <SessionStateProvider>
+                            <FlagsProvider flags={flags}>
+                              <ProgressBarProvider>{children}</ProgressBarProvider>
+                            </FlagsProvider>
+                          </SessionStateProvider>
+                        </SessionProvider>
+                      </ThemeProvider>
+                    </JotaiProvider>
+                  </WorkspaceManagerProvider>
                 </QueryProvider>
               </NuqsAdapter>
             </AtomProvider>

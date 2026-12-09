@@ -1,0 +1,6 @@
+# Every mutation payload selects `errors { ...UserErrorFields }`; `unwrapPayload` reads it.
+fragment UserErrorFields on UserError {
+  code
+  message
+  path
+}
