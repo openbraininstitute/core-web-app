@@ -172,9 +172,10 @@ export type IWorkflowDescriptor = {
    * explicit breadcrumb for the `/new/{type}` browse page
    */
   breadcrumb?: TWorkflowBreadcrumb;
+  /** the workflow's name in the workflow browser and breadcrumbs (e.g. "Single neuron") */
   label?: string;
-  /** action label on the detail page of an input entity (e.g. "Build synaptome"); defaults to the activity label */
-  verb?: string;
+  /** the launch action on an input entity's detail page (e.g. "Build synaptome"); defaults to the activity label plus the input type */
+  launchActionLabel?: string;
   description?: string;
   tags?: readonly string[];
   filters?: Record<string, unknown>;

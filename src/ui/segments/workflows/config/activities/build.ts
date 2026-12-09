@@ -200,7 +200,7 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     sourceType: ExtendedEntitiesTypeDict.IonChannelRecording,
     targetType: ExtendedEntitiesTypeDict.IonChannelBuildCampaign,
     label: 'Ion channel',
-    verb: 'Build ion channel model',
+    launchActionLabel: 'Build ion channel model',
     breadcrumb: {
       root: 'Ion channel build',
     },
@@ -220,7 +220,7 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     sourceType: ExtendedEntitiesTypeDict.MEModelBuildCampaign,
     targetType: ExtendedEntitiesTypeDict.MEModelBuildCampaign,
     label: 'Single neuron',
-    verb: 'Build ME-model',
+    launchActionLabel: 'Build ME-model',
     breadcrumb: {
       root: 'Single neuron build',
     },
@@ -246,7 +246,7 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     sourceType: ExtendedEntitiesTypeDict.Memodel,
     targetType: ExtendedEntitiesTypeDict.BuildSynaptomeCampaign,
     label: 'Synaptome',
-    verb: 'Build synaptome',
+    launchActionLabel: 'Build synaptome',
     breadcrumb: {
       root: 'Synaptome build',
       steps: {
@@ -326,7 +326,7 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     sourceType: ExtendedEntitiesTypeDict.Circuit,
     targetType: ExtendedEntitiesTypeDict.ExtracellularRecordingArrayCampaign,
     label: 'Extracellular recording array',
-    verb: 'Recording array',
+    launchActionLabel: 'Recording array',
     breadcrumb: {
       root: 'Extracellular recording array build',
       steps: {
@@ -352,7 +352,7 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     sourceType: ExtendedEntitiesTypeDict.Circuit,
     targetType: ExtendedEntitiesTypeDict.CircuitSynapticPhysiologyCampaign,
     label: 'Circuit synaptic physiology',
-    verb: 'Parameterize synapse physiology',
+    launchActionLabel: 'Parameterize synapse physiology',
     breadcrumb: {
       root: 'Circuit synaptic physiology build',
       steps: {

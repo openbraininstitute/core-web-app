@@ -29,7 +29,7 @@ export const ProcessingWorkflows: readonly IWorkflowDescriptor[] = [
     },
     configurationInputs: [{ type: ExtendedEntitiesTypeDict.Circuit }],
     label: 'Circuit Simplification',
-    verb: 'Simplify circuit',
+    launchActionLabel: 'Simplify circuit',
     disabled: false,
     requiredFeatures: [circuitSimplificationFlag.key],
   },
@@ -49,7 +49,7 @@ export const ProcessingWorkflows: readonly IWorkflowDescriptor[] = [
     },
     configurationInputs: [{ type: ExtendedEntitiesTypeDict.EMCellMesh }],
     label: 'EM mesh skeletonization',
-    verb: 'Skeletonize EM mesh',
+    launchActionLabel: 'Skeletonize EM mesh',
     disabled: false,
   },
 ];

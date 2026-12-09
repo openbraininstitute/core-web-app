@@ -451,7 +451,7 @@ export function listLaunchActionsFromDataViewEntity({
         workflow,
         // a bare activity label ("Extract") means nothing on its own, so name the entity it acts on
         label:
-          workflow.verb ??
+          workflow.launchActionLabel ??
           [activity.label, getWorkflowEntityLabel(inputType)?.toLowerCase()]
             .filter(Boolean)
             .join(' '),
