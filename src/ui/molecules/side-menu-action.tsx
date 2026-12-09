@@ -23,6 +23,8 @@ type Props = {
   destructive?: boolean;
   /** renders the action with the prominent (green) color used to invite starting a workflow */
   prominent?: boolean;
+  /** a smaller pill sized to its label, for actions placed inline rather than in the side menu */
+  compact?: boolean;
   disabled?: boolean;
   /** shown in a tooltip when {@link disabled} is true */
   disabledReason?: string;
@@ -48,6 +50,7 @@ export function Action(props: Props) {
     variant = ViewVariant.Light,
     destructive,
     prominent,
+    compact,
     disabled,
     disabledReason,
     testId,
@@ -60,6 +63,8 @@ export function Action(props: Props) {
     // `min-h-*`, so it doesn't get deduped away): override it so the pill can grow for a wrapped
     // two-line label instead of clipping it. Sized to match DetailMenu's Tab pills (40/48px).
     'h-auto min-h-10 gap-1.5 text-md py-3 px-4 has-[>svg]:px-3 xl:h-auto xl:min-h-12 xl:py-3 xl:px-6 xl:text-lg xl:has-[>svg]:px-4',
+    compact &&
+      'w-auto min-h-8 py-0.5! pl-3 pr-1! text-sm xl:min-h-9 xl:py-0.5! xl:pl-4 xl:text-base whitespace-nowrap',
     !disabled && 'cursor-pointer',
     disabled &&
       'cursor-not-allowed bg-gray-100! text-gray-400! border-gray-200! shadow-none disabled:opacity-100 hover:bg-gray-100! hover:text-gray-400! hover:shadow-none hover:border-gray-200!',
@@ -89,6 +94,7 @@ export function Action(props: Props) {
       <div
         className={cn(
           'ml-auto flex size-7! min-h-7! min-w-7! shrink-0 p-0.5 items-center justify-center rounded-full border',
+          compact && 'size-6! min-h-6! min-w-6! text-xs',
           !destructive &&
             !prominent &&
             !disabled && {
