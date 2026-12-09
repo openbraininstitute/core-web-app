@@ -86,6 +86,7 @@ export function Root({ circuit }: Props) {
 
   return (
     <CircuitRecursiveGrid
+      testId="related-circuits-grid"
       loading={rootCircuit.loading}
       simpleColumns={RELATED_CIRCUIT_COLUMNS}
       expandColumnId={EntityCoreFields.CircuitSubCircuit}

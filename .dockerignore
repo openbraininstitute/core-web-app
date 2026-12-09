@@ -14,3 +14,24 @@ node_modules
 out
 tests
 tmp
+
+# Not read by the build: keeping them out means editing them does not invalidate `COPY . .`
+.worktrees
+.claude
+coverage
+src/__tests__
+vitest.config.ts
+vitest.setup.ts
+Dockerfile
+.dockerignore
+docker-compose.yml
+Makefile
+courses
+tarball
+# `next build` loads only the production env files
+.env.development*
+.env.test*
+
+# Documentation; the download README templates are read by the app at runtime, so they stay
+**/*.md
+!src/features/entity-download/readme-templates/*.md

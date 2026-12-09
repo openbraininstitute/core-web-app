@@ -10,7 +10,6 @@ import type { TDetailViewSectionDict } from '@/entity-configuration/definitions/
 
 const SECTION_LABELS: Record<TDetailViewSectionDict, string> = {
   [DetailViewSectionsDict.Overview]: 'Overview',
-  [DetailViewSectionsDict.ThreeDView]: '3D view',
   [DetailViewSectionsDict.Results]: 'Results',
   [DetailViewSectionsDict.Analysis]: 'Analysis',
   [DetailViewSectionsDict.RelatedPublications]: 'Related publications',
@@ -37,7 +36,13 @@ export default function DetailMenu({
   const sectionHref = useSectionHref();
 
   return sections.map((s) => (
-    <Tab key={s} highlight={page === s} href={sectionHref(s)} variant={variant}>
+    <Tab
+      key={s}
+      highlight={page === s}
+      href={sectionHref(s)}
+      variant={variant}
+      testId={`data-view-tab-${s}`}
+    >
       {SECTION_LABELS[s]}
     </Tab>
   ));

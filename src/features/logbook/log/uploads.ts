@@ -8,6 +8,7 @@ import {
   planFile,
   uploadLogFile,
 } from '@/features/logbook/api/log-files';
+import { UPLOAD_FAILED_SHOW_MS } from '@/features/logbook/constants';
 import { insertAfterBlock } from '@/features/logbook/editor/insert';
 import { reasonOf } from '@/features/logbook/log/notice';
 import { IMAGE } from '@/features/logbook/shared/files';
@@ -15,9 +16,9 @@ import { NoticeKind } from '@/features/logbook/types';
 
 import type { Node as PmNode } from '@tiptap/pm/model';
 import type { Editor } from '@tiptap/react';
-import type { IUploadTarget } from '@/features/logbook/types';
+import type { IUploadProgress, IUploadTarget } from '@/features/logbook/types';
 
-const uploading = new Set<string>();
+const uploads = new Map<string, IUploadProgress>();
 const listeners = new Set<() => void>();
 const changed = (): void => {
   for (const listener of listeners) listener();
@@ -27,8 +28,50 @@ const subscribe = (listener: () => void): (() => void) => {
   return () => listeners.delete(listener);
 };
 
-export const useUploading = (path: string): boolean =>
-  useSyncExternalStore(subscribe, () => uploading.has(path));
+// Whole percents only: at most 100 store changes per file, and only the block whose
+// snapshot changed renders again.
+function setUpload(path: string, next: IUploadProgress): void {
+  const now = uploads.get(path);
+  if (now?.percent === next.percent && now.failed === next.failed) return;
+  uploads.set(path, next);
+  changed();
+}
+
+function clearUpload(path: string): void {
+  if (uploads.delete(path)) changed();
+}
+
+/** A new record per attempt, so the cleanup of an earlier attempt can tell it apart. */
+export function markUploadFailed(path: string, percent: number): IUploadProgress {
+  const failed = { percent, failed: true };
+  uploads.set(path, failed);
+  changed();
+  return failed;
+}
+
+/**
+ * Keeps a failed upload's block and red ring for a moment, then removes them. Removes them at once
+ * if the page closes first, since the timer would never run then.
+ */
+export function clearFailedUpload(
+  editor: Editor,
+  path: string,
+  inserted: string | null,
+  failed: IUploadProgress
+): void {
+  const clear = (): void => {
+    clearTimeout(timer);
+    editor.off('destroy', clear);
+    if (isNotNil(inserted)) removeBlock(editor, inserted);
+    if (uploads.get(path) === failed) clearUpload(path);
+  };
+  const timer = setTimeout(clear, UPLOAD_FAILED_SHOW_MS);
+  editor.on('destroy', clear);
+}
+
+/** The upload of this saved path, or null when none is running. */
+export const useUpload = (path: string): IUploadProgress | null =>
+  useSyncExternalStore(subscribe, () => uploads.get(path) ?? null);
 
 const pointsAt = (node: PmNode, path: string): boolean =>
   node.attrs['src'] === path || node.attrs['path'] === path;
@@ -78,8 +121,7 @@ async function uploadIntoPage(target: IUploadTarget, file: File): Promise<void> 
   }
   const { path } = planned;
   const stem = file.name.replace(/\.[^.]+$/, '');
-  uploading.add(path);
-  changed();
+  setUpload(path, { percent: 0, failed: false });
   const at = insertAfterBlock(
     editor,
     IMAGE.test(file.name)
@@ -88,23 +130,31 @@ async function uploadIntoPage(target: IUploadTarget, file: File): Promise<void> 
   );
   const inserted = insertedBlockId(editor.state.doc, at, path);
   try {
-    await uploadLogFile(logId, project, file, planned);
+    await uploadLogFile({
+      logId,
+      project,
+      file,
+      planned,
+      // 100 is set only after S3 accepts the bytes (below), so the ring never reads done first
+      onProgress: (sent) =>
+        setUpload(path, { percent: Math.min(99, Math.floor(sent * 100)), failed: false }),
+    });
+    setUpload(path, { percent: 100, failed: false });
     await client.invalidateQueries({ queryKey: logFilesQuery(logId, project).queryKey });
+    clearUpload(path);
     notify({ kind: NoticeKind.Success, title: 'File uploaded', description: file.name });
   } catch (error) {
-    if (isNotNil(inserted)) removeBlock(editor, inserted);
+    const failed = markUploadFailed(path, uploads.get(path)?.percent ?? 0);
     notify({
       kind: NoticeKind.Error,
       title: `${file.name} was not uploaded`,
       description: reasonOf(error),
     });
-  } finally {
-    uploading.delete(path);
-    changed();
+    clearFailedUpload(editor, path, inserted, failed);
   }
 }
 
 export async function uploadFiles(target: IUploadTarget, files: FileList | null): Promise<void> {
   if (isNil(files)) return;
-  for (const file of files) await uploadIntoPage(target, file);
+  for (const file of [...files]) await uploadIntoPage(target, file);
 }

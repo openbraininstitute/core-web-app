@@ -477,7 +477,8 @@ function buildColumnDefs({
     const isNumeric = c.kind === 'numeric';
     const useSetFilter =
       c.kind === 'categorical' && (c.library?.length ?? 0) < CATEGORICAL_SET_FILTER_MAX;
-    const width = PREFERRED_WIDTH_BY_NAME.get(c.name) ?? (isNumeric ? 100 : 120);
+    const preferred = PREFERRED_WIDTH_BY_NAME.get(c.name);
+    const width = preferred ?? (isNumeric ? 100 : 120);
     if (nesting && c.name === NODE_ID_COLUMN) {
       return {
         field: c.name,
@@ -516,8 +517,7 @@ function buildColumnDefs({
       filter: useSetFilter ? CategoricalFilter : isNumeric ? NumericFilter : TextFilter,
       filterParams: useSetFilter ? { library: c.library } : undefined,
       suppressHeaderMenuButton: true,
-      minWidth: 60,
-      width,
+      ...(preferred === undefined ? { minWidth: 60, width } : { flex: 1, minWidth: width, width }),
       cellClass: isNumeric ? 'ag-right-aligned-cell' : undefined,
       valueFormatter: isNumeric
         ? (p: ValueFormatterParams) =>
@@ -1093,7 +1093,10 @@ export function NodesGrid({
   // they sit in the least room beside whatever narrows to fit there, such as the population.
   const stacked = pickColumn || headerSlot !== undefined;
   const count = (
-    <span className={cn(styles.gridStat, 'shrink-0', stacked && styles.gridStatStacked)}>
+    <span
+      data-testid="circuit-nodes-count"
+      className={cn(styles.gridStat, 'shrink-0', stacked && styles.gridStatStacked)}
+    >
       {pickColumn ? (
         // Ticks and the filter each narrow what is drawn, ticks first, so both are told.
         <>
@@ -1216,6 +1219,7 @@ export function NodesGrid({
       )}
       <div
         ref={gridBoxRef}
+        data-testid="circuit-nodes-grid"
         className={styles.grid}
         onMouseLeave={onRowHover ? () => reportHover(null) : undefined}
       >

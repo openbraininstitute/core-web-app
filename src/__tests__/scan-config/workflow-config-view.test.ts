@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { compileConfigValidator } from '@/features/scan-config/components/hooks';
+import { createConfigValidator } from '@/features/scan-config/components/hooks';
 import { toScanConfigForm } from '@/features/scan-config/helpers';
 
 import type { ConfigSchema } from '@/features/scan-config/types';
@@ -56,10 +56,10 @@ describe('the workflow config view', () => {
       initialize: { temperature: 34 },
       contract_version: {},
     });
-    expect(compileConfigValidator(schema)(form)).toBe(true);
+    expect(createConfigValidator(schema)(form)).toBeNull();
   });
 
   it('rejects the single config as stored', () => {
-    expect(compileConfigValidator(schema)(single)).toBe(false);
+    expect(createConfigValidator(schema)(single)).not.toBeNull();
   });
 });

@@ -26,7 +26,6 @@ export const validateEModelWorkflow = defineScanConfigWorkflow({
   },
   seed: new BlockSingleFieldSeed('emodel', { [ExtendedEntitiesTypeDict.Emodel]: 'emodel' }),
   editor: {
-    className: 'px-4',
     campaignOriginAction: ScanConfigCampaignOriginActionDict.Task,
     defaultTab: {
       __activity: ScanConfigActivity.Validate,

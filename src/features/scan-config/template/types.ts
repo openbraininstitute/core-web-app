@@ -11,7 +11,10 @@ import type {
   TSupportedEntityTypesForScanConfiguration,
 } from '@/features/scan-config/types';
 import type { TAnyWorkflowSeed } from '@/features/scan-config/workflow/seeding/workflow-seed';
-import type { TWorkflowTaskTypeBindings } from '@/features/scan-config/workflow/types';
+import type {
+  TScanConfigWorkflowI18n,
+  TWorkflowTaskTypeBindings,
+} from '@/features/scan-config/workflow/types';
 import type { TWorkflowSessionSelectionPayload } from '@/features/scan-config/workflow/workflow-session-selection';
 import type { Nullish } from '@/utils/type';
 
@@ -38,4 +41,6 @@ export type ScanConfigTemplateProps = {
   taskTypeBindings?: TWorkflowTaskTypeBindings;
   /** a specific single-coordinate config to duplicate from instead of the campaign itself */
   singleScanId?: string;
+  i18n?: TScanConfigWorkflowI18n;
+  resultsTab?: TScanConfigTabs;
 };

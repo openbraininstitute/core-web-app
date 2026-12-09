@@ -5,9 +5,6 @@ import { Form } from 'antd';
 import { capitalize, get, isNil } from 'es-toolkit/compat';
 import { useMemo } from 'react';
 
-import { getConsortia } from '@/api/entitycore/queries/general/consortium-agent';
-import { getOrganizations } from '@/api/entitycore/queries/general/organization-agent';
-import { getPersons } from '@/api/entitycore/queries/general/person-agent';
 import { getRoles } from '@/api/entitycore/queries/general/role';
 import { AsyncSelectFormItem } from '@/ui/molecules/async-select';
 import { Button } from '@/ui/molecules/button';
@@ -18,6 +15,7 @@ import {
   RequiredFieldMarker,
   renderLabel,
 } from '@/ui/segments/contribute/shared/helpers';
+import { useAgentQueryFns } from '@/ui/segments/contribute/shared/hooks';
 import { ContributionSchema } from '@/ui/segments/contribute/shared/schemas';
 import { AgentType } from '@/ui/segments/contribute/shared/types';
 import { keyBuilder } from '@/ui/use-query-keys/data';
@@ -33,12 +31,6 @@ import type { TAgentType } from '@/ui/segments/contribute/shared/types';
 interface IContributionSelectorProps<TSchema extends ZodObject<ZodRawShape>> {
   schema: TSchema;
 }
-
-const QUERY_FN_MAPPING = {
-  [AgentType.Person.key]: getPersons,
-  [AgentType.Organization.key]: getOrganizations,
-  [AgentType.Consortium.key]: getConsortia,
-} as const;
 
 const AGENT_TYPE_OPTIONS = Object.entries(AgentType).map(([, value]) => ({
   label: value.label,
@@ -70,12 +62,14 @@ export function ContributionSelector<TSchema extends ZodObject<ZodRawShape>>({
     searchable: false,
   });
 
+  const agentQueryFns = useAgentQueryFns();
+
   const RenderPersonDropdown = useMemo(
     () =>
       AsyncSelectFormItem<PaginationFilter, Agent>({
         id: 'agent-person-selector',
         dataKey: keyBuilder.agents({ agentType: AgentType.Person.key }),
-        queryFn: QUERY_FN_MAPPING[AgentType.Person.key],
+        queryFn: agentQueryFns[AgentType.Person.key],
         getOptionLabel: (l) => l.pref_label,
         getOptionValue: (l) => l.id,
         placeholder: 'Select a person...',
@@ -84,7 +78,7 @@ export function ContributionSelector<TSchema extends ZodObject<ZodRawShape>>({
         searchable: true,
         searchField: 'pref_label__ilike',
       }),
-    []
+    [agentQueryFns]
   );
 
   const RenderOrganizationDropdown = useMemo(
@@ -92,7 +86,7 @@ export function ContributionSelector<TSchema extends ZodObject<ZodRawShape>>({
       AsyncSelectFormItem<PaginationFilter, Agent>({
         id: 'agent-organization-selector',
         dataKey: keyBuilder.agents({ agentType: AgentType.Organization.key }),
-        queryFn: QUERY_FN_MAPPING[AgentType.Organization.key],
+        queryFn: agentQueryFns[AgentType.Organization.key],
         getOptionLabel: (l) => l.pref_label,
         getOptionValue: (l) => l.id,
         placeholder: 'Select an organization...',
@@ -101,7 +95,7 @@ export function ContributionSelector<TSchema extends ZodObject<ZodRawShape>>({
         searchable: true,
         searchField: 'pref_label__ilike',
       }),
-    []
+    [agentQueryFns]
   );
 
   const RenderConsortiumDropdown = useMemo(
@@ -109,7 +103,7 @@ export function ContributionSelector<TSchema extends ZodObject<ZodRawShape>>({
       AsyncSelectFormItem<PaginationFilter, Agent>({
         id: 'agent-consortium-selector',
         dataKey: keyBuilder.agents({ agentType: AgentType.Consortium.key }),
-        queryFn: QUERY_FN_MAPPING[AgentType.Consortium.key],
+        queryFn: agentQueryFns[AgentType.Consortium.key],
         getOptionLabel: (l) => l.pref_label,
         getOptionValue: (l) => l.id,
         placeholder: 'Select a consortium...',
@@ -118,7 +112,7 @@ export function ContributionSelector<TSchema extends ZodObject<ZodRawShape>>({
         searchable: true,
         searchField: 'pref_label__ilike',
       }),
-    []
+    [agentQueryFns]
   );
 
   const agentDropdownMap = useMemo(

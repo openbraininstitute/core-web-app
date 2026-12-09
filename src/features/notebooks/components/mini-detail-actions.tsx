@@ -51,12 +51,14 @@ function MiniActionIcon({
   label,
   testId,
   theme,
+  disabled,
   onClick,
   children,
 }: {
   label: string;
   testId?: string;
   theme: TViewVariant;
+  disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -65,6 +67,7 @@ function MiniActionIcon({
       <TooltipTrigger asChild>
         <Button
           rounded
+          disabled={disabled}
           title={label}
           data-testid={testId}
           className={cn(
@@ -120,11 +123,20 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
     'description' in record ? (record.description as string | undefined) : undefined;
   const assets = 'assets' in record && record.assets ? (record.assets as IAsset[]) : [];
 
-  const { run, runTargets, runningTarget, running, creditsModal, profiles, defaultProfile } =
-    useRunNotebook({
-      id: record.id,
-      assets,
-    });
+  const {
+    run,
+    runTargets,
+    runningTarget,
+    running,
+    launchBusy,
+    creditsModal,
+    profiles,
+    defaultProfile,
+    runSessionPanel,
+  } = useRunNotebook({
+    id: record.id,
+    assets,
+  });
 
   const [pendingDownload, setPendingDownload] = useState(false);
   const [openSizeMenu, setOpenSizeMenu] = useState<string | null>(null);
@@ -297,12 +309,13 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
           </MiniActionIcon>
         )}
 
-        {isCourseStudentProject ? (
+        {isTemplate && isCourseStudentProject && (
           <MiniActionIcon
             label="Run notebook"
             testId="notebook-run-default-button"
             theme={theme}
-            onClick={() => run()}
+            disabled={launchBusy}
+            onClick={() => run({ reuseExisting: true })}
           >
             {running ? (
               <LoadingOutlined spin className="text-primary-3" />
@@ -310,21 +323,25 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
               <RiPlayFill className="text-xl" />
             )}
           </MiniActionIcon>
-        ) : (
+        )}
+
+        {isTemplate &&
+          !isCourseStudentProject &&
           runTargets.map((target) => (
             <Dropdown
               key={target.key}
               trigger={['click']}
-              open={openSizeMenu === target.key}
+              open={openSizeMenu === target.key && !launchBusy}
+              disabled={launchBusy}
               onOpenChange={(open) => setOpenSizeMenu(open ? target.key : null)}
+              destroyOnHidden
               popupRender={() => (
                 <SessionSizePanel
                   profiles={profiles}
                   defaultProfile={defaultProfile}
-                  onSelect={(profileName) => {
-                    setOpenSizeMenu(null);
-                    run(target, profileName);
-                  }}
+                  sessionPanel={runSessionPanel}
+                  onClose={() => setOpenSizeMenu(null)}
+                  onSelect={(profileName) => run({ target, profile: profileName })}
                 />
               )}
             >
@@ -332,6 +349,7 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
                     its click trigger to a real DOM element. */}
               <Button
                 rounded
+                disabled={launchBusy}
                 title={target.label}
                 data-testid={`notebook-run-${target.key}-button`}
                 className={cn(
@@ -348,8 +366,7 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
                 )}
               </Button>
             </Dropdown>
-          ))
-        )}
+          ))}
 
         {canDelete && (
           <MiniActionIcon label="Update" theme={theme} onClick={() => setUpdateOpen(true)}>

@@ -20,6 +20,9 @@ const dots = () => ({
   uMinRadius: { value: 1 },
   uRingColour: { value: new THREE.Vector3() },
   uScale: { value: 1 },
+  uFade: { value: new THREE.Vector4() },
+  uHalo: { value: 0 },
+  uHaloColour: { value: new THREE.Vector3() },
 });
 
 const u = new GpuUniforms({
@@ -27,6 +30,8 @@ const u = new GpuUniforms({
   cloud: somaCloudUniforms(),
   segments: { uSegments: { value: 0 } },
   electrodes: dots(),
+  amongContacts: dots(),
+  fadingContacts: dots(),
   synapses: dots(),
   markers: dots(),
 });

@@ -45,6 +45,48 @@ const paths = {
   arrowLeft: <path d="M19 12H5M11 18l-6-6 6-6" />,
   arrowUpRight: <path d="M7 17 17 7M8 7h9v9" />,
   check: <path d="m5 12 5 5L20 7" />,
+  copy: (
+    <>
+      <rect x="8" y="8" width="13" height="13" rx="2" />
+      <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+    </>
+  ),
+  folder: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />,
+  pagesStack: <path d="M8 7h7.5l4.5 4.5V21H8zM15.5 7v4.5H20M11 15h6M11 18h4M5 17V3h9" />,
+  folderChart: (
+    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM8.5 16v-2.5M12 16v-5M15.5 16v-3.5" />
+  ),
+  nodes: (
+    <>
+      <circle cx="12" cy="12" r="2.6" />
+      <circle cx="5" cy="5.5" r="1.9" />
+      <circle cx="19" cy="6" r="1.9" />
+      <circle cx="12" cy="20" r="1.9" />
+      <path d="M10.1 10.2 6.4 6.8M14 10.3l3.6-3.1M12 14.6v3.5" />
+    </>
+  ),
+  history: <path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.2l3 1.8" />,
+  grip: <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />,
+  scissors: (
+    <>
+      <circle cx="6" cy="6" r="2.5" />
+      <circle cx="6" cy="18" r="2.5" />
+      <path d="M8 7.6 20 18M8 16.4 20 6" />
+    </>
+  ),
+  plusSquare: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="M12 8.5v7M8.5 12h7" />
+    </>
+  ),
+  table: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 10h18M3 14.5h18M10 10v9" />
+    </>
+  ),
+  divider: <path d="M4 12h16M4 7h2M9 7h2M14 7h2M4 17h2M9 17h2M14 17h2" />,
   warning: <path d="M12 4 2.8 19.5h18.4L12 4ZM12 10v4M12 17h.01" />,
   error: (
     <>
@@ -128,6 +170,15 @@ const paths = {
     <path d="M5 12h14M16 7.5C15.4 6 13.9 5 12 5c-2.5 0-4 1.3-4 3 0 4 8 2.5 8 7 0 1.8-1.7 3-4 3-2 0-3.6-1-4.2-2.5" />
   ),
   code: <path d="m9 8-4 4 4 4M15 8l4 4-4 4" />,
+  codeSlash: <path d="m7.5 8-4 4 4 4M16.5 8l4 4-4 4M13.8 5.5l-3.6 13" />,
+  grid: (
+    <>
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+    </>
+  ),
   codeBlock: (
     <>
       <rect x="3" y="4" width="18" height="16" rx="2" />

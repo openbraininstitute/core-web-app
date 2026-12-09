@@ -1,0 +1,25 @@
+import { render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+
+import RootPage from '@/app/page';
+import { InviteErrorCodes } from '@/types/virtual-lab/invites';
+
+vi.mock('@/ui/segments/landing/brains-landing', () => ({ BrainsLanding: () => null }));
+vi.mock('@/ui/segments/landing/landing-first-paint', () => ({ LandingFirstPaint: () => null }));
+vi.mock('@/ui/segments/landing/metadata/metadata', () => ({ generateWebsiteMetadata: vi.fn() }));
+
+it('shows the invite error when the URL carries an errorcode', async () => {
+  render(
+    await RootPage({
+      searchParams: Promise.resolve({ errorcode: `${InviteErrorCodes.TOKEN_EXPIRED}` }),
+    })
+  );
+
+  expect(await screen.findByText('Invitation expired')).toBeInTheDocument();
+});
+
+it('shows no invite error without an errorcode', async () => {
+  render(await RootPage({ searchParams: Promise.resolve({}) }));
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});

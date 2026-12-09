@@ -77,7 +77,7 @@ function NumberEditor({
   };
 
   return (
-    <div style={{ height: 275, width: '100%' }}>
+    <div data-testid="scan-config-neuron-ids-editor" style={{ height: 275, width: '100%' }}>
       <Editor
         height="100%"
         defaultLanguage="plaintext"

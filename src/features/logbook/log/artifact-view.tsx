@@ -11,29 +11,47 @@ import {
   fileTextQuery,
   logFilesQuery,
 } from '@/features/logbook/api/log-files';
-import { CONTROL, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from '@/features/logbook/constants';
+import {
+  CONTROL,
+  CONTROL_ICON_ONLY,
+  COPY_SHOW_MS,
+  ZOOM_MAX,
+  ZOOM_MIN,
+  ZOOM_STEP,
+} from '@/features/logbook/constants';
 import { CodeView, CsvTable } from '@/features/logbook/editor/blocks/file-view';
 import { withViews } from '@/features/logbook/editor/extensions';
+import { IconTip } from '@/features/logbook/elements/icon-tip';
 import { LinesSkeleton } from '@/features/logbook/elements/skeletons';
 import { savedOf } from '@/features/logbook/helpers';
 import { useObjectUrl } from '@/features/logbook/hooks/use-object-url';
 import { ArtifactIcon } from '@/features/logbook/log/artifact-icon';
 import { useLogContext } from '@/features/logbook/log/context';
-import { ArtifactKind } from '@/features/logbook/types';
+import { ArtifactKind, CopyState } from '@/features/logbook/types';
 import { Icon } from '@/ui/molecules/icon';
 import timeElapsedFromToday from '@/util/date';
 import { cn } from '@/utils/css-class';
 import { formatBytes } from '@/utils/format';
 
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import type { IArtifact, IView } from '@/features/logbook/types';
+import type { IArtifact, IView, TCopyState } from '@/features/logbook/types';
+
+/** Artifacts shown as text (markdown, CSV, code, JSON...): the ones a Copy button can copy. */
+const isText = (artifact: IArtifact): boolean =>
+  artifact.kind !== ArtifactKind.Image &&
+  artifact.kind !== ArtifactKind.Pdf &&
+  artifact.kind !== ArtifactKind.Other;
 
 const NOTE = 'p-6 text-[14px] text-neutral-4';
 const TOOL =
   'grid size-8 place-items-center rounded-full text-primary-9 transition-colors hover:bg-fill-2';
 
 function PageReader({ text }: { readonly text: string }) {
-  const reader = useEditor({ extensions: [...withViews(), Markdown], editable: false });
+  const reader = useEditor({
+    extensions: [...withViews(), Markdown],
+    editable: false,
+    immediatelyRender: true,
+  });
   useEffect(() => {
     reader.commands.setContent(text, { contentType: 'markdown' });
   }, [reader, text]);
@@ -222,6 +240,34 @@ export function ArtifactBar({
     if (isFile)
       save(await client.fetchQuery(fileBlobQuery(logId, folderId, path, project)), artifact.name);
   };
+  const [copy, setCopy] = useState<TCopyState>(CopyState.Idle);
+  useEffect(() => {
+    if (copy === CopyState.Idle) return;
+    const timer = setTimeout(() => setCopy(CopyState.Idle), COPY_SHOW_MS);
+    return () => clearTimeout(timer);
+  }, [copy]);
+  // The text the viewer already shows (ensureQueryData never refetches cached data, stale or not):
+  // no download before the write, which Safari would refuse as no longer part of the click.
+  const copyText = (): void => {
+    const text = match({ assetId: artifact.assetId, isFile })
+      .with({ assetId: P.string }, ({ assetId }) =>
+        client.ensureQueryData(documentTextQuery(logId, assetId, project))
+      )
+      .with({ isFile: true }, () =>
+        client.ensureQueryData(fileTextQuery(logId, folderId, path, project))
+      )
+      .otherwise(() => null);
+    if (isNil(text)) return;
+    text
+      .then((value) => navigator.clipboard.writeText(value))
+      .then(() => setCopy(CopyState.Copied))
+      .catch(() => setCopy(CopyState.Failed));
+  };
+  const copyLabel = match(copy)
+    .with(CopyState.Copied, () => 'Copied')
+    .with(CopyState.Failed, () => 'Copy failed')
+    .with(CopyState.Idle, () => 'Copy')
+    .exhaustive();
   return (
     <>
       <span className="min-w-0 flex-1 truncate text-[13px] text-neutral-4">
@@ -237,25 +283,60 @@ export function ArtifactBar({
         {' · read-only'}
       </span>
       {isNil(onOpenPage) ? null : (
+        <IconTip label="Open the live page, where it is edited" always>
+          <button
+            type="button"
+            className={cn(
+              CONTROL,
+              'bg-primary-0 text-primary-7 hover:bg-primary-1/50',
+              CONTROL_ICON_ONLY
+            )}
+            aria-label="Open the page"
+            onClick={onOpenPage}
+          >
+            <Icon name="pencil" size={15} />
+            <span className="@max-[420px]/pane:hidden!" data-tip-label>
+              Open the page
+            </span>
+          </button>
+        </IconTip>
+      )}
+      {isText(artifact) ? (
+        <IconTip label={copyLabel}>
+          <button
+            type="button"
+            className={cn(
+              CONTROL,
+              'bg-fill-2 text-primary-9 hover:bg-fill-item-hover',
+              CONTROL_ICON_ONLY
+            )}
+            aria-label={`Copy the text of ${artifact.name}`}
+            onClick={copyText}
+          >
+            <Icon name={copy === CopyState.Copied ? 'check' : 'copy'} size={15} />
+            <span className="@max-[420px]/pane:hidden!" data-tip-label aria-live="polite">
+              {copyLabel}
+            </span>
+          </button>
+        </IconTip>
+      ) : null}
+      <IconTip label="Download">
         <button
           type="button"
-          className={cn(CONTROL, 'bg-primary-0 text-primary-7 hover:bg-primary-1/50')}
-          title="Open the live page, where it is edited"
-          onClick={onOpenPage}
+          className={cn(
+            CONTROL,
+            'bg-fill-2 text-primary-9 hover:bg-fill-item-hover',
+            CONTROL_ICON_ONLY
+          )}
+          aria-label={`Download ${artifact.name}`}
+          onClick={() => void download()}
         >
-          <Icon name="pencil" size={15} />
-          <span className="@max-[420px]/pane:hidden!">Open the page</span>
+          <Icon name="download" size={15} />
+          <span className="@max-[420px]/pane:hidden!" data-tip-label>
+            Download
+          </span>
         </button>
-      )}
-      <button
-        type="button"
-        className={cn(CONTROL, 'bg-fill-2 text-primary-9 hover:bg-fill-item-hover')}
-        aria-label={`Download ${artifact.name}`}
-        onClick={() => void download()}
-      >
-        <Icon name="download" size={15} />
-        <span className="@max-[420px]/pane:hidden!">Download</span>
-      </button>
+      </IconTip>
     </>
   );
 }

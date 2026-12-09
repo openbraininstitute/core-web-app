@@ -1,6 +1,11 @@
 import { referencesBlock } from '@/features/scan-config/components/rewrite-block-references';
-import { isPlainObject } from '@/features/scan-config/components/utils';
-import { isType, ScanConfigUIElementDict } from '@/features/scan-config/types';
+import { blockSchemaFor, isPlainObject } from '@/features/scan-config/components/utils';
+import {
+  CIRCUIT_NEURONAL_MANIPULATION_SOURCE_FIELD,
+  isCircuitNeuronalManipulationType,
+  isType,
+  ScanConfigUIElementDict,
+} from '@/features/scan-config/types';
 
 import type {
   Config,
@@ -69,42 +74,23 @@ function stableStringify(value: unknown): string {
   return JSON.stringify(value);
 }
 
-function findMatchingBlock(blocks: TBlock[] | undefined, state: ConfigObject): TBlock | null {
-  if (!blocks) return null;
-  const stateType = state.type;
-  return (
-    blocks.find((block) => {
-      const typeSchema = block.properties?.type;
-      return isPlainObject(typeSchema) && typeSchema.const === stateType;
-    }) ?? null
-  );
-}
-
-function getBlockSchemaForState(
-  rootSchema: ConfigSchema['properties'][string] | undefined,
+function getDependentManipulationFields(
+  blockSchema: TBlock | null,
+  sourceField: string,
   state: ConfigObject
-): TBlock | null {
-  if (!rootSchema) return null;
-
-  if (rootSchema.ui_element === ScanConfigUIElementDict.BlockDictionary) {
-    return findMatchingBlock(rootSchema.additionalProperties?.oneOf, state);
-  }
-
-  if (rootSchema.ui_element === ScanConfigUIElementDict.BlockUnion) {
-    return findMatchingBlock(rootSchema.oneOf, state);
-  }
-
-  return rootSchema;
-}
-
-function getDependentManipulationFields(blockSchema: TBlock | null, sourceField: string) {
+) {
   if (!blockSchema?.properties) return [];
+
+  const defaultSourceField =
+    typeof state.type === 'string' && isCircuitNeuronalManipulationType(state.type)
+      ? CIRCUIT_NEURONAL_MANIPULATION_SOURCE_FIELD
+      : undefined;
 
   return Object.entries(blockSchema.properties)
     .filter(([, fieldSchema]) => {
       if (isType(fieldSchema)) return false;
       if (!isPlainObject(fieldSchema)) return false;
-      if (fieldSchema.property_source_field !== sourceField) return false;
+      if ((fieldSchema.property_source_field ?? defaultSourceField) !== sourceField) return false;
       return (
         fieldSchema.ui_element === ScanConfigUIElementDict.IonChannelVariableModificationByNeuron ||
         fieldSchema.ui_element ===
@@ -131,7 +117,7 @@ function clearSourceReferenceAndDependents({
     delete state[sourceField];
   }
 
-  for (const dependentField of getDependentManipulationFields(blockSchema, sourceField)) {
+  for (const dependentField of getDependentManipulationFields(blockSchema, sourceField, state)) {
     if (dependentField in state) {
       state[dependentField] = null;
     }
@@ -229,7 +215,7 @@ export function clearDeletedBlockReferences(
         if (!isPlainObject(entryValue)) continue;
         clearDeletedReferencesInState({
           state: entryValue,
-          blockSchema: getBlockSchemaForState(rootSchema, entryValue),
+          blockSchema: blockSchemaFor(rootSchema, entryValue),
           rootKey,
           deletedBlockDictionaryName,
           deletedBlockName,
@@ -240,7 +226,7 @@ export function clearDeletedBlockReferences(
 
     clearDeletedReferencesInState({
       state: rootValue,
-      blockSchema: getBlockSchemaForState(rootSchema, rootValue),
+      blockSchema: blockSchemaFor(rootSchema, rootValue),
       rootKey,
       deletedBlockDictionaryName,
       deletedBlockName,

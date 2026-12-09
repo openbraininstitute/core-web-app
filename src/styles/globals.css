@@ -21,6 +21,30 @@
 */
 @custom-variant quiet-notes (&:where([data-notes="quiet"] *));
 
+/*
+  The walkthroughs' words beside their stage: where the window is wide, or landscape, as it stays however far it is
+  zoomed in, which narrows it for the page. A phone held upright stacks them.
+*/
+@custom-variant beside {
+  @media (min-width: 64rem), (orientation: landscape) {
+    @slot;
+  }
+}
+
+/* What `beside` is not: a phone, or a small tablet, held upright, with the words under the stage. */
+@custom-variant stacked {
+  @media (max-width: 63.999rem) and (orientation: portrait) {
+    @slot;
+  }
+}
+
+/* A phone on its side: beside, with little height. */
+@custom-variant squat {
+  @media (orientation: landscape) and (max-height: 31.25rem) {
+    @slot;
+  }
+}
+
 /* @import './tailwind-preflight.css' layer(base); */
 
 /* @import 'tailwindcss'; */
@@ -89,6 +113,8 @@
   --color-fill-2: #f0f2f5;
   --color-fill-pill-hover: #eceff3;
   --color-fill-item-hover: #edf1f6;
+  --color-fill-card: #f4f4f6;
+  --color-fill-card-hover: #ededf0;
   --color-soft: #f5f8fc;
   --color-code-bg: #f8fafc;
   --color-rule: #e8e8e8;
@@ -578,12 +604,6 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-  }
-
-  @media (min-width: 768px) {
-    html:has(.landing-features-snap) {
-      scroll-snap-type: y mandatory;
-    }
   }
 
   .ant-tabs-top > .ant-tabs-nav::before {

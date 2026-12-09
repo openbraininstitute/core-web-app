@@ -26,7 +26,7 @@ import { cn } from '@/utils/css-class';
 import type { NodeViewProps } from '@tiptap/react';
 
 const ACTION =
-  'grid size-7 flex-none place-items-center rounded-full border-0 bg-transparent text-neutral-4 transition-colors duration-150 hover:bg-fill-2 hover:text-primary-9';
+  'grid size-7 flex-none place-items-center rounded-full border-0 bg-transparent text-neutral-4 transition-colors duration-150 hover:bg-white hover:text-primary-9';
 
 export function EntityView({ node, selected, updateAttributes, deleteNode }: NodeViewProps) {
   const { project } = useLogContext();
@@ -56,7 +56,7 @@ export function EntityView({ node, selected, updateAttributes, deleteNode }: Nod
 
   return (
     <NodeViewWrapper
-      className="group/entity @container/entity relative mx-0 mt-[10px] mb-[14px] overflow-hidden rounded-2xl border border-block-border bg-white text-primary-9 transition-colors duration-150 hover:border-neutral-2"
+      className="group/entity @container/entity relative mx-0 mt-[10px] mb-[14px] overflow-hidden rounded-2xl border border-rule bg-fill-card text-primary-9 transition-colors duration-150 hover:bg-fill-card-hover"
       data-selected={selected}
       contentEditable={false}
     >

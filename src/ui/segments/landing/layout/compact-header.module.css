@@ -1,0 +1,56 @@
+.landscapeOnly {
+  display: none;
+}
+
+/* Home in the menu off the home page, where the bar has no Home link */
+@media (max-width: 767px) {
+  .phoneHome {
+    display: flex;
+  }
+}
+
+/* the website header's frosted glass */
+.glass {
+  background-color: rgb(255 255 255 / 70%);
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+  backdrop-filter: blur(12px) saturate(1.5);
+}
+
+@media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+  .glass {
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .header {
+    justify-content: flex-end;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+  .header > a,
+  .header [data-header-platform],
+  .shortcut,
+  .menuWords {
+    display: none;
+  }
+  .menuTrigger {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 9px;
+    justify-content: center;
+    border-radius: 8px;
+    background: #fff;
+    color: #002766;
+  }
+  .menuIcon,
+  .landscapeOnly,
+  .platformGroup {
+    display: block;
+  }
+  .menuContent {
+    max-height: var(--radix-dropdown-menu-content-available-height);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

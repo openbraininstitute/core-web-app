@@ -11,6 +11,7 @@ const DEFAULTS: INotifySettings = {
   from: ToastSource.All,
   highlights: true,
   flags: true,
+  otherPages: true,
 };
 
 const KEY = storageKeyOf('notify', 'settings');

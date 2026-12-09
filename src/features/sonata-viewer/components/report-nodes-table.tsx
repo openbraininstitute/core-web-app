@@ -123,6 +123,8 @@ type Props = {
   headerExtra?: ReactNode;
   /** A cell to bring into view, such as one clicked in a scene; a new key asks again. */
   focusRow?: { nodeId: number; key: number };
+  /** A row to keep marked, such as the cell a trace clicked holds. */
+  markedNodeId?: number | null;
   /** The cells a connectivity matrix in the table's place keeps to: null for every one. */
   matrixCells?: Uint32Array | null;
   /** Told of a connectivity matrix in the table's place, for the scene beside it. */
@@ -168,6 +170,7 @@ export function ReportNodesTable({
   headerStart,
   headerExtra,
   focusRow,
+  markedNodeId,
   matrixCells,
   onMatrixChange,
   onClearPicks,
@@ -538,6 +541,7 @@ export function ReportNodesTable({
           }
           headerExtra={headerExtra}
           focusRow={focusRow}
+          markedNodeId={markedNodeId}
           rowIndexOf={rowAmongListed}
           onRowClick={onCellClick}
           selectedNodeIds={selectedNodeIds}

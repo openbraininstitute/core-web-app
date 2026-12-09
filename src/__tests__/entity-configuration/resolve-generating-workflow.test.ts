@@ -122,7 +122,7 @@ describe('resolveGeneratingWorkflow', () => {
     vi.mocked(getTaskActivities).mockResolvedValue({
       data: [
         {
-          task_activity_type: 'circuit_simplification__execution',
+          task_activity_type: 'ion_channel_simulation__execution',
           used: [{ id: 'coordinate', type: 'task_config' }],
         },
       ],

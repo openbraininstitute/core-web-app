@@ -4,6 +4,8 @@
  */
 import type { Vec3 } from './types';
 
+const GLB_HEADER_BYTES = 20;
+const CHUNK_HEADER_BYTES = 8;
 const MAGIC = 0x46546c67;
 const JSON_CHUNK = 0x4e4f534a;
 const BIN_CHUNK = 0x004e4942;
@@ -51,16 +53,26 @@ export interface MeshHeader {
   bounds: { min: Vec3; max: Vec3 } | null;
 }
 
-/** The JSON chunk, once the first `received` bytes hold it; null before, and an error if this isn't a GLB. */
-export function readGlbJson(bytes: Uint8Array, received = bytes.byteLength): GltfJson | null {
-  if (received < 20) return null;
-  const view = new DataView(bytes.buffer, bytes.byteOffset, received);
+/** The file's declared length and where its JSON chunk ends, from the first 20 bytes; an error if this isn't a GLB. */
+function readGlbHeader(bytes: Uint8Array): { length: number; jsonEnd: number } {
+  if (bytes.byteLength < GLB_HEADER_BYTES) throw new Error('GLB too short');
+  const view = new DataView(bytes.buffer, bytes.byteOffset, GLB_HEADER_BYTES);
   if (view.getUint32(0, true) !== MAGIC) throw new Error('not a GLB file');
   if (view.getUint32(4, true) !== 2) throw new Error(`GLB version ${view.getUint32(4, true)}`);
-  const length = view.getUint32(12, true);
   if (view.getUint32(16, true) !== JSON_CHUNK) throw new Error('GLB without a JSON chunk first');
-  if (received < 20 + length) return null;
-  return JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + length)));
+  return { length: view.getUint32(8, true), jsonEnd: GLB_HEADER_BYTES + view.getUint32(12, true) };
+}
+
+function isBinChunk(view: DataView, offset: number): boolean {
+  return view.getUint32(offset + 4, true) === BIN_CHUNK;
+}
+
+/** The JSON chunk, once the first `received` bytes hold it; null before, and an error if this isn't a GLB. */
+export function readGlbJson(bytes: Uint8Array, received = bytes.byteLength): GltfJson | null {
+  if (received < GLB_HEADER_BYTES) return null;
+  const { jsonEnd } = readGlbHeader(bytes);
+  if (received < jsonEnd) return null;
+  return JSON.parse(new TextDecoder().decode(bytes.subarray(GLB_HEADER_BYTES, jsonEnd)));
 }
 
 /** The whole GLB's JSON and binary chunk. */
@@ -68,15 +80,15 @@ export function parseGlb(bytes: Uint8Array): { json: GltfJson; bin: Uint8Array }
   const json = readGlbJson(bytes);
   if (!json) throw new Error('GLB ends inside its JSON chunk');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  let offset = 20 + view.getUint32(12, true);
-  while (offset + 8 <= bytes.byteLength) {
+  let offset = readGlbHeader(bytes).jsonEnd;
+  while (offset + CHUNK_HEADER_BYTES <= bytes.byteLength) {
     const length = view.getUint32(offset, true);
-    if (view.getUint32(offset + 4, true) === BIN_CHUNK) {
-      if (offset + 8 + length > bytes.byteLength)
-        throw new Error('GLB ends inside its binary chunk');
-      return { json, bin: bytes.subarray(offset + 8, offset + 8 + length) };
+    const start = offset + CHUNK_HEADER_BYTES;
+    if (isBinChunk(view, offset)) {
+      if (start + length > bytes.byteLength) throw new Error('GLB ends inside its binary chunk');
+      return { json, bin: bytes.subarray(start, start + length) };
     }
-    offset += 8 + length;
+    offset = start + length;
   }
   throw new Error('GLB without a binary chunk');
 }
@@ -120,6 +132,23 @@ export function meshHeader(json: GltfJson): MeshHeader {
     }
   }
   return { triangles: Math.floor(triangles), vertices, draco, bounds };
+}
+
+/** How large a GLB file's mesh is, reading only its header and JSON chunk; an error if it isn't a whole GLB. */
+export async function readGlbFileHeader(file: Blob): Promise<MeshHeader> {
+  const { length, jsonEnd } = readGlbHeader(
+    new Uint8Array(await file.slice(0, GLB_HEADER_BYTES).arrayBuffer())
+  );
+  if (length !== file.size) throw new Error('GLB length differs from its header');
+  const head = new Uint8Array(await file.slice(0, jsonEnd + CHUNK_HEADER_BYTES).arrayBuffer());
+  if (
+    head.byteLength < jsonEnd + CHUNK_HEADER_BYTES ||
+    !isBinChunk(new DataView(head.buffer), jsonEnd)
+  )
+    throw new Error('GLB without a binary chunk');
+  const json = readGlbJson(head);
+  if (!json) throw new Error('GLB ends inside its JSON chunk');
+  return meshHeader(json);
 }
 
 /** A primitive without Draco: its float positions, in the file's units, and its indices. */

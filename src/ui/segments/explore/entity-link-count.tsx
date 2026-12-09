@@ -17,6 +17,7 @@ import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { PillTabs, PillTabsList, PillTabsTrigger } from '@/ui/molecules/tabs';
 import { BrowseLink } from '@/ui/segments/explore/browse-link';
 import { BrowseLinkGroup } from '@/ui/segments/explore/browse-link-group';
+import { useDataNav } from '@/ui/segments/explore/data-nav-context';
 import {
   BrowseExperimentalDataExtendedTypes,
   DataSectionDataTypeTabsConfig,
@@ -83,8 +84,10 @@ export function EntityLinkCount() {
   const isAllMode = speciesSelectionMode === SpeciesSelectionMode.All;
 
   const { selectedBrainRegion } = useGetSelectedBrainRegion();
-  const scope = (useSearchParams().get(SCOPE_QUERY_PARAMS) ??
+  const nav = useDataNav();
+  const urlScope = (useSearchParams().get(SCOPE_QUERY_PARAMS) ??
     WorkspaceScope.Public) as TWorkspaceScope;
+  const scope = nav?.scope ?? urlScope;
 
   const { result: brainRegionHierarchy } = usePrimaryHierarchyOfCurrentSpeciesQuery();
 
@@ -94,11 +97,14 @@ export function EntityLinkCount() {
   const effectiveCurrentBrainRegionId = isAllMode ? undefined : selectedBrainRegion?.id;
   const effectiveDefaultBrainRegionId = isAllMode ? undefined : brainRegionHierarchy?.root.id;
 
-  const { activeTab, onChangeTab } = useTabs<TExploreDataTypeTabs>({
+  const urlTabs = useTabs<TExploreDataTypeTabs>({
     tabsConfig: DataSectionDataTypeTabsConfig,
     tabKey: 'group',
     shallow: true,
   });
+  const activeTab = nav?.group ?? urlTabs.activeTab;
+  const changeTab = (tab: TExploreDataTypeTabs) =>
+    nav ? nav.onGroupChange(tab) : urlTabs.onChangeTab(tab)();
 
   const shown = (config: Parameters<typeof isShownInData>[0]) =>
     isShownInData(config, featureFlags);
@@ -138,7 +144,7 @@ export function EntityLinkCount() {
           className="w-full px-1"
           activationMode="manual"
           onValueChange={(value) => {
-            onChangeTab(value as TExploreDataTypeTabs)();
+            changeTab(value as TExploreDataTypeTabs);
           }}
         >
           <PillTabsList

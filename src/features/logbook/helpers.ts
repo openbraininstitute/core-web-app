@@ -1,3 +1,4 @@
+import { isNil } from 'es-toolkit';
 import { useEffect, useState } from 'react';
 import { match, P } from 'ts-pattern';
 
@@ -8,20 +9,14 @@ import {
   MINUTE_MS,
   STORAGE_VERSION,
 } from '@/features/logbook/constants';
+import { FocusAxis } from '@/features/logbook/types';
 
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { IMoveFocus } from '@/features/logbook/types';
 
 export const clip = (text: string, length: number): string => {
   const flat = text.replace(/\s+/g, ' ').trim();
   return flat.length <= length ? flat : `${flat.slice(0, length - 1)}…`;
 };
-
-export const hexOf = (colour: string | undefined): string =>
-  match(colour)
-    .with(P.nullish, '', () => '#c4cdd9')
-    .with(P.string.startsWith('#'), (hex) => hex)
-    .with(P.string, (hex) => `#${hex}`)
-    .exhaustive();
 
 const dayFormat = new Intl.DateTimeFormat(undefined, {
   day: 'numeric',
@@ -57,6 +52,22 @@ export function liveAgoOf(at: number, now: number): string {
 export const storageKeyOf = (slice: string, key: string): string =>
   `logbook:${STORAGE_VERSION}:${slice}:${key}`;
 
+/** Roving focus (WAI-ARIA): arrows along `axis` wrap, Home and End jump; null for other keys. */
+export function moveFocus({ items, from, key, axis }: IMoveFocus): HTMLElement | null {
+  const at = items.indexOf(from);
+  const [next, previous] =
+    axis === FocusAxis.Row ? ['ArrowRight', 'ArrowLeft'] : ['ArrowDown', 'ArrowUp'];
+  const to = match(key)
+    .with(next, () => (at + 1) % items.length)
+    .with(previous, () => (at - 1 + items.length) % items.length)
+    .with('Home', () => 0)
+    .with('End', () => items.length - 1)
+    .otherwise(() => null);
+  const target = at < 0 || isNil(to) ? null : (items[to] ?? null);
+  target?.focus();
+  return target;
+}
+
 export class Latest<T> {
   #value: T;
   constructor(value: T) {
@@ -76,21 +87,4 @@ export function useNow(intervalMs = CLOCK_MS, running = true): number {
     return () => clearInterval(timer);
   }, [intervalMs, running]);
   return now;
-}
-
-export function dragHandle(
-  event: ReactPointerEvent<HTMLElement>,
-  onMove: (move: PointerEvent, stop: () => void) => void
-): void {
-  const handle = event.currentTarget;
-  handle.setPointerCapture(event.pointerId);
-  const move = (e: PointerEvent): void => onMove(e, stop);
-  function stop(): void {
-    handle.removeEventListener('pointermove', move);
-    handle.removeEventListener('pointerup', stop);
-    handle.removeEventListener('pointercancel', stop);
-  }
-  handle.addEventListener('pointermove', move);
-  handle.addEventListener('pointerup', stop);
-  handle.addEventListener('pointercancel', stop);
 }

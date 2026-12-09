@@ -18,6 +18,8 @@ export type SimulationReport = {
   /** What it records: `compartment_set` for the locations of the set it names. */
   type?: string;
   compartment_set?: string;
+  /** An extracellular report's electrodes file, which obi-one names by its recording array's id. */
+  electrodes_file?: string;
 };
 
 type SimulationReportsContextValue = Record<string, SimulationReport> | null;
@@ -38,8 +40,12 @@ export function SimulationReportsProvider({
   );
 }
 
+export function useSimulationReports(): SimulationReportsContextValue {
+  return useContext(SimulationReportsContext);
+}
+
 export function useSimulationReport(assetFileName?: string): SimulationReport | null {
-  const reports = useContext(SimulationReportsContext);
+  const reports = useSimulationReports();
   if (!reports || !assetFileName) return null;
   const reportKey = assetFileName.replace(/\.h5$/, '');
   return reports[reportKey] ?? null;

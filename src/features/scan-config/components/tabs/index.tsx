@@ -7,19 +7,21 @@ import { useScanConfigTopBarSlots } from '@/features/scan-config/components/top-
 import {
   LEGACY_SIMULATION_ERROR_CODE,
   SCAN_CONFIG_ERRORS,
+  type TScanConfigErrorCode,
 } from '@/features/scan-config/components/utils';
+import { ScanConfigResultsTab } from '@/features/scan-config/helpers';
 import {
   BaseScanConfigTabs,
-  BuildScanConfigTabs,
-  ExtractScanConfigTabs,
-  OptimizeScanConfigTabs,
-  ProcessScanConfigTabs,
+  type BuildScanConfigTabs,
+  type ExtractScanConfigTabs,
+  type OptimizeScanConfigTabs,
+  type ProcessScanConfigTabs,
   ScanConfigActivity,
   ScanConfigTabs,
-  SimulateScanConfigTabs,
+  type SimulateScanConfigTabs,
   type TScanConfigActivity,
   type TScanConfigTabs,
-  ValidateScanConfigTabs,
+  type ValidateScanConfigTabs,
 } from '@/features/scan-config/types';
 import { MorphingTabs, type MorphingTabsItem } from '@/ui/molecules/morphing-tabs';
 import { cn } from '@/utils/css-class';
@@ -33,23 +35,14 @@ type ScanConfigTabsPanelProps = {
   activity: TScanConfigActivity;
   disableResultsTab: boolean;
   disableConfigurationTab: boolean;
+  /** why the configuration tab is disabled, shown in its tooltip */
+  configurationErrorCode?: TScanConfigErrorCode;
   configuration: ReactNode;
   results: ReactNode;
+  resultsTab?: TScanConfigTabs;
   /** Rail-level content centred on the panel edge (e.g. the selection's copy action). */
   railCenter?: ReactNode;
 };
-
-/** The results tab is named after the activity — `simulations`, `extractions`, … */
-function isResultsTab(id: string) {
-  return (
-    id === SimulateScanConfigTabs.simulations ||
-    id === ExtractScanConfigTabs.extractions ||
-    id === ProcessScanConfigTabs.skeletonizations ||
-    id === BuildScanConfigTabs.results ||
-    id === OptimizeScanConfigTabs.optimizations ||
-    id === ValidateScanConfigTabs.validations
-  );
-}
 
 export function toScanConfigTab(activity: TScanConfigActivity, id: string): TScanConfigTabs {
   switch (activity) {
@@ -83,8 +76,8 @@ export function toScanConfigTab(activity: TScanConfigActivity, id: string): TSca
   }
 }
 
-function LegacyConfigurationTooltip() {
-  const { title, message } = SCAN_CONFIG_ERRORS[LEGACY_SIMULATION_ERROR_CODE];
+function UnavailableConfigurationTooltip({ code }: { code: TScanConfigErrorCode }) {
+  const { title, message } = SCAN_CONFIG_ERRORS[code];
 
   return (
     <div className="flex max-w-xs flex-col items-start justify-start gap-2">
@@ -106,8 +99,10 @@ export function ScanConfigTabsPanel({
   activity,
   disableResultsTab,
   disableConfigurationTab,
+  configurationErrorCode = LEGACY_SIMULATION_ERROR_CODE,
   configuration,
   results,
+  resultsTab,
   railCenter,
 }: ScanConfigTabsPanelProps) {
   // the host's breadcrumb leads the rail, so the skeleton and the ready template share it
@@ -115,22 +110,27 @@ export function ScanConfigTabsPanel({
   // a results view's side panel takes the whole surface, rail and all
   const railCollapsed = useAtomValue(resultsSidePanelOpenAtom);
   // not memoised: `configuration` and `results` are fresh nodes on every render
-  const items: MorphingTabsItem[] = Object.entries(ScanConfigTabs[activity]).map(([id, label]) => {
-    const isConfiguration = id === BaseScanConfigTabs.configuration;
-    const disableConfiguration = disableConfigurationTab && isConfiguration;
-    const disabled = (isResultsTab(id) && disableResultsTab) || disableConfiguration;
-    const Icon = isConfiguration ? ConfigurationIcon : ResultsIcon;
+  const resultsId = (resultsTab ?? ScanConfigResultsTab[activity]).id;
+  const items: MorphingTabsItem[] = Object.entries(ScanConfigTabs[activity])
+    .filter(([id]) => id === BaseScanConfigTabs.configuration || id === resultsId)
+    .map(([id, label]) => {
+      const isConfiguration = id === BaseScanConfigTabs.configuration;
+      const disableConfiguration = disableConfigurationTab && isConfiguration;
+      const disabled = (!isConfiguration && disableResultsTab) || disableConfiguration;
+      const Icon = isConfiguration ? ConfigurationIcon : ResultsIcon;
 
-    return {
-      id,
-      label,
-      testId: `scan-config-tab-${id}`,
-      icon: <Icon className="size-5" />,
-      disabled,
-      tooltip: disableConfiguration ? <LegacyConfigurationTooltip /> : undefined,
-      content: isConfiguration ? configuration : results,
-    };
-  });
+      return {
+        id,
+        label,
+        testId: `scan-config-tab-${id}`,
+        icon: <Icon className="size-5" />,
+        disabled,
+        tooltip: disableConfiguration ? (
+          <UnavailableConfigurationTooltip code={configurationErrorCode} />
+        ) : undefined,
+        content: isConfiguration ? configuration : results,
+      };
+    });
 
   return (
     <MorphingTabs

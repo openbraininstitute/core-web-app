@@ -5,11 +5,9 @@ import {
   CopyOutlined,
   DeleteOutlined,
   DownloadOutlined,
-  ExportOutlined,
   EyeOutlined,
   LoadingOutlined,
 } from '@ant-design/icons';
-import { RiPlayFill } from '@remixicon/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dropdown, Modal, Popconfirm } from 'antd';
 import { useRouter } from 'next/navigation';
@@ -29,6 +27,7 @@ import { cn } from '@/utils/css-class';
 
 import type { TEntityTypeDict } from '@/api/entitycore/types/entity-type';
 import type { IAsset } from '@/api/entitycore/types/shared/global';
+import type { TSessionPanelProps } from '@/features/notebooks/types';
 import type { NotebookProfile } from '@/services/notebooks';
 import type { WorkspaceContext } from '@/types/common';
 
@@ -44,6 +43,7 @@ function SizePicker({
   busy,
   profiles,
   defaultProfile,
+  sessionPanel,
   onSelect,
   children,
 }: {
@@ -51,6 +51,7 @@ function SizePicker({
   busy: boolean;
   profiles: NotebookProfile[];
   defaultProfile: string | null;
+  sessionPanel: TSessionPanelProps;
   onSelect: (profileName?: string) => void;
   children: ReactNode;
 }) {
@@ -61,23 +62,21 @@ function SizePicker({
   return (
     <Dropdown
       trigger={['click']}
-      placement="bottomRight"
+      placement="bottomLeft"
+      align={{ points: ['tl', 'tr'], offset: [8, 0], overflow: { adjustX: true, adjustY: true } }}
+      overlayStyle={{ minWidth: 0 }}
+      destroyOnHidden
+      disabled={busy}
       open={open && !busy}
       onOpenChange={setOpen}
       popupRender={() => (
-        // antd stretches the popup to the trigger width; keep the panel under the play icon.
-        <div className="pointer-events-none flex justify-end">
-          <div className="pointer-events-auto">
-            <SessionSizePanel
-              profiles={profiles}
-              defaultProfile={defaultProfile}
-              onSelect={(profileName) => {
-                setOpen(false);
-                onSelect(profileName);
-              }}
-            />
-          </div>
-        </div>
+        <SessionSizePanel
+          profiles={profiles}
+          defaultProfile={defaultProfile}
+          sessionPanel={sessionPanel}
+          onClose={() => setOpen(false)}
+          onSelect={onSelect}
+        />
       )}
     >
       <div>{children}</div>
@@ -110,13 +109,12 @@ export function NotebookActionMenu({
     run,
     runTargets,
     runningTarget,
-    running,
-    openJupyterHub,
-    opening,
+    launchBusy,
     creditsModal,
     profiles,
     defaultProfile,
     virtualLabData,
+    runSessionPanel,
   } = useRunNotebook({ id: entity.id, assets: entity.assets });
 
   // Course students run with the backend default size instead of choosing one.
@@ -243,20 +241,24 @@ export function NotebookActionMenu({
         </Action>
       ) : null}
 
-      {isTemplate ? (
+      {isTemplate &&
         runTargets.map((target) => (
           <SizePicker
             key={target.key}
             disabled={isCourseStudentProject}
-            busy={running}
+            busy={launchBusy}
             profiles={profiles}
             defaultProfile={defaultProfile}
-            onSelect={(profileName) => run(target, profileName)}
+            sessionPanel={runSessionPanel}
+            onSelect={(profileName) => run({ target, profile: profileName })}
           >
             <Action
               variant={variant}
               kind={ActionKind.Button}
-              onClick={isCourseStudentProject ? () => run(target) : undefined}
+              disabled={launchBusy}
+              onClick={
+                isCourseStudentProject ? () => run({ target, reuseExisting: true }) : undefined
+              }
               testId={`notebook-run-${target.key}-button`}
               icon={
                 runningTarget === target.key ? (
@@ -276,43 +278,7 @@ export function NotebookActionMenu({
               </div>
             </Action>
           </SizePicker>
-        ))
-      ) : (
-        <>
-          <SizePicker
-            disabled={isCourseStudentProject}
-            busy={running}
-            profiles={profiles}
-            defaultProfile={defaultProfile}
-            onSelect={(profileName) => run(undefined, profileName)}
-          >
-            <Action
-              variant={variant}
-              kind={ActionKind.Button}
-              onClick={isCourseStudentProject ? () => run() : undefined}
-              icon={running ? <LoadingOutlined /> : <RiPlayFill />}
-            >
-              {running ? 'Starting...' : 'Run notebook'}
-            </Action>
-          </SizePicker>
-          <SizePicker
-            disabled={isCourseStudentProject}
-            busy={opening}
-            profiles={profiles}
-            defaultProfile={defaultProfile}
-            onSelect={(profileName) => openJupyterHub(profileName)}
-          >
-            <Action
-              variant={variant}
-              kind={ActionKind.Button}
-              onClick={isCourseStudentProject ? () => openJupyterHub() : undefined}
-              icon={opening ? <LoadingOutlined /> : <ExportOutlined />}
-            >
-              {opening ? 'Opening...' : 'Open notebook'}
-            </Action>
-          </SizePicker>
-        </>
-      )}
+        ))}
 
       {isPrivate && !hideDelete ? (
         <Popconfirm

@@ -2,7 +2,9 @@ import { kebabCase } from 'es-toolkit';
 
 import { ActivityStatus } from '@/api/entitycore/types/shared/activity';
 
-import type { ConfigValue } from '../types';
+import { isRootBlockElement, ScanConfigUIElementDict } from '../types';
+
+import type { ConfigObject, ConfigSchema, ConfigValue, TBlock } from '../types';
 
 export type Primitive = null | boolean | number | string;
 
@@ -75,10 +77,55 @@ export function getLatestSimExecStatus(remoteStatus: ActivityStatus, localStatus
   return simExecStatusListOrdered[latestStatus];
 }
 
-export const LEGACY_SIMULATION_ERROR_CODE = 'LEGACY_SIMULATION_ERROR';
+export const LEGACY_SIMULATION_ERROR_CODE = 'LEGACY_SIMULATION_ERROR' as const;
+export const INVALID_CONFIGURATION_ERROR_CODE = 'INVALID_CONFIGURATION_ERROR' as const;
 export const SCAN_CONFIG_ERRORS = {
   [LEGACY_SIMULATION_ERROR_CODE]: {
     title: 'Configuration is not available',
     message: 'Configuration currently not viewable for historic simulations',
   },
+  [INVALID_CONFIGURATION_ERROR_CODE]: {
+    title: 'Configuration is not available',
+    message:
+      'This configuration no longer matches the current platform schema, so it cannot be shown.',
+  },
 };
+export type TScanConfigErrorCode = keyof typeof SCAN_CONFIG_ERRORS;
+
+/** A sweep value: array entries may be null while the user is typing. */
+export function isSweepArray(value: unknown): value is (number | null)[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((entry) => entry === null || typeof entry === 'number')
+  );
+}
+
+function findMatchingBlock(blocks: TBlock[] | undefined, state: ConfigObject): TBlock | null {
+  if (!blocks) return null;
+  const stateType = state.type;
+  return (
+    blocks.find((block) => {
+      const typeSchema = block.properties?.type;
+      return isPlainObject(typeSchema) && typeSchema.const === stateType;
+    }) ?? null
+  );
+}
+
+/** The schema of one block of a root element: the variant its `type` names, or the root itself. */
+export function blockSchemaFor(
+  rootSchema: ConfigSchema['properties'][string] | undefined,
+  state: ConfigObject
+): TBlock | null {
+  if (!rootSchema || !isRootBlockElement(rootSchema)) return null;
+
+  if (rootSchema.ui_element === ScanConfigUIElementDict.BlockDictionary) {
+    return findMatchingBlock(rootSchema.additionalProperties?.oneOf, state);
+  }
+
+  if (rootSchema.ui_element === ScanConfigUIElementDict.BlockUnion) {
+    return findMatchingBlock(rootSchema.oneOf, state);
+  }
+
+  return rootSchema;
+}

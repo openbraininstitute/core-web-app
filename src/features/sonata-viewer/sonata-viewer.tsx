@@ -105,6 +105,14 @@ const ErrorFallback = SimpleErrorComponent as unknown as ComponentType<FallbackP
 const NO_TRACES: number[] = [];
 const NO_COMPARTMENTS: ReadonlyMap<number, readonly Compartment[]> = new Map();
 
+type THoveredCell = {
+  population: string;
+  nodeId: number;
+  traceIndex?: number;
+  /** Whether it is a ball under the pointer in the scene, rather than a row in the table. */
+  inScene?: boolean;
+};
+
 /** Group by nothing: every trace on the one plot. */
 const ALL = '__all__';
 
@@ -343,22 +351,22 @@ export function SonataReportView({
 
   // The row under the pointer in the table, which the plot shows for as long as it is there:
   // a cell's every trace, or a compartment's own.
-  const [hovered, setHovered] = useState<{
-    population: string;
-    nodeId: number;
-    traceIndex?: number;
-    /** Whether it is a ball under the pointer in the scene, rather than a row in the table. */
-    inScene?: boolean;
-  } | null>(null);
-  const handleCellHover = useCallback(
-    (nodeId: number | null, traceIndex?: number) => {
-      setHovered(
-        nodeId === null || !populationName
-          ? null
-          : { population: populationName, nodeId, traceIndex }
-      );
-    },
+  const [hovered, setHovered] = useState<THoveredCell | null>(null);
+  const inPopulation = useCallback(
+    (nodeId: number | null, traceIndex?: number): THoveredCell | null =>
+      nodeId === null || !populationName
+        ? null
+        : { population: populationName, nodeId, traceIndex },
     [populationName]
+  );
+  const handleCellHover = useCallback(
+    (nodeId: number | null, traceIndex?: number) => setHovered(inPopulation(nodeId, traceIndex)),
+    [inPopulation]
+  );
+  const [lineHovered, setLineHovered] = useState<THoveredCell | null>(null);
+  const handleLineHover = useCallback(
+    (nodeId: number | null) => setLineHovered(inPopulation(nodeId)),
+    [inPopulation]
   );
   const hoveredTraces = useMemo(() => {
     if (!population || hovered?.population !== populationName) return NO_TRACES;
@@ -840,7 +848,9 @@ export function SonataReportView({
         valueRange={sceneFrames?.range ?? null}
         units={population.dataUnits}
         timeCursor={timeCursor}
-        highlightedCell={hovered?.population === populationName ? hovered.nodeId : held}
+        highlightedCell={
+          [hovered, lineHovered].find((h) => h?.population === populationName)?.nodeId ?? held
+        }
         shownCells={sceneCells ?? undefined}
         selection={sceneSelection}
         onCellClick={handleSceneCellClick}
@@ -880,6 +890,7 @@ export function SonataReportView({
           onTimeWindowChange={handleTimeWindowChange}
           cellRows={cellRows}
           onCellClick={handleTraceClick}
+          onCellHover={handleLineHover}
           events={timeline}
         />
       </ErrorBoundary>
@@ -919,6 +930,7 @@ export function SonataReportView({
                   onTimeWindowChange={handleTimeWindowChange}
                   cellRows={cellRows}
                   onCellClick={handleTraceClick}
+                  onCellHover={handleLineHover}
                   events={timeline}
                 />
               </ErrorBoundary>
@@ -1093,6 +1105,7 @@ export function SonataReportView({
                     />
                   ),
                   focusRow: focusedRow,
+                  markedNodeId: held ?? null,
                 }}
               />
             ),

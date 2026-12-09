@@ -1,5 +1,6 @@
 import { atom, useAtom } from 'jotai';
 import { useCallback, useMemo } from 'react';
+import { match } from 'ts-pattern';
 
 import { TRACE_COLORS } from '@/features/sonata-viewer/constants';
 import { compareGroupNames } from '@/features/spike-viewer/spike-statistics/statistics';
@@ -38,8 +39,14 @@ export function togglePickIn(cells: readonly Pick[], nodeId: number, traceIndex?
   return [...cells, traceIndex === undefined ? { nodeId, slot } : { nodeId, slot, traceIndex }];
 }
 
+export const pickAllStateOf = (ticked: number, total: number): PickAllState =>
+  match(ticked)
+    .with(0, () => 'none' as const)
+    .with(total, () => 'all' as const)
+    .otherwise(() => 'some' as const);
+
 /** Every cell of `table` ticked, in node order, each taking the next slot free; or, all ticked, unticked. */
-function togglePicksOf(
+export function togglePicksOf(
   cells: readonly Pick[],
   table: readonly number[],
   allTicked: boolean
@@ -197,8 +204,7 @@ export function useTracePicks({
     return [...ids].sort((a, b) => a - b);
   }, [population, visibleTraces]);
   const tickedInTable = tableCells.filter((id) => selectedNodeIds.has(id)).length;
-  const pickAllState: PickAllState =
-    tickedInTable === 0 ? 'none' : tickedInTable === tableCells.length ? 'all' : 'some';
+  const pickAllState = pickAllStateOf(tickedInTable, tableCells.length);
   const togglePickAll = () => {
     if (!pickKey) return;
     setPicks((previous) => ({

@@ -38,6 +38,11 @@ describe('workflow activity "View results" action', () => {
     [ExtendedEntitiesTypeDict.EFeatureExtractionCampaign, ActivityValues.Extract, 'extractions'],
     [ExtendedEntitiesTypeDict.CircuitExtractionCampaign, ActivityValues.Extract, 'extractions'],
     [
+      ExtendedEntitiesTypeDict.CircuitSimplificationCampaign,
+      ActivityValues['Process Data'],
+      'simplifications',
+    ],
+    [
       ExtendedEntitiesTypeDict.SkeletonizationCampaign,
       ActivityValues['Process Data'],
       'skeletonizations',
@@ -93,6 +98,7 @@ describe('workflow activity "View results" action', () => {
     for (const entityType of [
       ExtendedEntitiesTypeDict.EFeatureExtractionCampaign,
       ExtendedEntitiesTypeDict.CircuitExtractionCampaign,
+      ExtendedEntitiesTypeDict.CircuitSimplificationCampaign,
       ExtendedEntitiesTypeDict.SkeletonizationCampaign,
     ]) {
       expect(NotAllowedResultsActionEntityTypes).toContain(entityType);

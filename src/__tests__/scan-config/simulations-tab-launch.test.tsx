@@ -2,6 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  CircuitScaleDictionary,
+  CircuitTargetSimulator,
+} from '@/api/entitycore/types/entities/circuit';
 import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { ApiError } from '@/api/error';
 import { ObiOneTaskTypeDict } from '@/api/one/types/task';
@@ -17,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   openModal: vi.fn(),
   costConfirmation: {} as { taskType?: string; onConfirm?: (ids: string[]) => unknown },
   runTask: vi.fn(),
+  ensureConsent: vi.fn(),
 }));
 
 const Passthrough = vi.hoisted(
@@ -58,7 +63,11 @@ vi.mock('@/features/low-credits', () => ({
 }));
 vi.mock('@/features/offline-auth-management', () => ({
   OfflineTokenConsentModal: () => null,
-  useEnsureOfflineTokenConsent: () => ({ modal: {}, ensure: vi.fn(), cancel: vi.fn() }),
+  useEnsureOfflineTokenConsent: () => ({
+    modal: {},
+    ensure: mocks.ensureConsent,
+    cancel: vi.fn(),
+  }),
 }));
 vi.mock('@/features/circuit-nodes/components/kept-nodes-grid', () => ({
   NodesTableKeeper: Passthrough,
@@ -69,6 +78,7 @@ vi.mock('@/features/circuit-nodes/hooks/nodes-session-keeper', () => ({
 vi.mock('@/features/scan-config/components/file-viewer', () => ({
   FileViewer: () => null,
   hasStatistics: () => false,
+  isSpikeFile: () => false,
 }));
 vi.mock('@/features/scan-config/components/simulation-files', () => ({
   SimulationFiles: () => null,
@@ -131,6 +141,28 @@ describe('SimulationsTab launch routing', () => {
     await mocks.costConfirmation.onConfirm?.(['s1']);
     expect(mocks.runTask).toHaveBeenCalledWith(
       expect.objectContaining({ task_type: taskType, config_id: 's1' })
+    );
+  });
+
+  it.each([
+    CircuitScaleDictionary.Single,
+    CircuitScaleDictionary.SmallMicrocircuit,
+    CircuitScaleDictionary.Microcircuit,
+  ])('launches a NEST circuit of scale %s on the generic circuit task without consent', async (scale) => {
+    mocks.model = {
+      entity: { scale, target_simulator: CircuitTargetSimulator.Nest.key },
+      entityType: EntityTypeDict.Circuit,
+    };
+    mocks.runTask.mockResolvedValue({ job_id: 'job' });
+
+    await clickLaunch();
+
+    expect(mocks.openModal).toHaveBeenCalled();
+    expect(mocks.costConfirmation.taskType).toBe(ObiOneTaskTypeDict.CircuitSimulation);
+    await mocks.costConfirmation.onConfirm?.(['s1']);
+    expect(mocks.ensureConsent).not.toHaveBeenCalled();
+    expect(mocks.runTask).toHaveBeenCalledWith(
+      expect.objectContaining({ task_type: ObiOneTaskTypeDict.CircuitSimulation, config_id: 's1' })
     );
   });
 

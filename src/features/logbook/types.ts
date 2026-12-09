@@ -1,9 +1,10 @@
 import type { HocuspocusProvider, WebSocketStatus } from '@hocuspocus/provider';
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
+import type { Node as PmNode } from '@tiptap/pm/model';
 import type { Mapping } from '@tiptap/pm/transform';
 import type { DecorationSet } from '@tiptap/pm/view';
 import type { Editor } from '@tiptap/react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { LanguageInput } from 'shiki/core';
 import type { IndexeddbPersistence } from 'y-indexeddb';
 import type * as Y from 'yjs';
@@ -29,6 +30,8 @@ import type {
 import type { ChangeFeed } from '@/features/logbook/collaboration/changes';
 import type { LocalCopy } from '@/features/logbook/collaboration/local-copy';
 import type { CollaborationNotices } from '@/features/logbook/collaboration/notices';
+import type { PageEdits } from '@/features/logbook/collaboration/page-edits';
+import type { Latest } from '@/features/logbook/helpers';
 import type { WorkspaceContext } from '@/types/common';
 import type { TIconName } from '@/ui/molecules/icon';
 
@@ -97,6 +100,11 @@ export interface ILogFiles {
   readonly documents: readonly ILogDocument[];
 }
 
+/** The Copy button of a text artifact: waiting, just copied, or the clipboard refused. */
+export const CopyState = { Idle: 'idle', Copied: 'copied', Failed: 'failed' } as const;
+
+export type TCopyState = TValueOf<typeof CopyState>;
+
 export const ArtifactKind = {
   Image: 'image',
   Markdown: 'markdown',
@@ -118,6 +126,24 @@ export interface IArtifact {
   readonly path: string | null;
   readonly assetId: string | null;
   readonly pageId: string | null;
+}
+
+export interface IArtifactFolderDraft {
+  readonly key: string;
+  readonly name: string;
+  readonly folders: Map<string, IArtifactFolderDraft>;
+  readonly files: IArtifact[];
+}
+
+/** A folder of a log's artifacts, as its files are laid out in the log's directory. */
+export interface IArtifactFolder {
+  /** The whole path from the top (`results/control`); empty for the top itself. */
+  readonly key: string;
+  readonly name: string;
+  readonly folders: readonly IArtifactFolder[];
+  readonly files: readonly IArtifact[];
+  /** Files below it, at any depth. */
+  readonly count: number;
 }
 
 export interface IPlannedFile {
@@ -244,12 +270,92 @@ export interface IPageOutlineProps {
   readonly logId: string;
   readonly logName: string;
   readonly pageId: string | null;
-  readonly onOpen: (page: IPage, edit?: boolean) => void;
+  readonly edits: PageEdits;
+  readonly onOpen: (page: IPage, how?: IOpenPageHow) => void;
 }
 
-export const RailHeading = { None: 'none', Drawer: 'drawer' } as const;
+export interface IOpenPageHow {
+  readonly edit?: boolean;
+  readonly replace?: boolean;
+}
 
-export type TRailHeading = TValueOf<typeof RailHeading>;
+/** Which arrow keys move focus in a roving list: Left/Right in a row, Up/Down in a column. */
+export const FocusAxis = { Row: 'row', Column: 'column' } as const;
+
+export type TFocusAxis = TValueOf<typeof FocusAxis>;
+
+export interface IMoveFocus {
+  readonly items: readonly HTMLElement[];
+  readonly from: HTMLElement;
+  readonly key: string;
+  readonly axis: TFocusAxis;
+}
+
+export const TitleTag = { H1: 'h1', H2: 'h2' } as const;
+
+export type TTitleTag = TValueOf<typeof TitleTag>;
+
+/** How many lines an unfolding title shows before it is cut (literal class names, for Tailwind). */
+export const TitleClamp = { OneLine: 'line-clamp-1', TwoLines: 'line-clamp-2' } as const;
+
+export type TTitleClamp = TValueOf<typeof TitleClamp>;
+
+export interface IUnfoldTitleProps {
+  readonly as: TTitleTag;
+  readonly text: string;
+  readonly clamp: TTitleClamp;
+  /** Type, size and line height of the title. */
+  readonly className: string;
+}
+
+/** The tabs of the open log's rail. Entities are those of the open page, not of the whole log. */
+export const RailTab = {
+  Pages: 'pages',
+  Artifacts: 'artifacts',
+  Entities: 'entities',
+  History: 'history',
+} as const;
+
+export type TRailTab = TValueOf<typeof RailTab>;
+
+export const RAIL_TAB_NAMES: Readonly<Record<TRailTab, string>> = {
+  [RailTab.Pages]: 'Pages',
+  [RailTab.Artifacts]: 'Artifacts',
+  [RailTab.Entities]: 'Entities',
+  [RailTab.History]: 'History',
+};
+
+export interface ILogRail {
+  readonly tab: TRailTab;
+  /** The open page draws its rail tabs here (a portal: they need its live editor). */
+  readonly slot: HTMLElement | null;
+  /** True while the rail is on screen (open, or the phone's drawer open). */
+  readonly shown: boolean;
+  /** True while the History tab is on screen. */
+  readonly historyShown: boolean;
+  readonly show: (tab: TRailTab) => void;
+  /** Closes the phone's drawer; nothing elsewhere. */
+  readonly close: () => void;
+  /**
+   * The open log's own "show this page", set by the log view while it is mounted: it scrolls to the
+   * page and clears an artifact shown over the pages, which a change of address alone cannot do
+   * (the address may not change).
+   */
+  readonly pageOpener: Latest<((page: IPage) => void) | null>;
+  /** The edits of the log's other pages that the reader has not looked at yet. */
+  readonly edits: PageEdits;
+}
+
+export interface ILogRailProps {
+  readonly log: IResearchLog | null;
+  readonly tab: TRailTab;
+  readonly drawer: boolean;
+  readonly onTab: (tab: TRailTab) => void;
+  readonly onSlot: (slot: HTMLElement | null) => void;
+  readonly onBack: () => void;
+  readonly onClose: () => void;
+  readonly children: ReactNode;
+}
 
 export interface IScope {
   readonly public: boolean;
@@ -261,15 +367,6 @@ export interface IMore {
   readonly loading: boolean;
   readonly failed: boolean;
   readonly onMore: () => void;
-}
-
-export interface IRailProps extends ILogListProps {
-  readonly activeId: string | null;
-  readonly heading: TRailHeading;
-  readonly outline?: ReactNode;
-  readonly onClose: () => void;
-  readonly onRename: (id: string, name: string) => Promise<unknown>;
-  readonly onDelete: (id: string) => Promise<unknown>;
 }
 
 export type TAwareness = NonNullable<HocuspocusProvider['awareness']>;
@@ -332,8 +429,32 @@ export interface IPausableSocket {
 
 export interface IPageVisibility {
   readonly visibilityState: DocumentVisibilityState;
+  hasFocus(): boolean;
   addEventListener(type: 'visibilitychange', listener: () => void): void;
   removeEventListener(type: 'visibilitychange', listener: () => void): void;
+}
+
+export const WindowEvent = {
+  Focus: 'focus',
+  Blur: 'blur',
+  PointerDown: 'pointerdown',
+  KeyDown: 'keydown',
+} as const;
+
+export type TWindowEvent = TValueOf<typeof WindowEvent>;
+
+export interface IWindowFocus {
+  addEventListener(type: TWindowEvent, listener: () => void, capture?: boolean): void;
+  removeEventListener(type: TWindowEvent, listener: () => void, capture?: boolean): void;
+}
+
+export interface IPauseWhenAway {
+  readonly socket: IPausableSocket;
+  readonly unsent: () => boolean;
+  readonly hiddenMs: number;
+  readonly blurMs: number;
+  readonly page?: IPageVisibility;
+  readonly view?: IWindowFocus;
 }
 
 export interface IPausableProvider {
@@ -395,7 +516,35 @@ export type TNotice =
       readonly actor: IWriterActor;
     }
   | { readonly type: typeof CollaborationNotice.ReadOnly; readonly reason: TReadOnlyReason }
-  | { readonly type: typeof CollaborationNotice.Closing };
+  | { readonly type: typeof CollaborationNotice.Closing }
+  | { readonly type: typeof CollaborationNotice.Pages }
+  | IEditedNotice;
+
+/** Another page of the log got saved changes: which page, the actors who wrote, when (epoch ms). */
+export interface IEditedNotice {
+  readonly type: typeof CollaborationNotice.Edited;
+  readonly pageId: string;
+  readonly actorIds: readonly number[];
+  readonly at: number;
+}
+
+/** An edit of another page of the log, with its writers named (the reader's own typing left out). */
+export interface IPageEdit {
+  readonly pageId: string;
+  readonly at: number;
+  readonly actors: readonly IActor[];
+}
+
+/** An edit the reader has not looked at yet, with when this screen learnt of it. */
+export interface IUnseenEdit extends IPageEdit {
+  readonly receivedAt: number;
+}
+
+export interface IPageEditsSnapshot {
+  readonly unseen: Readonly<Record<string, IUnseenEdit>>;
+  /** The newest unseen edit, with only the writers who just joined it, for the note at the bottom. */
+  readonly toast: IUnseenEdit | null;
+}
 
 export interface IWriterActor {
   readonly userId: string;
@@ -447,6 +596,8 @@ export interface IToolProps {
   readonly icon: TIconName;
   readonly pressed?: boolean;
   readonly disabled: boolean;
+  /** Bigger, and dark instead of grey. */
+  readonly large?: boolean;
   readonly onRun: () => void;
 }
 
@@ -493,6 +644,8 @@ export const TextStyle = {
   Heading1: 'h1',
   Heading2: 'h2',
   Heading3: 'h3',
+  Heading4: 'h4',
+  Heading5: 'h5',
 } as const;
 
 export type TTextStyle = TValueOf<typeof TextStyle>;
@@ -581,6 +734,17 @@ export interface IEntityTarget {
 
 export type TOpenEntityDetail = (target: IEntityTarget) => void;
 
+/** An entity linked in a page: what its block says, and where the block starts. */
+export interface ILinkedEntity extends IEntityTarget {
+  readonly label: string;
+  readonly at: number;
+}
+
+export interface IEntitiesTabProps {
+  readonly editor: Editor;
+  readonly onShow: (at: number) => void;
+}
+
 export interface IDeleteLogDialogProps {
   readonly log: IResearchLog;
   readonly project: WorkspaceContext;
@@ -595,21 +759,76 @@ export interface IDeletePageDialogProps {
   readonly onClose: () => void;
 }
 
-export interface IClock {
-  readonly top: number;
+/** What a block of text can be turned into, and what "Add below" can add. */
+export const BlockKind = {
+  ...TextStyle,
+  OrderedList: Format.OrderedList,
+  BulletList: Format.BulletList,
+  CodeBlock: Format.CodeBlock,
+  Quote: Format.Quote,
+} as const;
+
+export type TBlockKind = TValueOf<typeof BlockKind>;
+
+/** A top-level block. `id` finds it again after others' edits moved it; `from` is used only when it has no id yet. */
+export interface IBlockTarget {
+  readonly id: string | null;
   readonly from: number;
-  readonly to: number;
-  readonly kind: string;
 }
 
-export interface IEditorCardProps extends ILogShared {
-  readonly style: CSSProperties;
-  readonly mTab: TMobileTab;
-  readonly setMTab: (tab: TMobileTab) => void;
-  readonly sideOpen: boolean;
-  readonly rightTab: TRightTab;
-  readonly canShut: boolean;
-  readonly onShut: () => void;
+/** The block under the pointer, measured in the editor's scroll box. */
+export interface IClock extends IBlockTarget {
+  readonly top: number;
+  readonly to: number;
+  readonly kind: string;
+  readonly blockKind: TBlockKind | null;
+  readonly height: number;
+  /** Height of one line of the block's text, in px. */
+  readonly line: number;
+}
+
+export interface IFoundBlock {
+  readonly node: PmNode;
+  readonly from: number;
+  readonly to: number;
+}
+
+export interface IHeldBlock {
+  readonly block: IClock;
+  readonly target: IBlockTarget;
+  readonly kind: TBlockKind | null;
+}
+
+/** How a block kind shows in a menu: a text glyph ("H1") or an icon. */
+export interface IKindLook {
+  readonly label: string;
+  readonly glyph?: string;
+  readonly icon?: TIconName;
+}
+
+export interface ITextStyleOption extends IKindLook {
+  readonly style: TTextStyle;
+  readonly glyph: string;
+}
+
+export const SelectionPopup = { None: 'none', Style: 'style', Blocks: 'blocks' } as const;
+
+export type TSelectionPopup = TValueOf<typeof SelectionPopup>;
+
+export interface IBlockMenuProps {
+  readonly editor: Editor;
+  readonly block: IClock | null;
+  readonly disabled: boolean;
+  readonly onPicker: () => void;
+  readonly onNotice: (notice: INotice) => void;
+}
+
+/** The log's one editor head and overlays: drawn by the active page into these slots. */
+export interface IStackChrome {
+  readonly head: HTMLElement | null;
+  readonly overlay: HTMLElement | null;
+  /** Brings the editor back on screen: on a phone, shuts the rail's drawer. */
+  readonly onRevealEditor: () => void;
 }
 
 export interface IEditorTab {
@@ -631,21 +850,22 @@ export interface IEditorTabsProps {
   readonly onClose: (tab: ITabRef) => void;
 }
 
-export type TNavItem = {
-  readonly key: string;
-  readonly label: string;
-  readonly coreType: TExtendedEntitiesTypeDict;
-};
-
-export interface INavSection {
-  readonly id: string;
-  readonly title: string;
-  readonly icon: TIconName;
-  readonly look: Omit<ILook, 'label'>;
-  readonly items: readonly TNavItem[];
+/** A Data listing open in the entity picker: a type, or one of its variants (a circuit scale). */
+export interface IPickerListing {
+  readonly dataType: TExtendedEntitiesTypeDict;
+  readonly variantSlug?: string;
 }
 
-export type TPicks = Readonly<Record<string, readonly IPickedEntity[]>>;
+/** The rows ticked in the picker, per listing, with the type they are linked as. */
+export type TPickedRows = Readonly<
+  Record<
+    string,
+    {
+      readonly dataType: TExtendedEntitiesTypeDict;
+      readonly rows: EntityCoreIdentifiableNamed[];
+    }
+  >
+>;
 
 export interface IEntityGridPickerProps {
   readonly multiple: boolean;
@@ -689,15 +909,63 @@ export interface IPageViewProps extends ILogViewProps {
   readonly page: IPage;
   readonly pages: readonly IPage[];
   readonly deleted: boolean;
+  /** Near the screen. */
   readonly shown: boolean;
+  /** The page the toolbar and rail tabs work on. */
+  readonly active: boolean;
   readonly keepMs: number | null;
   readonly onCool: (pageId: string) => void;
-  readonly tabs: readonly ITabRef[];
+  readonly artifacts: readonly string[];
   readonly artifactId: string | null;
+  readonly chrome: IStackChrome;
   readonly onOpenPage: (page: IPage) => void;
   readonly onOpenArtifact: (id: string) => void;
   readonly onSelectTab: (tab: ITabRef) => void;
   readonly onCloseTab: (tab: ITabRef) => void;
+  readonly onFocusPage: (pageId: string) => void;
+  readonly onEditor: (pageId: string, editor: Editor | null) => void;
+  readonly onEdge: (pageId: string, edge: TPageEdge) => boolean;
+}
+
+export const PageEdge = { Before: 'before', After: 'after' } as const;
+
+export type TPageEdge = TValueOf<typeof PageEdge>;
+
+/** Where the caret lands in a page entered from its edge. */
+export const CaretAt = { Start: 'start', End: 'end' } as const;
+
+export type TCaretAt = TValueOf<typeof CaretAt>;
+
+export interface IPendingFocus {
+  readonly pageId: string;
+  readonly at: TCaretAt;
+}
+
+export interface IAskedPage {
+  readonly pageId: string;
+  readonly at: number;
+}
+
+export interface ILogIntroProps {
+  readonly log: IResearchLog | null;
+}
+
+export interface IPageEdgesOptions {
+  readonly onEdge: (edge: TPageEdge) => boolean;
+}
+
+/** The pages of the open log that are mounted, and the artifacts open as tabs. */
+export interface IPageStack {
+  /** Mounted pages: the ones near the screen first, then the rest, most recently near first. */
+  readonly live: readonly string[];
+  readonly artifacts: readonly string[];
+  readonly artifactId: string | null;
+}
+
+/** What the scroll area shows: the pages near the screen, and the page being read. */
+export interface IPageSight {
+  readonly near: readonly string[];
+  readonly reading: string | null;
 }
 
 export interface IInsertMenuProps {
@@ -737,6 +1005,7 @@ export interface INotifySettings {
   readonly from: TToastSource;
   readonly highlights: boolean;
   readonly flags: boolean;
+  readonly otherPages: boolean;
 }
 
 export const TabKind = { Page: 'page', Artifact: 'artifact' } as const;
@@ -746,25 +1015,6 @@ export type TTabKind = TValueOf<typeof TabKind>;
 export interface ITabRef {
   readonly kind: TTabKind;
   readonly id: string;
-}
-
-export interface IOpenTabs {
-  readonly open: readonly ITabRef[];
-  readonly live: readonly string[];
-  readonly artifactId: string | null;
-  readonly followed: { readonly pageId: string | null; readonly found: boolean } | null;
-}
-
-export interface INeighbours {
-  readonly index: number;
-  readonly previous: IPage | null;
-  readonly next: IPage | null;
-}
-
-export interface IPageNavProps {
-  readonly pages: readonly IPage[];
-  readonly page: IPage;
-  readonly onOpen: (page: IPage) => void;
 }
 
 export const Status = {
@@ -790,19 +1040,30 @@ export interface ISaveStatusProps {
   readonly iconOnly: boolean;
 }
 
-export interface ISidePaneProps extends ILogShared {
-  readonly tab: TRightTab;
-  readonly setTab: (tab: TRightTab) => void;
-  readonly editorShut: boolean;
-  readonly canShut: boolean;
-  readonly onShut: () => void;
-}
-
 export interface IAgentToastProps {
   readonly feed: ChangeFeed;
   readonly settings: INotifySettings;
   readonly me: IMe;
   readonly onShow: (change: IChange) => void;
+}
+
+export interface IPageEditToastProps {
+  readonly edits: PageEdits;
+  readonly pages: readonly IPage[];
+  readonly settings: INotifySettings;
+  readonly me: IMe;
+  readonly onOpen: (page: IPage) => void;
+}
+
+export interface IToastCardProps {
+  readonly actor: IActor;
+  readonly at: number;
+  readonly summary: string;
+  readonly action: string;
+  readonly muted: boolean;
+  readonly onAction: () => void;
+  readonly onDismiss: () => void;
+  readonly onGone: () => void;
 }
 
 export const Menu = {
@@ -813,23 +1074,6 @@ export const Menu = {
 } as const;
 
 export type TMenu = TValueOf<typeof Menu>;
-
-export const RightTab = {
-  Preview: 'preview',
-  History: 'history',
-  Artifacts: 'artifacts',
-} as const;
-
-export type TRightTab = TValueOf<typeof RightTab>;
-
-export const MobileTab = {
-  Write: 'write',
-  Preview: 'preview',
-  History: 'history',
-  Artifacts: 'artifacts',
-} as const;
-
-export type TMobileTab = TValueOf<typeof MobileTab>;
 
 export interface ISelection {
   readonly from: number;
@@ -842,6 +1086,12 @@ export interface IUploadTarget {
   readonly project: WorkspaceContext;
   readonly client: QueryClient;
   readonly notify: (notice: INotice) => void;
+}
+
+/** A file on its way up: whole percent sent (0 to 100), and whether it failed. */
+export interface IUploadProgress {
+  readonly percent: number;
+  readonly failed: boolean;
 }
 
 export const ViewMode = { Read: 'read', Edit: 'edit' } as const;
@@ -913,6 +1163,7 @@ export interface IEditorOptions {
   readonly highlights: () => boolean;
   readonly ready: () => boolean;
   readonly onOutdated: () => void;
+  readonly onEdge: (edge: TPageEdge) => boolean;
 }
 
 export interface ILogPageProps extends IPageViewProps {
@@ -921,10 +1172,6 @@ export interface ILogPageProps extends IPageViewProps {
   readonly copy: LocalCopy;
   readonly openedAt: string;
 }
-
-export const SplitShut = { None: 'none', Editor: 'editor', Side: 'side' } as const;
-
-export type TSplitShut = TValueOf<typeof SplitShut>;
 
 export interface ILogShared extends ILogPageProps {
   readonly editor: Editor;

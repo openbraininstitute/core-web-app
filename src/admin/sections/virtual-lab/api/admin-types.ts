@@ -302,3 +302,11 @@ export type AdminSeatBatch = {
   number_of_seats: number;
   seats: { is_consumed: boolean; enrolment_id: string | null; credit_value: number }[];
 };
+
+/** The lab and the project found for an id; null where none exists or its request failed. */
+export type TIdMatches = {
+  lab: AdminLab | null;
+  project: AdminProject | null;
+  labError?: unknown;
+  projectError?: unknown;
+};

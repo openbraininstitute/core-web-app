@@ -17,6 +17,23 @@ export const keyBuilder = {
     expand,
   }: WorkspaceContext & { expand?: readonly TGetProjectExpandParam[] }) =>
     [`${prefix}/project`, { virtualLabId, projectId, expand }] as const,
+  /** Matches `notebookSessions` for every compute cell. Use with `invalidateQueries`. */
+  projectNotebookSessions: ({ virtualLabId, projectId }: WorkspaceContext) =>
+    [`${prefix}/notebook-sessions`, virtualLabId, projectId] as const,
+  notebookSessions: ({ virtualLabId, projectId, cloud }: WorkspaceContext & { cloud: string }) =>
+    [`${prefix}/notebook-sessions`, virtualLabId, projectId, cloud] as const,
+  /** Mutation key for starting or opening a session; shared so only one runs at a time. */
+  launchNotebookSession: ({ virtualLabId, projectId }: WorkspaceContext) =>
+    [`${prefix}/notebook-session-mutation`, virtualLabId, projectId, 'launch'] as const,
+  stopNotebookSession: ({ virtualLabId, projectId }: WorkspaceContext) =>
+    [`${prefix}/notebook-session-mutation`, virtualLabId, projectId, 'stop'] as const,
+  notebookSessionActivity: ({
+    virtualLabId,
+    projectId,
+    cloud,
+    sessionNumber,
+  }: WorkspaceContext & { cloud: string; sessionNumber: number }) =>
+    [`${prefix}/notebook-session-activity`, virtualLabId, projectId, cloud, sessionNumber] as const,
   getOneLab: ({
     virtualLabId,
     expand,

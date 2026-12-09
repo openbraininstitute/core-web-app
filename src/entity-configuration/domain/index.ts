@@ -33,6 +33,7 @@ import { SmallMicrocircuit } from '@/entity-configuration/domain/model/small-mic
 import { SynthesizedCellMorphology } from '@/entity-configuration/domain/model/synthesized-morphology';
 import { WholeBrain } from '@/entity-configuration/domain/model/whole-brain';
 import { EModelOptimizationCampaign } from '@/entity-configuration/domain/optimization/emodel-optimization-campaign';
+import { CircuitSimplificationCampaign } from '@/entity-configuration/domain/processing/circuit-simplification-campaign';
 import { SkeletonizationCampaign } from '@/entity-configuration/domain/processing/skeletonization-campaign';
 import {
   SimulationCampaign,
@@ -113,6 +114,7 @@ const EntityCoreExtractionConfiguration = {
 
 const EntityCoreProcessingConfiguration = {
   SkeletonizationCampaign,
+  CircuitSimplificationCampaign,
 };
 
 const EntityCoreOptimizationConfiguration = {

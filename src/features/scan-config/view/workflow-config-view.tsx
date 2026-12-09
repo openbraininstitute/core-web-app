@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 
-import { compileConfigValidator } from '@/features/scan-config/components/hooks';
+import { createConfigValidator } from '@/features/scan-config/components/hooks';
 import { useObioneJsonSchema } from '@/features/scan-config/components/hooks/schema';
 import { useScanConfiguration } from '@/features/scan-config/components/hooks/use-scan-configuration';
 import {
@@ -46,7 +46,7 @@ export function WorkflowConfigView(props: Props) {
     [schema, props.config]
   );
   const valid = useMemo(
-    () => (schema && form ? compileConfigValidator(schema)(form) : false),
+    () => (schema && form ? createConfigValidator(schema)(form) === null : false),
     [schema, form]
   );
 
