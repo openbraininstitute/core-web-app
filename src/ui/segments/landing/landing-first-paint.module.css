@@ -10,6 +10,8 @@
   z-index: 90;
   container-type: size;
   pointer-events: none;
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
 .firstPaint[data-handed-off] {
   display: none;

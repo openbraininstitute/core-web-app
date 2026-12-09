@@ -365,19 +365,21 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       const glide = asked || performance.now() < logoGlideEnds.current;
       if (asked) logoGlideEnds.current = performance.now() + INTRO.scroll;
       const logo = logoRef.current;
-      const bar = logo?.offsetParent;
       const at = document.querySelector<HTMLElement>('[data-landing-logo-at]');
       const landing = at?.closest<HTMLElement>('[data-walkthrough-intro]');
-      if (!logo || !(bar instanceof HTMLElement) || !at || !landing) return false;
+      if (!logo?.offsetParent || !at || !landing) return false;
       const box = at.getBoundingClientRect();
-      if (!box.height || !logo.offsetHeight) return false;
+      const style = getComputedStyle(logo);
+      const logoHeight = Number.parseFloat(style.height);
+      if (!box.height || !logoHeight) return false;
       // where the mark is with the landing at rest, which it may be on its way back to
       const from = landing.getBoundingClientRect();
-      const barBox = bar.getBoundingClientRect();
-      const x = box.left - from.left - (barBox.left + logo.offsetLeft);
-      const y = box.top - from.top - (barBox.top + logo.offsetTop);
+      const shown = logo.getBoundingClientRect();
+      const moved = new DOMMatrixReadOnly(style.transform);
+      const x = box.left - from.left - (shown.left - moved.m41);
+      const y = box.top - from.top - (shown.top - moved.m42);
       setLogoPose({
-        transform: `translate(${x}px, ${y}px) scale(${box.height / logo.offsetHeight})`,
+        transform: `translate(${x}px, ${y}px) scale(${box.height / logoHeight})`,
         glide,
         atOnce: !glide && firstPaintShown(),
       });
