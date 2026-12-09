@@ -137,4 +137,8 @@ describe('creditButtonLabel', () => {
       'Take back 4,730'
     );
   });
+
+  it('names no amount to take back before an account is picked', () => {
+    expect(creditButtonLabel({ mode: CreditMode.TakeBack }, ACCOUNTS)).toBe('Take back');
+  });
 });

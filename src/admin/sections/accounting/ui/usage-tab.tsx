@@ -9,21 +9,23 @@ import { formatDateTime } from '../../../shared/format';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { AdminLink, adminHref } from '../../../shell/admin-link';
 import { listJobs } from '../api';
-import { dayBounds, JOB_STATUS_OPTIONS, projectOptions, SUBTYPE_OPTIONS } from '../helpers';
+import {
+  dayBounds,
+  isPlainClick,
+  JOB_STATUS_OPTIONS,
+  projectOptions,
+  SUBTYPE_OPTIONS,
+} from '../helpers';
 import { AccountingFilter } from '../types';
 import { JobPhasePill } from './cells';
 import { useOptionFilter } from './filters';
 import { JobSheet } from './job-sheet';
 import { useLabProjectNames } from './queries';
 
-import type { MouseEvent } from 'react';
 import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
 import type { TAccountingJob, TJobFilters } from '../types';
 
 const JOBS_SOURCE = pagedSource(listJobs);
-
-const plainClick = (event: MouseEvent) =>
-  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 function JobName({ job, onOpen }: { job: TAccountingJob; onOpen: (id: string) => void }) {
   return (
@@ -32,7 +34,7 @@ function JobName({ job, onOpen }: { job: TAccountingJob; onOpen: (id: string) =>
         href={adminHref('accountingJob', job.id)}
         prefetch={false}
         onClick={(event) => {
-          if (!plainClick(event)) return;
+          if (!isPlainClick(event)) return;
           event.preventDefault();
           onOpen(job.id);
         }}

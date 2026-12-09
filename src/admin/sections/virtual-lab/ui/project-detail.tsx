@@ -37,18 +37,12 @@ import {
   updateProject,
 } from '../api/admin';
 import { LABS_HREF } from '../helpers';
+import { ProjectDialog } from '../types';
 import { MembersGrid } from './members-grid';
 import { useTenancyWrite } from './use-tenancy-write';
 
 import type { AdminProject, AdminProjectUpdate } from '../api/admin-types';
-
-const ProjectDialog = {
-  Edit: 'edit',
-  Delete: 'delete',
-  Restore: 'restore',
-  Status: 'status',
-} as const;
-type TProjectDialog = (typeof ProjectDialog)[keyof typeof ProjectDialog];
+import type { TProjectDialog } from '../types';
 
 function ProjectActions({ project }: { project: AdminProject }) {
   const [open, setOpen] = useState<TProjectDialog | null>(null);

@@ -154,7 +154,8 @@ function CreditsCard({ accounts, labName }: { accounts: TCreditAccount[]; labNam
   const tones = creditTones(accounts);
   const { listed, folded } = foldDeletedEmpty(accounts);
   const rows = showFolded ? [...listed, ...folded] : listed;
-  const shown = rows.slice((page - 1) * ROWS_PER_PAGE, page * ROWS_PER_PAGE);
+  const current = Math.min(page, Math.max(1, Math.ceil(rows.length / ROWS_PER_PAGE)));
+  const shown = rows.slice((current - 1) * ROWS_PER_PAGE, current * ROWS_PER_PAGE);
 
   return (
     <section
@@ -200,7 +201,10 @@ function CreditsCard({ accounts, labName }: { accounts: TCreditAccount[]; labNam
         <button
           type="button"
           className="text-neutral-4 hover:text-primary-9 self-start text-sm underline-offset-2 hover:underline"
-          onClick={() => setShowFolded(!showFolded)}
+          onClick={() => {
+            setShowFolded(!showFolded);
+            setPage(1);
+          }}
         >
           {showFolded
             ? 'Hide the deleted projects that hold no credits'
@@ -208,7 +212,7 @@ function CreditsCard({ accounts, labName }: { accounts: TCreditAccount[]; labNam
         </button>
       )}
       <ListPagination
-        current={page}
+        current={current}
         pageSize={ROWS_PER_PAGE}
         total={rows.length}
         onChange={setPage}

@@ -758,6 +758,18 @@ export const takeBackTotal = (accounts: TCreditAccount[]) =>
 export const projectOptions = (names: Map<string, TProjectName>) =>
   [...names].map(([id, { name }]) => ({ value: id, label: name }));
 
+export const jobTitle = (job: { id: string; name: string | null }) =>
+  job.name || `Job ${job.id.slice(0, 8)}`;
+
+/** A left click with no modifier key, which opens a row's drawer instead of following its link. */
+export const isPlainClick = (event: {
+  button: number;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+
 export const movementName = (entry: TJournalEntry) =>
   MOVEMENT_NAMES[entry.transaction_type] ?? entry.transaction_type;
 
@@ -876,6 +888,9 @@ export function creditButtonLabel(values: TCreditValues, accounts: TCreditAccoun
         : `Top up${amount(values.amount)}`
     )
     .with(CreditMode.Move, () => `Move${amount(values.amount)}`)
-    .with(CreditMode.TakeBack, () => `Take back${amount(takeBackAmount(accounts, values.from))}`)
+    .with(
+      CreditMode.TakeBack,
+      () => `Take back${values.from ? amount(takeBackAmount(accounts, values.from)) : ''}`
+    )
     .exhaustive();
 }

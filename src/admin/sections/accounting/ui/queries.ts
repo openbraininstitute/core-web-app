@@ -53,5 +53,5 @@ export const useReserveId = (projectId: string, enabled = true) =>
     queryKey: adminQueryKeys.accountingReserveId(projectId),
     queryFn: ({ signal }) => findReserveId(projectId, signal),
     enabled,
-    staleTime: 10 * 60_000,
+    staleTime: (query) => (query.state.data ? 10 * 60_000 : 0),
   });

@@ -359,6 +359,10 @@ describe('the plan and discount', () => {
     renderLabPage([VLAB_ADMIN_GROUP, ACCOUNTING_ADMIN_GROUP]);
 
     expect(await screen.findByText(/^Pro, current period ends/)).toBeInTheDocument();
+    expect(api.listSubscriptions).toHaveBeenCalledWith(
+      expect.objectContaining({ virtual_lab_id: 'lab-1', status: 'active' }),
+      expect.anything()
+    );
     expect(await screen.findByText(/^50% until/)).toBeInTheDocument();
   });
 

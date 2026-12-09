@@ -15,13 +15,11 @@ import { SummaryList } from '../../../shared/summary-card';
 import { AdminLink, adminHref } from '../../../shell/admin-link';
 import { CapabilityGate } from '../../../shell/capability-gate';
 import { getJob } from '../api';
+import { jobTitle } from '../helpers';
 import { Credits, JobPhasePill, MovementRow } from './cells';
 import { RefundJob } from './refund-job';
 
 import type { TAccountingJobDetail, TProjectName } from '../types';
-
-const jobTitle = (job: { id: string; name: string | null }) =>
-  job.name || `Job ${job.id.slice(0, 8)}`;
 
 function JobFacts({ job, names }: { job: TAccountingJobDetail; names: Map<string, TProjectName> }) {
   return (

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { match, P } from 'ts-pattern';
 
+import { SubscriptionStatus } from '@/api/virtual-lab-svc/queries/types';
 import { Button } from '@/ui/molecules/button';
 import {
   DropdownMenu,
@@ -39,12 +40,14 @@ import { RecentActivity } from '../../accounting/ui/recent-activity';
 import { UsageTab } from '../../accounting/ui/usage-tab';
 import { deleteLab, getLab, listSubscriptions, updateComputeCell, updateLab } from '../api/admin';
 import { LABS_HREF, planText } from '../helpers';
+import { LabDialog } from '../types';
 import { Billing } from './billing';
 import { LabMembers } from './lab-members';
 import { ProjectsGrid } from './projects-grid';
 import { useTenancyWrite } from './use-tenancy-write';
 
 import type { AdminLab, AdminLabUpdate, ComputeCell } from '../api/admin-types';
+import type { TLabDialog } from '../types';
 
 const COMPUTE_CELLS: { value: ComputeCell; label: string }[] = [
   { value: 'cell_a', label: 'Cell A' },
@@ -55,7 +58,10 @@ function LabPlan({ lab }: { lab: AdminLab }) {
   const query = useQuery({
     queryKey: adminQueryKeys.labPlan(lab.id),
     queryFn: ({ signal }) =>
-      listSubscriptions({ virtual_lab_id: lab.id, page: 1, page_size: 10 }, signal),
+      listSubscriptions(
+        { virtual_lab_id: lab.id, status: SubscriptionStatus.ACTIVE, page: 1, page_size: 1 },
+        signal
+      ),
     enabled: !lab.course,
   });
   return match({ course: !!lab.course, query })
@@ -107,7 +113,7 @@ function LabOverview({ lab }: { lab: AdminLab }) {
 
 function LabActions({ lab }: { lab: AdminLab }) {
   const router = useRouter();
-  const [open, setOpen] = useState<'edit' | 'cell' | 'delete' | 'status' | null>(null);
+  const [open, setOpen] = useState<TLabDialog | null>(null);
   const close = () => setOpen(null);
   const canEdit = useCapability('virtualLab.admin');
   const canMoveCredits = useCapability('accounting.write');
@@ -140,7 +146,7 @@ function LabActions({ lab }: { lab: AdminLab }) {
   return (
     <>
       {canEdit && (
-        <Button rounded variant="outline" size="sm" onClick={() => setOpen('edit')}>
+        <Button rounded variant="outline" size="sm" onClick={() => setOpen(LabDialog.Edit)}>
           Edit
         </Button>
       )}
@@ -152,24 +158,28 @@ function LabActions({ lab }: { lab: AdminLab }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {canEdit && (
-            <DropdownMenuItem onSelect={() => setOpen('cell')}>
+            <DropdownMenuItem onSelect={() => setOpen(LabDialog.Cell)}>
               Change compute cell
             </DropdownMenuItem>
           )}
           {labAccount && (
-            <AccountStatusItem account={labAccount} labEnabled onSelect={() => setOpen('status')} />
+            <AccountStatusItem
+              account={labAccount}
+              labEnabled
+              onSelect={() => setOpen(LabDialog.Status)}
+            />
           )}
           {canEdit && (
-            <DropdownMenuItem variant="destructive" onSelect={() => setOpen('delete')}>
+            <DropdownMenuItem variant="destructive" onSelect={() => setOpen(LabDialog.Delete)}>
               Delete
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      {open === 'status' && labAccount && (
+      {open === LabDialog.Status && labAccount && (
         <AccountStatusDialog account={labAccount} onClose={close} />
       )}
-      {open === 'edit' && (
+      {open === LabDialog.Edit && (
         <FormModal<{
           name: string;
           description?: string;
@@ -206,7 +216,7 @@ function LabActions({ lab }: { lab: AdminLab }) {
           onClose={close}
         />
       )}
-      {open === 'cell' && (
+      {open === LabDialog.Cell && (
         <FormModal<{ compute_cell: ComputeCell }>
           title="Change compute cell"
           description="Decides where this lab's jobs start from now on. Jobs already running stay where they are."
@@ -222,7 +232,7 @@ function LabActions({ lab }: { lab: AdminLab }) {
           onClose={close}
         />
       )}
-      {open === 'delete' && (
+      {open === LabDialog.Delete && (
         <FormModal<{ name: string }>
           title={`Delete ${lab.name}?`}
           description="Its members lose access. The API has no way to restore a lab, so only a database change can undo this."
