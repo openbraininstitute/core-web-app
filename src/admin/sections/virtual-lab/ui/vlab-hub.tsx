@@ -29,9 +29,11 @@ import { useAdminWrite } from '../../../shared/use-admin-write';
 import { AdminLink } from '../../../shell/admin-link';
 import { CapabilityGate, useCapability } from '../../../shell/capability-gate';
 import { AccountStatusDialog } from '../../accounting/ui/account-status';
+import { JOURNAL_PARAMS, JournalTab } from '../../accounting/ui/journal-tab';
 import { LabCredits } from '../../accounting/ui/lab-credits';
 import { ManageCredits } from '../../accounting/ui/manage-credits';
 import { useLabCredits } from '../../accounting/ui/queries';
+import { RecentActivity } from '../../accounting/ui/recent-activity';
 import { USAGE_PARAMS, UsageTab } from '../../accounting/ui/usage-tab';
 import { deleteLab, getLab, updateComputeCell, updateLab } from '../api/admin';
 import { Billing } from './billing';
@@ -43,7 +45,7 @@ import type { AdminLab, AdminLabUpdate, ComputeCell } from '../api/admin-types';
 
 const LABS_HREF = `${ADMIN_ROOT}/virtual-labs`;
 
-const LAB_TAB_PARAMS = ['page', 'size', 'sort', ...USAGE_PARAMS];
+const LAB_TAB_PARAMS = [...new Set(['page', 'size', 'sort', ...USAGE_PARAMS, ...JOURNAL_PARAMS])];
 
 const COMPUTE_CELLS: { value: ComputeCell; label: string }[] = [
   { value: 'cell_a', label: 'Cell A' },
@@ -256,10 +258,15 @@ function LabPage({ lab }: { lab: AdminLab }) {
               <div className="grid items-start gap-4 xl:grid-cols-2">
                 <LabOverview lab={lab} />
                 <CapabilityGate need="accounting.admin">
-                  <LabCredits
-                    vlabId={lab.id}
-                    actions={(accounts) => <ManageCredits accounts={accounts} labName={lab.name} />}
-                  />
+                  <div className="flex flex-col gap-4">
+                    <LabCredits
+                      vlabId={lab.id}
+                      actions={(accounts) => (
+                        <ManageCredits accounts={accounts} labName={lab.name} />
+                      )}
+                    />
+                    <RecentActivity accountId={lab.id} title="Recent activity on the lab account" />
+                  </div>
                 </CapabilityGate>
               </div>
             ),
@@ -279,6 +286,12 @@ function LabPage({ lab }: { lab: AdminLab }) {
             label: 'Usage',
             hidden: !readsAccounting,
             content: <UsageTab vlabId={lab.id} />,
+          },
+          {
+            key: 'journal',
+            label: 'Journal',
+            hidden: !readsAccounting,
+            content: <JournalTab vlabId={lab.id} />,
           },
           {
             key: 'billing',

@@ -130,6 +130,12 @@ export const TRANSACTION_LABELS: Record<TTransactionType, string> = {
   [TransactionType.Deplete]: 'Deplete',
 };
 
+/** Every transaction type, for a filter: each keeps its own name, unlike the three moves. */
+export const TRANSACTION_OPTIONS = Object.values(TransactionType).map((value) => ({
+  value,
+  label: TRANSACTION_LABELS[value],
+}));
+
 /** What each movement is called on the lab and project pages. */
 export const MOVEMENT_NAMES: Record<TTransactionType, string> = {
   [TransactionType.TopUp]: 'Top up',

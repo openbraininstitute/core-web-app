@@ -46,6 +46,7 @@ export const adminQueryKeys = {
   accountingOpenJobs: (accountId: string) => [...ACCOUNTING, 'jobs', 'open', accountId] as const,
   accountingLabJobs: (vlabId: string) => [...ACCOUNTING, 'jobs', 'lab', vlabId] as const,
   accountingLabJournal: (vlabId: string) => [...ACCOUNTING, 'journal', 'lab', vlabId] as const,
+  accountingRecent: (accountId: string) => [...ACCOUNTING, 'journal', 'recent', accountId] as const,
   accountingProjectOptions: (vlabId: string) =>
     [...ACCOUNTING, 'account', vlabId, 'project-options'] as const,
   accountingJobs: () => [...ACCOUNTING, 'jobs'] as const,

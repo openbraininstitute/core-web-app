@@ -22,6 +22,8 @@ const api = vi.hoisted(() => ({
   listAllProjectAccounts: vi.fn(),
   listJobs: vi.fn(),
   getJob: vi.fn(),
+  listJournal: vi.fn(),
+  findReserveId: vi.fn(),
   setAccountEnabled: vi.fn(),
 }));
 
@@ -36,6 +38,8 @@ vi.mock('@/admin/sections/accounting/api', async (original) => ({
   listAllProjectAccounts: api.listAllProjectAccounts,
   listJobs: api.listJobs,
   getJob: api.getJob,
+  listJournal: api.listJournal,
+  findReserveId: api.findReserveId,
   setAccountEnabled: api.setAccountEnabled,
 }));
 vi.mock('next/navigation', () => ({
@@ -80,6 +84,7 @@ beforeEach(() => {
   });
   api.listAllProjectAccounts.mockResolvedValue([]);
   api.listJobs.mockResolvedValue({ data: [], pagination: { total: 0 } });
+  api.listJournal.mockResolvedValue({ data: [], pagination: { total: 0 } });
 });
 
 function renderLabPage(groups: string[], searchParams = '') {
@@ -220,5 +225,92 @@ describe('the Usage tab', () => {
 
     expect(await screen.findByRole('tab', { name: 'Billing' })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Usage' })).toBeNull();
+  });
+});
+
+const TOP_UP = {
+  id: 41,
+  transaction_datetime: STAMP,
+  transaction_type: 'top-up',
+  job_id: null,
+  price_id: null,
+  discount_id: null,
+  properties: null,
+  ledgers: [
+    { id: 1, account_id: 'sys', account_name: 'system', account_type: 'sys', amount: '-50.00' },
+    { id: 2, account_id: 'lab-1', account_name: 'Blue lab', account_type: 'vlab', amount: '50.00' },
+  ],
+};
+
+describe('the Journal tab', () => {
+  const ADMIN = [VLAB_ADMIN_GROUP, ACCOUNTING_ADMIN_GROUP];
+
+  beforeEach(() => {
+    api.listAllLabProjects.mockResolvedValue([
+      { id: 'ca1', name: 'CA1 microcircuit', deleted: false },
+    ]);
+  });
+
+  it("starts on the lab account's movements, named for the lab", async () => {
+    api.listJournal.mockResolvedValue({ data: [TOP_UP], pagination: { total: 1 } });
+    renderLabPage(ADMIN, '?tab=journal');
+
+    expect(await screen.findByRole('button', { name: 'Top up' })).toBeInTheDocument();
+    expect(screen.getAllByText('Lab account')).toHaveLength(2);
+    expect(screen.getByText('System')).toBeInTheDocument();
+    expect(api.listJournal).toHaveBeenCalledWith(
+      expect.objectContaining({ account_id: 'lab-1' }),
+      expect.anything()
+    );
+  });
+
+  it("lists a project's reserve once accounting names it", async () => {
+    api.findReserveId.mockResolvedValue('rsv-1');
+    renderLabPage(ADMIN, '?tab=journal&account=ca1&side=reserve');
+
+    await waitFor(() =>
+      expect(api.listJournal).toHaveBeenCalledWith(
+        expect.objectContaining({ account_id: 'rsv-1' }),
+        expect.anything()
+      )
+    );
+    expect(api.findReserveId).toHaveBeenCalledWith('ca1', expect.anything());
+  });
+
+  it('says so when a project never reserved', async () => {
+    api.findReserveId.mockResolvedValue(null);
+    renderLabPage(ADMIN, '?tab=journal&account=ca1&side=reserve');
+
+    expect(
+      await screen.findByText(
+        'This project has never held credits for a job, so its reserve has no movements.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('opens a movement in a drawer and drops an entry link it cannot open', async () => {
+    api.listJournal.mockResolvedValue({ data: [TOP_UP], pagination: { total: 1 } });
+    const { lastUrl } = renderLabPage(ADMIN, '?tab=journal&entry=99');
+
+    await waitFor(() => expect(lastUrl()).toBe('tab=journal'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Top up' }));
+
+    const sheet = await screen.findByTestId('sheet');
+    expect(within(sheet).getByText('Journal entry #41')).toBeInTheDocument();
+    await waitFor(() => expect(lastUrl()).toBe('tab=journal&entry=41'));
+  });
+
+  it("shows the lab account's last movements on the overview", async () => {
+    api.listJournal.mockResolvedValue({ data: [TOP_UP], pagination: { total: 1 } });
+    renderLabPage(ADMIN);
+
+    const recent = await screen.findByRole('region', {
+      name: 'Recent activity on the lab account',
+    });
+    expect(await within(recent).findByText('Top up')).toBeInTheDocument();
+    expect(within(recent).getByRole('link', { name: 'Open the journal' })).toHaveAttribute(
+      'href',
+      '/app/admin/virtual-labs/lab-1?tab=journal'
+    );
   });
 });
