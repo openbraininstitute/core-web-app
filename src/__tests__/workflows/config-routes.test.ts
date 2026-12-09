@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CircuitScaleDictionary } from '@/api/entitycore/types/entities/circuit';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import {
+  circuitSimplificationFlag,
   emodelValidationFlag,
   extracellularRecordingArrayBuildFlag,
 } from '@/features/feature-flags/flags';
@@ -268,4 +269,22 @@ describe('listLaunchActionsFromDataViewEntity: experimental inputs', () => {
       item: expect.objectContaining({ type: inputType, id: 'entity-id' }),
     });
   });
+
+  it.each([
+    [ExtendedEntitiesTypeDict.IonChannelRecording, 'Build ion channel model'],
+    [ExtendedEntitiesTypeDict.ElectricalCellRecording, 'Extract e-features'],
+    [ExtendedEntitiesTypeDict.EMCellMesh, 'Skeletonize EM mesh'],
+  ])('labels the %s workflow by what it does', (inputType, label) => {
+    expect(labels(inputType)).toEqual([label]);
+  });
+});
+
+it('labels circuit simplification by what it does', () => {
+  expect(
+    labels(
+      ExtendedEntitiesTypeDict.Circuit,
+      { scale: CircuitScaleDictionary.Microcircuit, has_electrical_cell_models: true },
+      { [circuitSimplificationFlag.key]: true } as never
+    )
+  ).toContain('Simplify circuit');
 });

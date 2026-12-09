@@ -200,6 +200,7 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     sourceType: ExtendedEntitiesTypeDict.IonChannelRecording,
     targetType: ExtendedEntitiesTypeDict.IonChannelBuildCampaign,
     label: 'Ion channel',
+    verb: 'Build ion channel model',
     breadcrumb: {
       root: 'Ion channel build',
     },
