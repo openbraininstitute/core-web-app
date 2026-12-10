@@ -3,13 +3,11 @@
 import { createContext, use } from 'react';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import type { TWorkspaceScope } from '@/constants';
 import type { IListingVariant } from '@/features/views/listing/variants/types';
 import type { TExploreDataTypeTabs } from '@/ui/segments/explore/helpers';
 
 /** The Data nav's state when a host (a picker in a modal) holds it instead of the URL: a row click tells the host and does not navigate. */
 export interface IDataNav {
-  scope: TWorkspaceScope;
   group: TExploreDataTypeTabs;
   dataType: TExtendedEntitiesTypeDict;
   variantSlug?: string;

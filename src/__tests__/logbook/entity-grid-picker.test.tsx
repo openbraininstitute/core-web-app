@@ -21,7 +21,7 @@ vi.mock('@/ui/segments/explore/default-content', () => ({
     const nav = useDataNav();
     return (
       <>
-        <output data-testid="nav">{`${nav?.scope} ${nav?.group} ${nav?.dataType} ${nav?.variantSlug ?? '-'} ${nav?.instanceId}`}</output>
+        <output data-testid="nav">{`${nav?.group} ${nav?.dataType} ${nav?.variantSlug ?? '-'} ${nav?.instanceId}`}</output>
         <button type="button" onClick={() => nav?.onGroupChange(ExploreDataTypeTabs.Simulations)}>
           to simulations
         </button>
@@ -92,20 +92,18 @@ test('a click on the backdrop closes the picker', () => {
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
-test('the picker holds the Data nav in state: it opens on public circuits and follows the nav', () => {
+test('the picker holds the Data nav in state: it opens on circuits of every project and follows the nav', () => {
   renderPicker();
-  expect(screen.getByTestId('nav').textContent).toBe('public models circuit - logbook-picker');
-  expect(screen.getByTestId('grid').textContent).toBe('circuit public logbook-picker checkbox');
+  expect(screen.getByTestId('nav').textContent).toBe('models circuit - logbook-picker');
+  expect(screen.getByTestId('grid').textContent).toBe('circuit combined logbook-picker checkbox');
 
   fireEvent.click(screen.getByText('to simulations'));
   fireEvent.click(screen.getByText('to morphologies'));
-  // Radix tabs switch on the press, not on the click.
-  fireEvent.mouseDown(screen.getByRole('tab', { name: 'Project' }), { button: 0 });
   expect(screen.getByTestId('nav').textContent).toBe(
-    'project simulations cell_morphology - logbook-picker'
+    'simulations cell_morphology - logbook-picker'
   );
   expect(screen.getByTestId('grid').textContent).toBe(
-    'cell_morphology project logbook-picker checkbox'
+    'cell_morphology combined logbook-picker checkbox'
   );
 });
 
@@ -124,7 +122,7 @@ test('the same rows ticked in two listings are linked once', () => {
 
 test('replacing an entity keeps one row only', () => {
   const { onPick } = renderPicker(false);
-  expect(screen.getByTestId('grid').textContent).toBe('circuit public logbook-picker radio');
+  expect(screen.getByTestId('grid').textContent).toBe('circuit combined logbook-picker radio');
   fireEvent.click(screen.getByText('tick two rows'));
   fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
   expect(onPick).toHaveBeenCalledWith([{ id: 'b', name: 'Second', type: 'circuit' }]);
