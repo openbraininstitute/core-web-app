@@ -59,13 +59,12 @@ const plan: TDeletePlan = {
     {
       id: 'run-1',
       type: 'task_activity',
-      typeLabel: 'Run',
+      typeLabel: 'Workflow execution',
       name: 'ME-model build: L5',
       role: DeleteItemRole.Run,
     },
   ],
   blocker: null,
-  keptWorkflows: ['ME-model build: L5'],
 };
 
 function renderMenu(isPublic = false) {
@@ -115,7 +114,7 @@ describe('EntityDeleteMenu', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens the review with the linked items and the kept workflow', async () => {
+  it('opens the review with the linked items', async () => {
     mocks.getDeletePlan.mockResolvedValue({ ok: true, plan } satisfies TDeletePlanResult);
     renderMenu();
     openMenu();
@@ -125,12 +124,7 @@ describe('EntityDeleteMenu', () => {
 
     expect(await screen.findByText('Delete L5 TPC?')).toBeInTheDocument();
     expect(screen.getByText('2 validation results')).toBeInTheDocument();
-    expect(screen.getByText('Run: ME-model build: L5')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'The workflow “ME-model build: L5” will be kept. Its status will revert to Generated.'
-      )
-    ).toBeInTheDocument();
+    expect(screen.getByText('Workflow execution: ME-model build: L5')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Delete 4 items/ })).toBeDisabled();
     expect(mocks.deleteEntityWithOutputs).not.toHaveBeenCalled();
   });

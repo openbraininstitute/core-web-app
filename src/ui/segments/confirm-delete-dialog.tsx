@@ -23,7 +23,7 @@ export function typedOf(value: string): number {
 export interface IConfirmDeleteDialogProps {
   readonly title: string;
   readonly lead: string;
-  readonly ticket: ReactNode;
+  readonly ticket?: ReactNode;
   readonly goes: readonly IGoesWith[];
   readonly button: string;
   readonly failedText: string;

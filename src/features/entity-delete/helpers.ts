@@ -48,7 +48,7 @@ const TYPE_LABEL: Readonly<Record<string, string>> = {
   calibration: 'Calibration',
 };
 
-const RUN_LABEL = 'Run';
+const EXECUTION_LABEL = 'Workflow execution';
 
 export type TDeleteFailureResult = Exclude<TDeleteResult, { ok: true }>;
 
@@ -264,18 +264,19 @@ export function buildDeletePlan(facts: IDeleteFacts): TDeletePlan {
         itemOf(node, DeleteItemRole.Config, typeLabelOf(node.type))
       ),
       ...facts.conversionRuns.map((run) =>
-        itemOf(run, DeleteItemRole.Run, RUN_LABEL, workflowNameOf(run, facts.conversionConfigs))
+        itemOf(
+          run,
+          DeleteItemRole.Run,
+          EXECUTION_LABEL,
+          workflowNameOf(run, facts.conversionConfigs)
+        )
       ),
       ...facts.runs.map((run) =>
-        itemOf(run, DeleteItemRole.Run, RUN_LABEL, workflowNameOf(run, configs))
+        itemOf(run, DeleteItemRole.Run, EXECUTION_LABEL, workflowNameOf(run, configs))
       ),
     ],
     ({ id }) => id
   );
-
-  const keptWorkflows = [
-    ...new Set(facts.runs.flatMap((run) => workflowNameOf(run, configs) ?? [])),
-  ];
 
   return {
     id: entity.id,
@@ -284,7 +285,6 @@ export function buildDeletePlan(facts: IDeleteFacts): TDeletePlan {
     name: items[0].name,
     items,
     blocker: firstBlocker(facts, items),
-    keptWorkflows,
   };
 }
 
@@ -335,7 +335,7 @@ export function blockerReason(blocker: TDeleteBlocker, selectedId: string): stri
     )
     .with(
       DeleteBlockerKind.UsedByRun,
-      () => `${subject} is used by a ${nounOf(blocker.byTypeLabel ?? RUN_LABEL)} run.`
+      () => `${subject} is used by a ${nounOf(blocker.byTypeLabel ?? 'workflow')} run.`
     )
     .with(
       DeleteBlockerKind.UsedByEntity,

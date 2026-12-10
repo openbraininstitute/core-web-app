@@ -126,7 +126,6 @@ export type TDeletePlan = {
   readonly items: readonly TDeleteItem[];
   readonly blocker: TDeleteBlocker | null;
   /** names of the workflows whose runs are deleted; the workflows themselves stay */
-  readonly keptWorkflows: readonly string[];
 };
 
 export type TDeletePlanResult =

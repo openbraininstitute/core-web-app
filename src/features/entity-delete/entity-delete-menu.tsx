@@ -87,17 +87,6 @@ function EntityDeleteDialog({
           ? `The ${noun} and the linked items below will be permanently deleted. ${PERMANENT}`
           : `The ${noun} will be permanently deleted. ${PERMANENT}`
       }
-      ticket={
-        plan.keptWorkflows.length > 0 && (
-          <div className="flex flex-col gap-1 rounded-xl bg-fill-2 px-3.5 py-3 text-[13px] text-primary-9">
-            {plan.keptWorkflows.map((name) => (
-              <p key={name} className="m-0">
-                The workflow “{name}” will be kept. Its status will revert to Generated.
-              </p>
-            ))}
-          </div>
-        )
-      }
       goes={goesWithOf(plan.items)}
       goesLabel="Also deleted"
       cancelText="Cancel"

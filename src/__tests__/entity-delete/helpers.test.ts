@@ -143,12 +143,11 @@ describe('generatingRunsOf and collectOutputs', () => {
 });
 
 describe('buildDeletePlan', () => {
-  it('lists the entity, the other outputs, the results and the run, and keeps the workflow', () => {
+  it('lists the entity, the other outputs, the results and the run', () => {
     const plan = buildDeletePlan(facts());
 
     expect(plan.blocker).toBeNull();
     expect(plan.name).toBe('L5 TPC');
-    expect(plan.keptWorkflows).toEqual(['E-model optimization: cADpyr']);
     expect(plan.items.map(({ id, role }) => [id, role])).toEqual([
       [memodel.id, DeleteItemRole.Selected],
       [taskResult.id, DeleteItemRole.Output],
@@ -305,7 +304,7 @@ describe('goesWithOf', () => {
     expect(goesWithOf(plan.items).map(({ text }) => text)).toEqual([
       'E-model: cADpyr',
       '2 validation results',
-      'Run: E-model optimization: cADpyr',
+      'Workflow execution: E-model optimization: cADpyr',
     ]);
   });
   it('merges identical lines, such as two runs of one workflow', () => {
@@ -315,7 +314,7 @@ describe('goesWithOf', () => {
     );
 
     expect(goesWithOf(plan.items).map(({ text }) => text)).toEqual([
-      'Run: E-model optimization: cADpyr (2)',
+      'Workflow execution: E-model optimization: cADpyr (2)',
     ]);
   });
 });
