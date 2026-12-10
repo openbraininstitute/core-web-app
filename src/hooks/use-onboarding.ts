@@ -1,4 +1,3 @@
-import { useMutation, useQuery } from '@apollo/client/react';
 import { useSession } from 'next-auth/react';
 
 import { unwrapPayload } from '@/api/workspace-manager/errors';
@@ -6,30 +5,26 @@ import {
   SetOnboardingStatusDocument,
   ViewerOnboardingDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMutation, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { log } from '@/utils/logger';
 
-import type { OnboardingFeature } from '@/api/workspace-manager/gql/graphql';
+import type { TOnboardingFeature } from '@/api/workspace-manager/gql/graphql';
 
-const FEATURES: ReadonlySet<string> = new Set<OnboardingFeature>([
+const FEATURES: ReadonlySet<string> = new Set<TOnboardingFeature>([
   'WORKSPACE_DATA',
   'WORKSPACE_PROJECT',
   'WORKSPACE_WORKFLOW',
   'SIMULATION_SPIKE_REPLAY',
 ]);
 
-/** The server feature a tour is saved under (`workspace-data` → `WORKSPACE_DATA`), or null for
- * a tour the server does not track. */
-export function toOnboardingFeature(tour: string): OnboardingFeature | null {
+export function toOnboardingFeature(tour: string): TOnboardingFeature | null {
   const feature = tour.toUpperCase().replaceAll('-', '_');
-  return FEATURES.has(feature) ? (feature as OnboardingFeature) : null;
+  return FEATURES.has(feature) ? (feature as TOnboardingFeature) : null;
 }
 
-/**
- * fetching onboarding status, one entry per feature
- */
 export function useOnboardingStatus() {
   const session = useSession();
-  const query = useQuery(ViewerOnboardingDocument, {
+  const query = useWorkspaceQuery(ViewerOnboardingDocument, {
     skip: session.status !== 'authenticated',
   });
 
@@ -43,12 +38,8 @@ export function useOnboardingStatus() {
   };
 }
 
-/**
- * updating onboarding status. The answer lists every feature, so the cached statuses (keyed by
- * feature) update themselves.
- */
 export function useUpdateOnboardingStatus() {
-  const [setStatus, { loading, error }] = useMutation(SetOnboardingStatusDocument);
+  const [setStatus, { loading, error }] = useWorkspaceMutation(SetOnboardingStatusDocument);
 
   const mutateAsync = async ({
     tour,
@@ -72,7 +63,6 @@ export function useUpdateOnboardingStatus() {
   };
 
   return {
-    // A failed save only means the tour may show again; never worth an error on screen.
     mutate: (vars: Parameters<typeof mutateAsync>[0]) => {
       mutateAsync(vars).catch((e) => log('warn', 'Failed to save onboarding status', e));
     },

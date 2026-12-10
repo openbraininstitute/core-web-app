@@ -3,12 +3,11 @@ import { captureException } from '@sentry/nextjs';
 import { PayloadError, toApiError } from '@/api/workspace-manager/errors';
 import { config } from '@/config';
 
-import type { ApolloCache } from '@apollo/client';
-import type { InvitePageQuery } from '@/api/workspace-manager/gql/graphql';
+import type { TInvitePageQuery } from '@/api/workspace-manager/gql/graphql';
+import type { TWorkspaceCache } from '@/api/workspace-manager/types';
 
 const errorPath = '/';
 
-/** The error numbers of the invite error page (`/?errorcode=…`): a UI concept, not an API one. */
 export enum InviteErrorCodes {
   UNAUTHORIZED = 1,
   INVALID_LINK = 2,
@@ -18,15 +17,12 @@ export enum InviteErrorCodes {
   DATA_CONFLICT = 6,
 }
 
-export type InvitationInvite = NonNullable<InvitePageQuery['inviteByToken']>;
+export type TInvitationInvite = NonNullable<TInvitePageQuery['inviteByToken']>;
 
-/** The caller just joined a lab or project: what it may see changed, so read it again. */
-export function evictAfterAccept(cache: ApolloCache, invite: InvitationInvite) {
+export function evictAfterAccept(cache: TWorkspaceCache, invite: TInvitationInvite) {
   cache.evict({ id: cache.identify({ __typename: 'Viewer' }), fieldName: 'memberships' });
   cache.evict({ id: cache.identify({ __typename: 'Viewer' }), fieldName: 'projects' });
   cache.evict({ id: 'ROOT_QUERY', fieldName: 'virtualLabs' });
-  // `virtualLab(uuid:)` / `project(uuid:)` answered null while the caller was not in them;
-  // the entities carry the old `viewerRole`.
   cache.evict({ id: 'ROOT_QUERY', fieldName: 'virtualLab' });
   cache.evict({ id: 'ROOT_QUERY', fieldName: 'project' });
   cache.evict({ id: cache.identify({ __typename: 'VirtualLab', uuid: invite.virtualLabUuid }) });
@@ -36,11 +32,10 @@ export function evictAfterAccept(cache: ApolloCache, invite: InvitationInvite) {
   cache.gc();
 }
 
-/** API codes (payload or top-level) → the error dialog's cases. Anything else is UNKNOWN. */
 const PAGE_ERROR: Partial<Record<string, InviteErrorCodes>> = {
   UNAUTHENTICATED: InviteErrorCodes.UNAUTHORIZED,
   FORBIDDEN: InviteErrorCodes.UNAUTHORIZED,
-  BAD_USER_INPUT: InviteErrorCodes.INVALID_LINK, // a token that does not decode
+  BAD_USER_INPUT: InviteErrorCodes.INVALID_LINK,
   NOT_FOUND: InviteErrorCodes.INVALID_LINK,
   INVITE_TOKEN_INVALID: InviteErrorCodes.INVALID_LINK,
   INVITE_NOT_FOUND: InviteErrorCodes.INVALID_LINK,
@@ -49,8 +44,7 @@ const PAGE_ERROR: Partial<Record<string, InviteErrorCodes>> = {
   CONFLICT: InviteErrorCodes.DATA_CONFLICT,
 };
 
-/** Where the "already accepted" dialog's button leads (`origin`, `lab_id`, `project_id`). */
-function inviteTarget(invite?: InvitationInvite | null): string {
+function inviteTarget(invite?: TInvitationInvite | null): string {
   if (!invite) return '';
   const origin = invite.projectUuid ? 'Project' : 'Lab';
   const project = invite.projectUuid ? `&project_id=${invite.projectUuid}` : '';
@@ -66,7 +60,7 @@ export const getErrorUrl = ({
   error: unknown;
   accessToken?: string;
   inviteToken?: string | null;
-  invite?: InvitationInvite | null;
+  invite?: TInvitationInvite | null;
 }): string => {
   if (!accessToken) {
     return `${errorPath}?errorcode=${InviteErrorCodes.UNAUTHORIZED}`;

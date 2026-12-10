@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 
 import { tryCatch } from '@/api/utils';
-import { ProjectTeamDocument, ProjectTeamTitleDocument } from '@/api/workspace-manager/gql/graphql';
+import { ProjectNameDocument, ProjectTeamDocument } from '@/api/workspace-manager/gql/graphql';
 import { PreloadQuery, query } from '@/api/workspace-manager/server';
 import { TeamManager } from '@/ui/segments/project/team/team';
 import { ProjectTeamSkeleton } from '@/ui/segments/project/team/team-skeleton';
@@ -15,7 +15,7 @@ export async function generateMetadata({
   const { projectId } = await params;
 
   const { data: res } = await tryCatch(
-    query({ query: ProjectTeamTitleDocument, variables: { projectUuid: projectId } })
+    query({ query: ProjectNameDocument, variables: { projectUuid: projectId } })
   );
   const projectName = res?.data?.project?.name ?? 'Project';
 

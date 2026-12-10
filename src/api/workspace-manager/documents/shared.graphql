@@ -1,0 +1,5 @@
+fragment UserErrorFields on UserError {
+  code
+  message
+  path
+}

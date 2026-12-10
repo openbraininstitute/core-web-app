@@ -1,10 +1,10 @@
 'use client';
-
-import { useQuery } from '@apollo/client/react';
 import { redirect, useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { MAX_PAGE_SIZE } from '@/api/workspace-manager/cache';
 import { CourseManagementDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
 import { Button } from '@/ui/molecules/button';
 import { Skeleton } from '@/ui/molecules/skeleton';
@@ -16,9 +16,6 @@ import { SeatRecoverability } from '@/ui/segments/project/seat-recoverability';
 
 type SortField = 'email' | 'student_id' | 'status' | 'activated' | 'dropped' | 'created' | 'seat';
 type SortOrder = 'asc' | 'desc';
-
-/** The server's largest page. */
-const PAGE = 100;
 
 function SortableHeader({
   field,
@@ -92,16 +89,13 @@ export default function CoursePage() {
     }
   };
 
-  // Seats and enrolments are read whole: each list grows by a page until it has no next one.
-  // Assigning or dropping evicts both lists (evictCourseLists), so they are read again.
-  const [limits, setLimits] = useState({ seats: PAGE, enrolments: PAGE });
-  const labQuery = useQuery(CourseManagementDocument, {
+  const [limits, setLimits] = useState({ seats: MAX_PAGE_SIZE, enrolments: MAX_PAGE_SIZE });
+  const labQuery = useWorkspaceQuery(CourseManagementDocument, {
     variables: {
       virtualLabUuid: virtualLabId,
       seatLimit: limits.seats,
       enrolmentLimit: limits.enrolments,
     },
-    // Only lab admins may read seats and enrolments; anyone else is sent away below.
     skip: !isVirtualLabAdmin,
   });
   const { fetchMore } = labQuery;
@@ -111,18 +105,17 @@ export default function CoursePage() {
 
   useEffect(() => {
     if (!moreSeats && !moreEnrolments) return;
-    // A list with no next page asks past its end and gets an empty page: harmless.
     fetchMore({
       variables: {
         seatOffset: limits.seats,
-        seatLimit: PAGE,
+        seatLimit: MAX_PAGE_SIZE,
         enrolmentOffset: limits.enrolments,
-        enrolmentLimit: PAGE,
+        enrolmentLimit: MAX_PAGE_SIZE,
       },
     }).then(() =>
       setLimits((prev) => ({
-        seats: prev.seats + (moreSeats ? PAGE : 0),
-        enrolments: prev.enrolments + (moreEnrolments ? PAGE : 0),
+        seats: prev.seats + (moreSeats ? MAX_PAGE_SIZE : 0),
+        enrolments: prev.enrolments + (moreEnrolments ? MAX_PAGE_SIZE : 0),
       }))
     );
   }, [moreSeats, moreEnrolments, fetchMore, limits]);

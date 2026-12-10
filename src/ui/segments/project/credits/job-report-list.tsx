@@ -1,10 +1,10 @@
-import { useApolloClient, useQuery } from '@apollo/client/react';
 import { useCallback, useMemo } from 'react';
 
 import {
   ProjectReportMembersDocument,
   ProjectUsageReportsDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceClient, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { DEFAULT_PAGE_SMALL_SIZE } from '@/constants';
 import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
 import { ServiceSubtype } from '@/types/accounting';
@@ -13,12 +13,12 @@ import { Card, CardContent } from '@/ui/molecules/card';
 import { renderDateAndHour } from '@/util/date';
 import { cn } from '@/utils/css-class';
 
-import type { ProjectUsageReportsQuery } from '@/api/workspace-manager/gql/graphql';
+import type { TProjectUsageReportsQuery } from '@/api/workspace-manager/gql/graphql';
 import type { IGridDataSource, IGridPage } from '@/features/data-grid/core';
 import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
 
-type JobReport = NonNullable<
-  NonNullable<ProjectUsageReportsQuery['project']>['usageReports']
+type TJobReport = NonNullable<
+  NonNullable<TProjectUsageReportsQuery['project']>['usageReports']
 >['items'][number];
 
 const categoryLabel: Record<ServiceSubtype, string> = {
@@ -118,16 +118,15 @@ function costRenderFn(amount: string) {
 
 export function JobReportList() {
   const { virtualLabId, projectId } = useWorkspace();
-  const client = useApolloClient();
+  const client = useWorkspaceClient();
 
-  const { data: members } = useQuery(ProjectReportMembersDocument, {
+  const { data: members } = useWorkspaceQuery(ProjectReportMembersDocument, {
     variables: { projectUuid: projectId },
   });
 
-  // Server data source: the grid owns paging; each page is read through the Apollo cache.
-  const dataSource = useMemo<IGridDataSource<JobReport>>(
+  const dataSource = useMemo<IGridDataSource<TJobReport>>(
     () => ({
-      fetch: async (query): Promise<IGridPage<JobReport>> => {
+      fetch: async (query): Promise<IGridPage<TJobReport>> => {
         const { data } = await client.query({
           query: ProjectUsageReportsDocument,
           variables: {
@@ -137,7 +136,6 @@ export function JobReportList() {
           },
         });
         const reports = data?.project?.usageReports;
-        // null: accounting did not answer in time; the grid shows its error state
         if (!reports) throw new Error('The credit history is not available right now.');
         return { rows: reports.items, total: reports.totalCount };
       },
@@ -153,7 +151,7 @@ export function JobReportList() {
     [members]
   );
 
-  const columns = useMemo<Array<ISimpleColumn<JobReport>>>(
+  const columns = useMemo<Array<ISimpleColumn<TJobReport>>>(
     () => [
       {
         id: 'category',
@@ -191,7 +189,7 @@ export function JobReportList() {
       </h3>
       <Card shadowless className={cn('w-full')} data-testid="credits-history">
         <CardContent>
-          <SimpleGrid<JobReport>
+          <SimpleGrid<TJobReport>
             columns={columns}
             getRowId={(record) => record.jobId}
             pageSize={DEFAULT_PAGE_SMALL_SIZE}

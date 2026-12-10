@@ -1,15 +1,15 @@
 import { LoadingOutlined } from '@ant-design/icons';
-import { useQuery } from '@apollo/client/react';
 import { AddressElement, Elements, PaymentElement, useStripe } from '@stripe/react-stripe-js';
 
 import { BillingAddressDefaultsDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { stripeAppearance, stripeFonts } from '@/features/stripe/style';
 import { makeBillingAddressFromStripeEvent } from '@/features/stripe/utils';
 import { Checkbox } from '@/ui/molecules/checkbox';
 import { cn } from '@/utils/css-class';
 
 import type { StripeElementsOptions, StripePaymentElementChangeEvent } from '@stripe/stripe-js';
-import type { BillingAddressInput } from '@/api/workspace-manager/gql/graphql';
+import type { TBillingAddressInput } from '@/api/workspace-manager/gql/graphql';
 
 export const buildStripeFormOptions = (clientSecret: string): StripeElementsOptions => ({
   clientSecret,
@@ -27,9 +27,9 @@ function StripeAddressFields({
   onAddressChange,
 }: {
   disabled: boolean;
-  onAddressChange: (address: BillingAddressInput | null) => void;
+  onAddressChange: (address: TBillingAddressInput | null) => void;
 }) {
-  const { data, loading } = useQuery(BillingAddressDefaultsDocument);
+  const { data, loading } = useWorkspaceQuery(BillingAddressDefaultsDocument);
   const countries = data?.countries.map((c) => c.code);
   const profile = data?.viewer.profile;
 
@@ -73,7 +73,7 @@ function IsolatedStripeAddressElement({
   onAddressChange,
 }: {
   disabled: boolean;
-  onAddressChange: (address: BillingAddressInput | null) => void;
+  onAddressChange: (address: TBillingAddressInput | null) => void;
 }) {
   const stripe = useStripe();
 
@@ -96,10 +96,10 @@ export function BillingAddressElement({
   onSaveAddressChange,
   saveAddress,
 }: {
-  address: BillingAddressInput | null;
+  address: TBillingAddressInput | null;
   disabled?: boolean;
   framed?: boolean;
-  onAddressChange: (address: BillingAddressInput | null) => void;
+  onAddressChange: (address: TBillingAddressInput | null) => void;
   onSaveAddressChange: (checked: boolean) => void;
   saveAddress: boolean;
 }) {

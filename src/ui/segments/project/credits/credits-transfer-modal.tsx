@@ -1,12 +1,12 @@
 'use client';
 
 import { CloseOutlined } from '@ant-design/icons';
-import { skipToken, useQuery } from '@apollo/client/react';
 import { RiArrowLeftLongLine, RiArrowLeftRightLine, RiShoppingCart2Line } from '@remixicon/react';
 import { useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { ProjectNameDocument } from '@/api/workspace-manager/gql/graphql';
+import { skipToken, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { StripePaymentFlow } from '@/features/payments/standalone';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
@@ -201,7 +201,7 @@ export function CreditsTransferModal({
   const [selectedAction, setSelectedAction] = useState<TCreditsFlowAction | null>(null);
 
   const { virtualLabId, projectId } = useWorkspace();
-  const { data } = useQuery(
+  const { data } = useWorkspaceQuery(
     ProjectNameDocument,
     projectId ? { variables: { projectUuid: projectId } } : skipToken
   );

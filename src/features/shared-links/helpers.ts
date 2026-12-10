@@ -9,7 +9,7 @@ import { hasWorkspaceAccess, makeRoles } from '@/hooks/use-user-membership';
 import { getRouteSegmentsAfterWorkspace, parseInternalUrl } from '@/utils/path';
 import { buildWorkspaceSwitchUrl } from '@/utils/workspace-switch-url';
 
-import type { ViewerMembershipsFragment } from '@/api/workspace-manager/gql/graphql';
+import type { TViewerMembershipsFragment } from '@/api/workspace-manager/gql/graphql';
 import type {
   TForbiddenReason,
   TLinkedEntity,
@@ -56,18 +56,12 @@ export function getLinkedEntityId(pathname: string): string | null {
     : null;
 }
 
-/** The caller's `viewer.memberships` (fragment `ViewerMemberships`). */
-type Memberships = ViewerMembershipsFragment;
+type TMemberships = TViewerMembershipsFragment;
 
-function canEnter(memberships: Memberships, workspace: WorkspaceContext) {
+function canEnter(memberships: TMemberships, workspace: WorkspaceContext) {
   return hasWorkspaceAccess(makeRoles(memberships, workspace.virtualLabId, workspace.projectId));
 }
 
-/**
- * Whether the workspace layout sends the user elsewhere: a project they cannot see (the API
- * answers null for a missing or hidden one), or one they are not in. A failed read keeps the
- * /sync fallback.
- */
 export function shouldRehome({
   workspace,
   memberships,
@@ -75,7 +69,7 @@ export function shouldRehome({
   projectError,
 }: {
   workspace: WorkspaceContext;
-  memberships: Memberships;
+  memberships: TMemberships;
   hasProject: boolean;
   projectError: unknown;
 }): boolean {
@@ -98,7 +92,7 @@ export function listFallbackWorkspaces({
   recent,
   exclude,
 }: {
-  memberships: Memberships;
+  memberships: TMemberships;
   recent: TRecentWorkspace;
   exclude: WorkspaceContext;
 }): WorkspaceContext[] {
@@ -118,7 +112,7 @@ export function needsFallback(entity: TLinkedEntity | null): boolean {
 }
 
 function entityWorkspace(
-  memberships: Memberships,
+  memberships: TMemberships,
   projectId: string,
   exclude: WorkspaceContext
 ): TTargetWorkspace {
@@ -138,7 +132,7 @@ export function resolveSharedLinkDestination({
   exclude,
 }: {
   link: TSharedLink;
-  memberships: Memberships;
+  memberships: TMemberships;
   fallback: TTargetWorkspace;
   entity: TLinkedEntity | null;
   exclude: WorkspaceContext;

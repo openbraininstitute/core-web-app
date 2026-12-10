@@ -1,14 +1,14 @@
 'use client';
 
 import { CloseOutlined } from '@ant-design/icons';
-import { useQuery } from '@apollo/client/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, ViewTransition } from 'react';
 import { match } from 'ts-pattern';
 
 import {
+  ProjectNameDocument,
   SpaceManagerLabNameDocument,
-  SpaceManagerProjectNameDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { config } from '@/config';
 import { Button } from '@/ui/molecules/button';
 import { Modal } from '@/ui/molecules/modal';
@@ -208,12 +208,12 @@ function WorkspaceMenuHeader({
 
   const labIdForQuery = isNewProject && targetVirtualLabId ? targetVirtualLabId : virtualLabId;
 
-  const projectQuery = useQuery(SpaceManagerProjectNameDocument, {
+  const projectQuery = useWorkspaceQuery(ProjectNameDocument, {
     variables: { projectUuid: projectId ?? '' },
     skip: !isExistingProject,
   });
 
-  const labQuery = useQuery(SpaceManagerLabNameDocument, {
+  const labQuery = useWorkspaceQuery(SpaceManagerLabNameDocument, {
     variables: { virtualLabUuid: labIdForQuery },
     skip: !(
       Boolean(labIdForQuery) &&

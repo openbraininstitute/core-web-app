@@ -1,16 +1,13 @@
-import { useQuery, useSuspenseQuery } from '@apollo/client/react';
-
-import { getFragmentData } from '@/api/workspace-manager/gql';
 import {
+  Role,
   ViewerMembershipsDocument,
-  ViewerMembershipsFragmentDoc,
   WorkspaceMembershipDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery, useWorkspaceSuspenseQuery } from '@/api/workspace-manager/hooks';
 
-import type { FragmentType } from '@/api/workspace-manager/gql';
-import type { ViewerMembershipsFragment } from '@/api/workspace-manager/gql/graphql';
+import type { TViewerMembershipsFragment } from '@/api/workspace-manager/gql/graphql';
 
-export type WorkspaceRoles = {
+export type TWorkspaceRoles = {
   isVirtualLabMember: boolean;
   isVirtualLabAdmin: boolean;
   isProjectMember: boolean;
@@ -18,31 +15,25 @@ export type WorkspaceRoles = {
   isProjectWaitlisted: boolean;
 };
 
-export type MaskedMemberships = FragmentType<typeof ViewerMembershipsFragmentDoc>;
-
-/**
- * Roles in one workspace from the caller's memberships (`viewer.memberships`). A waitlisted
- * project member is neither member nor admin. Works on the server and in the browser.
- */
 export function makeRoles(
-  memberships: MaskedMemberships | ViewerMembershipsFragment | null | undefined,
+  memberships: TViewerMembershipsFragment | null | undefined,
   virtualLabId: string | undefined,
   projectId: string | undefined
-): WorkspaceRoles {
-  const data = getFragmentData(ViewerMembershipsFragmentDoc, memberships as MaskedMemberships);
+): TWorkspaceRoles {
+  const data = memberships;
   const lab = data?.virtualLabs.find((m) => m.virtualLabUuid === virtualLabId);
   const project = data?.projects.find((m) => m.projectUuid === projectId);
-  const isProjectWaitlisted = project?.role === 'WAITLISTED';
+  const isProjectWaitlisted = project?.role === Role.Waitlisted;
   return {
     isVirtualLabMember: !!lab,
-    isVirtualLabAdmin: lab?.role === 'ADMIN',
+    isVirtualLabAdmin: lab?.role === Role.Admin,
     isProjectMember: !!project && !isProjectWaitlisted,
-    isProjectAdmin: project?.role === 'ADMIN',
+    isProjectAdmin: project?.role === Role.Admin,
     isProjectWaitlisted,
   };
 }
 
-export function hasWorkspaceAccess(roles: WorkspaceRoles) {
+export function hasWorkspaceAccess(roles: TWorkspaceRoles) {
   return (
     roles.isVirtualLabMember ||
     roles.isVirtualLabAdmin ||
@@ -56,13 +47,8 @@ type Props = {
   projectId?: string;
 };
 
-/**
- * The caller's roles in one lab (and project), the lab's owner and its course.
- * Reads `viewerRole`, which the server takes from the token grants: no Keycloak call.
- * Lists of admins are not here: a team screen reads its `members`.
- */
 export function useWorkspaceMembership({ virtualLabId, projectId }: Props) {
-  const { data, loading } = useQuery(WorkspaceMembershipDocument, {
+  const { data, loading } = useWorkspaceQuery(WorkspaceMembershipDocument, {
     variables: {
       virtualLabUuid: virtualLabId ?? '',
       projectUuid: projectId ?? '',
@@ -74,7 +60,7 @@ export function useWorkspaceMembership({ virtualLabId, projectId }: Props) {
   const lab = data?.virtualLab;
   const labRole = lab?.viewerRole;
   const projectRole = data?.project?.viewerRole;
-  const isProjectWaitlisted = projectRole === 'WAITLISTED';
+  const isProjectWaitlisted = projectRole === Role.Waitlisted;
 
   return {
     isLoading: loading,
@@ -82,18 +68,18 @@ export function useWorkspaceMembership({ virtualLabId, projectId }: Props) {
     virtualLabOwnerId: lab?.ownerId,
     viewerId: data?.viewer.uuid,
     isVirtualLabMember: !!labRole,
-    isVirtualLabAdmin: labRole === 'ADMIN',
+    isVirtualLabAdmin: labRole === Role.Admin,
     isVirtualLabOwner: !!lab && lab.ownerId === data?.viewer.uuid,
     isProjectMember: !!projectRole && !isProjectWaitlisted,
-    isProjectAdmin: projectRole === 'ADMIN',
+    isProjectAdmin: projectRole === Role.Admin,
     isProjectWaitlisted,
   };
 }
 
-/** Suspends until the caller's memberships are known. A failed read keeps the page open
- * (the server still refuses what the caller may not see). */
 export function useSuspenseWorkspaceAccessControl({ virtualLabId, projectId }: Props) {
-  const { data, error } = useSuspenseQuery(ViewerMembershipsDocument, { errorPolicy: 'all' });
+  const { data, error } = useWorkspaceSuspenseQuery(ViewerMembershipsDocument, {
+    errorPolicy: 'all',
+  });
   const roles = makeRoles(data?.viewer.memberships, virtualLabId, projectId);
   return { error, hasWorkspaceAccess: hasWorkspaceAccess(roles) };
 }

@@ -1,23 +1,25 @@
-import { useMutation } from '@apollo/client/react';
 import { type ChangeEvent, useState } from 'react';
 
 import { errorMessage, unwrapPayload } from '@/api/workspace-manager/errors';
-import { AssignSeatsDocument } from '@/api/workspace-manager/gql/graphql';
+import { AssignSeatsDocument, EnrolmentState } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMutation } from '@/api/workspace-manager/hooks';
 import { InformationIcon } from '@/components/icons';
 import { SyncProgressWheel } from '@/features/notebooks/components/sync-progress-wheel';
 import { syncTemplateNotebooksToStudents } from '@/services/notebooks/sync-template-notebooks';
 import { Button } from '@/ui/molecules/button';
 import { Modal } from '@/ui/molecules/modal';
 
-import type { ApolloCache } from '@apollo/client';
-import type { AssignSeatsMutation } from '@/api/workspace-manager/gql/graphql';
+import type { TAssignSeatsMutation } from '@/api/workspace-manager/gql/graphql';
+import type { TWorkspaceCache } from '@/api/workspace-manager/types';
 
 type Student = { student_id: string; email: string };
-type Assignment = AssignSeatsMutation['assignSeats']['assignments'][number];
+type TAssignment = TAssignSeatsMutation['assignSeats']['assignments'][number];
 
-/** After seats are assigned or dropped: the course's lists and the lab's projects changed. The
- * screens showing them read them again. */
-export function evictCourseLists(cache: ApolloCache, courseUuid: string, virtualLabUuid: string) {
+export function evictCourseLists(
+  cache: TWorkspaceCache,
+  courseUuid: string,
+  virtualLabUuid: string
+) {
   const course = cache.identify({ __typename: 'Course', uuid: courseUuid });
   cache.evict({ id: course, fieldName: 'enrolments' });
   cache.evict({ id: course, fieldName: 'seats' });
@@ -28,8 +30,7 @@ export function evictCourseLists(cache: ApolloCache, courseUuid: string, virtual
   cache.gc();
 }
 
-/** A student got a seat; PROVISIONING means the project is still being set up. */
-const isAssigned = (a: Assignment) => !!a.enrolment && a.state !== 'FAILED';
+const isAssigned = (a: TAssignment) => !!a.enrolment && a.state !== EnrolmentState.Failed;
 
 interface AssignSeatsModalProps {
   open: boolean;
@@ -67,11 +68,11 @@ export function AssignSeatsModal({
     assignMutation.reset();
   };
 
-  const [assign, assignMutation] = useMutation(AssignSeatsDocument, {
+  const [assign, assignMutation] = useWorkspaceMutation(AssignSeatsDocument, {
     update: (cache) => evictCourseLists(cache, courseId, virtualLabId),
   });
 
-  const syncNotebooks = async (assignments: Assignment[]) => {
+  const syncNotebooks = async (assignments: TAssignment[]) => {
     const studentProjectIds = assignments.flatMap((a) =>
       isAssigned(a) && a.enrolment ? [a.enrolment.projectUuid] : []
     );

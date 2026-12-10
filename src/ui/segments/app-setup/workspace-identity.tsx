@@ -8,12 +8,12 @@ import {
   LoadingOutlined,
   RightOutlined,
 } from '@ant-design/icons';
-import { useApolloClient, useQuery } from '@apollo/client/react';
 import { Form, Popover } from 'antd';
 import { type ComponentProps, type ReactNode, useRef, useState } from 'react';
 import z from 'zod';
 
 import { CountriesDocument, EmailAvailableDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceClient, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { Select } from '@/components/VirtualLab/create-entity-flows/common/inputs';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { Button } from '@/ui/molecules/button';
@@ -313,8 +313,8 @@ export function WorkspaceIdentity({
   const emailAvailabilityCacheRef = useRef(new Map<string, boolean>());
   const [isEmailAvailabilityChecking, setIsEmailAvailabilityChecking] = useState(false);
 
-  const client = useApolloClient();
-  const { data: countriesData, loading: isCountriesLoading } = useQuery(CountriesDocument);
+  const client = useWorkspaceClient();
+  const { data: countriesData, loading: isCountriesLoading } = useWorkspaceQuery(CountriesDocument);
   const countries = (countriesData?.countries ?? []).map((country) => ({
     label: country.name,
     value: country.code,

@@ -1,10 +1,10 @@
 import { formatMinorCurrency } from '@/features/stripe/utils';
 import { cn } from '@/utils/css-class';
 
-import type { CreditConversionQuery } from '@/api/workspace-manager/gql/graphql';
-import type { BillingQuote } from '@/features/payments/hooks';
+import type { TCreditConversionQuery } from '@/api/workspace-manager/gql/graphql';
+import type { TBillingQuote } from '@/features/payments/hooks';
 
-type Conversion = Pick<CreditConversionQuery['creditConversion'], 'subtotalMinor' | 'currency'>;
+type TConversion = Pick<TCreditConversionQuery['creditConversion'], 'subtotalMinor' | 'currency'>;
 
 export function BillingSummary({
   quote,
@@ -12,8 +12,8 @@ export function BillingSummary({
   loading = false,
   title = 'Order details',
 }: {
-  quote: BillingQuote | null;
-  conversion?: Conversion | null;
+  quote: TBillingQuote | null;
+  conversion?: TConversion | null;
   loading?: boolean;
   title?: string;
 }) {

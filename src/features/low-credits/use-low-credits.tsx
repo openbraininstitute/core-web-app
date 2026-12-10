@@ -1,12 +1,12 @@
 'use client';
-
-import { skipToken, useQuery } from '@apollo/client/react';
 import { useCallback, useMemo, useState } from 'react';
 
 import {
   LowCreditsLabAdminsDocument,
   ProjectBalanceDocument,
+  Role,
 } from '@/api/workspace-manager/gql/graphql';
+import { skipToken, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { useAppNotification } from '@/components/notification';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
@@ -80,21 +80,20 @@ export function useLowCredits(options: UseLowCreditsOptions = {}): UseLowCredits
   const { isVirtualLabAdmin } = useWorkspaceMembership({ virtualLabId });
 
   // only non-admins need the admin's email for the "contact administrator" link
-  const { data: membersData } = useQuery(
+  const { data: membersData } = useWorkspaceQuery(
     LowCreditsLabAdminsDocument,
     virtualLabId && !isVirtualLabAdmin ? { variables: { virtualLabUuid: virtualLabId } } : skipToken
   );
   const adminEmail = membersData?.virtualLab?.members.items.find(
-    (member) => member.role === 'ADMIN'
+    (member) => member.role === Role.Admin
   )?.email;
 
-  const { data: balanceData } = useQuery(
+  const { data: balanceData } = useWorkspaceQuery(
     ProjectBalanceDocument,
     options.watchBalance && virtualLabId && projectId
       ? { variables: { projectUuid: projectId }, errorPolicy: 'all' }
       : skipToken
   );
-  // an unknown balance (accounting timeout) does not block a run
   const rawBalance = balanceData?.project?.balance?.balance;
   const hasNoCredits = rawBalance != null && Number(rawBalance) <= 0;
 

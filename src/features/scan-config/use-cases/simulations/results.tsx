@@ -1,4 +1,3 @@
-import { useApolloClient } from '@apollo/client/react';
 import { useQuery } from '@tanstack/react-query';
 import { get } from 'es-toolkit/compat';
 import { useSearchParams } from 'next/navigation';
@@ -9,6 +8,7 @@ import { EntityTypeDict } from '@/api/entitycore/types';
 import { ActivityStatus } from '@/api/entitycore/types/shared/activity';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { runTask } from '@/api/one/runner';
+import { useWorkspaceClient } from '@/api/workspace-manager/hooks';
 import { Loader } from '@/components/loader';
 import { useAppNotification } from '@/components/notification';
 import { listAllChildren as listAllSimulationChildren } from '@/entity-configuration/domain/simulation/simulation-campaign';
@@ -80,7 +80,7 @@ export function SimulationsTab({
   configSchema,
 }: SimulationTabProps) {
   const notification = useAppNotification();
-  const client = useApolloClient();
+  const client = useWorkspaceClient();
   const context = useWorkspace();
 
   const { data: simulations = [], isLoading: simulationsLoading } = useQuery({

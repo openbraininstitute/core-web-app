@@ -10,7 +10,6 @@ import {
   RightOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
-import { useApolloClient } from '@apollo/client/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { capitalize } from 'es-toolkit/compat';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -29,6 +28,7 @@ import {
 import { getRoles } from '@/api/entitycore/queries/general/role';
 import { isNotebook } from '@/api/entitycore/types';
 import { AssetContentType, AssetLabel } from '@/api/entitycore/types/shared/global';
+import { useWorkspaceClient } from '@/api/workspace-manager/hooks';
 import { useAppNotification } from '@/components/notification';
 import { invalidateEntityListings } from '@/features/data-grid/listing-queries';
 import {
@@ -51,19 +51,19 @@ import { AgentType } from '@/ui/segments/contribute/shared/types';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 import { cn } from '@/utils/css-class';
 
-import type { ApolloClient } from '@apollo/client';
 import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
 import type { Agent, IAsset, IContributor } from '@/api/entitycore/types/shared/global';
 import type { PaginationFilter } from '@/api/entitycore/types/shared/request';
 import type { IRole } from '@/api/entitycore/types/shared/role';
-import type { NotebookLab } from '@/features/notebooks/hooks/use-run-notebook';
+import type { TWorkspaceClient } from '@/api/workspace-manager/types';
+import type { TNotebookLab } from '@/features/notebooks/hooks/use-run-notebook';
 import type { TAgentType } from '@/ui/segments/contribute/shared/types';
 
 interface UpdateNotebookModalProps {
   open: boolean;
   onClose: () => void;
   record: EntityCoreObjectTypes;
-  virtualLabData?: NotebookLab;
+  virtualLabData?: TNotebookLab;
 }
 
 /**
@@ -80,7 +80,7 @@ async function syncChildProjects({
   targetProjectIds,
   onProgress,
 }: {
-  client: ApolloClient;
+  client: TWorkspaceClient;
   virtualLabId: string;
   templateProjectId: string;
   templateEntityId: string;
@@ -181,7 +181,7 @@ export function SyncNotebookModal({
   courseId: string;
 }) {
   const notification = useAppNotification();
-  const client = useApolloClient();
+  const client = useWorkspaceClient();
   const [syncProgress, setSyncProgress] = useState<{ completed: number; total: number } | null>(
     null
   );
@@ -304,7 +304,7 @@ export function UpdateNotebookModal({
   const { virtualLabId, projectId } = useWorkspace();
   const notification = useAppNotification();
   const queryClient = useQueryClient();
-  const client = useApolloClient();
+  const client = useWorkspaceClient();
   const ctx = { virtualLabId, projectId };
 
   const [activeStep, setActiveStep] = useState<StepKey>('setup');

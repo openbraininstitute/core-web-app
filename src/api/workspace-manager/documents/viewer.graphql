@@ -1,0 +1,179 @@
+query EntityRedirectWorkspace {
+  viewer {
+    recentWorkspace {
+      virtualLabUuid
+      projectUuid
+    }
+    ownedVirtualLab {
+      uuid
+      projects(limit: 1) {
+        items {
+          uuid
+        }
+        pageInfo {
+          hasNextPage
+        }
+      }
+    }
+  }
+}
+
+query ViewerHierarchyPreference {
+  viewer {
+    uuid
+    preferences {
+      workspaceHierarchySpecies {
+        hierarchyId
+        speciesName
+        brainRegionId
+        brainRegionName
+        speciesSelectionMode
+      }
+    }
+  }
+}
+
+mutation UpdateHierarchyPreference($input: UpdatePreferencesInput!) {
+  updatePreferences(input: $input) {
+    preferences {
+      workspaceHierarchySpecies {
+        hierarchyId
+        speciesName
+        brainRegionId
+        brainRegionName
+        speciesSelectionMode
+      }
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+query SharedLinkRecentWorkspace {
+  viewer {
+    recentWorkspace {
+      virtualLabUuid
+      projectUuid
+    }
+  }
+}
+
+query SharedLinkProject($projectUuid: UUID!) {
+  project(uuid: $projectUuid) {
+    uuid
+    virtualLabUuid
+  }
+}
+
+query ViewerOnboarding {
+  viewer {
+    uuid
+    onboarding {
+      feature
+      completed
+      dismissed
+    }
+  }
+}
+
+mutation SetOnboardingStatus($input: SetOnboardingStatusInput!) {
+  setOnboardingStatus(input: $input) {
+    onboarding {
+      feature
+      completed
+      dismissed
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+query WorkspaceMembership($virtualLabUuid: UUID!, $projectUuid: UUID!, $withProject: Boolean!) {
+  viewer {
+    uuid
+  }
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    ownerId
+    viewerRole
+    course {
+      uuid
+      status
+      startDate
+      endDate
+      lastDropDate
+      creditsPerSeat
+    }
+  }
+  project(uuid: $projectUuid) @include(if: $withProject) {
+    uuid
+    viewerRole
+  }
+}
+
+fragment ViewerMemberships on UserMemberships {
+  groups
+  virtualLabs {
+    virtualLabUuid
+    role
+  }
+  projects {
+    projectUuid
+    virtualLabUuid
+    role
+  }
+}
+
+query ViewerMemberships {
+  viewer {
+    uuid
+    memberships {
+      ...ViewerMemberships
+    }
+  }
+}
+
+query ResolveWorkspace {
+  viewer {
+    uuid
+    profile {
+      uuid
+      username
+      email
+      firstName
+      lastName
+      country
+    }
+    ownedVirtualLab {
+      uuid
+      name
+      projects(limit: 1) {
+        items {
+          uuid
+          name
+        }
+        pageInfo {
+          hasNextPage
+        }
+      }
+    }
+    recentWorkspace {
+      virtualLabUuid
+      projectUuid
+    }
+  }
+}
+
+mutation SetRecentWorkspace($input: SetRecentWorkspaceInput!) {
+  setRecentWorkspace(input: $input) {
+    recentWorkspace {
+      virtualLabUuid
+      projectUuid
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}

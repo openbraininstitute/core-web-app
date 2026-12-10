@@ -2,10 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { getAnalysisNotebookTemplates } from '@/api/entitycore/queries/analysis-notebook-template';
 import { tryCatch } from '@/api/utils';
-import {
-  GradingLaunchDocument,
-  GradingTemplateProjectDocument,
-} from '@/api/workspace-manager/gql/graphql';
+import { GradingLaunchDocument, ProjectNameDocument } from '@/api/workspace-manager/gql/graphql';
 import { query } from '@/api/workspace-manager/server';
 import { auth } from '@/auth';
 import { serverConfig } from '@/config/server';
@@ -13,10 +10,10 @@ import { makeRoles } from '@/hooks/use-user-membership';
 import { startNotebook } from '@/services/notebooks';
 import { log } from '@/utils/logger';
 
-import type { GradingLaunchQuery } from '@/api/workspace-manager/gql/graphql';
+import type { TGradingLaunchQuery } from '@/api/workspace-manager/gql/graphql';
 import type { LaunchErrorReason } from './errors';
 
-type GradingLab = NonNullable<GradingLaunchQuery['virtualLab']>;
+type TGradingLab = NonNullable<TGradingLaunchQuery['virtualLab']>;
 
 const DEFAULT_COMPUTE_CELL = 'aws';
 
@@ -121,7 +118,7 @@ export interface AccessibleProject {
 type AccessibleProjectsResolution =
   | {
       ok: true;
-      virtualLab: GradingLab;
+      virtualLab: TGradingLab;
       projects: AccessibleProject[];
       templateProjectId: string | null;
       defaultProjectId: string | null;
@@ -153,7 +150,6 @@ async function resolveAccessibleProjects(
     return { ok: false, reason: 'notebook-service-failed' };
   }
 
-  // Every project of the caller in this lab, any role; a null name is a deleted project.
   const projects: AccessibleProject[] = memberships.projects.flatMap((p) =>
     p.virtualLabUuid === virtualLabId && p.name ? [{ id: p.projectUuid, name: p.name }] : []
   );
@@ -169,7 +165,7 @@ async function resolveAccessibleProjects(
   if (templateProjectId && isVirtualLabAdmin && !projects.some((p) => p.id === templateProjectId)) {
     const { data } = await tryCatch(
       query({
-        query: GradingTemplateProjectDocument,
+        query: ProjectNameDocument,
         variables: { projectUuid: templateProjectId },
       })
     );
@@ -196,7 +192,7 @@ export type LaunchResolution =
   | {
       ok: true;
       params: VerifiedParams;
-      virtualLab: GradingLab;
+      virtualLab: TGradingLab;
       projects: AccessibleProject[];
       templateProjectId: string | null;
       defaultProjectId: string | null;
@@ -245,7 +241,6 @@ export async function resolveGradingLaunch(raw: RawParams): Promise<LaunchResolu
     projects: acc.projects,
     templateProjectId: acc.templateProjectId,
     defaultProjectId: acc.defaultProjectId,
-    // The notebook service takes the cell in lower case (`cell_a`); the API names it `CELL_A`.
     cloud: acc.virtualLab.computeCell.toLowerCase() || DEFAULT_COMPUTE_CELL,
   };
 }

@@ -1,15 +1,13 @@
 'use client';
 
-import { useQuery } from '@apollo/client/react';
-
 import { ProjectBalanceDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { Skeleton } from '@/ui/molecules/skeleton';
 
-import type { StudentSeat } from '@/ui/segments/project/seat-recoverability';
+import type { TStudentSeat } from '@/ui/segments/project/seat-recoverability';
 
-/** A student project's credits. Null when accounting did not answer: shown as unknown. */
 export function useStudentBalance(projectUuid: string, skip: boolean) {
-  const { data, loading } = useQuery(ProjectBalanceDocument, {
+  const { data, loading } = useWorkspaceQuery(ProjectBalanceDocument, {
     variables: { projectUuid },
     skip,
     errorPolicy: 'all',
@@ -18,7 +16,7 @@ export function useStudentBalance(projectUuid: string, skip: boolean) {
   return { loading, balance: balance == null ? null : Number(balance) };
 }
 
-export function RemainingCredit({ enrolment }: { enrolment: StudentSeat }) {
+export function RemainingCredit({ enrolment }: { enrolment: TStudentSeat }) {
   const hasSeat = !!enrolment.seatUuid && !enrolment.isDropped;
   const { balance, loading } = useStudentBalance(enrolment.projectUuid, !hasSeat);
 

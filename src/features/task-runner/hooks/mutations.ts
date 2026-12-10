@@ -1,10 +1,10 @@
 'use client';
 
-import { useApolloClient } from '@apollo/client/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { runTask } from '@/api/one/runner';
+import { useWorkspaceClient } from '@/api/workspace-manager/hooks';
 import { useAppNotification } from '@/components/notification';
 import { useRunWithOfflineTokenConsent } from '@/features/offline-auth-management';
 import { log } from '@/utils/logger';
@@ -62,7 +62,7 @@ export function useTaskLaunchMutation({
   requiresConsent = false,
 }: TTaskLaunchMutationOptions) {
   const queryClient = useQueryClient();
-  const client = useApolloClient();
+  const client = useWorkspaceClient();
   const notification = useAppNotification();
   const { runWithConsent } = useRunWithOfflineTokenConsent();
   const logTopicLower = logTopic.toLowerCase();

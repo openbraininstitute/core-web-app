@@ -6,18 +6,13 @@ import {
   EditOutlined,
   LoadingOutlined,
 } from '@ant-design/icons';
-import { useApolloClient, useQuery } from '@apollo/client/react';
 import { Checkbox, Form } from 'antd';
 import { useSession } from 'next-auth/react';
 import { useRef, useState } from 'react';
 import { match, P } from 'ts-pattern';
 
-import { getFragmentData } from '@/api/workspace-manager/gql';
-import {
-  CountriesDocument,
-  EmailAvailableDocument,
-  ProfileFormFragmentDoc,
-} from '@/api/workspace-manager/gql/graphql';
+import { CountriesDocument, EmailAvailableDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceClient, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { useAppNotification } from '@/components/notification';
 import { Button } from '@/ui/molecules/button';
 import { CustomFormError, createZodFieldValidator } from '@/ui/segments/contribute/shared/helpers';
@@ -28,12 +23,11 @@ import { EntraIdIcon, GitHubIcon, GoogleIcon, Label, Select, XInput } from './el
 import { profileFieldErrors, useSubmitCallback } from './hooks';
 import { ProfileFormSchema } from './validator';
 
-import type { FragmentType } from '@/api/workspace-manager/gql';
-import type { ProfileFormFragment } from '@/api/workspace-manager/gql/graphql';
+import type { TProfileFormFragment } from '@/api/workspace-manager/gql/graphql';
 import type { TProfileFormData } from './types';
 
 type ProfileProps = {
-  data: FragmentType<typeof ProfileFormFragmentDoc> | undefined;
+  data: TProfileFormFragment | undefined;
 };
 
 function getIdentityProviderDisplay(identityProvider?: string): {
@@ -57,8 +51,8 @@ function getIdentityProviderDisplay(identityProvider?: string): {
 }
 
 export function Profile({ data: profile }: ProfileProps) {
-  const data = getFragmentData(ProfileFormFragmentDoc, profile);
-  const client = useApolloClient();
+  const data = profile;
+  const client = useWorkspaceClient();
   const { data: session } = useSession();
   const initialValues = useInitialValues(data);
   const { error: errorNotify, success: successNotify } = useAppNotification();
@@ -71,7 +65,7 @@ export function Profile({ data: profile }: ProfileProps) {
   const [isEditing, setIsEditing] = useState(false);
   const { mutateAsync, isPending } = useSubmitCallback(errorNotify, successNotify);
 
-  const { data: countriesData, loading: isCountriesLoading } = useQuery(CountriesDocument);
+  const { data: countriesData, loading: isCountriesLoading } = useWorkspaceQuery(CountriesDocument);
   const countries = (countriesData?.countries ?? []).map((country) => ({
     label: country.name,
     value: country.code,
@@ -485,7 +479,7 @@ export function Profile({ data: profile }: ProfileProps) {
 
 export default Profile;
 
-function useInitialValues(data: ProfileFormFragment | undefined): TProfileFormData {
+function useInitialValues(data: TProfileFormFragment | undefined): TProfileFormData {
   const initialValues: TProfileFormData = {
     email: data?.email ?? '',
     first_name: data?.firstName ?? '',

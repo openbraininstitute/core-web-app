@@ -12,7 +12,6 @@ type Props = {
 export default async function CourseNotStartedPage({ params: promisedParams }: Props) {
   const { virtualLabId, projectId } = await promisedParams;
 
-  // Both parts are optional on this page: a failed read just leaves them out.
   const { data } = await query({
     query: CourseNotStartedDocument,
     variables: { virtualLabUuid: virtualLabId, projectUuid: projectId },

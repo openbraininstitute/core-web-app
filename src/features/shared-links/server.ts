@@ -21,7 +21,7 @@ import {
   resolveSharedLinkDestination,
 } from '@/features/shared-links/helpers';
 
-import type { ViewerMembershipsFragment } from '@/api/workspace-manager/gql/graphql';
+import type { TViewerMembershipsFragment } from '@/api/workspace-manager/gql/graphql';
 import type { TLinkedEntity } from '@/features/shared-links/types';
 import type { WorkspaceContext } from '@/types/common';
 
@@ -60,7 +60,7 @@ export async function resolveSharedLinkRedirect({
   memberships,
 }: {
   workspace: WorkspaceContext;
-  memberships: ViewerMembershipsFragment;
+  memberships: TViewerMembershipsFragment;
 }) {
   const link = readSharedLink((await headers()).get(REQUEST_URL_HEADER)) ?? {
     pathname: `${config.ROOT_ROUTE}/${workspace.virtualLabId}/${workspace.projectId}`,

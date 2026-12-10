@@ -1,5 +1,4 @@
 'use client';
-
 import {
   ArrowLeftOutlined,
   DeleteFilled,
@@ -9,7 +8,6 @@ import {
   PlusOutlined,
   SendOutlined,
 } from '@ant-design/icons';
-import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
 import { RiRestartLine } from '@remixicon/react';
 import { Form, Input, List, Popconfirm, Select, Table } from 'antd';
 import { find, get, sortBy, uniqBy } from 'es-toolkit/compat';
@@ -19,24 +17,28 @@ import { match } from 'ts-pattern';
 import { z } from 'zod';
 
 import {
+  ApiErrorCode,
   errorMessage,
   formFieldErrors,
   PayloadError,
   toApiError,
   unwrapPayload,
 } from '@/api/workspace-manager/errors';
-import { getFragmentData } from '@/api/workspace-manager/gql';
 import {
+  CancelInviteDocument,
+  ChangeMemberRoleDocument,
+  InviteMemberDocument,
   ProjectTeamDocument,
+  RemoveMemberDocument,
+  Role,
   SpaceManagerProjectOverviewDocument,
-  TeamCancelInviteDocument,
-  TeamChangeMemberRoleDocument,
-  TeamInviteFragmentDoc,
-  TeamInviteMemberDocument,
-  TeamMemberFragmentDoc,
-  TeamRemoveMemberDocument,
   UpdateProjectDetailsDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import {
+  useWorkspaceClient,
+  useWorkspaceMutation,
+  useWorkspaceQuery,
+} from '@/api/workspace-manager/hooks';
 import { useAppNotification } from '@/components/notification';
 import { MemberAvatarCasual } from '@/components/VirtualLab/create-entity-flows/common/member-avatar';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
@@ -55,7 +57,7 @@ import {
   isMember,
   rowKey,
   rowName,
-  type TeamRow,
+  type TTeamRow,
 } from '@/ui/segments/project/team/team-row';
 import {
   type TWorkspaceManagerSection,
@@ -67,10 +69,9 @@ import { classNames } from '@/util/utils';
 import { cn } from '@/utils/css-class';
 import { log } from '@/utils/logger';
 
-import type { ApolloCache } from '@apollo/client';
 import type { ColumnType } from 'antd/es/table';
-import type { FragmentType } from '@/api/workspace-manager/gql';
-import type { Role } from '@/api/workspace-manager/gql/graphql';
+import type { TRole, TTeamMemberFragment } from '@/api/workspace-manager/gql/graphql';
+import type { TWorkspaceCache } from '@/api/workspace-manager/types';
 
 const { TextArea } = Input;
 
@@ -95,7 +96,7 @@ function ProjectOverviewPanel({
     loading: isLoading,
     error,
     refetch,
-  } = useQuery(SpaceManagerProjectOverviewDocument, {
+  } = useWorkspaceQuery(SpaceManagerProjectOverviewDocument, {
     variables: { projectUuid: targetProjectId },
     skip: !targetProjectId || !targetVirtualLabId,
   });
@@ -104,8 +105,9 @@ function ProjectOverviewPanel({
 
   const virtualLabName = project?.virtualLab?.name ?? 'Virtual lab';
 
-  // The answer carries the project's new name and description: every screen updates from it.
-  const [updateProject, { loading: isPending }] = useMutation(UpdateProjectDetailsDocument);
+  const [updateProject, { loading: isPending }] = useWorkspaceMutation(
+    UpdateProjectDetailsDocument
+  );
   const mutateAsync = async (values: TProjectOverviewForm) => {
     try {
       const { data: result } = await updateProject({
@@ -299,20 +301,17 @@ function ProjectOverviewPanel({
 
 const projectInviteEmailSchema = z.email('Email is not valid').min(3, 'Email is required');
 
-/** The user ids of a members page's admins. */
-const adminIds = (items: ReadonlyArray<FragmentType<typeof TeamMemberFragmentDoc>> = []) =>
-  getFragmentData(TeamMemberFragmentDoc, items)
-    .filter((m) => m.role === 'ADMIN')
-    .map((m) => m.userId);
+const adminIds = (items: ReadonlyArray<TTeamMemberFragment> = []) =>
+  items.filter((m) => m.role === Role.Admin).map((m) => m.userId);
 
-const projectRoleOptions: Array<{ value: Role; label: string }> = [
+const projectRoleOptions: Array<{ value: TRole; label: string }> = [
   { value: 'ADMIN', label: 'Administrator' },
   { value: 'MEMBER', label: 'Member' },
 ];
 
-function ProjectRoleBadge({ role }: { role: Role }) {
+function ProjectRoleBadge({ role }: { role: TRole }) {
   const label = get(find(projectRoleOptions, { value: role }), 'label', 'Member');
-  if (role === 'ADMIN') {
+  if (role === Role.Admin) {
     return (
       <Badge
         variant="default"
@@ -336,7 +335,7 @@ function ProjectRoleBadge({ role }: { role: Role }) {
   );
 }
 
-type ProjectInvitePayload = { email: string; role: Role };
+type ProjectInvitePayload = { email: string; role: TRole };
 
 function MailRemove(props: SVGProps<SVGSVGElement>) {
   return (
@@ -424,7 +423,7 @@ function ProjectInviteMembers({
   targetVirtualLabId: string;
   targetProjectId: string;
 }) {
-  const client = useApolloClient();
+  const client = useWorkspaceClient();
   const { error: notifyError, success: notifySuccess } = useAppNotification();
   const [inviteList, setInviteList] = useState<Array<ProjectInvitePayload>>([
     { email: '', role: 'MEMBER' },
@@ -463,7 +462,7 @@ function ProjectInviteMembers({
       validInvites.map(({ email, role }) =>
         client
           .mutate({
-            mutation: TeamInviteMemberDocument,
+            mutation: InviteMemberDocument,
             variables: {
               input: {
                 virtualLabUuid: targetVirtualLabId,
@@ -476,7 +475,6 @@ function ProjectInviteMembers({
           .then(({ data }) => unwrapPayload(data?.inviteMember))
       )
     );
-    // The pending list gained rows: the screens showing it read it again.
     client.cache.evict({
       id: client.cache.identify({ __typename: 'Project', uuid: targetProjectId }),
       fieldName: 'invites',
@@ -684,9 +682,9 @@ function ProjectInviteMembers({
   );
 }
 
-function CancelProjectInvitation({ invite }: { invite: TeamRow & { uuid: string } }) {
+function CancelProjectInvitation({ invite }: { invite: TTeamRow & { uuid: string } }) {
   const { error: notifyError, success: notifySuccess } = useAppNotification();
-  const [cancelInvite, { loading }] = useMutation(TeamCancelInviteDocument);
+  const [cancelInvite, { loading }] = useWorkspaceMutation(CancelInviteDocument);
 
   const mutateInvite = {
     isPending: loading,
@@ -696,7 +694,6 @@ function CancelProjectInvitation({ invite }: { invite: TeamRow & { uuid: string 
       try {
         const { data } = await cancelInvite({
           variables: { input: { inviteUuid: invite.uuid } },
-          // The invite leaves the pending list.
           update: (cache) => {
             cache.evict({ id: cache.identify({ __typename: 'Invite', uuid: invite.uuid }) });
             cache.gc();
@@ -753,7 +750,7 @@ function ProjectRoleModifier({
   virtualLabAdmins,
   projectAdmins,
 }: {
-  user: TeamRow;
+  user: TTeamRow;
   targetVirtualLabId: string;
   targetProjectId: string;
   virtualLabOwnerId?: string | null;
@@ -764,15 +761,14 @@ function ProjectRoleModifier({
   const { error: notifyError, success: notifySuccess } = useAppNotification();
   const [role, setRole] = useState(user.role);
   const userId = isMember(user) ? user.userId : (user.inviteeUserId ?? '');
-  const projectCacheId = (cache: ApolloCache) =>
+  const projectCacheId = (cache: TWorkspaceCache) =>
     cache.identify({ __typename: 'Project', uuid: targetProjectId });
   const target = { virtualLabUuid: targetVirtualLabId, projectUuid: targetProjectId, userId };
 
-  // `Member` rows live inside the project's page: the cache is edited in place.
-  const [changeRole, { loading: roleLoading }] = useMutation(TeamChangeMemberRoleDocument);
+  const [changeRole, { loading: roleLoading }] = useWorkspaceMutation(ChangeMemberRoleDocument);
   const updateRoleMutation = {
     isPending: roleLoading,
-    mutateAsync: async (nextRole: Role) => {
+    mutateAsync: async (nextRole: TRole) => {
       try {
         const { data } = await changeRole({
           variables: { input: { ...target, role: nextRole } },
@@ -804,7 +800,7 @@ function ProjectRoleModifier({
     },
   };
 
-  const [removeMember, { loading: removeLoading }] = useMutation(TeamRemoveMemberDocument);
+  const [removeMember, { loading: removeLoading }] = useWorkspaceMutation(RemoveMemberDocument);
   const removeItemMutation = {
     isPending: removeLoading,
     mutateAsync: async () => {
@@ -816,7 +812,7 @@ function ProjectRoleModifier({
           update: (cache) => {
             const id = projectCacheId(cache);
             cache.modify({ id, fields: { members: editMembers(userId, { remove: true }) } });
-            cache.evict({ id, fieldName: 'memberCount' }); // screens that show it read it again
+            cache.evict({ id, fieldName: 'memberCount' });
             cache.gc();
           },
         });
@@ -829,7 +825,7 @@ function ProjectRoleModifier({
       } catch (error) {
         notifyError({
           message:
-            toApiError(error).code === 'FORBIDDEN'
+            toApiError(error).code === ApiErrorCode.Forbidden
               ? 'You are not authorized to remove this user from the project.'
               : 'Failed to remove user from project. Please try again.',
           placement: 'topRight',
@@ -954,9 +950,7 @@ function ProjectMembersListing({
   const tableSlotRef = useRef<HTMLDivElement>(null);
   const [tableBodyScrollY, setTableBodyScrollY] = useState<number>();
 
-  // The same document as the project team page: one cache entry for both screens. The lab's
-  // members (admins only, for a non-admin) feed the role rules.
-  const { data: team, loading: isLoading } = useQuery(ProjectTeamDocument, {
+  const { data: team, loading: isLoading } = useWorkspaceQuery(ProjectTeamDocument, {
     variables: { virtualLabUuid: targetVirtualLabId, projectUuid: targetProjectId },
   });
   const isMembershipLoading = isLoading;
@@ -970,21 +964,18 @@ function ProjectMembersListing({
     virtualLabId: targetVirtualLabId,
     projectId: targetProjectId,
   });
-  const users: TeamRow[] = useMemo(
-    () => [
-      ...getFragmentData(TeamMemberFragmentDoc, project?.members.items ?? []),
-      ...getFragmentData(TeamInviteFragmentDoc, project?.invites.items ?? []),
-    ],
+  const users: TTeamRow[] = useMemo(
+    () => [...(project?.members.items ?? []), ...(project?.invites.items ?? [])],
     [project]
   );
 
-  const columns: Array<ColumnType<TeamRow>> = useMemo(
+  const columns: Array<ColumnType<TTeamRow>> = useMemo(
     () => [
       {
         title: 'name',
         dataIndex: 'name',
         key: 'name',
-        render: (_: string, record: TeamRow, indx) => (
+        render: (_: string, record: TTeamRow, indx) => (
           <div className="flex w-full min-w-0 items-center justify-between gap-4">
             <div className="flex min-w-0 flex-1 items-start justify-start">
               <MemberAvatarCasual
@@ -993,7 +984,7 @@ function ProjectMembersListing({
                   isMember(record) &&
                   (ownerId === record.userId || virtualLabAdmins.includes(record.userId))
                 }
-                shape={record.role === 'ADMIN' ? 'square' : 'circle'}
+                shape={record.role === Role.Admin ? 'square' : 'circle'}
                 key={`project-avatar-${rowKey(record)}`}
                 index={indx}
                 size="small"
@@ -1052,8 +1043,8 @@ function ProjectMembersListing({
       sortBy(users, [
         (member) => (isMember(member) && member.userId === ownerId ? 0 : 1),
         (member) => (isMember(member) && member.userId === session?.user.id ? 0 : 1),
-        (member) => (isMember(member) && member.role === 'ADMIN' ? 0 : 1),
-        (member) => (isMember(member) && member.role === 'MEMBER' ? 0 : 1),
+        (member) => (isMember(member) && member.role === Role.Admin ? 0 : 1),
+        (member) => (isMember(member) && member.role === Role.Member ? 0 : 1),
         (member) => (isMember(member) ? 0 : 1),
       ]),
     [users, ownerId, session?.user.id]

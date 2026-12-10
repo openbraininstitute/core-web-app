@@ -1,5 +1,4 @@
 'use client';
-
 import { useElements, useStripe } from '@stripe/react-stripe-js';
 import { NotificationPlacements } from 'antd/es/notification/interface';
 import { useSession } from 'next-auth/react';
@@ -14,6 +13,7 @@ import {
 } from 'react';
 
 import { unwrapPayload } from '@/api/workspace-manager/errors';
+import { CreditPurchaseStatus } from '@/api/workspace-manager/gql/graphql';
 import { useAppNotification } from '@/components/notification';
 import { CreditsAmountInput, useCreditConversionQuery } from '@/features/credits';
 import { BillingSummary } from '@/features/payments/billing-summary';
@@ -32,7 +32,7 @@ import { messages } from '@/i18n/en/payment';
 
 import type { StripePaymentElementChangeEvent } from '@stripe/stripe-js';
 import type { User } from 'next-auth';
-import type { BillingAddressInput } from '@/api/workspace-manager/gql/graphql';
+import type { TBillingAddressInput } from '@/api/workspace-manager/gql/graphql';
 
 const MAX_CONVERSIONS_PER_TRANSACTION = 10;
 
@@ -56,7 +56,7 @@ export function StandalonePaymentForm({
   const { success: successNotify, error: errorNotify } = useAppNotification();
   const [purchaseCredits, { client }] = usePurchaseCreditsMutation();
   const purchaseKeys = useIntentKeys();
-  const [billingAddress, setBillingAddress] = useState<BillingAddressInput | null>(null);
+  const [billingAddress, setBillingAddress] = useState<TBillingAddressInput | null>(null);
   const [credits, setCredits] = useState<number | undefined>(undefined);
   const [isPaying, setIsPaying] = useState(false);
   const [saveBillingAddressToProfile, setSaveBillingAddressToProfile] = useState<boolean>(false);
@@ -200,12 +200,10 @@ export function StandalonePaymentForm({
             syncBillingAddressToProfile: saveBillingAddressToProfile,
           },
         },
-        // one key per quote: "Pay" again after an error never charges twice
         context: { idempotencyKey: purchaseKeys.keyFor(quoteData.uuid) },
       });
       const { purchase } = unwrapPayload(data?.purchaseCredits);
-      if (purchase?.status === 'REQUIRES_ACTION' && purchase.clientSecret) {
-        // 3-D Secure: the card's bank asks the user to confirm in the browser
+      if (purchase?.status === CreditPurchaseStatus.RequiresAction && purchase.clientSecret) {
         const { error } = await stripe.handleNextAction({ clientSecret: purchase.clientSecret });
         if (error) {
           errorNotify({
@@ -227,7 +225,6 @@ export function StandalonePaymentForm({
       purchaseKeys.reset();
       if (saveBillingAddressToProfile) evictSubscription(client.cache, { viewer: ['profile'] });
       evictSubscription(client.cache, { viewer: ['payments'] });
-      // accounting adds the credits a moment after the payment: read the balance again then
       window.setTimeout(() => evictBalances(client.cache, { virtualLabUuid: virtualLabId }), 1_000);
       onCancel();
       setIsPaying(false);

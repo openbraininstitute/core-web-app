@@ -60,7 +60,6 @@ export default async function Layout({
         data-testid="project-left-menu"
         className="w-full pl-3 [grid-area:aside]"
       >
-        {/* The banner in the menu reads the same project: streamed, no second request. */}
         <PreloadQuery query={ProjectShellDocument} variables={variables}>
           <LeftMenu className="w-full" />
         </PreloadQuery>

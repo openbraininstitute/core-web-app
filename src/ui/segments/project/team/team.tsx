@@ -1,10 +1,10 @@
 'use client';
 
-import { useSuspenseQuery } from '@apollo/client/react';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { ProjectTeamDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceSuspenseQuery } from '@/api/workspace-manager/hooks';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { InviteMembers } from '@/ui/segments/project/team/team-invitation';
 import { ListingMembers } from '@/ui/segments/project/team/team-listing';
@@ -20,7 +20,7 @@ export function TeamManager() {
   const { virtualLabId, projectId } = useWorkspace();
   const [currentStep, setCurrentStep] = useState<TStepDict>(StepDict.Listing);
 
-  const { data } = useSuspenseQuery(ProjectTeamDocument, {
+  const { data } = useWorkspaceSuspenseQuery(ProjectTeamDocument, {
     variables: { virtualLabUuid: virtualLabId, projectUuid: projectId },
   });
 

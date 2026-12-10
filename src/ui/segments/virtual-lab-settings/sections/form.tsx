@@ -1,7 +1,6 @@
 'use client';
 
 import { EditOutlined, LoadingOutlined } from '@ant-design/icons';
-import { useMutation, useQuery } from '@apollo/client/react';
 import { RiRestartLine } from '@remixicon/react';
 import { Form } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
@@ -10,8 +9,9 @@ import { z } from 'zod';
 import { errorMessage, formFieldErrors, unwrapPayload } from '@/api/workspace-manager/errors';
 import {
   LabOverviewDocument,
-  UpdateLabOverviewDocument,
+  UpdateVirtualLabNameDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMutation, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { useAppNotification } from '@/components/notification';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
 import { messages } from '@/i18n/en/virtual-lab';
@@ -22,7 +22,7 @@ import { Label, XInput } from '@/ui/segments/profile/sections/profile-form/eleme
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
 import { cn } from '@/utils/css-class';
 
-import type { LabOverviewQuery } from '@/api/workspace-manager/gql/graphql';
+import type { TLabOverviewQuery } from '@/api/workspace-manager/gql/graphql';
 
 export const VirtualLabFormSchema = z.object({
   name: z
@@ -35,7 +35,7 @@ export const VirtualLabFormSchema = z.object({
 export type TVirtualLabFormValues = z.infer<typeof VirtualLabFormSchema>;
 
 type Props = {
-  virtualLab: NonNullable<LabOverviewQuery['virtualLab']>;
+  virtualLab: NonNullable<TLabOverviewQuery['virtualLab']>;
   virtualLabId: string;
 };
 
@@ -59,13 +59,11 @@ function VirtualLabOverviewForm({ virtualLab, virtualLabId }: Props) {
     }
   }, [form, isEditing, virtualLab.name]);
 
-  const [updateLab, { loading: isPending }] = useMutation(UpdateLabOverviewDocument);
+  const [updateLab, { loading: isPending }] = useWorkspaceMutation(UpdateVirtualLabNameDocument);
 
   const onSubmit = async (values: TVirtualLabFormValues) => {
     const name = values.name.trim();
     try {
-      // The lab comes back in the payload, so the cache (and every screen showing the name)
-      // updates itself; the optimistic name is dropped again if the server refuses it.
       const { data } = await updateLab({
         variables: { input: { virtualLabUuid: virtualLabId, name } },
         optimisticResponse: {
@@ -85,7 +83,6 @@ function VirtualLabOverviewForm({ virtualLab, virtualLabId }: Props) {
       });
       setIsEditing(false);
     } catch (error) {
-      // VIRTUAL_LAB_NAME_TAKEN and BAD_USER_INPUT carry a path: shown under the name field.
       form.setFields(formFieldErrors(error));
       errorNotify({
         message: messages.RenameVirtualLabFailedTitle,
@@ -203,7 +200,7 @@ function VirtualLabOverviewForm({ virtualLab, virtualLabId }: Props) {
 }
 
 export function VirtualLabOverview({ virtualLabId }: { virtualLabId: string }) {
-  const { data, error, loading, refetch } = useQuery(LabOverviewDocument, {
+  const { data, error, loading, refetch } = useWorkspaceQuery(LabOverviewDocument, {
     variables: { uuid: virtualLabId },
     skip: !virtualLabId,
   });

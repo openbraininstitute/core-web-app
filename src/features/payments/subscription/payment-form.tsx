@@ -7,6 +7,7 @@ import { useSession } from 'next-auth/react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { unwrapPayload } from '@/api/workspace-manager/errors';
+import { SubscriptionStatus } from '@/api/workspace-manager/gql/graphql';
 import { useAppNotification } from '@/components/notification';
 import { BillingSummary } from '@/features/payments/billing-summary';
 import { evictSubscription } from '@/features/payments/cache';
@@ -37,7 +38,7 @@ import { useCreateSubscriptionMutation } from './hooks';
 
 import type { StripePaymentElementChangeEvent } from '@stripe/stripe-js';
 import type { User } from 'next-auth';
-import type { BillingAddressInput } from '@/api/workspace-manager/gql/graphql';
+import type { TBillingAddressInput } from '@/api/workspace-manager/gql/graphql';
 
 type Props = {
   onPrevious: () => void;
@@ -55,7 +56,7 @@ function Form({ onPrevious, onSetupIntentRefreshNeeded }: Props) {
   const stripe = useStripe();
   const { data: session } = useSession();
   const { interval, tier } = useAtomValue(flowAtom);
-  const [billingAddress, setBillingAddress] = useState<BillingAddressInput | null>(null);
+  const [billingAddress, setBillingAddress] = useState<TBillingAddressInput | null>(null);
   const [stripeElementsReady, setElementsReady] = useState(false);
   const [isSubscribing, setSubscribing] = useState(false);
   const [saveBillingAddressToProfile, setSaveBillingAddressToProfile] = useState<boolean>(false);
@@ -178,15 +179,13 @@ function Form({ onPrevious, onSetupIntentRefreshNeeded }: Props) {
             syncBillingAddressToProfile: saveBillingAddressToProfile,
           },
         },
-        // one key per quote: "Pay" again after an error never charges twice
         context: { idempotencyKey: subscriptionKeys.keyFor(quoteData.uuid) },
       });
       const { subscription } = unwrapPayload(data?.createSubscription);
       if (saveBillingAddressToProfile) {
         evictSubscription(client.cache, { viewer: ['profile'] });
       }
-      // `processing`: Stripe has not answered yet; the plan is read again by the screens
-      if (subscription?.status === 'ACTIVE') {
+      if (subscription?.status === SubscriptionStatus.Active) {
         successNotify({
           message: messages.subscriptionPaymentSuccess,
           description: messages.subscriptionPaymentSuccessDescription,

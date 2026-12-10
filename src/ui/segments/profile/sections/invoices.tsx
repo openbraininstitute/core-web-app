@@ -1,22 +1,22 @@
 'use client';
 
 import { LoadingOutlined } from '@ant-design/icons';
-import { useQuery } from '@apollo/client/react';
 import { format } from 'date-fns';
 import { useState } from 'react';
 
 import { SubscriptionInvoicesDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { FileDownloadFill } from '@/components/icons/EditorIcons';
 import { EmptyMinimal, ErrorMinimal } from '@/ui/molecules/feedback-card';
 import { ListPagination } from '@/ui/molecules/list-pagination';
 import { cn } from '@/utils/css-class';
 import { formatCurrency } from '@/utils/format';
 
-import type { SubscriptionInvoicesQuery } from '@/api/workspace-manager/gql/graphql';
+import type { TSubscriptionInvoicesQuery } from '@/api/workspace-manager/gql/graphql';
 
 const PAGE_SIZE = 4;
 
-type InvoicePayment = SubscriptionInvoicesQuery['viewer']['payments']['items'][number];
+type InvoicePayment = TSubscriptionInvoicesQuery['viewer']['payments']['items'][number];
 
 function getInvoiceDownloadUrl(payment: InvoicePayment) {
   return payment.invoicePdfUrl ?? payment.receiptUrl;
@@ -43,7 +43,6 @@ function InvoiceCard({ payment }: { payment: InvoicePayment }) {
       <div className="grid grid-cols-2 gap-x-10 gap-y-1">
         <div>
           <p className="text-neutral-4 text-base">Object</p>
-          {/* a payment does not say its tier */}
           <p className="text-primary-9 text-base font-bold">Subscription</p>
         </div>
         <div>
@@ -103,7 +102,7 @@ export function Invoices() {
     data,
     error,
     loading: isLoading,
-  } = useQuery(SubscriptionInvoicesDocument, {
+  } = useWorkspaceQuery(SubscriptionInvoicesDocument, {
     variables: { offset: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE },
   });
 

@@ -73,7 +73,6 @@ describe('entity keys', () => {
     writePage(cache, 0, 2, [1, 2], false);
 
     expect(cache.identify({ __typename: 'Project', uuid: 'p-1' })).toBe('Project:{"uuid":"p-1"}');
-    // A query that never ran answers from the normalized lab.
     const read = cache.readQuery<{ virtualLab: { uuid: string } }>({
       query: gql`
         query OneLab($uuid: UUID!) {
@@ -166,7 +165,6 @@ describe('offsetPage', () => {
         },
       },
     });
-    // Rows 3 and 4 survive: a page without pageInfo does not say the list ended.
     expect(names(readPage(cache, 0, 4))).toEqual(['p-1', 'p-2', 'p-3', 'p-4']);
   });
 
@@ -177,7 +175,6 @@ describe('offsetPage', () => {
 
     expect(names(readPage(cache, 0, 2))).toEqual(['p-1', 'p-2']);
     expect(names(readPage(cache, 2, 2))).toEqual(['p-3', 'p-4']);
-    // "Load more": the query grew its limit after fetchMore; served from the cache.
     expect(names(readPage(cache, 0, 4))).toEqual(['p-1', 'p-2', 'p-3', 'p-4']);
     expect(readPage(cache, 0, 4)?.pageInfo.hasNextPage).toBe(false);
   });
@@ -204,7 +201,7 @@ describe('offsetPage', () => {
   it('drops stale rows when a last page comes back shorter', () => {
     const cache = newCache();
     writePage(cache, 0, 20, [1, 2, 3], false);
-    writePage(cache, 0, 20, [1, 3], false); // project 2 was deleted
+    writePage(cache, 0, 20, [1, 3], false);
 
     expect(names(readPage(cache, 0, 20))).toEqual(['p-1', 'p-3']);
   });

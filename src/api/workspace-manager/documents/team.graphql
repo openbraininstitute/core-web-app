@@ -1,0 +1,186 @@
+query LowCreditsLabAdmins($virtualLabUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    members {
+      items {
+        userId
+        email
+        role
+      }
+      pageInfo {
+        hasNextPage
+      }
+    }
+  }
+}
+
+query InvitePage($token: String!) {
+  inviteByToken(token: $token) {
+    uuid
+    virtualLabUuid
+    projectUuid
+    status
+  }
+}
+
+mutation AcceptInvite($input: AcceptInviteInput!) {
+  acceptInvite(input: $input) {
+    invite {
+      uuid
+      virtualLabUuid
+      projectUuid
+      status
+    }
+    role
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+query InviteLabFirstProject($virtualLabUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    projects(limit: 1) {
+      items {
+        uuid
+      }
+      pageInfo {
+        hasNextPage
+      }
+    }
+  }
+}
+
+query ProjectReportMembers($projectUuid: UUID!) {
+  project(uuid: $projectUuid) {
+    uuid
+    members(limit: 100) {
+      items {
+        userId
+        firstName
+        lastName
+      }
+      pageInfo {
+        hasNextPage
+      }
+    }
+  }
+}
+
+fragment TeamMember on Member {
+  userId
+  username
+  email
+  firstName
+  lastName
+  role
+}
+
+fragment TeamInvite on Invite {
+  uuid
+  email
+  role
+  inviteeUserId
+}
+
+query ProjectTeam($virtualLabUuid: UUID!, $projectUuid: UUID!) {
+  project(uuid: $projectUuid) {
+    uuid
+    ownerId
+    members(limit: 100) {
+      items {
+        ...TeamMember
+      }
+      pageInfo {
+        hasNextPage
+      }
+    }
+    invites(limit: 100) {
+      items {
+        ...TeamInvite
+      }
+      pageInfo {
+        hasNextPage
+      }
+    }
+  }
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    ownerId
+    members(limit: 100) {
+      items {
+        ...TeamMember
+      }
+      pageInfo {
+        hasNextPage
+      }
+    }
+  }
+}
+
+mutation InviteMember($input: InviteMemberInput!) {
+  inviteMember(input: $input) {
+    invite {
+      ...TeamInvite
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+mutation CancelInvite($input: CancelInviteInput!) {
+  cancelInvite(input: $input) {
+    invite {
+      uuid
+      status
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+mutation ChangeMemberRole($input: ChangeMemberRoleInput!) {
+  changeMemberRole(input: $input) {
+    member {
+      ...TeamMember
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+mutation RemoveMember($input: RemoveMemberInput!) {
+  removeMember(input: $input) {
+    removed
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+query LabTeam($virtualLabUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    ownerId
+    members(limit: 100) {
+      items {
+        ...TeamMember
+      }
+      pageInfo {
+        hasNextPage
+      }
+    }
+    invites(limit: 100) {
+      items {
+        ...TeamInvite
+      }
+      pageInfo {
+        hasNextPage
+      }
+    }
+  }
+}

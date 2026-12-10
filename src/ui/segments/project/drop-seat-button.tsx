@@ -1,22 +1,21 @@
 'use client';
-
-import { useMutation } from '@apollo/client/react';
 import { useState } from 'react';
 
 import { unwrapPayload } from '@/api/workspace-manager/errors';
-import { DropSeatsDocument } from '@/api/workspace-manager/gql/graphql';
+import { DropSeatsDocument, SeatDropState } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMutation } from '@/api/workspace-manager/hooks';
 import { Button } from '@/ui/molecules/button';
 import { Modal } from '@/ui/molecules/modal';
 import { evictCourseLists } from '@/ui/segments/project/course-assign-seats-modal';
 import { SeatRecoverability } from '@/ui/segments/project/seat-recoverability';
 
-import type { CourseRules, StudentSeat } from '@/ui/segments/project/seat-recoverability';
+import type { TCourseRules, TStudentSeat } from '@/ui/segments/project/seat-recoverability';
 
 interface DropSeatButtonProps {
-  course: CourseRules;
+  course: TCourseRules;
   courseId: string;
   virtualLabId: string;
-  enrolment: StudentSeat & { contactEmail: string };
+  enrolment: TStudentSeat & { contactEmail: string };
 }
 
 export function DropSeatButton({ course, courseId, virtualLabId, enrolment }: DropSeatButtonProps) {
@@ -26,7 +25,7 @@ export function DropSeatButton({ course, courseId, virtualLabId, enrolment }: Dr
   const hasNoSeat = !enrolment.seatUuid;
   const isDisabled = hasNoSeat || enrolment.isDropped;
 
-  const [dropSeats, { loading: isPending }] = useMutation(DropSeatsDocument, {
+  const [dropSeats, { loading: isPending }] = useWorkspaceMutation(DropSeatsDocument, {
     update: (cache) => evictCourseLists(cache, courseId, virtualLabId),
   });
 
@@ -38,8 +37,7 @@ export function DropSeatButton({ course, courseId, virtualLabId, enrolment }: Dr
       const { data } = await dropSeats({
         variables: { input: { courseUuid: courseId, seatUuids: [enrolment.seatUuid] } },
       });
-      // PROCESSING: the drop is under way on the server; only FAILED is a failure.
-      dropped = unwrapPayload(data?.dropSeats).seats[0]?.state !== 'FAILED';
+      dropped = unwrapPayload(data?.dropSeats).seats[0]?.state !== SeatDropState.Failed;
     } catch {
       dropped = false;
     }

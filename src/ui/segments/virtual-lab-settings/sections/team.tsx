@@ -1,5 +1,4 @@
 'use client';
-
 import {
   ArrowLeftOutlined,
   DeleteFilled,
@@ -7,7 +6,6 @@ import {
   PlusOutlined,
   SendOutlined,
 } from '@ant-design/icons';
-import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
 import { List, Table } from 'antd';
 import { filter, map, sortBy, uniqBy } from 'es-toolkit/compat';
 import { useSession } from 'next-auth/react';
@@ -16,27 +14,30 @@ import { match } from 'ts-pattern';
 import { z } from 'zod';
 
 import { errorMessage, unwrapPayload } from '@/api/workspace-manager/errors';
-import { getFragmentData } from '@/api/workspace-manager/gql';
 import {
+  CancelInviteDocument,
+  InviteMemberDocument,
   LabTeamDocument,
-  TeamCancelInviteDocument,
-  TeamInviteFragmentDoc,
-  TeamInviteMemberDocument,
-  TeamMemberFragmentDoc,
+  Role,
 } from '@/api/workspace-manager/gql/graphql';
+import {
+  useWorkspaceClient,
+  useWorkspaceMutation,
+  useWorkspaceQuery,
+} from '@/api/workspace-manager/hooks';
 import { useAppNotification } from '@/components/notification';
 import { MemberAvatarCasual } from '@/components/VirtualLab/create-entity-flows/common/member-avatar';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
 import { Button as UiButton } from '@/ui/molecules/button';
 import { XInput } from '@/ui/segments/profile/sections/profile-form/elements';
-import { isMember, rowKey, rowName, type TeamRow } from '@/ui/segments/project/team/team-row';
+import { isMember, rowKey, rowName, type TTeamRow } from '@/ui/segments/project/team/team-row';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
 import { extractInitials } from '@/util/slugify';
 import { classNames } from '@/util/utils';
 import { cn } from '@/utils/css-class';
 
 import type { ColumnType } from 'antd/es/table';
-import type { Role } from '@/api/workspace-manager/gql/graphql';
+import type { TRole } from '@/api/workspace-manager/gql/graphql';
 
 const emailSchema = z.email('Email is not valid').min(3, 'Email is required');
 
@@ -67,7 +68,7 @@ type Step = (typeof Steps)[keyof typeof Steps] | null;
 
 type InvitePayload = {
   email: string;
-  role: Role;
+  role: TRole;
 };
 
 type InviteMemberStepProps = {
@@ -138,7 +139,7 @@ function EmailInput({
 }
 
 function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
-  const client = useApolloClient();
+  const client = useWorkspaceClient();
   const { error: notifyError, success: notifySuccess } = useAppNotification();
   const [inviteList, setInviteList] = useState<Array<InvitePayload>>([
     { email: '', role: 'ADMIN' },
@@ -171,7 +172,6 @@ function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
 
   const [isSending, setIsSending] = useState(false);
 
-  // Lab invites are for administrators only, as before.
   const inviteUsers = async () => {
     const validInvites = inviteList.filter(
       (invite) => invite.email && emailSchema.safeParse(invite.email).success
@@ -179,7 +179,7 @@ function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
     return Promise.allSettled(
       validInvites.map(async ({ email }) => {
         const { data } = await client.mutate({
-          mutation: TeamInviteMemberDocument,
+          mutation: InviteMemberDocument,
           variables: { input: { virtualLabUuid: virtualLabId, email, role: 'ADMIN' } },
         });
         return unwrapPayload(data?.inviteMember);
@@ -193,7 +193,6 @@ function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
       (invite) => invite.email && emailSchema.safeParse(invite.email).success
     );
     const data = await inviteUsers();
-    // the lab's pending invites changed: the team list reads them again
     client.cache.evict({
       id: client.cache.identify({ __typename: 'VirtualLab', uuid: virtualLabId }),
       fieldName: 'invites',
@@ -201,7 +200,6 @@ function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
     client.cache.gc();
     setIsSending(false);
 
-    // per email: INVITE_RATE_LIMITED and other payload errors carry the server's wording
     const failedInvites = data.flatMap((result, idx) =>
       result.status === 'rejected'
         ? [{ email: requestedInvites[idx]?.email, reason: errorMessage(result.reason) }]
@@ -236,7 +234,6 @@ function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
         placement: 'topRight',
         key: 'send-invites-success',
       });
-      // Reset form to single empty invite field after successful submission
       setInviteList([{ email: '', role: 'ADMIN' }]);
       onBack();
     }
@@ -360,11 +357,10 @@ function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
 /**
  * only the owner and admins may cancel pending invites; everyone else sees nothing
  */
-function CancelInvitation({ row, canManage }: { row: TeamRow; canManage: boolean }) {
+function CancelInvitation({ row, canManage }: { row: TTeamRow; canManage: boolean }) {
   const { error: notifyError, success: notifySuccess } = useAppNotification();
 
-  // Optimistic: the row goes at once and comes back if the server refuses.
-  const [cancelInvite, { loading }] = useMutation(TeamCancelInviteDocument, {
+  const [cancelInvite, { loading }] = useWorkspaceMutation(CancelInviteDocument, {
     optimisticResponse: {
       cancelInvite: { __typename: 'CancelInvitePayload', invite: null, errors: [] },
     },
@@ -425,29 +421,29 @@ function ListingMembers({ onInviteMemberClick, virtualLabId }: ListingStepProps)
   const tableSlotRef = useRef<HTMLDivElement>(null);
   const [tableBodyScrollY, setTableBodyScrollY] = useState<number>();
 
-  const { data: team, loading: isLoading } = useQuery(LabTeamDocument, {
+  const { data: team, loading: isLoading } = useWorkspaceQuery(LabTeamDocument, {
     variables: { virtualLabUuid: virtualLabId },
   });
 
   const ownerId = team?.virtualLab?.ownerId;
-  const members = getFragmentData(TeamMemberFragmentDoc, team?.virtualLab?.members.items);
-  const invites = getFragmentData(TeamInviteFragmentDoc, team?.virtualLab?.invites.items);
+  const members = team?.virtualLab?.members.items;
+  const invites = team?.virtualLab?.invites.items;
   const isOwner = Boolean(ownerId) && data?.user.id === ownerId;
   const canManage = isOwner || isVirtualLabAdmin;
 
-  const columns: Array<ColumnType<TeamRow>> = useMemo(
+  const columns: Array<ColumnType<TTeamRow>> = useMemo(
     () => [
       {
         title: 'name',
         dataIndex: 'name',
         key: 'name',
-        render: (_: string, record: TeamRow, indx) => (
+        render: (_: string, record: TTeamRow, indx) => (
           <div className="flex w-full min-w-0 items-center justify-between gap-4">
             <div className="flex min-w-0 flex-1 items-start justify-start">
               <MemberAvatarCasual
                 withEmail
                 isOwner={isMember(record) && ownerId === record.userId}
-                shape={record.role === 'ADMIN' ? 'square' : 'circle'}
+                shape={record.role === Role.Admin ? 'square' : 'circle'}
                 key={`vlab-avatar-${rowKey(record)}`}
                 index={indx}
                 size="small"
@@ -481,8 +477,7 @@ function ListingMembers({ onInviteMemberClick, virtualLabId }: ListingStepProps)
     [ownerId, canManage]
   );
 
-  // The server lists members admins first; the owner and the viewer go on top, invites last.
-  const orderedUsers = useMemo<Array<TeamRow>>(
+  const orderedUsers = useMemo<Array<TTeamRow>>(
     () => [
       ...sortBy(members ?? [], [
         (member) => (member.userId === ownerId ? 0 : 1),

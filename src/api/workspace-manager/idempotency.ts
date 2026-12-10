@@ -1,14 +1,3 @@
-/**
- * `Idempotency-Key` for the mutations the server requires one for (each of their inputs has
- * `clientMutationId`; `idempotency.test.ts` checks this list against the schema).
- *
- * The key is made once per `mutate` call, before any retry, so a retried request carries
- * the same key and the server returns the stored answer instead of charging or moving
- * credits twice. A screen that offers "try again" for the same intent (one quote, one
- * transfer) passes its own key: `context: { idempotencyKey }`.
- *
- * Pattern: Idempotent Receiver with the IETF `Idempotency-Key` header.
- */
 import { ApolloLink } from '@apollo/client';
 import { getMainDefinition } from '@apollo/client/utilities';
 
@@ -25,8 +14,7 @@ export const IDEMPOTENT_MUTATIONS: ReadonlySet<string> = new Set([
   'redeemPromotionCode',
 ]);
 
-/** A UUIDv7 (RFC 9562): 48-bit Unix milliseconds, then random bits. Time-ordered, which the
- * server's key index prefers. */
+/** UUIDv7, RFC 9562. */
 export function uuidv7(now: number = Date.now()): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   for (let i = 0; i < 6; i += 1) bytes[i] = Math.floor(now / 2 ** (8 * (5 - i))) & 0xff;

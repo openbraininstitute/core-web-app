@@ -1,5 +1,4 @@
 'use client';
-
 import {
   CheckCircleFilled,
   CheckOutlined,
@@ -7,19 +6,18 @@ import {
   CloseOutlined,
   LoadingOutlined,
 } from '@ant-design/icons';
-import { useMutation, useQuery } from '@apollo/client/react';
 import { delay, find } from 'es-toolkit/compat';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { errorMessage, PayloadError, unwrapPayload } from '@/api/workspace-manager/errors';
-import { getFragmentData } from '@/api/workspace-manager/gql';
 import {
-  BootstrapRunFieldsFragmentDoc,
-  WorkspaceSetupBootstrapDocument,
-  WorkspaceSetupBootstrapRunDocument,
-  WorkspaceSetupLabNameAvailableDocument,
-  WorkspaceSetupResumeBootstrapDocument,
+  BootstrapRunStatus,
+  BootstrapWorkspaceDocument,
+  ResumeWorkspaceBootstrapDocument,
+  VirtualLabNameAvailableDocument,
+  WorkspaceBootstrapRunDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMutation, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { Button } from '@/ui/molecules/button';
 import { Input } from '@/ui/molecules/input';
 import {
@@ -31,10 +29,10 @@ import { cn } from '@/utils/css-class';
 import { HydrateWrapper } from '@/wrappers/hydrate-wrapper';
 
 import type {
-  BootstrapRunFieldsFragment,
-  BootstrapRunStatus,
-  BootstrapWorkspaceInput,
-  WorkspaceSetupBootstrapMutation,
+  TBootstrapRunFieldsFragment,
+  TBootstrapRunStatus,
+  TBootstrapWorkspaceInput,
+  TBootstrapWorkspaceMutation,
 } from '@/api/workspace-manager/gql/graphql';
 import type {
   TWorkspaceBootstrapStep,
@@ -44,7 +42,6 @@ import type { Props as TWorkspaceCustomization } from '@/ui/segments/app-setup/w
 import type { TWorkspaceIdentitySchema } from '@/ui/segments/app-setup/workspace-identity';
 
 type Props = {
-  /** The identity form, for a first lab. Without it the server only adds the missing project. */
   accountPayload: TWorkspaceIdentitySchema | undefined;
   move: (v: TWorkspaceCustomization) => void;
 };
@@ -55,29 +52,26 @@ type CompletedStep = {
   message: string;
   progress: number;
   errorCode?: string | null;
-  data?: BootstrapRunFieldsFragment['steps'][number]['data'];
+  data?: TBootstrapRunFieldsFragment['steps'][number]['data'];
 };
 
-type Payload = WorkspaceSetupBootstrapMutation['bootstrapWorkspace'] | null | undefined;
+type TPayload = TBootstrapWorkspaceMutation['bootstrapWorkspace'] | null | undefined;
 
-/** The run as the circle shows it. `runId` is null when the server refused to start one. */
-type BootstrapView = {
+type TBootstrapView = {
   runId: string | null;
-  status: BootstrapRunStatus | null;
+  status: TBootstrapRunStatus | null;
   steps: CompletedStep[];
 };
 
 const LAB_NAME_TAKEN = 'VIRTUAL_LAB_NAME_TAKEN';
 const POLL_MS = 1000;
-/** No change comes from the server in these: polling stops (WAITING waits for a new name). */
-const SETTLED: ReadonlySet<BootstrapRunStatus> = new Set(['COMPLETED', 'FAILED', 'WAITING']);
+const SETTLED: ReadonlySet<TBootstrapRunStatus> = new Set(['COMPLETED', 'FAILED', 'WAITING']);
 
-function toView(run: BootstrapRunFieldsFragment): BootstrapView {
+function toView(run: TBootstrapRunFieldsFragment): TBootstrapView {
   return { runId: run.runId, status: run.status, steps: run.steps };
 }
 
-/** A start or resume the server refused, shown on the step it is about. */
-export function refusedView(error: unknown, runId: string | null): BootstrapView {
+export function refusedView(error: unknown, runId: string | null): TBootstrapView {
   const nameTaken = error instanceof PayloadError && error.has(LAB_NAME_TAKEN);
   const [identity, lab] = WorkspaceBootstrap;
   const step = nameTaken
@@ -110,7 +104,7 @@ function RetryRenameInput({
   const debouncedName = useDebouncedValue(value.trim());
   const enabled = debouncedName.length >= 2;
 
-  const { data, loading: isLoading } = useQuery(WorkspaceSetupLabNameAvailableDocument, {
+  const { data, loading: isLoading } = useWorkspaceQuery(VirtualLabNameAvailableDocument, {
     variables: { name: debouncedName },
     skip: !enabled,
   });
@@ -222,21 +216,21 @@ function StepLabel({
 }
 
 export function WorkspaceProvision({ accountPayload, move }: Props) {
-  const [view, setView] = useState<BootstrapView>({ runId: null, status: null, steps: [] });
+  const [view, setView] = useState<TBootstrapView>({ runId: null, status: null, steps: [] });
   const [isResuming, setIsResuming] = useState(false);
-  const [startBootstrap] = useMutation(WorkspaceSetupBootstrapDocument);
-  const [resumeBootstrap] = useMutation(WorkspaceSetupResumeBootstrapDocument);
+  const [startBootstrap] = useWorkspaceMutation(BootstrapWorkspaceDocument);
+  const [resumeBootstrap] = useWorkspaceMutation(ResumeWorkspaceBootstrapDocument);
 
   const polling = !!view.runId && !(view.status && SETTLED.has(view.status));
   const {
     data: polled,
     startPolling,
     stopPolling,
-  } = useQuery(
-    WorkspaceSetupBootstrapRunDocument,
-    // A run is read fresh each time and never cached: it has no id to key it by.
-    { variables: { runId: view.runId ?? '' }, skip: !polling, fetchPolicy: 'no-cache' }
-  );
+  } = useWorkspaceQuery(WorkspaceBootstrapRunDocument, {
+    variables: { runId: view.runId ?? '' },
+    skip: !polling,
+    fetchPolicy: 'no-cache',
+  });
 
   useEffect(() => {
     if (!polling) return;
@@ -245,13 +239,13 @@ export function WorkspaceProvision({ accountPayload, move }: Props) {
   }, [polling, startPolling, stopPolling]);
 
   useEffect(() => {
-    const run = getFragmentData(BootstrapRunFieldsFragmentDoc, polled?.workspaceBootstrap);
+    const run = polled?.workspaceBootstrap;
     if (run) setView(toView(run));
   }, [polled]);
 
   const moved = useRef(false);
   useEffect(() => {
-    if (view.status !== 'COMPLETED' || moved.current) return;
+    if (view.status !== BootstrapRunStatus.Completed || moved.current) return;
     const data = find(view.steps, { step: WorkspaceBootstrapStep.Project })?.data;
     if (!data?.virtualLabUuid || !data.projectUuid) return;
     moved.current = true;
@@ -267,10 +261,10 @@ export function WorkspaceProvision({ accountPayload, move }: Props) {
     );
   }, [view, move]);
 
-  const run = useCallback(async (send: () => Promise<Payload>, runId: string | null) => {
+  const run = useCallback(async (send: () => Promise<TPayload>, runId: string | null) => {
     try {
       const { bootstrap } = unwrapPayload(await send());
-      const next = getFragmentData(BootstrapRunFieldsFragmentDoc, bootstrap);
+      const next = bootstrap;
       if (next) setView(toView(next));
     } catch (error) {
       setView(refusedView(error, runId));
@@ -279,7 +273,7 @@ export function WorkspaceProvision({ accountPayload, move }: Props) {
 
   const start = useCallback(
     (virtualLabName?: string) => {
-      const input: BootstrapWorkspaceInput = accountPayload
+      const input: TBootstrapWorkspaceInput = accountPayload
         ? {
             profile: {
               firstName: accountPayload.first_name,
@@ -299,8 +293,6 @@ export function WorkspaceProvision({ accountPayload, move }: Props) {
     [accountPayload, run, startBootstrap]
   );
 
-  // Start once on mount. The server returns the caller's live run when there is one, so a
-  // second call (Strict Mode, a reload) never starts a second run.
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;
@@ -342,7 +334,6 @@ export function WorkspaceProvision({ accountPayload, move }: Props) {
         ),
       }));
 
-      // A run that waits for a name is resumed; a name refused at the start starts a new run.
       await (runId
         ? run(
             async () =>

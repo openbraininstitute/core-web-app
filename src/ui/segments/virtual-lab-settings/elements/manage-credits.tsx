@@ -1,7 +1,6 @@
 'use client';
 
 import { ArrowLeftOutlined, LoadingOutlined, SwapOutlined } from '@ant-design/icons';
-import { skipToken, useMutation, useQuery } from '@apollo/client/react';
 import { RiArrowRightSLine } from '@remixicon/react';
 import { Select } from 'antd';
 import { AnimatePresence, motion } from 'motion/react';
@@ -14,6 +13,7 @@ import {
   ReverseProjectBudgetDocument,
   TransferCreditsLabDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { skipToken, useWorkspaceMutation, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { CoinsIcon } from '@/components/icons/buttons';
 import { useAppNotification } from '@/components/notification';
 import { evictBalances } from '@/features/payments/cache';
@@ -219,14 +219,11 @@ export type ManageCreditsStepHandle = {
   isPending: boolean;
 };
 
-/** A balance for display; "—" while unknown (loading, or accounting timed out). */
 function displayBalance(balance: string | null | undefined): string {
   const n = Number(balance);
   return balance != null && Number.isFinite(n) ? String(n) : '—';
 }
 
-/** Lab and project balances move on the server; read both again. A finished move returns
- * the project's new balance, so only an unfinished one (`processing`) drops it too. */
 function refreshBalances(
   cache: Parameters<typeof evictBalances>[0],
   virtualLabUuid: string,
@@ -267,13 +264,14 @@ export function TransferCredits({
   const prefersReducedMotion = usePrefersReducedMotion();
   const transferKeys = useIntentKeys();
 
-  // errorPolicy "all": a balance nulled by an accounting timeout shows as unknown ("—")
-  const { data: labData, loading: projectsLoading } = useQuery(TransferCreditsLabDocument, {
-    variables: { virtualLabUuid: virtualLabId },
-    errorPolicy: 'all',
-  });
-  // only the chosen project's balance is shown: one accounting read, not one per project
-  const { data: projectData } = useQuery(
+  const { data: labData, loading: projectsLoading } = useWorkspaceQuery(
+    TransferCreditsLabDocument,
+    {
+      variables: { virtualLabUuid: virtualLabId },
+      errorPolicy: 'all',
+    }
+  );
+  const { data: projectData } = useWorkspaceQuery(
     ProjectBalanceDocument,
     selectedProjectId
       ? { variables: { projectUuid: selectedProjectId }, errorPolicy: 'all' }
@@ -282,7 +280,6 @@ export function TransferCredits({
 
   const projects = useMemo(
     () =>
-      // ponytail: first 100 projects (the page maximum); page through them if labs grow past it
       (labData?.virtualLab?.projects.items ?? []).map((p) => ({
         value: p.uuid,
         label: p.name,
@@ -299,14 +296,13 @@ export function TransferCredits({
   const selectedProjectBalance = displayBalance(projectData?.project?.balance?.balance);
   const virtualLabName = labData?.virtualLab?.name ?? 'Virtual Lab';
 
-  const [assign, assignState] = useMutation(AssignProjectBudgetDocument);
-  const [reverse, reverseState] = useMutation(ReverseProjectBudgetDocument);
+  const [assign, assignState] = useWorkspaceMutation(AssignProjectBudgetDocument);
+  const [reverse, reverseState] = useWorkspaceMutation(ReverseProjectBudgetDocument);
   const isPending = assignState.loading || reverseState.loading;
 
   const transferCreditsAsync = async () => {
     if (!selectedProjectId || !Number(amount)) return;
     const input = { projectUuid: selectedProjectId, amount };
-    // one key per transfer: "Transfer" again after an error never moves the credits twice
     const context = {
       idempotencyKey: transferKeys.keyFor(`${isLabToProject}:${selectedProjectId}:${amount}`),
     };
@@ -327,7 +323,6 @@ export function TransferCredits({
         }).then(({ data }) => unwrapPayload(data?.reverseProjectBudget));
       }
     } catch (error) {
-      // COURSE_LAB_BUDGET_LOCKED and other refusals carry their own message
       notify.error({
         message: <span className="text-primary-9 text-lg font-bold">Credits transfer</span>,
         description: (

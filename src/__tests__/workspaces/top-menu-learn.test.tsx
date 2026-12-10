@@ -14,7 +14,6 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({ virtualLabId: VLAB, projectId: PROJECT }),
 }));
 
-// the menu's lab query is beside the point here
 vi.mock('@apollo/client/react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@apollo/client/react')>()),
   useQuery: () => ({ data: undefined }),

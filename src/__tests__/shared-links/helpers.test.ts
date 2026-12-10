@@ -10,7 +10,7 @@ import {
   shouldRehome,
 } from '@/features/shared-links/helpers';
 
-import type { Role, ViewerMembershipsFragment } from '@/api/workspace-manager/gql/graphql';
+import type { TRole, TViewerMembershipsFragment } from '@/api/workspace-manager/gql/graphql';
 
 const ROOT = '/app/virtual-lab';
 const LINK_VLAB = 'vlab-link';
@@ -21,20 +21,20 @@ const RECENT_VLAB = 'vlab-recent';
 const RECENT_PROJECT = 'proj-recent';
 const ENTITY_ID = 'entity-1';
 
-type ProjectMembership = ViewerMembershipsFragment['projects'][number];
+type TProjectMembership = TViewerMembershipsFragment['projects'][number];
 
 const projectGroup = (
   virtualLabId: string,
   projectId: string,
-  role: Role = 'MEMBER'
-): ProjectMembership => ({
+  role: TRole = 'MEMBER'
+): TProjectMembership => ({
   __typename: 'UserProjectMembership',
   projectUuid: projectId,
   virtualLabUuid: virtualLabId,
   role,
 });
 
-const groupsOf = (...projects: ProjectMembership[]): ViewerMembershipsFragment => ({
+const groupsOf = (...projects: TProjectMembership[]): TViewerMembershipsFragment => ({
   __typename: 'UserMemberships',
   groups: projects.map((p) => `proj/${p.virtualLabUuid}/${p.projectUuid}/${p.role}`),
   virtualLabs: [],

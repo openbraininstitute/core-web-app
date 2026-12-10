@@ -7,9 +7,9 @@ import { classNames } from '@/util/utils';
 
 import type { ComponentPropsWithRef } from 'react';
 import type {
-  BillingInterval,
-  SubscriptionTiersQuery,
-  TierCode,
+  TBillingInterval,
+  TSubscriptionTiersQuery,
+  TTierCode,
 } from '@/api/workspace-manager/gql/graphql';
 import type { ContentForPricing } from '@/components/LandingPage/content/pricing';
 
@@ -43,14 +43,13 @@ export type TSingleTier = {
   price?: TierPrice;
   features: Array<FeatureCategory>;
 };
-export type Interval = BillingInterval;
+export type Interval = TBillingInterval;
 
-type AppTier = SubscriptionTiersQuery['tiers'][number];
+type TAppTier = TSubscriptionTiersQuery['tiers'][number];
 
-/** A Sanity plan with the app tier's code and prices (none for plans sold by contact). */
 export type TExtendedTier = TSingleTier & {
-  code?: TierCode;
-  prices: AppTier['prices'];
+  code?: TTierCode;
+  prices: TAppTier['prices'];
 };
 
 type TiersData = {
@@ -67,7 +66,7 @@ type TFlowStep = (typeof FlowStepDict)[keyof typeof FlowStepDict];
 export const IntervalDict = {
   Month: 'MONTH',
   Year: 'YEAR',
-} as const satisfies Record<string, BillingInterval>;
+} as const satisfies Record<string, TBillingInterval>;
 type TInterval = (typeof IntervalDict)[keyof typeof IntervalDict];
 export const DefaultCurrency = 'chf';
 
@@ -172,9 +171,8 @@ function transformData(data: ContentForPricing): TiersData {
   };
 }
 
-/** Joins the app tiers (code, prices) to the Sanity plans (text) on the Sanity id. */
 export function mergeTiers(
-  appTiers: ReadonlyArray<AppTier>,
+  appTiers: ReadonlyArray<TAppTier>,
   sanityTiers: ContentForPricing
 ): Array<TExtendedTier> {
   const bySanityId = new Map(appTiers.map((tier) => [tier.sanityId, tier]));

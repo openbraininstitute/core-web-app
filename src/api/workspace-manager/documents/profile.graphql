@@ -1,3 +1,36 @@
+query BillingAddressDefaults {
+  countries {
+    code
+  }
+  viewer {
+    uuid
+    profile {
+      uuid
+      firstName
+      lastName
+      country
+      address {
+        street
+        postalCode
+        locality
+        region
+      }
+    }
+  }
+}
+
+query ProfileHeader {
+  viewer {
+    uuid
+    profile {
+      uuid
+      username
+      firstName
+      lastName
+    }
+  }
+}
+
 fragment ProfileForm on Profile {
   uuid
   username
@@ -13,7 +46,6 @@ fragment ProfileForm on Profile {
   }
 }
 
-# Also used by the first sign-in identity form.
 query Countries {
   countries {
     code
@@ -21,7 +53,6 @@ query Countries {
   }
 }
 
-# Rate limited per user: call it only after the field's debounce.
 query EmailAvailable($email: String!) {
   emailAvailable(email: $email)
 }
@@ -33,6 +64,15 @@ mutation UpdateProfile($input: UpdateProfileInput!) {
     }
     errors {
       ...UserErrorFields
+    }
+  }
+}
+
+query UserProfile {
+  viewer {
+    uuid
+    profile {
+      ...ProfileForm
     }
   }
 }

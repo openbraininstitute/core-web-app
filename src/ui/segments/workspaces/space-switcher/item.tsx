@@ -1,7 +1,5 @@
 'use client';
-
 import { LoadingOutlined, PlusOutlined } from '@ant-design/icons';
-import { useMutation, useQuery } from '@apollo/client/react';
 import {
   RiArrowDownSLine,
   RiArrowRightSLine,
@@ -11,13 +9,14 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { MAX_PAGE_SIZE } from '@/api/workspace-manager/cache';
 import { unwrapPayload } from '@/api/workspace-manager/errors';
-import { getFragmentData } from '@/api/workspace-manager/gql';
 import {
-  SpaceSwitcherActivateEnrolmentDocument,
-  SpaceSwitcherLabFragmentDoc,
+  ActivateEnrolmentDocument,
+  Role,
   SpaceSwitcherLabProjectsDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMutation, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { Button } from '@/ui/molecules/button';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import {
@@ -28,22 +27,17 @@ import {
 } from '@/ui/segments/workspaces/space-manager/event';
 import { cn } from '@/utils/css-class';
 
-import type { ApolloCache } from '@apollo/client';
-import type { FragmentType } from '@/api/workspace-manager/gql';
-import type { SpaceSwitcherLabProjectsQuery } from '@/api/workspace-manager/gql/graphql';
+import type {
+  TSpaceSwitcherLabFragment,
+  TSpaceSwitcherLabProjectsQuery,
+} from '@/api/workspace-manager/gql/graphql';
+import type { TWorkspaceCache } from '@/api/workspace-manager/types';
 
-type LabProject = NonNullable<
-  SpaceSwitcherLabProjectsQuery['virtualLab']
+type TLabProject = NonNullable<
+  TSpaceSwitcherLabProjectsQuery['virtualLab']
 >['projects']['items'][number];
 
-/** The server's page limit: a course lab can hold more projects than one page. */
-const PAGE = 100;
-
-/**
- * After an activation the project is no longer WAITLISTED: drop the cached role and the
- * caller's memberships, so the project and the access check read them again.
- */
-export function forgetWaitlist(cache: ApolloCache, projectUuid: string) {
+export function forgetWaitlist(cache: TWorkspaceCache, projectUuid: string) {
   cache.evict({
     id: cache.identify({ __typename: 'Project', uuid: projectUuid }),
     fieldName: 'viewerRole',
@@ -53,7 +47,7 @@ export function forgetWaitlist(cache: ApolloCache, projectUuid: string) {
 }
 
 type Props = {
-  lab: FragmentType<typeof SpaceSwitcherLabFragmentDoc>;
+  lab: TSpaceSwitcherLabFragment;
   isUserLab: boolean;
   isActive: boolean;
   isOpen: boolean;
@@ -73,9 +67,8 @@ export function Item({
   tryingToExpand,
   toggleLabExpansion,
 }: Props) {
-  const lab = getFragmentData(SpaceSwitcherLabFragmentDoc, labRef);
-  // The owner is always ADMIN in `viewerRole`.
-  const canCreateProject = lab.viewerRole === 'ADMIN';
+  const lab = labRef;
+  const canCreateProject = lab.viewerRole === Role.Admin;
 
   const isCourseAdmin = !!lab.course && canCreateProject;
   const templateProjectId = lab.course?.templateProjectUuid ?? null;
@@ -87,12 +80,12 @@ export function Item({
     [isCourseAdmin]
   );
 
-  const [limit, setLimit] = useState(PAGE);
+  const [limit, setLimit] = useState(MAX_PAGE_SIZE);
   const {
     data,
     loading: projectsLoading,
     fetchMore,
-  } = useQuery(SpaceSwitcherLabProjectsDocument, {
+  } = useWorkspaceQuery(SpaceSwitcherLabProjectsDocument, {
     variables: { virtualLabUuid: lab.uuid, sort, offset: 0, limit },
     skip: !(isOpen || tryingToExpand.has(lab.uuid)),
   });
@@ -101,11 +94,10 @@ export function Item({
   const loadedCount = page?.items.length ?? 0;
   const hasNextPage = !!page?.pageInfo.hasNextPage;
 
-  // Read every page, as the old list did, so no project is hidden.
   useEffect(() => {
     if (!hasNextPage || loadedCount < limit) return;
-    void fetchMore({ variables: { offset: loadedCount, limit: PAGE } }).then(() =>
-      setLimit((current) => current + PAGE)
+    void fetchMore({ variables: { offset: loadedCount, limit: MAX_PAGE_SIZE } }).then(() =>
+      setLimit((current) => current + MAX_PAGE_SIZE)
     );
   }, [hasNextPage, loadedCount, limit, fetchMore]);
 
@@ -133,7 +125,7 @@ export function Item({
     project,
   }: {
     virtualLabId: string;
-    project: LabProject;
+    project: TLabProject;
   }) => {
     makeTriggerWorkspaceConfigurationClickEvent({
       on: true,
@@ -175,7 +167,7 @@ export function Item({
   const courseNotStarted = courseStartDate !== null && courseStartDate > new Date();
 
   const activatingRef = useRef(false);
-  const [activateEnrolment] = useMutation(SpaceSwitcherActivateEnrolmentDocument);
+  const [activateEnrolment] = useWorkspaceMutation(ActivateEnrolmentDocument);
 
   const activateWaitlistedProject = useCallback(
     (projectUuid: string, onSuccess: () => void) => {
@@ -362,7 +354,7 @@ export function Item({
               projectRows.map((project, projectIndex) => {
                 const isProjectActive = project.uuid === activeProjectId;
                 const isProjectSelected = project.uuid === selectedProjectId;
-                const isWaitlisted = project.viewerRole === 'WAITLISTED';
+                const isWaitlisted = project.viewerRole === Role.Waitlisted;
                 // admins/owners can always click; students can click if course started or not waitlisted
                 const isDisabled = isWaitlisted && courseNotStarted && !canCreateProject;
 

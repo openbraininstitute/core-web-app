@@ -1,6 +1,5 @@
 'use client';
 
-import { useApolloClient, useMutation } from '@apollo/client/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
@@ -10,6 +9,7 @@ import {
   ClaimEnrolmentDocument,
   ClaimedEnrolmentCourseDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceClient, useWorkspaceMutation } from '@/api/workspace-manager/hooks';
 import { evictMembershipLists } from '@/components/activate-enrolments';
 import { ErrorComponent } from '@/components/GenericErrorFallback';
 import { useConfig } from '@/config';
@@ -36,9 +36,11 @@ export default function CourseEnrolmentPage() {
   const [success, setSuccess] = useState<ClaimSuccessData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const client = useApolloClient();
-  const [claimEnrolment] = useMutation(ClaimEnrolmentDocument, { update: evictMembershipLists });
-  const [activateEnrolment] = useMutation(ActivateEnrolmentDocument, {
+  const client = useWorkspaceClient();
+  const [claimEnrolment] = useWorkspaceMutation(ClaimEnrolmentDocument, {
+    update: evictMembershipLists,
+  });
+  const [activateEnrolment] = useWorkspaceMutation(ActivateEnrolmentDocument, {
     update: evictMembershipLists,
   });
   const claimed = useRef(false);
@@ -47,7 +49,6 @@ export default function CourseEnrolmentPage() {
     if (claimed.current) return;
     claimed.current = true;
 
-    // A refused claim carries the server's own words (dropped, already claimed, ended).
     const fail = (err: unknown) => {
       const message = errorMessage(err);
       setError({ message, display: message });
@@ -74,7 +75,6 @@ export default function CourseEnrolmentPage() {
           return;
         }
 
-        // The claim added the caller to the course lab, so its course is readable now.
         const { data } = await client.query({
           query: ClaimedEnrolmentCourseDocument,
           variables: { projectUuid: enrolment.projectUuid },

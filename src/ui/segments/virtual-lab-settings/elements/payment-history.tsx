@@ -1,11 +1,11 @@
 'use client';
 
 import { LoadingOutlined } from '@ant-design/icons';
-import { skipToken, useQuery } from '@apollo/client/react';
 import { format } from 'date-fns';
 import { useState } from 'react';
 
 import { LabPurchasesDocument } from '@/api/workspace-manager/gql/graphql';
+import { skipToken, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { FileDownloadFill } from '@/components/icons';
 import { formatMinorCurrency } from '@/features/stripe/utils';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
@@ -13,17 +13,17 @@ import { EmptyMinimal, ErrorMinimal } from '@/ui/molecules/feedback-card';
 import { ListPagination } from '@/ui/molecules/list-pagination';
 import { cn } from '@/utils/css-class';
 
-import type { LabPurchasesQuery } from '@/api/workspace-manager/gql/graphql';
+import type { TLabPurchasesQuery } from '@/api/workspace-manager/gql/graphql';
 
 const PAGE_SIZE = 4;
 
-type Purchase = LabPurchasesQuery['viewer']['payments']['items'][number];
+type TPurchase = TLabPurchasesQuery['viewer']['payments']['items'][number];
 
-function getReceiptDownloadUrl(payment: Purchase) {
+function getReceiptDownloadUrl(payment: TPurchase) {
   return payment.receiptUrl ?? payment.invoicePdfUrl;
 }
 
-function PurchaseCard({ payment }: { payment: Purchase }) {
+function PurchaseCard({ payment }: { payment: TPurchase }) {
   const downloadUrl = getReceiptDownloadUrl(payment);
   const purchaseDate = payment.paidAt ? format(new Date(payment.paidAt), 'MMM dd, yyyy') : 'N/A';
   const credits = payment.creditsPurchased ?? 0;
@@ -105,12 +105,11 @@ export function PurchasesHistory({ virtualLabId }: { virtualLabId: string }) {
   const [page, setPage] = useState(1);
   const { isVirtualLabAdmin: isAdmin } = useWorkspaceMembership({ virtualLabId });
 
-  // numbered pages: each page is read once by its offset, going back is answered by the cache
   const {
     data,
     error,
     loading: isLoading,
-  } = useQuery(
+  } = useWorkspaceQuery(
     LabPurchasesDocument,
     isAdmin
       ? {

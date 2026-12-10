@@ -2,13 +2,12 @@ import { RedirectType, redirect } from 'next/navigation';
 
 import { tryCatch } from '@/api/utils';
 import { unwrapPayload } from '@/api/workspace-manager/errors';
-import { getFragmentData } from '@/api/workspace-manager/gql';
 import {
-  ProjectShellActivateEnrolmentDocument,
+  ActivateEnrolmentDocument,
   ProjectShellCourseDocument,
   ProjectShellDocument,
+  Role,
   ViewerMembershipsDocument,
-  ViewerMembershipsFragmentDoc,
 } from '@/api/workspace-manager/gql/graphql';
 import { getClient, query } from '@/api/workspace-manager/server';
 import { config } from '@/config';
@@ -29,7 +28,6 @@ type Props = {
 export default async function Layout({ children, params: promisedParams }: Props) {
   const { virtualLabId, projectId } = await promisedParams;
 
-  // Two documents: a Keycloak failure on the memberships must not hide the project.
   const [projectResult, membershipsResult] = await Promise.all([
     tryCatch(query({ query: ProjectShellDocument, variables: { projectUuid: projectId } })),
     tryCatch(query({ query: ViewerMembershipsDocument })),
@@ -37,15 +35,11 @@ export default async function Layout({ children, params: promisedParams }: Props
 
   const workspace = { virtualLabId, projectId };
   const error = projectResult.error;
-  // A project of another lab than the URL's is treated as missing, as the old lab-scoped route did.
   const project =
     projectResult.data?.data?.project?.virtualLabUuid === virtualLabId
       ? projectResult.data.data.project
       : null;
-  const memberships = getFragmentData(
-    ViewerMembershipsFragmentDoc,
-    membershipsResult.data?.data?.viewer.memberships
-  );
+  const memberships = membershipsResult.data?.data?.viewer.memberships;
 
   if (
     memberships &&
@@ -58,8 +52,7 @@ export default async function Layout({ children, params: promisedParams }: Props
     redirect(`${config.ROOT_ROUTE}/sync`, RedirectType.replace);
   }
 
-  // A lab admin is never WAITLISTED: the project's viewerRole makes them ADMIN.
-  if (project.viewerRole === 'WAITLISTED') {
+  if (project.viewerRole === Role.Waitlisted) {
     const { data: courseData } = await query({
       query: ProjectShellCourseDocument,
       variables: { virtualLabUuid: virtualLabId },
@@ -77,7 +70,7 @@ export default async function Layout({ children, params: promisedParams }: Props
 
     if (courseId) {
       const { data: activated } = await getClient().mutate({
-        mutation: ProjectShellActivateEnrolmentDocument,
+        mutation: ActivateEnrolmentDocument,
         variables: { input: { courseUuid: courseId } },
       });
       unwrapPayload(activated?.activateEnrolment);

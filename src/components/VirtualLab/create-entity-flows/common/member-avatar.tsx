@@ -3,6 +3,7 @@ import { Avatar } from 'antd';
 import get from 'es-toolkit/compat/get';
 import nth from 'es-toolkit/compat/nth';
 
+import { Role } from '@/api/workspace-manager/gql/graphql';
 import { PendingInvite, StashUsersCrown } from '@/components/icons/EditorIcons';
 import {
   MemberRoleMap,
@@ -49,12 +50,12 @@ export default function MemberAvatar({
           className={cn(
             'text-primary-9! flex items-center justify-center text-center',
             '[&_.ant-avatar-string]:text-xl [&_.ant-avatar-string]:font-bold',
-            role === 'ADMIN' && 'rounded-none!',
+            role === Role.Admin && 'rounded-none!',
             scale,
             cls?.avatar
           )}
           size="large"
-          shape={role === 'ADMIN' ? 'square' : 'circle'}
+          shape={role === Role.Admin ? 'square' : 'circle'}
           style={{ backgroundColor: bgColor, color }}
         >
           {initials}

@@ -1,17 +1,17 @@
 'use client';
 
-import { useLazyQuery } from '@apollo/client/react';
 import { Button } from 'antd';
 import { atom, useAtom } from 'jotai';
 import { useState } from 'react';
 
 import { CreditConversionDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceLazyQuery } from '@/api/workspace-manager/hooks';
 import { formatMinorCurrency } from '@/features/stripe/utils';
 import { classNames } from '@/util/utils';
 
 import { CreditsAmountInput } from './credits-amount-input';
 
-import type { CreditConversionQuery } from '@/api/workspace-manager/gql/graphql';
+import type { TCreditConversionQuery } from '@/api/workspace-manager/gql/graphql';
 
 export const creditAtom = atom<{ credits: number; step: 'overview' | 'pay' | null }>({
   credits: 0,
@@ -26,10 +26,10 @@ export function CreditConverter({
   onClose: () => void;
 }) {
   const [{ credits }, updateCreditState] = useAtom(creditAtom);
-  const [conversion, setConversion] = useState<CreditConversionQuery['creditConversion'] | null>(
+  const [conversion, setConversion] = useState<TCreditConversionQuery['creditConversion'] | null>(
     null
   );
-  const [convert, conversionQuery] = useLazyQuery(CreditConversionDocument);
+  const [convert, conversionQuery] = useWorkspaceLazyQuery(CreditConversionDocument);
   const handleCreditsChange = (value: number | undefined) => {
     setConversion(null);
     updateCreditState((prev) => ({ ...prev, credits: value ?? 0 }));

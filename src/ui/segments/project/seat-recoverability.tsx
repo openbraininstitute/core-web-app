@@ -4,10 +4,9 @@ import { RECOVERABLE_SEAT_MAX_SPEND } from '@/constants';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { useStudentBalance } from '@/ui/segments/project/remaining-credit';
 
-export type CourseRules = { lastDropDate: string; creditsPerSeat: number };
+export type TCourseRules = { lastDropDate: string; creditsPerSeat: number };
 
-/** One student's enrolment with what the seat rules need (`previouslyDropped` is the seat's). */
-export type StudentSeat = {
+export type TStudentSeat = {
   projectUuid: string;
   seatUuid: string | null;
   isDropped: boolean;
@@ -15,8 +14,8 @@ export type StudentSeat = {
 };
 
 interface SeatRecoverabilityProps {
-  course: CourseRules;
-  enrolment: StudentSeat;
+  course: TCourseRules;
+  enrolment: TStudentSeat;
 }
 
 export function SeatRecoverability({ course, enrolment }: SeatRecoverabilityProps) {

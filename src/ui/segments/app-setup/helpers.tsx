@@ -1,18 +1,17 @@
 import { isMatching, P } from 'ts-pattern';
 
 import type {
-  BootstrapStep,
-  BootstrapStepStatus,
-  ResolveWorkspaceQuery,
+  TBootstrapStep,
+  TBootstrapStepStatus,
+  TResolveWorkspaceQuery,
 } from '@/api/workspace-manager/gql/graphql';
 
-type WorkspaceRef = { uuid: string; name: string };
+type TWorkspaceRef = { uuid: string; name: string };
 
-/** What the first sign-in screens start from (see `resolve-workspace.ts`). */
 export type TResolvedWorkspace = {
-  project: WorkspaceRef | null;
-  virtualLab: WorkspaceRef | null;
-  profile: ResolveWorkspaceQuery['viewer']['profile'];
+  project: TWorkspaceRef | null;
+  virtualLab: TWorkspaceRef | null;
+  profile: TResolveWorkspaceQuery['viewer']['profile'];
 };
 
 export const hasNoVirtualLab = isMatching({
@@ -45,12 +44,11 @@ export const WizardSteps = {
 
 export type TWizardSteps = (typeof WizardSteps)[keyof typeof WizardSteps];
 
-/** The circle's steps, as the server's bootstrap run names them. */
 export const WorkspaceBootstrapStep = {
   Identity: 'IDENTITY',
   VirtualLab: 'VIRTUAL_LAB',
   Project: 'PROJECT',
-} as const satisfies Record<string, BootstrapStep>;
+} as const satisfies Record<string, TBootstrapStep>;
 
 export const WorkspaceBootstrap = [
   { step: WorkspaceBootstrapStep.Identity, message: 'Your account ...', progress: 33 },
@@ -74,7 +72,7 @@ export const WorkspaceBootstrapStepStatus = {
   Passed: 'PASSED',
   Error: 'ERROR',
   Retryable: 'RETRYABLE',
-} as const satisfies Record<string, BootstrapStepStatus>;
+} as const satisfies Record<string, TBootstrapStepStatus>;
 
 export type TWorkspaceBootstrapStepStatus =
   (typeof WorkspaceBootstrapStepStatus)[keyof typeof WorkspaceBootstrapStepStatus];

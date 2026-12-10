@@ -1,28 +1,22 @@
 'use client';
 
-import { useApolloClient } from '@apollo/client/react';
 import { useEffect } from 'react';
 
+import { useWorkspaceClient } from '@/api/workspace-manager/hooks';
 import { evictBalances } from '@/features/payments/cache';
 import { usePrevious } from '@/hooks/hooks';
 
 import { isTerminalActivityStatus } from '../status';
 
-import type { ApolloClient } from '@apollo/client';
 import type { TActivityStatus } from '@/api/entitycore/types/entities/task-activity';
+import type { TWorkspaceClient } from '@/api/workspace-manager/types';
 import type { WorkspaceContext } from '@/types/common';
 
-/**
- * Reads the balance again: the lab's (`BalanceCard`) and the project's (top-nav `Wallet`).
- * Evicting the cached `balance` fields makes every mounted query that shows them refetch;
- * Apollo dedupes identical in-flight queries, so several task rows finishing on the same
- * poll tick cause one request per balance, not one per row.
- */
 export function invalidateProjectBalance({
   client,
   context,
 }: {
-  client: ApolloClient;
+  client: TWorkspaceClient;
   context: WorkspaceContext;
 }) {
   evictBalances(client.cache, {
@@ -44,7 +38,7 @@ export function useBalanceRefreshOnTaskCompletion({
   status: TActivityStatus | undefined;
   context: WorkspaceContext;
 }) {
-  const client = useApolloClient();
+  const client = useWorkspaceClient();
   const prevStatus = usePrevious(status);
 
   useEffect(() => {

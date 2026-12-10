@@ -1,6 +1,4 @@
 'use client';
-
-import { useQuery } from '@apollo/client/react';
 import { RiRestartLine } from '@remixicon/react';
 import { useQueries } from '@tanstack/react-query';
 import { noop } from 'es-toolkit/compat';
@@ -10,8 +8,10 @@ import { match } from 'ts-pattern';
 
 import {
   OwnedVirtualLabEmailDocument,
+  SubscriptionStatus,
   SubscriptionTiersDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { ContactUs } from '@/components/VirtualLab/create-entity-flows/checkout/contact-us';
 import { DowngradeFree } from '@/components/VirtualLab/create-entity-flows/checkout/downgrade';
 import { TiersListSkeleton } from '@/components/VirtualLab/create-entity-flows/checkout/skeleton';
@@ -23,14 +23,14 @@ import { PlanCard } from '@/ui/segments/plans/card';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
 import { cn } from '@/utils/css-class';
 
-import type { TierCode } from '@/api/workspace-manager/gql/graphql';
-import type { ActiveSubscription } from '@/hooks/use-active-subscription';
+import type { TTierCode } from '@/api/workspace-manager/gql/graphql';
+import type { TActiveSubscription } from '@/hooks/use-active-subscription';
 import type { PlanV2 } from '@/types/virtual-lab/pricing';
 
-type TCurrentTier = TierCode;
+type TCurrentTier = TTierCode;
 type Props = {
   currentTier?: TCurrentTier;
-  subscriptionData: ActiveSubscription | null;
+  subscriptionData: TActiveSubscription | null;
   onExpandedChange: ((expanded: boolean) => void) | undefined;
 };
 
@@ -55,11 +55,11 @@ function TiersCards({
   plans: PlanV2[];
   onSelectPremiumTier: () => void;
   onSelectFree: () => void;
-  subscriptionData: ActiveSubscription | null;
+  subscriptionData: TActiveSubscription | null;
 }) {
   const [, updateFlowState] = useAtom(flowAtom);
 
-  const { data: owned, loading: isPending } = useQuery(OwnedVirtualLabEmailDocument);
+  const { data: owned, loading: isPending } = useWorkspaceQuery(OwnedVirtualLabEmailDocument);
 
   const onTierClick = (t: TExtendedTier) => () => {
     if (t.title === 'Pro' && t.code) {
@@ -102,7 +102,10 @@ function TiersCards({
     if (isFree && !currentTier)
       return { label: 'Current plan', disabled: true, isCurrentTier, onClick: noop };
 
-    if (subscriptionData?.status === 'CANCELED' || subscriptionData?.cancelAtPeriodEnd) {
+    if (
+      subscriptionData?.status === SubscriptionStatus.Canceled ||
+      subscriptionData?.cancelAtPeriodEnd
+    ) {
       if (isPro || isFree) return null;
     }
     if (isCurrentTierPremium && isPro) return null;
@@ -197,7 +200,7 @@ export function TiersList({ currentTier, subscriptionData, onExpandedChange }: P
     setCurrentStep(TiersStep.Listing);
   };
 
-  const appTiers = useQuery(SubscriptionTiersDocument);
+  const appTiers = useWorkspaceQuery(SubscriptionTiersDocument);
   const sanity = useQueries({
     queries: [
       {

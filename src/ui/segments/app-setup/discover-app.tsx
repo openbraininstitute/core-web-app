@@ -189,8 +189,6 @@ export function OnboardingDiscoverCard({
   );
 }
 
-// NOTE: a tour is saved under the server's OnboardingFeature of the same name in upper snake
-// case (`toOnboardingFeature`); a tour with no such feature is not saved.
 export const defaultWorkspaceTour = 'workspace';
 export const projectTour = `${defaultWorkspaceTour}-project`;
 export const dataTour = `${defaultWorkspaceTour}-data`;

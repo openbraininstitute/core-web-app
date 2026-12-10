@@ -1,13 +1,13 @@
 'use client';
 
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { useMutation } from '@apollo/client/react';
 import { Form } from 'antd';
 import { useState } from 'react';
 import z from 'zod';
 
 import { errorMessage, unwrapPayload } from '@/api/workspace-manager/errors';
 import { RedeemPromotionCodeDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMutation } from '@/api/workspace-manager/hooks';
 import { SparklesFill } from '@/components/icons/sparkles';
 import { evictBalances } from '@/features/payments/cache';
 import { useIntentKeys } from '@/features/payments/hooks';
@@ -37,14 +37,12 @@ export function PromotionCode({
 }) {
   const [form] = Form.useForm<{ promo_code: string }>();
   const [promoError, setError] = useState<string | null>(null);
-  // `credits` is null while the server still applies the code (`processing`)
   const [applied, setApplied] = useState<{ credits: string | null } | null>(null);
   const watcher = Form.useWatch([], form);
   const disableSubmit = !PromoCodeSchema.safeParse(watcher).success;
   const redeemKeys = useIntentKeys();
 
-  const [redeem, { loading: isPending }] = useMutation(RedeemPromotionCodeDocument, {
-    // the credits land on the lab (maybe later, when `processing`): read its balance again
+  const [redeem, { loading: isPending }] = useWorkspaceMutation(RedeemPromotionCodeDocument, {
     update: (cache) => evictBalances(cache, { virtualLabUuid: virtualLabId }),
   });
 
@@ -54,7 +52,6 @@ export function PromotionCode({
     try {
       const { data } = await redeem({
         variables: { input: { virtualLabUuid: virtualLabId, code: promo_code } },
-        // one key per code: "Apply" again after a network error never redeems twice
         context: { idempotencyKey: redeemKeys.keyFor(promo_code) },
       });
       const { redemption } = unwrapPayload(data?.redeemPromotionCode);

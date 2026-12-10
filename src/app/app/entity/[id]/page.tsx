@@ -6,11 +6,9 @@ import { EntityTypeDict, type TEntityTypeDict } from '@/api/entitycore/types';
 import { CircuitScaleDictionary } from '@/api/entitycore/types/entities/circuit';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { tryCatch } from '@/api/utils';
-import { getFragmentData } from '@/api/workspace-manager/gql';
 import {
   EntityRedirectWorkspaceDocument,
   ViewerMembershipsDocument,
-  ViewerMembershipsFragmentDoc,
 } from '@/api/workspace-manager/gql/graphql';
 import { query } from '@/api/workspace-manager/server';
 import { resolveExploreDetailsPageUrl } from '@/utils/url-builder';
@@ -72,10 +70,7 @@ export default async function EntityDetail({ params }: { params: Promise<{ id: s
 
   // Find out the virtual lab for the "authorized_project_id" for private entities
   const { data: result, error } = await tryCatch(query({ query: ViewerMembershipsDocument }));
-  const memberships = getFragmentData(
-    ViewerMembershipsFragmentDoc,
-    result?.data?.viewer.memberships
-  );
+  const memberships = result?.data?.viewer.memberships;
 
   if (!memberships || error) notFound();
 

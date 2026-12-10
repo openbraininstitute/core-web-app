@@ -1,6 +1,5 @@
 'use client';
 
-import { useApolloClient } from '@apollo/client/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
@@ -15,6 +14,7 @@ import {
 import { createContribution } from '@/api/entitycore/queries/general/contribution';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { AssetContentType, AssetLabel } from '@/api/entitycore/types/shared/global';
+import { useWorkspaceClient } from '@/api/workspace-manager/hooks';
 import { useAppNotification } from '@/components/notification';
 import { invalidateEntityListings } from '@/features/data-grid/listing-queries';
 import { clearAssignmentIdFromStudentCopies } from '@/features/notebooks/assignment-id-conflict';
@@ -37,7 +37,7 @@ export function useAnalysisNotebookTemplatePipeline({
   sessionId: string;
 }): IPipelineHookResult<TAnalysisNotebookTemplateForm> {
   const queryClient = useQueryClient();
-  const client = useApolloClient();
+  const client = useWorkspaceClient();
   const notification = useAppNotification();
   const { projectId, virtualLabId } = useWorkspace();
 

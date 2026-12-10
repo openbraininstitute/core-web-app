@@ -36,7 +36,6 @@ import type { IEntity } from '@/api/entitycore/types/entities/entity';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { WorkspaceContext } from '@/types/common';
 
-/** The notebook service takes the cell in lower case (`cell_a`); the API names it `CELL_A`. */
 const notebookCloud = (computeCell: string | null | undefined) =>
   computeCell?.toLowerCase() ?? 'aws';
 
@@ -68,7 +67,6 @@ export function MainCardItem({
   title: string | undefined;
   description: string | undefined;
   context: WorkspaceContext;
-  /** The lab's compute cell (`CELL_A`), where its notebooks run. */
   computeCell: string | null | undefined;
   artifactTitle?: string | null;
 }) {

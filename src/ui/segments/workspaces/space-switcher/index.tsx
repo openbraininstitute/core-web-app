@@ -1,16 +1,13 @@
 'use client';
 
-import { useQuery } from '@apollo/client/react';
 import { RiArrowDownSLine, RiArrowRightSLine, RiCheckFill, RiFileCopyLine } from '@remixicon/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import {
-  SpaceSwitcherActiveProjectDocument,
-  SpaceSwitcherDocument,
-} from '@/api/workspace-manager/gql/graphql';
+import { ProjectNameDocument, SpaceSwitcherDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { UserFilled } from '@/components/icons/buttons';
 import { SignOutFill } from '@/components/icons/EditorIcons';
 import {
@@ -73,8 +70,7 @@ export function SpaceSwitcher({ className }: Props) {
     if (sessionData?.accessToken) void copyAccessToken(sessionData.accessToken);
   };
 
-  // A profile Keycloak could not read leaves the labs on screen: partial data is kept.
-  const { data: switcher, loading: switcherLoading } = useQuery(SpaceSwitcherDocument, {
+  const { data: switcher, loading: switcherLoading } = useWorkspaceQuery(SpaceSwitcherDocument, {
     errorPolicy: 'all',
   });
   const user = switcher?.viewer.profile;
@@ -173,10 +169,12 @@ export function SpaceSwitcher({ className }: Props) {
 
   const currentVirtualLabName = labs?.find((lab) => lab.uuid === virtualLabId)?.name;
 
-  // Answered from the cache once the lab's project list or the page read the project.
-  const { data: activeProject, loading: activeProjectLoading } = useQuery(
-    SpaceSwitcherActiveProjectDocument,
-    { variables: { projectUuid: projectId ?? '' }, skip: !virtualLabId || !projectId }
+  const { data: activeProject, loading: activeProjectLoading } = useWorkspaceQuery(
+    ProjectNameDocument,
+    {
+      variables: { projectUuid: projectId ?? '' },
+      skip: !virtualLabId || !projectId,
+    }
   );
 
   const currentProjectName = resolveCurrentProjectName({

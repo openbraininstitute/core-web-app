@@ -36,7 +36,7 @@ export default async function InvitePage({
     return redirect(getErrorUrl({ error, accessToken: session?.accessToken, inviteToken: token }));
   }
   if (!invite) {
-    return redirect(`/?errorcode=${InviteErrorCodes.INVALID_LINK}`); // no invite behind the token
+    return redirect(`/?errorcode=${InviteErrorCodes.INVALID_LINK}`);
   }
 
   return (

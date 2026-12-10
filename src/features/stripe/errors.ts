@@ -2,7 +2,7 @@ import { errorMessage, PayloadError } from '@/api/workspace-manager/errors';
 import { StripeSetupConfirmationError } from '@/features/stripe/confirm-setup';
 import { messages } from '@/i18n/en/payment';
 
-import type { ErrorCode } from '@/api/workspace-manager/gql/graphql';
+import type { TErrorCode } from '@/api/workspace-manager/gql/graphql';
 
 export function isSetupIntentConsumedError(error: unknown): boolean {
   if (!(error instanceof StripeSetupConfirmationError)) {
@@ -45,7 +45,7 @@ export function getStripeSetupErrorDescription(error: unknown): string {
 
 const PAYMENT_MESSAGES: Record<
   'standalone' | 'subscription',
-  Partial<Record<ErrorCode, string>>
+  Partial<Record<TErrorCode, string>>
 > = {
   standalone: {
     CARD_COUNTRY_MISMATCH: messages.paymentProcessingErrorBillingCountryMismatch,
@@ -63,7 +63,6 @@ const PAYMENT_MESSAGES: Record<
   },
 };
 
-/** The text for a failed purchase or subscription: ours for known codes, else the server's. */
 export function getBackendPaymentErrorDescription(
   error: unknown,
   flow: 'standalone' | 'subscription' = 'standalone'

@@ -4,7 +4,7 @@ import { ApiError } from '@/api/error';
 import { SharedLinkProjectDocument } from '@/api/workspace-manager/gql/graphql';
 import { resolveSharedLinkRedirect } from '@/features/shared-links/server';
 
-import type { ViewerMembershipsFragment } from '@/api/workspace-manager/gql/graphql';
+import type { TViewerMembershipsFragment } from '@/api/workspace-manager/gql/graphql';
 
 const mocks = vi.hoisted(() => ({
   requestUrl: '',
@@ -17,7 +17,6 @@ vi.mock('server-only', () => ({}));
 vi.mock('next/headers', () => ({
   headers: async () => new Headers({ 'x-obi-request-url': mocks.requestUrl }),
 }));
-// `query` answers the project check through `getProject`, and the recent workspace.
 vi.mock('@/api/workspace-manager/server', () => ({
   query: async ({ query, variables }: { query: unknown; variables?: { projectUuid: string } }) =>
     query === SharedLinkProjectDocument
@@ -33,14 +32,13 @@ const memberOf = (virtualLabId: string, projectId: string) => ({
   virtualLabUuid: virtualLabId,
   role: 'MEMBER' as const,
 });
-const memberships: ViewerMembershipsFragment = {
+const memberships: TViewerMembershipsFragment = {
   __typename: 'UserMemberships',
   groups: ['proj/vlab-mine/proj-old/member', 'proj/vlab-mine/proj-mine/member'],
   virtualLabs: [],
   projects: [memberOf('vlab-mine', 'proj-old'), memberOf('vlab-mine', 'proj-mine')],
 };
 const workspace = { virtualLabId: 'vlab-link', projectId: 'proj-link' };
-/** The API answers null for a project that is gone. */
 const existing = (...projectIds: string[]) =>
   mocks.getProject.mockImplementation(async (projectId: string) =>
     projectIds.includes(projectId) ? { uuid: projectId, virtualLabUuid: 'vlab-mine' } : null

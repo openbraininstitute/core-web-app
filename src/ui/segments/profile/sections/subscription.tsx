@@ -1,12 +1,15 @@
 'use client';
-
 import { ArrowLeftOutlined, LoadingOutlined } from '@ant-design/icons';
-import { useQuery } from '@apollo/client/react';
 import { RiArrowLeftRightLine, RiCloseLine } from '@remixicon/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 
-import { ActiveSubscriptionDocument } from '@/api/workspace-manager/gql/graphql';
+import {
+  ActiveSubscriptionDocument,
+  SubscriptionStatus,
+  TierCode,
+} from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { CheckoutFlow } from '@/components/VirtualLab/create-entity-flows/checkout';
 import { DowngradeFree } from '@/components/VirtualLab/create-entity-flows/checkout/downgrade';
 import { ErrorMinimal } from '@/ui/molecules/feedback-card';
@@ -14,8 +17,8 @@ import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/s
 import { cn } from '@/utils/css-class';
 
 import type { Dispatch, SetStateAction } from 'react';
-import type { TierCode } from '@/api/workspace-manager/gql/graphql';
-import type { ActiveSubscription } from '@/hooks/use-active-subscription';
+import type { TTierCode } from '@/api/workspace-manager/gql/graphql';
+import type { TActiveSubscription } from '@/hooks/use-active-subscription';
 
 type SubscriptionProps = {
   onExpandedChange?: (expanded: boolean) => void;
@@ -28,9 +31,9 @@ const SubscriptionModeDict = {
 } as const;
 
 type TSubscriptionMode = (typeof SubscriptionModeDict)[keyof typeof SubscriptionModeDict];
-type TSubscriptionTier = TierCode;
+type TSubscriptionTier = TTierCode;
 
-type LoadedSubscriptionResponse = ActiveSubscription;
+type LoadedSubscriptionResponse = TActiveSubscription;
 
 type SubscriptionViewState =
   | { tag: 'loading' }
@@ -72,8 +75,8 @@ function CurrentSubscriptionCard({
   const tier = data.tierCode;
   const tierContent = TierText[tier];
 
-  const isPaid = tier !== 'FREE' && data.status === 'ACTIVE';
-  const isCanceling = data.cancelAtPeriodEnd || data.status === 'CANCELED';
+  const isPaid = tier !== TierCode.Free && data.status === SubscriptionStatus.Active;
+  const isCanceling = data.cancelAtPeriodEnd || data.status === SubscriptionStatus.Canceled;
 
   return (
     <section className={cn('rounded-2xl bg-white p-6')}>
@@ -239,7 +242,7 @@ function Content({
 function resolveSubscriptionView(
   isLoading: boolean,
   isError: boolean,
-  data: ActiveSubscription | null | undefined
+  data: TActiveSubscription | null | undefined
 ): SubscriptionViewState {
   if (isLoading) return { tag: 'loading' };
   if (isError || data == null) return { tag: 'error' };
@@ -252,8 +255,7 @@ export function Subscription({ onExpandedChange }: SubscriptionProps) {
   const onExpandedChangeRef = useRef(onExpandedChange);
   onExpandedChangeRef.current = onExpandedChange;
 
-  const { data, previousData, error, loading } = useQuery(ActiveSubscriptionDocument);
-  // after a payment or cancel the plan is read again: keep the screen on the last answer meanwhile
+  const { data, previousData, error, loading } = useWorkspaceQuery(ActiveSubscriptionDocument);
   const subscription = (data ?? previousData)?.viewer.activeSubscription;
 
   const viewState = resolveSubscriptionView(loading && !subscription, !!error, subscription);

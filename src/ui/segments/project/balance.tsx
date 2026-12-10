@@ -1,10 +1,10 @@
 import { WarningOutlined } from '@ant-design/icons';
-import { skipToken, useQuery } from '@apollo/client/react';
 import Link from 'next/link';
 import { match, P } from 'ts-pattern';
 
 import { errorMessage } from '@/api/workspace-manager/errors';
 import { ProjectBalanceDocument } from '@/api/workspace-manager/gql/graphql';
+import { skipToken, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { CoinsIcon } from '@/components/icons/buttons';
 import { config } from '@/config';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
@@ -16,12 +16,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip'
 export function Wallet() {
   const breakpoint = useDefaultBreakpoint();
   const { virtualLabId, projectId } = useWorkspace();
-  // errorPolicy "all": a balance nulled by an accounting timeout shows as unknown, not zero
   const {
     data: result,
     loading: isLoading,
     error,
-  } = useQuery(
+  } = useWorkspaceQuery(
     ProjectBalanceDocument,
     projectId ? { variables: { projectUuid: projectId }, errorPolicy: 'all' } : skipToken
   );

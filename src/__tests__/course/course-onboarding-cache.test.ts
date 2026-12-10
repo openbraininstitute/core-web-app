@@ -14,7 +14,7 @@ import { refusedView } from '@/ui/segments/app-setup/workspace-provision';
 import { profileFieldErrors } from '@/ui/segments/profile/sections/profile-form/hooks';
 import { evictCourseLists } from '@/ui/segments/project/course-assign-seats-modal';
 
-type Store = Record<string, Record<string, unknown>>;
+type TStore = Record<string, Record<string, unknown>>;
 
 function seed() {
   const cache = new InMemoryCache({ typePolicies });
@@ -55,7 +55,7 @@ describe('course cache evictions', () => {
   it('drops the course seats and enrolments and the lab projects, keeps the rest', () => {
     const cache = seed();
     evictCourseLists(cache, 'c1', 'lab');
-    const data = cache.extract() as Store;
+    const data = cache.extract() as TStore;
     const course = data['Course:{"uuid":"c1"}'] ?? {};
     expect(Object.keys(course).some((k) => k.startsWith('seats'))).toBe(false);
     expect(Object.keys(course).some((k) => k.startsWith('enrolments'))).toBe(false);
@@ -68,7 +68,7 @@ describe('course cache evictions', () => {
   it('drops the caller memberships, projects and labs list after a claim', () => {
     const cache = seed();
     evictMembershipLists(cache);
-    const data = cache.extract() as Store;
+    const data = cache.extract() as TStore;
     const viewer = data['Viewer:{}'] ?? {};
     expect(Object.keys(viewer).some((k) => k.startsWith('memberships'))).toBe(false);
     expect(Object.keys(viewer).some((k) => k.startsWith('projects'))).toBe(false);
@@ -108,7 +108,7 @@ describe('hierarchy preference', () => {
         updatePreferences: { __typename: 'UpdatePreferencesPayload', preferences, errors: [] },
       },
     });
-    const viewer = (cache.extract() as Store)['Viewer:{}'];
+    const viewer = (cache.extract() as TStore)['Viewer:{}'];
     expect(viewer?.preferences).toEqual(preferences);
   });
 });

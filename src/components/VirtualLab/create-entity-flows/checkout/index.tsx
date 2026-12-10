@@ -1,10 +1,10 @@
 'use client';
 
-import { useQuery } from '@apollo/client/react';
 import { useAtom } from 'jotai';
 import { useEffect } from 'react';
 
 import { OwnedVirtualLabEmailDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { TiersList } from '@/components/VirtualLab/create-entity-flows/checkout/tiers-list';
 import { EmailVerification } from '@/features/email-verification';
 import { flowAtom, SubscriptionPaymentForm } from '@/features/payments/subscription';
@@ -14,10 +14,10 @@ import {
   IntervalDict,
 } from '@/features/payments/subscription/shared';
 
-import type { ActiveSubscription } from '@/hooks/use-active-subscription';
+import type { TActiveSubscription } from '@/hooks/use-active-subscription';
 
 type Props = {
-  data: ActiveSubscription | null;
+  data: TActiveSubscription | null;
   onExpandedChange: ((expanded: boolean) => void) | undefined;
 };
 
@@ -28,7 +28,7 @@ export function CheckoutFlow({ data, onExpandedChange }: Props) {
     updateFlow((prev) => ({ ...prev, step: FlowStepDict.Select, tier: null }));
   };
 
-  const { data: owned, refetch } = useQuery(OwnedVirtualLabEmailDocument);
+  const { data: owned, refetch } = useWorkspaceQuery(OwnedVirtualLabEmailDocument);
   const virtualLab = owned?.viewer.ownedVirtualLab;
 
   const onVerificationComplete = async () => {

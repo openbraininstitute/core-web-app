@@ -7,7 +7,6 @@ import {
   LoadingOutlined,
   RightOutlined,
 } from '@ant-design/icons';
-import { useApolloClient, useMutation } from '@apollo/client/react';
 import { useRouter } from '@bprogress/next/app';
 import { Form } from 'antd';
 import { type ComponentProps, type ReactNode, useEffect, useState, useTransition } from 'react';
@@ -15,12 +14,13 @@ import z from 'zod';
 
 import { errorMessage, unwrapPayload } from '@/api/workspace-manager/errors';
 import {
-  WorkspaceSetupLabNameAvailableDocument,
-  WorkspaceSetupProjectNameAvailableDocument,
-  WorkspaceSetupRecentWorkspaceDocument,
-  WorkspaceSetupRenameLabDocument,
-  WorkspaceSetupRenameProjectDocument,
+  ProjectNameAvailableDocument,
+  SetRecentWorkspaceDocument,
+  UpdateProjectNameDocument,
+  UpdateVirtualLabNameDocument,
+  VirtualLabNameAvailableDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceClient, useWorkspaceMutation } from '@/api/workspace-manager/hooks';
 import { useAppNotification } from '@/components/notification';
 import { config } from '@/config';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
@@ -38,7 +38,7 @@ export type Props = {
   projectId: string;
 };
 
-type NameCheck = (name: string) => Promise<boolean>;
+type TNameCheck = (name: string) => Promise<boolean>;
 
 const nameSchema = (subject: string) =>
   z
@@ -46,10 +46,9 @@ const nameSchema = (subject: string) =>
     .min(2, { message: `Please enter your ${subject} name` })
     .max(80, { message: `Please enter your ${subject} name` });
 
-/** The name rules plus a server check that the name is free. */
 const withAvailability = (
   schema: z.ZodString,
-  isAvailable: NameCheck,
+  isAvailable: TNameCheck,
   messages: { taken: string; failed: string }
 ) =>
   schema.superRefine(async (name, ctx) => {
@@ -164,17 +163,17 @@ export function WorkspaceCustomization({
     }));
   };
 
-  const client = useApolloClient();
-  const [renameLab, renameLabState] = useMutation(WorkspaceSetupRenameLabDocument);
-  const [renameProject, renameProjectState] = useMutation(WorkspaceSetupRenameProjectDocument);
-  const [setRecentWorkspace] = useMutation(WorkspaceSetupRecentWorkspaceDocument);
+  const client = useWorkspaceClient();
+  const [renameLab, renameLabState] = useWorkspaceMutation(UpdateVirtualLabNameDocument);
+  const [renameProject, renameProjectState] = useWorkspaceMutation(UpdateProjectNameDocument);
+  const [setRecentWorkspace] = useWorkspaceMutation(SetRecentWorkspaceDocument);
 
   const virtualLabNameSchema = withAvailability(
     nameSchema('virtual lab'),
     async (name) =>
       (
         await client.query({
-          query: WorkspaceSetupLabNameAvailableDocument,
+          query: VirtualLabNameAvailableDocument,
           variables: { name },
           fetchPolicy: 'no-cache',
         })
@@ -189,7 +188,7 @@ export function WorkspaceCustomization({
     async (name) =>
       (
         await client.query({
-          query: WorkspaceSetupProjectNameAvailableDocument,
+          query: ProjectNameAvailableDocument,
           variables: { virtualLabUuid: virtualLabId, name },
           fetchPolicy: 'no-cache',
         })
@@ -243,7 +242,6 @@ export function WorkspaceCustomization({
       });
       unwrapPayload(data?.setRecentWorkspace);
     } catch (error) {
-      // Not worth blocking the user: the next sign-in opens the first project instead.
       log('error', error);
     }
 

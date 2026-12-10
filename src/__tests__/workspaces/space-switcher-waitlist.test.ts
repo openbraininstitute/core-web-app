@@ -7,7 +7,6 @@ import { forgetWaitlist } from '@/ui/segments/workspaces/space-switcher/item';
 describe('forgetWaitlist', () => {
   it("drops the project's WAITLISTED role and the caller's memberships, nothing else", () => {
     const cache = new InMemoryCache({ typePolicies });
-    // Reachable from the root, so gc keeps the entities and only the evicted fields go.
     cache.restore({
       ROOT_QUERY: {
         __typename: 'Query',

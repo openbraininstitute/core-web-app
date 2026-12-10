@@ -1,0 +1,160 @@
+mutation CancelSubscription($input: CancelSubscriptionInput!) {
+  cancelSubscription(input: $input) {
+    subscription {
+      uuid
+      tierCode
+      kind
+      status
+      cancelAtPeriodEnd
+      currentPeriodEnd
+    }
+    processing
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+query CreditConversion($credits: Int!, $currency: String!) {
+  creditConversion(credits: $credits, currency: $currency) {
+    credits
+    currency
+    discountPct
+    subtotalMinor
+  }
+}
+
+mutation CreateBillingQuote($input: CreateBillingQuoteInput!) {
+  createBillingQuote(input: $input) {
+    quote {
+      uuid
+      subtotalMinor
+      taxMinor
+      totalMinor
+      currency
+      taxCountry
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+mutation PurchaseCredits($input: PurchaseCreditsInput!) {
+  purchaseCredits(input: $input) {
+    purchase {
+      status
+      clientSecret
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+mutation CreateSubscription($input: CreateSubscriptionInput!) {
+  createSubscription(input: $input) {
+    subscription {
+      uuid
+      tierCode
+      kind
+      status
+      cancelAtPeriodEnd
+      currentPeriodEnd
+    }
+    processing
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+query SubscriptionTiers {
+  tiers {
+    uuid
+    code
+    sanityId
+    prices {
+      uuid
+      interval
+      currency
+      amountMinor
+      discountMinor
+    }
+  }
+}
+
+mutation CreateSetupIntent($input: CreateSetupIntentInput!) {
+  createSetupIntent(input: $input) {
+    setupIntent {
+      id
+      clientSecret
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+query ActiveSubscription {
+  viewer {
+    uuid
+    activeSubscription {
+      uuid
+      tierCode
+      kind
+      status
+      cancelAtPeriodEnd
+      currentPeriodEnd
+    }
+  }
+}
+
+query SubscriptionInvoices($offset: Int!, $limit: Int!) {
+  viewer {
+    uuid
+    payments(kind: SUBSCRIPTION, offset: $offset, limit: $limit) {
+      items {
+        uuid
+        status
+        currency
+        amountPaidMinor
+        cardBrand
+        cardLast4
+        invoicePdfUrl
+        receiptUrl
+        periodStart
+        periodEnd
+      }
+      pageInfo {
+        hasNextPage
+      }
+      totalCount
+    }
+  }
+}
+
+query LabPurchases($virtualLabUuid: UUID!, $offset: Int!, $limit: Int!) {
+  viewer {
+    uuid
+    payments(virtualLabUuid: $virtualLabUuid, kind: STANDALONE, offset: $offset, limit: $limit) {
+      items {
+        uuid
+        status
+        currency
+        creditsPurchased
+        amountPaidMinor
+        amountSubtotalMinor
+        amountTaxMinor
+        amountTotalMinor
+        receiptUrl
+        invoicePdfUrl
+        paidAt
+      }
+      pageInfo {
+        hasNextPage
+      }
+      totalCount
+    }
+  }
+}

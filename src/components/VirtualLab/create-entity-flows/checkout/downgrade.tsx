@@ -1,11 +1,11 @@
 'use client';
 
 import { LoadingOutlined } from '@ant-design/icons';
-import { useMutation } from '@apollo/client/react';
 import { format } from 'date-fns';
 
 import { errorMessage, PayloadError, unwrapPayload } from '@/api/workspace-manager/errors';
 import { CancelSubscriptionDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMutation } from '@/api/workspace-manager/hooks';
 import { useAppNotification } from '@/components/notification';
 import { evictSubscription } from '@/features/payments/cache';
 import { useActiveSubscription } from '@/hooks/use-active-subscription';
@@ -32,15 +32,16 @@ function downgradeErrorDescription(error: unknown): string {
 export function DowngradeFree({ onBack }: Props) {
   const { error: errorNotify, success: successNotify } = useAppNotification();
   const { data: activeSubscription } = useActiveSubscription();
-  const [cancelSubscription, { loading: isPending }] = useMutation(CancelSubscriptionDocument, {
-    // the returned plan updates itself; while Stripe has not answered (`processing`) the
-    // caller's plan is read again
-    update(cache, { data }) {
-      if (data?.cancelSubscription.processing) {
-        evictSubscription(cache, { viewer: ['activeSubscription'] });
-      }
-    },
-  });
+  const [cancelSubscription, { loading: isPending }] = useWorkspaceMutation(
+    CancelSubscriptionDocument,
+    {
+      update(cache, { data }) {
+        if (data?.cancelSubscription.processing) {
+          evictSubscription(cache, { viewer: ['activeSubscription'] });
+        }
+      },
+    }
+  );
 
   const onDowngradeSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -78,7 +79,7 @@ export function DowngradeFree({ onBack }: Props) {
     } catch (error) {
       notifyError(downgradeErrorDescription(error));
     }
-    // After both paths (the catch does not rethrow); no `finally`: React Compiler cannot lower it.
+    // No `finally`: React Compiler cannot lower it.
     form.reset();
   };
 

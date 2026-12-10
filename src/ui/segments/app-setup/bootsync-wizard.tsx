@@ -60,7 +60,6 @@ export function WorkspaceWizard({
         return hasNoProject(rw) || isAccountPayload(as);
       },
       ({ accountSetupPayload: as }) => (
-        // The server decides what is still missing (profile, lab, project).
         <WorkspaceProvision accountPayload={as} move={toCustomization} />
       )
     )

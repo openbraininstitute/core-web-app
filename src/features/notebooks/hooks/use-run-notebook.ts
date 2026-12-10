@@ -1,6 +1,5 @@
 'use client';
 
-import { useQuery as useApolloQuery } from '@apollo/client/react';
 import { type RemixiconComponentType, RiPlayFill } from '@remixicon/react';
 import {
   useIsMutating,
@@ -14,6 +13,7 @@ import { match } from 'ts-pattern';
 import { getAsset } from '@/api/entitycore/selectors/assets';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { NotebookLabDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { useAppNotification } from '@/components/notification';
 import { config } from '@/config';
 import { useLowCredits } from '@/features/low-credits';
@@ -43,14 +43,13 @@ import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { IAsset } from '@/api/entitycore/types/shared/global';
-import type { NotebookLabQuery } from '@/api/workspace-manager/gql/graphql';
+import type { TNotebookLabQuery } from '@/api/workspace-manager/gql/graphql';
 
-export type NotebookLab = NonNullable<NotebookLabQuery['virtualLab']>;
+export type TNotebookLab = NonNullable<TNotebookLabQuery['virtualLab']>;
 
-/** The current lab's compute cell and course; a cache hit once any notebook screen read it. */
-export function useNotebookLab(enabled = true): NotebookLab | undefined {
+export function useNotebookLab(enabled = true): TNotebookLab | undefined {
   const { virtualLabId } = useWorkspace();
-  const { data } = useApolloQuery(NotebookLabDocument, {
+  const { data } = useWorkspaceQuery(NotebookLabDocument, {
     variables: { uuid: virtualLabId },
     skip: !virtualLabId || !enabled,
   });

@@ -1,10 +1,10 @@
 'use client';
 
-import { skipToken, useQuery } from '@apollo/client/react';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { VirtualLabBalanceDocument } from '@/api/workspace-manager/gql/graphql';
+import { skipToken, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { PricingButton } from '@/features/credits';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
 import { PillTabs, PillTabsContent, PillTabsList, PillTabsTrigger } from '@/ui/molecules/tabs';
@@ -61,8 +61,7 @@ type ListingSectionProps = {
 
 function History({ virtualLabId, listingTab, setListingTab }: ListingSectionProps) {
   const { isVirtualLabAdmin: isAdmin } = useWorkspaceMembership({ virtualLabId });
-  // errorPolicy "all": a balance nulled by an accounting timeout shows as unknown ("—")
-  const { data, loading: balanceLoading } = useQuery(
+  const { data, loading: balanceLoading } = useWorkspaceQuery(
     VirtualLabBalanceDocument,
     isAdmin ? { variables: { virtualLabUuid: virtualLabId }, errorPolicy: 'all' } : skipToken
   );

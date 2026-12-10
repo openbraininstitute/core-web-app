@@ -1,27 +1,27 @@
 'use client';
 
 import { ArrowLeftOutlined, DeleteFilled, LoadingOutlined, PlusOutlined } from '@ant-design/icons';
-import { useApolloClient } from '@apollo/client/react';
 import { ConfigProvider, Empty, Input, List, Select } from 'antd';
 import { filter, find, map, uniqBy } from 'es-toolkit/compat';
 import { useEffect, useRef, useState } from 'react';
 import z from 'zod';
 
 import { errorMessage, unwrapPayload } from '@/api/workspace-manager/errors';
-import { TeamInviteMemberDocument } from '@/api/workspace-manager/gql/graphql';
+import { InviteMemberDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceClient } from '@/api/workspace-manager/hooks';
 import { useAppNotification } from '@/components/notification';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { roleOptions } from '@/ui/segments/project/team/role-modifier';
 import { cn } from '@/utils/css-class';
 
-import type { Role } from '@/api/workspace-manager/gql/graphql';
+import type { TRole } from '@/api/workspace-manager/gql/graphql';
 
 const emailSchema = z.string().min(3, 'Email is required').email('Email is not valid');
 
 type InvitePayload = {
   email: string;
-  role: Role;
+  role: TRole;
 };
 
 function EmailInput({
@@ -91,7 +91,7 @@ function EmailInput({
 
 export function InviteMembers({ onBack }: { onBack: () => void }) {
   const listScrollRef = useRef<HTMLDivElement | null>(null);
-  const client = useApolloClient();
+  const client = useWorkspaceClient();
   const { virtualLabId, projectId } = useWorkspace();
   const { error: notifyError, success: notifySuccess } = useAppNotification();
   const [inviteList, setInviteList] = useState<Array<InvitePayload>>([
@@ -125,7 +125,7 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
     return Promise.allSettled(
       validInvites.map(async ({ email, role }) => {
         const { data } = await client.mutate({
-          mutation: TeamInviteMemberDocument,
+          mutation: InviteMemberDocument,
           variables: {
             input: { virtualLabUuid: virtualLabId, projectUuid: projectId, email, role },
           },
@@ -135,7 +135,7 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
     );
   };
 
-  const onRoleChange = (record: InvitePayload, role: Role) => {
+  const onRoleChange = (record: InvitePayload, role: TRole) => {
     setInviteList((prev) => {
       const existingMember = find(prev, (o) => o.email === record.email);
       if (existingMember) {
@@ -155,7 +155,6 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
       (invite) => invite.email && emailSchema.safeParse(invite.email).success
     );
     const data = await inviteUsers();
-    // the project's pending invites changed: the team list reads them again
     client.cache.evict({
       id: client.cache.identify({ __typename: 'Project', uuid: projectId }),
       fieldName: 'invites',
@@ -163,7 +162,6 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
     client.cache.gc();
     setIsSending(false);
 
-    // per email: INVITE_RATE_LIMITED and other payload errors carry the server's wording
     const failedInvites = data.flatMap((result, idx) =>
       result.status === 'rejected'
         ? [{ email: sentInvites[idx]?.email, reason: errorMessage(result.reason) }]

@@ -1,0 +1,117 @@
+query ProjectBalance($projectUuid: UUID!) {
+  project(uuid: $projectUuid) {
+    uuid
+    balance {
+      balance
+    }
+  }
+}
+
+query ProjectUsageReports($projectUuid: UUID!, $offset: Int!, $limit: Int!) {
+  project(uuid: $projectUuid) {
+    uuid
+    usageReports(offset: $offset, limit: $limit) {
+      items {
+        jobId
+        userId
+        subtype
+        startedAt
+        amount
+      }
+      pageInfo {
+        hasNextPage
+      }
+      totalCount
+    }
+  }
+}
+
+query CreditsDistribution($virtualLabUuid: UUID!, $offset: Int!, $limit: Int!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    projects(offset: $offset, limit: $limit) {
+      items {
+        uuid
+        name
+        balance {
+          balance
+        }
+      }
+      pageInfo {
+        hasNextPage
+      }
+      totalCount
+    }
+  }
+}
+
+query TransferCreditsLab($virtualLabUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    name
+    balance {
+      balance
+    }
+    projects(limit: 100) {
+      items {
+        uuid
+        name
+      }
+      pageInfo {
+        hasNextPage
+      }
+    }
+  }
+}
+
+mutation AssignProjectBudget($input: MoveProjectBudgetInput!) {
+  assignProjectBudget(input: $input) {
+    project {
+      uuid
+      balance {
+        balance
+      }
+    }
+    processing
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+mutation ReverseProjectBudget($input: MoveProjectBudgetInput!) {
+  reverseProjectBudget(input: $input) {
+    project {
+      uuid
+      balance {
+        balance
+      }
+    }
+    processing
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+mutation RedeemPromotionCode($input: RedeemPromotionCodeInput!) {
+  redeemPromotionCode(input: $input) {
+    redemption {
+      uuid
+      credits
+    }
+    processing
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+query VirtualLabBalance($virtualLabUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    balance {
+      balance
+    }
+  }
+}

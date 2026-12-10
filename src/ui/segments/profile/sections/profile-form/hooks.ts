@@ -1,17 +1,15 @@
-import { useMutation } from '@apollo/client/react';
-
 import {
   errorMessage,
-  formFieldErrors,
+  fieldErrors,
   PayloadError,
   unwrapPayload,
 } from '@/api/workspace-manager/errors';
 import { UpdateProfileDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMutation } from '@/api/workspace-manager/hooks';
 
 import type { NotificationInstance } from 'antd/es/notification/interface';
 import type { TProfileFormData } from './types';
 
-/** API input field → form field. Address fields arrive as `address.street` etc. */
 const FORM_FIELD: Record<string, keyof TProfileFormData> = {
   firstName: 'first_name',
   lastName: 'last_name',
@@ -23,20 +21,18 @@ const FORM_FIELD: Record<string, keyof TProfileFormData> = {
   region: 'region',
 };
 
-/** Field errors of a refused update, named as the form names its fields. */
 export function profileFieldErrors(error: unknown) {
-  return formFieldErrors(error).flatMap(({ name, errors }) => {
+  return fieldErrors(error).flatMap(({ name, errors }) => {
     const field = FORM_FIELD[String(name.at(-1))];
     return field ? [{ name: field, errors }] : [];
   });
 }
 
-/** Rejects after notifying, so the caller keeps the form open; field errors are on the error. */
 export function useSubmitCallback(
   errorNotify: NotificationInstance['error'],
   successNotify: NotificationInstance['success']
 ) {
-  const [updateProfile, { loading }] = useMutation(UpdateProfileDocument);
+  const [updateProfile, { loading }] = useWorkspaceMutation(UpdateProfileDocument);
 
   const mutateAsync = async (values: TProfileFormData) => {
     try {
@@ -57,7 +53,6 @@ export function useSubmitCallback(
           },
         },
       });
-      // The answer's profile updates the cached one (keyed by uuid).
       unwrapPayload(data?.updateProfile);
       successNotify({
         message: 'Your profile information has been successfully updated',

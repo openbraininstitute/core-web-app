@@ -1,14 +1,13 @@
 'use client';
-
 import { MenuOutlined } from '@ant-design/icons';
-import { useQuery } from '@apollo/client/react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import { TopMenuLabDocument } from '@/api/workspace-manager/gql/graphql';
+import { Role, TopMenuLabDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import {
   CourseIcon,
   ExploreIcon,
@@ -197,8 +196,7 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
   const activeSection = getActiveSection(pathname);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
 
-  // `viewerRole` comes from the token grants: no Keycloak read for the admin check.
-  const { data } = useQuery(TopMenuLabDocument, {
+  const { data } = useWorkspaceQuery(TopMenuLabDocument, {
     variables: { virtualLabUuid: virtualLabId },
     skip: !virtualLabId,
   });
@@ -211,7 +209,7 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
   const grey = useFlag(greyMenuPillsFlag.key) === true;
   const fill = grey ? 'bg-background' : 'bg-white';
   const hasCourse = virtualLabData?.course;
-  const isVlabAdmin = virtualLabData?.viewerRole === 'ADMIN';
+  const isVlabAdmin = virtualLabData?.viewerRole === Role.Admin;
 
   const filteredLinks = useMemo(
     () =>

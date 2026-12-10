@@ -1,10 +1,10 @@
 'use client';
 
 import { LoadingOutlined } from '@ant-design/icons';
-import { skipToken, useQuery } from '@apollo/client/react';
 import { useState } from 'react';
 
 import { CreditsDistributionDocument } from '@/api/workspace-manager/gql/graphql';
+import { skipToken, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
 import { EmptyMinimal, ErrorMinimal } from '@/ui/molecules/feedback-card';
 import { ListPagination } from '@/ui/molecules/list-pagination';
@@ -12,7 +12,6 @@ import { cn } from '@/utils/css-class';
 
 const PAGE_SIZE = 7;
 
-/** "—" when accounting did not answer in time: unknown, not zero. */
 function formatCreditsDisplay(balance: string | null | undefined) {
   if (balance == null) return '—';
   const n = Number(balance);
@@ -54,8 +53,7 @@ export function CreditsDistribution({ virtualLabId }: Props) {
   const { isVirtualLabAdmin: isAdmin } = useWorkspaceMembership({ virtualLabId });
   const [page, setPage] = useState(1);
 
-  // errorPolicy "all": a balance nulled by an accounting timeout shows as unknown
-  const { data, loading: isLoading } = useQuery(
+  const { data, loading: isLoading } = useWorkspaceQuery(
     CreditsDistributionDocument,
     isAdmin
       ? {

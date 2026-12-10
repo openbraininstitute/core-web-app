@@ -1,17 +1,17 @@
 'use client';
 
 import { DeleteOutlined, LoadingOutlined } from '@ant-design/icons';
-import { useMutation } from '@apollo/client/react';
 import { Button as AntdButton, Popconfirm, Select } from 'antd';
 import { find, get } from 'es-toolkit/compat';
 import { useSession } from 'next-auth/react';
 
 import { errorMessage, unwrapPayload } from '@/api/workspace-manager/errors';
 import {
-  TeamCancelInviteDocument,
-  TeamChangeMemberRoleDocument,
-  TeamRemoveMemberDocument,
+  CancelInviteDocument,
+  ChangeMemberRoleDocument,
+  RemoveMemberDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMutation } from '@/api/workspace-manager/hooks';
 import { useAppNotification } from '@/components/notification';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
@@ -24,13 +24,13 @@ import {
   isMember,
   rowKey,
   rowName,
-  type TeamRow,
+  type TTeamRow,
 } from '@/ui/segments/project/team/team-row';
 import { cn } from '@/utils/css-class';
 
-import type { Role } from '@/api/workspace-manager/gql/graphql';
+import type { TRole } from '@/api/workspace-manager/gql/graphql';
 
-export const roleOptions: { value: Role; label: string }[] = [
+export const roleOptions: { value: TRole; label: string }[] = [
   { value: 'ADMIN', label: 'Administrator' },
   { value: 'MEMBER', label: 'Member' },
 ];
@@ -38,13 +38,13 @@ export const roleOptions: { value: Role; label: string }[] = [
 const NO_ERRORS = { errors: [] };
 
 type RoleModifierProps = {
-  row: TeamRow;
+  row: TTeamRow;
   virtualLabOwnerId?: string | null;
   virtualLabAdmins?: Array<string> | null;
   projectAdmins?: Array<string> | null;
 };
 
-function ReadOnlyRoleLabel({ role }: { role: Role }) {
+function ReadOnlyRoleLabel({ role }: { role: TRole }) {
   return (
     <div className="flex w-full flex-col items-center justify-end pr-3 text-right">
       <div className="hover:text-primary-2! text-primary-9 w-max! self-end font-bold">
@@ -79,8 +79,7 @@ export function RoleModifier({
 
   const projectRef = { __typename: 'Project', uuid: projectId } as const;
 
-  // Optimistic: the row goes at once and comes back if the server refuses.
-  const [cancelInvite, cancelState] = useMutation(TeamCancelInviteDocument, {
+  const [cancelInvite, cancelState] = useWorkspaceMutation(CancelInviteDocument, {
     optimisticResponse: {
       cancelInvite: { __typename: 'CancelInvitePayload', invite: null, ...NO_ERRORS },
     },
@@ -91,8 +90,7 @@ export function RoleModifier({
     },
   });
 
-  // Optimistic: `Member` is not normalized, so the role is set in the project's `members` page.
-  const [changeRole, changeRoleState] = useMutation(TeamChangeMemberRoleDocument, {
+  const [changeRole, changeRoleState] = useWorkspaceMutation(ChangeMemberRoleDocument, {
     update(cache, { data }, { variables }) {
       if (!variables || data?.changeMemberRole.errors.length) return;
       const { userId, role } = variables.input;
@@ -103,7 +101,7 @@ export function RoleModifier({
     },
   });
 
-  const [removeMember, removeState] = useMutation(TeamRemoveMemberDocument, {
+  const [removeMember, removeState] = useWorkspaceMutation(RemoveMemberDocument, {
     optimisticResponse: {
       removeMember: { __typename: 'RemoveMemberPayload', removed: true, ...NO_ERRORS },
     },
@@ -114,7 +112,7 @@ export function RoleModifier({
         id,
         fields: { members: editMembers(variables.input.userId, { remove: true }) },
       });
-      cache.evict({ id, fieldName: 'memberCount' }); // screens that show the count read it again
+      cache.evict({ id, fieldName: 'memberCount' });
       cache.gc();
     },
   });
@@ -141,7 +139,7 @@ export function RoleModifier({
     }
   };
 
-  const onChangeRole = async (role: Role) => {
+  const onChangeRole = async (role: TRole) => {
     if (!isMember(row)) return;
     try {
       const { data } = await changeRole({
@@ -159,8 +157,6 @@ export function RoleModifier({
         key: 'user-role-update',
       });
     } catch (error) {
-      // OWNER_ROLE_LOCKED, LAST_ADMIN, SELF_ROLE_CHANGE come back as payload errors with the
-      // server's own wording; the optimistic role is rolled back by Apollo.
       notifyError({ message: errorMessage(error), placement: 'topRight', key: 'user-role-update' });
     }
   };

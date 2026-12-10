@@ -1,0 +1,106 @@
+query ProjectShell($projectUuid: UUID!) {
+  project(uuid: $projectUuid) {
+    uuid
+    virtualLabUuid
+    name
+    description
+    viewerRole
+  }
+}
+
+query GradingLaunch($virtualLabUuid: UUID!) {
+  viewer {
+    memberships {
+      ...ViewerMemberships
+      projects {
+        projectUuid
+        virtualLabUuid
+        name
+      }
+    }
+  }
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    name
+    computeCell
+    course {
+      uuid
+      templateProjectUuid
+    }
+  }
+}
+
+query ProjectName($projectUuid: UUID!) {
+  project(uuid: $projectUuid) {
+    uuid
+    name
+  }
+}
+
+query ProjectNameAvailable($virtualLabUuid: UUID!, $name: String!) {
+  projectNameAvailable(virtualLabUuid: $virtualLabUuid, name: $name)
+}
+
+mutation UpdateProjectName($input: UpdateProjectInput!) {
+  updateProject(input: $input) {
+    project {
+      uuid
+      name
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+mutation UpdateProjectDetails($input: UpdateProjectInput!) {
+  updateProject(input: $input) {
+    project {
+      uuid
+      name
+      description
+      updatedAt
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+query AdminVirtualLabs {
+  virtualLabs(filter: { role: ADMIN }, sort: { orderBy: OWNER, direction: DESC }, limit: 100) {
+    items {
+      uuid
+      name
+    }
+    pageInfo {
+      hasNextPage
+    }
+  }
+}
+
+mutation CreateProject($input: CreateProjectInput!) {
+  createProject(input: $input) {
+    project {
+      uuid
+      virtualLabUuid
+      name
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+query SpaceManagerProjectOverview($projectUuid: UUID!) {
+  project(uuid: $projectUuid) {
+    uuid
+    name
+    description
+    updatedAt
+    virtualLab {
+      uuid
+      name
+    }
+  }
+}

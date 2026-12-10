@@ -1,11 +1,11 @@
 'use client';
 
 import { CheckCircleFilled, CloseOutlined } from '@ant-design/icons';
-import { useQuery } from '@apollo/client/react';
 import { useSession } from 'next-auth/react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { FeedbackWorkspaceDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import ChevronDownIcon from '@/components/icons/ChevronDownIcon';
 import { Loader } from '@/components/loader';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
@@ -98,7 +98,7 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
     }
   }, [mounted, section]);
 
-  const { data } = useQuery(FeedbackWorkspaceDocument, {
+  const { data } = useWorkspaceQuery(FeedbackWorkspaceDocument, {
     variables: {
       virtualLabUuid: virtualLabId ?? '',
       projectUuid: projectId ?? '',

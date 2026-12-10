@@ -78,7 +78,7 @@ export function NotebooksLayout({ children }: Props) {
     pendingLaunch,
     launchBusy,
     creditsModal,
-  } = useJupyterHubSessions({ cloud: virtualLabData?.computeCell?.toLowerCase() }); // the notebook service speaks cell_a / cell_b
+  } = useJupyterHubSessions({ cloud: virtualLabData?.computeCell?.toLowerCase() });
   const loading = pendingLaunch !== undefined;
 
   const course = virtualLabData?.course;

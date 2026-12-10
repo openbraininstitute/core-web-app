@@ -1,7 +1,5 @@
 'use client';
-
 import { LoadingOutlined } from '@ant-design/icons';
-import { useMutation, useQuery } from '@apollo/client/react';
 import { RiMailSendLine } from '@remixicon/react';
 import { Statistic } from 'antd';
 import { useMemo, useState } from 'react';
@@ -10,8 +8,10 @@ import { PayloadError, unwrapPayload } from '@/api/workspace-manager/errors';
 import {
   ConfirmEmailVerificationDocument,
   EmailVerificationStateDocument,
+  EmailVerificationStatus,
   RequestEmailVerificationCodeDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMutation, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { VerificationCode as OTPCodeVerification } from '@/components/VirtualLab/create-entity-flows/common/otp-code';
 import { Button } from '@/ui/molecules/button';
 import { cn } from '@/utils/css-class';
@@ -40,23 +40,25 @@ export function VerificationCodeForm({
   const [isNotMatch, setIsNotMatch] = useState(false);
   const [currentTime] = useState(() => Date.now());
 
-  const { data: state, refetch } = useQuery(EmailVerificationStateDocument, {
+  const { data: state, refetch } = useWorkspaceQuery(EmailVerificationStateDocument, {
     variables: { virtualLabUuid: virtualLabId, email },
     pollInterval: POLL_INTERVAL,
   });
-  const [requestCode, { loading: pendingGeneration }] = useMutation(
+  const [requestCode, { loading: pendingGeneration }] = useWorkspaceMutation(
     RequestEmailVerificationCodeDocument
   );
-  const [confirmCode, { loading: pendingSubmit }] = useMutation(ConfirmEmailVerificationDocument, {
-    // The lab's reference email is now verified: screens that show it read it again.
-    update(cache, { data }) {
-      if (data?.confirmEmailVerification.status !== 'VERIFIED') return;
-      const id = cache.identify({ __typename: 'VirtualLab', uuid: virtualLabId });
-      cache.evict({ id, fieldName: 'referenceEmail' });
-      cache.evict({ id, fieldName: 'referenceEmailVerifiedAt' });
-      cache.gc();
-    },
-  });
+  const [confirmCode, { loading: pendingSubmit }] = useWorkspaceMutation(
+    ConfirmEmailVerificationDocument,
+    {
+      update(cache, { data }) {
+        if (data?.confirmEmailVerification.status !== EmailVerificationStatus.Verified) return;
+        const id = cache.identify({ __typename: 'VirtualLab', uuid: virtualLabId });
+        cache.evict({ id, fieldName: 'referenceEmail' });
+        cache.evict({ id, fieldName: 'referenceEmailVerifiedAt' });
+        cache.gc();
+      },
+    }
+  );
 
   const generateNewCode = async () => {
     try {
@@ -90,15 +92,15 @@ export function VerificationCodeForm({
   const initiateStatus = state?.emailVerificationState.request;
   const vStatus = verifyStatus?.status;
   const iStatus = initiateStatus?.status;
-  const isVerifyLocked = vStatus === 'LOCKED';
+  const isVerifyLocked = vStatus === EmailVerificationStatus.Locked;
   const verifyLockDeadline = useMemo(
     () => currentTime + (verifyStatus?.remainingSeconds ?? 0) * 1000,
     [currentTime, verifyStatus?.remainingSeconds]
   );
-  const isVerified = verified || vStatus === 'VERIFIED';
-  const isCodeExpired = vStatus === 'EXPIRED' && !isVerified;
-  const canSubmitCode = vStatus === 'CODE_SENT' && !isVerifyLocked;
-  const isGenerationLocked = iStatus === 'LOCKED';
+  const isVerified = verified || vStatus === EmailVerificationStatus.Verified;
+  const isCodeExpired = vStatus === EmailVerificationStatus.Expired && !isVerified;
+  const canSubmitCode = vStatus === EmailVerificationStatus.CodeSent && !isVerifyLocked;
+  const isGenerationLocked = iStatus === EmailVerificationStatus.Locked;
   const generationLockDeadline = useMemo(
     () => currentTime + (initiateStatus?.remainingSeconds ?? 0) * 1000,
     [currentTime, initiateStatus?.remainingSeconds]

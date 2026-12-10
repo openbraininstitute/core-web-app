@@ -1,17 +1,16 @@
-import { skipToken, useQuery } from '@apollo/client/react';
-
 import { CreditConversionDocument } from '@/api/workspace-manager/gql/graphql';
+import { skipToken, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 
-import type { CreditConversionQueryVariables } from '@/api/workspace-manager/gql/graphql';
+import type { TCreditConversionQueryVariables } from '@/api/workspace-manager/gql/graphql';
 
 export function useCreditConversionQuery({
   enabled,
   payload,
 }: {
   enabled: boolean;
-  payload: CreditConversionQueryVariables | null;
+  payload: TCreditConversionQueryVariables | null;
 }) {
-  const { data, loading } = useQuery(
+  const { data, loading } = useWorkspaceQuery(
     CreditConversionDocument,
     enabled && payload ? { variables: payload } : skipToken
   );

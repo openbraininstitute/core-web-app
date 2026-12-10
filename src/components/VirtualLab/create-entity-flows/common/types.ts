@@ -1,7 +1,6 @@
-import type { Role } from '@/api/workspace-manager/gql/graphql';
+import type { TRole } from '@/api/workspace-manager/gql/graphql';
 
-/** How a member's role reads in the UI. */
-export const MemberRoleMap: Record<Role, string> = {
+export const MemberRoleMap: Record<TRole, string> = {
   MEMBER: 'member',
   ADMIN: 'administrator',
   WAITLISTED: 'waitlisted',
@@ -10,7 +9,7 @@ export const MemberRoleMap: Record<Role, string> = {
 export type TMember = {
   index: number;
   id: string;
-  role: Role;
+  role: TRole;
   initials: string;
   name: string;
   email: string;

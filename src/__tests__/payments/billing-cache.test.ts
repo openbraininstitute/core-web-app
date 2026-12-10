@@ -17,10 +17,10 @@ describe('makeIntentKeys', () => {
       .mockReturnValue('k3');
     const keys = makeIntentKeys(newKey);
     expect(keys.keyFor('quote-a')).toBe('k1');
-    expect(keys.keyFor('quote-a')).toBe('k1'); // retry after an error: same key
-    expect(keys.keyFor('quote-b')).toBe('k2'); // another intent: new key
+    expect(keys.keyFor('quote-a')).toBe('k1');
+    expect(keys.keyFor('quote-b')).toBe('k2');
     keys.reset();
-    expect(keys.keyFor('quote-b')).toBe('k3'); // same intent again on purpose: new key
+    expect(keys.keyFor('quote-b')).toBe('k3');
   });
 });
 

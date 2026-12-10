@@ -5,7 +5,6 @@ import {
   LoadingOutlined,
   SyncOutlined,
 } from '@ant-design/icons';
-import { useApolloClient } from '@apollo/client/react';
 import { RiCheckFill, RiFileCopyLine, RiPlayFill } from '@remixicon/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dropdown, Modal, Popconfirm } from 'antd';
@@ -24,6 +23,7 @@ import {
   getContributions,
 } from '@/api/entitycore/queries/general/contribution';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import { useWorkspaceClient } from '@/api/workspace-manager/hooks';
 import { DownloadIcon } from '@/components/icons/buttons';
 import { useAppNotification } from '@/components/notification';
 import { config } from '@/config';
@@ -108,7 +108,7 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
 }) {
   const notification = useAppNotification();
   const queryClient = useQueryClient();
-  const client = useApolloClient();
+  const client = useWorkspaceClient();
   const { virtualLabId, projectId } = useWorkspace();
   const { setMdv } = useMiniDetailView();
   const [, copy, , copying] = useCopyToClipboard();

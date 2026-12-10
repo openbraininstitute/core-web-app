@@ -1,15 +1,15 @@
 'use client';
-
-import { useQuery as useApolloQuery, useMutation } from '@apollo/client/react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
 import { getBrainAtlases } from '@/api/entitycore/queries/general/brain-atlas';
 import { getBrainRegionHierarchiesWithSpecies } from '@/api/entitycore/queries/general/brain-region';
 import {
+  SpeciesSelectionMode as RemoteSpeciesSelectionMode,
   UpdateHierarchyPreferenceDocument,
   ViewerHierarchyPreferenceDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMutation, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { config } from '@/config';
 import { transformSpecies } from '@/features/brain-region-hierarchy/helpers';
 import {
@@ -19,13 +19,13 @@ import {
 import { keyBuilderAtlas, keyBuilderHierarchy } from '@/ui/use-query-keys/atlas';
 import { log } from '@/utils/logger';
 
-import type { ApolloCache } from '@apollo/client';
 import type { IBrainAtlas } from '@/api/entitycore/types/entities/brain-atlas';
 import type { IBrainRegionHierarchiesResponse } from '@/api/entitycore/types/entities/brain-region-hierarchy';
 import type {
-  UpdateHierarchyPreferenceMutation,
-  ViewerHierarchyPreferenceQuery,
+  TUpdateHierarchyPreferenceMutation,
+  TViewerHierarchyPreferenceQuery,
 } from '@/api/workspace-manager/gql/graphql';
+import type { TWorkspaceCache } from '@/api/workspace-manager/types';
 import type {
   IHierarchyWithSpecies,
   IWorkspaceHierarchySpeciesPreference,
@@ -151,13 +151,12 @@ export function useHierarchyRuntimeMetadataQuery() {
   };
 }
 
-type RemotePreference = NonNullable<
-  ViewerHierarchyPreferenceQuery['viewer']['preferences']['workspaceHierarchySpecies']
+type TRemotePreference = NonNullable<
+  TViewerHierarchyPreferenceQuery['viewer']['preferences']['workspaceHierarchySpecies']
 >;
 
-/** The server preference in the shape the hierarchy store keeps (snake_case, lower-case mode). */
 export function fromRemotePreference(
-  preference: Omit<RemotePreference, '__typename'> | null | undefined
+  preference: Omit<TRemotePreference, '__typename'> | null | undefined
 ): IWorkspaceHierarchySpeciesPreference | undefined {
   if (!preference) return undefined;
   return {
@@ -166,7 +165,7 @@ export function fromRemotePreference(
     brain_region_id: preference.brainRegionId,
     brain_region_name: preference.brainRegionName,
     species_selection_mode:
-      preference.speciesSelectionMode === 'ALL'
+      preference.speciesSelectionMode === RemoteSpeciesSelectionMode.All
         ? SpeciesSelectionMode.All
         : SpeciesSelectionMode.Focused,
   };
@@ -174,7 +173,7 @@ export function fromRemotePreference(
 
 export function toRemotePreference(
   preference: IWorkspaceHierarchySpeciesPreference
-): RemotePreference {
+): TRemotePreference {
   return {
     __typename: 'WorkspaceHierarchySpecies',
     hierarchyId: preference.hierarchy_id,
@@ -182,14 +181,15 @@ export function toRemotePreference(
     brainRegionId: preference.brain_region_id,
     brainRegionName: preference.brain_region_name,
     speciesSelectionMode:
-      preference.species_selection_mode === SpeciesSelectionMode.All ? 'ALL' : 'FOCUSED',
+      preference.species_selection_mode === SpeciesSelectionMode.All
+        ? RemoteSpeciesSelectionMode.All
+        : RemoteSpeciesSelectionMode.Focused,
   };
 }
 
-/** `Preferences` has no id, so the answer is written onto the one viewer by hand. */
 export function writeViewerPreferences(
-  cache: ApolloCache,
-  { data }: { data?: UpdateHierarchyPreferenceMutation | null }
+  cache: TWorkspaceCache,
+  { data }: { data?: TUpdateHierarchyPreferenceMutation | null }
 ) {
   const preferences = data?.updatePreferences.preferences;
   if (!preferences) return;
@@ -199,9 +199,8 @@ export function writeViewerPreferences(
   });
 }
 
-/** A failed read leaves the preference unset, as if the user had none (the app's default). */
 function useViewerPreference() {
-  const { data, loading } = useApolloQuery(ViewerHierarchyPreferenceDocument);
+  const { data, loading } = useWorkspaceQuery(ViewerHierarchyPreferenceDocument);
   return {
     loading,
     preference: fromRemotePreference(data?.viewer.preferences.workspaceHierarchySpecies),
@@ -227,9 +226,8 @@ export function useBrainRegionBootstrapQueries() {
   };
 }
 
-/** Saves the preference without waiting. The cache shows it at once and rolls back on failure. */
 export function useSaveHierarchyPreference() {
-  const [update] = useMutation(UpdateHierarchyPreferenceDocument, {
+  const [update] = useWorkspaceMutation(UpdateHierarchyPreferenceDocument, {
     update: writeViewerPreferences,
   });
   return useCallback(

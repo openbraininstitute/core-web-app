@@ -1,6 +1,5 @@
 'use client';
 
-import { useApolloClient, useMutation } from '@apollo/client/react';
 import { useRouter } from '@bprogress/next/app';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -9,26 +8,27 @@ import { useSession } from 'next-auth/react';
 import { tryCatch } from '@/api/utils';
 import { unwrapPayload } from '@/api/workspace-manager/errors';
 import {
-  InviteAcceptDocument,
+  AcceptInviteDocument,
   InviteLabFirstProjectDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceClient, useWorkspaceMutation } from '@/api/workspace-manager/hooks';
 import { config } from '@/config';
 import { Button } from '@/ui/molecules/button';
 import { Card, CardDescription } from '@/ui/molecules/card';
 import {
   evictAfterAccept,
   getErrorUrl,
-  type InvitationInvite,
+  type TInvitationInvite,
 } from '@/ui/segments/invites/helpers';
 import { cn } from '@/utils/css-class';
 import { log } from '@/utils/logger';
 
-export function InvitationProcessing({ invite }: { invite: InvitationInvite }) {
+export function InvitationProcessing({ invite }: { invite: TInvitationInvite }) {
   const { data: session } = useSession();
   const inviteToken = useSearchParams().get('token');
   const { push: navigate } = useRouter();
-  const client = useApolloClient();
-  const [acceptInvite, { loading: isPending }] = useMutation(InviteAcceptDocument);
+  const client = useWorkspaceClient();
+  const [acceptInvite, { loading: isPending }] = useWorkspaceMutation(AcceptInviteDocument);
 
   const onAccept = async () => {
     const { data: result, error } = await tryCatch(
@@ -49,7 +49,6 @@ export function InvitationProcessing({ invite }: { invite: InvitationInvite }) {
       navigate(`${config.ROOT_ROUTE}/${labId}/${accepted.projectUuid}`);
       return;
     }
-    // a lab invite: open the lab's first project the caller can see
     const { data: projects } = await tryCatch(
       client.query({
         query: InviteLabFirstProjectDocument,
@@ -63,7 +62,6 @@ export function InvitationProcessing({ invite }: { invite: InvitationInvite }) {
     );
   };
 
-  // The invite names no lab, project or inviter: the invitee cannot read them yet.
   const welcomeText = invite.projectUuid ? (
     <div>You have been invited to join a project.</div>
   ) : (

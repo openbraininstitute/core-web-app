@@ -1,9 +1,0 @@
-query OwnedVirtualLabEmail {
-  viewer {
-    uuid
-    ownedVirtualLab {
-      uuid
-      referenceEmailVerifiedAt
-    }
-  }
-}

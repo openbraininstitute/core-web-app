@@ -1,6 +1,0 @@
-query QuickAccessLab($virtualLabUuid: UUID!) {
-  virtualLab(uuid: $virtualLabUuid) {
-    uuid
-    computeCell
-  }
-}

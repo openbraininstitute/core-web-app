@@ -1,15 +1,15 @@
 'use client';
-
 import { LoadingOutlined } from '@ant-design/icons';
-import { useMutation, useQuery } from '@apollo/client/react';
 import { RiMailSendLine } from '@remixicon/react';
 import { Form, Statistic } from 'antd';
 import { useMemo, useState } from 'react';
 
 import {
   EmailVerificationStateDocument,
+  EmailVerificationStatus,
   RequestEmailVerificationCodeDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMutation, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { Button } from '@/ui/molecules/button';
 import { Input } from '@/ui/molecules/input';
 import { createZodFieldValidator } from '@/ui/segments/contribute/shared';
@@ -38,20 +38,22 @@ export function RequestCodeForm({
 
   const isValidEmail = !!email && emailSchema.safeParse({ email }).success;
 
-  const { data: state, refetch } = useQuery(EmailVerificationStateDocument, {
+  const { data: state, refetch } = useWorkspaceQuery(EmailVerificationStateDocument, {
     variables: { virtualLabUuid: virtualLabId, email },
     skip: !isValidEmail,
     pollInterval: POLL_INTERVAL,
   });
-  const [requestCode, { loading: isPending }] = useMutation(RequestEmailVerificationCodeDocument);
+  const [requestCode, { loading: isPending }] = useWorkspaceMutation(
+    RequestEmailVerificationCodeDocument
+  );
 
-  // A refused request (too many) shows as the locked state read back from the server.
   const generateNewCode = async ({ email: nextEmail }: { email: string }) => {
     try {
       const { data } = await requestCode({
         variables: { input: { virtualLabUuid: virtualLabId, email: nextEmail } },
       });
-      if (data?.requestEmailVerificationCode.status === 'CODE_SENT') onCodeSent(true);
+      if (data?.requestEmailVerificationCode.status === EmailVerificationStatus.CodeSent)
+        onCodeSent(true);
     } catch (error) {
       log('error', 'Failed to request a verification code', error);
     }
@@ -59,7 +61,7 @@ export function RequestCodeForm({
   };
 
   const initiateStatus = state?.emailVerificationState.request;
-  const isLocked = initiateStatus?.status === 'LOCKED';
+  const isLocked = initiateStatus?.status === EmailVerificationStatus.Locked;
   const [currentTime] = useState(() => Date.now());
   const lockDeadline = useMemo(
     () => currentTime + (initiateStatus?.remainingSeconds ?? 0) * 1000,

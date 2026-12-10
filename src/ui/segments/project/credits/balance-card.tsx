@@ -1,11 +1,11 @@
 import { WarningOutlined } from '@ant-design/icons';
-import { skipToken, useQuery } from '@apollo/client/react';
 import { RiArrowLeftRightLine, RiShoppingCart2Line } from '@remixicon/react';
 
 import {
   ProjectBalanceDocument,
   VirtualLabBalanceDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { skipToken, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { PricingButton } from '@/features/credits';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
@@ -26,12 +26,11 @@ export function BalanceCard({ onTransferCredits, onBuyCredits }: Props) {
     virtualLabId,
     projectId,
   });
-  // errorPolicy "all": a balance nulled by an accounting timeout shows as unknown ("—")
-  const { data: lab, loading: labLoading } = useQuery(
+  const { data: lab, loading: labLoading } = useWorkspaceQuery(
     VirtualLabBalanceDocument,
     isAdmin ? { variables: { virtualLabUuid: virtualLabId }, errorPolicy: 'all' } : skipToken
   );
-  const { data: project, loading: projectLoading } = useQuery(ProjectBalanceDocument, {
+  const { data: project, loading: projectLoading } = useWorkspaceQuery(ProjectBalanceDocument, {
     variables: { projectUuid: projectId },
     errorPolicy: 'all',
   });

@@ -1,13 +1,13 @@
 'use client';
 
 import { CloseOutlined, LoadingOutlined } from '@ant-design/icons';
-import { useQuery } from '@apollo/client/react';
 import { RiCheckFill, RiFileCopyLine } from '@remixicon/react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { match } from 'ts-pattern';
 
 import { ProfileHeaderDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { useTabs } from '@/components/detail-view-tabs';
 import { SignOutFill } from '@/components/icons/EditorIcons';
 import { hasVisibleFlags } from '@/features/feature-flags/flags';
@@ -23,7 +23,7 @@ import { cn } from '@/utils/css-class';
 
 function Header({ onClose }: { onClose: () => void }) {
   const session = useSession();
-  const { data, loading: isLoading, error } = useQuery(ProfileHeaderDocument);
+  const { data, loading: isLoading, error } = useWorkspaceQuery(ProfileHeaderDocument);
   const profile = data?.viewer.profile;
   const [, copy, , copying] = useCopyToClipboard();
   if (isLoading) return <LoadingOutlined spin />;

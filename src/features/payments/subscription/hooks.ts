@@ -1,11 +1,9 @@
-import { useMutation } from '@apollo/client/react';
-
 import { CreateSubscriptionDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMutation } from '@/api/workspace-manager/hooks';
 import { evictSubscription } from '@/features/payments/cache';
 
-/** After a subscription the plan and the invoices of the caller and the lab are read again. */
 export function useCreateSubscriptionMutation(virtualLabUuid?: string) {
-  return useMutation(CreateSubscriptionDocument, {
+  return useWorkspaceMutation(CreateSubscriptionDocument, {
     update(cache) {
       evictSubscription(cache, {
         virtualLabUuid,

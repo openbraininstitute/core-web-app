@@ -1,0 +1,128 @@
+query NotebookLab($uuid: UUID!) {
+  virtualLab(uuid: $uuid) {
+    uuid
+    computeCell
+    course {
+      uuid
+      templateProjectUuid
+    }
+  }
+}
+
+mutation UpdateVirtualLabName($input: UpdateVirtualLabInput!) {
+  updateVirtualLab(input: $input) {
+    virtualLab {
+      uuid
+      name
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+query VirtualLabNameAvailable($name: String!) {
+  virtualLabNameAvailable(name: $name)
+}
+
+query FeedbackWorkspace($virtualLabUuid: UUID!, $projectUuid: UUID!, $withProject: Boolean!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    name
+  }
+  project(uuid: $projectUuid) @include(if: $withProject) {
+    uuid
+    name
+  }
+}
+
+query QuickAccessLab($virtualLabUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    computeCell
+  }
+}
+
+query LabOverview($uuid: UUID!) {
+  virtualLab(uuid: $uuid) {
+    uuid
+    name
+  }
+}
+
+query SpaceManagerLabName($virtualLabUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    name
+  }
+}
+
+fragment SpaceSwitcherLab on VirtualLab {
+  uuid
+  name
+  viewerRole
+  course {
+    uuid
+    startDate
+    templateProjectUuid
+  }
+}
+
+query SpaceSwitcher {
+  viewer {
+    uuid
+    profile {
+      uuid
+      username
+      email
+      firstName
+      lastName
+    }
+    ownedVirtualLab {
+      uuid
+    }
+  }
+  virtualLabs(sort: { orderBy: OWNER, direction: ASC }, limit: 100) {
+    items {
+      uuid
+      name
+      ...SpaceSwitcherLab
+    }
+    pageInfo {
+      hasNextPage
+    }
+  }
+}
+
+query SpaceSwitcherLabProjects(
+  $virtualLabUuid: UUID!
+  $sort: ProjectSort!
+  $offset: Int!
+  $limit: Int!
+) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    projects(sort: $sort, offset: $offset, limit: $limit) {
+      items {
+        uuid
+        name
+        updatedAt
+        viewerRole
+      }
+      pageInfo {
+        hasNextPage
+      }
+    }
+  }
+}
+
+query TopMenuLab($virtualLabUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    viewerRole
+    course {
+      uuid
+      templateProjectUuid
+    }
+  }
+}

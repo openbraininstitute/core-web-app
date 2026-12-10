@@ -10,6 +10,8 @@ import {
   WorkspaceApiError,
 } from '@/api/workspace-manager/errors';
 
+import type { TErrorCode, TUserErrorFieldsFragment } from '@/api/workspace-manager/gql/graphql';
+
 const graphqlError = (code: string, extensions: Record<string, unknown> = {}) =>
   new CombinedGraphQLErrors({
     data: null,
@@ -75,7 +77,7 @@ describe('toApiError', () => {
 });
 
 describe('unwrapPayload', () => {
-  const error = (code: string, path: string[] | null = null) => ({
+  const error = (code: TErrorCode, path: string[] | null = null): TUserErrorFieldsFragment => ({
     __typename: 'BasicUserError',
     code,
     message: `failed: ${code}`,
@@ -89,8 +91,7 @@ describe('unwrapPayload', () => {
 
   it('throws a PayloadError with the codes of a business failure', () => {
     const payload = { project: null, errors: [error('PROJECT_NAME_TAKEN', ['input', 'name'])] };
-    // biome-ignore lint/suspicious/noExplicitAny: a masked fragment built by hand
-    const run = () => unwrapPayload(payload as any);
+    const run = () => unwrapPayload(payload);
     expect(run).toThrow(PayloadError);
     try {
       run();

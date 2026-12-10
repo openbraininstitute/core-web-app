@@ -1,30 +1,27 @@
 'use client';
-
 import { WarningOutlined } from '@ant-design/icons';
 
+import { MAX_PAGE_SIZE } from '@/api/workspace-manager/cache';
 import { CourseStudentProjectsDocument } from '@/api/workspace-manager/gql/graphql';
 import { patchNotebookMetadataInProjects } from '@/services/notebooks/sync-template-notebooks';
 import { Alert, AlertContent, AlertDescription, AlertIcon, AlertTitle } from '@/ui/molecules/alert';
 import { Checkbox } from '@/ui/molecules/checkbox';
 
-import type { ApolloClient } from '@apollo/client';
+import type { TWorkspaceClient } from '@/api/workspace-manager/types';
 
-/** The projects of everyone enrolled on the lab's course, minus the template project itself.
- * Reads every page of enrolments (lab admins only). `courseId` is kept to check the course. */
 export async function studentProjectIds({
   client,
   virtualLabId,
   courseId,
   templateProjectId,
 }: {
-  client: ApolloClient;
+  client: TWorkspaceClient;
   virtualLabId: string;
   courseId: string;
   templateProjectId: string;
 }) {
   const ids: string[] = [];
-  for (let offset = 0; ; offset += 100) {
-    // Straight from the server: a stale cached page would miss a student just enrolled.
+  for (let offset = 0; ; offset += MAX_PAGE_SIZE) {
     const { data } = await client.query({
       query: CourseStudentProjectsDocument,
       variables: { virtualLabUuid: virtualLabId, offset },
@@ -46,7 +43,7 @@ export async function clearAssignmentIdFromStudentCopies({
   templateProjectId,
   notebookName,
 }: {
-  client: ApolloClient;
+  client: TWorkspaceClient;
   virtualLabId: string;
   courseId: string;
   templateProjectId: string;

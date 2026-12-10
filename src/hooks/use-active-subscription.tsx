@@ -1,20 +1,24 @@
-import { useQuery } from '@apollo/client/react';
+import {
+  ActiveSubscriptionDocument,
+  SubscriptionKind,
+  SubscriptionStatus,
+} from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 
-import { ActiveSubscriptionDocument } from '@/api/workspace-manager/gql/graphql';
+import type { TActiveSubscriptionQuery } from '@/api/workspace-manager/gql/graphql';
 
-import type { ActiveSubscriptionQuery } from '@/api/workspace-manager/gql/graphql';
-
-export type ActiveSubscription = NonNullable<
-  ActiveSubscriptionQuery['viewer']['activeSubscription']
+export type TActiveSubscription = NonNullable<
+  TActiveSubscriptionQuery['viewer']['activeSubscription']
 >;
 
-/** The caller's plan, and whether paid features are off (free, not active, or unknown). */
 export function useActiveSubscription() {
-  const { data, loading, error } = useQuery(ActiveSubscriptionDocument);
+  const { data, loading, error } = useWorkspaceQuery(ActiveSubscriptionDocument);
   const subscription = data?.viewer.activeSubscription ?? null;
 
   const forbiddenOperation =
-    !!error || subscription?.kind === 'FREE' || subscription?.status !== 'ACTIVE';
+    !!error ||
+    subscription?.kind === SubscriptionKind.Free ||
+    subscription?.status !== SubscriptionStatus.Active;
 
   return {
     loading,

@@ -2,8 +2,7 @@ import { InMemoryCache } from '@apollo/client';
 import { describe, expect, it } from 'vitest';
 
 import { typePolicies } from '@/api/workspace-manager/cache';
-import { getFragmentData } from '@/api/workspace-manager/gql';
-import { ProjectTeamDocument, TeamMemberFragmentDoc } from '@/api/workspace-manager/gql/graphql';
+import { ProjectTeamDocument } from '@/api/workspace-manager/gql/graphql';
 import { editMembers } from '@/ui/segments/project/team/team-row';
 
 const variables = { virtualLabUuid: 'lab-1', projectUuid: 'p-1' };
@@ -49,10 +48,7 @@ function seed() {
 }
 
 const read = (cache: InMemoryCache) =>
-  getFragmentData(
-    TeamMemberFragmentDoc,
-    cache.readQuery({ query: ProjectTeamDocument, variables })?.project?.members.items ?? []
-  );
+  cache.readQuery({ query: ProjectTeamDocument, variables })?.project?.members.items ?? [];
 
 describe('editMembers', () => {
   it('sets a role in the cached page', () => {

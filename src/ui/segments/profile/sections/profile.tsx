@@ -1,12 +1,12 @@
 import { LoadingOutlined } from '@ant-design/icons';
-import { useQuery } from '@apollo/client/react';
 
 import { UserProfileDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { ErrorMinimal } from '@/ui/molecules/feedback-card';
 import { Profile } from '@/ui/segments/profile/sections/profile-form/form';
 
 export function UserProfile() {
-  const { loading: isLoading, data, error } = useQuery(UserProfileDocument);
+  const { loading: isLoading, data, error } = useWorkspaceQuery(UserProfileDocument);
 
   if (isLoading) {
     return <LoadingOutlined className="text-white" spin />;

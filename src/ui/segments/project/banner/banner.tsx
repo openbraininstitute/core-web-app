@@ -1,7 +1,6 @@
 'use client';
 
 import { LoadingOutlined } from '@ant-design/icons';
-import { useMutation, useSuspenseQuery } from '@apollo/client/react';
 import { RiEditBoxLine } from '@remixicon/react';
 import { Form, type FormProps, Input } from 'antd';
 import { delay, get } from 'es-toolkit/compat';
@@ -14,6 +13,7 @@ import {
   ProjectShellDocument,
   UpdateProjectDetailsDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMutation, useWorkspaceSuspenseQuery } from '@/api/workspace-manager/hooks';
 import { useAppNotification } from '@/components/notification';
 import { config } from '@/config';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
@@ -49,8 +49,7 @@ export function ProjectCard(): ReactElement {
   const [mounted, setMounted] = useState(false);
   const { error: notifyError } = useAppNotification();
 
-  // The project layout preloads this document on the server.
-  const { data } = useSuspenseQuery(ProjectShellDocument, {
+  const { data } = useWorkspaceSuspenseQuery(ProjectShellDocument, {
     variables: { projectUuid: projectId },
   });
   const result = { name: data.project?.name ?? '', description: data.project?.description };
@@ -71,12 +70,13 @@ export function ProjectCard(): ReactElement {
   });
   const isVirtualLabAdmin = mounted ? permissionsResult.isVirtualLabAdmin : false;
 
-  const [updateProject, { loading: isPending }] = useMutation(UpdateProjectDetailsDocument);
+  const [updateProject, { loading: isPending }] = useWorkspaceMutation(
+    UpdateProjectDetailsDocument
+  );
   const mutateAsync = async (payload: TCardContent) => {
     try {
       const { data: updated } = await updateProject({
         variables: { input: { virtualLabUuid: virtualLabId, projectUuid: projectId, ...payload } },
-        // The new text shows at once; the answer (or a failure) settles it.
         optimisticResponse: {
           updateProject: {
             __typename: 'UpdateProjectPayload',

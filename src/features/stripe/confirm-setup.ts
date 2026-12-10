@@ -2,7 +2,7 @@ import { makeStripeBilling } from './utils';
 
 import type { Stripe, StripeElements } from '@stripe/stripe-js';
 import type { User } from 'next-auth';
-import type { BillingAddressInput } from '@/api/workspace-manager/gql/graphql';
+import type { TBillingAddressInput } from '@/api/workspace-manager/gql/graphql';
 
 export type StripeSetupConfirmationErrorReason = 'stripe_error' | 'missing_payment_method';
 
@@ -23,7 +23,7 @@ export async function confirmStripeSetupPaymentMethod({
   stripe,
   user,
 }: {
-  billingAddress: BillingAddressInput;
+  billingAddress: TBillingAddressInput;
   elements: StripeElements;
   returnUrl: string;
   stripe: Stripe;

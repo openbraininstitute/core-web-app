@@ -1,17 +1,21 @@
 'use client';
 
 import { LoadingOutlined, PlusOutlined } from '@ant-design/icons';
-import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
 import { Form, Input, Select } from 'antd';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { PayloadError, unwrapPayload } from '@/api/workspace-manager/errors';
 import {
-  ProjectCreationCreateDocument,
-  ProjectCreationLabsDocument,
-  ProjectCreationNameAvailableDocument,
+  AdminVirtualLabsDocument,
+  CreateProjectDocument,
+  ProjectNameAvailableDocument,
 } from '@/api/workspace-manager/gql/graphql';
+import {
+  useWorkspaceClient,
+  useWorkspaceMutation,
+  useWorkspaceQuery,
+} from '@/api/workspace-manager/hooks';
 import { useAppNotification } from '@/components/notification';
 import { config } from '@/config';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
@@ -34,7 +38,7 @@ export function CreationForm({
   const selectedVirtualLabId = fixedVirtualLabId ?? virtualLabId;
 
   const { success: notifySuccess, error: notifyError } = useAppNotification();
-  const client = useApolloClient();
+  const client = useWorkspaceClient();
 
   const { push: navigate } = useRouter();
   const [form] = Form.useForm<ProjectCreationFormValues>();
@@ -45,14 +49,17 @@ export function CreationForm({
     }
   }, [form, showVirtualLabSelect, selectedVirtualLabId]);
 
-  const { data: labsData, loading: virtualLabsLoading } = useQuery(ProjectCreationLabsDocument, {
-    skip: !showVirtualLabSelect,
-  });
+  const { data: labsData, loading: virtualLabsLoading } = useWorkspaceQuery(
+    AdminVirtualLabsDocument,
+    {
+      skip: !showVirtualLabSelect,
+    }
+  );
   const virtualLabs = labsData?.virtualLabs.items;
 
   const setRecentWorkspace = useSetRecentWorkspace();
 
-  const [createProject, { loading: isPending }] = useMutation(ProjectCreationCreateDocument);
+  const [createProject, { loading: isPending }] = useWorkspaceMutation(CreateProjectDocument);
 
   const mutateAsync = async (values: ProjectCreationFormValues) => {
     const virtualLabUuid = values.virtual_lab_id;
@@ -61,8 +68,6 @@ export function CreationForm({
         variables: {
           input: { virtualLabUuid, name: values.name, description: values.description || null },
         },
-        // The lab gained a project and the caller a membership: the screens showing them read
-        // them again.
         update: (cache) => {
           const lab = cache.identify({ __typename: 'VirtualLab', uuid: virtualLabUuid });
           cache.evict({ id: lab, fieldName: 'projects' });
@@ -207,7 +212,7 @@ export function CreationForm({
                 setValidName({ loading: true, status: null });
                 try {
                   const { data } = await client.query({
-                    query: ProjectCreationNameAvailableDocument,
+                    query: ProjectNameAvailableDocument,
                     variables: { virtualLabUuid: virtualLabIdForCheck, name },
                     fetchPolicy: 'network-only',
                   });

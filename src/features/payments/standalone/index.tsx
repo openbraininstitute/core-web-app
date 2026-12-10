@@ -1,9 +1,9 @@
 'use client';
 
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { skipToken, useQuery } from '@apollo/client/react';
 
 import { LabEmailVerificationDocument } from '@/api/workspace-manager/gql/graphql';
+import { skipToken, useWorkspaceQuery } from '@/api/workspace-manager/hooks';
 import { EmailVerification } from '@/features/email-verification';
 import { StandaloneStripePayment } from '@/features/payments/standalone/stripe-payment';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
@@ -26,7 +26,7 @@ export function StripePaymentFlow({
     };
   };
 }) {
-  const { data, loading } = useQuery(
+  const { data, loading } = useWorkspaceQuery(
     LabEmailVerificationDocument,
     virtualLabId ? { variables: { virtualLabUuid: virtualLabId } } : skipToken
   );

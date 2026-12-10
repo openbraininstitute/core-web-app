@@ -1,10 +1,10 @@
 import type { StripeAddressElementChangeEvent } from '@stripe/stripe-js';
 import type { User } from 'next-auth';
-import type { BillingAddressInput } from '@/api/workspace-manager/gql/graphql';
+import type { TBillingAddressInput } from '@/api/workspace-manager/gql/graphql';
 
 export function makeBillingAddressFromStripeEvent(
   event: StripeAddressElementChangeEvent
-): BillingAddressInput | null {
+): TBillingAddressInput | null {
   if (!event.value.address.country) {
     return null;
   }
@@ -20,7 +20,7 @@ export function makeBillingAddressFromStripeEvent(
   };
 }
 
-export function makeStripeBilling(address: BillingAddressInput, user: User) {
+export function makeStripeBilling(address: TBillingAddressInput, user: User) {
   return {
     email: user.email,
     name: address.name || user.name,

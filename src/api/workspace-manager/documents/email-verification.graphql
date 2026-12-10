@@ -1,4 +1,13 @@
-# Both countdowns: sending a code (request) and checking it (verify).
+query OwnedVirtualLabEmail {
+  viewer {
+    uuid
+    ownedVirtualLab {
+      uuid
+      referenceEmailVerifiedAt
+    }
+  }
+}
+
 query EmailVerificationState($virtualLabUuid: UUID!, $email: String!) {
   emailVerificationState(virtualLabUuid: $virtualLabUuid, email: $email) {
     request {
@@ -28,5 +37,12 @@ mutation ConfirmEmailVerification($input: ConfirmEmailVerificationInput!) {
     errors {
       ...UserErrorFields
     }
+  }
+}
+
+query LabEmailVerification($virtualLabUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    referenceEmailVerifiedAt
   }
 }

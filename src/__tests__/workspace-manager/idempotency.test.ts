@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { ApolloLink, gql } from '@apollo/client';
+import { ApolloClient, ApolloLink, gql, InMemoryCache } from '@apollo/client';
 import { buildSchema, isInputObjectType, isNonNullType } from 'graphql';
 import { firstValueFrom, of } from 'rxjs';
 import { describe, expect, it } from 'vitest';
@@ -9,8 +9,7 @@ import { IDEMPOTENT_MUTATIONS, idempotencyLink, uuidv7 } from '@/api/workspace-m
 
 describe('IDEMPOTENT_MUTATIONS', () => {
   it('is every mutation whose input takes clientMutationId (the server requires a key)', () => {
-    // assumeValidSDL: the server's `@legacy` directive is used on input fields it does not
-    // declare (a server-side schema bug that does not change what this test reads).
+    // assumeValidSDL: the server schema puts `@legacy` on input fields without declaring it there.
     const schema = buildSchema(readFileSync('src/api/workspace-manager/schema.graphql', 'utf8'), {
       assumeValidSDL: true,
     });
@@ -51,8 +50,11 @@ describe('idempotencyLink', () => {
     });
     const link = ApolloLink.from([idempotencyLink, capture]);
     await firstValueFrom(
-      // biome-ignore lint/suspicious/noExplicitAny: no client is needed to run two links
-      ApolloLink.execute(link, { query, context }, { client: {} as any })
+      ApolloLink.execute(
+        link,
+        { query, context },
+        { client: new ApolloClient({ cache: new InMemoryCache(), link: ApolloLink.empty() }) }
+      )
     );
     return headers;
   };

@@ -7,12 +7,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": [
-      "**",
-      "!.worktrees",
-      "!public/static/website-media",
-      "!src/api/workspace-manager/gql"
-    ]
+    "includes": ["**", "!.worktrees", "!public/static/website-media"]
   },
   "formatter": {
     "enabled": true,
@@ -49,7 +44,17 @@
         "useConst": "error",
         "useExportType": "error",
         "useImportType": "error",
-        "noNonNullAssertion": "warn"
+        "noNonNullAssertion": "warn",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@apollo/client": "Import Apollo through @/api/workspace-manager/hooks.",
+              "@apollo/client/react": "Import Apollo through @/api/workspace-manager/hooks.",
+              "@apollo/client/cache": "Import Apollo through @/api/workspace-manager/hooks."
+            }
+          }
+        }
       },
       "suspicious": {
         "noArrayIndexKey": "warn",
@@ -163,5 +168,23 @@
         }
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/api/workspace-manager/gql/**"],
+      "linter": {
+        "enabled": false
+      }
+    },
+    {
+      "includes": ["src/api/workspace-manager/**", "src/__tests__/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
+          }
+        }
+      }
+    }
+  ]
 }

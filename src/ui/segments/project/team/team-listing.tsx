@@ -1,50 +1,44 @@
 'use client';
-
 import { PlusOutlined } from '@ant-design/icons';
 import { List } from 'antd';
 import { sortBy } from 'es-toolkit/compat';
 import { useSession } from 'next-auth/react';
 import { useMemo } from 'react';
 
-import { getFragmentData } from '@/api/workspace-manager/gql';
-import { TeamInviteFragmentDoc, TeamMemberFragmentDoc } from '@/api/workspace-manager/gql/graphql';
+import { Role } from '@/api/workspace-manager/gql/graphql';
 import { MemberAvatarCasual } from '@/components/VirtualLab/create-entity-flows/common/member-avatar';
 import { Badge } from '@/ui/molecules/badge';
 import { Button } from '@/ui/molecules/button';
 import { RoleModifier } from '@/ui/segments/project/team/role-modifier';
-import { isMember, rowKey, rowName, type TeamRow } from '@/ui/segments/project/team/team-row';
+import { isMember, rowKey, rowName, type TTeamRow } from '@/ui/segments/project/team/team-row';
 import { extractInitials } from '@/util/slugify';
 import { cn } from '@/utils/css-class';
 
-import type { ProjectTeamQuery } from '@/api/workspace-manager/gql/graphql';
+import type { TProjectTeamQuery } from '@/api/workspace-manager/gql/graphql';
 
 export function ListingMembers({
   onAddMemberClick,
   team,
 }: {
   onAddMemberClick: () => void;
-  team: ProjectTeamQuery;
+  team: TProjectTeamQuery;
 }) {
   const { data } = useSession();
   const { project, virtualLab } = team;
   const ownerId = project?.ownerId;
   const virtualLabOwnerId = virtualLab?.ownerId;
-  const members = getFragmentData(TeamMemberFragmentDoc, project?.members.items ?? []);
-  const invites = getFragmentData(TeamInviteFragmentDoc, project?.invites.items ?? []);
+  const members = project?.members.items ?? [];
+  const invites = project?.invites.items ?? [];
 
-  // Admin ids for the role rules come from the members already loaded: no extra request.
-  const projectAdmins = members.filter((m) => m.role === 'ADMIN').map((m) => m.userId);
-  const virtualLabAdmins = getFragmentData(TeamMemberFragmentDoc, virtualLab?.members.items ?? [])
-    .filter((m) => m.role === 'ADMIN')
+  const projectAdmins = members.filter((m) => m.role === Role.Admin).map((m) => m.userId);
+  const virtualLabAdmins = (virtualLab?.members.items ?? [])
+    .filter((m) => m.role === Role.Admin)
     .map((m) => m.userId);
 
-  // The badge counts the loaded rows rather than selecting `memberCount` (two more Keycloak
-  // reads): a team is tens of people, so one page of 100 holds it; "+" if it ever does not.
   const total = members.length + invites.length;
   const more = project?.members.pageInfo.hasNextPage || project?.invites.pageInfo.hasNextPage;
 
-  // The server lists members admins first; the owner and the viewer go on top, invites last.
-  const orderedUsers = useMemo<Array<TeamRow>>(
+  const orderedUsers = useMemo<Array<TTeamRow>>(
     () => [
       ...sortBy(members, [
         (member) => (member.userId === ownerId ? 0 : 1),
@@ -110,7 +104,7 @@ export function ListingMembers({
                       isMember(record) &&
                       (ownerId === record.userId || virtualLabAdmins.includes(record.userId))
                     }
-                    shape={record.role === 'ADMIN' ? 'square' : 'circle'}
+                    shape={record.role === Role.Admin ? 'square' : 'circle'}
                     key={`project-avatar-${rowKey(record)}`}
                     index={index}
                     size="small"

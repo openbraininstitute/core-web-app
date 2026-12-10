@@ -1,0 +1,161 @@
+mutation ClaimEnrolment($input: ClaimEnrolmentInput!) {
+  claimEnrolment(input: $input) {
+    enrolment {
+      uuid
+      courseUuid
+      projectUuid
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+query ClaimedEnrolmentCourse($projectUuid: UUID!) {
+  project(uuid: $projectUuid) {
+    uuid
+    virtualLabUuid
+    virtualLab {
+      uuid
+      name
+      course {
+        uuid
+        startDate
+      }
+    }
+  }
+}
+
+query CourseNotStarted($virtualLabUuid: UUID!, $projectUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    course {
+      uuid
+      startDate
+    }
+  }
+  project(uuid: $projectUuid) {
+    uuid
+    name
+  }
+}
+
+query CourseManagement(
+  $virtualLabUuid: UUID!
+  $seatOffset: Int! = 0
+  $seatLimit: Int! = 100
+  $enrolmentOffset: Int! = 0
+  $enrolmentLimit: Int! = 100
+) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    name
+    course {
+      uuid
+      templateProjectUuid
+      startDate
+      endDate
+      lastDropDate
+      creditsPerSeat
+      seats(offset: $seatOffset, limit: $seatLimit) {
+        items {
+          uuid
+          enrolmentUuid
+          previouslyDropped
+        }
+        pageInfo {
+          hasNextPage
+        }
+      }
+      enrolments(offset: $enrolmentOffset, limit: $enrolmentLimit) {
+        items {
+          uuid
+          projectUuid
+          seatUuid
+          contactEmail
+          studentId
+          claimedBy
+          isDropped
+          activatedAt
+          createdAt
+        }
+        pageInfo {
+          hasNextPage
+        }
+      }
+    }
+  }
+}
+
+query ProjectShellCourse($virtualLabUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    course {
+      uuid
+      startDate
+    }
+  }
+}
+
+mutation ActivateEnrolment($input: ActivateEnrolmentInput!) {
+  activateEnrolment(input: $input) {
+    enrolment {
+      uuid
+      projectUuid
+      activatedAt
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+query CourseStudentProjects($virtualLabUuid: UUID!, $offset: Int!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    course {
+      uuid
+      enrolments(offset: $offset, limit: 100) {
+        items {
+          uuid
+          projectUuid
+        }
+        pageInfo {
+          hasNextPage
+        }
+      }
+    }
+  }
+}
+
+mutation AssignSeats($input: AssignSeatsInput!) {
+  assignSeats(input: $input) {
+    assignments {
+      email
+      studentId
+      state
+      enrolment {
+        uuid
+        projectUuid
+      }
+      error {
+        message
+      }
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+mutation DropSeats($input: DropSeatsInput!) {
+  dropSeats(input: $input) {
+    seats {
+      seatUuid
+      state
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
