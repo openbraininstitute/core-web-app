@@ -8,7 +8,6 @@ import { useCircuitDrawsEachCell } from '@/features/scan-config/components/circu
 import { CircuitPreview } from '@/features/scan-config/components/model-preview/circuit-preview';
 import {
   resolveEnableCellHover,
-  resolveEnableElectrodes,
   resolveExplicitLocationsBlockTypes,
   resolveSingleMorphology,
 } from '@/features/scan-config/components/model-preview/resolve-enable-electrodes';
@@ -25,8 +24,6 @@ export function ModelPreview({
   form,
   electrodes,
   defaultNeuronOpacity,
-  /** Host opt-out for electrode overlays; on when omitted. */
-  electrodeOverlaysEnabled = true,
   /** Domain-resolved viewer features (electrodes / colorBy / hover / nodes table). */
   viewerFeatures,
 }: {
@@ -40,7 +37,6 @@ export function ModelPreview({
    * details, …). Omit for 100%; pass e.g. 0.2 when electrodes should dominate.
    */
   defaultNeuronOpacity?: number;
-  electrodeOverlaysEnabled?: boolean;
   viewerFeatures?: Partial<IEntityViewerFeatures>;
 }) {
   const viewerForm = useMemo(
@@ -69,24 +65,12 @@ export function ModelPreview({
       domainCellHover: viewerFeatures?.cellHover,
       scale: circuit.scale,
     }),
-    electrodes:
-      domainElectrodes &&
-      resolveEnableElectrodes({
-        featureEnabled: electrodeOverlaysEnabled,
-        scale: circuit.scale,
-        // ERA build opts into electrodes for single-neuron circuits too.
-        allowSingleScale: domainElectrodes,
-      }),
+    electrodes: domainElectrodes,
   });
 
   const featuresForLarge: Partial<IEntityViewerFeatures> = {
     ...viewerFeatures,
-    electrodes:
-      domainElectrodes &&
-      resolveEnableElectrodes({
-        featureEnabled: electrodeOverlaysEnabled,
-        largeCircuit: true,
-      }),
+    electrodes: domainElectrodes,
   };
 
   return (
