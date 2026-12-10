@@ -4,6 +4,7 @@ import z from 'zod';
 
 import { getEntityByRoute } from '@/api/entitycore/queries/general/entity';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import { ApiError } from '@/api/error';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { DAY_MS } from '@/features/logbook/constants';
 import { EntityType } from '@/features/logbook/types';
@@ -16,12 +17,53 @@ import type { WorkspaceContext } from '@/types/common';
 const EntityIdSchema = z.uuid();
 
 const routes: Readonly<Partial<Record<TEntityType, string>>> = {
-  [EntityType.Simulation]: 'simulation-result',
+  [EntityType.Simulation]: 'simulation',
+  [EntityType.SimulationResult]: 'simulation-result',
   [EntityType.BrainRegion]: 'brain-region',
 };
 
 export const routeOfType = (type: string): string | null =>
   Object.hasOwn(routes, type) ? (routes[type as TEntityType] ?? null) : null;
+
+/**
+ * Card types that used to name another entity. Cards live in the log's markdown, so an old card
+ * keeps its old type: a `simulation` card saved before December 2026 holds a simulation result.
+ * Such a card asks for the current meaning first, and for the old one only on a 404.
+ */
+const formerTypes: Readonly<Partial<Record<TEntityType, TEntityType>>> = {
+  [EntityType.Simulation]: EntityType.SimulationResult,
+};
+
+const formerTypeOf = (type: string): TEntityType | null =>
+  Object.hasOwn(formerTypes, type) ? (formerTypes[type as TEntityType] ?? null) : null;
+
+/** The type a card stands for: its saved type, or the old meaning it was loaded as. */
+export function cardTypeOf(type: string, entity: IEntity | undefined): string {
+  const former = formerTypeOf(type);
+  return isNotNil(former) && entity?.type === former ? former : type;
+}
+
+const isNotFound = (error: unknown): boolean =>
+  error instanceof ApiError && error.cause?.status === 404;
+
+/** Reads an entity by its route; a card of an old meaning gets a second try there on a 404. */
+async function entityByRoute(
+  type: string,
+  id: string,
+  project: WorkspaceContext,
+  signal: AbortSignal
+): Promise<IEntity> {
+  const read = (route: string) =>
+    getEntityByRoute<IEntity>({ route, id, context: project, signal });
+  try {
+    return await read(routeOfType(type) ?? '');
+  } catch (error) {
+    const former = formerTypeOf(type);
+    const formerRoute = isNil(former) ? null : routeOfType(former);
+    if (isNil(former) || isNil(formerRoute) || !isNotFound(error)) throw error;
+    return { ...(await read(formerRoute)), type: former };
+  }
+}
 
 const coreOfBlock: Readonly<Partial<Record<TEntityType, TExtendedEntitiesTypeDict>>> = {
   [EntityType.Circuit]: ExtendedEntitiesTypeDict.Circuit,
@@ -59,7 +101,7 @@ export const entityQuery = (type: string, id: string, project: WorkspaceContext)
     queryFn: async ({ signal }): Promise<IEntity> =>
       isNotNil(config)
         ? ((await config.api.query.one({ id, context: project })) as IEntity)
-        : getEntityByRoute<IEntity>({ route: route ?? '', id, context: project, signal }),
+        : entityByRoute(type, id, project, signal),
     staleTime: DAY_MS,
     retry: false,
   });
