@@ -11,6 +11,7 @@ vi.mock('@/auth-fetch', () => ({
 
 vi.mock('@/config', () => ({ config: { NOTEBOOK_API_URL: 'http://svc/api/notebook_service' } }));
 
+import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import {
   getNotebookSessionActivity,
   listNotebookSessions,
@@ -89,26 +90,41 @@ describe('notebook sessions client', () => {
     expect(init.method).toBe('GET');
   });
 
-  it('starts a session with a profile and a template', async () => {
+  it('starts a session with a profile and a notebook', async () => {
     authFetchMock.mockResolvedValue(
       jsonResponse(200, { session_number: 1, url: 'u', message: 'm' })
     );
     await startNotebookSession({
       ...SCOPE,
       profile: 'large',
-      template: { id: 'tpl', filename: 'a.ipynb' },
+      notebook: { id: 'tpl', type: EntityTypeDict.AnalysisNotebookTemplate },
     });
     const [url, init] = authFetchMock.mock.calls[0];
     expect(url).toBe('http://svc/api/notebook_service/sessions');
     expect(JSON.parse(init.body)).toEqual({
       ...SCOPE,
       profile: 'large',
-      analysis_notebook_template_id: 'tpl',
-      analysis_notebook_template_filename: 'a.ipynb',
+      notebook_entity_id: 'tpl',
+      notebook_entity_type: EntityTypeDict.AnalysisNotebookTemplate,
     });
   });
 
-  it('omits profile and template when not given', async () => {
+  it('opens a result notebook in an existing session', async () => {
+    authFetchMock.mockResolvedValue(
+      jsonResponse(200, { session_number: 2, url: 'u', message: 'm' })
+    );
+    await openNotebookSession(2, {
+      ...SCOPE,
+      notebook: { id: 'res', type: EntityTypeDict.AnalysisNotebookResult },
+    });
+    expect(JSON.parse(authFetchMock.mock.calls[0][1].body)).toEqual({
+      ...SCOPE,
+      notebook_entity_id: 'res',
+      notebook_entity_type: EntityTypeDict.AnalysisNotebookResult,
+    });
+  });
+
+  it('omits profile and notebook when not given', async () => {
     authFetchMock.mockResolvedValue(
       jsonResponse(200, { session_number: 0, url: 'u', message: 'm' })
     );

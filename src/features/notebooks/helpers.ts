@@ -2,12 +2,14 @@ import { formatDistance } from 'date-fns';
 import { createElement } from 'react';
 import { match, P } from 'ts-pattern';
 
+import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { HubTabOutcome, KernelState, type THubTabOutcome } from '@/features/notebooks/types';
 import {
   type INotebookSessionActivity,
   type NotebookProfile,
   NotebookSessionKind,
   NotebookSessionState,
+  type TNotebookEntityType,
   type TNotebookSession,
   type TOpenableSession,
 } from '@/services/notebooks';
@@ -103,3 +105,6 @@ export function kernelStatus(
     .with({ execution_state: KernelState.Idle }, () => ({ label: 'Idle', warn: false }))
     .otherwise(() => ({ label: 'Unknown', warn: true }));
 }
+
+export const notebookEntityType = (isTemplate: boolean): TNotebookEntityType =>
+  isTemplate ? EntityTypeDict.AnalysisNotebookTemplate : EntityTypeDict.AnalysisNotebookResult;

@@ -32,11 +32,12 @@ import {
 import {
   getNotebookProfiles,
   getNotebookSessionActivity,
-  type INotebookTemplateRef,
+  type INotebookRef,
   listNotebookSessions,
   openNotebookSession,
   startNotebookSession,
   stopNotebookSession,
+  type TNotebookEntityType,
 } from '@/services/notebooks';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
@@ -94,7 +95,7 @@ type TLaunchVariables = {
   /** Run target that started the launch; unset for a bare JupyterHub. */
   targetKey?: string;
   profile?: string;
-  template?: INotebookTemplateRef;
+  notebook?: INotebookRef;
   /** Compute cell to start in instead of the virtual lab's own. */
   cloud?: string;
   /** Open a running or starting session instead of starting one (course students). */
@@ -185,14 +186,14 @@ export function useJupyterHubSessions({
       if (existing !== null) {
         const response = await openNotebookSession(existing, {
           ...launchScope,
-          template: variables.template,
+          notebook: variables.notebook,
         });
         return { started: false, url: response.url };
       }
       const response = await startNotebookSession({
         ...launchScope,
         profile: variables.profile,
-        template: variables.template,
+        notebook: variables.notebook,
       });
       return { started: true, url: response.url };
     },
@@ -273,10 +274,12 @@ export function useJupyterHubSessions({
 
 export function useRunNotebook({
   id,
+  type,
   assets,
   enabled = true,
 }: {
   id: string;
+  type: TNotebookEntityType;
   assets: IAsset[];
   enabled?: boolean;
 }) {
@@ -294,9 +297,7 @@ export function useRunNotebook({
   const runTargets = buildRunTargets(config.DEPLOYMENT_ENV);
 
   const asset = getAsset({ assets, label: AssetLabel.jupyter_notebook }).getOneOrNull();
-  const template: INotebookTemplateRef | undefined = asset
-    ? { id, filename: asset.path }
-    : undefined;
+  const notebook: INotebookRef | undefined = asset ? { id, type } : undefined;
 
   const runningTarget = hub.pendingLaunch?.targetKey ?? null;
 
@@ -311,11 +312,11 @@ export function useRunNotebook({
     reuseExisting?: boolean;
     sessionNumber?: number;
   } = {}) {
-    if (!template || !virtualLabData) return;
+    if (!notebook || !virtualLabData) return;
     return hub.launch({
       targetKey: target.key,
       profile,
-      template,
+      notebook,
       reuseExisting,
       sessionNumber,
       cloud: target.cloud,
@@ -332,7 +333,7 @@ export function useRunNotebook({
     profiles,
     defaultProfile,
     virtualLabData,
-    runSessionPanel: template
+    runSessionPanel: notebook
       ? hub.panelFor(SessionPanelMode.Notebook, (sessionNumber) => run({ sessionNumber }))
       : hub.panel,
   };

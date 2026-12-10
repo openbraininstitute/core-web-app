@@ -30,6 +30,7 @@ import { type TViewVariant, ViewVariant } from '@/constants';
 import { invalidateEntityListings } from '@/features/data-grid/listing-queries';
 import { studentProjectIds } from '@/features/notebooks/assignment-id-conflict';
 import { SessionSizePanel } from '@/features/notebooks/components/session-size-panel';
+import { notebookEntityType } from '@/features/notebooks/helpers';
 import { useRunNotebook } from '@/features/notebooks/hooks/use-run-notebook';
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { downloadArchive, downloadFailedNotification } from '@/services/entity-download';
@@ -135,6 +136,7 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
     runSessionPanel,
   } = useRunNotebook({
     id: record.id,
+    type: notebookEntityType(isTemplate),
     assets,
   });
 
@@ -309,7 +311,7 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
           </MiniActionIcon>
         )}
 
-        {isTemplate && isCourseStudentProject && (
+        {isCourseStudentProject && (
           <MiniActionIcon
             label="Run notebook"
             testId="notebook-run-default-button"
@@ -325,8 +327,7 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
           </MiniActionIcon>
         )}
 
-        {isTemplate &&
-          !isCourseStudentProject &&
+        {!isCourseStudentProject &&
           runTargets.map((target) => (
             <Dropdown
               key={target.key}

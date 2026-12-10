@@ -19,6 +19,7 @@ import { useAppNotification } from '@/components/notification';
 import { type TViewVariant, ViewVariant } from '@/constants';
 import { invalidateEntityListings } from '@/features/data-grid/listing-queries';
 import { SessionSizePanel } from '@/features/notebooks/components/session-size-panel';
+import { notebookEntityType } from '@/features/notebooks/helpers';
 import { useRunNotebook } from '@/features/notebooks/hooks/use-run-notebook';
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { downloadArchive, downloadFailedNotification } from '@/services/entity-download';
@@ -115,7 +116,11 @@ export function NotebookActionMenu({
     defaultProfile,
     virtualLabData,
     runSessionPanel,
-  } = useRunNotebook({ id: entity.id, assets: entity.assets });
+  } = useRunNotebook({
+    id: entity.id,
+    type: notebookEntityType(isTemplate),
+    assets: entity.assets,
+  });
 
   // Course students run with the backend default size instead of choosing one.
   const isCourseStudentProject =
@@ -241,44 +246,43 @@ export function NotebookActionMenu({
         </Action>
       ) : null}
 
-      {isTemplate &&
-        runTargets.map((target) => (
-          <SizePicker
-            key={target.key}
-            disabled={isCourseStudentProject}
-            busy={launchBusy}
-            profiles={profiles}
-            defaultProfile={defaultProfile}
-            sessionPanel={runSessionPanel}
-            onSelect={(profileName) => run({ target, profile: profileName })}
+      {runTargets.map((target) => (
+        <SizePicker
+          key={target.key}
+          disabled={isCourseStudentProject}
+          busy={launchBusy}
+          profiles={profiles}
+          defaultProfile={defaultProfile}
+          sessionPanel={runSessionPanel}
+          onSelect={(profileName) => run({ target, profile: profileName })}
+        >
+          <Action
+            variant={variant}
+            kind={ActionKind.Button}
+            disabled={launchBusy}
+            onClick={
+              isCourseStudentProject ? () => run({ target, reuseExisting: true }) : undefined
+            }
+            testId={`notebook-run-${target.key}-button`}
+            icon={
+              runningTarget === target.key ? (
+                <LoadingOutlined />
+              ) : (
+                <target.Icon className="size-4" />
+              )
+            }
           >
-            <Action
-              variant={variant}
-              kind={ActionKind.Button}
-              disabled={launchBusy}
-              onClick={
-                isCourseStudentProject ? () => run({ target, reuseExisting: true }) : undefined
-              }
-              testId={`notebook-run-${target.key}-button`}
-              icon={
-                runningTarget === target.key ? (
-                  <LoadingOutlined />
-                ) : (
-                  <target.Icon className="size-4" />
-                )
-              }
-            >
-              <div className="flex flex-col items-start">
-                {target.hideInProduction && (
-                  <small className="text-gray-500 text-xs font-light mb-0 leading-2.5">
-                    Hidden in production
-                  </small>
-                )}
-                {runningTarget === target.key ? 'Starting...' : target.label}
-              </div>
-            </Action>
-          </SizePicker>
-        ))}
+            <div className="flex flex-col items-start">
+              {target.hideInProduction && (
+                <small className="text-gray-500 text-xs font-light mb-0 leading-2.5">
+                  Hidden in production
+                </small>
+              )}
+              {runningTarget === target.key ? 'Starting...' : target.label}
+            </div>
+          </Action>
+        </SizePicker>
+      ))}
 
       {isPrivate && !hideDelete ? (
         <Popconfirm
