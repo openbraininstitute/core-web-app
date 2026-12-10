@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { isNil, isNotNil } from 'es-toolkit';
 import { lazy } from 'react';
+import { match, P } from 'ts-pattern';
 
 import { getEntity } from '@/api/entitycore/queries/general/entity';
 import { EntityTypeDict } from '@/api/entitycore/types';
@@ -79,12 +80,14 @@ export function viewTargetOf({
 }: ITargetInput & { readonly ranOnType?: string }): IViewTarget | null {
   const base = baseTypeOf(type);
   if (isNil(base)) return null;
-  const ranOn = ranOnOf({ type, entity });
-  const target = isNil(SIMULATED[base])
-    ? { type: base, entityId }
-    : isNil(ranOn)
-      ? null
-      : { type: ranOn.type ?? ranOnType, entityId: ranOn.entityId };
+  const target = match({ simulated: isNotNil(SIMULATED[base]), ranOn: ranOnOf({ type, entity }) })
+    .with({ simulated: false }, () => ({ type: base, entityId }))
+    .with({ ranOn: P.nullish }, () => null) // a simulation card still loading
+    .with({ ranOn: P.nonNullable }, ({ ranOn }) => ({
+      type: ranOn.type ?? ranOnType,
+      entityId: ranOn.entityId,
+    }))
+    .exhaustive();
   return isNotNil(target?.type) && Object.hasOwn(VIEWERS, target.type)
     ? { type: target.type, entityId: target.entityId }
     : null;

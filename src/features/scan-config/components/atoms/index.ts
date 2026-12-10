@@ -217,16 +217,13 @@ export const simulationsByCampaignIdAtomFamily = readAtomFamilyWithExpiration(
 export function useModelQuery({
   id,
   context,
-  type,
 }: {
   id: string | Nullish;
   context: WorkspaceContext;
-  /** The entity's type when the caller has it (a simulation's `entity_type`): skips one request. */
-  type?: TEntityTypeDict | Nullish;
 }) {
   const params = { id, context };
   const {
-    data: lookedUpType,
+    data: entityType,
     isLoading: entityLoading,
     error: entityError,
   } = useQuery({
@@ -235,9 +232,8 @@ export function useModelQuery({
     // @ts-expect-error this query won't start without the id
     queryFn: () => getEntity(params),
     select: (r) => r.type,
-    enabled: !!id && !type,
+    enabled: !!id,
   });
-  const entityType = type ?? lookedUpType;
 
   const {
     data: entity,

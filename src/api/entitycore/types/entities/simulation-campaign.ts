@@ -1,6 +1,6 @@
 import z from 'zod';
 
-import { EntityTypeDict, type TEntityTypeDict } from '@/api/entitycore/types/entity-type';
+import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 
 import type {
   TCircuitBuildCategoryDictionary,
@@ -34,8 +34,6 @@ interface ISimulationBase extends EntityCoreIdentifiable {
   description: string;
   simulation_campaign_id: string;
   entity_id: string;
-  /** The type of the simulated entity (circuit, memodel...); older EntityCore leaves it out. */
-  entity_type?: TEntityTypeDict;
   scan_parameters: Record<string, any>;
 }
 
@@ -44,8 +42,6 @@ interface ICircuitSimulationCampaignBase {
   description: string;
   scan_parameters: { [key: string]: any };
   entity_id: string;
-  /** The type of the simulated entity (circuit, memodel...); older EntityCore leaves it out. */
-  entity_type?: TEntityTypeDict;
   simulations?: Array<ISimulationBase>;
 }
 

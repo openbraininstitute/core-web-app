@@ -163,11 +163,7 @@ export function SimulationFiles({
     });
   }, [inputFilesWithLogs, selectedAssetPath]);
 
-  const { entity: model, entityType } = useModelQuery({
-    id: simulation.entity_id,
-    type: simulation.entity_type,
-    context,
-  });
+  const { entity: model, entityType } = useModelQuery({ id: simulation.entity_id, context });
   const recordingsFirst = entityType === EntityTypeDict.IonChannelModel;
   const prioritizedOutputFiles = useMemo(
     () => prioritizeOutputFiles(outputFilesWithLogs, selectedAssetPath, recordingsFirst),
@@ -346,7 +342,6 @@ function useInputFiles(
 ): [boolean, TAssetBackedFile[]] {
   const { entity, isLoading } = useModelQuery({
     id: simulation.entity_id,
-    type: simulation.entity_type,
     context,
   });
 

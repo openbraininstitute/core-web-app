@@ -66,7 +66,9 @@ export interface IActivityRun {
 export interface IEntity
   extends Readonly<Pick<EntityCoreIdentifiableNamed, 'id' | 'name'>>,
     Readonly<Partial<Pick<Timestamps, 'creation_date'>>>,
-    Readonly<Partial<Pick<EntityCoreResource, 'type' | 'assets'>>> {
+    Readonly<Partial<Pick<EntityCoreResource, 'assets'>>> {
+  /** The EntityCore type as sent; some (`simulation_result`) are not in TEntityTypeDict. */
+  readonly type?: string;
   readonly created_by?: Readonly<Pick<IPlatformUser, 'pref_label'>>;
   readonly brain_region?: Readonly<Pick<BrainRegionHierarchyBase, 'name'>> | null;
   readonly subject?: { readonly species?: Readonly<Pick<NestedSpecies, 'name'>> | null } | null;

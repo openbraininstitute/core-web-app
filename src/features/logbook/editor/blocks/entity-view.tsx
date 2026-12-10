@@ -6,6 +6,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { match } from 'ts-pattern';
 
 import {
+  cardTypeOf,
   coreTypeOf,
   entityConfigOf,
   entityQuery,
@@ -32,12 +33,13 @@ export function EntityView({ node, selected, updateAttributes, deleteNode }: Nod
   const openPicker = useEntityPicker();
   // The picker is null wherever the page can't be edited; `editor.isEditable` would go stale here.
   const canEdit = isNotNil(openPicker);
-  const type = String(node.attrs['type']);
+  const savedType = String(node.attrs['type']);
   const entityId = String(node.attrs['entityId']);
   const label = String(node.attrs['label']);
+  const entity = useQuery(entityQuery(savedType, entityId, project));
+  const type = cardTypeOf(savedType, entity.data);
   const look = lookOfType(type);
   const known = isNotNil(entityConfigOf(type)) || isNotNil(routeOfType(type));
-  const entity = useQuery(entityQuery(type, entityId, project));
   const [open3d, setOpen3d] = useState(false);
 
   const region = entity.data?.brain_region?.name ?? (known ? null : 'Not in this catalogue');
