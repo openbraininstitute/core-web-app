@@ -132,8 +132,8 @@ export function BrowseLinkContent({
 
   return (
     <div className="group flex w-full items-center justify-center gap-0">
-      <div className="flex w-full items-center">
-        <div className="relative flex w-full items-center">
+      <div className="flex w-full min-w-0 items-center">
+        <div className="relative flex w-full min-w-0 items-center">
           <Button
             asChild
             rounded
