@@ -35,6 +35,8 @@ A single guard clause (`if (isNil(x)) return;`) and a plain two-way ternary stay
 - New entitycore requests go in `src/api/entitycore/` (requests in `queries/<domain>/<entity>.ts`, types in `types/`).
 - Other services follow the same rule, each in its own folder: `src/api/one/`, `src/api/small-scale-simulator/`, `src/api/thumbnail-svc/`, `src/api/virtual-lab-svc/`, `src/api/entity-download/`, ...
 - A new service gets a new folder in `src/api/`.
+- Workspace manager (labs, projects, members, billing, courses) is GraphQL: every query, mutation and fragment goes in
+  `src/api/workspace-manager/documents/<domain>.graphql`, then `pnpm codegen`. See `src/api/workspace-manager/README.md`.
 - Components and features call these functions; they do not build request URLs themselves.
 - An entitycore entity type is built from the base types in `src/api/entitycore/types/shared/global.ts`
   (`EntityCoreIdentifiableNamed`, `Timestamps`, `EntityAuthorization`, `IAsset`, `IPlatformUser`, ...) with `extends`, `Pick` and `Omit`.
@@ -56,7 +58,8 @@ if (status === AuthStatus.Authenticated) { ... }
 ```
 
 ### 9. Server data uses TanStack Query, not Jotai
-- Anything fetched from a server is TanStack Query.
+- Anything fetched from a server is TanStack Query, except workspace manager data: that is Apollo Client, through the
+  wrappers in `src/api/workspace-manager/hooks.ts`.
 - Jotai atoms only hold synchronous UI state.
 
 ### 10. One wrapper hook per library
