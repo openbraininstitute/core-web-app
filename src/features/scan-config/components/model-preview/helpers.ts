@@ -59,22 +59,13 @@ export function shouldShowCircuitModelPreview(options: {
 /**
  * Host-owned initial neuron opacity for the circuit viewer.
  *
- * Dim only when electrode overlays are enabled and the host is the
- * extracellular recording array campaign — not inferred inside the viewer.
+ * Dim only when the host is the extracellular recording array campaign — not
+ * inferred inside the viewer.
  */
-export function resolveHostNeuronOpacity(options: {
-  electrodeOverlaysEnabled: boolean;
-  generatedApiPath: string | undefined;
-}): number | undefined {
-  return match(options)
-    .with(
-      {
-        electrodeOverlaysEnabled: true,
-        generatedApiPath: ScanConfigGeneratedApiPath.CreateExtracellularRecordingArray,
-      },
-      () => ELECTRODE_FOCUSED_NEURON_OPACITY
-    )
-    .otherwise(() => undefined);
+export function resolveHostNeuronOpacity(generatedApiPath: string | undefined): number | undefined {
+  return generatedApiPath === ScanConfigGeneratedApiPath.CreateExtracellularRecordingArray
+    ? ELECTRODE_FOCUSED_NEURON_OPACITY
+    : undefined;
 }
 
 /** Exclusive right-column preview modes (entity picker vs model surface). */

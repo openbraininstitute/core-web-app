@@ -4,8 +4,6 @@ import { memo, useMemo } from 'react';
 import { match } from 'ts-pattern';
 
 import { EntityTypeDict } from '@/api/entitycore/types';
-import { useFlag } from '@/features/feature-flags';
-import { electrodeOverlaysFlag } from '@/features/feature-flags/flags';
 import { useCircuitDrawsEachCell } from '@/features/scan-config/components/circuit-viz/sources/draws-morphologies';
 import { CircuitPreview } from '@/features/scan-config/components/model-preview/circuit-preview';
 import {
@@ -27,11 +25,8 @@ export function ModelPreview({
   form,
   electrodes,
   defaultNeuronOpacity,
-  /**
-   * When set, overrides the feature flag for electrode overlays.
-   * Useful for data-details hosts that opt in/out independently of the build flag.
-   */
-  electrodeOverlaysEnabled,
+  /** Host opt-out for electrode overlays; on when omitted. */
+  electrodeOverlaysEnabled = true,
   /** Domain-resolved viewer features (electrodes / colorBy / hover / nodes table). */
   viewerFeatures,
 }: {
@@ -45,14 +40,9 @@ export function ModelPreview({
    * details, …). Omit for 100%; pass e.g. 0.2 when electrodes should dominate.
    */
   defaultNeuronOpacity?: number;
-  /**
-   * Explicit electrode-overlay gate. When omitted, uses
-   * {@link electrodeOverlaysFlag}.
-   */
   electrodeOverlaysEnabled?: boolean;
   viewerFeatures?: Partial<IEntityViewerFeatures>;
 }) {
-  const flagEnabled = useFlag(electrodeOverlaysFlag.key);
   const viewerForm = useMemo(
     () =>
       form
@@ -71,7 +61,6 @@ export function ModelPreview({
     model.type === EntityTypeDict.Circuit ? (model as ICircuit) : undefined,
     (viewerForm?.explicitLocationsBlockTypes.length ?? 0) > 0
   );
-  const featureEnabled = electrodeOverlaysEnabled ?? !!flagEnabled;
   const domainElectrodes = viewerFeatures?.electrodes ?? false;
 
   const featuresForSmall = (circuit: ICircuit): Partial<IEntityViewerFeatures> => ({
@@ -83,7 +72,7 @@ export function ModelPreview({
     electrodes:
       domainElectrodes &&
       resolveEnableElectrodes({
-        featureEnabled,
+        featureEnabled: electrodeOverlaysEnabled,
         scale: circuit.scale,
         // ERA build opts into electrodes for single-neuron circuits too.
         allowSingleScale: domainElectrodes,
@@ -95,7 +84,7 @@ export function ModelPreview({
     electrodes:
       domainElectrodes &&
       resolveEnableElectrodes({
-        featureEnabled,
+        featureEnabled: electrodeOverlaysEnabled,
         largeCircuit: true,
       }),
   };
