@@ -21,7 +21,7 @@ type PageInfo = { offset: number; limit: number; hasNextPage: boolean; __typenam
 type OffsetPage = {
   __typename?: string;
   items: ReadonlyArray<unknown>;
-  pageInfo: PageInfo;
+  pageInfo?: PageInfo; // absent when the query did not select it
   totalCount?: number;
 };
 
@@ -56,7 +56,9 @@ export function offsetPage(
         items[offset + index] = item;
       });
       let end = existing?.end;
-      if (!incoming.pageInfo.hasNextPage) {
+      // Only a page that says "no next page" ends the list; a query that did not select
+      // `pageInfo` tells us nothing, so it must not truncate rows.
+      if (incoming.pageInfo?.hasNextPage === false) {
         end = offset + incoming.items.length;
         items.length = end;
       } else if (end !== undefined && items.length > end) {
@@ -66,6 +68,7 @@ export function offsetPage(
         ...incoming,
         items,
         end,
+        pageInfo: incoming.pageInfo ?? existing?.pageInfo,
         totalCount: incoming.totalCount ?? existing?.totalCount,
       };
     },
@@ -79,12 +82,12 @@ export function offsetPage(
       if (items.length < wanted || items.some((item) => item === undefined)) return undefined;
       const hasNextPage =
         end === undefined
-          ? existing.items.length > offset + limit || existing.pageInfo.hasNextPage
+          ? existing.items.length > offset + limit || existing.pageInfo?.hasNextPage === true
           : offset + limit < end;
       return {
         ...existing,
         items,
-        pageInfo: { ...existing.pageInfo, offset, limit, hasNextPage },
+        pageInfo: existing.pageInfo && { ...existing.pageInfo, offset, limit, hasNextPage },
       };
     },
   };

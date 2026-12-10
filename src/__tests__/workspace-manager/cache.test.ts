@@ -135,6 +135,41 @@ describe('entity keys', () => {
 });
 
 describe('offsetPage', () => {
+  it('accepts a list selected without pageInfo and does not cut it', () => {
+    const cache = newCache();
+    const query = gql`
+      query NoPageInfo($uuid: UUID!) {
+        virtualLab(uuid: $uuid) {
+          uuid
+          projects(offset: 0, limit: 2) {
+            items {
+              uuid
+              name
+            }
+          }
+        }
+      }
+    `;
+    writePage(cache, 0, 2, [1, 2], true);
+    writePage(cache, 2, 2, [3, 4], true);
+    cache.writeQuery({
+      query,
+      variables: { uuid: 'lab-1' },
+      data: {
+        virtualLab: {
+          __typename: 'VirtualLab',
+          uuid: 'lab-1',
+          projects: {
+            __typename: 'ProjectPage',
+            items: [1, 2].map((n) => ({ __typename: 'Project', ...p(n) })),
+          },
+        },
+      },
+    });
+    // Rows 3 and 4 survive: a page without pageInfo does not say the list ended.
+    expect(names(readPage(cache, 0, 4))).toEqual(['p-1', 'p-2', 'p-3', 'p-4']);
+  });
+
   it('merges pages into one list and reads any slice of it', () => {
     const cache = newCache();
     writePage(cache, 0, 2, [1, 2], true);

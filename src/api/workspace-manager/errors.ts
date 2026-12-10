@@ -14,8 +14,12 @@ import { CombinedGraphQLErrors, ServerError } from '@apollo/client/errors';
 import { getFragmentData } from '@/api/workspace-manager/gql';
 import { UserErrorFieldsFragmentDoc } from '@/api/workspace-manager/gql/graphql';
 
+import type { FormInstance } from 'antd';
 import type { FragmentType } from '@/api/workspace-manager/gql';
 import type { ErrorCode } from '@/api/workspace-manager/gql/graphql';
+
+/** What a typed antd form's `setFields` takes; the server's paths are not checked against `Values`. */
+type FormFields<Values> = Parameters<FormInstance<Values>['setFields']>[0];
 
 /** Top-level `extensions.code` values (workspace-manager `ApiErrorCode`, plus two domain
  * rules that answer top-level) and `NETWORK` when no answer came back. */
@@ -205,18 +209,17 @@ export function errorMessage(error: unknown): string {
  * Field errors for an antd `form.setFields` call. `input.` is dropped from the path, so
  * `["input", "referenceEmail"]` lands on the form field `referenceEmail`.
  */
-export function formFieldErrors(
-  error: unknown
-): Array<{ name: Array<string | number>; errors: string[] }> {
+// biome-ignore lint/suspicious/noExplicitAny: antd's own default for untyped forms
+export function formFieldErrors<Values = any>(error: unknown): FormFields<Values> {
   const fromPath = (path: ReadonlyArray<string | number>) =>
     path[0] === 'input' ? path.slice(1) : [...path];
   if (error instanceof PayloadError) {
     return error.errors
       .filter((e) => e.path && e.path.length > 0)
-      .map((e) => ({ name: fromPath(e.path ?? []), errors: [e.message] }));
+      .map((e) => ({ name: fromPath(e.path ?? []), errors: [e.message] })) as FormFields<Values>;
   }
   return toApiError(error).validationErrors.map((v) => ({
     name: fromPath(v.location),
     errors: [v.message],
-  }));
+  })) as FormFields<Values>;
 }
