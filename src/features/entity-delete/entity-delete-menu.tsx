@@ -7,7 +7,14 @@ import { match, P } from 'ts-pattern';
 import { Action, ActionKind } from '@/ui/molecules/side-menu-action';
 
 import { EntityDeleteDialog } from './entity-delete-dialog';
-import { blockerReason, nounOf } from './helpers';
+import {
+  blockerReason,
+  GONE_TEXT,
+  NOT_DELETABLE_TEXT,
+  nounOf,
+  PUBLIC_TEXT,
+  refusalOf,
+} from './helpers';
 import { DeleteFailure, type TDeletePlanInput, type TDeletePlanResult } from './types';
 import { useDeleteEntity } from './use-delete-entity';
 import { useDeletePlan, usePrefetchDeletePlan } from './use-delete-plan';
@@ -19,9 +26,6 @@ import type { WorkspaceContext } from '@/types/common';
 const CHECKING_TEXT = 'Checking linked items…';
 const CHECK_FAILED_TEXT =
   'The linked items could not be checked. Close More actions and open it again to retry.';
-const PUBLIC_TEXT = 'Public entities cannot be deleted.';
-const GONE_TEXT = 'This entity no longer exists.';
-const NOT_DELETABLE_TEXT = 'This entity cannot be deleted.';
 
 /** `reason` is set when the delete cannot start; it shows in the disabled button's tooltip. */
 type TDeleteState = { readonly checking: boolean; readonly reason?: string };
@@ -75,7 +79,6 @@ export function EntityDeleteMenu({
   const groupId = useId();
   const [expanded, setExpanded] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [refusal, setRefusal] = useState<string | null>(null);
   const input: TDeletePlanInput = {
     extendedType,
     id: entityId,
@@ -85,14 +88,9 @@ export function EntityDeleteMenu({
   const query = useDeletePlan(input, !isPublic && (expanded || dialogOpen));
   const prefetch = usePrefetchDeletePlan(input);
   const plan = query.data?.ok ? query.data.plan : null;
-  const remove = useDeleteEntity({
-    input,
-    plan,
-    parentLink,
-    onRefused: setRefusal,
-  });
+  const remove = useDeleteEntity({ input, plan, parentLink });
   const state = deleteStateOf({ isPublic, isError: query.isError, result: query.data, entityId });
-  const noun = nounOf(plan?.typeLabel ?? typeLabel);
+  const noun = nounOf(typeLabel);
 
   return (
     <>
@@ -121,7 +119,6 @@ export function EntityDeleteMenu({
             disabled={Boolean(state.reason)}
             disabledReason={state.reason}
             onClick={() => {
-              setRefusal(null);
               remove.reset();
               setDialogOpen(true);
             }}
@@ -135,7 +132,7 @@ export function EntityDeleteMenu({
         <EntityDeleteDialog
           plan={plan}
           noun={noun}
-          refusal={refusal}
+          refusal={refusalOf(remove.error)}
           pending={remove.isPending}
           error={remove.error?.message ?? null}
           onConfirm={() => remove.mutate()}

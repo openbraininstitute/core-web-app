@@ -18,7 +18,11 @@ import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
 import { auth } from '@/auth';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { makeRoles } from '@/hooks/use-user-membership';
-import { fetchAllChunkedPaginatedData, fetchAllPaginatedData } from '@/utils/pagination';
+import {
+  DEFAULT_PAGE_SIZE,
+  fetchAllChunkedPaginatedData,
+  fetchAllPaginatedData,
+} from '@/utils/pagination';
 
 import {
   buildDeletePlan,
@@ -41,13 +45,13 @@ import {
   type TDeletePlanInput,
   type TDeletePlanResult,
   type TDeleteReferrer,
+  type TDeleteRejected,
   type TDeleteResult,
   type TNestedEntity,
 } from './types';
 
 import type { WorkspaceContext } from '@/types/common';
 
-const PAGE_SIZE = 1000;
 const ID_CHUNK_SIZE = 50;
 const REFERRER_PAGE_SIZE = 10;
 const READ_CONCURRENCY = 5;
@@ -98,6 +102,12 @@ const RESULT_TYPES: readonly string[] = [
   'memodel_calibration_result',
 ];
 
+/** Results point at the entity they were made for through a filter that takes a single id. */
+const RESULT_LISTS = [
+  { route: 'validation-result', filter: 'validated_entity_id' },
+  { route: 'memodel-calibration-result', filter: 'calibrated_entity_id' },
+] as const;
+
 type TResolution =
   | {
       ok: true;
@@ -105,7 +115,7 @@ type TResolution =
       conversionRunIds: Set<string>;
       routes: ReadonlyMap<string, string>;
     }
-  | { ok: false; reason: typeof DeleteFailure.NotFound | typeof DeleteFailure.NotDeletable };
+  | TDeleteRejected;
 
 function listAll<T>(
   route: string,
@@ -119,7 +129,7 @@ function listAll<T>(
         context,
         queryParams: { ...filters, page, page_size: pageSize },
       }),
-    pageSize: PAGE_SIZE,
+    pageSize: DEFAULT_PAGE_SIZE,
   });
 }
 
@@ -132,7 +142,7 @@ function listByIds<T>(
   return fetchAllChunkedPaginatedData<T, string>({
     values: [...ids],
     chunkSize: ID_CHUNK_SIZE,
-    pageSize: PAGE_SIZE,
+    pageSize: DEFAULT_PAGE_SIZE,
     fetchPage: ({ chunkValues, page, pageSize }) =>
       getEntitiesByRoute<T>({
         route,
@@ -191,7 +201,7 @@ async function findReferrers(
   const derivations = fetchAllChunkedPaginatedData({
     values: entities.map(({ id }) => id),
     chunkSize: ID_CHUNK_SIZE,
-    pageSize: PAGE_SIZE,
+    pageSize: DEFAULT_PAGE_SIZE,
     fetchPage: ({ chunkValues, page, pageSize }) =>
       searchDerivations({
         context,
@@ -275,20 +285,15 @@ async function resolve(input: TDeletePlanInput): Promise<TResolution> {
   const conversionConfigs = conversionConfigsOf(entity, configs);
 
   const entities = [entity, ...outputs];
-  const resultHolders = entities.filter(({ type }) => !RESULT_TYPES.includes(type));
-  const [validationResults, calibrationResults, stimuli, conversionRuns] = await Promise.all([
-    listByEach<IDeleteNode>(
-      'validation-result',
-      'validated_entity_id',
-      resultHolders.map(({ id }) => id),
-      context
-    ).then((list) => remember('validation-result', list)),
-    listByEach<IDeleteNode>(
-      'memodel-calibration-result',
-      'calibrated_entity_id',
-      resultHolders.map(({ id }) => id),
-      context
-    ).then((list) => remember('memodel-calibration-result', list)),
+  const holderIds = entities.filter(({ type }) => !RESULT_TYPES.includes(type)).map(({ id }) => id);
+  const [results, stimuli, conversionRuns] = await Promise.all([
+    Promise.all(
+      RESULT_LISTS.map(({ route, filter }) =>
+        listByEach<IDeleteNode>(route, filter, holderIds, context).then((list) =>
+          remember(route, list)
+        )
+      )
+    ).then((lists) => lists.flat()),
     listByIds<IDeleteNode>(
       STIMULUS_ROUTE,
       'recording_id__in',
@@ -302,7 +307,7 @@ async function resolve(input: TDeletePlanInput): Promise<TResolution> {
       context
     ).then((list) => remember(ActivityRoute.TaskActivity, list)),
   ]);
-  const dependents = [...validationResults, ...calibrationResults, ...stimuli];
+  const dependents = [...results, ...stimuli];
 
   const deletable = [...entities, ...dependents];
   const [usingActivities, referrers, admin] = await Promise.all([

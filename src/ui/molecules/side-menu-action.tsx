@@ -1,6 +1,5 @@
 'use client';
 
-import { omit } from 'es-toolkit';
 import Link from 'next/link';
 
 import { type TViewVariant, ViewVariant } from '@/constants';
@@ -11,26 +10,11 @@ import { Button } from './button';
 
 import type { ComponentProps, ReactNode } from 'react';
 
-/** what a wrapper such as a Radix `Trigger asChild` adds to the button: handlers, aria, ref */
+/** the button's other attributes (aria, handlers), passed through to it */
 type TButtonPassThrough = Omit<
   ComponentProps<'button'>,
   'children' | 'className' | 'disabled' | 'onClick' | 'type'
 >;
-
-const OWN_PROPS = [
-  'children',
-  'icon',
-  'variant',
-  'destructive',
-  'prominent',
-  'compact',
-  'disabled',
-  'disabledReason',
-  'testId',
-  'kind',
-  'onClick',
-  'href',
-] as const;
 
 export const ActionKind = {
   Button: 'button',
@@ -76,6 +60,10 @@ export function Action(props: Props) {
     disabled,
     disabledReason,
     testId,
+    kind: _kind,
+    onClick: _onClick,
+    href: _href,
+    ...buttonProps
   } = props;
   const className = cn(
     // overrides the Button base class's `whitespace-nowrap`, so a long label wraps instead of
@@ -125,10 +113,9 @@ export function Action(props: Props) {
                 variant === ViewVariant.Light,
             },
           disabled && 'border-gray-200! text-gray-400!',
-          destructive &&
+          (destructive || prominent) &&
             !disabled &&
-            'border-white/40 group-hover:bg-white/10 group-hover:text-white',
-          prominent && !disabled && 'border-white/40 group-hover:bg-white/10 group-hover:text-white'
+            'border-white/40 group-hover:bg-white/10 group-hover:text-white'
         )}
       >
         {icon}
@@ -155,7 +142,7 @@ export function Action(props: Props) {
     </Button>
   ) : (
     <Button
-      {...(props.kind === ActionKind.Button ? omit(props, OWN_PROPS) : {})}
+      {...buttonProps}
       rounded
       type="button"
       variant={buttonVariant}

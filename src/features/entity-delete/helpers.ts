@@ -1,8 +1,9 @@
 import { groupBy, uniqBy, upperFirst } from 'es-toolkit';
 import { match } from 'ts-pattern';
 
-import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
+import { EntityTypeDict, type TEntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { EntityCoreConfiguration } from '@/entity-configuration/domain';
+import { getEntityByCoreType } from '@/entity-configuration/domain/helpers';
 
 import {
   ActivityRoute,
@@ -15,10 +16,10 @@ import {
   type IDeleteTaskConfig,
   type TActivityRoute,
   type TDeleteBlocker,
+  type TDeleteFailureResult,
   type TDeleteItem,
   type TDeleteItemRole,
   type TDeletePlan,
-  type TDeleteResult,
   type TNestedEntity,
 } from './types';
 
@@ -33,7 +34,7 @@ export const EXECUTION_ROUTES = [
   ActivityRoute.AnalysisNotebookExecution,
 ] as const satisfies readonly TActivityRoute[];
 
-export const CONVERSION_CONFIG_TYPE = 'em_cell_mesh_conversion__config';
+const CONVERSION_CONFIG_TYPE = 'em_cell_mesh_conversion__config';
 
 const NON_EXECUTION_ACTIVITY_TYPES: readonly string[] = ['validation', 'calibration'];
 
@@ -49,7 +50,9 @@ const TYPE_LABEL: Readonly<Record<string, string>> = {
 
 const EXECUTION_LABEL = 'Workflow execution';
 
-export type TDeleteFailureResult = Exclude<TDeleteResult, { ok: true }>;
+export const PUBLIC_TEXT = 'Public entities cannot be deleted.';
+export const GONE_TEXT = 'This entity no longer exists.';
+export const NOT_DELETABLE_TEXT = 'This entity cannot be deleted.';
 
 /** Deleted first: an entity whose row points at another output goes before it. */
 const OUTPUT_DELETE_TIER: Readonly<Record<string, number>> = {
@@ -64,7 +67,7 @@ const LAST_OUTPUT_TIER = 3;
 export function typeLabelOf(type: string): string {
   return (
     TYPE_LABEL[type] ??
-    Object.values(EntityCoreConfiguration).find((config) => config.type === type)?.title ??
+    getEntityByCoreType({ type: type as TEntityTypeDict })?.title ??
     upperFirst(type.replaceAll('_', ' '))
   );
 }
@@ -74,7 +77,7 @@ export function nounOf(label: string): string {
   return /^[A-Z]{2}|^[A-Z]-/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1);
 }
 
-export function isExecutionRun(activity: IDeleteActivity): boolean {
+function isExecutionRun(activity: IDeleteActivity): boolean {
   return (
     activity.type !== 'task_activity' || (activity.task_activity_type ?? '').endsWith('__execution')
   );
@@ -135,7 +138,7 @@ function workflowNameOfConfig(
 }
 
 /** The workflow a run belongs to: the campaign of the config it used, or that config. */
-export function workflowNameOf(
+function workflowNameOf(
   activity: IDeleteActivity,
   configs: readonly IDeleteTaskConfig[]
 ): string | null {
@@ -272,7 +275,6 @@ export function buildDeletePlan(facts: IDeleteFacts): TDeletePlan {
   return {
     id: entity.id,
     type: entity.type,
-    typeLabel: facts.entityTypeLabel,
     name: items[0].name,
     items,
     blocker: firstBlocker(facts, items),
@@ -315,9 +317,7 @@ export function blockerReason(blocker: TDeleteBlocker, selectedId: string): stri
 
   return match(blocker.kind)
     .with(DeleteBlockerKind.Public, () =>
-      blocker.entityId === selectedId
-        ? 'Public entities cannot be deleted.'
-        : `${subject} is public. Public entities cannot be deleted.`
+      blocker.entityId === selectedId ? PUBLIC_TEXT : `${subject} is public. ${PUBLIC_TEXT}`
     )
     .with(DeleteBlockerKind.WorkflowInput, () =>
       blocker.byName
@@ -340,12 +340,12 @@ export function blockerReason(blocker: TDeleteBlocker, selectedId: string): stri
     .exhaustive();
 }
 
-/** The dialog's list: one line per item, results of the same type counted on one line. */
 /** "validation result" → "validation results", "recording stimulus" → "recording stimuli" */
 function pluralOf(noun: string): string {
   return noun.endsWith('us') ? `${noun.slice(0, -2)}i` : `${noun}s`;
 }
 
+/** The dialog's list: one line per item, results of the same type counted on one line. */
 export function goesWithOf(items: readonly TDeleteItem[]): string[] {
   const lineOf = ({ typeLabel, name }: TDeleteItem) => `${typeLabel}: ${name}`;
   const byRole = groupBy(items, ({ role }) => role);
@@ -376,10 +376,10 @@ export function extendedTypesOf(types: readonly string[]): TExtendedEntitiesType
     .map(({ extendedType }) => extendedType);
 }
 
-export function failureMessageOf(result: TDeleteFailureResult): string {
+function failureMessageOf(result: TDeleteFailureResult): string {
   return match(result)
-    .with({ reason: DeleteFailure.NotFound }, () => 'This entity no longer exists.')
-    .with({ reason: DeleteFailure.NotDeletable }, () => 'This entity cannot be deleted.')
+    .with({ reason: DeleteFailure.NotFound }, () => GONE_TEXT)
+    .with({ reason: DeleteFailure.NotDeletable }, () => NOT_DELETABLE_TEXT)
     .with(
       { reason: DeleteFailure.Changed },
       () =>
@@ -404,4 +404,11 @@ export class DeleteFailedError extends Error {
     this.name = 'DeleteFailedError';
     this.result = result;
   }
+}
+
+/** The reason a confirmed delete was refused because a blocker appeared, for the dialog. */
+export function refusalOf(error: Error | null): string | null {
+  if (!(error instanceof DeleteFailedError) || !('plan' in error.result)) return null;
+  const { blocker, id } = error.result.plan;
+  return blocker ? blockerReason(blocker, id) : null;
 }

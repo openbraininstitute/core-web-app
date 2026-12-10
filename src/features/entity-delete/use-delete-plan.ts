@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
 
 import { getDeletePlan } from '@/api/entity-delete';
 import { keyBuilderEntityDelete } from '@/ui/use-query-keys/entity-delete';
@@ -13,6 +12,7 @@ function planQuery(input: TDeletePlanInput) {
     queryKey: keyBuilderEntityDelete.plan(input),
     queryFn: ({ signal }: { signal: AbortSignal }) => getDeletePlan(input, signal),
     staleTime: PLAN_STALE_TIME,
+    refetchOnWindowFocus: false,
   };
 }
 
@@ -23,7 +23,7 @@ export function useDeletePlan(input: TDeletePlanInput, enabled: boolean) {
 
 export function usePrefetchDeletePlan(input: TDeletePlanInput) {
   const queryClient = useQueryClient();
-  return useCallback(() => {
+  return () => {
     void queryClient.prefetchQuery(planQuery(input));
-  }, [queryClient, input]);
+  };
 }

@@ -10,7 +10,7 @@ import { keyBuilderEntityDelete } from '@/ui/use-query-keys/entity-delete';
 import { keyBuilderWorkflowStatus } from '@/ui/use-query-keys/workflow-status';
 
 import { deleteEntityWithOutputs } from './actions';
-import { blockerReason, DeleteFailedError, extendedTypesOf } from './helpers';
+import { DeleteFailedError, extendedTypesOf } from './helpers';
 import {
   DeleteFailure,
   type TDeleteItem,
@@ -49,12 +49,10 @@ export function useDeleteEntity({
   input,
   plan,
   parentLink,
-  onRefused,
 }: {
   input: TDeletePlanInput;
   plan: TDeletePlan | null;
   parentLink: string;
-  onRefused: (reason: string) => void;
 }) {
   const queryClient = useQueryClient();
   const { replace } = useRouter();
@@ -65,8 +63,7 @@ export function useDeleteEntity({
   const refreshListings = (items: readonly TDeleteItem[]) =>
     Promise.all([
       invalidateEntityListings(queryClient, [
-        input.extendedType,
-        ...extendedTypesOf(items.map(({ type }) => type)),
+        ...new Set([input.extendedType, ...extendedTypesOf(items.map(({ type }) => type))]),
       ]),
       queryClient.invalidateQueries({ queryKey: keyBuilderWorkflowStatus.all() }),
       queryClient.invalidateQueries({ queryKey: keyBuilderWorkflowStatus.scanRowsAll() }),
@@ -116,7 +113,6 @@ export function useDeleteEntity({
           { reason: P.union(DeleteFailure.Changed, DeleteFailure.Blocked) },
           async ({ plan: next }) => {
             showPlan(next);
-            if (next.blocker) onRefused(blockerReason(next.blocker, next.id));
           }
         )
         .with({ reason: DeleteFailure.Partial }, async ({ deleted }) => {

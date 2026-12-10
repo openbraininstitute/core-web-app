@@ -32,7 +32,6 @@ const ENTITY_ID = 'memodel-1';
 const plan: TDeletePlan = {
   id: ENTITY_ID,
   type: 'memodel',
-  typeLabel: 'ME-model',
   name: 'L5 TPC',
   items: [
     {

@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 
+import type { EntityAuthorization } from '@/api/entitycore/types/shared/global';
+
 export const DeleteItemRole = {
   Selected: 'selected',
   Output: 'output',
@@ -27,7 +29,6 @@ export const DeleteFailure = {
   Blocked: 'blocked',
   Partial: 'partial',
 } as const;
-export type TDeleteFailure = (typeof DeleteFailure)[keyof typeof DeleteFailure];
 
 /** entitycore routes of every activity type that can generate or use an entity. */
 export const ActivityRoute = {
@@ -47,12 +48,10 @@ export type TActivityRoute = (typeof ActivityRoute)[keyof typeof ActivityRoute];
 export type TNestedEntity = { readonly id: string; readonly type: string };
 
 /** An entity or an activity, with the fields entitycore returns on every read. */
-export interface IDeleteNode {
+export interface IDeleteNode extends Readonly<EntityAuthorization> {
   readonly id: string;
   readonly type: string;
   readonly name?: string | null;
-  readonly authorized_public: boolean;
-  readonly authorized_project_id: string;
   readonly created_by?: { readonly id: string } | null;
 }
 
@@ -121,26 +120,22 @@ export type TDeleteBlocker = {
 export type TDeletePlan = {
   readonly id: string;
   readonly type: string;
-  readonly typeLabel: string;
   readonly name: string;
   readonly items: readonly TDeleteItem[];
   readonly blocker: TDeleteBlocker | null;
-  /** names of the workflows whose runs are deleted; the workflows themselves stay */
 };
 
-export type TDeletePlanResult =
-  | { readonly ok: true; readonly plan: TDeletePlan }
-  | {
-      readonly ok: false;
-      readonly reason: typeof DeleteFailure.NotFound | typeof DeleteFailure.NotDeletable;
-    };
+/** The entity is gone, or its type cannot be deleted. */
+export type TDeleteRejected = {
+  readonly ok: false;
+  readonly reason: typeof DeleteFailure.NotFound | typeof DeleteFailure.NotDeletable;
+};
+
+export type TDeletePlanResult = { readonly ok: true; readonly plan: TDeletePlan } | TDeleteRejected;
 
 export type TDeleteResult =
   | { readonly ok: true; readonly deleted: readonly TDeleteItem[] }
-  | {
-      readonly ok: false;
-      readonly reason: typeof DeleteFailure.NotFound | typeof DeleteFailure.NotDeletable;
-    }
+  | TDeleteRejected
   | {
       readonly ok: false;
       readonly reason: typeof DeleteFailure.Changed | typeof DeleteFailure.Blocked;
@@ -152,6 +147,8 @@ export type TDeleteResult =
       readonly deleted: readonly TDeleteItem[];
       readonly remaining: readonly TDeleteItem[];
     };
+
+export type TDeleteFailureResult = Exclude<TDeleteResult, { ok: true }>;
 
 export const DeletePlanInputSchema = z.object({
   extendedType: z.enum(ExtendedEntitiesTypeDict),
