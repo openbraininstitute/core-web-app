@@ -2,6 +2,7 @@ import { groupBy, uniqBy, upperFirst } from 'es-toolkit';
 import { match } from 'ts-pattern';
 
 import { EntityTypeDict, type TEntityTypeDict } from '@/api/entitycore/types/entity-type';
+import { ActivityTypeDict } from '@/api/entitycore/types/shared/activity';
 import { EntityCoreConfiguration } from '@/entity-configuration/domain';
 import { getEntityByCoreType } from '@/entity-configuration/domain/helpers';
 
@@ -10,10 +11,14 @@ import {
   DeleteBlockerKind,
   DeleteFailure,
   DeleteItemRole,
+  DeleteNodeType,
+  DeleteTaskConfigType,
+  EXECUTION_ACTIVITY_SUFFIX,
   type IDeleteActivity,
   type IDeleteFacts,
   type IDeleteNode,
   type IDeleteTaskConfig,
+  MAX_DELETE_ITEMS,
   type TActivityRoute,
   type TDeleteBlocker,
   type TDeleteFailureResult,
@@ -34,18 +39,19 @@ export const EXECUTION_ROUTES = [
   ActivityRoute.AnalysisNotebookExecution,
 ] as const satisfies readonly TActivityRoute[];
 
-const CONVERSION_CONFIG_TYPE = 'em_cell_mesh_conversion__config';
-
-const NON_EXECUTION_ACTIVITY_TYPES: readonly string[] = ['validation', 'calibration'];
+const NON_EXECUTION_ACTIVITY_TYPES: readonly string[] = [
+  ActivityTypeDict.validation,
+  ActivityTypeDict.calibration,
+];
 
 const TYPE_LABEL: Readonly<Record<string, string>> = {
   [EntityTypeDict.ValidationResult]: 'Validation result',
-  memodel_calibration_result: 'Calibration result',
-  electrical_recording_stimulus: 'Recording stimulus',
+  [DeleteNodeType.CalibrationResult]: 'Calibration result',
+  [DeleteNodeType.RecordingStimulus]: 'Recording stimulus',
   [EntityTypeDict.TaskResult]: 'Task result',
   [EntityTypeDict.TaskConfig]: 'Workflow configuration',
-  validation: 'Validation',
-  calibration: 'Calibration',
+  [ActivityTypeDict.validation]: 'Validation',
+  [ActivityTypeDict.calibration]: 'Calibration',
 };
 
 const EXECUTION_LABEL = 'Workflow execution';
@@ -57,7 +63,7 @@ export const NOT_DELETABLE_TEXT = 'This entity cannot be deleted.';
 /** Deleted first: an entity whose row points at another output goes before it. */
 const OUTPUT_DELETE_TIER: Readonly<Record<string, number>> = {
   [EntityTypeDict.ValidationResult]: -1,
-  memodel_calibration_result: -1,
+  [DeleteNodeType.CalibrationResult]: -1,
   [EntityTypeDict.SingleNeuronSynaptome]: 0,
   [EntityTypeDict.Memodel]: 1,
   [EntityTypeDict.Emodel]: 2,
@@ -79,7 +85,8 @@ export function nounOf(label: string): string {
 
 function isExecutionRun(activity: IDeleteActivity): boolean {
   return (
-    activity.type !== 'task_activity' || (activity.task_activity_type ?? '').endsWith('__execution')
+    activity.type !== DeleteNodeType.TaskActivity ||
+    (activity.task_activity_type ?? '').endsWith(EXECUTION_ACTIVITY_SUFFIX)
   );
 }
 
@@ -122,7 +129,7 @@ export function conversionConfigsOf(
   if (entity.type !== EntityTypeDict.EMCellMesh) return [];
   return configs.filter(
     (config) =>
-      config.task_config_type === CONVERSION_CONFIG_TYPE &&
+      config.task_config_type === DeleteTaskConfigType.EmCellMeshConversion &&
       config.inputs.some(({ id }) => id === entity.id)
   );
 }
@@ -197,10 +204,10 @@ function firstBlocker(facts: IDeleteFacts, items: readonly TDeleteItem[]): TDele
 
   const conversionIds = new Set(facts.conversionConfigs.map(({ id }) => id));
   for (const config of facts.configs) {
-    const input = conversionIds.has(config.id)
-      ? undefined
-      : config.inputs.find(({ id }) => entityIds.has(id));
-    if (input) {
+    const input = config.inputs.find(({ id }) => entityIds.has(id));
+    const ownConversion =
+      conversionIds.has(config.id) && config.inputs.every(({ id }) => entityIds.has(id));
+    if (input && !ownConversion) {
       return blocker(DeleteBlockerKind.WorkflowInput, input.id, {
         name: workflowNameOfConfig(config, facts.configs),
       });
@@ -231,7 +238,7 @@ function firstBlocker(facts: IDeleteFacts, items: readonly TDeleteItem[]): TDele
   if (referrer) {
     return blocker(DeleteBlockerKind.UsedByEntity, referrer.itemId, {
       name: referrer.node.name,
-      typeLabel: typeLabelOf(referrer.node.type),
+      typeLabel: referrer.node.type ? typeLabelOf(referrer.node.type) : undefined,
     });
   }
 
@@ -241,6 +248,8 @@ function firstBlocker(facts: IDeleteFacts, items: readonly TDeleteItem[]): TDele
     );
     if (foreign) return blocker(DeleteBlockerKind.NotAllowed, foreign.id);
   }
+
+  if (items.length > MAX_DELETE_ITEMS) return blocker(DeleteBlockerKind.TooMany, facts.entity.id);
 
   return null;
 }
@@ -281,11 +290,7 @@ export function buildDeletePlan(facts: IDeleteFacts): TDeletePlan {
   };
 }
 
-/**
- * The plan's items as groups deleted one after another: results before the entity they point
- * at, a mesh's conversion runs and config before the mesh, referrers before what they refer to,
- * and the generating runs last, so whatever is left after a failure still leads to its run.
- */
+/** The plan's items as groups deleted one after another, each before what it points at. */
 export function orderDeletes(
   items: readonly TDeleteItem[],
   conversionRunIds: ReadonlySet<string>
@@ -328,14 +333,19 @@ export function blockerReason(blocker: TDeleteBlocker, selectedId: string): stri
       DeleteBlockerKind.UsedByRun,
       () => `${subject} is used by a ${nounOf(blocker.byTypeLabel ?? 'workflow')} run.`
     )
-    .with(
-      DeleteBlockerKind.UsedByEntity,
-      () =>
-        `${subject} is used by the ${nounOf(blocker.byTypeLabel ?? '')} “${blocker.byName ?? ''}”.`
-    )
+    .with(DeleteBlockerKind.UsedByEntity, () => {
+      if (!blocker.byTypeLabel) return `${subject} is used by another entity.`;
+      const name = blocker.byName ? ` “${blocker.byName}”` : '';
+      return `${subject} is used by the ${nounOf(blocker.byTypeLabel)}${name}.`;
+    })
     .with(
       DeleteBlockerKind.NotAllowed,
       () => 'Only the creator or a project administrator can delete this entity.'
+    )
+    .with(
+      DeleteBlockerKind.TooMany,
+      () =>
+        `Deleting this ${noun} would remove more than ${MAX_DELETE_ITEMS.toLocaleString('en')} items, which is more than one delete can do.`
     )
     .exhaustive();
 }
@@ -343,6 +353,11 @@ export function blockerReason(blocker: TDeleteBlocker, selectedId: string): stri
 /** "validation result" → "validation results", "recording stimulus" → "recording stimuli" */
 function pluralOf(noun: string): string {
   return noun.endsWith('us') ? `${noun.slice(0, -2)}i` : `${noun}s`;
+}
+
+/** Whether a partial delete already removed the selected entity, given what is left. */
+export function isSelectedDeleted(remaining: readonly TDeleteItem[]): boolean {
+  return !remaining.some(({ role }) => role === DeleteItemRole.Selected);
 }
 
 /** The dialog's list: one line per item, results of the same type counted on one line. */
@@ -389,9 +404,16 @@ function failureMessageOf(result: TDeleteFailureResult): string {
       { reason: DeleteFailure.Blocked },
       () => 'The linked items changed after this dialog was opened. Nothing was deleted.'
     )
+    .with(
+      { reason: DeleteFailure.CheckFailed },
+      () => 'The linked items could not be checked. Nothing was deleted. Try again.'
+    )
     .with({ reason: DeleteFailure.Partial }, ({ deleted, remaining }) => {
       const left = remaining.map(({ typeLabel, name }) => `${nounOf(typeLabel)} “${name}”`);
-      return `${deleted.length} of ${deleted.length + remaining.length} items were deleted. Not deleted: ${left.join(', ')}. Delete the entity again to finish.`;
+      const summary = `${deleted.length} of ${deleted.length + remaining.length} items were deleted. Not deleted: ${left.join(', ')}.`;
+      return isSelectedDeleted(remaining)
+        ? summary
+        : `${summary} Delete the entity again to finish.`;
     })
     .exhaustive();
 }

@@ -1,10 +1,6 @@
 import type { TDeletePlanInput, TDeletePlanResult } from '@/features/entity-delete/types';
 
-/**
- * Asks the cwa server what deleting the entity would take, and whether it is allowed.
- *
- * @throws {Error} With the route's own message when the check fails.
- */
+/** What deleting the entity would take, and whether it is allowed; throws the route's message. */
 export async function getDeletePlan(
   input: TDeletePlanInput,
   signal?: AbortSignal

@@ -10,7 +10,7 @@ import { keyBuilderEntityDelete } from '@/ui/use-query-keys/entity-delete';
 import { keyBuilderWorkflowStatus } from '@/ui/use-query-keys/workflow-status';
 
 import { deleteEntityWithOutputs } from './actions';
-import { DeleteFailedError, extendedTypesOf } from './helpers';
+import { DeleteFailedError, extendedTypesOf, isSelectedDeleted } from './helpers';
 import {
   DeleteFailure,
   type TDeleteItem,
@@ -25,10 +25,7 @@ const LOST_ANSWER =
   'The connection was lost before the deletion finished. The list shows what is left; confirm again to finish.';
 const UNCONFIRMED = 'The deletion could not be confirmed. Reload the page to see what is left.';
 
-/**
- * The browser lost the action's answer (gateway timeout, network): the server may still be
- * deleting. Reads the plan until the entity is gone or the same set comes back twice.
- */
+/** Reads the plan until the entity is gone or the same set comes back twice. */
 async function settleLostAnswer(
   input: TDeletePlanInput
 ): Promise<{ gone: true } | { gone: false; plan: TDeletePlan }> {
@@ -56,10 +53,17 @@ export function useDeleteEntity({
 }) {
   const queryClient = useQueryClient();
   const { replace } = useRouter();
-  const { success: notifySuccess } = useAppNotification();
+  const { success: notifySuccess, error: notifyError } = useAppNotification();
   const planKey = keyBuilderEntityDelete.plan(input);
   const showPlan = (next: TDeletePlan) =>
     queryClient.setQueryData<TDeletePlanResult>(planKey, { ok: true, plan: next });
+  const markGone = async () => {
+    await queryClient.cancelQueries({ queryKey: planKey });
+    queryClient.setQueryData<TDeletePlanResult>(planKey, {
+      ok: false,
+      reason: DeleteFailure.NotFound,
+    });
+  };
   const refreshListings = (items: readonly TDeleteItem[]) =>
     Promise.all([
       invalidateEntityListings(queryClient, [
@@ -90,11 +94,7 @@ export function useDeleteEntity({
         });
     },
     onSuccess: async (deleted) => {
-      await queryClient.cancelQueries({ queryKey: planKey });
-      queryClient.setQueryData<TDeletePlanResult>(planKey, {
-        ok: false,
-        reason: DeleteFailure.NotFound,
-      });
+      await markGone();
       await refreshListings(deleted);
       notifySuccess({
         message: 'Deleted successfully',
@@ -115,9 +115,19 @@ export function useDeleteEntity({
             showPlan(next);
           }
         )
-        .with({ reason: DeleteFailure.Partial }, async ({ deleted }) => {
+        .with({ reason: DeleteFailure.Partial }, async ({ deleted, remaining }) => {
           await refreshListings(deleted);
-          await queryClient.invalidateQueries({ queryKey: planKey });
+          if (!isSelectedDeleted(remaining)) {
+            await queryClient.invalidateQueries({ queryKey: planKey });
+            return;
+          }
+          await markGone();
+          notifyError({
+            message: 'Deleted, with items left over',
+            description: error.message,
+            placement: 'topRight',
+          });
+          replace(parentLink);
         })
         .otherwise(async () => undefined);
     },

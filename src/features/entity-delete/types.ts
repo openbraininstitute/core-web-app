@@ -19,6 +19,7 @@ export const DeleteBlockerKind = {
   UsedByRun: 'used-by-run',
   UsedByEntity: 'used-by-entity',
   NotAllowed: 'not-allowed',
+  TooMany: 'too-many',
 } as const;
 export type TDeleteBlockerKind = (typeof DeleteBlockerKind)[keyof typeof DeleteBlockerKind];
 
@@ -28,7 +29,25 @@ export const DeleteFailure = {
   Changed: 'changed',
   Blocked: 'blocked',
   Partial: 'partial',
+  CheckFailed: 'check-failed',
 } as const;
+
+/** entitycore types the delete handles that `EntityTypeDict` does not list. */
+export const DeleteNodeType = {
+  TaskActivity: 'task_activity',
+  CalibrationResult: 'memodel_calibration_result',
+  RecordingStimulus: 'electrical_recording_stimulus',
+} as const;
+
+export const DeleteTaskConfigType = {
+  EmCellMeshConversion: 'em_cell_mesh_conversion__config',
+} as const;
+
+/** The suffix of a `task_activity_type` that runs a workflow, e.g. `memodel_build__execution`. */
+export const EXECUTION_ACTIVITY_SUFFIX = '__execution';
+
+/** The most items one delete may remove; the confirmation carries every id. */
+export const MAX_DELETE_ITEMS = 1000;
 
 /** entitycore routes of every activity type that can generate or use an entity. */
 export const ActivityRoute = {
@@ -141,6 +160,7 @@ export type TDeleteResult =
       readonly reason: typeof DeleteFailure.Changed | typeof DeleteFailure.Blocked;
       readonly plan: TDeletePlan;
     }
+  | { readonly ok: false; readonly reason: typeof DeleteFailure.CheckFailed }
   | {
       readonly ok: false;
       readonly reason: typeof DeleteFailure.Partial;
@@ -159,6 +179,19 @@ export const DeletePlanInputSchema = z.object({
 export type TDeletePlanInput = z.infer<typeof DeletePlanInputSchema>;
 
 export const DeleteInputSchema = DeletePlanInputSchema.extend({
-  confirmedIds: z.array(z.uuid()).max(1000),
+  confirmedIds: z.array(z.uuid()).max(MAX_DELETE_ITEMS),
 });
 export type TDeleteInput = z.infer<typeof DeleteInputSchema>;
+
+/** `reason` is set when the delete cannot start; it shows in the disabled button's tooltip. */
+export type TDeleteState = { readonly checking: boolean; readonly reason?: string };
+
+/** The plan with what the server needs to carry it out: the conversion runs and each item's route. */
+export type TDeleteResolution =
+  | {
+      readonly ok: true;
+      readonly plan: TDeletePlan;
+      readonly conversionRunIds: ReadonlySet<string>;
+      readonly routes: ReadonlyMap<string, string>;
+    }
+  | TDeleteRejected;

@@ -5,17 +5,21 @@ import {
   buildDeletePlan,
   collectOutputs,
   conversionConfigsOf,
+  DeleteFailedError,
   generatingRunsOf,
   goesWithOf,
   orderDeletes,
 } from '@/features/entity-delete/helpers';
 import {
   DeleteBlockerKind,
+  DeleteFailure,
   DeleteItemRole,
   type IDeleteActivity,
   type IDeleteFacts,
   type IDeleteNode,
   type IDeleteTaskConfig,
+  MAX_DELETE_ITEMS,
+  type TDeleteItem,
   type TDeletePlan,
   type TNestedEntity,
 } from '@/features/entity-delete/types';
@@ -208,6 +212,44 @@ describe('buildDeletePlan', () => {
     ]);
   });
 
+  it('blocks a mesh whose conversion config also converts another mesh', () => {
+    const mesh = node('mesh-1', 'em_cell_mesh', { name: '864691135' });
+    const other = node('mesh-2', 'em_cell_mesh');
+    const conversion = config('config-3', [ref(mesh), ref(other)], {
+      task_config_type: 'em_cell_mesh_conversion__config',
+      name: 'Mesh conversion',
+    });
+    const plan = buildDeletePlan(
+      facts({
+        entity: mesh,
+        entityTypeLabel: 'EM mesh',
+        runs: [],
+        outputs: [],
+        dependents: [],
+        configs: [conversion],
+        conversionConfigs: [conversion],
+      })
+    );
+
+    expect(plan.blocker).toMatchObject({
+      kind: DeleteBlockerKind.WorkflowInput,
+      entityId: mesh.id,
+      byName: 'Mesh conversion',
+    });
+  });
+
+  it('blocks a delete with more items than one confirmation can carry', () => {
+    const many = Array.from({ length: MAX_DELETE_ITEMS }, (_, index) =>
+      node(`vr-many-${index}`, 'validation_result')
+    );
+    const plan = buildDeletePlan(facts({ dependents: many }));
+
+    expect(plan.items.length).toBeGreaterThan(MAX_DELETE_ITEMS);
+    expect(reasonOf(plan)).toBe(
+      'Deleting this ME-model would remove more than 1,000 items, which is more than one delete can do.'
+    );
+  });
+
   it('blocks an entity a validation run used, and one a run outside the set used', () => {
     const validation = run('validation-1', [ref(memodel)], [], { type: 'validation' });
     expect(buildDeletePlan(facts({ usingActivities: [validation] })).blocker).toMatchObject({
@@ -237,6 +279,11 @@ describe('buildDeletePlan', () => {
       facts({ referrers: [{ itemId: emodel.id, node: ref(memodel) }] })
     );
     expect(inside.blocker).toBeNull();
+
+    const untyped = buildDeletePlan(
+      facts({ referrers: [{ itemId: emodel.id, node: { id: 'derived-1', type: '' } }] })
+    );
+    expect(reasonOf(untyped)).toBe('The E-model “cADpyr” is used by another entity.');
   });
 
   it('blocks an item someone else created unless the user is a project admin', () => {
@@ -323,5 +370,37 @@ describe('goesWithOf', () => {
     const plan = buildDeletePlan(facts({ outputs: [], dependents: stimuli, runs: [] }));
 
     expect(goesWithOf(plan.items)).toEqual(['3 recording stimuli']);
+  });
+});
+
+describe('DeleteFailedError', () => {
+  const item = (id: string, role: TDeleteItem['role'], typeLabel = 'ME-model'): TDeleteItem => ({
+    id,
+    type: 'memodel',
+    typeLabel,
+    name: id,
+    role,
+  });
+
+  it('asks to delete again only while the selected entity is left', () => {
+    const selectedLeft = new DeleteFailedError({
+      ok: false,
+      reason: DeleteFailure.Partial,
+      deleted: [item('vr-1', DeleteItemRole.Dependent, 'Validation result')],
+      remaining: [item('L5', DeleteItemRole.Selected)],
+    });
+    expect(selectedLeft.message).toBe(
+      '1 of 2 items were deleted. Not deleted: ME-model “L5”. Delete the entity again to finish.'
+    );
+
+    const selectedGone = new DeleteFailedError({
+      ok: false,
+      reason: DeleteFailure.Partial,
+      deleted: [item('L5', DeleteItemRole.Selected)],
+      remaining: [item('Build', DeleteItemRole.Run, 'Workflow execution')],
+    });
+    expect(selectedGone.message).toBe(
+      '1 of 2 items were deleted. Not deleted: workflow execution “Build”.'
+    );
   });
 });

@@ -218,6 +218,43 @@ describe('executeDeletePlan', () => {
     expect(mocks.deleteByRoute).not.toHaveBeenCalled();
   });
 
+  it('reads every page of a referrer list', async () => {
+    const synaptome = (index: number) => ({
+      ...base,
+      id: `00000000-0000-4000-9000-${String(index).padStart(12, '0')}`,
+      type: 'single_neuron_synaptome',
+      name: `Synaptome ${index}`,
+    });
+    mocks.getEntitiesByRoute.mockImplementation(
+      async ({ route, queryParams }: { route: string; queryParams: Record<string, unknown> }) => {
+        if (route === 'task-config') return { data: [config] };
+        if (route === 'task-activity' && queryParams.generated__id === memodel.id) {
+          return { data: [run] };
+        }
+        if (route === 'single-neuron-synaptome' && queryParams.me_model__id === memodel.id) {
+          return {
+            data:
+              queryParams.page === 1 ? Array.from({ length: 1000 }, (_, i) => synaptome(i)) : [],
+          };
+        }
+        return { data: [] };
+      }
+    );
+
+    const result = await resolveDeletePlan(input);
+
+    expect(result).toMatchObject({
+      ok: true,
+      plan: { blocker: { kind: DeleteBlockerKind.UsedByEntity } },
+    });
+    expect(mocks.getEntitiesByRoute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        route: 'single-neuron-synaptome',
+        queryParams: expect.objectContaining({ me_model__id: memodel.id, page: 2 }),
+      })
+    );
+  });
+
   it('deletes a recording’s stimuli before the recording', async () => {
     const recording = {
       ...base,

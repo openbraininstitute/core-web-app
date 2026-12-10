@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EntityDeleteMenu } from '@/features/entity-delete/entity-delete-menu';
 import {
   DeleteBlockerKind,
+  DeleteFailure,
   DeleteItemRole,
   type TDeletePlan,
   type TDeletePlanResult,
@@ -16,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   getDeletePlan: vi.fn(),
   deleteEntityWithOutputs: vi.fn(),
   replace: vi.fn(),
+  notifyError: vi.fn(),
 }));
 
 vi.mock('@/api/entity-delete', () => ({ getDeletePlan: mocks.getDeletePlan }));
@@ -24,7 +26,7 @@ vi.mock('@/features/entity-delete/actions', () => ({
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: mocks.replace }) }));
 vi.mock('@/components/notification', () => ({
-  useAppNotification: () => ({ success: vi.fn(), error: vi.fn() }),
+  useAppNotification: () => ({ success: vi.fn(), error: mocks.notifyError }),
 }));
 
 const ENTITY_ID = 'memodel-1';
@@ -150,6 +152,28 @@ describe('EntityDeleteMenu', () => {
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/data'));
     expect(mocks.deleteEntityWithOutputs).toHaveBeenCalledWith(
       expect.objectContaining({ confirmedIds: plan.items.map(({ id }) => id) })
+    );
+  });
+
+  it('leaves the page when a partial delete already removed the entity', async () => {
+    const run = plan.items.filter(({ role }) => role === DeleteItemRole.Run);
+    mocks.getDeletePlan.mockResolvedValue({ ok: true, plan } satisfies TDeletePlanResult);
+    mocks.deleteEntityWithOutputs.mockResolvedValue({
+      ok: false,
+      reason: DeleteFailure.Partial,
+      deleted: plan.items.filter(({ role }) => role !== DeleteItemRole.Run),
+      remaining: run,
+    });
+    renderMenu();
+    openMenu();
+    await waitFor(() => expect(deleteButton()).toBeEnabled());
+    fireEvent.click(deleteButton());
+
+    fireEvent.click(await screen.findByRole('button', { name: /Delete 4 items/ }));
+
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/data'));
+    expect(mocks.notifyError).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringContaining('3 of 4 items were deleted') })
     );
   });
 

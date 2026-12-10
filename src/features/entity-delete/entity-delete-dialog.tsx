@@ -1,6 +1,7 @@
 'use client';
 
 import { ExclamationCircleOutlined } from '@ant-design/icons';
+import { match } from 'ts-pattern';
 
 import { Alert, AlertContent, AlertDescription, AlertIcon } from '@/ui/molecules/alert';
 import { Button } from '@/ui/molecules/button';
@@ -47,6 +48,10 @@ export function EntityDeleteDialog({
 }) {
   const goes = goesWithOf(plan.items);
   const extras = plan.items.length - 1;
+  const confirmLabel = match({ pending, count: plan.items.length })
+    .with({ pending: true }, () => 'Deleting...')
+    .with({ count: 1 }, () => 'Delete')
+    .otherwise(({ count }) => `Delete ${count} items`);
   const close = () => {
     if (!pending) onClose();
   };
@@ -93,7 +98,7 @@ export function EntityDeleteDialog({
             disabled={pending}
             data-testid="entity-delete-confirm"
           >
-            {pending ? 'Deleting...' : `Delete${extras > 0 ? ` ${plan.items.length} items` : ''}`}
+            {confirmLabel}
           </Button>
         </div>
       }

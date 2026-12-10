@@ -35,17 +35,17 @@ import {
 import {
   ActivityRoute,
   DeleteFailure,
+  DeleteNodeType,
   type IDeleteActivity,
   type IDeleteLegacyCampaign,
   type IDeleteNode,
   type IDeleteTaskConfig,
   type TDeleteInput,
   type TDeleteItem,
-  type TDeletePlan,
   type TDeletePlanInput,
   type TDeletePlanResult,
   type TDeleteReferrer,
-  type TDeleteRejected,
+  type TDeleteResolution,
   type TDeleteResult,
   type TNestedEntity,
 } from './types';
@@ -53,7 +53,6 @@ import {
 import type { WorkspaceContext } from '@/types/common';
 
 const ID_CHUNK_SIZE = 50;
-const REFERRER_PAGE_SIZE = 10;
 const READ_CONCURRENCY = 5;
 const DELETE_CONCURRENCY = 5;
 const DELETE_ATTEMPTS = 3;
@@ -85,7 +84,7 @@ const REFERRERS: Readonly<Record<string, ReadonlyArray<{ route: string; filter: 
 /** Simulation campaigns and simulations point at an entity of any type through `entity_id`. */
 const SIMULATION_ROUTES = ['simulation-campaign', 'simulation'] as const;
 
-const STIMULUS_ROUTE = 'electrical-recording-stimulus';
+const STIMULUS_ROUTE = kebabCase(DeleteNodeType.RecordingStimulus);
 const STIMULUS_HOLDER_TYPES: readonly string[] = [
   EntityTypeDict.ElectricalCellRecording,
   EntityTypeDict.IonChannelRecording,
@@ -99,7 +98,7 @@ const LEGACY_CAMPAIGN_ROUTE: Readonly<Record<string, string>> = {
 
 const RESULT_TYPES: readonly string[] = [
   EntityTypeDict.ValidationResult,
-  'memodel_calibration_result',
+  DeleteNodeType.CalibrationResult,
 ];
 
 /** Results point at the entity they were made for through a filter that takes a single id. */
@@ -107,15 +106,6 @@ const RESULT_LISTS = [
   { route: 'validation-result', filter: 'validated_entity_id' },
   { route: 'memodel-calibration-result', filter: 'calibrated_entity_id' },
 ] as const;
-
-type TResolution =
-  | {
-      ok: true;
-      plan: TDeletePlan;
-      conversionRunIds: Set<string>;
-      routes: ReadonlyMap<string, string>;
-    }
-  | TDeleteRejected;
 
 function listAll<T>(
   route: string,
@@ -179,12 +169,8 @@ async function findReferrers(
   const fromKeys = pMap(
     queries,
     async ({ entity, route, filter }) => {
-      const { data } = await getEntitiesByRoute<IDeleteNode>({
-        route,
-        context,
-        queryParams: { [filter]: entity.id, page_size: REFERRER_PAGE_SIZE },
-      });
-      return data.map((node) => ({ itemId: entity.id, node }));
+      const nodes = await listAll<IDeleteNode>(route, { [filter]: entity.id }, context);
+      return nodes.map((node) => ({ itemId: entity.id, node }));
     },
     { concurrency: READ_CONCURRENCY }
   );
@@ -235,7 +221,7 @@ async function isProjectAdmin(virtualLabId: string, projectId: string): Promise<
   return makeRoles(data ?? undefined, virtualLabId, projectId).isProjectAdmin;
 }
 
-async function resolve(input: TDeletePlanInput): Promise<TResolution> {
+async function resolve(input: TDeletePlanInput): Promise<TDeleteResolution> {
   const config = getEntityByExtendedType({ type: input.extendedType });
   if (!config?.isDeletable) return { ok: false, reason: DeleteFailure.NotDeletable };
 

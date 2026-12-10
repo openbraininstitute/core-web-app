@@ -15,7 +15,12 @@ import {
   PUBLIC_TEXT,
   refusalOf,
 } from './helpers';
-import { DeleteFailure, type TDeletePlanInput, type TDeletePlanResult } from './types';
+import {
+  DeleteFailure,
+  type TDeletePlanInput,
+  type TDeletePlanResult,
+  type TDeleteState,
+} from './types';
 import { useDeleteEntity } from './use-delete-entity';
 import { useDeletePlan, usePrefetchDeletePlan } from './use-delete-plan';
 
@@ -26,9 +31,6 @@ import type { WorkspaceContext } from '@/types/common';
 const CHECKING_TEXT = 'Checking linked items…';
 const CHECK_FAILED_TEXT =
   'The linked items could not be checked. Close More actions and open it again to retry.';
-
-/** `reason` is set when the delete cannot start; it shows in the disabled button's tooltip. */
-type TDeleteState = { readonly checking: boolean; readonly reason?: string };
 
 function deleteStateOf({
   isPublic,
