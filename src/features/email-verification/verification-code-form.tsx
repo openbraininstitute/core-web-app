@@ -68,9 +68,8 @@ export function VerificationCodeForm({
       setOtpKey((key) => key + 1);
     } catch (error) {
       log('error', 'Failed to request a verification code', error);
-    } finally {
-      refetch();
     }
+    refetch(); // after both paths; no `finally` (React Compiler)
   };
 
   const onSubmitCode = async (nextCode: string) => {

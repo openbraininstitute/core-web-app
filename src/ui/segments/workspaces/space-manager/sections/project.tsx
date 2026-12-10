@@ -539,9 +539,8 @@ function ProjectInviteMembers({
           placement: 'topRight',
           key: 'send-invites-error',
         });
-      } finally {
-        setIsPending(false);
       }
+      setIsPending(false); // after both paths; no `finally` (React Compiler)
     },
   };
 

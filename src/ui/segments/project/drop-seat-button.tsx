@@ -33,16 +33,18 @@ export function DropSeatButton({ course, courseId, virtualLabId, enrolment }: Dr
   const drop = async () => {
     if (!enrolment.seatUuid) return;
     setFailed(false);
+    let dropped = false;
     try {
       const { data } = await dropSeats({
         variables: { input: { courseUuid: courseId, seatUuids: [enrolment.seatUuid] } },
       });
       // PROCESSING: the drop is under way on the server; only FAILED is a failure.
-      if (unwrapPayload(data?.dropSeats).seats[0]?.state === 'FAILED') throw new Error('FAILED');
-      setShowConfirm(false);
+      dropped = unwrapPayload(data?.dropSeats).seats[0]?.state !== 'FAILED';
     } catch {
-      setFailed(true);
+      dropped = false;
     }
+    if (dropped) setShowConfirm(false);
+    else setFailed(true);
   };
 
   const close = () => {

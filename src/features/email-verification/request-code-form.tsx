@@ -54,9 +54,8 @@ export function RequestCodeForm({
       if (data?.requestEmailVerificationCode.status === 'CODE_SENT') onCodeSent(true);
     } catch (error) {
       log('error', 'Failed to request a verification code', error);
-    } finally {
-      if (isValidEmail) refetch();
     }
+    if (isValidEmail) refetch(); // after both paths; no `finally` (React Compiler)
   };
 
   const initiateStatus = state?.emailVerificationState.request;

@@ -47,6 +47,13 @@ export default function CourseEnrolmentPage() {
     if (claimed.current) return;
     claimed.current = true;
 
+    // A refused claim carries the server's own words (dropped, already claimed, ended).
+    const fail = (err: unknown) => {
+      const message = errorMessage(err);
+      setError({ message, display: message });
+      setLoading(false);
+    };
+
     const claim = async () => {
       if (!enrolmentId) {
         setError({
@@ -62,7 +69,10 @@ export default function CourseEnrolmentPage() {
           variables: { input: { enrolmentUuid: enrolmentId } },
         });
         const { enrolment } = unwrapPayload(claim?.claimEnrolment);
-        if (!enrolment) throw new Error('No enrolment');
+        if (!enrolment) {
+          fail(new Error('No enrolment'));
+          return;
+        }
 
         // The claim added the caller to the course lab, so its course is readable now.
         const { data } = await client.query({
@@ -100,10 +110,7 @@ export default function CourseEnrolmentPage() {
           setLoading(false);
         }
       } catch (err) {
-        // A refused claim carries the server's own words (dropped, already claimed, ended).
-        const message = errorMessage(err);
-        setError({ message, display: message });
-        setLoading(false);
+        fail(err);
       }
     };
 

@@ -77,9 +77,9 @@ export function DowngradeFree({ onBack }: Props) {
       onBack();
     } catch (error) {
       notifyError(downgradeErrorDescription(error));
-    } finally {
-      form.reset();
     }
+    // After both paths (the catch does not rethrow); no `finally`: React Compiler cannot lower it.
+    form.reset();
   };
 
   return (
