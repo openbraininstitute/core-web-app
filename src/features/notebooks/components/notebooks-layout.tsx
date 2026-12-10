@@ -3,7 +3,7 @@
 import { DownOutlined, LoadingOutlined, PlusOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Dropdown } from 'antd';
-import { domAnimation, LazyMotion, m } from 'framer-motion';
+import { domAnimation, LazyMotion, m } from 'motion/react';
 import Image from 'next/image';
 import { type ReactNode, useCallback, useRef, useState } from 'react';
 

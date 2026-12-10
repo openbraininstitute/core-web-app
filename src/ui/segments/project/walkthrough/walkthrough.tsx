@@ -1,6 +1,6 @@
 'use client';
 
-import { animate } from 'framer-motion';
+import { animate } from 'motion/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
