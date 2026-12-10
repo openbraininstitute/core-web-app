@@ -285,7 +285,7 @@ export default function Prompt({
                   <CircularProgress percent={(contextTokens.used / contextTokens.budget) * 100} />
                 </button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-2 text-xs">
+              <PopoverContent className="w-auto border-neutral-200 bg-white p-2 text-xs shadow-lg">
                 {compactNumberFormatter.format(contextTokens.used)} /{' '}
                 {compactNumberFormatter.format(contextTokens.budget)} input tokens
               </PopoverContent>
