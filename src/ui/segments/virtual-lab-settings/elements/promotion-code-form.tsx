@@ -3,7 +3,7 @@
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Form } from 'antd';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import z from 'zod';
 
 import { errorMessage } from '@/api/workspace-manager/errors';
@@ -38,7 +38,7 @@ export function PromotionCode({
   const queryClient = useQueryClient();
   const [form] = Form.useForm<{ promo_code: string }>();
   const [promoError, setError] = useState<Error | null>(null);
-  const [intent, setIntent] = useState<{ code: string; key: string } | null>(null);
+  const intent = useRef<{ code: string; key: string } | null>(null);
   const watcher = Form.useWatch([], form);
   const disableSubmit = !PromoCodeSchema.safeParse(watcher).success;
 
@@ -54,7 +54,7 @@ export function PromotionCode({
       setError(error);
     },
     onSuccess: async () => {
-      setIntent(null);
+      intent.current = null;
       await queryClient.invalidateQueries({
         queryKey: workspaceManagerKeys.labBalance(virtualLabId),
       });
@@ -63,8 +63,8 @@ export function PromotionCode({
 
   const handlePromoApply = async ({ promo_code }: { promo_code: string }) => {
     setError(null);
-    const key = intent?.code === promo_code ? intent.key : idempotencyKey();
-    setIntent({ code: promo_code, key });
+    const key = intent.current?.code === promo_code ? intent.current.key : idempotencyKey();
+    intent.current = { code: promo_code, key };
     await redeemAsync({ code: promo_code, key });
   };
 

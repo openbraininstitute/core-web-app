@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { activateEnrolment } from '@/api/workspace-manager/queries/course';
 import { getVirtualLabProjects } from '@/api/workspace-manager/queries/virtual-lab';
 import { ProjectOrder, Role, SortDirection } from '@/api/workspace-manager/types/schema';
+import { allPages } from '@/api/workspace-manager/utils';
 import { Button } from '@/ui/molecules/button';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import {
@@ -26,22 +27,6 @@ import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
 import type { TProject, TVirtualLabWithCourse } from '@/api/workspace-manager/types/schema';
-
-const PAGE_SIZE = 100;
-
-/** Every project of a lab the caller can see, page by page. */
-export async function getAllLabProjects(
-  params: Omit<Parameters<typeof getVirtualLabProjects>[0], 'offset' | 'limit'>
-) {
-  const items: TProject[] = [];
-  let hasNextPage = true;
-  while (hasNextPage) {
-    const page = await getVirtualLabProjects({ ...params, offset: items.length, limit: PAGE_SIZE });
-    items.push(...page.items);
-    hasNextPage = page.pageInfo.hasNextPage && page.items.length > 0;
-  }
-  return items;
-}
 
 type Props = {
   lab: TVirtualLabWithCourse;
@@ -83,7 +68,10 @@ export function Item({
     isSuccess,
   } = useQuery({
     queryKey: workspaceManagerKeys.labProjects(lab.uuid, projectListSort),
-    queryFn: () => getAllLabProjects({ virtualLabId: lab.uuid, ...projectListSort }),
+    queryFn: () =>
+      allPages((page) =>
+        getVirtualLabProjects({ virtualLabId: lab.uuid, ...projectListSort, ...page })
+      ).then((res) => res.items),
     enabled: !!lab.uuid && (isOpen || tryingToExpand.has(lab.uuid)),
   });
 

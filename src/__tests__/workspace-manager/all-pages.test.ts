@@ -15,17 +15,22 @@ const page = (items: number[], hasNextPage: boolean): TNumberPage => ({
 });
 
 describe('allPages', () => {
-  it('reads pages by offset until the last one and merges their items', async () => {
+  it('reads the rest of the pages from totalCount and merges their items in order', async () => {
     const read = vi
       .fn<(p: { offset: number; limit: number }) => Promise<TNumberPage>>()
-      .mockResolvedValueOnce(page([1, 2], true))
-      .mockResolvedValueOnce(page([3, 4], true))
-      .mockResolvedValueOnce(page([5], false));
+      .mockImplementation(async ({ offset }) =>
+        offset === 0
+          ? page([1, 2], true)
+          : offset === PAGE_LIMIT
+            ? page([3, 4], true)
+            : page([5], false)
+      );
 
     const result = await allPages(read);
 
     expect(result.items).toEqual([1, 2, 3, 4, 5]);
     expect(result.totalCount).toBe(250);
+    expect(result.pageInfo.hasNextPage).toBe(false);
     expect(read.mock.calls.map(([p]) => p)).toEqual([
       { offset: 0, limit: PAGE_LIMIT },
       { offset: PAGE_LIMIT, limit: PAGE_LIMIT },

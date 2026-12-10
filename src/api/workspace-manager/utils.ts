@@ -63,17 +63,19 @@ export async function* readServerSentEvents(
 
 export const PAGE_LIMIT = 100;
 
-type TPageOf<T> = { items: T[]; pageInfo: { hasNextPage: boolean } };
+type TPageOf<T> = { items: T[]; pageInfo: { hasNextPage: boolean }; totalCount: number };
 
-/** Read every page of a list route, PAGE_LIMIT items per request, into one page. */
+/** Read every page of a list route into one page: the first, then the rest in parallel from its totalCount. */
 export async function allPages<TPage extends TPageOf<unknown>>(
   read: (page: { offset: number; limit: number }) => Promise<TPage>
 ): Promise<TPage> {
-  let page = await read({ offset: 0, limit: PAGE_LIMIT });
-  const items = [...page.items];
-  for (let offset = PAGE_LIMIT; page.pageInfo.hasNextPage; offset += PAGE_LIMIT) {
-    page = await read({ offset, limit: PAGE_LIMIT });
-    items.push(...page.items);
-  }
-  return { ...page, items };
+  const first = await read({ offset: 0, limit: PAGE_LIMIT });
+  if (!first.pageInfo.hasNextPage) return first;
+  const offsets = Array.from(
+    { length: Math.ceil(first.totalCount / PAGE_LIMIT) - 1 },
+    (_, i) => (i + 1) * PAGE_LIMIT
+  );
+  const rest = await Promise.all(offsets.map((offset) => read({ offset, limit: PAGE_LIMIT })));
+  const last = rest.at(-1) ?? first;
+  return { ...last, items: [first, ...rest].flatMap((page) => page.items) };
 }

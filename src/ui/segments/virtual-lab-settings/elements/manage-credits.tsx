@@ -257,7 +257,7 @@ export function TransferCredits({
   const swapTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const { projectId } = useWorkspace();
   const prefersReducedMotion = usePrefersReducedMotion();
-  const [intent, setIntent] = useState<{ id: string; key: string } | null>(null);
+  const intent = useRef<{ id: string; key: string } | null>(null);
   const selectedContext = { virtualLabId, projectId: selectedProjectId ?? '' };
 
   const { data: lab } = useQuery({
@@ -306,7 +306,7 @@ export function TransferCredits({
       return move({ context, body: { amount }, idempotencyKey: key });
     },
     onSuccess: async (_data, { context }) => {
-      setIntent(null);
+      intent.current = null;
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.labBalance(virtualLabId) }),
         queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.projectBalance(context) }),
@@ -358,8 +358,8 @@ export function TransferCredits({
   const transferCreditsAsync = async () => {
     if (!selectedProjectId || !Number(amount)) return;
     const id = `${isLabToProject}:${selectedProjectId}:${amount}`;
-    const key = intent?.id === id ? intent.key : idempotencyKey();
-    setIntent({ id, key });
+    const key = intent.current?.id === id ? intent.current.key : idempotencyKey();
+    intent.current = { id, key };
     await moveBudget({ context: selectedContext, toProject: isLabToProject, key });
   };
 
