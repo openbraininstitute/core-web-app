@@ -1,7 +1,7 @@
 # obi-standard (feature)
 
 Renders **the OBI Standard** — the entitycore/entitysdk entity types, their properties and
-accepted files. Here it is the Learn page's Standard section (`features/learn/ui/standard.tsx`):
+accepted files. Here it is the Learn page's Standard section (`features/learn/components/standard.tsx`):
 the entity types listed by category on the left, the chosen one's `<StandardEntityDetail/>` on the
 right. Taken from the `obi_standard` branch, where it sat inside the Data browser instead.
 

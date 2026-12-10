@@ -63,6 +63,15 @@ export const learnFlag = defineFlag<boolean>({
   visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
 });
 
+/** The courses the Learn page leaves off, by id: set from its Dev settings, with the `learn` flag on. */
+export const learnHiddenCoursesFlag = defineFlag({
+  key: 'learn-hidden-courses',
+  defaultValue: [] as string[],
+  values: [],
+  description: 'Courses hidden on the Learn page',
+  visible: false,
+});
+
 /** The AI assistant opened from a round "AI" button in the top menu, rather than its side rail. */
 export const aiButtonFlag = defineFlag<boolean>({
   key: 'ai-button',
@@ -118,6 +127,7 @@ export const flags = [
   electrodeOverlaysFlag,
   debugFlag,
   learnFlag,
+  learnHiddenCoursesFlag,
   aiButtonFlag,
   courseToolbarFlag,
   greyMenuPillsFlag,

@@ -9,27 +9,16 @@ html:has(.learn-root) {
   font-size: 16px;
 }
 
-/*
- * The courses' dark look — and Tailwind's own sans, mono and serif rather than the platform's, for
- * the words the courses set in them.
- */
+/* The courses' dark look. Their words are in the platform's own typefaces. */
 .learn-root,
 .learn-figure {
   --background: #060911;
   --foreground: #e2e8f0;
-  --body-font: var(--font-geist-sans);
-  /* What widgets draw on; mirrors SCREEN in lib/theme.ts, for canvases framed in CSS. */
+  /* What widgets draw on; mirrors SCREEN in courses/theme.ts, for canvases framed in CSS. */
   --screen: #070a13;
   --focus: #38bdf8;
   /* Height of the bar above the course, which only the OBI theme has. */
   --chrome-h: 0px;
-  --font-sans:
-    var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
-    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --font-mono:
-    var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    "Liberation Mono", "Courier New", monospace;
-  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
 }
 
 .learn-root {
@@ -41,7 +30,7 @@ html:has(.learn-root) {
   min-height: 100dvh;
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--body-font), Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -50,7 +39,7 @@ html:has(.learn-root) {
 /* A figure on the Learn page, in the course's words and type; sized in the page's own rems. */
 .learn-figure {
   color: var(--foreground);
-  font-family: var(--body-font), Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -72,7 +61,6 @@ html:has(.learn-root) {
 .learn-figure {
   --background: #ffffff;
   --foreground: #182b4d;
-  --body-font: var(--font-titillium-web);
   --screen: #001026;
   --focus: #096dd9;
   --chrome-h: 4rem;
@@ -280,7 +268,8 @@ html:has(.learn-root) {
  * TEMPORARY, the "Selected" setting: how the selected card on the left is drawn, whatever the
  * look (these come last, so they win over it). Course, term and tutorial cards alike.
  */
-[data-selected]:not([data-selected="look"]) [data-learn="row"][aria-pressed="true"] {
+[data-selected]:not([data-selected="look"])
+  [data-learn="row"]:is([aria-pressed="true"], [aria-current="true"]) {
   transition:
     box-shadow 0.2s ease,
     transform 0.2s ease,
@@ -288,42 +277,49 @@ html:has(.learn-root) {
 }
 /* light-on-dark text inside, for the fills that need it */
 :is([data-selected="navy"], [data-selected="gradient"])
-  [data-learn="row"][aria-pressed="true"]
-  :is(.text-\[\#002766\], .text-\[\#003a8c\], .text-\[\#8c8c8c\], .text-\[\#595959\]) {
+  [data-learn="row"]:is([aria-pressed="true"], [aria-current="true"])
+  :is(.text-primary-9, .text-primary-8, .text-label, .text-neutral-4) {
   color: #fff;
 }
 :is([data-selected="navy"], [data-selected="gradient"])
-  [data-learn="row"][aria-pressed="true"]
-  .bg-\[\#fafafa\] {
+  [data-learn="row"]:is([aria-pressed="true"], [aria-current="true"])
+  .bg-background {
   background: rgb(255 255 255 / 0.16);
   box-shadow: none;
   color: #fff;
 }
 :is([data-selected="navy"], [data-selected="gradient"])
-  [data-learn="row"][aria-pressed="true"]
+  [data-learn="row"]:is([aria-pressed="true"], [aria-current="true"])
   .bg-\[\#f0f0f0\] {
   background: rgb(255 255 255 / 0.2);
 }
+/* the search's matches: a light veil and a white underline, so the white text stays readable */
+:is([data-selected="navy"], [data-selected="gradient"])
+  [data-learn="row"]:is([aria-pressed="true"], [aria-current="true"])
+  mark {
+  background: rgb(255 255 255 / 0.18);
+  box-shadow: inset 0 -1.5px 0 rgb(255 255 255 / 0.75);
+}
 /* the others are on white: dark text, whatever a dark look made it */
 :is([data-selected="bar"], [data-selected="glow"], [data-selected="lift"])
-  [data-learn="row"][aria-pressed="true"]
-  :is(.text-\[\#002766\], .text-\[\#003a8c\]) {
+  [data-learn="row"]:is([aria-pressed="true"], [aria-current="true"])
+  :is(.text-primary-9, .text-primary-8) {
   color: #002766;
 }
 :is([data-selected="bar"], [data-selected="glow"], [data-selected="lift"])
-  [data-learn="row"][aria-pressed="true"]
-  :is(.text-\[\#8c8c8c\], .text-\[\#595959\]) {
+  [data-learn="row"]:is([aria-pressed="true"], [aria-current="true"])
+  :is(.text-label, .text-neutral-4) {
   color: #595959;
 }
 
 /* B · Navy fill: the active tab's pill */
-[data-selected="navy"] [data-learn="row"][aria-pressed="true"] {
+[data-selected="navy"] [data-learn="row"]:is([aria-pressed="true"], [aria-current="true"]) {
   background: #002766;
   box-shadow: 0 2px 8px rgb(0 39 102 / 0.25);
 }
 
 /* C · Accent bar: white, with a navy bar down its left edge */
-[data-selected="bar"] [data-learn="row"][aria-pressed="true"] {
+[data-selected="bar"] [data-learn="row"]:is([aria-pressed="true"], [aria-current="true"]) {
   background: #fff;
   box-shadow:
     inset 4px 0 0 #002766,
@@ -332,7 +328,7 @@ html:has(.learn-root) {
 }
 
 /* D · Blue glow: white, ringed and glowing in the platform's blue */
-[data-selected="glow"] [data-learn="row"][aria-pressed="true"] {
+[data-selected="glow"] [data-learn="row"]:is([aria-pressed="true"], [aria-current="true"]) {
   background: #fff;
   box-shadow:
     inset 0 0 0 2px #1890ff,
@@ -341,7 +337,7 @@ html:has(.learn-root) {
 }
 
 /* E · Lifted: white, raised off the rest and a little larger */
-[data-selected="lift"] [data-learn="row"][aria-pressed="true"] {
+[data-selected="lift"] [data-learn="row"]:is([aria-pressed="true"], [aria-current="true"]) {
   background: #fff;
   box-shadow:
     0 14px 32px -8px rgb(0 39 102 / 0.28),
@@ -352,7 +348,7 @@ html:has(.learn-root) {
 }
 
 /* F · Gradient: the navy lit to blue from its corner, as the gradient tiles are */
-[data-selected="gradient"] [data-learn="row"][aria-pressed="true"] {
+[data-selected="gradient"] [data-learn="row"]:is([aria-pressed="true"], [aria-current="true"]) {
   background: linear-gradient(135deg, #002766 0%, #003a8c 55%, #1890ff 100%);
   box-shadow:
     0 8px 20px -6px rgb(24 144 255 / 0.55),
@@ -360,11 +356,10 @@ html:has(.learn-root) {
 }
 
 /*
- * A course told for children (data-course-style="kids"): a rounded typeface, a warm page, its words
+ * A course told for children (data-course-style="kids"): a warm page, its words
  * larger and in colour, and a chunky rainbow for the slide bar.
  */
 .learn-root[data-course-style="kids"] {
-  --body-font: var(--font-fredoka);
   background:
     radial-gradient(circle at 8% 12%, #fff1b8 0, transparent 26%),
     radial-gradient(circle at 92% 88%, #d6f0ff 0, transparent 30%),

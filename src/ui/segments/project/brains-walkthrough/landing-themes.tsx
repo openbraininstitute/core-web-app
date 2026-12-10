@@ -1,7 +1,6 @@
 import { RiArrowDownSLine } from '@remixicon/react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 
-import { SERIF } from '@/features/learn/components/heuristics/shared';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +15,8 @@ import type { RefObject } from 'react';
 import type { ChapterPlayback } from '@/ui/segments/project/walkthrough/use-chapter-playback';
 
 import progressStyles from '@/ui/segments/project/walkthrough/public-tour.module.css';
+
+const SERIF = "Georgia, 'Times New Roman', serif";
 
 /** Where the line of the platform's uses runs along the foot of the page: the landing's, and the screens' after. */
 export const THEMES_FOOT = 'inset-x-0 bottom-[clamp(20px,4.5vh,44px)] flex justify-center';

@@ -2,10 +2,11 @@
 
 /**
  * scrollable list (vertical) or row (horizontal) with arrow controls instead of a scrollbar.
- * arrows overlay the scroll area with a glass effect and show only where there is more to see.
+ * list arrows overlay the scroll area; row arrows sit beside it. both show only where there is more to see.
  */
 
 import {
+  type RemixiconComponentType,
   RiArrowDropDownLine,
   RiArrowDropUpLine,
   RiArrowLeftSLine,
@@ -124,16 +125,15 @@ function useScrollEdges({
   return { canBack, canForward };
 }
 
-const EDGE_SHADOW: Record<TScrollDirection, string> = {
-  up: 'inset-x-0 top-0 h-12 bg-linear-to-b from-black/10 via-black/4 to-transparent rounded-t-md',
-  down: 'inset-x-0 bottom-0 h-12 bg-linear-to-t from-black/10 via-black/4 to-transparent rounded-b-md',
-  left: 'inset-y-0 left-0 w-10 bg-linear-to-r from-black/8 via-black/3 to-transparent rounded-l-full',
-  right:
-    'inset-y-0 right-0 w-10 bg-linear-to-l from-black/8 via-black/3 to-transparent rounded-r-full',
-};
+const EDGE_SHADOW = {
+  [ScrollDirection.Up]:
+    'inset-x-0 top-0 h-12 bg-linear-to-b from-black/10 via-black/4 to-transparent rounded-t-md',
+  [ScrollDirection.Down]:
+    'inset-x-0 bottom-0 h-12 bg-linear-to-t from-black/10 via-black/4 to-transparent rounded-b-md',
+} as const;
 
 type TScrollEdgeShadowProps = {
-  direction: TScrollDirection;
+  direction: keyof typeof EDGE_SHADOW;
   visible: boolean;
 };
 
@@ -157,13 +157,12 @@ const ARROW = {
     place: 'inset-x-0 bottom-1.5 justify-center',
     label: 'Scroll down',
   },
-  left: { Icon: RiArrowLeftSLine, place: 'inset-y-0 left-0 items-center', label: 'Scroll left' },
-  right: {
-    Icon: RiArrowRightSLine,
-    place: 'inset-y-0 right-0 items-center',
-    label: 'Scroll right',
-  },
-} as const satisfies Record<TScrollDirection, { Icon: unknown; place: string; label: string }>;
+  left: { Icon: RiArrowLeftSLine, place: '[&>button]:mr-2', label: 'Scroll left' },
+  right: { Icon: RiArrowRightSLine, place: '[&>button]:ml-2', label: 'Scroll right' },
+} as const satisfies Record<
+  TScrollDirection,
+  { Icon: RemixiconComponentType; place: string; label: string }
+>;
 
 type TScrollArrowProps = {
   direction: TScrollDirection;
@@ -178,7 +177,10 @@ function ScrollableListArrow({ direction, visible, onClick }: TScrollArrowProps)
   return (
     <div
       className={cn(
-        'pointer-events-none absolute z-10 flex transition-opacity duration-200',
+        'flex duration-200',
+        horizontal && 'shrink-0 overflow-x-clip transition-[max-width,opacity]',
+        horizontal && (visible ? 'max-w-16' : 'max-w-0'),
+        !horizontal && 'pointer-events-none absolute z-10 transition-opacity',
         place,
         visible ? 'opacity-100' : 'opacity-0'
       )}
@@ -196,7 +198,7 @@ function ScrollableListArrow({ direction, visible, onClick }: TScrollArrowProps)
         className={cn(
           'pointer-events-auto border border-neutral-2/80 bg-white/75 text-gray-400 shadow-xs backdrop-blur-sm',
           'hover:border-gray-300 hover:bg-white/90 hover:text-primary-9',
-          horizontal ? 'size-6' : 'size-8',
+          horizontal ? 'size-7 shrink-0 p-0' : 'size-8',
           !visible && 'pointer-events-none'
         )}
       >
@@ -239,9 +241,11 @@ export function ScrollableList({
     thresholdPx: scrollEdgeThresholdPx,
   });
 
-  const scrollByDirection = (direction: 'up' | 'down') => {
+  const scrollByDirection = (
+    direction: typeof ScrollDirection.Up | typeof ScrollDirection.Down
+  ) => {
     scrollRef.current?.scrollBy({
-      top: direction === 'up' ? -resolvedScrollStepPx : resolvedScrollStepPx,
+      top: direction === ScrollDirection.Up ? -resolvedScrollStepPx : resolvedScrollStepPx,
       behavior: 'smooth',
     });
   };
@@ -258,17 +262,17 @@ export function ScrollableList({
 
   return (
     <div className={cn('relative w-full min-w-0', className)}>
-      <ScrollableListEdgeShadow direction="up" visible={canScrollUp} />
-      <ScrollableListEdgeShadow direction="down" visible={canScrollDown} />
+      <ScrollableListEdgeShadow direction={ScrollDirection.Up} visible={canScrollUp} />
+      <ScrollableListEdgeShadow direction={ScrollDirection.Down} visible={canScrollDown} />
       <ScrollableListArrow
-        direction="up"
+        direction={ScrollDirection.Up}
         visible={canScrollUp}
-        onClick={() => scrollByDirection('up')}
+        onClick={() => scrollByDirection(ScrollDirection.Up)}
       />
       <ScrollableListArrow
-        direction="down"
+        direction={ScrollDirection.Down}
         visible={canScrollDown}
-        onClick={() => scrollByDirection('down')}
+        onClick={() => scrollByDirection(ScrollDirection.Down)}
       />
 
       <div
@@ -284,7 +288,7 @@ export function ScrollableList({
   );
 }
 
-/** One line of items (chips, tags) that scrolls sideways, with an arrow at each edge that has more. */
+/** One line of items (chips, tags) that scrolls sideways, with an arrow beside each end that has more. */
 export function ScrollableRow({
   children,
   className,
@@ -305,32 +309,30 @@ export function ScrollableRow({
     thresholdPx: SCROLLABLE_LIST_DEFAULTS.scrollEdgeThresholdPx,
   });
 
-  const scrollBySide = (side: 'left' | 'right') => {
+  const scrollBySide = (side: typeof ScrollDirection.Left | typeof ScrollDirection.Right) => {
     const element = scrollRef.current;
     if (!element) return;
     const step = element.clientWidth * ROW_STEP_SHARE;
-    element.scrollBy({ left: side === 'left' ? -step : step, behavior: 'smooth' });
+    element.scrollBy({ left: side === ScrollDirection.Left ? -step : step, behavior: 'smooth' });
   };
 
   return (
-    <div className={cn('relative w-full min-w-0 shrink-0', className)}>
-      <ScrollableListEdgeShadow direction="left" visible={canBack} />
-      <ScrollableListEdgeShadow direction="right" visible={canForward} />
+    <div className={cn('flex w-full min-w-0 shrink-0 items-center', className)}>
       <ScrollableListArrow
-        direction="left"
+        direction={ScrollDirection.Left}
         visible={canBack}
-        onClick={() => scrollBySide('left')}
+        onClick={() => scrollBySide(ScrollDirection.Left)}
       />
-      <ScrollableListArrow
-        direction="right"
-        visible={canForward}
-        onClick={() => scrollBySide('right')}
-      />
-      <div ref={scrollRef} className="no-scrollbar w-full min-w-0 overflow-x-auto">
+      <div ref={scrollRef} className="no-scrollbar min-w-0 flex-1 overflow-x-auto">
         <div ref={contentRef} className={cn('flex w-max', contentClassName)}>
           {children}
         </div>
       </div>
+      <ScrollableListArrow
+        direction={ScrollDirection.Right}
+        visible={canForward}
+        onClick={() => scrollBySide(ScrollDirection.Right)}
+      />
     </div>
   );
 }

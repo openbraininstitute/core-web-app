@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 
 import { config } from '@/config';
-import { learnPagePath } from '@/features/learn/catalogue';
+import { learnPagePath } from '@/features/learn/courses/catalogue';
 import { getSearchParam } from '@/utils/getSearchParams';
 
 /** Help's sections that live on in Learn; the rest are gone, and land on Learn's first section. */
@@ -15,8 +15,7 @@ export default async function Page({
   params: Promise<{ virtualLabId: string; projectId: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { virtualLabId, projectId } = await params;
-  const query = await searchParams;
+  const [{ virtualLabId, projectId }, query] = await Promise.all([params, searchParams]);
   const section = getSearchParam(query, 'section');
   const to = new URLSearchParams();
   if (section && MOVED.includes(section)) to.set('section', section);
