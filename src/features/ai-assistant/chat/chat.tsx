@@ -14,8 +14,6 @@ import {
   clearDiffStateAtom,
   messageSubmittedCounterAtom,
 } from '@/state/config-highlights';
-import { CircularProgress } from '@/ui/atoms/circular-progress';
-import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
 import { classNames } from '@/util/utils';
 
 import ErrorPanel from '../error';
@@ -23,7 +21,7 @@ import FreeCreditsNotification from '../free-credits-notification';
 import { MessageItem } from '../message-item';
 import { PendingUserMessage } from '../message-item/pending-user-message';
 import { ThinkingIndicator } from '../message-item/thinking-indicator';
-import { atomContextTokens, atomRateLimit } from '../state';
+import { atomRateLimit } from '../state';
 import DiffBar from './diff-bar';
 import Footer from './footer';
 import { OverlayScrollbar } from './overlay-scrollbar';
@@ -34,11 +32,6 @@ import { useLastMessageDiffBar } from './use-last-message-diff-bar';
 import Welcome from './welcome';
 
 import styles from './chat.module.css';
-
-const compactNumberFormatter = new Intl.NumberFormat('en', {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-});
 
 export interface ChatProps {
   className?: string;
@@ -83,7 +76,6 @@ export default function Chat({
   const accessToken = useAccessToken();
   const rateLimit = useAtomValue(atomRateLimit);
   const setRateLimit = useSetAtom(atomRateLimit);
-  const contextTokens = useAtomValue(atomContextTokens);
   const [activeDiffMessageId, setActiveDiffMessageId] = useAtom(activeDiffMessageIdAtom);
   const clearDiffState = useSetAtom(clearDiffStateAtom);
   const setMessageSubmittedCounter = useSetAtom(messageSubmittedCounterAtom);
@@ -294,25 +286,6 @@ export default function Chat({
           style={{ marginTop: messages.length === 0 ? '-1.2em' : '0em' }}
         >
           Using Credit Balance
-        </div>
-      )}
-      {contextTokens && contextTokens.budget > 0 && (
-        <div className={styles.contextTokensIndicator}>
-          <Popover>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                aria-label="Input tokens used by the last turn, vs. the summarization budget"
-                className="opacity-70"
-              >
-                <CircularProgress percent={(contextTokens.used / contextTokens.budget) * 100} />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-2 text-xs">
-              {compactNumberFormatter.format(contextTokens.used)} /{' '}
-              {compactNumberFormatter.format(contextTokens.budget)} input tokens
-            </PopoverContent>
-          </Popover>
         </div>
       )}
       <div className={styles.bottomBar}>

@@ -165,13 +165,6 @@ button.actionButton {
   border: none;
 }
 
-.contextTokensIndicator {
-  padding: 0 1em 4px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
 .messageItem {
   margin: 14px 0;
 }
