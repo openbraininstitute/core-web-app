@@ -66,23 +66,26 @@ const REFERRERS: Readonly<Record<string, ReadonlyArray<{ route: string; filter: 
   [EntityTypeDict.Memodel]: [
     { route: 'single-neuron-synaptome', filter: 'me_model__id' },
     { route: 'single-neuron-simulation', filter: 'me_model__id' },
-    { route: 'simulation-campaign', filter: 'entity_id' },
-    { route: 'simulation', filter: 'entity_id' },
   ],
   [EntityTypeDict.SingleNeuronSynaptome]: [
     { route: 'single-neuron-synaptome-simulation', filter: 'synaptome__id' },
-    { route: 'simulation-campaign', filter: 'entity_id' },
-    { route: 'simulation', filter: 'entity_id' },
   ],
   [EntityTypeDict.Circuit]: [
     { route: 'circuit', filter: 'root_circuit_id' },
-    { route: 'simulation-campaign', filter: 'entity_id' },
-    { route: 'simulation', filter: 'entity_id' },
     { route: 'simulatable-extracellular-recording-array', filter: 'circuit_id' },
     { route: 'spike-report-file', filter: 'circuit_id' },
   ],
   [EntityTypeDict.EMCellMesh]: [{ route: 'skeletonization-config', filter: 'em_cell_mesh_id' }],
 };
+
+/** Simulation campaigns and simulations point at an entity of any type through `entity_id`. */
+const SIMULATION_ROUTES = ['simulation-campaign', 'simulation'] as const;
+
+const STIMULUS_ROUTE = 'electrical-recording-stimulus';
+const STIMULUS_HOLDER_TYPES: readonly string[] = [
+  EntityTypeDict.ElectricalCellRecording,
+  EntityTypeDict.IonChannelRecording,
+];
 
 /** The older campaigns that list recordings or meshes as inputs outside the task configs. */
 const LEGACY_CAMPAIGN_ROUTE: Readonly<Record<string, string>> = {
@@ -175,6 +178,16 @@ async function findReferrers(
     },
     { concurrency: READ_CONCURRENCY }
   );
+  const simulations = Promise.all(
+    SIMULATION_ROUTES.map((route) =>
+      listByIds<IDeleteNode & { entity_id: string }>(
+        route,
+        'entity_id__in',
+        entities.map(({ id }) => id),
+        context
+      )
+    )
+  ).then((lists) => lists.flat().map((node) => ({ itemId: node.entity_id, node })));
   const derivations = fetchAllChunkedPaginatedData({
     values: entities.map(({ id }) => id),
     chunkSize: ID_CHUNK_SIZE,
@@ -185,12 +198,12 @@ async function findReferrers(
         filters: { used__id__in: chunkValues, page, page_size: pageSize },
       }),
   });
-  const [keyed, derived] = await Promise.all([fromKeys, derivations]);
+  const [keyed, simulated, derived] = await Promise.all([fromKeys, simulations, derivations]);
   const fromDerivations = derived.map(({ used, generated }) => ({
     itemId: used.id,
     node: { id: generated.id, type: generated.type ?? '' },
   }));
-  return [...keyed.flat(), ...fromDerivations];
+  return [...keyed.flat(), ...simulated, ...fromDerivations];
 }
 
 /** A derivation only gives the derived entity's id; read its name for the reason text. */
@@ -263,7 +276,7 @@ async function resolve(input: TDeletePlanInput): Promise<TResolution> {
 
   const entities = [entity, ...outputs];
   const resultHolders = entities.filter(({ type }) => !RESULT_TYPES.includes(type));
-  const [validationResults, calibrationResults, conversionRuns] = await Promise.all([
+  const [validationResults, calibrationResults, stimuli, conversionRuns] = await Promise.all([
     listByEach<IDeleteNode>(
       'validation-result',
       'validated_entity_id',
@@ -276,6 +289,12 @@ async function resolve(input: TDeletePlanInput): Promise<TResolution> {
       resultHolders.map(({ id }) => id),
       context
     ).then((list) => remember('memodel-calibration-result', list)),
+    listByIds<IDeleteNode>(
+      STIMULUS_ROUTE,
+      'recording_id__in',
+      entities.filter(({ type }) => STIMULUS_HOLDER_TYPES.includes(type)).map(({ id }) => id),
+      context
+    ).then((list) => remember(STIMULUS_ROUTE, list)),
     listByIds<IDeleteActivity>(
       ActivityRoute.TaskActivity,
       'used__id__in',
@@ -283,7 +302,7 @@ async function resolve(input: TDeletePlanInput): Promise<TResolution> {
       context
     ).then((list) => remember(ActivityRoute.TaskActivity, list)),
   ]);
-  const dependents = [...validationResults, ...calibrationResults];
+  const dependents = [...validationResults, ...calibrationResults, ...stimuli];
 
   const deletable = [...entities, ...dependents];
   const [usingActivities, referrers, admin] = await Promise.all([

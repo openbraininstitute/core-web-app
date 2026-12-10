@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ApiError from '@/api/error';
 import { executeDeletePlan, resolveDeletePlan } from '@/features/entity-delete/server';
-import { DeleteFailure } from '@/features/entity-delete/types';
+import { DeleteBlockerKind, DeleteFailure } from '@/features/entity-delete/types';
 
 const mocks = vi.hoisted(() => ({
   getEntityByRoute: vi.fn(),
@@ -80,7 +80,7 @@ const input = {
 };
 const allIds = [memodel.id, emodel.id, ...results.map(({ id }) => id), run.id];
 
-function serve(extraConfigs: unknown[] = []) {
+function serve(extraConfigs: unknown[] = [], lists: Record<string, unknown[]> = {}) {
   mocks.getEntityByRoute.mockImplementation(async ({ id }: { id: string }) => {
     if (id === memodel.id) return memodel;
     if (id === emodel.id) return emodel;
@@ -89,6 +89,7 @@ function serve(extraConfigs: unknown[] = []) {
   mocks.getEntitiesByRoute.mockImplementation(
     async ({ route, queryParams }: { route: string; queryParams: Record<string, unknown> }) => {
       if (route === 'task-config') return { data: [config, ...extraConfigs] };
+      if (lists[route]) return { data: lists[route] };
       if (route === 'task-activity' && queryParams.generated__id === memodel.id) {
         return { data: [run] };
       }
@@ -187,5 +188,64 @@ describe('executeDeletePlan', () => {
     ).toEqual([memodel.id, emodel.id, run.id]);
     expect(deletedRoutes().map(([route]) => route)).not.toContain('task-activity');
     expect(mocks.captureException).toHaveBeenCalledOnce();
+  });
+
+  it('deletes nothing while a simulation campaign targets the ME-model', async () => {
+    const campaign = {
+      ...base,
+      id: '00000000-0000-4000-8000-00000000000a',
+      type: 'simulation_campaign',
+      name: 'L5 sweep',
+      entity_id: memodel.id,
+    };
+    serve([], { 'simulation-campaign': [campaign] });
+
+    const result = await executeDeletePlan({ ...input, confirmedIds: allIds });
+
+    expect(result).toMatchObject({
+      ok: false,
+      reason: DeleteFailure.Blocked,
+      plan: { blocker: { kind: DeleteBlockerKind.UsedByEntity, entityId: memodel.id } },
+    });
+    expect(mocks.getEntitiesByRoute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        route: 'simulation-campaign',
+        queryParams: expect.objectContaining({
+          entity_id__in: expect.arrayContaining([memodel.id]),
+        }),
+      })
+    );
+    expect(mocks.deleteByRoute).not.toHaveBeenCalled();
+  });
+
+  it('deletes a recording’s stimuli before the recording', async () => {
+    const recording = {
+      ...base,
+      id: '00000000-0000-4000-8000-00000000000b',
+      type: 'electrical_cell_recording',
+      name: 'Cell 1',
+    };
+    const stimulus = {
+      ...base,
+      id: '00000000-0000-4000-8000-00000000000c',
+      type: 'electrical_recording_stimulus',
+      name: 'step_1',
+      recording_id: recording.id,
+    };
+    serve([], { 'electrical-recording-stimulus': [stimulus] });
+    mocks.getEntityByRoute.mockResolvedValue(recording);
+
+    const result = await executeDeletePlan({
+      ...input,
+      extendedType: 'electrical_cell_recording',
+      id: recording.id,
+      confirmedIds: [recording.id, stimulus.id],
+    });
+
+    expect(result.ok).toBe(true);
+    expect(deletedRoutes()).toEqual([
+      ['electrical-recording-stimulus', stimulus.id],
+      ['electrical-cell-recording', recording.id],
+    ]);
   });
 });
