@@ -14,6 +14,8 @@ import {
   clearDiffStateAtom,
   messageSubmittedCounterAtom,
 } from '@/state/config-highlights';
+import { CircularProgress } from '@/ui/atoms/circular-progress';
+import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
 import { classNames } from '@/util/utils';
 
 import ErrorPanel from '../error';
@@ -32,6 +34,11 @@ import { useLastMessageDiffBar } from './use-last-message-diff-bar';
 import Welcome from './welcome';
 
 import styles from './chat.module.css';
+
+const compactNumberFormatter = new Intl.NumberFormat('en', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
 
 export interface ChatProps {
   className?: string;
@@ -291,8 +298,21 @@ export default function Chat({
       )}
       {contextTokens && contextTokens.budget > 0 && (
         <div className={styles.contextTokensIndicator}>
-          Context used:{' '}
-          {Math.min(100, Math.round((contextTokens.used / contextTokens.budget) * 100))}%
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label="Input tokens used by the last turn, vs. the summarization budget"
+                className="opacity-70"
+              >
+                <CircularProgress percent={(contextTokens.used / contextTokens.budget) * 100} />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-2 text-xs">
+              {compactNumberFormatter.format(contextTokens.used)} /{' '}
+              {compactNumberFormatter.format(contextTokens.budget)} input tokens
+            </PopoverContent>
+          </Popover>
         </div>
       )}
       <div className={styles.bottomBar}>

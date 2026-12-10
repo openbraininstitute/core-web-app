@@ -147,12 +147,6 @@ export function useServiceAiAgentChat(threadId: string) {
         };
         setRateLimit(newRateLimit);
 
-        const tokensUsed = parseInt(resp.headers.get('x-context-tokens-used') ?? '', 10);
-        const tokensBudget = parseInt(resp.headers.get('x-context-tokens-budget') ?? '', 10);
-        if (!Number.isNaN(tokensUsed) && !Number.isNaN(tokensBudget)) {
-          setContextTokens({ used: tokensUsed, budget: tokensBudget });
-        }
-
         return resp;
       },
     }),
@@ -256,6 +250,17 @@ export function useServiceAiAgentChat(threadId: string) {
     assistantInitialMessages.length,
     jotaiStore,
   ]);
+
+  // Real, provider-reported input tokens for the last assistant turn, plus
+  // the budget the backend compresses against — both attached server-side
+  // via messageMetadata once that turn finishes (prod-ai#2).
+  useEffect(() => {
+    const lastAssistantMetadata = chat.messages.filter((m) => m.role === 'assistant').at(-1)
+      ?.metadata as { usage?: { inputTokens?: number }; contextBudgetTokens?: number } | undefined;
+    const used = lastAssistantMetadata?.usage?.inputTokens;
+    const budget = lastAssistantMetadata?.contextBudgetTokens;
+    setContextTokens(used !== undefined && budget !== undefined ? { used, budget } : null);
+  }, [chat.messages, setContextTokens]);
 
   useEffect(() => {
     setIsChatReady(isChatIdle(chat.status));

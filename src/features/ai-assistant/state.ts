@@ -4,8 +4,9 @@ import type { AiAgentRateLimitEndpoint } from '@/services/ai-agent/hooks/rate-li
 
 export const atomRateLimit = atom<AiAgentRateLimitEndpoint | null>(null);
 
-/** Estimated tokens used by the thread vs. the budget before older messages
- * get summarized, read off the chat-stream response headers. */
+/** Real, provider-reported input tokens for the last assistant turn vs. the
+ * summarization budget, read off that message's `messageMetadata` (attached
+ * server-side once the turn finishes — not an estimate). */
 export const atomContextTokens = atom<{ used: number; budget: number } | null>(null);
 
 /**
