@@ -2,7 +2,7 @@ import 'server-only';
 
 import { captureException } from '@sentry/nextjs';
 import { delay } from 'es-toolkit';
-import { kebabCase } from 'es-toolkit/compat';
+import { kebabCase, snakeCase } from 'es-toolkit/compat';
 import pMap from 'p-map';
 
 import { searchDerivations } from '@/api/entitycore/queries/general/derivation';
@@ -96,7 +96,12 @@ const RESULT_TYPES: readonly string[] = [
 ];
 
 type TResolution =
-  | { ok: true; plan: TDeletePlan; conversionRunIds: Set<string> }
+  | {
+      ok: true;
+      plan: TDeletePlan;
+      conversionRunIds: Set<string>;
+      routes: ReadonlyMap<string, string>;
+    }
   | { ok: false; reason: typeof DeleteFailure.NotFound | typeof DeleteFailure.NotDeletable };
 
 function listAll<T>(
@@ -134,6 +139,19 @@ function listByIds<T>(
   });
 }
 
+/** For filters that take a single id, such as `validated_entity_id`. */
+async function listByEach<T>(
+  route: string,
+  filter: string,
+  ids: readonly string[],
+  context: WorkspaceContext
+): Promise<T[]> {
+  const lists = await pMap(ids, (id) => listAll<T>(route, { [filter]: id }, context), {
+    concurrency: READ_CONCURRENCY,
+  });
+  return lists.flat();
+}
+
 function getNode(entity: TNestedEntity, context: WorkspaceContext): Promise<IDeleteNode> {
   return getEntityByRoute<IDeleteNode>({ route: kebabCase(entity.type), id: entity.id, context });
 }
@@ -145,7 +163,7 @@ async function findReferrers(
   const queries = entities.flatMap((entity) =>
     (REFERRERS[entity.type] ?? []).map((ref) => ({ entity, ...ref }))
   );
-  const fromKeys = await pMap(
+  const fromKeys = pMap(
     queries,
     async ({ entity, route, filter }) => {
       const { data } = await getEntitiesByRoute<IDeleteNode>({
@@ -157,7 +175,7 @@ async function findReferrers(
     },
     { concurrency: READ_CONCURRENCY }
   );
-  const derivations = await fetchAllChunkedPaginatedData({
+  const derivations = fetchAllChunkedPaginatedData({
     values: entities.map(({ id }) => id),
     chunkSize: ID_CHUNK_SIZE,
     pageSize: PAGE_SIZE,
@@ -167,11 +185,12 @@ async function findReferrers(
         filters: { used__id__in: chunkValues, page, page_size: pageSize },
       }),
   });
-  const fromDerivations = derivations.map(({ used, generated }) => ({
+  const [keyed, derived] = await Promise.all([fromKeys, derivations]);
+  const fromDerivations = derived.map(({ used, generated }) => ({
     itemId: used.id,
     node: { id: generated.id, type: generated.type ?? '' },
   }));
-  return [...fromKeys.flat(), ...fromDerivations];
+  return [...keyed.flat(), ...fromDerivations];
 }
 
 /** A derivation only gives the derived entity's id; read its name for the reason text. */
@@ -198,21 +217,34 @@ async function resolve(input: TDeletePlanInput): Promise<TResolution> {
   if (!config?.isDeletable) return { ok: false, reason: DeleteFailure.NotDeletable };
 
   const context = { virtualLabId: input.virtualLabId, projectId: input.projectId };
-  const entity = await getNode({ id: input.id, type: config.type }, context).catch(
-    (error: unknown) => {
-      if (isForbiddenOrNotFound(error)) return null;
-      throw error;
-    }
-  );
+  const routes = new Map<string, string>();
+  const remember = <T extends { id: string; type: string }>(route: string, nodes: T[]): T[] =>
+    nodes.map((node) => {
+      routes.set(node.id, route);
+      return { ...node, type: node.type || snakeCase(route) };
+    });
+  const readNode = (nested: TNestedEntity) => {
+    const route = kebabCase(nested.type);
+    return getNode(nested, context).then((node) => remember(route, [node])[0]);
+  };
+
+  const entity = await readNode({ id: input.id, type: config.type }).catch((error: unknown) => {
+    if (isForbiddenOrNotFound(error)) return null;
+    throw error;
+  });
   if (!entity) return { ok: false, reason: DeleteFailure.NotFound };
 
   const projectId = entity.authorized_project_id;
   const legacyRoute = LEGACY_CAMPAIGN_ROUTE[entity.type];
   const [configs, activities, legacyCampaigns, session] = await Promise.all([
-    listAll<IDeleteTaskConfig>('task-config', { authorized_project_id: projectId }, context),
+    listAll<IDeleteTaskConfig>('task-config', { authorized_project_id: projectId }, context).then(
+      (list) => remember('task-config', list)
+    ),
     Promise.all(
       EXECUTION_ROUTES.map((route) =>
-        listAll<IDeleteActivity>(route, { generated__id: entity.id }, context)
+        listAll<IDeleteActivity>(route, { generated__id: entity.id }, context).then((list) =>
+          remember(route, list)
+        )
       )
     ).then((lists) => lists.flat()),
     legacyRoute
@@ -224,7 +256,7 @@ async function resolve(input: TDeletePlanInput): Promise<TResolution> {
   const runs = generatingRunsOf(entity.id, activities, configs);
   const outputs = await pMap(
     collectOutputs(entity.id, runs, configs),
-    (output) => getNode(output, context),
+    (output) => readNode(output),
     { concurrency: READ_CONCURRENCY }
   );
   const conversionConfigs = conversionConfigsOf(entity, configs);
@@ -232,24 +264,24 @@ async function resolve(input: TDeletePlanInput): Promise<TResolution> {
   const entities = [entity, ...outputs];
   const resultHolders = entities.filter(({ type }) => !RESULT_TYPES.includes(type));
   const [validationResults, calibrationResults, conversionRuns] = await Promise.all([
-    listByIds<IDeleteNode>(
+    listByEach<IDeleteNode>(
       'validation-result',
       'validated_entity_id',
       resultHolders.map(({ id }) => id),
       context
-    ),
-    listByIds<IDeleteNode>(
+    ).then((list) => remember('validation-result', list)),
+    listByEach<IDeleteNode>(
       'memodel-calibration-result',
       'calibrated_entity_id',
       resultHolders.map(({ id }) => id),
       context
-    ),
+    ).then((list) => remember('memodel-calibration-result', list)),
     listByIds<IDeleteActivity>(
       ActivityRoute.TaskActivity,
       'used__id__in',
       conversionConfigs.map(({ id }) => id),
       context
-    ),
+    ).then((list) => remember(ActivityRoute.TaskActivity, list)),
   ]);
   const dependents = [...validationResults, ...calibrationResults];
 
@@ -291,7 +323,12 @@ async function resolve(input: TDeletePlanInput): Promise<TResolution> {
     isProjectAdmin: admin,
   });
 
-  return { ok: true, plan, conversionRunIds: new Set(conversionRuns.map(({ id }) => id)) };
+  return {
+    ok: true,
+    plan,
+    conversionRunIds: new Set(conversionRuns.map(({ id }) => id)),
+    routes,
+  };
 }
 
 export async function resolveDeletePlan(input: TDeletePlanInput): Promise<TDeletePlanResult> {
@@ -300,9 +337,13 @@ export async function resolveDeletePlan(input: TDeletePlanInput): Promise<TDelet
 }
 
 /** `null` when the item is gone (a 404 too, so a second try after a cut-off is safe). */
-async function deleteItem(item: TDeleteItem, context: WorkspaceContext): Promise<unknown> {
+async function deleteItem(
+  item: TDeleteItem,
+  route: string,
+  context: WorkspaceContext
+): Promise<unknown> {
   for (let attempt = 1; ; attempt += 1) {
-    const error = await deleteByRoute({ route: kebabCase(item.type), id: item.id, context }).then(
+    const error = await deleteByRoute({ route, id: item.id, context }).then(
       () => null,
       (reason: unknown) => reason
     );
@@ -323,7 +364,7 @@ export async function executeDeletePlan(input: TDeleteInput): Promise<TDeleteRes
   const resolution = await resolve(input);
   if (!resolution.ok) return resolution;
 
-  const { plan, conversionRunIds } = resolution;
+  const { plan, conversionRunIds, routes } = resolution;
   if (plan.blocker) return { ok: false, reason: DeleteFailure.Blocked, plan };
   if (!sameIds(plan.items, input.confirmedIds)) {
     return { ok: false, reason: DeleteFailure.Changed, plan };
@@ -334,13 +375,17 @@ export async function executeDeletePlan(input: TDeleteInput): Promise<TDeleteRes
   for (const group of orderDeletes(plan.items, conversionRunIds)) {
     const results = await pMap(
       group,
-      async (item) => ({ item, error: await deleteItem(item, context) }),
+      async (item) => ({
+        item,
+        error: await deleteItem(item, routes.get(item.id) ?? kebabCase(item.type), context),
+      }),
       { concurrency: DELETE_CONCURRENCY }
     );
     deleted.push(...results.filter(({ error }) => !error).map(({ item }) => item));
     const failed = results.find(({ error }) => error);
     if (failed) {
-      const remaining = plan.items.filter((item) => !deleted.includes(item));
+      const deletedIds = new Set(deleted.map(({ id }) => id));
+      const remaining = plan.items.filter(({ id }) => !deletedIds.has(id));
       captureException(failed.error, {
         tags: { section: 'data', feature: 'entity-delete' },
         extra: {

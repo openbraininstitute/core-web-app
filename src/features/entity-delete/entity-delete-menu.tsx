@@ -15,7 +15,12 @@ import { ConfirmDeleteDialog, type IDeleteRefusal } from '@/ui/segments/confirm-
 import { cn } from '@/utils/css-class';
 
 import { blockerReason, goesWithOf, nounOf } from './helpers';
-import { DeleteFailure, type TDeletePlanInput, type TDeletePlanResult } from './types';
+import {
+  DeleteFailure,
+  type TDeletePlan,
+  type TDeletePlanInput,
+  type TDeletePlanResult,
+} from './types';
 import { useDeleteEntity } from './use-delete-entity';
 import { useDeletePlan, usePrefetchDeletePlan } from './use-delete-plan';
 
@@ -60,6 +65,53 @@ function itemStateOf({
     .otherwise(() => ({ ready: true, checking: false, text: READY_TEXT }));
 }
 
+function EntityDeleteDialog({
+  plan,
+  noun,
+  refusal,
+  onDelete,
+  onClose,
+}: {
+  plan: TDeletePlan;
+  noun: string;
+  refusal: IDeleteRefusal | null;
+  onDelete: () => Promise<unknown>;
+  onClose: () => void;
+}) {
+  const extras = plan.items.length - 1;
+  return (
+    <ConfirmDeleteDialog
+      title={`Delete ${plan.name}?`}
+      lead={
+        extras > 0
+          ? `The ${noun} and the linked items below will be permanently deleted. ${PERMANENT}`
+          : `The ${noun} will be permanently deleted. ${PERMANENT}`
+      }
+      ticket={
+        plan.keptWorkflows.length > 0 && (
+          <div className="flex flex-col gap-1 rounded-xl bg-fill-2 px-3.5 py-3 text-[13px] text-primary-9">
+            {plan.keptWorkflows.map((name) => (
+              <p key={name} className="m-0">
+                The workflow “{name}” will be kept. Its status will revert to Generated.
+              </p>
+            ))}
+          </div>
+        )
+      }
+      goes={goesWithOf(plan.items)}
+      goesLabel="Also deleted"
+      cancelText="Cancel"
+      requireTypedConfirm={extras > 0}
+      button={extras > 0 ? `Delete ${plan.items.length} items` : 'Delete'}
+      failedText="The deletion failed."
+      retryHint=""
+      refusal={refusal}
+      onDelete={onDelete}
+      onClose={onClose}
+    />
+  );
+}
+
 /** "More actions" on a detail page: its one item opens the review of what a delete takes. */
 export function EntityDeleteMenu({
   extendedType,
@@ -99,7 +151,6 @@ export function EntityDeleteMenu({
   });
   const item = itemStateOf({ isPublic, isError: query.isError, result: query.data, entityId });
   const noun = nounOf(plan?.typeLabel ?? typeLabel);
-  const extras = plan ? plan.items.length - 1 : 0;
 
   return (
     <>
@@ -145,31 +196,9 @@ export function EntityDeleteMenu({
       </DropdownMenu>
 
       {dialogOpen && plan && (
-        <ConfirmDeleteDialog
-          title={`Delete ${plan.name}?`}
-          lead={
-            extras > 0
-              ? `The ${noun} and the linked items below will be permanently deleted. ${PERMANENT}`
-              : `The ${noun} will be permanently deleted. ${PERMANENT}`
-          }
-          ticket={
-            plan.keptWorkflows.length > 0 && (
-              <div className="flex flex-col gap-1 rounded-xl bg-fill-2 px-3.5 py-3 text-[13px] text-primary-9">
-                {plan.keptWorkflows.map((name) => (
-                  <p key={name} className="m-0">
-                    The workflow “{name}” will be kept. Its status will revert to Generated.
-                  </p>
-                ))}
-              </div>
-            )
-          }
-          goes={goesWithOf(plan.items)}
-          goesLabel="Also deleted"
-          cancelText="Cancel"
-          requireTypedConfirm={extras > 0}
-          button={extras > 0 ? `Delete ${plan.items.length} items` : 'Delete'}
-          failedText="The deletion failed."
-          retryHint=""
+        <EntityDeleteDialog
+          plan={plan}
+          noun={noun}
           refusal={refusal}
           onDelete={() => remove.mutateAsync()}
           onClose={() => setDialogOpen(false)}

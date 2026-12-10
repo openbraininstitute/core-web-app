@@ -37,6 +37,12 @@ const memodel = {
   type: 'memodel',
   name: 'L5',
 };
+const emodel = {
+  ...base,
+  id: '00000000-0000-4000-8000-000000000006',
+  type: 'emodel',
+  name: 'cADpyr',
+};
 const config = {
   ...base,
   id: '00000000-0000-4000-8000-000000000002',
@@ -49,26 +55,35 @@ const config = {
 const run = {
   ...base,
   id: '00000000-0000-4000-8000-000000000003',
-  type: 'task_activity',
-  task_activity_type: 'memodel_build__execution',
+  task_activity_type: 'emodel_optimization__execution',
   used: [{ id: config.id, type: 'task_config' }],
-  generated: [{ id: memodel.id, type: 'memodel' }],
+  generated: [
+    { id: memodel.id, type: 'memodel' },
+    { id: emodel.id, type: 'emodel' },
+  ],
 };
 const results = [
-  '00000000-0000-4000-8000-000000000004',
-  '00000000-0000-4000-8000-000000000005',
-].map((id) => ({ ...base, id, type: 'validation_result', name: id }));
+  ['00000000-0000-4000-8000-000000000004', memodel.id],
+  ['00000000-0000-4000-8000-000000000005', emodel.id],
+].map(([id, holder]) => ({
+  ...base,
+  id,
+  type: 'validation_result',
+  name: id,
+  validated_entity_id: holder,
+}));
 const input = {
   extendedType: 'memodel' as const,
   id: memodel.id,
   virtualLabId: '00000000-0000-4000-8000-0000000000bb',
   projectId: base.authorized_project_id,
 };
-const allIds = [memodel.id, ...results.map(({ id }) => id), run.id];
+const allIds = [memodel.id, emodel.id, ...results.map(({ id }) => id), run.id];
 
 function serve(extraConfigs: unknown[] = []) {
   mocks.getEntityByRoute.mockImplementation(async ({ id }: { id: string }) => {
     if (id === memodel.id) return memodel;
+    if (id === emodel.id) return emodel;
     throw new ApiError('Not found', { status: 404 });
   });
   mocks.getEntitiesByRoute.mockImplementation(
@@ -77,7 +92,13 @@ function serve(extraConfigs: unknown[] = []) {
       if (route === 'task-activity' && queryParams.generated__id === memodel.id) {
         return { data: [run] };
       }
-      if (route === 'validation-result') return { data: results };
+      if (route === 'validation-result') {
+        return {
+          data: results.filter(
+            ({ validated_entity_id }) => validated_entity_id === queryParams.validated_entity_id
+          ),
+        };
+      }
       return { data: [] };
     }
   );
@@ -114,7 +135,7 @@ describe('resolveDeletePlan', () => {
 });
 
 describe('executeDeletePlan', () => {
-  it('deletes the results, then the ME-model, then its run', async () => {
+  it('deletes the results of every holder, the ME-model, the E-model, then the run', async () => {
     const result = await executeDeletePlan({ ...input, confirmedIds: allIds });
 
     expect(result.ok).toBe(true);
@@ -122,6 +143,7 @@ describe('executeDeletePlan', () => {
       ['validation-result', results[0].id],
       ['validation-result', results[1].id],
       ['memodel', memodel.id],
+      ['emodel', emodel.id],
       ['task-activity', run.id],
     ]);
   });
@@ -162,7 +184,7 @@ describe('executeDeletePlan', () => {
     expect(result).toMatchObject({ ok: false, reason: DeleteFailure.Partial });
     expect(
       result.ok === false && 'remaining' in result && result.remaining.map(({ id }) => id)
-    ).toEqual([memodel.id, run.id]);
+    ).toEqual([memodel.id, emodel.id, run.id]);
     expect(deletedRoutes().map(([route]) => route)).not.toContain('task-activity');
     expect(mocks.captureException).toHaveBeenCalledOnce();
   });

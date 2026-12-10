@@ -90,9 +90,9 @@ export function isExecutionRun(activity: IDeleteActivity): boolean {
 }
 
 function inputIdsOf(activity: IDeleteActivity, configs: readonly IDeleteTaskConfig[]): Set<string> {
-  const used = activity.used.map(({ id }) => id);
+  const used = new Set(activity.used.map(({ id }) => id));
   const configInputs = configs
-    .filter(({ id }) => used.includes(id))
+    .filter(({ id }) => used.has(id))
     .flatMap(({ inputs }) => inputs.map(({ id }) => id));
   return new Set([...used, ...configInputs]);
 }
@@ -367,18 +367,22 @@ export function goesWithOf(items: readonly TDeleteItem[]): IGoesWith[] {
         }
   );
 
-  return [
+  const lines = [
     ...(byRole[DeleteItemRole.Output] ?? []).map(lineOf),
     ...results,
     ...(byRole[DeleteItemRole.Config] ?? []).map(lineOf),
     ...(byRole[DeleteItemRole.Run] ?? []).map(lineOf),
   ];
+  return Object.values(groupBy(lines, ({ text }) => text)).map((same) =>
+    same.length === 1 ? same[0] : { ...same[0], text: `${same[0].text} (${same.length})` }
+  );
 }
 
 /** The detail-page types to refresh after a delete, from the entitycore types that were deleted. */
 export function extendedTypesOf(types: readonly string[]): TExtendedEntitiesTypeDict[] {
+  const deleted = new Set(types);
   return Object.values(EntityCoreConfiguration)
-    .filter(({ type }) => types.includes(type))
+    .filter(({ type }) => deleted.has(type))
     .map(({ extendedType }) => extendedType);
 }
 

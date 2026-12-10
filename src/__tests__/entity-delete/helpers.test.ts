@@ -308,4 +308,14 @@ describe('goesWithOf', () => {
       'Run: E-model optimization: cADpyr',
     ]);
   });
+  it('merges identical lines, such as two runs of one workflow', () => {
+    const second = { ...optimizationRun, id: 'run-8' };
+    const plan = buildDeletePlan(
+      facts({ outputs: [], dependents: [], runs: [optimizationRun, second] })
+    );
+
+    expect(goesWithOf(plan.items).map(({ text }) => text)).toEqual([
+      'Run: E-model optimization: cADpyr (2)',
+    ]);
+  });
 });
