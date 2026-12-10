@@ -4,6 +4,24 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 
 const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/;
+const LINK = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/;
+
+/** Text cut into its plain parts and its Markdown links `[text](https://…)`. */
+export function linkParts(text: string): { text: string; href?: string }[] {
+  const pieces = text.split(LINK);
+  const parts: { text: string; href?: string }[] = [];
+  for (let i = 0; i < pieces.length; i += 3) {
+    if (pieces[i]) parts.push({ text: pieces[i] });
+    if (i + 1 < pieces.length) parts.push({ text: pieces[i + 1], href: pieces[i + 2] });
+  }
+  return parts;
+}
+
+/** Text with each Markdown link replaced by its text. */
+export const linkText = (text: string) =>
+  linkParts(text)
+    .map((part) => part.text)
+    .join('');
 
 /** The id a content file goes by: its name without `.md`. */
 export const fileId = (file: string) => file.slice(file.lastIndexOf('/') + 1).replace(/\.md$/, '');

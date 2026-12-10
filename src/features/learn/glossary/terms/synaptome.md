@@ -11,4 +11,4 @@ related:
   - circuit
 ---
 
-Synapses are placed on the dendrites by rules, such as which part of the tree and how many, and each is given its type and dynamics. Driving them with spike trains shows how the neuron responds to realistic input rather than injected current.
+A synaptome is combination of a neuronal morphology, an electrical model, and a set of incoming synaptic connections from other neurons. Each synaptome has different synapse sets each representing synaptic inputs distributions from intrinsic connections (from same circuit) and extrinsic connections (other circuits or brain regions). A synaptome can be simulated on the platform including combinations of different synapse sets available within the synaptome model.

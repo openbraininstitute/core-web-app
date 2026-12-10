@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { GLOSSARY_TERMS, parseGlossary } from '@/features/learn/glossary/content';
+import { linkParts, linkText } from '@/features/learn/markdown';
 
 const term = (front: string, body = 'Some text.') => `---\n${front}\n---\n\n${body}\n`;
 
@@ -10,6 +11,19 @@ describe('glossary content', () => {
     const names = GLOSSARY_TERMS.map((t) => t.term);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
     expect(GLOSSARY_TERMS.find((t) => t.id === 'neuron')?.body.length).toBe(2);
+  });
+
+  it('cuts a paragraph into text and its Markdown links', () => {
+    const para =
+      'See [NeuroM](https://github.com/x/NeuroM) and [TMD](https://t.io). Done [not](a link).';
+    expect(linkParts(para)).toEqual([
+      { text: 'See ' },
+      { text: 'NeuroM', href: 'https://github.com/x/NeuroM' },
+      { text: ' and ' },
+      { text: 'TMD', href: 'https://t.io' },
+      { text: '. Done [not](a link).' },
+    ]);
+    expect(linkText(para)).toBe('See NeuroM and TMD. Done [not](a link).');
   });
 
   it('names every bad file in one error', () => {

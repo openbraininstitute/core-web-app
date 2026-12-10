@@ -17,6 +17,7 @@ import {
 import { GLOSSARY_TERMS } from '@/features/learn/glossary/content';
 import { platformHref } from '@/features/learn/glossary/links';
 import { markRanges, matchedRanges, searchGlossary } from '@/features/learn/glossary/search';
+import { linkParts } from '@/features/learn/markdown';
 import { cn } from '@/utils/css-class';
 
 type TSearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -187,7 +188,21 @@ function TermCard({ id, callout }: { id: string; callout?: number }) {
       <div className="flex flex-col gap-[14px]">
         {term.body.map((para) => (
           <p key={para.slice(0, 32)} className="text-[15px] leading-[25px] text-neutral-4">
-            {para}
+            {linkParts(para).map(({ text, href }) =>
+              href ? (
+                <a
+                  key={href + text}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary-8 underline underline-offset-2 hover:text-primary-9"
+                >
+                  {text}
+                </a>
+              ) : (
+                text
+              )
+            )}
           </p>
         ))}
       </div>

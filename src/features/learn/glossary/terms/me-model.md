@@ -14,4 +14,4 @@ related:
   - circuit
 ---
 
-Putting an e-model on a morphology gives a cell that can be simulated: inject current and it fires, give it synapses and it responds to input. Checking that it still behaves like its e-type on the new shape is part of building it.
+An ME-model, or morphoelectric model, is a combination of an E-model with a particular morphology. ME-models can be simulated using [BlueCellulab](https://github.com/openbraininstitute/BlueCelluLab) and can serve as essential elements in circuit building. Synonyms: me-model, memodel, single neuron, single-neuron. In the Open Brain Institute Virtual Labs, we use single neuron and me-model interchangeably such as in Workflows > Build > Single Neuron and Workflows > Simulate > Single Neuron.

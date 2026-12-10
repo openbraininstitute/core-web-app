@@ -4,6 +4,7 @@ import 'server-only';
 import Fuse, { type FuseResultMatch, type RangeTuple } from 'fuse.js';
 
 import { GLOSSARY_TERMS } from '@/features/learn/glossary/content';
+import { linkText } from '@/features/learn/markdown';
 
 /**
  * Fuse.js over every term, built once per server process (under a millisecond for the glossary)
@@ -14,7 +15,7 @@ const fuse = new Fuse(GLOSSARY_TERMS, {
     { name: 'term', weight: 4 },
     { name: 'aka', weight: 4 },
     { name: 'short', weight: 1.5 },
-    { name: 'body', weight: 1 },
+    { name: 'body', weight: 1, getFn: (term) => term.body.map(linkText) },
   ],
   // a match anywhere in a field, not only near its start
   ignoreLocation: true,

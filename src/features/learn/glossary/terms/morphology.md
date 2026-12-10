@@ -16,6 +16,4 @@ related:
   - compartment
 ---
 
-A morphology is usually reconstructed from a stained cell under a microscope and stored as connected points with a radius each, in formats such as SWC, ASC or H5.
-
-Shape matters for function: where synapses land on the dendritic tree, and how far signals have to travel, change how a neuron responds. Models use morphologies as the scaffold the electrical properties are placed on.
+A neuronal morphology shows the structural characteristics and the shape of a neuron, including features such as the soma (cell body), dendritic tree (apical and basal), and axon. The file can be given in .h5, .ascii or .swc formats. Morphological analysis can be performed with [NeuroM](https://github.com/openbraininstitute/NeuroM) and [TMD](https://github.com/openbraininstitute/TMD). Neuronal morphology is important for identifying cell types, mapping brain circuitry, and creating computational models of neuronal networks.
