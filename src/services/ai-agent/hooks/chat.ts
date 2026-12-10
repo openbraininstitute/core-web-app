@@ -251,12 +251,24 @@ export function useServiceAiAgentChat(threadId: string) {
     jotaiStore,
   ]);
 
-  // Real, provider-reported input tokens for the last assistant turn, plus
-  // the budget the backend compresses against — both attached server-side
-  // via messageMetadata once that turn finishes (prod-ai#2).
+  // Real, provider-reported input tokens for the last *completed* assistant
+  // turn, plus the budget the backend compresses against — both attached
+  // server-side via messageMetadata once that turn finishes (prod-ai#2).
+  // Filtered to messages that already carry usage so the ring keeps
+  // showing the previous turn's numbers while the next one streams in,
+  // instead of disappearing the moment a new (not-yet-finished) assistant
+  // message is appended.
   useEffect(() => {
-    const lastAssistantMetadata = chat.messages.filter((m) => m.role === 'assistant').at(-1)
-      ?.metadata as { usage?: { inputTokens?: number }; contextBudgetTokens?: number } | undefined;
+    const lastAssistantMetadata = chat.messages
+      .filter(
+        (m) =>
+          m.role === 'assistant' &&
+          (m.metadata as { usage?: { inputTokens?: number } } | undefined)?.usage?.inputTokens !==
+            undefined
+      )
+      .at(-1)?.metadata as
+      | { usage?: { inputTokens?: number }; contextBudgetTokens?: number }
+      | undefined;
     const used = lastAssistantMetadata?.usage?.inputTokens;
     const budget = lastAssistantMetadata?.contextBudgetTokens;
     setContextTokens(used !== undefined && budget !== undefined ? { used, budget } : null);
