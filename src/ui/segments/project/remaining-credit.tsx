@@ -3,29 +3,29 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 
-import { getProjectAccountBalance } from '@/services/virtual-lab/projects';
+import { getProjectBalance } from '@/api/workspace-manager/queries/project';
 import { Skeleton } from '@/ui/molecules/skeleton';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
-import type { Enrolment } from '@/api/virtual-lab-svc/queries/course';
+import type { TEnrolment } from '@/api/workspace-manager/types/schema';
 
-export function RemainingCredit({ enrolment }: { enrolment: Enrolment }) {
+export function RemainingCredit({ enrolment }: { enrolment: TEnrolment }) {
   const params = useParams();
-  const virtualLabId = params.virtualLabId as string;
-  const projectId = enrolment.project_id;
+  const context = { virtualLabId: params.virtualLabId as string, projectId: enrolment.projectUuid };
+  const hasSeat = !!enrolment.seatUuid && !enrolment.isDropped;
 
   const {
     data: balance,
     isPending,
     isError,
   } = useQuery({
-    queryKey: keyBuilder.wallet({ virtualLabId, projectId }),
-    queryFn: () => getProjectAccountBalance({ virtualLabId, projectId }),
+    queryKey: workspaceManagerKeys.projectBalance(context),
+    queryFn: () => getProjectBalance({ context }),
     select: (res) => Number(res.balance),
-    enabled: !!enrolment.seat && !enrolment.is_dropped,
+    enabled: hasSeat,
   });
 
-  if (!enrolment.seat || enrolment.is_dropped) return <span className="text-gray-500">-</span>;
+  if (!hasSeat) return <span className="text-gray-500">-</span>;
   if (isPending) return <Skeleton className="h-4 w-16" />;
   if (isError) return <span className="text-gray-500">Unknown</span>;
 

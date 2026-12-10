@@ -65,6 +65,7 @@ const API_ERROR_DETAILS_PATHS = [
   'details',
   'detail.detail',
   'data',
+  'errors',
 ];
 
 /*

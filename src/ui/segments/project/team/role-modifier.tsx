@@ -7,30 +7,34 @@ import { find, get } from 'es-toolkit/compat';
 import { useSession } from 'next-auth/react';
 import { useState } from 'react';
 
+import { errorMessage } from '@/api/workspace-manager/errors';
+import { cancelInvite } from '@/api/workspace-manager/queries/invite';
 import {
-  cancelProjectInvite,
-  removeUserFromProject,
-  updateProjectUserRole,
-} from '@/api/virtual-lab-svc/queries/member';
+  changeProjectMemberRole,
+  removeProjectMember,
+} from '@/api/workspace-manager/queries/project';
+import { Role } from '@/api/workspace-manager/types/schema';
 import { useAppNotification } from '@/components/notification';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
+import { isMember, rowKey, rowName } from '@/ui/segments/project/team/helpers';
 import {
   canChangeProjectMemberRole,
   canManagePendingProjectInviteWithoutMemberId,
 } from '@/ui/segments/project/team/role-changer';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
-import type { Member, TRole } from '@/api/virtual-lab-svc/queries/types';
+import type { TRole } from '@/api/workspace-manager/types/schema';
+import type { TTeamRow } from '@/ui/segments/project/team/helpers';
 
 export const roleOptions: { value: TRole; label: string }[] = [
-  { value: 'admin', label: 'Administrator' },
-  { value: 'member', label: 'Member' },
+  { value: Role.Admin, label: 'Administrator' },
+  { value: Role.Member, label: 'Member' },
 ];
 
 type RoleModifierProps = {
-  user: Member;
+  row: TTeamRow;
   virtualLabOwnerId?: string | null;
   virtualLabAdmins?: Array<string> | null;
   projectAdmins?: Array<string> | null;
@@ -47,7 +51,7 @@ function ReadOnlyRoleLabel({ role }: { role: TRole }) {
 }
 
 export function RoleModifier({
-  user,
+  row,
   virtualLabOwnerId,
   virtualLabAdmins,
   projectAdmins,
@@ -55,73 +59,36 @@ export function RoleModifier({
   const queryClient = useQueryClient();
   const { data: session } = useSession();
   const { virtualLabId, projectId } = useWorkspace();
+  const context = { virtualLabId, projectId };
   const { error: notifyError, success: notifySuccess } = useAppNotification();
-  const [role, updateRole] = useState(user.role);
+  const [role, updateRole] = useState(row.role);
 
-  const sessionUserId = session?.user.id;
+  const rules = { viewerId: session?.user.id, virtualLabOwnerId, virtualLabAdmins, projectAdmins };
+  const inviteeId = isMember(row) ? null : row.inviteeUserId;
 
   const canModifyAcceptedMember =
-    Boolean(user.invite_accepted && user.id) &&
-    canChangeProjectMemberRole({
-      viewerId: sessionUserId,
-      targetUserId: user.id,
-      virtualLabOwnerId,
-      virtualLabAdmins,
-      projectAdmins,
-    });
+    isMember(row) && canChangeProjectMemberRole({ ...rules, targetUserId: row.userId });
 
   const canCancelPendingInvite =
-    !user.invite_accepted &&
-    (user.id
-      ? canChangeProjectMemberRole({
-          viewerId: sessionUserId,
-          targetUserId: user.id,
-          virtualLabOwnerId,
-          virtualLabAdmins,
-          projectAdmins,
-        })
-      : canManagePendingProjectInviteWithoutMemberId({
-          viewerId: sessionUserId,
-          virtualLabOwnerId,
-          virtualLabAdmins,
-          projectAdmins,
-        }));
+    !isMember(row) &&
+    (inviteeId
+      ? canChangeProjectMemberRole({ ...rules, targetUserId: inviteeId })
+      : canManagePendingProjectInviteWithoutMemberId(rules));
 
   const cancelInviteMutation = useMutation({
-    mutationKey: [`${virtualLabId}/${projectId}/delete-item/${user.email}`],
-    mutationFn: () =>
-      cancelProjectInvite({
-        virtualLabId,
-        projectId,
-        email: user.email,
-        role: user.role,
-      }),
-    onMutate: () => {
-      const row =
-        document.querySelector(`tr[data-row-key="${user.email}"]`) ??
-        document.querySelector(`tr[data-row-key="${user.id}"]`);
-
-      if (row) {
-        row.classList.add('ant-table-row-remove');
-      }
-      return { row };
-    },
-    onError: (_e, _v, ctx) => {
+    mutationFn: () => cancelInvite({ inviteId: rowKey(row) }),
+    onError: (error) => {
       notifyError({
-        message:
-          'Failed to cancel invite. Please try again or contact support if the issue persists.',
+        message: errorMessage(error),
         placement: 'topRight',
         key: 'user-cancel-invite',
       });
-      if (ctx?.row) {
-        ctx.row.classList.remove('ant-table-row-remove');
-      }
     },
     async onSuccess() {
       notifySuccess({
         message: (
           <div className="text-primary-9">
-            Invite for <strong> {user.email}</strong> cancelled successfully
+            Invite for <strong> {row.email}</strong> cancelled successfully
           </div>
         ),
         placement: 'topRight',
@@ -130,99 +97,60 @@ export function RoleModifier({
     },
     onSettled: async () => {
       await queryClient.invalidateQueries({
-        queryKey: keyBuilder.listProjectTeam({ virtualLabId, projectId }),
+        queryKey: workspaceManagerKeys.projectInvites(context),
       });
     },
   });
 
   const updateRoleMutation = useMutation({
     mutationFn: (_role: TRole) =>
-      updateProjectUserRole({
-        virtualLabId,
-        projectId,
-        userId: user.id,
-        newRole: _role,
-      }),
-    onMutate: (_role) => {
-      return { role: _role };
-    },
-    onError() {
+      changeProjectMemberRole({ context, userId: rowKey(row), body: { role: _role } }),
+    onError(error) {
       notifyError({
-        message:
-          'Failed to update user role. Please try again or contact support if the issue persists.',
+        message: errorMessage(error),
         placement: 'topRight',
         key: 'user-role-update',
       });
-      updateRole(user.role);
+      updateRole(row.role);
     },
     async onSuccess(_, variables) {
       notifySuccess({
-        message: `User "${user.name}" role updated to ${get(find(roleOptions, { value: variables }), 'label')} successfully`,
+        message: `User "${rowName(row)}" role updated to ${get(find(roleOptions, { value: variables }), 'label')} successfully`,
         placement: 'topRight',
         key: 'user-role-update',
       });
     },
     onSettled: async () => {
       await queryClient.invalidateQueries({
-        queryKey: keyBuilder.listProjectTeam({ virtualLabId, projectId }),
+        queryKey: workspaceManagerKeys.projectMembers(context),
       });
     },
   });
 
   const removeItemMutation = useMutation({
-    mutationKey: [`${virtualLabId}/${projectId}/delete-item/${user.id}`],
-    mutationFn: () =>
-      removeUserFromProject({
-        virtualLabId,
-        projectId,
-        userId: user.id,
-      }),
-    onMutate: () => {
-      const row =
-        document.querySelector(`tr[data-row-key="${user.email}"]`) ??
-        document.querySelector(`tr[data-row-key="${user.id}"]`);
-
-      if (row) {
-        row.classList.add('ant-table-row-remove');
-      }
-      return { row };
-    },
-    onError: (error, _v, ctx) => {
-      if (get(error, 'cause.error_code') === 'FORBIDDEN_OPERATION') {
-        notifyError({
-          message: 'You are not authorized to remove this user from the project.',
-          placement: 'topRight',
-          key: 'user-remove-from-project',
-        });
-        return;
-      }
+    mutationFn: () => removeProjectMember({ context, userId: rowKey(row) }),
+    onError: (error) => {
       notifyError({
-        message:
-          'Failed to remove user from project. Please try again or contact support if the issue persists.',
+        message: errorMessage(error),
         placement: 'topRight',
         key: 'user-remove-from-project',
       });
-      if (ctx?.row) {
-        ctx.row.classList.remove('ant-table-row-remove');
-      }
     },
     async onSuccess() {
       notifySuccess({
-        message: `User "${user.name}" removed from project successfully`,
+        message: `User "${rowName(row)}" removed from project successfully`,
         placement: 'topRight',
         key: 'user-remove-from-project',
       });
     },
     onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: keyBuilder.listProjectTeam({ virtualLabId, projectId }),
-      });
+      await queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.project(context) });
     },
   });
 
-  if (!user.invite_accepted) {
+  if (!isMember(row)) {
     if (!canCancelPendingInvite) {
-      return <ReadOnlyRoleLabel role={user.role} />;
+      return <ReadOnlyRoleLabel role={row.role} />;
     }
 
     return (
@@ -245,7 +173,7 @@ export function RoleModifier({
   }
 
   if (!canModifyAcceptedMember) {
-    return <ReadOnlyRoleLabel role={user.role} />;
+    return <ReadOnlyRoleLabel role={row.role} />;
   }
 
   return (

@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
 
+import { getVirtualLabBalance } from '@/api/workspace-manager/queries/virtual-lab';
 import { PricingButton } from '@/features/credits';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
-import { getVirtualLabAccountBalance } from '@/services/virtual-lab/labs';
 import { PillTabs, PillTabsContent, PillTabsList, PillTabsTrigger } from '@/ui/molecules/tabs';
 import { BuyCredits } from '@/ui/segments/virtual-lab-settings/elements/buy-credits';
 import { CreditsDistribution } from '@/ui/segments/virtual-lab-settings/elements/credits-distribution';
@@ -16,7 +16,7 @@ import {
   type TWorkspaceManagerCreditsPanel,
   WorkspaceManagerCreditsPanelDict,
 } from '@/ui/segments/workspaces/space-manager/constants';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 type Props = {
   virtualLabId: string;
@@ -63,13 +63,13 @@ type ListingSectionProps = {
 function History({ virtualLabId, listingTab, setListingTab }: ListingSectionProps) {
   const { isVirtualLabAdmin: isAdmin } = useWorkspaceMembership({ virtualLabId });
   const { data: accounting, isLoading: balanceLoading } = useQuery({
-    queryKey: keyBuilder.accounting({ virtualLabId }),
-    queryFn: () => getVirtualLabAccountBalance({ virtualLabId, includeProjects: true }),
+    queryKey: workspaceManagerKeys.labBalance(virtualLabId),
+    queryFn: () => getVirtualLabBalance({ virtualLabId }),
     enabled: isAdmin,
   });
 
-  const rawBalance = accounting?.data?.balance;
-  const displayBalance = !isAdmin ? '—' : balanceLoading ? '…' : (rawBalance ?? '0');
+  const rawBalance = accounting?.balance;
+  const displayBalance = !isAdmin ? '—' : balanceLoading ? '…' : (rawBalance ?? '—');
 
   return (
     <section

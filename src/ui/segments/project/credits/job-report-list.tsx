@@ -1,21 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
-import find from 'es-toolkit/compat/find';
 import { useCallback, useMemo } from 'react';
 
-import { listProjectMembers } from '@/api/virtual-lab-svc/queries/member';
+import { getProjectMembers, getProjectUsageReports } from '@/api/workspace-manager/queries/project';
+import { allPages } from '@/api/workspace-manager/utils';
 import { DEFAULT_PAGE_SMALL_SIZE } from '@/constants';
 import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
-import { getProjectJobReports } from '@/services/virtual-lab/projects';
 import { ServiceSubtype } from '@/types/accounting';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Card, CardContent } from '@/ui/molecules/card';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { renderDateAndHour } from '@/util/date';
 import { cn } from '@/utils/css-class';
 
+import type { TUsageReport } from '@/api/workspace-manager/types/schema';
 import type { IGridDataSource, IGridPage } from '@/features/data-grid/core';
 import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
-import type { JobReport } from '@/types/accounting';
 
 const categoryLabel: Record<ServiceSubtype, string> = {
   [ServiceSubtype.Notebook]: 'Notebook',
@@ -55,8 +54,8 @@ const categoryLabel: Record<ServiceSubtype, string> = {
   [ServiceSubtype.ExtracellularRecordingArrayBuild]: 'Build',
 };
 
-export function categoryRenderFn(subtype: ServiceSubtype) {
-  return categoryLabel[subtype] ?? subtype;
+export function categoryRenderFn(subtype: string) {
+  return categoryLabel[subtype as ServiceSubtype] ?? subtype;
 }
 
 const typeLabel: Record<ServiceSubtype, string> = {
@@ -102,8 +101,8 @@ const typeLabel: Record<ServiceSubtype, string> = {
   [ServiceSubtype.ExtracellularRecordingArrayBuild]: 'Extracellular recording array',
 };
 
-export function typeRenderFn(subtype: ServiceSubtype) {
-  return typeLabel[subtype] ?? subtype;
+export function typeRenderFn(subtype: string) {
+  return typeLabel[subtype as ServiceSubtype] ?? subtype;
 }
 
 function costRenderFn(amount: string) {
@@ -114,40 +113,37 @@ function costRenderFn(amount: string) {
 
 export function JobReportList() {
   const { virtualLabId, projectId } = useWorkspace();
+  const context = useMemo(() => ({ virtualLabId, projectId }), [virtualLabId, projectId]);
 
-  const { data: users } = useQuery({
-    queryKey: keyBuilder.listProjectTeam({ virtualLabId, projectId }),
-    queryFn: () => listProjectMembers({ virtualLabId, projectId }),
+  const { data: members } = useQuery({
+    queryKey: workspaceManagerKeys.projectMembers(context),
+    queryFn: () => allPages((page) => getProjectMembers({ context, ...page })),
   });
 
   // Server data source: the grid owns paging; the report list is fetched per page.
-  const dataSource = useMemo<IGridDataSource<JobReport>>(
+  const dataSource = useMemo<IGridDataSource<TUsageReport>>(
     () => ({
-      fetch: async (query): Promise<IGridPage<JobReport>> => {
-        const response = await getProjectJobReports({
-          virtualLabId,
-          projectId,
-          page: query.page,
-          pageSize: query.pageSize,
+      fetch: async (query): Promise<IGridPage<TUsageReport>> => {
+        const reports = await getProjectUsageReports({
+          context,
+          offset: (query.page - 1) * query.pageSize,
+          limit: query.pageSize,
         });
-        return {
-          rows: response?.data.items ?? [],
-          total: response?.data.meta.total_items ?? 0,
-        };
+        return { rows: reports.items, total: reports.totalCount };
       },
     }),
-    [virtualLabId, projectId]
+    [context]
   );
 
   const userRenderFn = useCallback(
     (userId: string) => {
-      const user = find(users?.data?.users, { id: userId });
-      return user ? `${user.first_name} ${user.last_name}` : 'Unknown user';
+      const user = members?.items.find((member) => member.userId === userId);
+      return user ? `${user.firstName} ${user.lastName}` : 'Unknown user';
     },
-    [users]
+    [members]
   );
 
-  const columns = useMemo<Array<ISimpleColumn<JobReport>>>(
+  const columns = useMemo<Array<ISimpleColumn<TUsageReport>>>(
     () => [
       {
         id: 'category',
@@ -162,12 +158,12 @@ export function JobReportList() {
       {
         id: 'user',
         header: 'Member',
-        getValue: (record) => userRenderFn(record.user_id),
+        getValue: (record) => userRenderFn(record.userId),
       },
       {
         id: 'date',
         header: 'Date',
-        renderCell: (record) => renderDateAndHour(record.started_at),
+        renderCell: (record) => (record.startedAt ? renderDateAndHour(record.startedAt) : '-'),
       },
       {
         id: 'cost',
@@ -185,14 +181,14 @@ export function JobReportList() {
       </h3>
       <Card shadowless className={cn('w-full')} data-testid="credits-history">
         <CardContent>
-          <SimpleGrid<JobReport>
+          <SimpleGrid<TUsageReport>
             columns={columns}
-            getRowId={(record) => record.job_id}
+            getRowId={(record) => record.jobId}
             pageSize={DEFAULT_PAGE_SMALL_SIZE}
             loadingLabel="history"
             serverSide={{
               dataSource,
-              queryKey: ['project-job-reports', virtualLabId, projectId],
+              queryKey: workspaceManagerKeys.projectUsageReports(context),
             }}
           />
         </CardContent>

@@ -1,8 +1,8 @@
 import { RedirectType, redirect } from 'next/navigation';
 
 import { tryCatch } from '@/api/utils';
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
-import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
+import { getProject } from '@/api/workspace-manager/queries/project';
+import { getMyMemberships } from '@/api/workspace-manager/queries/viewer';
 import { config } from '@/config';
 import { getQueryClient } from '@/query-provider/server';
 import { getClient } from '@/services/sanity/client';
@@ -17,7 +17,7 @@ import {
 } from '@/ui/segments/project/get-started/query';
 import { LeftMenu } from '@/ui/segments/project/left-nav-menu';
 import { keyBuilder as keyBuilderExternal } from '@/ui/use-query-keys/third-parties';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 import type { PropsWithChildren } from 'react';
 import type { ServerSideComponentProp } from '@/types/common';
@@ -30,14 +30,14 @@ export default async function Layout({
   const queryClient = getQueryClient();
   const client = getClient();
   queryClient.prefetchQuery({
-    queryKey: keyBuilder.membership(),
-    queryFn: getUserGroups,
+    queryKey: workspaceManagerKeys.memberships(),
+    queryFn: getMyMemberships,
   });
 
   const { data, error } = await tryCatch(
     queryClient.fetchQuery({
-      queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-      queryFn: () => getProject({ virtualLabId, projectId }),
+      queryKey: workspaceManagerKeys.projectDetail({ virtualLabId, projectId }),
+      queryFn: () => getProject({ context: { virtualLabId, projectId } }),
     })
   );
 

@@ -5,7 +5,7 @@ import { Button, Modal } from 'antd';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-import { InviteErrorCodes } from '@/types/virtual-lab/invites';
+import { InviteErrorCodes } from '@/ui/segments/invites/helpers';
 import { generateLabUrl, generateVlProjectUrl } from '@/util/virtual-lab/urls';
 
 const getInviteErrorMessage = (code?: string): { title: string; message: string } => {

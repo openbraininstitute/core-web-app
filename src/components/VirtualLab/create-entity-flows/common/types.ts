@@ -1,8 +1,11 @@
-import type { TRole } from '@/api/virtual-lab-svc/queries/types';
+import { Role } from '@/api/workspace-manager/types/schema';
 
-export const MemberRoleMap = {
-  member: 'member',
-  admin: 'administrator',
+import type { TRole } from '@/api/workspace-manager/types/schema';
+
+export const MemberRoleMap: Record<TRole, string> = {
+  [Role.Member]: 'member',
+  [Role.Admin]: 'administrator',
+  [Role.Waitlisted]: 'waitlisted',
 };
 
 export type TMember = {

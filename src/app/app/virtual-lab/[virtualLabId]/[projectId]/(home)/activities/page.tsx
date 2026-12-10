@@ -2,11 +2,11 @@ import { RedirectType, redirect } from 'next/navigation';
 import { Suspense } from 'react';
 
 import { tryCatch } from '@/api/utils';
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
+import { getProject } from '@/api/workspace-manager/queries/project';
 import { config } from '@/config';
 import { getQueryClient, HydrateClient } from '@/query-provider/server';
 import { ProjectActivities } from '@/ui/segments/project/activities';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 import type { Metadata } from 'next';
 import type { ServerSideComponentProp } from '@/types/common';
@@ -19,8 +19,8 @@ export async function generateMetadata({
 
   const { data: res } = await tryCatch(
     queryClient.fetchQuery({
-      queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-      queryFn: () => getProject({ virtualLabId, projectId }),
+      queryKey: workspaceManagerKeys.projectDetail({ virtualLabId, projectId }),
+      queryFn: () => getProject({ context: { virtualLabId, projectId } }),
     })
   );
   const projectName = res?.name ?? 'Project';
@@ -47,8 +47,8 @@ export default async function Home({
 
   const { data, error } = await tryCatch(
     queryClient.fetchQuery({
-      queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-      queryFn: () => getProject({ virtualLabId, projectId }),
+      queryKey: workspaceManagerKeys.projectDetail({ virtualLabId, projectId }),
+      queryFn: () => getProject({ context: { virtualLabId, projectId } }),
     })
   );
 

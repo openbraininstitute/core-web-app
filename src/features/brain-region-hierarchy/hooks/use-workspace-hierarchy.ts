@@ -5,7 +5,7 @@ import { find, omit } from 'es-toolkit/compat';
 import { useAtom, useAtomValue, useStore } from 'jotai';
 import { useCallback, useEffect, useRef } from 'react';
 
-import { updateBrainRegionPreference } from '@/api/virtual-lab-svc/queries/user';
+import { updatePreferences } from '@/api/workspace-manager/queries/viewer';
 import { config } from '@/config';
 import {
   allowAllSpeciesAtom,
@@ -27,6 +27,7 @@ import {
   resolveEffectiveHierarchyId,
 } from '@/features/brain-region-hierarchy/helpers';
 import {
+  toRemotePreference,
   useAvailableHierarchySpeciesQuery,
   useBrainRegionBootstrapQueries,
   useHierarchyRuntimeMetadataQuery,
@@ -35,7 +36,7 @@ import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
 import { shouldClearAppliedUrlOverrideState } from '@/features/brain-region-hierarchy/url-boundary-state';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
-import { keyBuilderHierarchy } from '@/ui/use-query-keys/atlas';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brain-region';
 import type {
@@ -229,14 +230,12 @@ export function useWorkspaceHierarchyRegistry() {
     };
     void (async () => {
       try {
-        await updateBrainRegionPreference(payload);
-        queryClient.setQueryData(keyBuilderHierarchy.hierarchyPreference(), {
-          data: { preference: payload },
+        const preferences = await updatePreferences({
+          body: { workspaceHierarchySpecies: toRemotePreference(payload) },
         });
+        queryClient.setQueryData(workspaceManagerKeys.preferences(), preferences);
       } catch {
-        queryClient.invalidateQueries({
-          queryKey: keyBuilderHierarchy.hierarchyPreference(),
-        });
+        queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.preferences() });
       }
     })();
   }

@@ -1,55 +1,40 @@
-import { head } from 'es-toolkit/compat';
 import { isMatching, P } from 'ts-pattern';
 
 import { tryCatch } from '@/api/utils';
-import { listProjects } from '@/api/virtual-lab-svc/queries/project';
-import { getUserProfile, getUserRecentWorkspace } from '@/api/virtual-lab-svc/queries/user';
-import { getSelfVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { getMe, getProfile, getRecentWorkspace } from '@/api/workspace-manager/queries/viewer';
+import { getVirtualLabProjects } from '@/api/workspace-manager/queries/virtual-lab';
 
 import type {
-  IProject,
-  RecentWorkspace,
+  TProfile,
+  TProject,
+  TRecentWorkspace,
   TVirtualLab,
-  UserProfileResponse,
-} from '@/api/virtual-lab-svc/queries/types';
+} from '@/api/workspace-manager/types/schema';
 
 export type TResolvedWorkspace = {
-  project: IProject | null;
+  project: TProject | null;
   virtualLab: TVirtualLab | null;
-  profile: UserProfileResponse | null;
+  profile: TProfile | null;
 };
 
-export const resolveWorkspace = async () => {
-  let virtualLabId: string | undefined;
-  let project: IProject | null = null;
-  let virtualLab: TVirtualLab | null = null;
-  let recentWorkspace: RecentWorkspace['recent_workspace']['workspace'] | null = null;
-
+export const resolveWorkspace = async (): Promise<
+  TResolvedWorkspace & { recentWorkspace: TRecentWorkspace | null }
+> => {
   const [virtualLabResult, profileResult, recentWorkspaceResult] = await Promise.all([
-    tryCatch(getSelfVirtualLab()),
-    tryCatch(getUserProfile()),
-    tryCatch(getUserRecentWorkspace()),
+    tryCatch(getMe()),
+    tryCatch(getProfile()),
+    tryCatch(getRecentWorkspace()),
   ]);
-  const profile = profileResult.data?.profile ?? null;
-  recentWorkspace = recentWorkspaceResult.data?.data?.recent_workspace.workspace ?? null;
-  virtualLab = virtualLabResult?.data?.data ?? null;
-
-  if (virtualLab) {
-    virtualLabId = virtualLab.id;
-    const { data: projectResult } = await tryCatch(
-      listProjects({ virtualLabId, pagination: { page: 1, page_size: 1 } })
-    );
-    const oneProject = head(projectResult?.data);
-    if (oneProject) {
-      project = oneProject;
-    }
-  }
+  const virtualLab = virtualLabResult.data ?? null;
+  const projects = virtualLab
+    ? (await tryCatch(getVirtualLabProjects({ virtualLabId: virtualLab.uuid, limit: 1 }))).data
+    : null;
 
   return {
-    recentWorkspace,
-    project,
+    recentWorkspace: recentWorkspaceResult.data ?? null,
+    project: projects?.items[0] ?? null,
     virtualLab,
-    profile,
+    profile: profileResult.data ?? null,
   };
 };
 

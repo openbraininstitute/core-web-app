@@ -5,15 +5,28 @@ import { useMemo } from 'react';
 
 import { getBrainAtlases } from '@/api/entitycore/queries/general/brain-atlas';
 import { getBrainRegionHierarchiesWithSpecies } from '@/api/entitycore/queries/general/brain-region';
-import { getWorkspaceHierarchySpeciesPreference } from '@/api/virtual-lab-svc/queries/user';
+import { getPreferences } from '@/api/workspace-manager/queries/viewer';
+import { SpeciesSelectionMode as RemoteSpeciesSelectionMode } from '@/api/workspace-manager/types/schema';
 import { config } from '@/config';
 import { transformSpecies } from '@/features/brain-region-hierarchy/helpers';
-import { SPECIES_TAXONOMY_IDS } from '@/features/brain-region-hierarchy/types';
+import {
+  SPECIES_TAXONOMY_IDS,
+  SpeciesSelectionMode,
+} from '@/features/brain-region-hierarchy/types';
 import { keyBuilderAtlas, keyBuilderHierarchy } from '@/ui/use-query-keys/atlas';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 import type { IBrainAtlas } from '@/api/entitycore/types/entities/brain-atlas';
 import type { IBrainRegionHierarchiesResponse } from '@/api/entitycore/types/entities/brain-region-hierarchy';
-import type { IHierarchyWithSpecies } from '@/features/brain-region-hierarchy/types';
+import type {
+  TPreferences,
+  TWorkspaceHierarchySpecies,
+  TWorkspaceHierarchySpeciesInput,
+} from '@/api/workspace-manager/types/schema';
+import type {
+  IHierarchyWithSpecies,
+  IWorkspaceHierarchySpeciesPreference,
+} from '@/features/brain-region-hierarchy/types';
 
 const {
   HUMAN_DEFAULT__SELECTED_BRAIN_REGION_ID,
@@ -135,22 +148,53 @@ export function useHierarchyRuntimeMetadataQuery() {
   };
 }
 
+export function fromRemotePreference(
+  preference: TWorkspaceHierarchySpecies | null | undefined
+): IWorkspaceHierarchySpeciesPreference | undefined {
+  if (!preference) return undefined;
+  return {
+    hierarchy_id: preference.hierarchyId,
+    species_name: preference.speciesName,
+    brain_region_id: preference.brainRegionId,
+    brain_region_name: preference.brainRegionName,
+    species_selection_mode:
+      preference.speciesSelectionMode === RemoteSpeciesSelectionMode.All
+        ? SpeciesSelectionMode.All
+        : SpeciesSelectionMode.Focused,
+  };
+}
+
+export function toRemotePreference(
+  preference: IWorkspaceHierarchySpeciesPreference
+): TWorkspaceHierarchySpeciesInput {
+  return {
+    hierarchyId: preference.hierarchy_id,
+    speciesName: preference.species_name,
+    brainRegionId: preference.brain_region_id,
+    brainRegionName: preference.brain_region_name,
+    speciesSelectionMode:
+      preference.species_selection_mode === SpeciesSelectionMode.All
+        ? RemoteSpeciesSelectionMode.All
+        : RemoteSpeciesSelectionMode.Focused,
+  };
+}
+
+const preferenceQuery = {
+  queryKey: workspaceManagerKeys.preferences(),
+  queryFn: getPreferences,
+  staleTime: Infinity,
+  gcTime: Infinity,
+  refetchOnWindowFocus: false,
+  placeholderData: keepPreviousData,
+  select: (preferences: TPreferences) =>
+    fromRemotePreference(preferences.workspaceHierarchySpecies),
+};
+
 export function useRemoteUserPreferenceHierarchySpeciesQuery() {
-  const {
-    data,
-    isPending: isLoadingRemotePreference,
-    error,
-  } = useQuery({
-    queryKey: keyBuilderHierarchy.hierarchyPreference(),
-    queryFn: () => getWorkspaceHierarchySpeciesPreference(),
-    staleTime: Infinity,
-    gcTime: Infinity,
-    refetchOnWindowFocus: false,
-    placeholderData: keepPreviousData,
-  });
+  const { data, isPending: isLoadingRemotePreference, error } = useQuery(preferenceQuery);
 
   return {
-    remoteUserPreferenceHierarchySpecies: data?.data?.preference,
+    remoteUserPreferenceHierarchySpecies: data,
     loading: isLoadingRemotePreference,
     error,
   };
@@ -172,20 +216,13 @@ export function useBrainRegionBootstrapQueries() {
         select: (response: IBrainRegionHierarchiesResponse) =>
           transformHierarchiesResponse(response),
       },
-      {
-        queryKey: keyBuilderHierarchy.hierarchyPreference(),
-        queryFn: () => getWorkspaceHierarchySpeciesPreference(),
-        staleTime: Infinity,
-        gcTime: Infinity,
-        refetchOnWindowFocus: false,
-        placeholderData: keepPreviousData,
-      },
+      preferenceQuery,
     ],
     combine: ([hierarchies, preference]) => ({
       isLoading: hierarchies.isPending || preference.isPending,
       error: hierarchies.error ?? preference.error ?? null,
       remoteAvailableHierarchies: hierarchies.data,
-      remoteUserPreferenceHierarchySpecies: preference.data?.data?.preference,
+      remoteUserPreferenceHierarchySpecies: preference.data,
     }),
   });
 }

@@ -7,13 +7,14 @@ import { Form, Statistic } from 'antd';
 import { useMemo, useState } from 'react';
 
 import {
-  EmailVerificationCodeStatusDict,
-  generateEmailVerificationCode,
-  getEmailVerificationInitialStatus,
-} from '@/api/virtual-lab-svc/queries/email-verification';
+  getEmailVerification,
+  sendEmailVerificationCode,
+} from '@/api/workspace-manager/queries/virtual-lab';
+import { EmailVerificationStatus } from '@/api/workspace-manager/types/schema';
 import { Button } from '@/ui/molecules/button';
 import { Input } from '@/ui/molecules/input';
 import { createZodFieldValidator } from '@/ui/segments/contribute/shared';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
 import { emailSchema, POLL_INTERVAL } from './constants';
@@ -39,34 +40,31 @@ export function RequestCodeForm({
 
   const isValidEmail = !!email && emailSchema.safeParse({ email }).success;
 
-  const { data: initiateStatus } = useQuery({
-    queryKey: ['get-email-initial-verification-status', { virtualLabId, email }],
-    queryFn: () => getEmailVerificationInitialStatus({ virtualLabId, email }),
+  const stateKey = workspaceManagerKeys.labEmailVerification(virtualLabId, { email });
+  const { data: state } = useQuery({
+    queryKey: stateKey,
+    queryFn: () => getEmailVerification({ virtualLabId, email }),
     enabled: isValidEmail,
     refetchInterval: POLL_INTERVAL,
   });
 
   const { mutate: generateNewCode, isPending } = useMutation({
-    mutationKey: ['generate-email-verification-code', { virtualLabId }],
     mutationFn: ({ email: nextEmail }: { email: string }) =>
-      generateEmailVerificationCode({ virtualLabId, email: nextEmail }),
+      sendEmailVerificationCode({ virtualLabId, body: { email: nextEmail } }),
     onSuccess: (response) => {
-      if (response?.data?.status === EmailVerificationCodeStatusDict.CodeSent) {
+      if (response.status === EmailVerificationStatus.CodeSent) {
         onCodeSent(true);
       }
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: ['get-email-initial-verification-status', { virtualLabId, email }],
-      }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: stateKey }),
   });
 
-  const status = initiateStatus?.data?.status;
-  const isLocked = status === EmailVerificationCodeStatusDict.Locked;
+  const initiateStatus = state?.request;
+  const isLocked = initiateStatus?.status === EmailVerificationStatus.Locked;
   const [currentTime] = useState(() => Date.now());
   const lockDeadline = useMemo(
-    () => currentTime + (initiateStatus?.data?.remaining_time ?? 0) * 1000,
-    [currentTime, initiateStatus?.data?.remaining_time]
+    () => currentTime + (initiateStatus?.remainingSeconds ?? 0) * 1000,
+    [currentTime, initiateStatus?.remainingSeconds]
   );
 
   return (
@@ -154,11 +152,7 @@ export function RequestCodeForm({
             type="countdown"
             value={lockDeadline}
             valueStyle={{ color: 'white' }}
-            onFinish={() =>
-              queryClient.invalidateQueries({
-                queryKey: ['get-email-initial-verification-status', { virtualLabId, email }],
-              })
-            }
+            onFinish={() => queryClient.invalidateQueries({ queryKey: stateKey })}
           />
         </div>
       )}

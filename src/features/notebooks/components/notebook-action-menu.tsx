@@ -119,7 +119,7 @@ export function NotebookActionMenu({
 
   // Course students run with the backend default size instead of choosing one.
   const isCourseStudentProject =
-    !!virtualLabData?.course && virtualLabData.course.template_project_id !== ctx.projectId;
+    !!virtualLabData?.course && virtualLabData.course.templateProjectUuid !== ctx.projectId;
 
   const [, copy, , copying] = useCopyToClipboard({
     onSuccess: () =>

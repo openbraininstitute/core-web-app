@@ -58,7 +58,7 @@ import type { ISimulatableExtracellularRecordingArray } from '@/api/entitycore/t
 import type { ITaskResult } from '@/api/entitycore/types/entities/task-result';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { EntityCoreResource } from '@/api/entitycore/types/shared/global';
-import type { TVirtualLab } from '@/api/virtual-lab-svc/queries/types';
+import type { TVirtualLab } from '@/api/workspace-manager/types/schema';
 import type { TWorkspaceSection } from '@/constants';
 
 // The listing beside the panel: picking another row swaps the record, the toolbar and pager

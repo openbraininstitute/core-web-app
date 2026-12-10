@@ -1,96 +1,62 @@
 'use client';
 
 import { useRouter } from '@bprogress/next/app';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 
 import { tryCatch } from '@/api/utils';
-import { acceptInvite } from '@/api/virtual-lab-svc/queries/invite';
-import { listProjects } from '@/api/virtual-lab-svc/queries/project';
+import { acceptInvite } from '@/api/workspace-manager/queries/invite';
+import { getVirtualLabProjects } from '@/api/workspace-manager/queries/virtual-lab';
 import { config } from '@/config';
-import {
-  type InvitationContentResponse,
-  InviteErrorCodes,
-  InviteOriginDict,
-} from '@/types/virtual-lab/invites';
 import { Button } from '@/ui/molecules/button';
 import { Card, CardDescription } from '@/ui/molecules/card';
 import { getErrorUrl } from '@/ui/segments/invites/helpers';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 import { log } from '@/utils/logger';
 
-import type { ApiErrorCause } from '@/api/error';
+import type { TInvite } from '@/api/workspace-manager/types/schema';
 
-export function InvitationProcessing({ data }: { data: InvitationContentResponse }) {
+export function InvitationProcessing({ invite }: { invite: TInvite }) {
   const { data: session } = useSession();
   const inviteToken = useSearchParams().get('token');
   const { push: navigate } = useRouter();
+  const queryClient = useQueryClient();
 
-  const { isPending, mutateAsync } = useMutation({
-    mutationFn: async () => acceptInvite({ token: inviteToken }),
-    onSuccess: (result) => {
-      if (result.data.status === 'already_accepted') {
-        return `/?errorcode=${InviteErrorCodes.INVITE_ALREADY_ACCEPTED}&origin=${origin}&lab_id=${result.data.virtual_lab_id}&project_id=${result.data.project_id}`;
-      }
-    },
+  const { isPending, mutate } = useMutation({
+    mutationFn: () => acceptInvite({ body: { token: inviteToken ?? '' } }),
     onError(error) {
-      navigate(
-        getErrorUrl({
-          error: error.cause as ApiErrorCause,
-          accessToken: session?.accessToken,
-          inviteToken,
-        })
-      );
+      log('error', 'error invitation processing', error);
+      navigate(getErrorUrl({ error, accessToken: session?.accessToken, inviteToken, invite }));
     },
-    async onSettled(result, err) {
-      log('error', 'error invitation processing', err);
-      if (result) {
-        const { origin } = result.data;
-        if (origin) {
-          if (origin === InviteOriginDict.Lab) {
-            const { data: results, error } = await tryCatch(
-              listProjects({
-                virtualLabId: result.data.virtual_lab_id,
-                pagination: { page: 1, page_size: 1 },
-              })
-            );
-            if (error) {
-              navigate(`${config.ROOT_ROUTE}/sync`);
-            }
-            const projectId = results?.data.at(0)?.id;
-            if (projectId) {
-              navigate(`${config.ROOT_ROUTE}/${result.data.virtual_lab_id}/${projectId}`);
-            } else {
-              navigate(`${config.ROOT_ROUTE}/sync`);
-            }
-          } else if (origin === InviteOriginDict.Project) {
-            navigate(
-              `${config.ROOT_ROUTE}/${result.data.virtual_lab_id}/${result.data.project_id}`
-            );
-          }
-        }
+    async onSuccess({ invite: accepted }) {
+      await queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.me() });
+      if (!accepted) {
+        navigate(`${config.ROOT_ROUTE}/sync`);
+        return;
       }
+      const labId = accepted.virtualLabUuid;
+      if (accepted.projectUuid) {
+        navigate(`${config.ROOT_ROUTE}/${labId}/${accepted.projectUuid}`);
+        return;
+      }
+      const { data: projects } = await tryCatch(
+        getVirtualLabProjects({ virtualLabId: labId, limit: 1 })
+      );
+      const projectId = projects?.items.at(0)?.uuid;
+      navigate(
+        projectId ? `${config.ROOT_ROUTE}/${labId}/${projectId}` : `${config.ROOT_ROUTE}/sync`
+      );
     },
   });
 
-  const virtualLabText = data.data.origin === InviteOriginDict.Lab && (
-    <div>
-      <strong>{data.data.inviter_full_name}</strong> has invited you to join the virtual lab,
-      titled:
-      <strong className="text-primary-8 ml-0.5 font-bold">{data.data.virtual_lab_name}</strong>
-    </div>
+  const welcomeText = invite.projectUuid ? (
+    <div>You have been invited to join a project.</div>
+  ) : (
+    <div>You have been invited to join a virtual lab.</div>
   );
-
-  const projectText = data.data.origin === InviteOriginDict.Project && (
-    <div>
-      <strong>{data.data.inviter_full_name}</strong> has invited you to join the project, titled:
-      <strong className="text-primary-8 ml-0.5 font-bold">{data.data.project_name}</strong>
-    </div>
-  );
-
-  const welcomeText = virtualLabText || projectText;
 
   return (
     <Card
@@ -114,7 +80,7 @@ export function InvitationProcessing({ data }: { data: InvitationContentResponse
           <Button
             rounded
             size="lg"
-            onClick={() => mutateAsync()}
+            onClick={() => mutate()}
             variant="success"
             type="button"
             className="h-14 px-10 text-xl"

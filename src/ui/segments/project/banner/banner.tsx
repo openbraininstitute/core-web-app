@@ -9,13 +9,13 @@ import Link from 'next/link';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 
-import { getProject, updateProject } from '@/api/virtual-lab-svc/queries/project';
+import { getProject, updateProject } from '@/api/workspace-manager/queries/project';
 import { config } from '@/config';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button/index';
 import { ExpandableText } from '@/ui/molecules/more-less-text';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
 type TCardContent = {
@@ -45,9 +45,10 @@ export function ProjectCard(): ReactElement {
   const [mounted, setMounted] = useState(false);
   const queryClient = useQueryClient();
 
-  const { data: result, refetch } = useSuspenseQuery({
-    queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-    queryFn: () => getProject({ virtualLabId, projectId }),
+  const context = { virtualLabId, projectId };
+  const { data: result } = useSuspenseQuery({
+    queryKey: workspaceManagerKeys.projectDetail(context),
+    queryFn: () => getProject({ context }),
   });
 
   const [isEditing, setIsEditing] = useState(false);
@@ -67,18 +68,10 @@ export function ProjectCard(): ReactElement {
   const isVirtualLabAdmin = mounted ? permissionsResult.isVirtualLabAdmin : false;
 
   const { mutateAsync, isPending, variables } = useMutation({
-    mutationFn: (payload: TCardContent) =>
-      updateProject({
-        virtualLabId,
-        projectId,
-        payload,
-      }),
-
-    onSettled: async () => {
-      await refetch();
-      await queryClient.invalidateQueries({
-        queryKey: keyBuilder.listWorkspaceProjects({ virtualLabId }),
-      });
+    mutationFn: (body: TCardContent) => updateProject({ context, body }),
+    onSuccess: (project) => {
+      queryClient.setQueryData(workspaceManagerKeys.projectDetail(context), project);
+      queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.labProjects(virtualLabId) });
     },
   });
 

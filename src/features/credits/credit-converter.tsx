@@ -10,7 +10,7 @@ import { classNames } from '@/util/utils';
 import { CreditsAmountInput } from './credits-amount-input';
 import { useCreditConversionQuery } from './hooks';
 
-import type { CreditConversionResponse } from '@/api/virtual-lab-svc/queries/types';
+import type { TCreditConversion } from '@/api/workspace-manager/types/schema';
 
 export const creditAtom = atom<{ credits: number; step: 'overview' | 'pay' | null }>({
   credits: 0,
@@ -25,7 +25,7 @@ export function CreditConverter({
   onClose: () => void;
 }) {
   const [{ credits }, updateCreditState] = useAtom(creditAtom);
-  const [conversion, setConversion] = useState<CreditConversionResponse | null>(null);
+  const [conversion, setConversion] = useState<TCreditConversion | null>(null);
   const conversionQuery = useCreditConversionQuery({
     payload: credits > 0 ? { credits, currency: 'chf' } : null,
     enabled: false,
@@ -52,11 +52,11 @@ export function CreditConverter({
           value={credits || undefined}
           onValueChange={handleCreditsChange}
           hint={
-            conversion ? formatMinorCurrency(conversion.amount, conversion.currency) : 'CHF 0.00'
+            conversion
+              ? formatMinorCurrency(conversion.subtotalMinor, conversion.currency)
+              : 'CHF 0.00'
           }
-          savingsHint={
-            conversion?.discount_pct ? `You saved ${conversion.discount_pct}%` : undefined
-          }
+          savingsHint={conversion?.discountPct ? `You saved ${conversion.discountPct}%` : undefined}
           className="mb-4 border-neutral-200 bg-white text-primary-8 shadow-xs"
           inputClassName="border-neutral-200 bg-white text-center text-primary-8 placeholder:text-primary-8/40"
           loadingHint={conversionQuery.isFetching}

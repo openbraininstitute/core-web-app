@@ -7,7 +7,7 @@ import {
   invalidateProjectBalance,
   useBalanceRefreshOnTaskCompletion,
 } from '@/features/task-runner/hooks/use-balance-refresh';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 import type { ReactNode } from 'react';
 import type { TActivityStatus } from '@/api/entitycore/types/entities/task-activity';
@@ -31,11 +31,11 @@ function setup(initialStatus: TActivityStatus | undefined) {
 function expectBalanceInvalidated(spy: ReturnType<typeof vi.spyOn>) {
   expect(spy).toHaveBeenCalledTimes(2);
   expect(spy).toHaveBeenCalledWith(
-    { queryKey: keyBuilder.accounting({ virtualLabId: context.virtualLabId }) },
+    { queryKey: workspaceManagerKeys.labBalance(context.virtualLabId) },
     { cancelRefetch: false }
   );
   expect(spy).toHaveBeenCalledWith(
-    { queryKey: keyBuilder.wallet(context) },
+    { queryKey: workspaceManagerKeys.projectBalance(context) },
     { cancelRefetch: false }
   );
 }
@@ -58,7 +58,7 @@ describe('invalidateProjectBalance', () => {
     await invalidateProjectBalance({ queryClient, context: routeContext });
 
     expect(spy).toHaveBeenCalledWith(
-      { queryKey: keyBuilder.wallet(context) },
+      { queryKey: workspaceManagerKeys.projectBalance(context) },
       { cancelRefetch: false }
     );
   });

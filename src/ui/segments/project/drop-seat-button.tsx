@@ -3,35 +3,37 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { dropSeats } from '@/api/virtual-lab-svc/queries/course';
+import { dropSeats } from '@/api/workspace-manager/queries/course';
+import { SeatDropState } from '@/api/workspace-manager/types/schema';
 import { Button } from '@/ui/molecules/button';
 import { Modal } from '@/ui/molecules/modal';
 import { SeatRecoverability } from '@/ui/segments/project/seat-recoverability';
 
-import type { Course, Enrolment } from '@/api/virtual-lab-svc/queries/course';
+import type { TCourse } from '@/api/workspace-manager/types/schema';
+import type { TCourseEnrolment } from '@/ui/segments/project/seat-recoverability';
 
 interface DropSeatButtonProps {
-  course: Course;
+  course: TCourse;
   courseId: string;
-  enrolment: Enrolment;
+  enrolment: TCourseEnrolment;
   onSuccess?: () => void;
 }
 
 export function DropSeatButton({ course, courseId, enrolment, onSuccess }: DropSeatButtonProps) {
   const [showConfirm, setShowConfirm] = useState(false);
 
-  const hasNoSeat = !enrolment.seat?.id;
-  const isAlreadyDropped = enrolment.is_dropped;
+  const hasNoSeat = !enrolment.seatUuid;
+  const isAlreadyDropped = enrolment.isDropped;
   const isDisabled = hasNoSeat || isAlreadyDropped;
 
   const mutation = useMutation({
     mutationFn: async () => {
-      if (!enrolment.seat?.id) {
+      if (!enrolment.seatUuid) {
         throw new Error('Seat ID is missing');
       }
-      const response = await dropSeats(courseId, [enrolment.seat.id]);
-      const result = response.results[0];
-      if (!result.is_dropped) {
+      const response = await dropSeats({ courseId, body: { seatUuids: [enrolment.seatUuid] } });
+      const [result] = response;
+      if (!result || result.state === SeatDropState.Failed) {
         throw new Error('Failed to drop seat. Please try again.');
       }
       return response;
@@ -89,7 +91,7 @@ export function DropSeatButton({ course, courseId, enrolment, onSuccess }: DropS
       >
         <div className="space-y-4">
           <p>
-            Are you sure you want to drop the seat for <strong>{enrolment.contact_email}</strong>?
+            Are you sure you want to drop the seat for <strong>{enrolment.contactEmail}</strong>?
             This action cannot be undone.
           </p>
 

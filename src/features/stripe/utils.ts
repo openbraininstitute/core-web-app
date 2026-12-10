@@ -1,10 +1,10 @@
 import type { StripeAddressElementChangeEvent } from '@stripe/stripe-js';
 import type { User } from 'next-auth';
-import type { TBillingAddress } from '@/api/virtual-lab-svc/queries/types';
+import type { TBillingAddressInput } from '@/api/workspace-manager/types/schema';
 
 export function makeBillingAddressFromStripeEvent(
   event: StripeAddressElementChangeEvent
-): TBillingAddress | null {
+): TBillingAddressInput | null {
   if (!event.value.address.country) {
     return null;
   }
@@ -15,12 +15,12 @@ export function makeBillingAddressFromStripeEvent(
     line2: event.value.address.line2 || null,
     city: event.value.address.city || null,
     state: event.value.address.state || null,
-    postal_code: event.value.address.postal_code || null,
+    postalCode: event.value.address.postal_code || null,
     country: event.value.address.country,
   };
 }
 
-export function makeStripeBilling(address: TBillingAddress, user: User) {
+export function makeStripeBilling(address: TBillingAddressInput, user: User) {
   return {
     email: user.email,
     name: address.name || user.name,
@@ -31,7 +31,7 @@ export function makeStripeBilling(address: TBillingAddress, user: User) {
       line2: address.line2 || '',
       city: address.city || '',
       state: address.state || '',
-      postal_code: address.postal_code || '',
+      postal_code: address.postalCode || '',
     },
   };
 }

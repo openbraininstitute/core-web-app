@@ -1,5 +1,9 @@
+import { errorMessage, problemCode } from '@/api/workspace-manager/errors';
+import { ErrorCode } from '@/api/workspace-manager/types/schema';
 import { StripeSetupConfirmationError } from '@/features/stripe/confirm-setup';
 import { messages } from '@/i18n/en/payment';
+
+import type { TErrorCode } from '@/api/workspace-manager/types/schema';
 
 export function isSetupIntentConsumedError(error: unknown): boolean {
   if (!(error instanceof StripeSetupConfirmationError)) {
@@ -40,26 +44,31 @@ export function getStripeSetupErrorDescription(error: unknown): string {
   return messages.paymentProcessingErrorFallback;
 }
 
+const PAYMENT_MESSAGES: Record<
+  'standalone' | 'subscription',
+  Partial<Record<TErrorCode, string>>
+> = {
+  standalone: {
+    [ErrorCode.CardCountryMismatch]: messages.paymentProcessingErrorBillingCountryMismatch,
+    [ErrorCode.PaymentRejected]: messages.paymentProcessingErrorEntityNotCreated,
+    [ErrorCode.QuoteNotFound]: messages.paymentProcessingErrorEntityNotFound,
+    [ErrorCode.QuoteExpired]: messages.paymentProcessingErrorEntityNotFound,
+  },
+  subscription: {
+    [ErrorCode.CardCountryMismatch]: messages.paymentProcessingErrorBillingCountryMismatch,
+    [ErrorCode.SubscriptionAlreadyActive]: messages.subscriptionPaymentErrorEntityAlreadyExists,
+    [ErrorCode.PaymentRejected]: messages.subscriptionPaymentErrorEntityNotCreated,
+    [ErrorCode.QuoteNotFound]: messages.subscriptionPaymentErrorEntityNotFound,
+    [ErrorCode.QuoteExpired]: messages.subscriptionPaymentErrorEntityNotFound,
+    [ErrorCode.TierNotFound]: messages.subscriptionPaymentErrorEntityNotFound,
+  },
+};
+
 export function getBackendPaymentErrorDescription(
-  code: string,
+  error: unknown,
   flow: 'standalone' | 'subscription' = 'standalone'
 ): string {
-  const errors =
-    flow === 'subscription'
-      ? {
-          ENTITY_ALREADY_EXISTS: messages.subscriptionPaymentErrorEntityAlreadyExists,
-          ENTITY_NOT_CREATED: messages.subscriptionPaymentErrorEntityNotCreated,
-          ENTITY_NOT_FOUND: messages.subscriptionPaymentErrorEntityNotFound,
-          PAYMENT_ERROR: messages.paymentProcessingErrorBillingCountryMismatch,
-          DEFAULT: messages.paymentProcessingError,
-        }
-      : {
-          ENTITY_ALREADY_EXISTS: messages.paymentProcessingErrorEntityAlreadyExists,
-          ENTITY_NOT_CREATED: messages.paymentProcessingErrorEntityNotCreated,
-          ENTITY_NOT_FOUND: messages.paymentProcessingErrorEntityNotFound,
-          PAYMENT_ERROR: messages.paymentProcessingErrorBillingCountryMismatch,
-          DEFAULT: messages.paymentProcessingError,
-        };
-
-  return errors[code as keyof typeof errors] ?? messages.paymentProcessingError;
+  const code = problemCode(error);
+  const known = code ? PAYMENT_MESSAGES[flow][code] : undefined;
+  return known ?? errorMessage(error, messages.paymentProcessingError);
 }

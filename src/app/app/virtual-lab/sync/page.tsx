@@ -35,7 +35,7 @@ export default async function Page({
     if (queryParams.showcaseSlug) {
       const section = queryParams.showcaseSection ?? 'description';
       redirect(
-        `${config.ROOT_ROUTE}/${virtualLab.id}/${project.id}/reports/obi-showcase/${queryParams.showcaseSlug}?section=${section}`,
+        `${config.ROOT_ROUTE}/${virtualLab.uuid}/${project.uuid}/reports/obi-showcase/${queryParams.showcaseSlug}?section=${section}`,
         RedirectType.replace
       );
     } else if (redirectTarget) {
@@ -48,12 +48,12 @@ export default async function Page({
       // then forward it first
       if (workspace.recentWorkspace) {
         redirect(
-          `${config.ROOT_ROUTE}/${workspace.recentWorkspace.virtual_lab_id}/${workspace.recentWorkspace.project_id}`,
+          `${config.ROOT_ROUTE}/${workspace.recentWorkspace.virtualLabUuid}/${workspace.recentWorkspace.projectUuid}`,
           RedirectType.replace
         );
       }
       // if there is no stored recent workspace, redirect to first fetched workspace
-      redirect(`${config.ROOT_ROUTE}/${virtualLab.id}/${project.id}`, RedirectType.replace);
+      redirect(`${config.ROOT_ROUTE}/${virtualLab.uuid}/${project.uuid}`, RedirectType.replace);
     }
   }
 

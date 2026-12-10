@@ -3,25 +3,29 @@
 import { LoadingOutlined, PlusOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Form, Input, Select } from 'antd';
-import { get } from 'es-toolkit/compat';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-import { checkProjectExists, createProject } from '@/api/virtual-lab-svc/queries/project';
-import { setUserRecentWorkspace } from '@/api/virtual-lab-svc/queries/user';
-import { listVirtualLabs } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { isProblem } from '@/api/workspace-manager/errors';
+import { checkProjectName, createProject } from '@/api/workspace-manager/queries/project';
+import { getMyVirtualLabs, setRecentWorkspace } from '@/api/workspace-manager/queries/viewer';
+import {
+  ErrorCode,
+  Role,
+  SortDirection,
+  VirtualLabOrder,
+} from '@/api/workspace-manager/types/schema';
+import { idempotencyKey, PAGE_LIMIT } from '@/api/workspace-manager/utils';
 import { useAppNotification } from '@/components/notification';
 import { config } from '@/config';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Label, XInput } from '@/ui/segments/profile/sections/profile-form/elements';
 import { makeTriggerWorkspaceConfigurationClickEvent } from '@/ui/segments/workspaces/space-manager/event';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
-import type { TProjectPayload } from '@/api/virtual-lab-svc/validation';
-
-type ProjectCreationFormValues = TProjectPayload & { virtual_lab_id: string };
+type ProjectCreationFormValues = { name: string; description?: string; virtual_lab_id: string };
 
 export function CreationForm({
   fixedVirtualLabId,
@@ -45,88 +49,65 @@ export function CreationForm({
     }
   }, [form, showVirtualLabSelect, selectedVirtualLabId]);
 
-  const filters = {
-    scope: 'all',
-    order_by: 'owner',
-    order_direction: 'desc',
-    admin_access_only: true,
-  } as const;
+  const labFilters = {
+    role: Role.Admin,
+    orderBy: VirtualLabOrder.Owner,
+    direction: SortDirection.Desc,
+    limit: PAGE_LIMIT,
+  };
 
   const { data: virtualLabs, isLoading: virtualLabsLoading } = useQuery({
-    queryKey: keyBuilder.listTenantVirtualLabs({ filters }),
-    queryFn: () => listVirtualLabs({ filters }),
+    queryKey: workspaceManagerKeys.myVirtualLabs(labFilters),
+    queryFn: () => getMyVirtualLabs(labFilters),
     enabled: !!showVirtualLabSelect,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
   });
 
-  const mutateRecentWorkspace = useMutation({
-    mutationFn: ({ vlabId, prjId }: { vlabId: string; prjId: string }) =>
-      setUserRecentWorkspace({
-        workspace: { virtualLabId: vlabId, projectId: prjId },
-      }),
-  });
+  const [requestKey, setRequestKey] = useState(() => idempotencyKey());
 
   const { isPending, mutateAsync } = useMutation({
-    mutationKey: [selectedVirtualLabId, 'create-project'],
-    mutationFn: async (values: ProjectCreationFormValues) => {
-      const targetVirtualLabId = values.virtual_lab_id;
-      const { virtual_lab_id: _virtualLabId, ...payload } = values;
-      return createProject(targetVirtualLabId, payload);
-    },
+    mutationFn: ({ virtual_lab_id, name, description }: ProjectCreationFormValues) =>
+      createProject({
+        virtualLabId: virtual_lab_id,
+        body: { name, description: description || null },
+        idempotencyKey: requestKey,
+      }),
     onError(error) {
-      const code = get(error, 'cause.code', 'DEFAULT');
-      const description = {
-        LIMIT_EXCEEDED:
-          'You have reached the maximum number of projects allowed. Please delete an existing project or contact support for more details.',
-        DEFAULT: 'Project creation failed. Please check your details and try again.',
-      };
-      if (error) {
-        notifyError({
-          message: 'Error creating project',
-          description: description[code],
-          placement: 'topRight',
-          key: 'create-project-error',
-        });
-      }
+      notifyError({
+        message: 'Error creating project',
+        description: isProblem(error, ErrorCode.ProjectLimitReached)
+          ? 'You have reached the maximum number of projects allowed. Please delete an existing project or contact support for more details.'
+          : 'Project creation failed. Please check your details and try again.',
+        placement: 'topRight',
+        key: 'create-project-error',
+      });
     },
-    onSuccess(data, variables) {
-      if (data.id) {
-        mutateRecentWorkspace.mutate({
-          vlabId: variables.virtual_lab_id,
-          prjId: data.id,
-        });
-      }
+    async onSuccess(project, variables) {
+      setRequestKey(idempotencyKey());
+      const context = { virtualLabId: project.virtualLabUuid, projectId: project.uuid };
+      setRecentWorkspace({ context })
+        .then((recent) => queryClient.setQueryData(workspaceManagerKeys.recentWorkspace(), recent))
+        .catch(() => undefined);
       notifySuccess({
         message: `Your Project ${variables.name} has been created successfully and is now ready to use.`,
         placement: 'topRight',
       });
-    },
-    onSettled: async (result) => {
-      await queryClient.invalidateQueries({
-        predicate: (query) => {
-          const queryKey = query.queryKey as [string, { virtualLabId?: string }];
-          const [key, params] = queryKey;
-          return key === `workspace/projects-list` && params?.virtualLabId === selectedVirtualLabId;
-        },
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: workspaceManagerKeys.labProjects(project.virtualLabUuid),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: workspaceManagerKeys.labDetail(project.virtualLabUuid),
+        }),
+        queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.memberships() }),
+      ]);
+      makeTriggerWorkspaceConfigurationClickEvent({
+        on: false,
+        data: null,
+        type: null,
       });
-      await queryClient.invalidateQueries({
-        predicate: (query) => {
-          const queryKey = query.queryKey as [string, { virtualLabId?: string }];
-          const [key] = queryKey;
-          return key === 'workspace/list-filtered-virtual-labs';
-        },
-      });
-      if (result?.id) {
-        const virLabId = result.virtual_lab_id;
-        const projectId = result.id;
-        makeTriggerWorkspaceConfigurationClickEvent({
-          on: false,
-          data: null,
-          type: null,
-        });
-        navigate(`${config.ROOT_ROUTE}/${virLabId}/${projectId}`);
-      }
+      navigate(`${config.ROOT_ROUTE}/${context.virtualLabId}/${context.projectId}`);
     },
   });
 
@@ -170,6 +151,7 @@ export function CreationForm({
         virtual_lab_id: undefined,
       }}
       disabled={isPending}
+      onValuesChange={() => setRequestKey(idempotencyKey())}
     >
       <div className="relative flex flex-col">
         {showVirtualLabSelect ? (
@@ -192,9 +174,9 @@ export function CreationForm({
                 '[&_.ant-select-selection-item]:text-primary-9!',
                 'placeholder:text-gray-400! placeholder:text-sm! placeholder:font-light!'
               )}
-              options={(virtualLabs?.data ?? []).map((lab) => ({
+              options={(virtualLabs?.items ?? []).map((lab) => ({
                 label: lab.name,
-                value: lab.id,
+                value: lab.uuid,
               }))}
             />
           </Form.Item>
@@ -237,11 +219,11 @@ export function CreationForm({
 
                 setValidName({ loading: true, status: null });
                 try {
-                  const exists = await checkProjectExists({
-                    vlabId: virtualLabIdForCheck,
+                  const available = await checkProjectName({
+                    virtualLabId: virtualLabIdForCheck,
                     name,
                   });
-                  if (exists) {
+                  if (!available) {
                     setValidName({ loading: false, status: 'non-valid' });
                     return Promise.reject(new Error('This project name is already taken.'));
                   }

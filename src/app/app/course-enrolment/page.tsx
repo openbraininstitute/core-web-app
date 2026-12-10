@@ -1,14 +1,17 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-import { authFetch } from '@/auth-fetch';
+import { errorMessage, isProblem } from '@/api/workspace-manager/errors';
+import { activateEnrolment, claimEnrolment } from '@/api/workspace-manager/queries/course';
+import { getMyMemberships } from '@/api/workspace-manager/queries/viewer';
+import { ErrorCode } from '@/api/workspace-manager/types/schema';
 import { ErrorComponent } from '@/components/GenericErrorFallback';
 import { useConfig } from '@/config';
 import { Button } from '@/ui/molecules/button';
-
-import type { ClaimResponse } from '@/api/virtual-lab-svc/queries/course';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 interface ClaimError {
   message: string;
@@ -25,6 +28,7 @@ interface ClaimSuccessData {
 export default function CourseEnrolmentPage() {
   const config = useConfig();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const enrolmentId = searchParams.get('enrolment_id');
   const [error, setError] = useState<ClaimError | null>(null);
@@ -48,65 +52,46 @@ export default function CourseEnrolmentPage() {
       }
 
       try {
-        const response = await authFetch(`${config.VIRTUAL_LAB_API_URL}/courses/claim`, {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({ enrolment_id: enrolmentId }),
-        });
+        const enrolment = await claimEnrolment({ enrolmentId });
+        const activated = await activateEnrolment({ courseId: enrolment.courseUuid }).then(
+          () => true,
+          (err) => !isProblem(err, ErrorCode.CourseNotStarted)
+        );
+        const virtualLabId = activated
+          ? await queryClient
+              .invalidateQueries({ queryKey: workspaceManagerKeys.me() })
+              .then(() =>
+                queryClient.fetchQuery({
+                  queryKey: workspaceManagerKeys.memberships(),
+                  queryFn: getMyMemberships,
+                })
+              )
+              .then(
+                (memberships) =>
+                  memberships.projects.find((p) => p.projectUuid === enrolment.projectUuid)
+                    ?.virtualLabUuid
+              )
+          : null;
 
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          const displayMsg = errorData.message || 'Failed to claim enrolment';
-
-          setError({ message: displayMsg, display: displayMsg });
-          setLoading(false);
-          return;
-        }
-
-        const responseData: ClaimResponse = await response.json();
-        const data = responseData.data;
-
-        // Check if course has started
-        const courseStartDate = data.course?.start_date ? new Date(data.course.start_date) : null;
-        const now = new Date();
-        const courseHasStarted = courseStartDate && now >= courseStartDate;
-
-        if (courseHasStarted && data.project_id) {
-          // Course already started - activate then redirect to project
-          try {
-            await authFetch(`${config.VIRTUAL_LAB_API_URL}/courses/activate-enrolments`, {
-              method: 'POST',
-              headers: {
-                'content-type': 'application/json',
-              },
-            });
-          } catch (_) {
-            // Activation failure is non-blocking; user is redirected regardless.
-          }
-          router.push(`${config.ROOT_ROUTE}/${data.course?.virtual_lab_id}/${data.project_id}`);
+        if (virtualLabId) {
+          router.push(`${config.ROOT_ROUTE}/${virtualLabId}/${enrolment.projectUuid}`);
         } else {
-          // Course hasn't started yet - show success message
           setSuccess({
-            virtual_lab_id: data.course?.virtual_lab_id ?? '',
-            project_id: data.project_id ?? '',
-            course_name: data.course?.virtual_lab_name || 'Course',
-            start_date: data.course?.start_date,
+            virtual_lab_id: '',
+            project_id: enrolment.projectUuid,
+            course_name: 'Course',
           });
           setLoading(false);
         }
       } catch (err) {
-        setError({
-          message: err instanceof Error ? err.message : 'Unknown error',
-          display: 'An unexpected error occurred. Please try again.',
-        });
+        const display = errorMessage(err, 'Failed to claim enrolment');
+        setError({ message: display, display });
         setLoading(false);
       }
     };
 
     claim();
-  }, [enrolmentId, config.VIRTUAL_LAB_API_URL, config.ROOT_ROUTE, router]);
+  }, [enrolmentId, config.ROOT_ROUTE, router, queryClient]);
 
   if (loading) {
     return (

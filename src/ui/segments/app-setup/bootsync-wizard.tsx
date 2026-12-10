@@ -59,20 +59,9 @@ export function WorkspaceWizard({
       ({ accountSetupPayload: as, resolvedWorkspace: rw }) => {
         return hasNoProject(rw) || isAccountPayload(as);
       },
-      ({ accountSetupPayload: as, resolvedWorkspace: rw }) => {
-        const shouldCreateVirtualLab = isAccountPayload(as) && hasNoVirtualLab(rw);
-        const shouldCreateProject = hasNoProject(rw);
-
-        return (
-          <WorkspaceProvision
-            accountPayload={as}
-            workspaceResolution={rw}
-            shouldCreateVirtualLab={shouldCreateVirtualLab}
-            shouldCreateProject={shouldCreateProject}
-            move={toCustomization}
-          />
-        );
-      }
+      ({ accountSetupPayload: as }) => (
+        <WorkspaceProvision accountPayload={as} move={toCustomization} />
+      )
     )
     .with(
       { current: WizardSteps.Customization, customizationPayload: P.nonNullable.select('payload') },

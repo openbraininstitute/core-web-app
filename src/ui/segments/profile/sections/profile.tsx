@@ -1,15 +1,15 @@
 import { LoadingOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 
-import { getUserProfile } from '@/api/virtual-lab-svc/queries/user';
+import { getProfile } from '@/api/workspace-manager/queries/viewer';
 import { ErrorMinimal } from '@/ui/molecules/feedback-card';
 import { Profile } from '@/ui/segments/profile/sections/profile-form/form';
-import { keyBuilder } from '@/ui/use-query-keys/user';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 export function UserProfile() {
   const { isLoading, data, isError } = useQuery({
-    queryKey: keyBuilder.profile(),
-    queryFn: getUserProfile,
+    queryKey: workspaceManagerKeys.profile(),
+    queryFn: getProfile,
     staleTime: Infinity,
     gcTime: Infinity,
   });
@@ -27,5 +27,5 @@ export function UserProfile() {
     );
   }
 
-  return <Profile data={data?.profile} />;
+  return <Profile data={data} />;
 }

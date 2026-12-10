@@ -3,16 +3,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 
-import { listVirtualLabMembers } from '@/api/virtual-lab-svc/queries/member';
+import { getProjectBalance } from '@/api/workspace-manager/queries/project';
+import { getVirtualLabMembers } from '@/api/workspace-manager/queries/virtual-lab';
+import { Role } from '@/api/workspace-manager/types/schema';
+import { PAGE_LIMIT } from '@/api/workspace-manager/utils';
 import { useAppNotification } from '@/components/notification';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
-import { getProjectAccountBalance } from '@/services/virtual-lab/projects';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import {
   CreditsAction,
   CreditsTransferModal,
 } from '@/ui/segments/project/credits/credits-transfer-modal';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 import { isLowCreditsError } from './error-detection';
 import {
@@ -80,15 +82,15 @@ export function useLowCredits(options: UseLowCreditsOptions = {}): UseLowCredits
 
   // only non-admins need the admin's email for the "contact administrator" link
   const { data: membersData } = useQuery({
-    queryKey: keyBuilder.listVirtualLabTeam({ virtualLabId }),
-    queryFn: () => listVirtualLabMembers({ virtualLabId }),
+    queryKey: workspaceManagerKeys.labMembers(virtualLabId, { limit: PAGE_LIMIT }),
+    queryFn: () => getVirtualLabMembers({ virtualLabId, limit: PAGE_LIMIT }),
     enabled: !!virtualLabId && !isVirtualLabAdmin,
   });
-  const adminEmail = membersData?.data?.users.find((user) => user.role === 'admin')?.email;
+  const adminEmail = membersData?.items.find((member) => member.role === Role.Admin)?.email;
 
   const { data: balanceData } = useQuery({
-    queryKey: keyBuilder.wallet({ virtualLabId, projectId }),
-    queryFn: () => getProjectAccountBalance({ virtualLabId, projectId }),
+    queryKey: workspaceManagerKeys.projectBalance(context),
+    queryFn: () => getProjectBalance({ context }),
     enabled: !!options.watchBalance && !!virtualLabId && !!projectId,
   });
   const balance = balanceData?.balance != null ? Number(balanceData.balance) : null;

@@ -1,6 +1,6 @@
 import { compact } from 'es-toolkit/compat';
 
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { getVirtualLab } from '@/api/workspace-manager/queries/virtual-lab';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { getQueryClient } from '@/query-provider/server';
 import { getClient } from '@/services/sanity';
@@ -15,7 +15,7 @@ import {
   QuickAccessGroupDict,
 } from '@/ui/segments/project/get-started/query';
 import { getWorkflowEntityLabel } from '@/ui/segments/workflows/config';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 import type { WorkspaceContext } from '@/types/common';
 
@@ -54,8 +54,8 @@ export async function MainCards({ context }: { context: WorkspaceContext }) {
     }, {});
 
   const virtualLab = await queryClient.fetchQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId: context.virtualLabId }),
-    queryFn: () => getVirtualLab({ id: context.virtualLabId }),
+    queryKey: workspaceManagerKeys.labDetail(context.virtualLabId),
+    queryFn: () => getVirtualLab({ virtualLabId: context.virtualLabId }),
   });
 
   const previews = quickAccessList.map((o) => {

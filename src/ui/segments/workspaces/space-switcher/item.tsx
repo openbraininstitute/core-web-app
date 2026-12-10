@@ -7,14 +7,13 @@ import {
   RiHome8Line,
   RiSettings3Line,
 } from '@remixicon/react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { listAllProjects } from '@/api/virtual-lab-svc/queries/project';
-import { authFetch } from '@/auth-fetch';
-import { useConfig } from '@/config';
-import { useWorkspaceMembership } from '@/hooks/use-user-membership';
+import { activateEnrolment } from '@/api/workspace-manager/queries/course';
+import { getVirtualLabProjects } from '@/api/workspace-manager/queries/virtual-lab';
+import { ProjectOrder, Role, SortDirection } from '@/api/workspace-manager/types/schema';
 import { Button } from '@/ui/molecules/button';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import {
@@ -23,10 +22,26 @@ import {
   useWorkspaceConfigurationClickEvent,
   WorkspaceActions,
 } from '@/ui/segments/workspaces/space-manager/event';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
-import type { IProject, TVirtualLab } from '@/api/virtual-lab-svc/queries/types';
+import type { TProject, TVirtualLab } from '@/api/workspace-manager/types/schema';
+
+const PAGE_SIZE = 100;
+
+/** Every project of a lab the caller can see, page by page. */
+export async function getAllLabProjects(
+  params: Omit<Parameters<typeof getVirtualLabProjects>[0], 'offset' | 'limit'>
+) {
+  const items: TProject[] = [];
+  let hasNextPage = true;
+  while (hasNextPage) {
+    const page = await getVirtualLabProjects({ ...params, offset: items.length, limit: PAGE_SIZE });
+    items.push(...page.items);
+    hasNextPage = page.pageInfo.hasNextPage && page.items.length > 0;
+  }
+  return items;
+}
 
 type Props = {
   lab: TVirtualLab;
@@ -49,28 +64,15 @@ export function Item({
   tryingToExpand,
   toggleLabExpansion,
 }: Props) {
-  const {
-    isLoading: membershipLoading,
-    isVirtualLabAdmin,
-    isVirtualLabOwner,
-    course: fullCourse,
-  } = useWorkspaceMembership({ virtualLabId: lab.id });
-  const canCreateProject = isVirtualLabAdmin || isVirtualLabOwner;
+  const canCreateProject = lab.viewerRole === Role.Admin;
 
-  const isCourseAdmin = !!lab.course && isVirtualLabAdmin;
-  // the virtual-lab list only returns a trimmed course, so template_project_id
-  // comes from the full lab fetched by useWorkspaceMembership
-  const templateProjectId =
-    fullCourse?.template_project_id ?? lab.course?.template_project_id ?? null;
-  // on a course the final order needs the template id (only on the full course);
-  // until membership has resolved we keep showing the skeleton rather than a
-  // list that reshuffles once the template id arrives
-  const orderingInputsReady = !lab.course || !membershipLoading;
-  const projectListFilter = useMemo(
+  const isCourseAdmin = !!lab.course && canCreateProject;
+  const templateProjectId = lab.course?.templateProjectUuid ?? null;
+  const projectListSort = useMemo(
     () =>
       isCourseAdmin
-        ? ({ order_by: 'name', order_direction: 'asc' } as const)
-        : ({ order_by: 'updated_at', order_direction: 'desc' } as const),
+        ? { orderBy: ProjectOrder.Name, direction: SortDirection.Asc }
+        : { orderBy: ProjectOrder.UpdatedAt, direction: SortDirection.Desc },
     [isCourseAdmin]
   );
 
@@ -80,31 +82,22 @@ export function Item({
     isFetched,
     isSuccess,
   } = useQuery({
-    queryKey: keyBuilder.listWorkspaceProjects({
-      virtualLabId: lab.id,
-      filter: projectListFilter,
-    }),
-    // fetch every page instead of a fixed page_size so no project is hidden
-    queryFn: async () => ({
-      data: await listAllProjects({
-        virtualLabId: lab.id,
-        filter: projectListFilter,
-      }),
-    }),
-    enabled: !!lab.id && (isOpen || tryingToExpand.has(lab.id)),
+    queryKey: workspaceManagerKeys.labProjects(lab.uuid, projectListSort),
+    queryFn: () => getAllLabProjects({ virtualLabId: lab.uuid, ...projectListSort }),
+    enabled: !!lab.uuid && (isOpen || tryingToExpand.has(lab.uuid)),
   });
 
   useEffect(() => {
-    if (tryingToExpand.has(lab.id) && isSuccess && isFetched) {
-      toggleLabExpansion(lab.id, 'opened');
+    if (tryingToExpand.has(lab.uuid) && isSuccess && isFetched) {
+      toggleLabExpansion(lab.uuid, 'opened');
     }
-  }, [tryingToExpand, lab.id, isSuccess, isFetched, toggleLabExpansion]);
+  }, [tryingToExpand, lab.uuid, isSuccess, isFetched, toggleLabExpansion]);
 
   const toggle = () => {
-    if (expandedLabs.has(lab.id) || tryingToExpand.has(lab.id)) {
-      toggleLabExpansion(lab.id);
+    if (expandedLabs.has(lab.uuid) || tryingToExpand.has(lab.uuid)) {
+      toggleLabExpansion(lab.uuid);
     } else {
-      toggleLabExpansion(lab.id, 'trying');
+      toggleLabExpansion(lab.uuid, 'trying');
     }
   };
 
@@ -118,15 +111,15 @@ export function Item({
     project,
   }: {
     virtualLabId: string;
-    project: IProject;
+    project: TProject;
   }) => {
     makeTriggerWorkspaceConfigurationClickEvent({
       on: true,
       type: WorkspaceActions.ProjectPreview,
       data: {
         virtualLabId,
-        projectId: project.id,
-        data: project,
+        projectId: project.uuid,
+        data: { id: project.uuid, virtual_lab_id: virtualLabId },
       },
     });
   };
@@ -136,7 +129,7 @@ export function Item({
     makeTriggerWorkspaceConfigurationClickEvent({
       on: true,
       type: WorkspaceActions.NewProject,
-      data: { mode: 'fixed-virtual-lab', virtualLabId: lab.id },
+      data: { mode: 'fixed-virtual-lab', virtualLabId: lab.uuid },
     });
   };
 
@@ -148,75 +141,58 @@ export function Item({
       on: true,
       type: WorkspaceActions.VirtualLabConfiguration,
       data: {
-        virtualLabId: lab.id,
-        data: lab,
+        virtualLabId: lab.uuid,
+        data: { id: lab.uuid },
       },
     });
   };
 
-  const config = useConfig();
   const queryClient = useQueryClient();
   const [activationError, setActivationError] = useState<Error | null>(null);
   if (activationError) throw activationError;
-  const courseStartDate = lab.course?.start_date ? new Date(lab.course.start_date) : null;
+  const courseStartDate = lab.course?.startDate ? new Date(lab.course.startDate) : null;
   const courseNotStarted = courseStartDate !== null && courseStartDate > new Date();
 
-  const activatingRef = useRef(false);
-
-  const activateWaitlistedProject = useCallback(
-    (onSuccess: () => void) => {
-      const courseId = lab.course?.id;
-      if (!courseId || activatingRef.current) return;
-      activatingRef.current = true;
-
-      authFetch(`${config.VIRTUAL_LAB_API_URL}/courses/${courseId}/enrolment/activate`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-      })
-        .then(async (res) => {
-          if (!res.ok) {
-            const body = await res.json().catch(() => ({}));
-            throw new Error(body?.message ?? 'An error occurred');
-          }
-          queryClient.invalidateQueries({ queryKey: keyBuilder.membership() });
-          queryClient.invalidateQueries({
-            queryKey: keyBuilder.listWorkspaceProjects({
-              virtualLabId: lab.id,
-              filter: projectListFilter,
-            }),
-          });
-          onSuccess();
-        })
-        .catch((err: unknown) => {
-          activatingRef.current = false;
-          setActivationError(err instanceof Error ? err : new Error('An error occurred'));
-        });
+  const activation = useMutation({
+    mutationFn: ({ courseId }: { courseId: string; projectId: string }) =>
+      activateEnrolment({ courseId }),
+    onSuccess: (_, { projectId }) => {
+      queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.memberships() });
+      queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.labProjects(lab.uuid) });
+      queryClient.invalidateQueries({
+        queryKey: workspaceManagerKeys.project({ virtualLabId: lab.uuid, projectId }),
+      });
     },
-    [config.VIRTUAL_LAB_API_URL, lab.course?.id, lab.id, projectListFilter, queryClient]
-  );
+    onError: (err) =>
+      setActivationError(err instanceof Error ? err : new Error('An error occurred')),
+  });
+
+  const activateWaitlistedProject = (projectId: string, onSuccess: () => void) => {
+    const courseId = lab.course?.uuid;
+    if (!courseId || activation.isPending) return;
+    activation.mutate({ courseId, projectId }, { onSuccess });
+  };
 
   // On a course, admins get a class roster: template project first, then every
   // student project by name.
   const projectRows = useMemo(() => {
-    const rows = [...(projects?.data ?? [])];
+    const rows = [...(projects ?? [])];
     if (isCourseAdmin) {
       return rows.sort((a, b) => {
-        if (a.id === templateProjectId) return -1;
-        if (b.id === templateProjectId) return 1;
+        if (a.uuid === templateProjectId) return -1;
+        if (b.uuid === templateProjectId) return 1;
         return a.name.localeCompare(b.name, undefined, {
           numeric: true,
           sensitivity: 'base',
         });
       });
     }
-    return rows.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-  }, [projects?.data, isCourseAdmin, templateProjectId]);
+    return rows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }, [projects, isCourseAdmin, templateProjectId]);
   const hasProjects = projectRows.length > 0;
-  const isExpanded = expandedLabs.has(lab.id);
-  const showProjectsSkeleton =
-    isExpanded && (!orderingInputsReady || (!hasProjects && (projectsLoading || !isFetched)));
-  const showProjectsEmpty =
-    isExpanded && orderingInputsReady && !projectsLoading && isFetched && !hasProjects;
+  const isExpanded = expandedLabs.has(lab.uuid);
+  const showProjectsSkeleton = isExpanded && !hasProjects && (projectsLoading || !isFetched);
+  const showProjectsEmpty = isExpanded && !projectsLoading && isFetched && !hasProjects;
 
   // Which lab/project (if any) currently has a manager modal open.
   const [selectedLabId, setSelectedLabId] = useState<string | null>(null);
@@ -240,7 +216,7 @@ export function Item({
     }, [])
   );
 
-  const isSelected = selectedLabId === lab.id;
+  const isSelected = selectedLabId === lab.uuid;
 
   // two orthogonal states shown in distinct visual channels so they never
   // compete for "current":
@@ -261,12 +237,12 @@ export function Item({
       <div
         role="button"
         tabIndex={-1}
-        id={`virtual-lab-item-${lab.id}`}
+        id={`virtual-lab-item-${lab.uuid}`}
         aria-label="virtual-lab-item"
         data-testid="virtual-lab-item"
         className={cn(
           'group flex cursor-pointer items-center justify-between pl-4 pr-2 py-3 transition-colors duration-150 rounded-md',
-          { 'rounded-b-none': expandedLabs.has(lab.id) },
+          { 'rounded-b-none': expandedLabs.has(lab.uuid) },
           {
             'bg-[#E9F7FF]! hover:bg-[#c5e8ff]! hover:border-[#c5e8ff]!': isActive,
           },
@@ -309,10 +285,10 @@ export function Item({
             <RiSettings3Line className="size-5" />
           </Button>
           <motion.div
-            animate={{ rotate: expandedLabs.has(lab.id) ? 180 : 0 }}
+            animate={{ rotate: expandedLabs.has(lab.uuid) ? 180 : 0 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
           >
-            {tryingToExpand.has(lab.id) && projectsLoading ? (
+            {tryingToExpand.has(lab.uuid) && projectsLoading ? (
               <LoadingOutlined spin />
             ) : (
               <Button
@@ -334,7 +310,7 @@ export function Item({
       </div>
 
       <AnimatePresence>
-        {expandedLabs.has(lab.id) && (
+        {expandedLabs.has(lab.uuid) && (
           <motion.div
             initial={{ height: 0 }}
             animate={{ height: 'auto' }}
@@ -343,7 +319,7 @@ export function Item({
             className={cn(
               'flex flex-col gap-1 overflow-hidden bg-white px-2 py-2 will-change-auto',
               {
-                'rounded-b-2xl': expandedLabs.has(lab.id),
+                'rounded-b-2xl': expandedLabs.has(lab.uuid),
               }
             )}
           >
@@ -358,15 +334,15 @@ export function Item({
             {hasProjects &&
               !showProjectsSkeleton &&
               projectRows.map((project, projectIndex) => {
-                const isProjectActive = project.id === activeProjectId;
-                const isProjectSelected = project.id === selectedProjectId;
-                const isWaitlisted = project.is_waitlisted;
+                const isProjectActive = project.uuid === activeProjectId;
+                const isProjectSelected = project.uuid === selectedProjectId;
+                const isWaitlisted = project.viewerRole === Role.Waitlisted;
                 // admins/owners can always click; students can click if course started or not waitlisted
                 const isDisabled = isWaitlisted && courseNotStarted && !canCreateProject;
 
                 return (
                   <motion.div
-                    key={project.id}
+                    key={project.uuid}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: projectIndex * 0.01, duration: 0.1 }}
@@ -395,14 +371,14 @@ export function Item({
                       title={project.name}
                       onClick={() => {
                         if (isWaitlisted && !courseNotStarted) {
-                          activateWaitlistedProject(() =>
-                            onProjectClick({ virtualLabId: lab.id, project })
+                          activateWaitlistedProject(project.uuid, () =>
+                            onProjectClick({ virtualLabId: lab.uuid, project })
                           );
                         } else {
-                          onProjectClick({ virtualLabId: lab.id, project });
+                          onProjectClick({ virtualLabId: lab.uuid, project });
                         }
                       }}
-                      id={`project-item-${project.id}`}
+                      id={`project-item-${project.uuid}`}
                       data-testid="project-item-selector"
                     >
                       <span className="line-clamp-1 truncate" title={project.name}>

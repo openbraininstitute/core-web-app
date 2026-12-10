@@ -2,7 +2,8 @@
 
 import { WarningOutlined } from '@ant-design/icons';
 
-import { fetchEnrolments } from '@/api/virtual-lab-svc/queries/course';
+import { getEnrolments } from '@/api/workspace-manager/queries/course';
+import { allPages } from '@/api/workspace-manager/utils';
 import { patchNotebookMetadataInProjects } from '@/services/notebooks/sync-template-notebooks';
 import { Alert, AlertContent, AlertDescription, AlertIcon, AlertTitle } from '@/ui/molecules/alert';
 import { Checkbox } from '@/ui/molecules/checkbox';
@@ -15,8 +16,8 @@ export async function studentProjectIds({
   courseId: string;
   templateProjectId: string;
 }) {
-  const { enrolments } = await fetchEnrolments(courseId);
-  return enrolments.map((e) => e.project_id).filter((id) => id !== templateProjectId);
+  const { items } = await allPages((page) => getEnrolments({ courseId, ...page }));
+  return items.map((e) => e.projectUuid).filter((id) => id !== templateProjectId);
 }
 
 /** Releases the assignment ID from a template's student copies. Returns the projects it visited. */

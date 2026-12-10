@@ -12,7 +12,7 @@ import { match } from 'ts-pattern';
 
 import { getAsset } from '@/api/entitycore/selectors/assets';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { getVirtualLab } from '@/api/workspace-manager/queries/virtual-lab';
 import { useAppNotification } from '@/components/notification';
 import { config } from '@/config';
 import { useLowCredits } from '@/features/low-credits';
@@ -40,6 +40,7 @@ import {
 } from '@/services/notebooks';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 import type { IAsset } from '@/api/entitycore/types/shared/global';
 
@@ -283,13 +284,16 @@ export function useRunNotebook({
   const { virtualLabId } = useWorkspace();
 
   const { data: virtualLabData } = useQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId }),
-    queryFn: () => getVirtualLab({ id: virtualLabId }),
+    queryKey: workspaceManagerKeys.labDetail(virtualLabId),
+    queryFn: () => getVirtualLab({ virtualLabId }),
     enabled: Boolean(virtualLabId) && enabled,
   });
 
   const { profiles, defaultProfile } = useNotebookProfiles(enabled);
-  const hub = useJupyterHubSessions({ cloud: virtualLabData?.compute_cell, enabled });
+  const hub = useJupyterHubSessions({
+    cloud: virtualLabData?.computeCell.toLowerCase(),
+    enabled,
+  });
 
   const runTargets = buildRunTargets(config.DEPLOYMENT_ENV);
 
