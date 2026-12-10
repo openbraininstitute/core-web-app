@@ -98,9 +98,6 @@ export class Painter {
 
   public resetCamera: () => void = () => {};
 
-  /** Initial camera zoom, read when a canvas starts. */
-  public cameraZoom = 1;
-
   private cameraController: CameraController | null = null;
 
   private hasFittedCamera = false;
@@ -135,7 +132,9 @@ export class Painter {
   constructor(
     readonly atlasId: string,
     private readonly queryClient: QueryClient,
-    private readonly backgroundColor = '#002766'
+    private readonly backgroundColor = '#002766',
+    /** initial camera zoom, read when a canvas starts */
+    private readonly cameraZoom = 1
   ) {
     this.ID = globalId++;
     this.AtlasID = atlasId;

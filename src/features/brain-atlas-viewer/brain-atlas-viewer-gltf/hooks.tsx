@@ -46,7 +46,7 @@ export function usePainter({
 
   if (loading || !atlasId) return null;
   if (!refPainter.current) {
-    refPainter.current = new Painter(atlasId, queryClient, backgroundColor);
+    refPainter.current = new Painter(atlasId, queryClient, backgroundColor, cameraZoom);
     refAtlasId.current = atlasId;
     refPainter.current.eventError.addListener((message) => {
       notifier.warning({
@@ -56,7 +56,6 @@ export function usePainter({
       });
     });
     refPainter.current.uniforms = getAtlasViewerDefaultSettings();
-    refPainter.current.cameraZoom = cameraZoom;
   }
 
   return refPainter.current;

@@ -10,7 +10,7 @@ import { dataBrowseListingUsesBrainRegionHierarchy } from '@/api/entitycore/type
 import { BrainRegionDirection } from '@/api/entitycore/types/shared/request';
 import { isNotAuthorizedError } from '@/api/error';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
-import { DEFAULT_PAGE_SIZE, FACETS_ONLY_PAGE, WorkspaceSection } from '@/constants';
+import { DEFAULT_PAGE_SIZE, FACETS_ONLY_PAGE, WorkspaceScope, WorkspaceSection } from '@/constants';
 import { mergeOrderByWithOverride } from '@/entity-configuration/definitions/types';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import {
@@ -31,19 +31,13 @@ import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
 // cycle (the registry's definitions would see `undefined` for the circuit entry).
 import { getCellRenderers } from '@/features/data-grid/bindings/entitycore/cell-renderers';
 import {
-  withoutScopeColumn,
-  withScopeColumn,
-} from '@/features/data-grid/bindings/entitycore/columns/scope';
+  isRowInOwnershipFilters,
+  withOwnershipColumns,
+  withoutOwnershipColumns,
+} from '@/features/data-grid/bindings/entitycore/columns/ownership';
 import { createEntitycorePagedDataSource } from '@/features/data-grid/bindings/entitycore/data-source.paged';
 import {
-  isScopeShown,
-  SCOPE_COLUMN_ID,
-  scopeKindOf,
-  scopeSelectionFor,
-} from '@/features/data-grid/bindings/entitycore/scope-filter';
-import {
   createDefaultOperatorRegistry,
-  FilterValueKind,
   GridActionType,
   GridController,
   SelectionMode,
@@ -78,17 +72,13 @@ import {
 import { keyBuilder as workspaceKeyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 import { log } from '@/utils/logger';
-import {
-  getWorkspaceScopeFilters,
-  isProjectPrivateRecord,
-  listingScope,
-} from '@/utils/workspace-scope';
+import { getWorkspaceScopeFilters, isProjectPrivateRecord } from '@/utils/workspace-scope';
 
 import type { FC, ReactNode } from 'react';
 import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
 import type { EntityCoreIdentifiableNamed } from '@/api/entitycore/types/shared/global';
 import type { TAnyEntityGridDefinition } from '@/features/data-grid/bindings/entitycore';
-import type { IScopeRow } from '@/features/data-grid/bindings/entitycore/scope-filter';
+import type { IOwnershipRow } from '@/features/data-grid/bindings/entitycore/columns/ownership';
 import type {
   IGridDataSource,
   IGridState,
@@ -106,11 +96,8 @@ import type { IListingVariant } from '@/features/views/listing/variants/types';
 
 /** Module-level so the slice subscription's reader identity stays stable. */
 const selectFreeTextSearch = (state: IGridState): string => state.freeTextSearch;
-/** The kinds of row the scope filter shows, module-level for the same reason. */
-const selectScopeSelection = (state: IGridState) => {
-  const value = state.filters[SCOPE_COLUMN_ID]?.value;
-  return scopeSelectionFor(value?.kind === FilterValueKind.Text ? value.text : undefined);
-};
+/** The active filters, module-level for the same reason. */
+const selectFilters = (state: IGridState) => state.filters;
 
 export interface IBrowseEntityGridProps extends BrowseEntityScopeProps {
   definition: TAnyEntityGridDefinition;
@@ -194,7 +181,8 @@ export function EntityDataGrid({
 }: TEntityDataGridProps) {
   const { virtualLabId, projectId } = useWorkspace();
   const pathname = usePathname();
-  const scope = listingScope({ scope: defaultScope, requireScopeSelector });
+  const scope =
+    defaultScope ?? (requireScopeSelector ? WorkspaceScope.Combined : WorkspaceScope.Public);
   const { selectedBrainRegion } = useWorkspaceHierarchyRegistry();
   const speciesSelectionMode = useAtomValue(speciesSelectionModeAtom);
   const workspaceSpecies = useAtomValue(workspaceHierarchySpeciesAtom);
@@ -220,10 +208,9 @@ export function EntityDataGrid({
   const brainRegionId = defaultBrainRegion ?? selectedBrainRegion?.id;
   const hasBrainRegion = Boolean(brainRegionId);
 
-  const keyParts = { virtualLabId, projectId, section, dataType, scope, id };
-  const { dataKey } = makeDataKey(keyParts);
+  const { dataKey } = makeDataKey({ virtualLabId, projectId, section, dataType, scope, id });
   // Data's saved filters are shared by every workspace; elsewhere this is `dataKey`
-  const stateKey = makeListingStateKey(keyParts);
+  const stateKey = makeListingStateKey({ virtualLabId, projectId, section, dataType, scope, id });
   const stateKeyIsShared = stateKey !== dataKey;
 
   // Publish the grid's filtered total under this dataKey so the data sidebar's
@@ -355,7 +342,7 @@ export function EntityDataGrid({
   );
 
   const freeTextSearch = useGridStateSlice(controller, selectFreeTextSearch);
-  const shownScope = useGridStateSlice(controller, selectScopeSelection);
+  const filters = useGridStateSlice(controller, selectFilters);
 
   const extraOrderBy = extraQueryParams?.order_by;
   const defaultDataSource = useMemo(
@@ -568,13 +555,10 @@ export function EntityDataGrid({
                   clearSelectedRows={clearSelection}
                   deselectRows={deselectRows}
                   workspace={{ virtualLabId, projectId }}
-                  // the basket outlives a scope switch, so the confirm names what is out of view
+                  // the basket outlives the ownership filters, so the confirm names what is out of view
                   isRowShown={
                     requireScopeSelector
-                      ? (row) => {
-                          const kind = scopeKindOf(row as IScopeRow, projectId);
-                          return !kind || isScopeShown(shownScope, kind);
-                        }
+                      ? (row) => isRowInOwnershipFilters(row as IOwnershipRow, filters, projectId)
                       : undefined
                   }
                 />
@@ -640,8 +624,8 @@ export function EntityDataGrid({
  */
 export function BrowseEntityGrid(props: IBrowseEntityGridProps) {
   const definition = props.requireScopeSelector
-    ? withScopeColumn(props.definition)
-    : withoutScopeColumn(props.definition);
+    ? withOwnershipColumns(props.definition)
+    : withoutOwnershipColumns(props.definition);
   const isExplore =
     (props.section ?? WorkspaceSection.Data) === WorkspaceSection.Data &&
     !props.mainTableProps?.selectionType;

@@ -144,8 +144,8 @@ function serializeFilters(
   const out: TEntitycoreParams = {};
   for (const entry of Object.values(filters)) {
     const toParams = lookup.filterParams(entry.columnId);
-    if (toParams && entry.value.kind === FilterValueKind.Text) {
-      Object.assign(out, toParams(entry.value.text, workspace));
+    if (toParams) {
+      Object.assign(out, toParams(entry.value, workspace));
       continue;
     }
     const strategy = STRATEGIES[entry.operator];

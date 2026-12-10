@@ -1,4 +1,4 @@
-import { withScopeColumn } from '@/features/data-grid/bindings/entitycore/columns/scope';
+import { withOwnershipColumns } from '@/features/data-grid/bindings/entitycore/columns/ownership';
 import { analysisNotebookResultGridDefinition } from '@/features/data-grid/bindings/entitycore/schemas/analysis-notebook-result';
 import { analysisNotebookTemplateGridDefinition } from '@/features/data-grid/bindings/entitycore/schemas/analysis-notebook-template';
 import { cellMorphologyGridDefinition } from '@/features/data-grid/bindings/entitycore/schemas/cell-morphology';
@@ -89,11 +89,11 @@ const definitions: Record<string, TAnyEntityGridDefinition> = {
 };
 
 /**
- * A listing's definition, the scope column included: every consumer (the grid, the sidebar
- * counts) reads saved filters against the same schema, so a saved scope filter never goes
- * out as an unknown param. A listing without the scope selector drops it.
+ * A listing's definition with the Project and Visibility columns: every consumer (the grid,
+ * the sidebar counts) reads saved filters against the same schema, so a saved ownership
+ * filter never goes out as an unknown param. A listing of one scope drops them.
  */
 export function getEntityGridDefinition(dataType: string): TAnyEntityGridDefinition | undefined {
   const definition = definitions[dataType];
-  return definition && withScopeColumn(definition);
+  return definition && withOwnershipColumns(definition);
 }

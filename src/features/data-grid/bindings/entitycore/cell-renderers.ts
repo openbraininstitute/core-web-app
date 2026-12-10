@@ -6,13 +6,13 @@ import {
   LIFECYCLE_STATUS_RENDERER,
   LifecycleStatusCell,
 } from '@/features/data-grid/bindings/entitycore/renderers/lifecycle-status-cell';
-import { registerSharedRenderers } from '@/features/data-grid/bindings/entitycore/renderers/register';
 import {
-  SCOPE_HEADER_RENDERER,
-  SCOPE_RENDERER,
-  ScopeCell,
-  ScopeHeader,
-} from '@/features/data-grid/bindings/entitycore/renderers/scope-cells';
+  PROJECT_OWNERSHIP_RENDERER,
+  ProjectOwnershipCell,
+  VISIBILITY_RENDERER,
+  VisibilityCell,
+} from '@/features/data-grid/bindings/entitycore/renderers/ownership-cells';
+import { registerSharedRenderers } from '@/features/data-grid/bindings/entitycore/renderers/register';
 import { CellRendererRegistry } from '@/features/data-grid/react';
 
 import type { TAnyEntityGridDefinition } from '@/features/data-grid/bindings/entitycore/registry';
@@ -28,8 +28,8 @@ export function buildCellRenderers(definition: TAnyEntityGridDefinition): CellRe
   const registry = new CellRendererRegistry();
   registry.register(LIFECYCLE_STATUS_RENDERER, LifecycleStatusCell);
   registry.register(DESCRIPTION_RENDERER, DescriptionCell);
-  registry.register(SCOPE_RENDERER, ScopeCell);
-  registry.registerHeader(SCOPE_HEADER_RENDERER, ScopeHeader);
+  registry.register(PROJECT_OWNERSHIP_RENDERER, ProjectOwnershipCell);
+  registry.register(VISIBILITY_RENDERER, VisibilityCell);
   registerSharedRenderers(registry);
   definition.registerCellRenderers?.(registry);
   return registry;
