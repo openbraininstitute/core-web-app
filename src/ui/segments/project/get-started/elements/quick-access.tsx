@@ -34,7 +34,7 @@ import { cn } from '@/utils/css-class';
 import type { IAnalysisNotebookTemplate } from '@/api/entitycore/types/entities/analysis-notebook-template';
 import type { IEntity } from '@/api/entitycore/types/entities/entity';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import type { TVirtualLab } from '@/api/workspace-manager/types/schema';
+import type { TVirtualLabWithCourse } from '@/api/workspace-manager/types/schema';
 import type { WorkspaceContext } from '@/types/common';
 
 const IMAGE_SHINE_ANIMATION = {
@@ -65,7 +65,7 @@ export function MainCardItem({
   title: string | undefined;
   description: string | undefined;
   context: WorkspaceContext;
-  virtualLab: TVirtualLab;
+  virtualLab: TVirtualLabWithCourse;
   artifactTitle?: string | null;
 }) {
   const { push: navigate } = useRouter();
@@ -262,7 +262,7 @@ export function SingleCardItem({
   thumbnail: string | undefined | null;
   title: string | undefined;
   context: WorkspaceContext;
-  virtualLab: TVirtualLab | null;
+  virtualLab: TVirtualLabWithCourse | null;
   extendedType: TExtendedEntitiesTypeDict;
   artifactTitle?: string | null;
   description: string;

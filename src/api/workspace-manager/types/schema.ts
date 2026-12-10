@@ -248,6 +248,7 @@ export const ErrorCode = {
   ProjectAlreadyDeleted: 'PROJECT_ALREADY_DELETED',
   ProjectNotDeleted: 'PROJECT_NOT_DELETED',
   OwnerRoleLocked: 'OWNER_ROLE_LOCKED',
+  LabAdminRoleLocked: 'LAB_ADMIN_ROLE_LOCKED',
   LastAdmin: 'LAST_ADMIN',
   NotAMember: 'NOT_A_MEMBER',
   MembershipBusy: 'MEMBERSHIP_BUSY',
@@ -570,17 +571,6 @@ export type TAdminUser = {
   uuid: string;
 };
 
-/** AdminUser */
-export type TAdminUser1 = {
-  email: string | null;
-  firstName: string | null;
-  lastName: string | null;
-  memberships: TUserMemberships;
-  username: string;
-  /** @format uuid */
-  uuid: string;
-};
-
 /** AdminUserPage */
 export type TAdminUserPage = {
   items: TAdminUser[];
@@ -590,6 +580,17 @@ export type TAdminUserPage = {
     offset: number;
   };
   totalCount: number;
+};
+
+/** AdminUser */
+export type TAdminUserWithMemberships = {
+  email: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  memberships: TUserMemberships;
+  username: string;
+  /** @format uuid */
+  uuid: string;
 };
 
 /** AdminVirtualLab */
@@ -750,6 +751,20 @@ export type TCancelSubscriptionPayload = {
 export type TChangeMemberRoleBody = {
   /** Role of a member in a lab or project. */
   role: TRole;
+};
+
+/** ClaimedCourse */
+export type TClaimedCourse = {
+  /** @format date-time */
+  endDate: string;
+  institutionName: string;
+  /** @format date-time */
+  startDate: string;
+  /** @format uuid */
+  uuid: string;
+  virtualLabName: string;
+  /** @format uuid */
+  virtualLabUuid: string;
 };
 
 /** ConfirmEmailVerificationBody */
@@ -1091,6 +1106,27 @@ export type TEnrolmentPage = {
     offset: number;
   };
   totalCount: number;
+};
+
+/** Enrolment */
+export type TEnrolmentWithCourse = {
+  activatedAt: string | null;
+  claimedBy: string | null;
+  contactEmail: string;
+  course: TClaimedCourse | null;
+  /** @format uuid */
+  courseUuid: string;
+  /** @format date-time */
+  createdAt: string;
+  droppedAt: string | null;
+  isDropped: boolean;
+  /** @format uuid */
+  projectUuid: string;
+  seatUuid: string | null;
+  state: TEnrolmentState;
+  studentId: string;
+  /** @format uuid */
+  uuid: string;
 };
 
 /** GrantCreditsBody */
@@ -1556,7 +1592,7 @@ export type TRecentWorkspace = {
   /** @format uuid */
   projectUuid: string;
   updatedAt: string | null;
-  virtualLab: TVirtualLab2 | null;
+  virtualLab: TVirtualLab1 | null;
   /** @format uuid */
   virtualLabUuid: string;
 };
@@ -1608,7 +1644,7 @@ export type TResumeWorkspaceBootstrapBody = {
 
 /** SearchResult */
 export type TSearchResult = {
-  node: TVirtualLab1 | TProject1;
+  node: TVirtualLab | TProject1;
   score: number;
 };
 
@@ -2040,32 +2076,6 @@ export type TVerificationStep = {
 
 /** VirtualLab */
 export type TVirtualLab = {
-  computeCell: string;
-  course: TCourse | null;
-  /** @format date-time */
-  createdAt: string;
-  description: string | null;
-  entity: string;
-  id: string;
-  kind: TVirtualLabKind;
-  memberCount: number;
-  name: string;
-  /** @format uuid */
-  ownerId: string;
-  projectCount: number;
-  referenceEmail: string;
-  referenceEmailVerifiedAt: string | null;
-  status: TProvisioningStatus;
-  /** @format date-time */
-  updatedAt: string;
-  /** @format uuid */
-  uuid: string;
-  /** Role of a member in a lab or project. */
-  viewerRole: TRole;
-};
-
-/** VirtualLab */
-export type TVirtualLab1 = {
   __typename: 'VirtualLab';
   computeCell: string;
   /** @format date-time */
@@ -2091,7 +2101,7 @@ export type TVirtualLab1 = {
 };
 
 /** VirtualLab */
-export type TVirtualLab2 = {
+export type TVirtualLab1 = {
   computeCell: string;
   /** @format date-time */
   createdAt: string;
@@ -2117,13 +2127,39 @@ export type TVirtualLab2 = {
 
 /** VirtualLabPage */
 export type TVirtualLabPage = {
-  items: TVirtualLab[];
+  items: TVirtualLabWithCourse[];
   pageInfo: {
     hasNextPage: boolean;
     limit: number;
     offset: number;
   };
   totalCount: number;
+};
+
+/** VirtualLab */
+export type TVirtualLabWithCourse = {
+  computeCell: string;
+  course: TCourse | null;
+  /** @format date-time */
+  createdAt: string;
+  description: string | null;
+  entity: string;
+  id: string;
+  kind: TVirtualLabKind;
+  memberCount: number;
+  name: string;
+  /** @format uuid */
+  ownerId: string;
+  projectCount: number;
+  referenceEmail: string;
+  referenceEmailVerifiedAt: string | null;
+  status: TProvisioningStatus;
+  /** @format date-time */
+  updatedAt: string;
+  /** @format uuid */
+  uuid: string;
+  /** Role of a member in a lab or project. */
+  viewerRole: TRole;
 };
 
 /** VoidCoursePayload */

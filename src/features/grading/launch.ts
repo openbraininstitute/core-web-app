@@ -11,7 +11,7 @@ import { serverConfig } from '@/config/server';
 import { startNotebook } from '@/services/notebooks';
 import { log } from '@/utils/logger';
 
-import type { TVirtualLab } from '@/api/workspace-manager/types/schema';
+import type { TVirtualLabWithCourse } from '@/api/workspace-manager/types/schema';
 import type { LaunchErrorReason } from './errors';
 
 const DEFAULT_COMPUTE_CELL = 'aws';
@@ -117,7 +117,7 @@ export interface AccessibleProject {
 type AccessibleProjectsResolution =
   | {
       ok: true;
-      virtualLab: TVirtualLab;
+      virtualLab: TVirtualLabWithCourse;
       projects: AccessibleProject[];
       templateProjectId: string | null;
       defaultProjectId: string | null;
@@ -192,7 +192,7 @@ export type LaunchResolution =
   | {
       ok: true;
       params: VerifiedParams;
-      virtualLab: TVirtualLab;
+      virtualLab: TVirtualLabWithCourse;
       projects: AccessibleProject[];
       templateProjectId: string | null;
       defaultProjectId: string | null;

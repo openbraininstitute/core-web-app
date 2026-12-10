@@ -58,7 +58,7 @@ import type { ISimulatableExtracellularRecordingArray } from '@/api/entitycore/t
 import type { ITaskResult } from '@/api/entitycore/types/entities/task-result';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { EntityCoreResource } from '@/api/entitycore/types/shared/global';
-import type { TVirtualLab } from '@/api/workspace-manager/types/schema';
+import type { TVirtualLabWithCourse } from '@/api/workspace-manager/types/schema';
 import type { TWorkspaceSection } from '@/constants';
 
 // The listing beside the panel: picking another row swaps the record, the toolbar and pager
@@ -79,7 +79,7 @@ type Props = {
   workflowTargetType?: TExtendedEntitiesTypeDict;
   /** Pass a predicate where the listing can mix public and owned records. */
   isPrivate?: boolean | ((record: EntityCoreObjectTypes) => boolean);
-  virtualLabData?: TVirtualLab;
+  virtualLabData?: TVirtualLabWithCourse;
 };
 
 export function MiniDetailView<T extends EntityCoreObjectTypes>({
@@ -158,7 +158,7 @@ export function MiniDetailViewRenderer<T extends EntityCoreObjectTypes>({
   openDetailsInNewTab?: boolean;
   workflowTargetType?: TExtendedEntitiesTypeDict;
   isPrivate?: boolean;
-  virtualLabData?: TVirtualLab;
+  virtualLabData?: TVirtualLabWithCourse;
   /** The host has room for a live viewer, for entity types that have one. */
   interactive?: boolean;
   /** In a box of the host's own: no border or shadow of a card around it. */

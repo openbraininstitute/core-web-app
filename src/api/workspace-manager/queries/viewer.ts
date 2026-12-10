@@ -20,9 +20,9 @@ import type {
   TUpdateProfileBody,
   TUpdateProfilePayload,
   TUserMemberships,
-  TVirtualLab,
   TVirtualLabOrder,
   TVirtualLabPage,
+  TVirtualLabWithCourse,
   TWorkspaceBootstrap,
 } from '@/api/workspace-manager/types/schema';
 import type { WorkspaceContext } from '@/types/common';
@@ -36,7 +36,7 @@ export async function getCountries() {
 /** Get the lab the caller owns. 404 when they own none. */
 export async function getMe() {
   const api = await workspaceManagerApi();
-  return api.get<TVirtualLab>('/me');
+  return api.get<TVirtualLabWithCourse>('/me');
 }
 
 /** List the caller's labs and projects with their roles, from Keycloak. */

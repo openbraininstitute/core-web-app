@@ -45,7 +45,7 @@ import { SyncNotebookModal, UpdateNotebookModal } from './update-notebook-modal'
 import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { IAsset } from '@/api/entitycore/types/shared/global';
-import type { TVirtualLab } from '@/api/workspace-manager/types/schema';
+import type { TVirtualLabWithCourse } from '@/api/workspace-manager/types/schema';
 
 function MiniActionIcon({
   label,
@@ -106,7 +106,7 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
   dataType?: TExtendedEntitiesTypeDict;
   theme?: TViewVariant;
   isPrivate?: boolean;
-  virtualLabData?: TVirtualLab;
+  virtualLabData?: TVirtualLabWithCourse;
 }) {
   const notification = useAppNotification();
   const queryClient = useQueryClient();

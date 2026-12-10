@@ -54,14 +54,14 @@ import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
 import type { Agent, IAsset, IContributor } from '@/api/entitycore/types/shared/global';
 import type { PaginationFilter } from '@/api/entitycore/types/shared/request';
 import type { IRole } from '@/api/entitycore/types/shared/role';
-import type { TVirtualLab } from '@/api/workspace-manager/types/schema';
+import type { TVirtualLabWithCourse } from '@/api/workspace-manager/types/schema';
 import type { TAgentType } from '@/ui/segments/contribute/shared/types';
 
 interface UpdateNotebookModalProps {
   open: boolean;
   onClose: () => void;
   record: EntityCoreObjectTypes;
-  virtualLabData?: TVirtualLab;
+  virtualLabData?: TVirtualLabWithCourse;
 }
 
 /**

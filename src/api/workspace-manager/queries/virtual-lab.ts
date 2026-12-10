@@ -15,13 +15,15 @@ import type {
   TSortDirection,
   TUpdateVirtualLabBody,
   TVerificationState,
-  TVirtualLab,
+  TVirtualLabWithCourse,
 } from '@/api/workspace-manager/types/schema';
 
 /** Get one lab with its course, null for a regular lab. 404 when not visible. */
 export async function getVirtualLab({ virtualLabId }: { virtualLabId: string }) {
   const api = await workspaceManagerApi();
-  return api.get<TVirtualLab>('/virtual-lab', { headers: { ...labHeaders(virtualLabId) } });
+  return api.get<TVirtualLabWithCourse>('/virtual-lab', {
+    headers: { ...labHeaders(virtualLabId) },
+  });
 }
 
 /** Change name, description, reference email or entity. Omitted fields keep their value. */
@@ -33,7 +35,7 @@ export async function updateVirtualLab({
   body?: TUpdateVirtualLabBody;
 }) {
   const api = await workspaceManagerApi();
-  return api.patch<TVirtualLab>('/virtual-lab', {
+  return api.patch<TVirtualLabWithCourse>('/virtual-lab', {
     headers: { ...labHeaders(virtualLabId), 'content-type': 'application/json' },
     body,
   });

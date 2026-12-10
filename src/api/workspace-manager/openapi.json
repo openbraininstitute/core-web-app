@@ -500,7 +500,38 @@
         "title": "AdminUser",
         "type": "object"
       },
-      "AdminUser1": {
+      "AdminUserPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminUser"
+            },
+            "type": "array"
+          },
+          "pageInfo": {
+            "properties": {
+              "hasNextPage": {
+                "type": "boolean"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "offset": {
+                "type": "integer"
+              }
+            },
+            "required": ["offset", "limit", "hasNextPage"],
+            "type": "object"
+          },
+          "totalCount": {
+            "type": "integer"
+          }
+        },
+        "required": ["items", "pageInfo", "totalCount"],
+        "title": "AdminUserPage",
+        "type": "object"
+      },
+      "AdminUserWithMemberships": {
         "properties": {
           "email": {
             "anyOf": [
@@ -545,37 +576,6 @@
         },
         "required": ["uuid", "username", "email", "firstName", "lastName", "memberships"],
         "title": "AdminUser",
-        "type": "object"
-      },
-      "AdminUserPage": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/AdminUser"
-            },
-            "type": "array"
-          },
-          "pageInfo": {
-            "properties": {
-              "hasNextPage": {
-                "type": "boolean"
-              },
-              "limit": {
-                "type": "integer"
-              },
-              "offset": {
-                "type": "integer"
-              }
-            },
-            "required": ["offset", "limit", "hasNextPage"],
-            "type": "object"
-          },
-          "totalCount": {
-            "type": "integer"
-          }
-        },
-        "required": ["items", "pageInfo", "totalCount"],
-        "title": "AdminUserPage",
         "type": "object"
       },
       "AdminVirtualLab": {
@@ -1128,6 +1128,42 @@
         },
         "required": ["role"],
         "title": "ChangeMemberRoleBody",
+        "type": "object"
+      },
+      "ClaimedCourse": {
+        "properties": {
+          "endDate": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "institutionName": {
+            "type": "string"
+          },
+          "startDate": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "uuid": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "virtualLabName": {
+            "type": "string"
+          },
+          "virtualLabUuid": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uuid",
+          "virtualLabUuid",
+          "virtualLabName",
+          "institutionName",
+          "startDate",
+          "endDate"
+        ],
+        "title": "ClaimedCourse",
         "type": "object"
       },
       "CleanupState": {
@@ -1994,6 +2030,109 @@
         "title": "EnrolmentState",
         "type": "string"
       },
+      "EnrolmentWithCourse": {
+        "properties": {
+          "activatedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "claimedBy": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contactEmail": {
+            "type": "string"
+          },
+          "course": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaimedCourse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "courseUuid": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "droppedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isDropped": {
+            "type": "boolean"
+          },
+          "projectUuid": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "seatUuid": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/EnrolmentState"
+          },
+          "studentId": {
+            "type": "string"
+          },
+          "uuid": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uuid",
+          "courseUuid",
+          "projectUuid",
+          "seatUuid",
+          "contactEmail",
+          "studentId",
+          "claimedBy",
+          "isDropped",
+          "droppedAt",
+          "activatedAt",
+          "state",
+          "createdAt",
+          "course"
+        ],
+        "title": "Enrolment",
+        "type": "object"
+      },
       "ErrorCode": {
         "enum": [
           "IDEMPOTENCY_KEY_REQUIRED",
@@ -2034,6 +2173,7 @@
           "PROJECT_ALREADY_DELETED",
           "PROJECT_NOT_DELETED",
           "OWNER_ROLE_LOCKED",
+          "LAB_ADMIN_ROLE_LOCKED",
           "LAST_ADMIN",
           "NOT_A_MEMBER",
           "MEMBERSHIP_BUSY",
@@ -3653,7 +3793,7 @@
           "virtualLab": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/VirtualLab2"
+                "$ref": "#/components/schemas/VirtualLab1"
               },
               {
                 "type": "null"
@@ -3803,7 +3943,7 @@
           "node": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/VirtualLab1"
+                "$ref": "#/components/schemas/VirtualLab"
               },
               {
                 "$ref": "#/components/schemas/Project1"
@@ -5280,108 +5420,6 @@
       },
       "VirtualLab": {
         "properties": {
-          "computeCell": {
-            "type": "string"
-          },
-          "course": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Course"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "createdAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "entity": {
-            "type": "string"
-          },
-          "id": {
-            "type": "string"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/VirtualLabKind"
-          },
-          "memberCount": {
-            "type": "integer"
-          },
-          "name": {
-            "type": "string"
-          },
-          "ownerId": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "projectCount": {
-            "type": "integer"
-          },
-          "referenceEmail": {
-            "type": "string"
-          },
-          "referenceEmailVerifiedAt": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "status": {
-            "$ref": "#/components/schemas/ProvisioningStatus"
-          },
-          "updatedAt": {
-            "format": "date-time",
-            "type": "string"
-          },
-          "uuid": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "viewerRole": {
-            "$ref": "#/components/schemas/Role"
-          }
-        },
-        "required": [
-          "id",
-          "uuid",
-          "kind",
-          "status",
-          "ownerId",
-          "name",
-          "description",
-          "referenceEmail",
-          "referenceEmailVerifiedAt",
-          "entity",
-          "computeCell",
-          "projectCount",
-          "viewerRole",
-          "createdAt",
-          "updatedAt",
-          "memberCount",
-          "course"
-        ],
-        "title": "VirtualLab",
-        "type": "object"
-      },
-      "VirtualLab1": {
-        "properties": {
           "__typename": {
             "const": "VirtualLab"
           },
@@ -5475,7 +5513,7 @@
         "title": "VirtualLab",
         "type": "object"
       },
-      "VirtualLab2": {
+      "VirtualLab1": {
         "properties": {
           "computeCell": {
             "type": "string"
@@ -5581,7 +5619,7 @@
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/VirtualLab"
+              "$ref": "#/components/schemas/VirtualLabWithCourse"
             },
             "type": "array"
           },
@@ -5606,6 +5644,108 @@
         },
         "required": ["items", "pageInfo", "totalCount"],
         "title": "VirtualLabPage",
+        "type": "object"
+      },
+      "VirtualLabWithCourse": {
+        "properties": {
+          "computeCell": {
+            "type": "string"
+          },
+          "course": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Course"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entity": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/VirtualLabKind"
+          },
+          "memberCount": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ownerId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "projectCount": {
+            "type": "integer"
+          },
+          "referenceEmail": {
+            "type": "string"
+          },
+          "referenceEmailVerifiedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProvisioningStatus"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "uuid": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "viewerRole": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "required": [
+          "id",
+          "uuid",
+          "kind",
+          "status",
+          "ownerId",
+          "name",
+          "description",
+          "referenceEmail",
+          "referenceEmailVerifiedAt",
+          "entity",
+          "computeCell",
+          "projectCount",
+          "viewerRole",
+          "createdAt",
+          "updatedAt",
+          "memberCount",
+          "course"
+        ],
+        "title": "VirtualLab",
         "type": "object"
       },
       "VoidCoursePayload": {
@@ -9096,7 +9236,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminUser1"
+                  "$ref": "#/components/schemas/AdminUserWithMemberships"
                 }
               }
             },
@@ -10779,7 +10919,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Enrolment"
+                  "$ref": "#/components/schemas/EnrolmentWithCourse"
                 }
               }
             },
@@ -10983,7 +11123,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VirtualLab"
+                  "$ref": "#/components/schemas/VirtualLabWithCourse"
                 }
               }
             },
@@ -13613,7 +13753,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VirtualLab"
+                  "$ref": "#/components/schemas/VirtualLabWithCourse"
                 }
               }
             },
@@ -13682,7 +13822,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VirtualLab"
+                  "$ref": "#/components/schemas/VirtualLabWithCourse"
                 }
               }
             },
@@ -13733,7 +13873,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VirtualLab"
+                  "$ref": "#/components/schemas/VirtualLabWithCourse"
                 }
               }
             },

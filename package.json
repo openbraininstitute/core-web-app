@@ -24,7 +24,7 @@
     "knip": "knip",
     "sync-morphoviewer": "bash scripts/sync-morphoviewer.sh dev",
     "sync-morphoviewer:vendor": "bash scripts/sync-morphoviewer.sh vendor",
-    "codegen": "swagger-typescript-api generate -p src/api/workspace-manager/openapi.json -o src/api/workspace-manager/types -n schema.ts --no-client --type-prefix T --enum-style const -t scripts/codegen/workspace-manager --silent && biome format --write src/api/workspace-manager/types/schema.ts"
+    "codegen": "swagger-typescript-api generate -p src/api/workspace-manager/openapi.json -o src/api/workspace-manager/types -n schema.ts --no-client --type-prefix T --enum-style const -t scripts/codegen/workspace-manager --silent && biome format --write src/api/workspace-manager/types/schema.ts src/api/workspace-manager/openapi.json"
   },
   "dependencies": {
     "@ai-sdk/react": "^3.0.204",

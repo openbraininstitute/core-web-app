@@ -5,6 +5,7 @@ import type {
   TDropSeatsBody,
   TEnrolment,
   TEnrolmentPage,
+  TEnrolmentWithCourse,
   TSeatAssignment,
   TSeatDrop,
   TSeatPage,
@@ -75,5 +76,5 @@ export async function dropSeats({ courseId, body }: { courseId: string; body: TD
 /** Claim the enrolment from an emailed link. The student joins when the course starts. */
 export async function claimEnrolment({ enrolmentId }: { enrolmentId: string }) {
   const api = await workspaceManagerApi();
-  return api.post<TEnrolment>(`/enrolment/${enrolmentId}:claim`);
+  return api.post<TEnrolmentWithCourse>(`/enrolment/${enrolmentId}:claim`);
 }

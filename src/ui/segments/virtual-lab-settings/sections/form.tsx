@@ -20,7 +20,7 @@ import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/s
 import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
-import type { TVirtualLab } from '@/api/workspace-manager/types/schema';
+import type { TVirtualLabWithCourse } from '@/api/workspace-manager/types/schema';
 
 export const VirtualLabFormSchema = z.object({
   name: z
@@ -33,7 +33,7 @@ export const VirtualLabFormSchema = z.object({
 export type TVirtualLabFormValues = z.infer<typeof VirtualLabFormSchema>;
 
 type Props = {
-  virtualLab: TVirtualLab;
+  virtualLab: TVirtualLabWithCourse;
   virtualLabId: string;
 };
 

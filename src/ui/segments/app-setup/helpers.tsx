@@ -8,12 +8,12 @@ import type {
   TProfile,
   TProject,
   TRecentWorkspace,
-  TVirtualLab,
+  TVirtualLabWithCourse,
 } from '@/api/workspace-manager/types/schema';
 
 export type TResolvedWorkspace = {
   project: TProject | null;
-  virtualLab: TVirtualLab | null;
+  virtualLab: TVirtualLabWithCourse | null;
   profile: TProfile | null;
 };
 

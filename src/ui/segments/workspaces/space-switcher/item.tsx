@@ -25,7 +25,7 @@ import {
 import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
-import type { TProject, TVirtualLab } from '@/api/workspace-manager/types/schema';
+import type { TProject, TVirtualLabWithCourse } from '@/api/workspace-manager/types/schema';
 
 const PAGE_SIZE = 100;
 
@@ -44,7 +44,7 @@ export async function getAllLabProjects(
 }
 
 type Props = {
-  lab: TVirtualLab;
+  lab: TVirtualLabWithCourse;
   isUserLab: boolean;
   isActive: boolean;
   isOpen: boolean;

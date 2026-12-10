@@ -4,10 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-import { errorMessage, isProblem } from '@/api/workspace-manager/errors';
+import { errorMessage } from '@/api/workspace-manager/errors';
 import { activateEnrolment, claimEnrolment } from '@/api/workspace-manager/queries/course';
-import { getMyMemberships } from '@/api/workspace-manager/queries/viewer';
-import { ErrorCode } from '@/api/workspace-manager/types/schema';
 import { ErrorComponent } from '@/components/GenericErrorFallback';
 import { useConfig } from '@/config';
 import { Button } from '@/ui/molecules/button';
@@ -18,12 +16,10 @@ interface ClaimError {
   display: string;
 }
 
-interface ClaimSuccessData {
-  virtual_lab_id: string;
-  project_id: string;
-  course_name?: string;
-  start_date?: string;
-}
+type TClaimSuccess = {
+  courseName: string;
+  startDate?: string;
+};
 
 export default function CourseEnrolmentPage() {
   const config = useConfig();
@@ -32,7 +28,7 @@ export default function CourseEnrolmentPage() {
   const searchParams = useSearchParams();
   const enrolmentId = searchParams.get('enrolment_id');
   const [error, setError] = useState<ClaimError | null>(null);
-  const [success, setSuccess] = useState<ClaimSuccessData | null>(null);
+  const [success, setSuccess] = useState<TClaimSuccess | null>(null);
   const [loading, setLoading] = useState(true);
 
   const claimed = useRef(false);
@@ -53,33 +49,16 @@ export default function CourseEnrolmentPage() {
 
       try {
         const enrolment = await claimEnrolment({ enrolmentId });
-        const activated = await activateEnrolment({ courseId: enrolment.courseUuid }).then(
-          () => true,
-          (err) => !isProblem(err, ErrorCode.CourseNotStarted)
-        );
-        const virtualLabId = activated
-          ? await queryClient
-              .invalidateQueries({ queryKey: workspaceManagerKeys.me() })
-              .then(() =>
-                queryClient.fetchQuery({
-                  queryKey: workspaceManagerKeys.memberships(),
-                  queryFn: getMyMemberships,
-                })
-              )
-              .then(
-                (memberships) =>
-                  memberships.projects.find((p) => p.projectUuid === enrolment.projectUuid)
-                    ?.virtualLabUuid
-              )
-          : null;
+        const { course } = enrolment;
 
-        if (virtualLabId) {
-          router.push(`${config.ROOT_ROUTE}/${virtualLabId}/${enrolment.projectUuid}`);
+        if (course && new Date(course.startDate) <= new Date()) {
+          await activateEnrolment({ courseId: course.uuid }).catch(() => undefined);
+          await queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.me() });
+          router.push(`${config.ROOT_ROUTE}/${course.virtualLabUuid}/${enrolment.projectUuid}`);
         } else {
           setSuccess({
-            virtual_lab_id: '',
-            project_id: enrolment.projectUuid,
-            course_name: 'Course',
+            courseName: course?.virtualLabName ?? 'Course',
+            startDate: course?.startDate,
           });
           setLoading(false);
         }
@@ -150,13 +129,13 @@ export default function CourseEnrolmentPage() {
           </div>
           <h2 className="mb-2 text-2xl font-bold text-primary-9">Enrolment confirmed!</h2>
           <p className="mb-6 text-gray-600">
-            You've been enrolled to <span className="font-semibold">{success.course_name}</span>
+            You've been enrolled to <span className="font-semibold">{success.courseName}</span>
           </p>
-          {success.start_date && (
+          {success.startDate && (
             <p className="mb-6 text-sm text-gray-500">
               Course starts on{' '}
               <span className="font-semibold">
-                {new Date(success.start_date).toLocaleDateString()}
+                {new Date(success.startDate).toLocaleDateString()}
               </span>
             </p>
           )}
