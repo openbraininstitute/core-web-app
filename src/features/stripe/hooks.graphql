@@ -1,0 +1,11 @@
+mutation CreateSetupIntent($input: CreateSetupIntentInput!) {
+  createSetupIntent(input: $input) {
+    setupIntent {
+      id
+      clientSecret
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}

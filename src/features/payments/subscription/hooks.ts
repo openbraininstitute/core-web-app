@@ -1,17 +1,16 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@apollo/client/react';
 
-import { createSubscription } from '@/api/virtual-lab-svc/queries/subscription';
-import { keyBuilder } from '@/ui/use-query-keys/user';
+import { CreateSubscriptionDocument } from '@/api/workspace-manager/gql/graphql';
+import { evictSubscription } from '@/features/payments/cache';
 
-import type { CreateSubscriptionRequest } from '@/api/virtual-lab-svc/queries/types';
-
-export function useCreateSubscriptionMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: CreateSubscriptionRequest) => createSubscription(payload),
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: keyBuilder.subscription() });
-      void queryClient.invalidateQueries({ queryKey: keyBuilder.invoices() });
+/** After a subscription the plan and the invoices of the caller and the lab are read again. */
+export function useCreateSubscriptionMutation(virtualLabUuid?: string) {
+  return useMutation(CreateSubscriptionDocument, {
+    update(cache) {
+      evictSubscription(cache, {
+        virtualLabUuid,
+        viewer: ['activeSubscription', 'payments'],
+      });
     },
   });
 }

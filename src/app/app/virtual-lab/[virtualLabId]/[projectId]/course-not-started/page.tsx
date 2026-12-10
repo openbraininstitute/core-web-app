@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { CourseNotStartedDocument } from '@/api/workspace-manager/gql/graphql';
+import { query } from '@/api/workspace-manager/server';
 import { config } from '@/config';
 import { Button } from '@/ui/molecules/button';
 
@@ -12,12 +12,16 @@ type Props = {
 export default async function CourseNotStartedPage({ params: promisedParams }: Props) {
   const { virtualLabId, projectId } = await promisedParams;
 
-  const [lab, project] = await Promise.all([
-    getVirtualLab({ id: virtualLabId }).catch(() => null),
-    getProject({ virtualLabId, projectId }).catch(() => null),
-  ]);
+  // Both parts are optional on this page: a failed read just leaves them out.
+  const { data } = await query({
+    query: CourseNotStartedDocument,
+    variables: { virtualLabUuid: virtualLabId, projectUuid: projectId },
+    errorPolicy: 'all',
+  }).catch(() => ({ data: undefined }));
+  const project = data?.project;
+  const course = data?.virtualLab?.course;
 
-  const startDate = lab?.course?.start_date ? new Date(lab.course.start_date) : null;
+  const startDate = course?.startDate ? new Date(course.startDate) : null;
 
   return (
     <div className="flex h-full w-full items-center justify-center">

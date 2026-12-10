@@ -1,46 +1,54 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
+import { useMutation } from '@apollo/client/react';
 import { useState } from 'react';
 
-import { dropSeats } from '@/api/virtual-lab-svc/queries/course';
+import { unwrapPayload } from '@/api/workspace-manager/errors';
+import { DropSeatsDocument } from '@/api/workspace-manager/gql/graphql';
 import { Button } from '@/ui/molecules/button';
 import { Modal } from '@/ui/molecules/modal';
+import { evictCourseLists } from '@/ui/segments/project/course-assign-seats-modal';
 import { SeatRecoverability } from '@/ui/segments/project/seat-recoverability';
 
-import type { Course, Enrolment } from '@/api/virtual-lab-svc/queries/course';
+import type { CourseRules, StudentSeat } from '@/ui/segments/project/seat-recoverability';
 
 interface DropSeatButtonProps {
-  course: Course;
+  course: CourseRules;
   courseId: string;
-  enrolment: Enrolment;
-  onSuccess?: () => void;
+  virtualLabId: string;
+  enrolment: StudentSeat & { contactEmail: string };
 }
 
-export function DropSeatButton({ course, courseId, enrolment, onSuccess }: DropSeatButtonProps) {
+export function DropSeatButton({ course, courseId, virtualLabId, enrolment }: DropSeatButtonProps) {
   const [showConfirm, setShowConfirm] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  const hasNoSeat = !enrolment.seat?.id;
-  const isAlreadyDropped = enrolment.is_dropped;
-  const isDisabled = hasNoSeat || isAlreadyDropped;
+  const hasNoSeat = !enrolment.seatUuid;
+  const isDisabled = hasNoSeat || enrolment.isDropped;
 
-  const mutation = useMutation({
-    mutationFn: async () => {
-      if (!enrolment.seat?.id) {
-        throw new Error('Seat ID is missing');
-      }
-      const response = await dropSeats(courseId, [enrolment.seat.id]);
-      const result = response.results[0];
-      if (!result.is_dropped) {
-        throw new Error('Failed to drop seat. Please try again.');
-      }
-      return response;
-    },
-    onSuccess: () => {
-      setShowConfirm(false);
-      onSuccess?.();
-    },
+  const [dropSeats, { loading: isPending }] = useMutation(DropSeatsDocument, {
+    update: (cache) => evictCourseLists(cache, courseId, virtualLabId),
   });
+
+  const drop = async () => {
+    if (!enrolment.seatUuid) return;
+    setFailed(false);
+    try {
+      const { data } = await dropSeats({
+        variables: { input: { courseUuid: courseId, seatUuids: [enrolment.seatUuid] } },
+      });
+      // PROCESSING: the drop is under way on the server; only FAILED is a failure.
+      if (unwrapPayload(data?.dropSeats).seats[0]?.state === 'FAILED') throw new Error('FAILED');
+      setShowConfirm(false);
+    } catch {
+      setFailed(true);
+    }
+  };
+
+  const close = () => {
+    setFailed(false);
+    setShowConfirm(false);
+  };
 
   return (
     <>
@@ -48,48 +56,38 @@ export function DropSeatButton({ course, courseId, enrolment, onSuccess }: DropS
         variant="destructive"
         size="sm"
         onClick={() => setShowConfirm(true)}
-        disabled={mutation.isPending || isDisabled}
-        className={mutation.isPending || isDisabled ? 'bg-gray-300' : ''}
+        disabled={isPending || isDisabled}
+        className={isPending || isDisabled ? 'bg-gray-300' : ''}
       >
-        {mutation.isPending ? 'Dropping...' : 'Drop'}
+        {isPending ? 'Dropping...' : 'Drop'}
       </Button>
 
       <Modal
         open={showConfirm}
         onClose={() => {
-          if (!mutation.isPending) {
-            mutation.reset();
-            setShowConfirm(false);
-          }
+          if (!isPending) close();
         }}
         title="Drop seat"
         size="sm"
         footer={
           <div className="flex justify-end gap-3">
-            <Button
-              variant="outline"
-              onClick={() => {
-                mutation.reset();
-                setShowConfirm(false);
-              }}
-              disabled={mutation.isPending}
-            >
+            <Button variant="outline" onClick={close} disabled={isPending}>
               Cancel
             </Button>
             <Button
               variant="destructive"
-              onClick={() => mutation.mutate()}
-              disabled={mutation.isPending}
-              className={mutation.isPending ? 'bg-gray-300' : ''}
+              onClick={drop}
+              disabled={isPending}
+              className={isPending ? 'bg-gray-300' : ''}
             >
-              {mutation.isPending ? 'Dropping...' : 'Drop'}
+              {isPending ? 'Dropping...' : 'Drop'}
             </Button>
           </div>
         }
       >
         <div className="space-y-4">
           <p>
-            Are you sure you want to drop the seat for <strong>{enrolment.contact_email}</strong>?
+            Are you sure you want to drop the seat for <strong>{enrolment.contactEmail}</strong>?
             This action cannot be undone.
           </p>
 
@@ -99,9 +97,7 @@ export function DropSeatButton({ course, courseId, enrolment, onSuccess }: DropS
             <SeatRecoverability course={course} enrolment={enrolment} />
           </div>
 
-          {mutation.isError && (
-            <p className="text-sm text-red-600">Couldn't drop seat. Please try again.</p>
-          )}
+          {failed && <p className="text-sm text-red-600">Couldn't drop seat. Please try again.</p>}
         </div>
       </Modal>
     </>

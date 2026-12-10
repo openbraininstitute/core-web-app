@@ -1,14 +1,19 @@
 'use client';
 
+import { useApolloClient, useMutation } from '@apollo/client/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-import { authFetch } from '@/auth-fetch';
+import { errorMessage, unwrapPayload } from '@/api/workspace-manager/errors';
+import {
+  ActivateEnrolmentDocument,
+  ClaimEnrolmentDocument,
+  ClaimedEnrolmentCourseDocument,
+} from '@/api/workspace-manager/gql/graphql';
+import { evictMembershipLists } from '@/components/activate-enrolments';
 import { ErrorComponent } from '@/components/GenericErrorFallback';
 import { useConfig } from '@/config';
 import { Button } from '@/ui/molecules/button';
-
-import type { ClaimResponse } from '@/api/virtual-lab-svc/queries/course';
 
 interface ClaimError {
   message: string;
@@ -31,6 +36,11 @@ export default function CourseEnrolmentPage() {
   const [success, setSuccess] = useState<ClaimSuccessData | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const client = useApolloClient();
+  const [claimEnrolment] = useMutation(ClaimEnrolmentDocument, { update: evictMembershipLists });
+  const [activateEnrolment] = useMutation(ActivateEnrolmentDocument, {
+    update: evictMembershipLists,
+  });
   const claimed = useRef(false);
 
   useEffect(() => {
@@ -48,65 +58,57 @@ export default function CourseEnrolmentPage() {
       }
 
       try {
-        const response = await authFetch(`${config.VIRTUAL_LAB_API_URL}/courses/claim`, {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({ enrolment_id: enrolmentId }),
+        const { data: claim } = await claimEnrolment({
+          variables: { input: { enrolmentUuid: enrolmentId } },
         });
+        const { enrolment } = unwrapPayload(claim?.claimEnrolment);
+        if (!enrolment) throw new Error('No enrolment');
 
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          const displayMsg = errorData.message || 'Failed to claim enrolment';
-
-          setError({ message: displayMsg, display: displayMsg });
-          setLoading(false);
-          return;
-        }
-
-        const responseData: ClaimResponse = await response.json();
-        const data = responseData.data;
+        // The claim added the caller to the course lab, so its course is readable now.
+        const { data } = await client.query({
+          query: ClaimedEnrolmentCourseDocument,
+          variables: { projectUuid: enrolment.projectUuid },
+          fetchPolicy: 'network-only',
+          errorPolicy: 'all',
+        });
+        const lab = data?.project?.virtualLab;
 
         // Check if course has started
-        const courseStartDate = data.course?.start_date ? new Date(data.course.start_date) : null;
+        const courseStartDate = lab?.course?.startDate ? new Date(lab.course.startDate) : null;
         const now = new Date();
         const courseHasStarted = courseStartDate && now >= courseStartDate;
 
-        if (courseHasStarted && data.project_id) {
+        if (courseHasStarted && lab) {
           // Course already started - activate then redirect to project
           try {
-            await authFetch(`${config.VIRTUAL_LAB_API_URL}/courses/activate-enrolments`, {
-              method: 'POST',
-              headers: {
-                'content-type': 'application/json',
-              },
+            const { data: activated } = await activateEnrolment({
+              variables: { input: { courseUuid: enrolment.courseUuid } },
             });
+            unwrapPayload(activated?.activateEnrolment);
           } catch (_) {
             // Activation failure is non-blocking; user is redirected regardless.
           }
-          router.push(`${config.ROOT_ROUTE}/${data.course?.virtual_lab_id}/${data.project_id}`);
+          router.push(`${config.ROOT_ROUTE}/${lab.uuid}/${enrolment.projectUuid}`);
         } else {
           // Course hasn't started yet - show success message
           setSuccess({
-            virtual_lab_id: data.course?.virtual_lab_id ?? '',
-            project_id: data.project_id ?? '',
-            course_name: data.course?.virtual_lab_name || 'Course',
-            start_date: data.course?.start_date,
+            virtual_lab_id: lab?.uuid ?? '',
+            project_id: enrolment.projectUuid,
+            course_name: lab?.name || 'Course',
+            start_date: lab?.course?.startDate,
           });
           setLoading(false);
         }
       } catch (err) {
-        setError({
-          message: err instanceof Error ? err.message : 'Unknown error',
-          display: 'An unexpected error occurred. Please try again.',
-        });
+        // A refused claim carries the server's own words (dropped, already claimed, ended).
+        const message = errorMessage(err);
+        setError({ message, display: message });
         setLoading(false);
       }
     };
 
     claim();
-  }, [enrolmentId, config.VIRTUAL_LAB_API_URL, config.ROOT_ROUTE, router]);
+  }, [enrolmentId, config.ROOT_ROUTE, router, client, claimEnrolment, activateEnrolment]);
 
   if (loading) {
     return (

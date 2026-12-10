@@ -1,0 +1,11 @@
+query ProfileHeader {
+  viewer {
+    uuid
+    profile {
+      uuid
+      username
+      firstName
+      lastName
+    }
+  }
+}

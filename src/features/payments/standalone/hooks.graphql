@@ -1,0 +1,11 @@
+mutation PurchaseCredits($input: PurchaseCreditsInput!) {
+  purchaseCredits(input: $input) {
+    purchase {
+      status
+      clientSecret
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}

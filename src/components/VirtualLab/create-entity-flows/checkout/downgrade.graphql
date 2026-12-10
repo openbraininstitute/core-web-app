@@ -1,0 +1,16 @@
+mutation CancelSubscription($input: CancelSubscriptionInput!) {
+  cancelSubscription(input: $input) {
+    subscription {
+      uuid
+      tierCode
+      kind
+      status
+      cancelAtPeriodEnd
+      currentPeriodEnd
+    }
+    processing
+    errors {
+      ...UserErrorFields
+    }
+  }
+}

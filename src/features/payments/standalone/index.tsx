@@ -1,14 +1,13 @@
 'use client';
 
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@apollo/client/react';
 
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { LabEmailVerificationDocument } from '@/api/workspace-manager/gql/graphql';
 import { EmailVerification } from '@/features/email-verification';
 import { StandaloneStripePayment } from '@/features/payments/standalone/stripe-payment';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
 export function StripePaymentFlow({
@@ -27,14 +26,13 @@ export function StripePaymentFlow({
     };
   };
 }) {
-  const { data: virtualLabData, isLoading } = useQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId }),
-    queryFn: () => getVirtualLab({ id: virtualLabId }),
-    enabled: Boolean(virtualLabId),
-  });
+  const { data, loading } = useQuery(
+    LabEmailVerificationDocument,
+    virtualLabId ? { variables: { virtualLabUuid: virtualLabId } } : skipToken
+  );
   const { isVirtualLabAdmin } = useUserPermissions({ virtualLabId, projectId: undefined });
 
-  if (!isLoading && !virtualLabData?.email_verified && isVirtualLabAdmin) {
+  if (!loading && !data?.virtualLab?.referenceEmailVerifiedAt && isVirtualLabAdmin) {
     return (
       <EmailVerification
         virtualLabId={virtualLabId}

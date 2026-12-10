@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/api/error';
+import { SharedLinkProjectDocument } from '@/api/workspace-manager/gql/graphql';
 import { resolveSharedLinkRedirect } from '@/features/shared-links/server';
 
-import type { VlmUserGroupsResponse } from '@/api/virtual-lab-svc/queries/types';
+import type { ViewerMembershipsFragment } from '@/api/workspace-manager/gql/graphql';
 
 const mocks = vi.hoisted(() => ({
   requestUrl: '',
   getProject: vi.fn(),
-  getUserRecentWorkspace: vi.fn(),
+  recentWorkspace: null as { virtualLabUuid: string; projectUuid: string } | null,
   getEntity: vi.fn(),
 }));
 
@@ -16,47 +17,46 @@ vi.mock('server-only', () => ({}));
 vi.mock('next/headers', () => ({
   headers: async () => new Headers({ 'x-obi-request-url': mocks.requestUrl }),
 }));
-vi.mock('@/api/virtual-lab-svc/queries/project', () => ({ getProject: mocks.getProject }));
-vi.mock('@/api/virtual-lab-svc/queries/user', () => ({
-  getUserRecentWorkspace: mocks.getUserRecentWorkspace,
+// `query` answers the project check through `getProject`, and the recent workspace.
+vi.mock('@/api/workspace-manager/server', () => ({
+  query: async ({ query, variables }: { query: unknown; variables?: { projectUuid: string } }) =>
+    query === SharedLinkProjectDocument
+      ? { data: { project: await mocks.getProject(variables?.projectUuid) } }
+      : { data: { viewer: { recentWorkspace: mocks.recentWorkspace } } },
 }));
 vi.mock('@/api/entitycore/queries/general/entity', () => ({ getEntity: mocks.getEntity }));
 
 const ROOT = '/app/virtual-lab';
 const memberOf = (virtualLabId: string, projectId: string) => ({
-  group_id: projectId,
-  name: `proj/${virtualLabId}/${projectId}/member`,
-  group_type: 'project' as const,
-  virtual_lab_id: virtualLabId,
-  project_id: projectId,
-  role: 'member' as const,
+  __typename: 'UserProjectMembership' as const,
+  projectUuid: projectId,
+  virtualLabUuid: virtualLabId,
+  role: 'MEMBER' as const,
 });
-const groups = {
-  data: { groups: [memberOf('vlab-mine', 'proj-old'), memberOf('vlab-mine', 'proj-mine')] },
-} as VlmUserGroupsResponse;
+const memberships: ViewerMembershipsFragment = {
+  __typename: 'UserMemberships',
+  groups: ['proj/vlab-mine/proj-old/member', 'proj/vlab-mine/proj-mine/member'],
+  virtualLabs: [],
+  projects: [memberOf('vlab-mine', 'proj-old'), memberOf('vlab-mine', 'proj-mine')],
+};
 const workspace = { virtualLabId: 'vlab-link', projectId: 'proj-link' };
-const notFound = () => new ApiError('not found', { status: 404 });
+/** The API answers null for a project that is gone. */
 const existing = (...projectIds: string[]) =>
-  mocks.getProject.mockImplementation(async ({ projectId }: { projectId: string }) => {
-    if (!projectIds.includes(projectId)) throw notFound();
-    return {};
-  });
+  mocks.getProject.mockImplementation(async (projectId: string) =>
+    projectIds.includes(projectId) ? { uuid: projectId, virtualLabUuid: 'vlab-mine' } : null
+  );
 
 describe('resolveSharedLinkRedirect', () => {
   beforeEach(() => {
     mocks.requestUrl = `${ROOT}/vlab-link/proj-link/ai-assistants/claude`;
-    mocks.getUserRecentWorkspace.mockResolvedValue({
-      data: {
-        recent_workspace: { workspace: { virtual_lab_id: 'vlab-mine', project_id: 'proj-old' } },
-      },
-    });
+    mocks.recentWorkspace = { virtualLabUuid: 'vlab-mine', projectUuid: 'proj-old' };
     mocks.getProject.mockReset();
     mocks.getEntity.mockReset();
   });
 
   it('redirects into the recent workspace when it exists, checking it once', async () => {
     existing('proj-old', 'proj-mine');
-    await expect(resolveSharedLinkRedirect({ workspace, groups })).resolves.toBe(
+    await expect(resolveSharedLinkRedirect({ workspace, memberships })).resolves.toBe(
       `${ROOT}/vlab-mine/proj-old/ai-assistants/claude`
     );
     expect(mocks.getProject).toHaveBeenCalledTimes(1);
@@ -65,14 +65,14 @@ describe('resolveSharedLinkRedirect', () => {
 
   it('skips a deleted recent project for the next project the user can open', async () => {
     existing('proj-mine');
-    await expect(resolveSharedLinkRedirect({ workspace, groups })).resolves.toBe(
+    await expect(resolveSharedLinkRedirect({ workspace, memberships })).resolves.toBe(
       `${ROOT}/vlab-mine/proj-mine/ai-assistants/claude`
     );
   });
 
   it('shows the 403 when no fallback project exists', async () => {
     existing();
-    await expect(resolveSharedLinkRedirect({ workspace, groups })).resolves.toBe(
+    await expect(resolveSharedLinkRedirect({ workspace, memberships })).resolves.toBe(
       `${ROOT}/forbidden?reason=workspace`
     );
   });
@@ -81,7 +81,7 @@ describe('resolveSharedLinkRedirect', () => {
     mocks.requestUrl = `${ROOT}/vlab-link/proj-link/data/view/circuit/e-1/overview`;
     existing('proj-old');
     mocks.getEntity.mockResolvedValue({ authorized_public: true, authorized_project_id: 'x' });
-    await expect(resolveSharedLinkRedirect({ workspace, groups })).resolves.toBe(
+    await expect(resolveSharedLinkRedirect({ workspace, memberships })).resolves.toBe(
       `${ROOT}/vlab-mine/proj-old/data/view/circuit/e-1/overview`
     );
   });
@@ -89,7 +89,7 @@ describe('resolveSharedLinkRedirect', () => {
   it('says private only when entitycore answers 403/404', async () => {
     mocks.requestUrl = `${ROOT}/vlab-link/proj-link/data/view/circuit/e-1/overview`;
     mocks.getEntity.mockRejectedValue(new ApiError('forbidden', { status: 403 }));
-    await expect(resolveSharedLinkRedirect({ workspace, groups })).resolves.toBe(
+    await expect(resolveSharedLinkRedirect({ workspace, memberships })).resolves.toBe(
       `${ROOT}/forbidden?reason=private-entity`
     );
     expect(mocks.getProject).not.toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe('resolveSharedLinkRedirect', () => {
     mocks.requestUrl = `${ROOT}/vlab-link/proj-link/data/view/circuit/e-1/overview`;
     existing('proj-old');
     mocks.getEntity.mockRejectedValue(new ApiError('bad gateway', { status: 502 }));
-    await expect(resolveSharedLinkRedirect({ workspace, groups })).resolves.toBe(
+    await expect(resolveSharedLinkRedirect({ workspace, memberships })).resolves.toBe(
       `${ROOT}/vlab-mine/proj-old/data/browse/entity/circuit`
     );
   });
@@ -111,7 +111,7 @@ describe('resolveSharedLinkRedirect', () => {
       authorized_public: false,
       authorized_project_id: 'proj-mine',
     });
-    await expect(resolveSharedLinkRedirect({ workspace, groups })).resolves.toBe(
+    await expect(resolveSharedLinkRedirect({ workspace, memberships })).resolves.toBe(
       `${ROOT}/forbidden?reason=private-entity`
     );
   });

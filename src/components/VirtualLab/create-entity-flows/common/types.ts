@@ -1,14 +1,16 @@
-import type { TRole } from '@/api/virtual-lab-svc/queries/types';
+import type { Role } from '@/api/workspace-manager/gql/graphql';
 
-export const MemberRoleMap = {
-  member: 'member',
-  admin: 'administrator',
+/** How a member's role reads in the UI. */
+export const MemberRoleMap: Record<Role, string> = {
+  MEMBER: 'member',
+  ADMIN: 'administrator',
+  WAITLISTED: 'waitlisted',
 };
 
 export type TMember = {
   index: number;
   id: string;
-  role: TRole;
+  role: Role;
   initials: string;
   name: string;
   email: string;

@@ -1,6 +1,7 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useApolloClient } from '@apollo/client/react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   deleteAnalysisNotebookTemplate,
@@ -14,14 +15,13 @@ import {
 import { createContribution } from '@/api/entitycore/queries/general/contribution';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { AssetContentType, AssetLabel } from '@/api/entitycore/types/shared/global';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { useAppNotification } from '@/components/notification';
 import { invalidateEntityListings } from '@/features/data-grid/listing-queries';
 import { clearAssignmentIdFromStudentCopies } from '@/features/notebooks/assignment-id-conflict';
+import { useNotebookLab } from '@/features/notebooks/hooks/use-run-notebook';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { ANALYSIS_NOTEBOOK_TEMPLATE_PROGRESS_STEPS } from '@/ui/segments/contribute/analysis-notebook-template/config';
 import { ContributionSchema } from '@/ui/segments/contribute/shared/schemas';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import { getNotebookFiles } from './steps/assets';
 
@@ -37,20 +37,17 @@ export function useAnalysisNotebookTemplatePipeline({
   sessionId: string;
 }): IPipelineHookResult<TAnalysisNotebookTemplateForm> {
   const queryClient = useQueryClient();
+  const client = useApolloClient();
   const notification = useAppNotification();
   const { projectId, virtualLabId } = useWorkspace();
 
   const invalidateNotebookQueries = () =>
     invalidateEntityListings(queryClient, ExtendedEntitiesTypeDict.AnalysisNotebookTemplate);
 
-  const { data: virtualLab } = useQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId }),
-    queryFn: () => getVirtualLab({ id: virtualLabId }),
-    enabled: Boolean(virtualLabId),
-  });
+  const virtualLab = useNotebookLab();
 
   const courseId =
-    virtualLab?.course?.template_project_id === projectId ? virtualLab.course.id : undefined;
+    virtualLab?.course?.templateProjectUuid === projectId ? virtualLab.course.uuid : undefined;
 
   const createNotebookAsync = useMutation({
     mutationFn: ({
@@ -176,6 +173,7 @@ export function useAnalysisNotebookTemplatePipeline({
 
         if (courseId) {
           await clearAssignmentIdFromStudentCopies({
+            client,
             virtualLabId,
             courseId,
             templateProjectId: projectId,

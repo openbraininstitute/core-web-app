@@ -1,43 +1,34 @@
 'use client';
 
-import { useQueryClient } from '@tanstack/react-query';
+import { useApolloClient } from '@apollo/client/react';
 import { useEffect } from 'react';
 
+import { evictBalances } from '@/features/payments/cache';
 import { usePrevious } from '@/hooks/hooks';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import { isTerminalActivityStatus } from '../status';
 
-import type { QueryClient } from '@tanstack/react-query';
+import type { ApolloClient } from '@apollo/client';
 import type { TActivityStatus } from '@/api/entitycore/types/entities/task-activity';
 import type { WorkspaceContext } from '@/types/common';
 
 /**
- * Refetches the project balance: virtual-lab accounting balance + project wallet.
- * Both keys are needed — `BalanceCard` reads `accounting`, the top-nav `Wallet` reads `wallet`.
+ * Reads the balance again: the lab's (`BalanceCard`) and the project's (top-nav `Wallet`).
+ * Evicting the cached `balance` fields makes every mounted query that shows them refetch;
+ * Apollo dedupes identical in-flight queries, so several task rows finishing on the same
+ * poll tick cause one request per balance, not one per row.
  */
 export function invalidateProjectBalance({
-  queryClient,
+  client,
   context,
 }: {
-  queryClient: QueryClient;
+  client: ApolloClient;
   context: WorkspaceContext;
 }) {
-  // Build keys from explicit fields: `context` may carry extra route params, and extra
-  // properties in the filter key would prevent React Query's partial matching.
-  // `cancelRefetch: false` lets concurrent calls (several task rows finishing on the same
-  // poll tick) share one in-flight refetch instead of cancel-restarting it.
-  const { virtualLabId, projectId } = context;
-  return Promise.all([
-    queryClient.invalidateQueries(
-      { queryKey: keyBuilder.accounting({ virtualLabId }) },
-      { cancelRefetch: false }
-    ),
-    queryClient.invalidateQueries(
-      { queryKey: keyBuilder.wallet({ virtualLabId, projectId }) },
-      { cancelRefetch: false }
-    ),
-  ]);
+  evictBalances(client.cache, {
+    virtualLabUuid: context.virtualLabId,
+    projectUuids: [context.projectId],
+  });
 }
 
 /**
@@ -53,13 +44,13 @@ export function useBalanceRefreshOnTaskCompletion({
   status: TActivityStatus | undefined;
   context: WorkspaceContext;
 }) {
-  const queryClient = useQueryClient();
+  const client = useApolloClient();
   const prevStatus = usePrevious(status);
 
   useEffect(() => {
     const wasActive = prevStatus !== undefined && !isTerminalActivityStatus(prevStatus);
     if (wasActive && status && isTerminalActivityStatus(status)) {
-      invalidateProjectBalance({ queryClient, context });
+      invalidateProjectBalance({ client, context });
     }
-  }, [prevStatus, status, context, queryClient]);
+  }, [prevStatus, status, context, client]);
 }

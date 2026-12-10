@@ -1,27 +1,25 @@
 'use client';
 
 import { LoadingOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { skipToken, useQuery } from '@apollo/client/react';
+import { useState } from 'react';
 
-import { listProjects } from '@/api/virtual-lab-svc/queries/project';
+import { CreditsDistributionDocument } from '@/api/workspace-manager/gql/graphql';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
-import { getVirtualLabAccountBalance } from '@/services/virtual-lab/labs';
 import { EmptyMinimal, ErrorMinimal } from '@/ui/molecules/feedback-card';
 import { ListPagination } from '@/ui/molecules/list-pagination';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
-
-import type { ProjectBalance } from '@/types/accounting';
 
 const PAGE_SIZE = 7;
 
-function formatCreditsDisplay(balance: string | number) {
-  const n = typeof balance === 'number' ? balance : Number(balance);
-  return Number.isFinite(n) ? n.toLocaleString() : String(balance);
+/** "—" when accounting did not answer in time: unknown, not zero. */
+function formatCreditsDisplay(balance: string | null | undefined) {
+  if (balance == null) return '—';
+  const n = Number(balance);
+  return Number.isFinite(n) ? n.toLocaleString() : balance;
 }
 
-function ProjectCreditsCard({ name, balance }: { name: string; balance: string | number }) {
+function ProjectCreditsCard({ name, balance }: { name: string; balance?: string | null }) {
   return (
     <article
       className={cn(
@@ -56,46 +54,23 @@ export function CreditsDistribution({ virtualLabId }: Props) {
   const { isVirtualLabAdmin: isAdmin } = useWorkspaceMembership({ virtualLabId });
   const [page, setPage] = useState(1);
 
-  const { data: accountingData, isLoading: accountingLoading } = useQuery({
-    queryKey: keyBuilder.accounting({ virtualLabId }),
-    queryFn: () => getVirtualLabAccountBalance({ virtualLabId, includeProjects: true }),
-    enabled: isAdmin,
-  });
-
-  const { data: projectsResponse, isLoading: projectsLoading } = useQuery({
-    queryKey: keyBuilder.listWorkspaceProjects({
-      virtualLabId,
-      pagination: { page, page_size: PAGE_SIZE },
-    }),
-    queryFn: () =>
-      listProjects({
-        virtualLabId,
-        pagination: { page, page_size: PAGE_SIZE },
-      }),
-    enabled: isAdmin,
-  });
-
-  const balanceMap = useMemo(() => {
-    return (accountingData?.data?.projects ?? []).reduce(
-      (map, p) => map.set(p.proj_id, p),
-      new Map<string, ProjectBalance>()
-    );
-  }, [accountingData]);
-
-  const projects = projectsResponse?.data ?? [];
-  const totalItems = projectsResponse?.pagination?.total_items ?? 0;
-
-  const list = useMemo(
-    () =>
-      projects.map((project) => ({
-        id: project.id,
-        name: project.name,
-        balance: balanceMap.get(project.id)?.balance ?? 0,
-      })),
-    [projects, balanceMap]
+  // errorPolicy "all": a balance nulled by an accounting timeout shows as unknown
+  const { data, loading: isLoading } = useQuery(
+    CreditsDistributionDocument,
+    isAdmin
+      ? {
+          variables: {
+            virtualLabUuid: virtualLabId,
+            offset: (page - 1) * PAGE_SIZE,
+            limit: PAGE_SIZE,
+          },
+          errorPolicy: 'all',
+        }
+      : skipToken
   );
 
-  const isLoading = accountingLoading || (isAdmin && projectsLoading);
+  const list = data?.virtualLab?.projects.items ?? [];
+  const totalItems = data?.virtualLab?.projects.totalCount ?? 0;
 
   if (!isAdmin) {
     return (
@@ -135,7 +110,7 @@ export function CreditsDistribution({ virtualLabId }: Props) {
           />
         ) : (
           list.map((item) => (
-            <ProjectCreditsCard key={item.id} name={item.name ?? ''} balance={item.balance} />
+            <ProjectCreditsCard key={item.uuid} name={item.name} balance={item.balance?.balance} />
           ))
         )}
       </div>

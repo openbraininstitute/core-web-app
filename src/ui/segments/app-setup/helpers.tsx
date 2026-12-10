@@ -1,56 +1,18 @@
-import { head } from 'es-toolkit/compat';
 import { isMatching, P } from 'ts-pattern';
 
-import { tryCatch } from '@/api/utils';
-import { listProjects } from '@/api/virtual-lab-svc/queries/project';
-import { getUserProfile, getUserRecentWorkspace } from '@/api/virtual-lab-svc/queries/user';
-import { getSelfVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
-
 import type {
-  IProject,
-  RecentWorkspace,
-  TVirtualLab,
-  UserProfileResponse,
-} from '@/api/virtual-lab-svc/queries/types';
+  BootstrapStep,
+  BootstrapStepStatus,
+  ResolveWorkspaceQuery,
+} from '@/api/workspace-manager/gql/graphql';
 
+type WorkspaceRef = { uuid: string; name: string };
+
+/** What the first sign-in screens start from (see `resolve-workspace.ts`). */
 export type TResolvedWorkspace = {
-  project: IProject | null;
-  virtualLab: TVirtualLab | null;
-  profile: UserProfileResponse | null;
-};
-
-export const resolveWorkspace = async () => {
-  let virtualLabId: string | undefined;
-  let project: IProject | null = null;
-  let virtualLab: TVirtualLab | null = null;
-  let recentWorkspace: RecentWorkspace['recent_workspace']['workspace'] | null = null;
-
-  const [virtualLabResult, profileResult, recentWorkspaceResult] = await Promise.all([
-    tryCatch(getSelfVirtualLab()),
-    tryCatch(getUserProfile()),
-    tryCatch(getUserRecentWorkspace()),
-  ]);
-  const profile = profileResult.data?.profile ?? null;
-  recentWorkspace = recentWorkspaceResult.data?.data?.recent_workspace.workspace ?? null;
-  virtualLab = virtualLabResult?.data?.data ?? null;
-
-  if (virtualLab) {
-    virtualLabId = virtualLab.id;
-    const { data: projectResult } = await tryCatch(
-      listProjects({ virtualLabId, pagination: { page: 1, page_size: 1 } })
-    );
-    const oneProject = head(projectResult?.data);
-    if (oneProject) {
-      project = oneProject;
-    }
-  }
-
-  return {
-    recentWorkspace,
-    project,
-    virtualLab,
-    profile,
-  };
+  project: WorkspaceRef | null;
+  virtualLab: WorkspaceRef | null;
+  profile: ResolveWorkspaceQuery['viewer']['profile'];
 };
 
 export const hasNoVirtualLab = isMatching({
@@ -83,11 +45,12 @@ export const WizardSteps = {
 
 export type TWizardSteps = (typeof WizardSteps)[keyof typeof WizardSteps];
 
+/** The circle's steps, as the server's bootstrap run names them. */
 export const WorkspaceBootstrapStep = {
-  Identity: 'identity',
-  VirtualLab: 'virtual-lab',
-  Project: 'project',
-} as const;
+  Identity: 'IDENTITY',
+  VirtualLab: 'VIRTUAL_LAB',
+  Project: 'PROJECT',
+} as const satisfies Record<string, BootstrapStep>;
 
 export const WorkspaceBootstrap = [
   { step: WorkspaceBootstrapStep.Identity, message: 'Your account ...', progress: 33 },
@@ -106,12 +69,12 @@ export const WorkspaceBootstrap = [
 export type TWorkspaceBootstrapStep = (typeof WorkspaceBootstrap)[number]['step'];
 
 export const WorkspaceBootstrapStepStatus = {
-  InProgress: 'in_progress',
-  Completed: 'completed',
-  Passed: 'passed',
-  Error: 'error',
-  Retryable: 'retryable',
-} as const;
+  InProgress: 'IN_PROGRESS',
+  Completed: 'COMPLETED',
+  Passed: 'PASSED',
+  Error: 'ERROR',
+  Retryable: 'RETRYABLE',
+} as const satisfies Record<string, BootstrapStepStatus>;
 
 export type TWorkspaceBootstrapStepStatus =
   (typeof WorkspaceBootstrapStepStatus)[keyof typeof WorkspaceBootstrapStepStatus];

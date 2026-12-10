@@ -7,33 +7,36 @@ import {
   PlusOutlined,
   SendOutlined,
 } from '@ant-design/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
 import { List, Table } from 'antd';
-import { compact, filter, get, map, sortBy, uniqBy } from 'es-toolkit/compat';
+import { filter, map, sortBy, uniqBy } from 'es-toolkit/compat';
 import { useSession } from 'next-auth/react';
 import { type SVGProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-import { inviteToVirtualLab } from '@/api/virtual-lab-svc/queries/invite';
+import { errorMessage, unwrapPayload } from '@/api/workspace-manager/errors';
+import { getFragmentData } from '@/api/workspace-manager/gql';
 import {
-  cancelVirtualLabInvite,
-  listVirtualLabMembers,
-} from '@/api/virtual-lab-svc/queries/member';
+  LabTeamDocument,
+  TeamCancelInviteDocument,
+  TeamInviteFragmentDoc,
+  TeamInviteMemberDocument,
+  TeamMemberFragmentDoc,
+} from '@/api/workspace-manager/gql/graphql';
 import { useAppNotification } from '@/components/notification';
 import { MemberAvatarCasual } from '@/components/VirtualLab/create-entity-flows/common/member-avatar';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
 import { Button as UiButton } from '@/ui/molecules/button';
 import { XInput } from '@/ui/segments/profile/sections/profile-form/elements';
+import { isMember, rowKey, rowName, type TeamRow } from '@/ui/segments/project/team/team-row';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { extractInitials } from '@/util/slugify';
 import { classNames } from '@/util/utils';
 import { cn } from '@/utils/css-class';
-import { log } from '@/utils/logger';
 
 import type { ColumnType } from 'antd/es/table';
-import type { Member, TRole } from '@/api/virtual-lab-svc/queries/types';
+import type { Role } from '@/api/workspace-manager/gql/graphql';
 
 const emailSchema = z.email('Email is not valid').min(3, 'Email is required');
 
@@ -64,7 +67,7 @@ type Step = (typeof Steps)[keyof typeof Steps] | null;
 
 type InvitePayload = {
   email: string;
-  role: TRole;
+  role: Role;
 };
 
 type InviteMemberStepProps = {
@@ -135,10 +138,10 @@ function EmailInput({
 }
 
 function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
-  const queryClient = useQueryClient();
+  const client = useApolloClient();
   const { error: notifyError, success: notifySuccess } = useAppNotification();
   const [inviteList, setInviteList] = useState<Array<InvitePayload>>([
-    { email: '', role: 'admin' },
+    { email: '', role: 'ADMIN' },
   ]);
   const inviteListScrollRef = useRef<HTMLDivElement>(null);
   const prevInviteCountRef = useRef(inviteList.length);
@@ -153,7 +156,7 @@ function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
   }, [inviteList.length]);
 
   const addEmailField = () => {
-    setInviteList((prev) => [...prev, { email: '', role: 'admin' }]);
+    setInviteList((prev) => [...prev, { email: '', role: 'ADMIN' }]);
   };
 
   const removeEmailField = (index: number) => {
@@ -166,75 +169,78 @@ function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
     );
   };
 
+  const [isSending, setIsSending] = useState(false);
+
+  // Lab invites are for administrators only, as before.
   const inviteUsers = async () => {
     const validInvites = inviteList.filter(
       (invite) => invite.email && emailSchema.safeParse(invite.email).success
     );
-    const invites = await Promise.allSettled(
-      validInvites.map(({ email }) => inviteToVirtualLab({ virtualLabId, email, role: 'admin' }))
+    return Promise.allSettled(
+      validInvites.map(async ({ email }) => {
+        const { data } = await client.mutate({
+          mutation: TeamInviteMemberDocument,
+          variables: { input: { virtualLabUuid: virtualLabId, email, role: 'ADMIN' } },
+        });
+        return unwrapPayload(data?.inviteMember);
+      })
     );
-    return invites;
   };
 
-  const mutate = useMutation({
-    mutationFn: inviteUsers,
-    onSuccess: (data) => {
-      const requestedInvites = inviteList.filter(
-        (invite) => invite.email && emailSchema.safeParse(invite.email).success
-      );
-      const failedInvites = data
-        .map((result, idx) => {
-          if (result.status === 'rejected') return requestedInvites[idx];
-          return null;
-        })
-        .filter(Boolean);
-      if (failedInvites.length && requestedInvites.length !== failedInvites.length) {
-        notifyError({
-          message: `Some invitations were sent successfully, but a few may not have been delivered:`,
-          description: (
-            <ul className="text-primary-8">
-              {failedInvites.map((invite) => (
-                <li className="list-decimal" key={invite?.email}>
-                  {' '}
-                  {invite?.email}
-                </li>
-              ))}
-            </ul>
-          ),
-          placement: 'topRight',
-          key: 'send-invites-partial',
-        });
-      } else if (failedInvites.length === requestedInvites.length) {
-        notifyError({
-          message: 'Failed to send invitations. Please try again.',
-          placement: 'topRight',
-          key: 'send-invites-error',
-        });
-      } else {
-        notifySuccess({
-          message: `${requestedInvites.length} invitation(s) sent successfully!`,
-          placement: 'topRight',
-          key: 'send-invites-success',
-        });
-        // Reset form to single empty invite field after successful submission
-        setInviteList([{ email: '', role: 'member' }]);
-        onBack();
-      }
-    },
-    onError: (error) => {
-      log('error', 'error when inviting people to virtual lab', error);
+  const sendInvites = async () => {
+    setIsSending(true);
+    const requestedInvites = inviteList.filter(
+      (invite) => invite.email && emailSchema.safeParse(invite.email).success
+    );
+    const data = await inviteUsers();
+    // the lab's pending invites changed: the team list reads them again
+    client.cache.evict({
+      id: client.cache.identify({ __typename: 'VirtualLab', uuid: virtualLabId }),
+      fieldName: 'invites',
+    });
+    client.cache.gc();
+    setIsSending(false);
+
+    // per email: INVITE_RATE_LIMITED and other payload errors carry the server's wording
+    const failedInvites = data.flatMap((result, idx) =>
+      result.status === 'rejected'
+        ? [{ email: requestedInvites[idx]?.email, reason: errorMessage(result.reason) }]
+        : []
+    );
+    const failedList = (
+      <ul className="text-primary-8">
+        {failedInvites.map((invite) => (
+          <li className="list-decimal" key={invite.email}>
+            {invite.email}: {invite.reason}
+          </li>
+        ))}
+      </ul>
+    );
+    if (failedInvites.length && requestedInvites.length !== failedInvites.length) {
+      notifyError({
+        message: `Some invitations were sent successfully, but a few may not have been delivered:`,
+        description: failedList,
+        placement: 'topRight',
+        key: 'send-invites-partial',
+      });
+    } else if (failedInvites.length === requestedInvites.length) {
       notifyError({
         message: 'Failed to send invitations. Please try again.',
+        description: failedList,
         placement: 'topRight',
         key: 'send-invites-error',
       });
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: keyBuilder.listVirtualLabTeam({ virtualLabId }),
+    } else {
+      notifySuccess({
+        message: `${requestedInvites.length} invitation(s) sent successfully!`,
+        placement: 'topRight',
+        key: 'send-invites-success',
       });
-    },
-  });
+      // Reset form to single empty invite field after successful submission
+      setInviteList([{ email: '', role: 'ADMIN' }]);
+      onBack();
+    }
+  };
 
   const userToInviteCount = inviteList.filter(
     (invite) => invite.email && emailSchema.safeParse(invite.email).success
@@ -291,7 +297,7 @@ function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
                         index={index}
                         value={invite.email}
                         onChange={(v) => updateInvite(index, 'email', v)}
-                        disabled={mutate.isPending}
+                        disabled={isSending}
                         inviteList={inviteList}
                       />
                     </div>
@@ -302,7 +308,7 @@ function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
                         size="md"
                         rounded
                         onClick={() => removeEmailField(index)}
-                        disabled={mutate.isPending || inviteList.length === 1}
+                        disabled={isSending || inviteList.length === 1}
                         className={cn(
                           'border border-gray-200 disabled:cursor-pointer cursor-pointer disabled:pointer-events-none',
                           'hover:bg-neutral-1/20 hover:text-destructive p-2 text-primary-9'
@@ -323,7 +329,7 @@ function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
               iconPosition="start"
               onClick={addEmailField}
               data-testid="virtual-lab-admin-invite-add-btn"
-              disabled={mutate.isPending}
+              disabled={isSending}
               classNames={{ root: 'w-max' }}
             />
           </div>
@@ -332,15 +338,13 @@ function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
 
       <div className="mx-auto mt-auto flex w-full max-w-3xl shrink-0 items-center justify-end">
         <div className="flex gap-3 self-end">
-          <GhostRoundedIconButton label="Cancel" onClick={onBack} disabled={mutate.isPending} />
+          <GhostRoundedIconButton label="Cancel" onClick={onBack} disabled={isSending} />
           <GhostRoundedIconButton
-            icon={
-              mutate.isPending ? <LoadingOutlined spin /> : <SendOutlined className="-rotate-45" />
-            }
+            icon={isSending ? <LoadingOutlined spin /> : <SendOutlined className="-rotate-45" />}
             label={`Send ${userToInviteCount} invitation(s)`}
-            onClick={() => mutate.mutateAsync()}
+            onClick={sendInvites}
             data-testid="virtual-lab-admin-invite-send-btn"
-            disabled={mutate.isPending || !inviteList.some((invite) => invite.email)}
+            disabled={isSending || !inviteList.some((invite) => invite.email)}
             classNames={{
               root: 'bg-primary-9 text-white hover:bg-primary-8 group',
               label: 'text-white',
@@ -356,81 +360,54 @@ function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
 /**
  * only the owner and admins may cancel pending invites; everyone else sees nothing
  */
-function CancelInvitation({
-  user,
-  virtualLabId,
-  canManage,
-}: {
-  user: Member;
-  virtualLabId: string;
-  canManage: boolean;
-}) {
-  const queryClient = useQueryClient();
+function CancelInvitation({ row, canManage }: { row: TeamRow; canManage: boolean }) {
   const { error: notifyError, success: notifySuccess } = useAppNotification();
 
-  const cancelInviteMutation = useMutation({
-    mutationKey: [`${virtualLabId}/delete-item/${user.email}`],
-    mutationFn: () =>
-      cancelVirtualLabInvite({
-        virtualLabId,
-        email: user.email,
-        role: user.role,
-      }),
-    onMutate: () => {
-      const row =
-        document.querySelector(`tr[data-row-key="${user.email}"]`) ??
-        document.querySelector(`tr[data-row-key="${user.id}"]`);
-      if (row) {
-        row.classList.add('ant-table-row-remove');
-      }
-      return { row };
+  // Optimistic: the row goes at once and comes back if the server refuses.
+  const [cancelInvite, { loading }] = useMutation(TeamCancelInviteDocument, {
+    optimisticResponse: {
+      cancelInvite: { __typename: 'CancelInvitePayload', invite: null, errors: [] },
     },
-    onError: (_e, _v, ctx) => {
-      notifyError({
-        message:
-          'Failed to cancel invite. Please try again or contact support if the issue persists.',
-        placement: 'topRight',
-        key: 'user-cancel-invite',
-      });
-      if (ctx?.row) {
-        ctx.row.classList.remove('ant-table-row-remove');
-      }
+    update(cache, { data }) {
+      if (data?.cancelInvite.errors.length) return;
+      cache.evict({ id: cache.identify({ __typename: 'Invite', uuid: rowKey(row) }) });
+      cache.gc();
     },
-    async onSuccess() {
+  });
+
+  const onCancel = async () => {
+    try {
+      const { data } = await cancelInvite({ variables: { input: { inviteUuid: rowKey(row) } } });
+      unwrapPayload(data?.cancelInvite);
       notifySuccess({
         message: (
           <>
-            Invite for <strong className="text-primary-8">{user.email}</strong> cancelled
+            Invite for <strong className="text-primary-8">{row.email}</strong> cancelled
             successfully
           </>
         ),
         placement: 'topRight',
         key: 'user-cancel-invite',
       });
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: keyBuilder.listVirtualLabTeam({ virtualLabId }),
+    } catch (error) {
+      notifyError({
+        message: errorMessage(error),
+        placement: 'topRight',
+        key: 'user-cancel-invite',
       });
-    },
-  });
+    }
+  };
 
-  if (!canManage || user.invite_accepted) return null;
+  if (!canManage || isMember(row)) return null;
 
   return (
     <div className="flex w-full flex-col items-end justify-end text-right">
       <GhostRoundedIconButton
-        icon={
-          cancelInviteMutation.isPending ? (
-            <LoadingOutlined spin />
-          ) : (
-            <MailRemove className="size-6!" />
-          )
-        }
+        icon={loading ? <LoadingOutlined spin /> : <MailRemove className="size-6!" />}
         label="Cancel invitation"
         size="md"
-        onClick={() => cancelInviteMutation.mutateAsync()}
-        disabled={cancelInviteMutation.isPending}
+        onClick={onCancel}
+        disabled={loading}
         classNames={{ root: 'w-max group' }}
       />
     </div>
@@ -448,51 +425,39 @@ function ListingMembers({ onInviteMemberClick, virtualLabId }: ListingStepProps)
   const tableSlotRef = useRef<HTMLDivElement>(null);
   const [tableBodyScrollY, setTableBodyScrollY] = useState<number>();
 
-  const { data: team, isLoading } = useQuery({
-    queryKey: keyBuilder.listVirtualLabTeam({ virtualLabId }),
-    queryFn: () => listVirtualLabMembers({ virtualLabId }),
+  const { data: team, loading: isLoading } = useQuery(LabTeamDocument, {
+    variables: { virtualLabUuid: virtualLabId },
   });
 
-  const ownerId = team?.data?.owner_id;
-  const users = team?.data?.users;
+  const ownerId = team?.virtualLab?.ownerId;
+  const members = getFragmentData(TeamMemberFragmentDoc, team?.virtualLab?.members.items);
+  const invites = getFragmentData(TeamInviteFragmentDoc, team?.virtualLab?.invites.items);
   const isOwner = Boolean(ownerId) && data?.user.id === ownerId;
   const canManage = isOwner || isVirtualLabAdmin;
 
-  const columns: Array<ColumnType<Member>> = useMemo(
+  const columns: Array<ColumnType<TeamRow>> = useMemo(
     () => [
       {
         title: 'name',
         dataIndex: 'name',
         key: 'name',
-        render: (_: string, record: Member, indx) => (
+        render: (_: string, record: TeamRow, indx) => (
           <div className="flex w-full min-w-0 items-center justify-between gap-4">
             <div className="flex min-w-0 flex-1 items-start justify-start">
               <MemberAvatarCasual
                 withEmail
-                isOwner={ownerId === record.id}
-                shape={record.role === 'admin' ? 'square' : 'circle'}
-                key={`vlab-avatar-${record.id ?? record.email}`}
+                isOwner={isMember(record) && ownerId === record.userId}
+                shape={record.role === 'ADMIN' ? 'square' : 'circle'}
+                key={`vlab-avatar-${rowKey(record)}`}
                 index={indx}
                 size="small"
                 layout="horizontal"
-                id={record.id ?? record.email}
-                email={record.email}
+                id={rowKey(record)}
+                email={record.email ?? ''}
                 role={record.role}
-                pending={!record.invite_accepted}
-                name={
-                  record.id
-                    ? compact([get(record, 'first_name'), get(record, 'last_name')]).join(' ') ||
-                      get(record, 'username') ||
-                      record.email
-                    : record.email
-                }
-                initials={extractInitials(
-                  record.id
-                    ? compact([get(record, 'first_name'), get(record, 'last_name')]).join(' ') ||
-                        get(record, 'username') ||
-                        record.email
-                    : record.email
-                )}
+                pending={!isMember(record)}
+                name={rowName(record)}
+                initials={extractInitials(rowName(record))}
                 pendingIcon={{
                   envelop: '#90a1b9',
                   halfCircle: '#002766',
@@ -500,33 +465,32 @@ function ListingMembers({ onInviteMemberClick, virtualLabId }: ListingStepProps)
                 cls={{
                   text: classNames(
                     'text-primary-9! w-full',
-                    record.invite_accepted ? 'font-bold' : 'font-light'
+                    isMember(record) ? 'font-bold' : 'font-light'
                   ),
                   email: 'text-primary-8!',
                 }}
               />
             </div>
             <div className="shrink-0">
-              <CancelInvitation virtualLabId={virtualLabId} user={record} canManage={canManage} />
+              <CancelInvitation row={record} canManage={canManage} />
             </div>
           </div>
         ),
       },
     ],
-    [ownerId, virtualLabId, canManage]
+    [ownerId, canManage]
   );
 
-  const orderedUsers = useMemo(
-    () =>
-      sortBy(users, [
-        (member) => (member.id === ownerId ? 0 : 1),
-        (member) => (member.id === data?.user.id ? 0 : 1),
-        (member) => (member.invite_accepted && member.role === 'admin' ? 0 : 1),
-        (member) => (member.invite_accepted && member.role === 'member' ? 0 : 1),
-        (member) => (member.invite_accepted ? 0 : 1),
-        'created_at',
+  // The server lists members admins first; the owner and the viewer go on top, invites last.
+  const orderedUsers = useMemo<Array<TeamRow>>(
+    () => [
+      ...sortBy(members ?? [], [
+        (member) => (member.userId === ownerId ? 0 : 1),
+        (member) => (member.userId === data?.user.id ? 0 : 1),
       ]),
-    [users, ownerId, data?.user.id]
+      ...(invites ?? []),
+    ],
+    [members, invites, ownerId, data?.user.id]
   );
 
   useLayoutEffect(() => {
@@ -566,7 +530,7 @@ function ListingMembers({ onInviteMemberClick, virtualLabId }: ListingStepProps)
             columns={columns}
             showHeader={false}
             size="middle"
-            rowKey={(record) => record.id ?? record.email}
+            rowKey={rowKey}
             rootClassName={cn(
               '[&_.ant-spin-blur]:opacity-0',
               '[&_.ant-table-wrapper]:bg-white!',

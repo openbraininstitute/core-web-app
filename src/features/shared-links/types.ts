@@ -12,7 +12,7 @@ export type TLinkedEntity =
   | { readable: true; isPublic: boolean; projectId: string }
   | { readable: false };
 
-export type TRecentWorkspace = { virtual_lab_id: string; project_id: string } | null;
+export type TRecentWorkspace = { virtualLabUuid: string; projectUuid: string } | null;
 
 export type TTargetWorkspace = WorkspaceContext | null;
 

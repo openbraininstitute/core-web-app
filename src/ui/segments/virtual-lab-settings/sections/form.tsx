@@ -1,13 +1,17 @@
 'use client';
 
 import { EditOutlined, LoadingOutlined } from '@ant-design/icons';
+import { useMutation, useQuery } from '@apollo/client/react';
 import { RiRestartLine } from '@remixicon/react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Form } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 
-import { getVirtualLab, updateVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { errorMessage, formFieldErrors, unwrapPayload } from '@/api/workspace-manager/errors';
+import {
+  LabOverviewDocument,
+  UpdateLabOverviewDocument,
+} from '@/api/workspace-manager/gql/graphql';
 import { useAppNotification } from '@/components/notification';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
 import { messages } from '@/i18n/en/virtual-lab';
@@ -16,10 +20,9 @@ import { ErrorSoft } from '@/ui/molecules/feedback-card';
 import { createZodFieldValidator } from '@/ui/segments/contribute/shared/helpers';
 import { Label, XInput } from '@/ui/segments/profile/sections/profile-form/elements';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
-import type { TVirtualLab } from '@/api/virtual-lab-svc/queries/types';
+import type { LabOverviewQuery } from '@/api/workspace-manager/gql/graphql';
 
 export const VirtualLabFormSchema = z.object({
   name: z
@@ -32,12 +35,11 @@ export const VirtualLabFormSchema = z.object({
 export type TVirtualLabFormValues = z.infer<typeof VirtualLabFormSchema>;
 
 type Props = {
-  virtualLab: TVirtualLab;
+  virtualLab: NonNullable<LabOverviewQuery['virtualLab']>;
   virtualLabId: string;
 };
 
 function VirtualLabOverviewForm({ virtualLab, virtualLabId }: Props) {
-  const queryClient = useQueryClient();
   const { error: errorNotify, success: successNotify } = useAppNotification();
   const { isVirtualLabOwner } = useWorkspaceMembership({ virtualLabId });
   const [form] = Form.useForm<TVirtualLabFormValues>();
@@ -57,42 +59,41 @@ function VirtualLabOverviewForm({ virtualLab, virtualLabId }: Props) {
     }
   }, [form, isEditing, virtualLab.name]);
 
-  const { mutateAsync, isPending } = useMutation({
-    mutationFn: (values: TVirtualLabFormValues) =>
-      updateVirtualLab({
-        virtualLabId,
-        updatePayload: { name: values.name.trim() },
-      }),
-    onSuccess: async () => {
+  const [updateLab, { loading: isPending }] = useMutation(UpdateLabOverviewDocument);
+
+  const onSubmit = async (values: TVirtualLabFormValues) => {
+    const name = values.name.trim();
+    try {
+      // The lab comes back in the payload, so the cache (and every screen showing the name)
+      // updates itself; the optimistic name is dropped again if the server refuses it.
+      const { data } = await updateLab({
+        variables: { input: { virtualLabUuid: virtualLabId, name } },
+        optimisticResponse: {
+          updateVirtualLab: {
+            __typename: 'UpdateVirtualLabPayload',
+            virtualLab: { __typename: 'VirtualLab', uuid: virtualLabId, name },
+            errors: [],
+          },
+        },
+      });
+      unwrapPayload(data?.updateVirtualLab);
       successNotify({
         message: messages.RenameVirtualLabSucceedTitle,
         description: messages.RenameVirtualLabSucceedDescription,
         placement: 'topRight',
         key: 'virtual-lab-overview-update-success',
       });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: keyBuilder.getOneLab({ virtualLabId }) }),
-        queryClient.invalidateQueries({
-          predicate: (query) => {
-            const [key, _] = query.queryKey as [string, any];
-            return key === 'workspace/list-filtered-virtual-labs';
-          },
-        }),
-      ]);
       setIsEditing(false);
-    },
-    onError: () => {
+    } catch (error) {
+      // VIRTUAL_LAB_NAME_TAKEN and BAD_USER_INPUT carry a path: shown under the name field.
+      form.setFields(formFieldErrors(error));
       errorNotify({
         message: messages.RenameVirtualLabFailedTitle,
-        description: messages.RenameVirtualLabFailedDescription,
+        description: errorMessage(error),
         placement: 'topRight',
         key: 'virtual-lab-overview-update-error',
       });
-    },
-  });
-
-  const onSubmit = async (values: TVirtualLabFormValues) => {
-    await mutateAsync(values);
+    }
   };
 
   const formDisabled = !isEditing || isPending;
@@ -202,20 +203,13 @@ function VirtualLabOverviewForm({ virtualLab, virtualLabId }: Props) {
 }
 
 export function VirtualLabOverview({ virtualLabId }: { virtualLabId: string }) {
-  const {
-    data: virtualLab,
-    isError,
-    refetch,
-    isLoading: isLabLoading,
-  } = useQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId }),
-    queryFn: () => getVirtualLab({ id: virtualLabId }),
-    enabled: Boolean(virtualLabId),
-    gcTime: 0,
-    staleTime: 0,
+  const { data, error, loading, refetch } = useQuery(LabOverviewDocument, {
+    variables: { uuid: virtualLabId },
+    skip: !virtualLabId,
   });
+  const virtualLab = data?.virtualLab;
 
-  if (isLabLoading) {
+  if (loading && !virtualLab) {
     return (
       <div className="text-primary-9 flex h-40 items-center justify-center">
         <LoadingOutlined spin />
@@ -223,7 +217,7 @@ export function VirtualLabOverview({ virtualLabId }: { virtualLabId: string }) {
     );
   }
 
-  if (isError || !virtualLab) {
+  if (error || !virtualLab) {
     return (
       <ErrorSoft
         title="Unable to load this virtual lab."

@@ -34,11 +34,11 @@ import { cn } from '@/utils/css-class';
 import type { IAnalysisNotebookTemplate } from '@/api/entitycore/types/entities/analysis-notebook-template';
 import type { IEntity } from '@/api/entitycore/types/entities/entity';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import type {
-  IVirtualLabExpandedResponse,
-  TVirtualLabResponse,
-} from '@/api/virtual-lab-svc/queries/types';
 import type { WorkspaceContext } from '@/types/common';
+
+/** The notebook service takes the cell in lower case (`cell_a`); the API names it `CELL_A`. */
+const notebookCloud = (computeCell: string | null | undefined) =>
+  computeCell?.toLowerCase() ?? 'aws';
 
 const IMAGE_SHINE_ANIMATION = {
   x: ['-160%', '220%', '-160%'],
@@ -56,7 +56,7 @@ export function MainCardItem({
   groupTitle,
   description,
   context: { virtualLabId, projectId },
-  virtualLab,
+  computeCell,
   group,
   entity,
   artifactTitle,
@@ -68,7 +68,8 @@ export function MainCardItem({
   title: string | undefined;
   description: string | undefined;
   context: WorkspaceContext;
-  virtualLab: IVirtualLabExpandedResponse;
+  /** The lab's compute cell (`CELL_A`), where its notebooks run. */
+  computeCell: string | null | undefined;
   artifactTitle?: string | null;
 }) {
   const { push: navigate } = useRouter();
@@ -90,7 +91,7 @@ export function MainCardItem({
           asset.path,
           virtualLabId,
           projectId,
-          virtualLab.compute_cell ?? 'aws',
+          notebookCloud(computeCell),
           0
         );
         window.open(notebook.url, '_blank');
@@ -253,7 +254,7 @@ export function SingleCardItem({
   thumbnail,
   title,
   context: { virtualLabId, projectId },
-  virtualLab,
+  computeCell,
   group,
   entity,
   extendedType,
@@ -265,7 +266,7 @@ export function SingleCardItem({
   thumbnail: string | undefined | null;
   title: string | undefined;
   context: WorkspaceContext;
-  virtualLab: TVirtualLabResponse | null;
+  computeCell: string | null | undefined;
   extendedType: TExtendedEntitiesTypeDict;
   artifactTitle?: string | null;
   description: string;
@@ -288,7 +289,7 @@ export function SingleCardItem({
           asset.path,
           virtualLabId,
           projectId,
-          virtualLab?.data?.virtual_lab.compute_cell ?? 'aws',
+          notebookCloud(computeCell),
           0
         );
 

@@ -1,0 +1,15 @@
+mutation CreateBillingQuote($input: CreateBillingQuoteInput!) {
+  createBillingQuote(input: $input) {
+    quote {
+      uuid
+      subtotalMinor
+      taxMinor
+      totalMinor
+      currency
+      taxCountry
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useQuery as useApolloQuery } from '@apollo/client/react';
 import { type RemixiconComponentType, RiPlayFill } from '@remixicon/react';
 import {
   useIsMutating,
@@ -12,7 +13,7 @@ import { match } from 'ts-pattern';
 
 import { getAsset } from '@/api/entitycore/selectors/assets';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { NotebookLabDocument } from '@/api/workspace-manager/gql/graphql';
 import { useAppNotification } from '@/components/notification';
 import { config } from '@/config';
 import { useLowCredits } from '@/features/low-credits';
@@ -42,6 +43,19 @@ import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { IAsset } from '@/api/entitycore/types/shared/global';
+import type { NotebookLabQuery } from '@/api/workspace-manager/gql/graphql';
+
+export type NotebookLab = NonNullable<NotebookLabQuery['virtualLab']>;
+
+/** The current lab's compute cell and course; a cache hit once any notebook screen read it. */
+export function useNotebookLab(enabled = true): NotebookLab | undefined {
+  const { virtualLabId } = useWorkspace();
+  const { data } = useApolloQuery(NotebookLabDocument, {
+    variables: { uuid: virtualLabId },
+    skip: !virtualLabId || !enabled,
+  });
+  return data?.virtualLab ?? undefined;
+}
 
 export type NotebookRunTarget = {
   key: string;
@@ -280,16 +294,10 @@ export function useRunNotebook({
   assets: IAsset[];
   enabled?: boolean;
 }) {
-  const { virtualLabId } = useWorkspace();
-
-  const { data: virtualLabData } = useQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId }),
-    queryFn: () => getVirtualLab({ id: virtualLabId }),
-    enabled: Boolean(virtualLabId) && enabled,
-  });
+  const virtualLabData = useNotebookLab(enabled);
 
   const { profiles, defaultProfile } = useNotebookProfiles(enabled);
-  const hub = useJupyterHubSessions({ cloud: virtualLabData?.compute_cell, enabled });
+  const hub = useJupyterHubSessions({ cloud: virtualLabData?.computeCell?.toLowerCase(), enabled });
 
   const runTargets = buildRunTargets(config.DEPLOYMENT_ENV);
 

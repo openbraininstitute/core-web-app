@@ -1,3 +1,4 @@
+import { MockedProvider } from '@apollo/client/testing/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -34,27 +35,29 @@ describe('card next to another dismissable panel', () => {
   it('stays open when the other panel is clicked', () => {
     const onClose = vi.fn();
     render(
-      <QueryClientProvider client={new QueryClient()}>
-        <div data-app-root="">
-          <MiniDetailViewRenderer
-            section={WorkspaceSection.Notebooks}
-            record={record}
-            dataType={ExtendedEntitiesTypeDict.IonChannelModel}
-            enableAnimation={false}
-            onClose={onClose}
-            dismissOnOutsideInteraction
-          />
-          <div data-dismissable="">
-            <button type="button">assistant</button>
+      <MockedProvider showWarnings={false}>
+        <QueryClientProvider client={new QueryClient()}>
+          <div data-app-root="">
+            <MiniDetailViewRenderer
+              section={WorkspaceSection.Notebooks}
+              record={record}
+              dataType={ExtendedEntitiesTypeDict.IonChannelModel}
+              enableAnimation={false}
+              onClose={onClose}
+              dismissOnOutsideInteraction
+            />
+            <div data-dismissable="">
+              <button type="button">assistant</button>
+            </div>
+            <div data-dismissable="">
+              <button type="button" aria-label="expand AI assistant">
+                OBI Assistant
+              </button>
+            </div>
+            <button type="button">page</button>
           </div>
-          <div data-dismissable="">
-            <button type="button" aria-label="expand AI assistant">
-              OBI Assistant
-            </button>
-          </div>
-          <button type="button">page</button>
-        </div>
-      </QueryClientProvider>
+        </QueryClientProvider>
+      </MockedProvider>
     );
     expect(screen.getByTestId('mini-viewer').closest('[data-dismissable]')).not.toBeNull();
     fireEvent.mouseDown(screen.getByText('assistant'));

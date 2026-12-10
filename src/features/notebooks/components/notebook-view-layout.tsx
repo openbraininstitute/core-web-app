@@ -5,7 +5,8 @@ import {
   type TExtendedEntitiesTypeDict,
 } from '@/api/entitycore/types/extended-entity-type';
 import { tryCatch } from '@/api/utils';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { NotebookLabDocument } from '@/api/workspace-manager/gql/graphql';
+import { query } from '@/api/workspace-manager/server';
 import { config } from '@/config';
 import { ViewVariant, WorkspaceScope } from '@/constants';
 import { EntityTypeGroup } from '@/entity-configuration/domain/group';
@@ -50,7 +51,12 @@ export async function NotebookViewLayout({
   );
   if (error || !fetched) notFound();
   const entity = fetched as IAnalysisNotebookTemplate | IAnalysisNotebookResult;
-  const virtualLabData = await getVirtualLab({ id: virtualLabId }).catch(() => null);
+  const virtualLabData = await query({
+    query: NotebookLabDocument,
+    variables: { uuid: virtualLabId },
+  })
+    .then(({ data }) => data?.virtualLab)
+    .catch(() => null);
   const isCourse = !virtualLabData || !!virtualLabData.course;
 
   const isTemplate =

@@ -1,18 +1,15 @@
 import { LoadingOutlined } from '@ant-design/icons';
+import { useQuery } from '@apollo/client/react';
 import { AddressElement, Elements, PaymentElement, useStripe } from '@stripe/react-stripe-js';
-import { useQueries } from '@tanstack/react-query';
 
-import { getCountries } from '@/api/virtual-lab-svc/queries/config';
-import { getUserProfile } from '@/api/virtual-lab-svc/queries/user';
+import { BillingAddressDefaultsDocument } from '@/api/workspace-manager/gql/graphql';
 import { stripeAppearance, stripeFonts } from '@/features/stripe/style';
 import { makeBillingAddressFromStripeEvent } from '@/features/stripe/utils';
 import { Checkbox } from '@/ui/molecules/checkbox';
-import { keyBuilder } from '@/ui/use-query-keys/third-parties';
-import { keyBuilder as userKeyBuilder } from '@/ui/use-query-keys/user';
 import { cn } from '@/utils/css-class';
 
 import type { StripeElementsOptions, StripePaymentElementChangeEvent } from '@stripe/stripe-js';
-import type { TBillingAddress } from '@/api/virtual-lab-svc/queries/types';
+import type { BillingAddressInput } from '@/api/workspace-manager/gql/graphql';
 
 export const buildStripeFormOptions = (clientSecret: string): StripeElementsOptions => ({
   clientSecret,
@@ -30,31 +27,13 @@ function StripeAddressFields({
   onAddressChange,
 }: {
   disabled: boolean;
-  onAddressChange: (address: TBillingAddress | null) => void;
+  onAddressChange: (address: BillingAddressInput | null) => void;
 }) {
-  const { countries, profile, isLoading } = useQueries({
-    queries: [
-      {
-        queryKey: keyBuilder.countries(),
-        queryFn: getCountries,
-        staleTime: Infinity,
-      },
-      {
-        queryKey: userKeyBuilder.profile(),
-        queryFn: getUserProfile,
-        staleTime: Infinity,
-      },
-    ],
-    combine: ([countries, profile]) => {
-      return {
-        countries: countries.data?.map((p) => p.code),
-        profile: profile.data?.profile,
-        isLoading: countries.isLoading || profile.isLoading,
-      };
-    },
-  });
+  const { data, loading } = useQuery(BillingAddressDefaultsDocument);
+  const countries = data?.countries.map((c) => c.code);
+  const profile = data?.viewer.profile;
 
-  if (isLoading) {
+  if (loading) {
     return (
       <div className="py-2 flex items-center justify-center w-full bg-red-500">
         <LoadingOutlined spin className="text-lg" />
@@ -71,15 +50,15 @@ function StripeAddressFields({
         allowedCountries: countries,
         autocomplete: { mode: 'automatic' },
         defaultValues: {
-          firstName: profile?.first_name,
-          lastName: profile?.last_name,
+          firstName: profile?.firstName,
+          lastName: profile?.lastName,
           address: {
-            country: profile?.address.country ?? 'CH',
-            line1: profile?.address.street,
+            country: profile?.country ?? 'CH',
+            line1: profile?.address?.street,
             line2: '',
-            city: profile?.address.locality,
-            postal_code: profile?.address.postal_code,
-            state: profile?.address.region,
+            city: profile?.address?.locality,
+            postal_code: profile?.address?.postalCode,
+            state: profile?.address?.region,
           },
         },
       }}
@@ -94,7 +73,7 @@ function IsolatedStripeAddressElement({
   onAddressChange,
 }: {
   disabled: boolean;
-  onAddressChange: (address: TBillingAddress | null) => void;
+  onAddressChange: (address: BillingAddressInput | null) => void;
 }) {
   const stripe = useStripe();
 
@@ -117,10 +96,10 @@ export function BillingAddressElement({
   onSaveAddressChange,
   saveAddress,
 }: {
-  address: TBillingAddress | null;
+  address: BillingAddressInput | null;
   disabled?: boolean;
   framed?: boolean;
-  onAddressChange: (address: TBillingAddress | null) => void;
+  onAddressChange: (address: BillingAddressInput | null) => void;
   onSaveAddressChange: (checked: boolean) => void;
   saveAddress: boolean;
 }) {

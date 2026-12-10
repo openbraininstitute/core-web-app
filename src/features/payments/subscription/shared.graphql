@@ -1,0 +1,15 @@
+# Prices of the paid tiers; the plan text comes from Sanity, joined on `sanityId`.
+query SubscriptionTiers {
+  tiers {
+    uuid
+    code
+    sanityId
+    prices {
+      uuid
+      interval
+      currency
+      amountMinor
+      discountMinor
+    }
+  }
+}

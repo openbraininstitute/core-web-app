@@ -1,14 +1,13 @@
 'use client';
 
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useSuspenseQuery } from '@apollo/client/react';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
 
-import { listProjectMembers } from '@/api/virtual-lab-svc/queries/member';
+import { ProjectTeamDocument } from '@/api/workspace-manager/gql/graphql';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { InviteMembers } from '@/ui/segments/project/team/team-invitation';
 import { ListingMembers } from '@/ui/segments/project/team/team-listing';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 const StepDict = {
   Listing: 'listing',
@@ -21,9 +20,8 @@ export function TeamManager() {
   const { virtualLabId, projectId } = useWorkspace();
   const [currentStep, setCurrentStep] = useState<TStepDict>(StepDict.Listing);
 
-  const { data: currentProjectTeam } = useSuspenseQuery({
-    queryKey: keyBuilder.listProjectTeam({ virtualLabId, projectId }),
-    queryFn: () => listProjectMembers({ virtualLabId, projectId }),
+  const { data } = useSuspenseQuery(ProjectTeamDocument, {
+    variables: { virtualLabUuid: virtualLabId, projectUuid: projectId },
   });
 
   const handleAddMemberClick = () => setCurrentStep(StepDict.AddMember);
@@ -31,7 +29,7 @@ export function TeamManager() {
 
   return match(currentStep)
     .with(StepDict.Listing, () => (
-      <ListingMembers onAddMemberClick={handleAddMemberClick} list={currentProjectTeam} />
+      <ListingMembers onAddMemberClick={handleAddMemberClick} team={data} />
     ))
     .with(StepDict.AddMember, () => (
       <div className="animate-fade-in h-full">

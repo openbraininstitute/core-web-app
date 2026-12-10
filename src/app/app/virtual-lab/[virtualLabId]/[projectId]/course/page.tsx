@@ -1,13 +1,11 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@apollo/client/react';
 import { redirect, useParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import { fetchEnrolments, fetchSeats } from '@/api/virtual-lab-svc/queries/course';
-import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
-import { makeRoles } from '@/hooks/use-user-membership';
+import { CourseManagementDocument } from '@/api/workspace-manager/gql/graphql';
+import { useWorkspaceMembership } from '@/hooks/use-user-membership';
 import { Button } from '@/ui/molecules/button';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
@@ -15,10 +13,12 @@ import { AssignSeatsModal } from '@/ui/segments/project/course-assign-seats-moda
 import { DropSeatButton } from '@/ui/segments/project/drop-seat-button';
 import { RemainingCredit } from '@/ui/segments/project/remaining-credit';
 import { SeatRecoverability } from '@/ui/segments/project/seat-recoverability';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 type SortField = 'email' | 'student_id' | 'status' | 'activated' | 'dropped' | 'created' | 'seat';
 type SortOrder = 'asc' | 'desc';
+
+/** The server's largest page. */
+const PAGE = 100;
 
 function SortableHeader({
   field,
@@ -80,14 +80,8 @@ export default function CoursePage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [sortField, setSortField] = useState<SortField>('email');
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
-  const queryClient = useQueryClient();
-
-  const userGroupsQuery = useQuery({
-    queryKey: keyBuilder.membership(),
-    queryFn: getUserGroups,
-  });
-
-  const { isVirtualLabAdmin } = makeRoles(userGroupsQuery.data, virtualLabId, undefined);
+  const membership = useWorkspaceMembership({ virtualLabId });
+  const { isVirtualLabAdmin } = membership;
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -98,40 +92,46 @@ export default function CoursePage() {
     }
   };
 
-  // Fetch virtual lab to get course ID
-  const labQuery = useQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId }),
-    queryFn: () => getVirtualLab({ id: virtualLabId }),
-    enabled: !!virtualLabId,
+  // Seats and enrolments are read whole: each list grows by a page until it has no next one.
+  // Assigning or dropping evicts both lists (evictCourseLists), so they are read again.
+  const [limits, setLimits] = useState({ seats: PAGE, enrolments: PAGE });
+  const labQuery = useQuery(CourseManagementDocument, {
+    variables: {
+      virtualLabUuid: virtualLabId,
+      seatLimit: limits.seats,
+      enrolmentLimit: limits.enrolments,
+    },
+    // Only lab admins may read seats and enrolments; anyone else is sent away below.
+    skip: !isVirtualLabAdmin,
   });
+  const { fetchMore } = labQuery;
+  const course = labQuery.data?.virtualLab?.course;
+  const moreSeats = !!course?.seats.pageInfo.hasNextPage;
+  const moreEnrolments = !!course?.enrolments.pageInfo.hasNextPage;
 
-  const courseId = labQuery.data?.course?.id;
+  useEffect(() => {
+    if (!moreSeats && !moreEnrolments) return;
+    // A list with no next page asks past its end and gets an empty page: harmless.
+    fetchMore({
+      variables: {
+        seatOffset: limits.seats,
+        seatLimit: PAGE,
+        enrolmentOffset: limits.enrolments,
+        enrolmentLimit: PAGE,
+      },
+    }).then(() =>
+      setLimits((prev) => ({
+        seats: prev.seats + (moreSeats ? PAGE : 0),
+        enrolments: prev.enrolments + (moreEnrolments ? PAGE : 0),
+      }))
+    );
+  }, [moreSeats, moreEnrolments, fetchMore, limits]);
 
-  const handleCourseDataChange = () => {
-    queryClient.invalidateQueries({ queryKey: keyBuilder.seats({ courseId: courseId as string }) });
-    queryClient.invalidateQueries({
-      queryKey: keyBuilder.enrolments({ courseId: courseId as string }),
-    });
-  };
-
-  // Fetch seats and enrolments using the course ID
-  const seatsQuery = useQuery({
-    queryKey: keyBuilder.seats({ courseId: courseId as string }),
-    queryFn: () => fetchSeats(courseId as string),
-    enabled: !!courseId,
-  });
-
-  const enrolmentsQuery = useQuery({
-    queryKey: keyBuilder.enrolments({ courseId: courseId as string }),
-    queryFn: () => fetchEnrolments(courseId as string),
-    enabled: !!courseId,
-  });
-
-  if (!userGroupsQuery.isError && !isVirtualLabAdmin) {
+  if (!membership.isLoading && !isVirtualLabAdmin) {
     redirect('/app/virtual-lab/forbidden');
   }
 
-  if (labQuery.isPending) {
+  if (membership.isLoading || labQuery.loading) {
     return (
       <div className="p-6">
         <Skeleton className="mb-4 h-10" />
@@ -142,7 +142,7 @@ export default function CoursePage() {
     );
   }
 
-  if (labQuery.isError) {
+  if (labQuery.error) {
     return (
       <div className="flex h-full items-center justify-center">
         <div className="text-center">
@@ -153,7 +153,7 @@ export default function CoursePage() {
     );
   }
 
-  if (!courseId) {
+  if (!course) {
     return (
       <div className="flex h-full items-center justify-center">
         <div className="text-center">
@@ -164,31 +164,13 @@ export default function CoursePage() {
     );
   }
 
-  if (seatsQuery.isPending || enrolmentsQuery.isPending) {
-    return (
-      <div className="p-6">
-        <Skeleton className="mb-4 h-10" />
-        <Skeleton className="mb-4 h-10" />
-        <Skeleton className="mb-4 h-10" />
-        <Skeleton className="h-10" />
-      </div>
-    );
-  }
-
-  if (seatsQuery.isError || enrolmentsQuery.isError) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-xl font-bold text-red-600">Error loading course data</h2>
-          <p className="mt-2 text-gray-600">Failed to fetch seats or enrolments</p>
-        </div>
-      </div>
-    );
-  }
-
-  const seats = seatsQuery.data?.data || [];
-  let enrolments = enrolmentsQuery.data?.enrolments || [];
-  const course = labQuery.data?.course;
+  const courseId = course.uuid;
+  const seats = course.seats.items;
+  const previouslyDropped = new Map(seats.map((seat) => [seat.uuid, seat.previouslyDropped]));
+  let enrolments = course.enrolments.items.map((e) => ({
+    ...e,
+    previouslyDropped: (e.seatUuid && previouslyDropped.get(e.seatUuid)) || false,
+  }));
 
   // Sort enrolments
   enrolments = [...enrolments].sort((a, b) => {
@@ -197,32 +179,32 @@ export default function CoursePage() {
 
     switch (sortField) {
       case 'email':
-        aVal = a.contact_email;
-        bVal = b.contact_email;
+        aVal = a.contactEmail;
+        bVal = b.contactEmail;
         break;
       case 'student_id':
-        aVal = a.student_id;
-        bVal = b.student_id;
+        aVal = a.studentId;
+        bVal = b.studentId;
         break;
       case 'status':
-        aVal = a.claimed_by ? 'claimed' : 'unclaimed';
-        bVal = b.claimed_by ? 'claimed' : 'unclaimed';
+        aVal = a.claimedBy ? 'claimed' : 'unclaimed';
+        bVal = b.claimedBy ? 'claimed' : 'unclaimed';
         break;
       case 'activated':
-        aVal = a.activated_at ? new Date(a.activated_at) : new Date(0);
-        bVal = b.activated_at ? new Date(b.activated_at) : new Date(0);
+        aVal = a.activatedAt ? new Date(a.activatedAt) : new Date(0);
+        bVal = b.activatedAt ? new Date(b.activatedAt) : new Date(0);
         break;
       case 'dropped':
-        aVal = a.is_dropped ? 1 : 0;
-        bVal = b.is_dropped ? 1 : 0;
+        aVal = a.isDropped ? 1 : 0;
+        bVal = b.isDropped ? 1 : 0;
         break;
       case 'created':
-        aVal = new Date(a.created_at);
-        bVal = new Date(b.created_at);
+        aVal = new Date(a.createdAt);
+        bVal = new Date(b.createdAt);
         break;
       case 'seat':
-        aVal = a.seat?.id ? 1 : 0;
-        bVal = b.seat?.id ? 1 : 0;
+        aVal = a.seatUuid ? 1 : 0;
+        bVal = b.seatUuid ? 1 : 0;
         break;
       default:
         aVal = '';
@@ -242,11 +224,13 @@ export default function CoursePage() {
       {course && (
         <div className="mb-8 rounded-lg border border-gray-200 bg-gray-50 p-6">
           <div className="mb-4 flex items-center gap-3">
-            <h2 className="text-lg font-semibold text-primary-9">{labQuery.data?.name}</h2>
+            <h2 className="text-lg font-semibold text-primary-9">
+              {labQuery.data?.virtualLab?.name}
+            </h2>
             {(() => {
               const now = new Date();
-              const endDate = new Date(course.end_date);
-              const startDate = new Date(course.start_date);
+              const endDate = new Date(course.endDate);
+              const startDate = new Date(course.startDate);
               const isPast = now > endDate;
               const isActive = now >= startDate && now <= endDate;
 
@@ -269,7 +253,7 @@ export default function CoursePage() {
             <div>
               <p className="text-sm font-medium text-gray-600">Start date</p>
               <p className="mt-1 text-base text-gray-900">
-                {new Date(course.start_date).toLocaleDateString()}
+                {new Date(course.startDate).toLocaleDateString()}
               </p>
             </div>
             <div>
@@ -300,11 +284,11 @@ export default function CoursePage() {
                 </Tooltip>
               </div>
               <p className="mt-1 text-base text-gray-900">
-                {new Date(course.last_drop_date).toLocaleDateString()}
+                {new Date(course.lastDropDate).toLocaleDateString()}
               </p>
               {(() => {
                 const now = new Date();
-                const period1EndDate = new Date(course.last_drop_date);
+                const period1EndDate = new Date(course.lastDropDate);
                 const isPeriod1Past = now > period1EndDate;
 
                 return (
@@ -321,7 +305,7 @@ export default function CoursePage() {
             <div>
               <p className="text-sm font-medium text-gray-600">End date</p>
               <p className="mt-1 text-base text-gray-900">
-                {new Date(course.end_date).toLocaleDateString()}
+                {new Date(course.endDate).toLocaleDateString()}
               </p>
             </div>
           </div>
@@ -333,9 +317,9 @@ export default function CoursePage() {
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-semibold text-primary-8">Seats</h2>
           {(() => {
-            const availableSeats = seats.filter((seat) => !seat.enrolment_id).length;
+            const availableSeats = seats.filter((seat) => !seat.enrolmentUuid).length;
             const hasAvailableSeats = availableSeats > 0;
-            const isPeriod1Ended = course ? new Date() > new Date(course.last_drop_date) : false;
+            const isPeriod1Ended = course ? new Date() > new Date(course.lastDropDate) : false;
             const isButtonDisabled = !hasAvailableSeats || isPeriod1Ended;
             const button = (
               <Button
@@ -347,7 +331,7 @@ export default function CoursePage() {
               </Button>
             );
             if (isPeriod1Ended && course) {
-              const period1Date = new Date(course.last_drop_date).toLocaleDateString();
+              const period1Date = new Date(course.lastDropDate).toLocaleDateString();
               return (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -363,7 +347,7 @@ export default function CoursePage() {
           })()}
         </div>
         {(() => {
-          const assignedSeats = seats.filter((seat) => seat.enrolment_id).length;
+          const assignedSeats = seats.filter((seat) => seat.enrolmentUuid).length;
           const totalSeats = seats.length;
           return (
             <div className="text-3xl font-bold text-primary-9">
@@ -445,48 +429,48 @@ export default function CoursePage() {
               </thead>
               <tbody>
                 {enrolments.map((enrolment) => (
-                  <tr key={enrolment.id} className="border-t border-gray-200">
-                    <td className="px-4 py-3 text-sm text-gray-900">{enrolment.contact_email}</td>
-                    <td className="px-4 py-3 text-sm text-gray-600">{enrolment.student_id}</td>
+                  <tr key={enrolment.uuid} className="border-t border-gray-200">
+                    <td className="px-4 py-3 text-sm text-gray-900">{enrolment.contactEmail}</td>
+                    <td className="px-4 py-3 text-sm text-gray-600">{enrolment.studentId}</td>
                     <td className="px-4 py-3 text-sm">
                       <span
                         className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
-                          enrolment.claimed_by
+                          enrolment.claimedBy
                             ? 'bg-blue-100 text-blue-800'
                             : 'bg-yellow-100 text-yellow-800'
                         }`}
                       >
-                        {enrolment.claimed_by ? 'Claimed' : 'Unclaimed'}
+                        {enrolment.claimedBy ? 'Claimed' : 'Unclaimed'}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-600">
-                      {enrolment.activated_at
-                        ? new Date(enrolment.activated_at).toLocaleDateString()
+                      {enrolment.activatedAt
+                        ? new Date(enrolment.activatedAt).toLocaleDateString()
                         : '-'}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <span
                         className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
-                          enrolment.is_dropped
+                          enrolment.isDropped
                             ? 'bg-red-100 text-red-800'
                             : 'bg-green-100 text-green-800'
                         }`}
                       >
-                        {enrolment.is_dropped ? 'Yes' : 'No'}
+                        {enrolment.isDropped ? 'Yes' : 'No'}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-600">
-                      {new Date(enrolment.created_at).toLocaleDateString()}
+                      {new Date(enrolment.createdAt).toLocaleDateString()}
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <span
                         className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
-                          enrolment.seat?.id
+                          enrolment.seatUuid
                             ? 'bg-green-100 text-green-800'
                             : 'bg-gray-100 text-gray-800'
                         }`}
                       >
-                        {enrolment.seat?.id ? 'Yes' : 'No'}
+                        {enrolment.seatUuid ? 'Yes' : 'No'}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-600">
@@ -500,8 +484,8 @@ export default function CoursePage() {
                         <DropSeatButton
                           course={course}
                           courseId={courseId}
+                          virtualLabId={virtualLabId}
                           enrolment={enrolment}
-                          onSuccess={handleCourseDataChange}
                         />
                       )}
                     </td>
@@ -516,9 +500,10 @@ export default function CoursePage() {
       <AssignSeatsModal
         open={isModalOpen}
         courseId={courseId}
+        virtualLabId={virtualLabId}
+        templateProjectId={course.templateProjectUuid}
         enrolments={enrolments}
         onClose={() => setIsModalOpen(false)}
-        onSuccess={handleCourseDataChange}
       />
     </div>
   );

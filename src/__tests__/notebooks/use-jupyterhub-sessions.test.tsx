@@ -1,3 +1,4 @@
+import { MockedProvider } from '@apollo/client/testing/react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,7 +14,6 @@ const services = vi.hoisted(() => ({
   getNotebookSessionActivity: vi.fn(),
 }));
 const notification = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
-const virtualLab = vi.hoisted(() => ({ getVirtualLab: vi.fn() }));
 
 vi.mock('@/services/notebooks', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -26,9 +26,9 @@ vi.mock('@/components/notification', () => ({ useAppNotification: () => notifica
 vi.mock('@/features/low-credits', () => ({
   useLowCredits: () => ({ reportError: () => false, creditsModal: null }),
 }));
-vi.mock('@/api/virtual-lab-svc/queries/virtual-lab', () => virtualLab);
 vi.mock('@/config', () => ({ config: { DEPLOYMENT_ENV: 'production' } }));
 
+import { NotebookLabDocument } from '@/api/workspace-manager/gql/graphql';
 import { useJupyterHubSessions, useRunNotebook } from '@/features/notebooks/hooks/use-run-notebook';
 
 const session = (overrides: Record<string, unknown> = {}) => ({
@@ -349,14 +349,29 @@ describe('useJupyterHubSessions panels', () => {
 describe('useRunNotebook', () => {
   const ASSETS = [{ id: 'a', label: 'jupyter_notebook', path: 'nb/a.ipynb' }];
 
+  const LAB_MOCK = {
+    request: { query: NotebookLabDocument, variables: { uuid: 'vlab' } },
+    result: {
+      data: {
+        virtualLab: { __typename: 'VirtualLab', uuid: 'vlab', computeCell: 'CELL_A', course: null },
+      },
+    },
+  };
+
   function setupRun() {
     services.listNotebookSessions.mockResolvedValue({ sessions: [], max_sessions: 3 });
-    virtualLab.getVirtualLab.mockResolvedValue({ compute_cell: 'cell_a' });
     services.getNotebookProfiles.mockResolvedValue({ profiles: [], default_profile: null });
+    const Inner = wrapperFor(newClient());
     return renderHook(
       // biome-ignore lint/suspicious/noExplicitAny: minimal asset for the test
       () => useRunNotebook({ id: 'tpl', assets: ASSETS as any }),
-      { wrapper: wrapperFor(newClient()) }
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <MockedProvider mocks={[LAB_MOCK]}>
+            <Inner>{children}</Inner>
+          </MockedProvider>
+        ),
+      }
     );
   }
 

@@ -1,15 +1,17 @@
 import { WarningOutlined } from '@ant-design/icons';
+import { skipToken, useQuery } from '@apollo/client/react';
 import { RiArrowLeftRightLine, RiShoppingCart2Line } from '@remixicon/react';
-import { useQuery } from '@tanstack/react-query';
 
+import {
+  ProjectBalanceDocument,
+  VirtualLabBalanceDocument,
+} from '@/api/workspace-manager/gql/graphql';
 import { PricingButton } from '@/features/credits';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
-import { getVirtualLabAccountBalance } from '@/services/virtual-lab/labs';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { Card, CardContent } from '@/ui/molecules/card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
 type Props = {
@@ -20,17 +22,21 @@ type Props = {
 export function BalanceCard({ onTransferCredits, onBuyCredits }: Props) {
   const { virtualLabId, projectId } = useWorkspace();
 
-  const { data } = useQuery({
-    queryKey: keyBuilder.accounting({ virtualLabId }),
-    queryFn: () => getVirtualLabAccountBalance({ virtualLabId, includeProjects: true }),
-  });
-
   const { isVirtualLabAdmin: isAdmin } = useWorkspaceMembership({
     virtualLabId,
     projectId,
   });
-  const ProjectBalance = data?.data.projects?.find((p) => p.proj_id === projectId);
-  const virtualLabBalance = data?.data?.balance ?? 0;
+  // errorPolicy "all": a balance nulled by an accounting timeout shows as unknown ("—")
+  const { data: lab, loading: labLoading } = useQuery(
+    VirtualLabBalanceDocument,
+    isAdmin ? { variables: { virtualLabUuid: virtualLabId }, errorPolicy: 'all' } : skipToken
+  );
+  const { data: project, loading: projectLoading } = useQuery(ProjectBalanceDocument, {
+    variables: { projectUuid: projectId },
+    errorPolicy: 'all',
+  });
+  const virtualLabBalance = labLoading ? null : (lab?.virtualLab?.balance?.balance ?? '—');
+  const projectBalance = projectLoading ? null : (project?.project?.balance?.balance ?? '—');
 
   return (
     <Card shadowless>
@@ -50,7 +56,7 @@ export function BalanceCard({ onTransferCredits, onBuyCredits }: Props) {
             data-testid="project-credits-balance"
           >
             <div className="font-light">Project credits</div>
-            <div className="text-xl font-bold">{ProjectBalance?.balance}</div>
+            <div className="text-xl font-bold">{projectBalance}</div>
           </div>
         </div>
 

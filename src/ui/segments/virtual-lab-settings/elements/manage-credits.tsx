@@ -1,29 +1,30 @@
 'use client';
 
 import { ArrowLeftOutlined, LoadingOutlined, SwapOutlined } from '@ant-design/icons';
+import { skipToken, useMutation, useQuery } from '@apollo/client/react';
 import { RiArrowRightSLine } from '@remixicon/react';
-import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { Select } from 'antd';
-import { get } from 'es-toolkit/compat';
 import { AnimatePresence, motion } from 'motion/react';
 import { type ReactNode, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 
-import { listProjects } from '@/api/virtual-lab-svc/queries/project';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { errorMessage, unwrapPayload } from '@/api/workspace-manager/errors';
+import {
+  AssignProjectBudgetDocument,
+  ProjectBalanceDocument,
+  ReverseProjectBudgetDocument,
+  TransferCreditsLabDocument,
+} from '@/api/workspace-manager/gql/graphql';
 import { CoinsIcon } from '@/components/icons/buttons';
 import { useAppNotification } from '@/components/notification';
-import { getVirtualLabAccountBalance } from '@/services/virtual-lab/labs';
-import { assignProjectBudget, reverseProjectBudget } from '@/services/virtual-lab/projects';
+import { evictBalances } from '@/features/payments/cache';
+import { useIntentKeys } from '@/features/payments/hooks';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Badge } from '@/ui/molecules/badge';
 import { Button } from '@/ui/molecules/button';
 import { Input } from '@/ui/molecules/input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
-
-import type { ProjectBalance } from '@/types/accounting';
 
 const PROJECT_SELECT_TRIGGER_CLASSNAME = cn(
   'w-full h-10! min-h-10! bg-transparent',
@@ -116,7 +117,7 @@ function TransferEndpointCard({
   footer,
   className,
 }: {
-  balance: number;
+  balance: string;
   heading: string;
   entityLabel: string;
   coinsIconClassName?: string;
@@ -218,39 +219,24 @@ export type ManageCreditsStepHandle = {
   isPending: boolean;
 };
 
-type TransferDirection = 'vlab->proj' | 'proj->vlab';
+/** A balance for display; "—" while unknown (loading, or accounting timed out). */
+function displayBalance(balance: string | null | undefined): string {
+  const n = Number(balance);
+  return balance != null && Number.isFinite(n) ? String(n) : '—';
+}
 
-async function transferCredits({
-  virtualLabId,
-  projectId,
-  amount,
-  direction,
-}: {
-  virtualLabId?: string;
-  projectId?: string;
-  amount?: number;
-  direction: TransferDirection;
-}) {
-  if (!virtualLabId || !projectId) {
-    throw new Error('Virtual lab ID and project ID are required');
-  }
-  if (!amount) {
-    throw new Error('Amount is required');
-  }
-
-  if (direction === 'vlab->proj') {
-    await assignProjectBudget({
-      virtualLabId,
-      projectId,
-      amount,
-    });
-  } else if (direction === 'proj->vlab') {
-    await reverseProjectBudget({
-      virtualLabId,
-      projectId,
-      amount,
-    });
-  } else throw new Error('Transfer type not supported');
+/** Lab and project balances move on the server; read both again. A finished move returns
+ * the project's new balance, so only an unfinished one (`processing`) drops it too. */
+function refreshBalances(
+  cache: Parameters<typeof evictBalances>[0],
+  virtualLabUuid: string,
+  projectUuid: string,
+  payload: { processing: boolean; project: unknown } | undefined
+) {
+  evictBalances(cache, {
+    virtualLabUuid,
+    projectUuids: payload?.processing || !payload?.project ? [projectUuid] : [],
+  });
 }
 
 export function TransferCredits({
@@ -269,7 +255,6 @@ export function TransferCredits({
     footer?: string;
   };
 }) {
-  const queryClient = useQueryClient();
   const [amount, setAmount] = useState<string>('');
   const [swapPhase, setSwapPhase] = useState<SwapCardPhase>('idle');
   const [swapSpinTurns, setSwapSpinTurns] = useState(0);
@@ -280,136 +265,106 @@ export function TransferCredits({
   const swapTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const { projectId } = useWorkspace();
   const prefersReducedMotion = usePrefersReducedMotion();
+  const transferKeys = useIntentKeys();
 
-  const [labDetails, accountingRes, projectsRes] = useQueries({
-    queries: [
-      {
-        queryKey: keyBuilder.getOneLab({ virtualLabId }),
-        queryFn: () => getVirtualLab({ id: virtualLabId }),
-        enabled: Boolean(virtualLabId),
-      },
-      {
-        queryKey: keyBuilder.accounting({ virtualLabId }),
-        queryFn: () => getVirtualLabAccountBalance({ virtualLabId, includeProjects: true }),
-        enabled: Boolean(virtualLabId),
-      },
-      {
-        queryKey: keyBuilder.listWorkspaceProjects({ virtualLabId }),
-        // TODO: do not fetch by fixed page_size
-        // make it loop through pages until it gets all projects
-        queryFn: () => listProjects({ virtualLabId, pagination: { page: 1, page_size: 40 } }),
-        enabled: Boolean(virtualLabId),
-      },
-    ],
+  // errorPolicy "all": a balance nulled by an accounting timeout shows as unknown ("—")
+  const { data: labData, loading: projectsLoading } = useQuery(TransferCreditsLabDocument, {
+    variables: { virtualLabUuid: virtualLabId },
+    errorPolicy: 'all',
   });
+  // only the chosen project's balance is shown: one accounting read, not one per project
+  const { data: projectData } = useQuery(
+    ProjectBalanceDocument,
+    selectedProjectId
+      ? { variables: { projectUuid: selectedProjectId }, errorPolicy: 'all' }
+      : skipToken
+  );
 
-  const projects = useMemo(() => {
-    const list = (projectsRes?.data?.data ?? []).map((p) => ({
-      value: String(p.id),
-      label: String(p.name ?? ''),
-    }));
-    return list;
-  }, [projectsRes]);
+  const projects = useMemo(
+    () =>
+      // ponytail: first 100 projects (the page maximum); page through them if labs grow past it
+      (labData?.virtualLab?.projects.items ?? []).map((p) => ({
+        value: p.uuid,
+        label: p.name,
+      })),
+    [labData]
+  );
 
   const selectedProjectName = useMemo(
     () => projects.find((p) => p.value === selectedProjectId)?.label ?? '',
     [projects, selectedProjectId]
   );
 
-  const { mutateAsync: transferCreditsAsync, isPending } = useMutation({
-    mutationKey: [
-      {
-        key: 'transfer-credits',
-        virtualLabId,
-        selectedProjectId,
-        direction: isLabToProject ? 'vlab->proj' : 'proj->vlab',
-      },
-    ],
-    retry: 1,
-    mutationFn: () =>
-      transferCredits({
-        virtualLabId,
-        projectId: selectedProjectId,
-        amount: Number(amount),
-        direction: isLabToProject ? 'vlab->proj' : 'proj->vlab',
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: keyBuilder.accounting({ virtualLabId }) });
-      if (selectedProjectId) {
-        await queryClient.invalidateQueries({
-          queryKey: keyBuilder.wallet({ virtualLabId, projectId: selectedProjectId }),
-        });
+  const virtualLabBalance = displayBalance(labData?.virtualLab?.balance?.balance);
+  const selectedProjectBalance = displayBalance(projectData?.project?.balance?.balance);
+  const virtualLabName = labData?.virtualLab?.name ?? 'Virtual Lab';
+
+  const [assign, assignState] = useMutation(AssignProjectBudgetDocument);
+  const [reverse, reverseState] = useMutation(ReverseProjectBudgetDocument);
+  const isPending = assignState.loading || reverseState.loading;
+
+  const transferCreditsAsync = async () => {
+    if (!selectedProjectId || !Number(amount)) return;
+    const input = { projectUuid: selectedProjectId, amount };
+    // one key per transfer: "Transfer" again after an error never moves the credits twice
+    const context = {
+      idempotencyKey: transferKeys.keyFor(`${isLabToProject}:${selectedProjectId}:${amount}`),
+    };
+    try {
+      if (isLabToProject) {
+        await assign({
+          variables: { input },
+          context,
+          update: (cache, { data }) =>
+            refreshBalances(cache, virtualLabId, selectedProjectId, data?.assignProjectBudget),
+        }).then(({ data }) => unwrapPayload(data?.assignProjectBudget));
+      } else {
+        await reverse({
+          variables: { input },
+          context,
+          update: (cache, { data }) =>
+            refreshBalances(cache, virtualLabId, selectedProjectId, data?.reverseProjectBudget),
+        }).then(({ data }) => unwrapPayload(data?.reverseProjectBudget));
       }
-      notify.success({
-        message: <span className="text-primary-9 text-lg font-bold">Credits transfer</span>,
-        description: (
-          <div className="flex items-center gap-2">
-            {isLabToProject && (
-              <span>
-                You transferred <span className="text-primary-9 font-bold">{amount}</span> credits
-                to <span className="text-primary-9 font-bold">{selectedProjectName}</span>
-              </span>
-            )}
-            {!isLabToProject && (
-              <span>
-                You transferred <span className="text-primary-9 font-bold">{amount}</span> credits
-                from <span className="text-primary-9 font-bold">{selectedProjectName}</span> to{' '}
-                <span className="text-primary-9 font-bold">{virtualLabName}</span>
-              </span>
-            )}
-          </div>
-        ),
-        placement: 'topRight',
-        key: 'transfer-credits-success',
-      });
-      setAmount('');
-    },
-    onError: (error) => {
-      const codeError = get(error, 'cause.error_code', 'DEFAULT');
-      const description = {
-        EXTERNAL_SERVICE_ERROR: get(
-          error,
-          'cause.message',
-          'An external service error occurred. Please try again.'
-        ),
-        DEFAULT: 'There was an error transferring credits. Please try again.',
-      };
+    } catch (error) {
+      // COURSE_LAB_BUDGET_LOCKED and other refusals carry their own message
       notify.error({
         message: <span className="text-primary-9 text-lg font-bold">Credits transfer</span>,
         description: (
           <div className="flex flex-col items-start gap-2">
-            <span>{description[codeError]}</span>
+            <span>{errorMessage(error)}</span>
           </div>
         ),
         placement: 'topRight',
         key: 'transfer-credits-error',
       });
-    },
-  });
-
-  const balanceMap: Map<string, number> = useMemo(() => {
-    const map = new Map<string, number>();
-    const balances = (accountingRes?.data?.data?.projects ?? []) as Array<ProjectBalance>;
-    for (const item of balances) {
-      const numericBalance = typeof item.balance === 'string' ? Number(item.balance) : item.balance;
-      map.set(item.proj_id, Number.isFinite(numericBalance) ? numericBalance : 0);
+      return;
     }
-    return map;
-  }, [accountingRes]);
-
-  const virtualLabBalance: number = useMemo(() => {
-    const bal = accountingRes?.data?.data?.balance ?? '0';
-    const numeric = typeof bal === 'string' ? Number(bal) : bal;
-    return Number.isFinite(numeric as number) ? (numeric as number) : 0;
-  }, [accountingRes]);
-
-  const selectedProjectBalance: number = useMemo(() => {
-    return selectedProjectId ? (balanceMap.get(selectedProjectId) ?? 0) : 0;
-  }, [balanceMap, selectedProjectId]);
-
-  const virtualLabName = useMemo(() => {
-    return labDetails?.data?.name ?? 'Virtual Lab';
-  }, [labDetails]);
+    transferKeys.reset();
+    notify.success({
+      message: <span className="text-primary-9 text-lg font-bold">Credits transfer</span>,
+      description: (
+        <div className="flex items-center gap-2">
+          {isLabToProject && (
+            <span>
+              You transferred <span className="text-primary-9 font-bold">{amount}</span> credits to{' '}
+              <span className="text-primary-9 font-bold">{selectedProjectName}</span>
+            </span>
+          )}
+          {!isLabToProject && (
+            <span>
+              You transferred <span className="text-primary-9 font-bold">{amount}</span> credits
+              from <span className="text-primary-9 font-bold">{selectedProjectName}</span> to{' '}
+              <span className="text-primary-9 font-bold">{virtualLabName}</span>
+            </span>
+          )}
+        </div>
+      ),
+      placement: 'topRight',
+      key: 'transfer-credits-success',
+    });
+    setAmount('');
+  };
 
   useEffect(() => {
     return () => {
@@ -460,7 +415,7 @@ export function TransferCredits({
     }
   }, []);
 
-  const selectLoading = projectsRes.isLoading;
+  const selectLoading = projectsLoading;
   const selectDisabled = isPending;
   const handleProjectChange = (value: string) => setSelectedProjectId(value);
 
@@ -563,7 +518,7 @@ export function TransferCredits({
               <TransferEndpointCard
                 heading="From"
                 entityLabel={isLabToProject ? 'Virtual Lab' : 'Project'}
-                balance={isLabToProject ? (virtualLabBalance ?? 0) : selectedProjectBalance}
+                balance={isLabToProject ? virtualLabBalance : selectedProjectBalance}
                 coinsIconClassName="text-primary-9"
                 footer={fromFooter}
               />
@@ -596,7 +551,7 @@ export function TransferCredits({
               <TransferEndpointCard
                 heading="To"
                 entityLabel={isLabToProject ? 'Project' : 'Virtual Lab'}
-                balance={isLabToProject ? selectedProjectBalance : (virtualLabBalance ?? 0)}
+                balance={isLabToProject ? selectedProjectBalance : virtualLabBalance}
                 footer={toFooter}
               />
             </motion.div>
@@ -656,7 +611,7 @@ export function TransferCredits({
                   'bg-primary-9 text-white group-hover:bg-primary-8 group-disabled:bg-neutral-2! group-disabled:text-neutral-4! [&_svg]:size-5!',
               }}
               disabled={isPending || !Number(amount)}
-              onClick={() => transferCreditsAsync()}
+              onClick={() => void transferCreditsAsync()}
               iconPosition="end"
             />
           </div>

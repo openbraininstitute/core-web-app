@@ -1,99 +1,83 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { get, isNil } from 'es-toolkit/compat';
+import { useMutation, useQuery } from '@apollo/client/react';
 import { useSession } from 'next-auth/react';
 
+import { unwrapPayload } from '@/api/workspace-manager/errors';
 import {
-  getOnboardingStatus,
-  updateOnboardingStatus,
-} from '@/api/virtual-lab-svc/queries/onboarding';
+  SetOnboardingStatusDocument,
+  ViewerOnboardingDocument,
+} from '@/api/workspace-manager/gql/graphql';
+import { log } from '@/utils/logger';
 
-import type {
-  TOnboardingFeature,
-  VlmOnboardingResponse,
-} from '@/api/virtual-lab-svc/queries/types';
+import type { OnboardingFeature } from '@/api/workspace-manager/gql/graphql';
 
-export const onboardingKeys = {
-  all: ['onboarding'] as const,
-  status: () => [...onboardingKeys.all, 'status'] as const,
-};
+const FEATURES: ReadonlySet<string> = new Set<OnboardingFeature>([
+  'WORKSPACE_DATA',
+  'WORKSPACE_PROJECT',
+  'WORKSPACE_WORKFLOW',
+  'SIMULATION_SPIKE_REPLAY',
+]);
+
+/** The server feature a tour is saved under (`workspace-data` → `WORKSPACE_DATA`), or null for
+ * a tour the server does not track. */
+export function toOnboardingFeature(tour: string): OnboardingFeature | null {
+  const feature = tour.toUpperCase().replaceAll('-', '_');
+  return FEATURES.has(feature) ? (feature as OnboardingFeature) : null;
+}
 
 /**
- * fetching onboarding status
+ * fetching onboarding status, one entry per feature
  */
 export function useOnboardingStatus() {
   const session = useSession();
-
-  const query = useQuery({
-    queryKey: onboardingKeys.status(),
-    queryFn: getOnboardingStatus,
-    staleTime: Infinity,
-    retry: 2,
-    enabled: session.status === 'authenticated',
-    select: (response: VlmOnboardingResponse) => response.data,
+  const query = useQuery(ViewerOnboardingDocument, {
+    skip: session.status !== 'authenticated',
   });
 
   return {
-    data: query.data,
-    isLoading: query.isLoading,
-    isFetched: query.isFetched,
-    isError: query.isError,
+    data: query.data?.viewer.onboarding,
+    isLoading: query.loading,
+    isFetched: query.data !== undefined || query.error !== undefined,
+    isError: query.error !== undefined,
     error: query.error,
     refetch: query.refetch,
   };
 }
 
 /**
- * updating onboarding status
+ * updating onboarding status. The answer lists every feature, so the cached statuses (keyed by
+ * feature) update themselves.
  */
 export function useUpdateOnboardingStatus() {
-  const queryClient = useQueryClient();
+  const [setStatus, { loading, error }] = useMutation(SetOnboardingStatusDocument);
 
-  const mutation = useMutation({
-    mutationFn: async ({
-      tour,
-      completed,
-      current_step,
-      dismissed,
-    }: {
-      tour: TOnboardingFeature;
-      completed?: boolean;
-      current_step?: number | null;
-      dismissed?: boolean;
-    }) => {
-      const payload: {
-        completed?: boolean | null;
-        current_step?: number | null;
-        dismissed?: boolean | null;
-      } = {};
-
-      if (!isNil(completed)) {
-        payload.completed = completed;
-      }
-      if (!isNil(current_step)) {
-        payload.current_step = current_step;
-      }
-      if (!isNil(dismissed)) {
-        payload.dismissed = dismissed;
-      }
-
-      return updateOnboardingStatus({ feature: tour, payload });
-    },
-    onError() {
-      queryClient.invalidateQueries({ queryKey: onboardingKeys.status() });
-    },
-    onSuccess: (data, vars) => {
-      const tourStatus = get(data.data, `${vars.tour}`, null);
-      const isDone = tourStatus?.completed || tourStatus?.dismissed;
-      if (isDone) {
-        queryClient.invalidateQueries({ queryKey: onboardingKeys.status() });
-      }
-    },
-  });
+  const mutateAsync = async ({
+    tour,
+    completed,
+    current_step,
+    dismissed,
+  }: {
+    tour: string;
+    completed?: boolean;
+    current_step?: number | null;
+    dismissed?: boolean;
+  }) => {
+    const feature = toOnboardingFeature(tour);
+    if (!feature) return;
+    const { data } = await setStatus({
+      variables: {
+        input: { feature, completed, currentStep: current_step ?? undefined, dismissed },
+      },
+    });
+    unwrapPayload(data?.setOnboardingStatus);
+  };
 
   return {
-    mutate: mutation.mutate,
-    mutateAsync: mutation.mutateAsync,
-    isLoading: mutation.isPending,
-    error: mutation.error,
+    // A failed save only means the tour may show again; never worth an error on screen.
+    mutate: (vars: Parameters<typeof mutateAsync>[0]) => {
+      mutateAsync(vars).catch((e) => log('warn', 'Failed to save onboarding status', e));
+    },
+    mutateAsync,
+    isLoading: loading,
+    error,
   };
 }

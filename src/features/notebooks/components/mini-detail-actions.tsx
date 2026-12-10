@@ -5,6 +5,7 @@ import {
   LoadingOutlined,
   SyncOutlined,
 } from '@ant-design/icons';
+import { useApolloClient } from '@apollo/client/react';
 import { RiCheckFill, RiFileCopyLine, RiPlayFill } from '@remixicon/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dropdown, Modal, Popconfirm } from 'antd';
@@ -45,7 +46,6 @@ import { SyncNotebookModal, UpdateNotebookModal } from './update-notebook-modal'
 import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { IAsset } from '@/api/entitycore/types/shared/global';
-import type { TVirtualLab } from '@/api/virtual-lab-svc/queries/types';
 
 function MiniActionIcon({
   label,
@@ -100,16 +100,15 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
   dataType,
   theme = ViewVariant.Default,
   isPrivate = true,
-  virtualLabData,
 }: {
   record: T;
   dataType?: TExtendedEntitiesTypeDict;
   theme?: TViewVariant;
   isPrivate?: boolean;
-  virtualLabData?: TVirtualLab;
 }) {
   const notification = useAppNotification();
   const queryClient = useQueryClient();
+  const client = useApolloClient();
   const { virtualLabId, projectId } = useWorkspace();
   const { setMdv } = useMiniDetailView();
   const [, copy, , copying] = useCopyToClipboard();
@@ -133,6 +132,7 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
     profiles,
     defaultProfile,
     runSessionPanel,
+    virtualLabData,
   } = useRunNotebook({
     id: record.id,
     assets,
@@ -157,15 +157,15 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
   const canDelete =
     isPrivate &&
     !!virtualLabData &&
-    (!virtualLabData.course || virtualLabData.course.template_project_id === projectId);
+    (!virtualLabData.course || virtualLabData.course.templateProjectUuid === projectId);
 
   const notebookName = 'name' in record ? (record.name as string) : '';
   const isCourseTemplateProject =
-    !!virtualLabData?.course && virtualLabData.course.template_project_id === projectId;
+    !!virtualLabData?.course && virtualLabData.course.templateProjectUuid === projectId;
   // Students (course projects that aren't the instructor's template project) don't choose a
   // session size: hide the size picker and run with the backend default to control spend.
   const isCourseStudentProject =
-    !!virtualLabData?.course && virtualLabData.course.template_project_id !== projectId;
+    !!virtualLabData?.course && virtualLabData.course.templateProjectUuid !== projectId;
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
@@ -189,7 +189,9 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
       if (isTemplate && isCourseTemplateProject && virtualLabData?.course) {
         // Delete matching notebooks in all enrolled students' projects first
         const otherProjectIds = await studentProjectIds({
-          courseId: virtualLabData.course.id,
+          client,
+          virtualLabId,
+          courseId: virtualLabData.course.uuid,
           templateProjectId: projectId,
         });
 
@@ -460,7 +462,7 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
               record={record}
               virtualLabId={virtualLabId}
               projectId={projectId}
-              courseId={virtualLabData.course.id}
+              courseId={virtualLabData.course.uuid}
             />
           </>
         )}

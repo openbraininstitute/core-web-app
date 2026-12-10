@@ -9,23 +9,34 @@ import {
   PlusOutlined,
   SendOutlined,
 } from '@ant-design/icons';
+import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
 import { RiRestartLine } from '@remixicon/react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Form, Input, List, Popconfirm, Select, Table } from 'antd';
-import { compact, find, get, sortBy, uniqBy } from 'es-toolkit/compat';
+import { find, get, sortBy, uniqBy } from 'es-toolkit/compat';
 import { useSession } from 'next-auth/react';
 import { type SVGProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-import { inviteToProject } from '@/api/virtual-lab-svc/queries/invite';
 import {
-  cancelProjectInvite,
-  listProjectMembers,
-  removeUserFromProject,
-  updateProjectUserRole,
-} from '@/api/virtual-lab-svc/queries/member';
-import { getProject, updateProject } from '@/api/virtual-lab-svc/queries/project';
+  errorMessage,
+  formFieldErrors,
+  PayloadError,
+  toApiError,
+  unwrapPayload,
+} from '@/api/workspace-manager/errors';
+import { getFragmentData } from '@/api/workspace-manager/gql';
+import {
+  ProjectTeamDocument,
+  SpaceManagerProjectOverviewDocument,
+  TeamCancelInviteDocument,
+  TeamChangeMemberRoleDocument,
+  TeamInviteFragmentDoc,
+  TeamInviteMemberDocument,
+  TeamMemberFragmentDoc,
+  TeamRemoveMemberDocument,
+  UpdateProjectDetailsDocument,
+} from '@/api/workspace-manager/gql/graphql';
 import { useAppNotification } from '@/components/notification';
 import { MemberAvatarCasual } from '@/components/VirtualLab/create-entity-flows/common/member-avatar';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
@@ -40,18 +51,26 @@ import {
   canManagePendingProjectInviteWithoutMemberId,
 } from '@/ui/segments/project/team/role-changer';
 import {
+  editMembers,
+  isMember,
+  rowKey,
+  rowName,
+  type TeamRow,
+} from '@/ui/segments/project/team/team-row';
+import {
   type TWorkspaceManagerSection,
   WorkspaceManagerSectionDict,
 } from '@/ui/segments/workspaces/space-manager/constants';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { extractInitials } from '@/util/slugify';
 import { classNames } from '@/util/utils';
 import { cn } from '@/utils/css-class';
 import { log } from '@/utils/logger';
 
+import type { ApolloCache } from '@apollo/client';
 import type { ColumnType } from 'antd/es/table';
-import type { Member, TRole } from '@/api/virtual-lab-svc/queries/types';
+import type { FragmentType } from '@/api/workspace-manager/gql';
+import type { Role } from '@/api/workspace-manager/gql/graphql';
 
 const { TextArea } = Input;
 
@@ -67,71 +86,45 @@ function ProjectOverviewPanel({
   targetProjectId: string;
   targetVirtualLabId: string;
 }) {
-  const queryClient = useQueryClient();
+  const { error: notifyError } = useAppNotification();
   const [isEditing, setIsEditing] = useState(false);
   const [form] = Form.useForm<TProjectOverviewForm>();
 
   const {
-    data: project,
-    isLoading,
-    isError,
+    data,
+    loading: isLoading,
+    error,
     refetch,
-  } = useQuery({
-    queryKey: keyBuilder.getWorkspace({
-      virtualLabId: targetVirtualLabId,
-      projectId: targetProjectId,
-      expand: ['virtual_lab'],
-    }),
-    queryFn: () =>
-      getProject({
-        virtualLabId: targetVirtualLabId,
-        projectId: targetProjectId,
-        expand: ['virtual_lab'],
-      }),
-    enabled: !!targetProjectId && !!targetVirtualLabId,
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
+  } = useQuery(SpaceManagerProjectOverviewDocument, {
+    variables: { projectUuid: targetProjectId },
+    skip: !targetProjectId || !targetVirtualLabId,
   });
+  const project = data?.project;
+  const isError = !!error;
 
-  const virtualLabName = project?.virtual_lab?.name ?? 'Virtual lab';
+  const virtualLabName = project?.virtualLab?.name ?? 'Virtual lab';
 
-  const { mutateAsync, isPending } = useMutation({
-    mutationFn: (values: TProjectOverviewForm) =>
-      updateProject({
-        virtualLabId: targetVirtualLabId,
-        projectId: targetProjectId,
-        payload: {
-          name: values.name.trim(),
-          description: values.description.trim(),
+  // The answer carries the project's new name and description: every screen updates from it.
+  const [updateProject, { loading: isPending }] = useMutation(UpdateProjectDetailsDocument);
+  const mutateAsync = async (values: TProjectOverviewForm) => {
+    try {
+      const { data: result } = await updateProject({
+        variables: {
+          input: {
+            virtualLabUuid: targetVirtualLabId,
+            projectUuid: targetProjectId,
+            name: values.name.trim(),
+            description: values.description.trim(),
+          },
         },
-      }),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          predicate: (query) => {
-            const queryKey = query.queryKey as [string, { virtualLabId?: string }];
-            const [key, params] = queryKey;
-            return key === `workspace/projects-list` && params?.virtualLabId === targetVirtualLabId;
-          },
-        }),
-        queryClient.invalidateQueries({
-          predicate: (query) => {
-            const queryKey = query.queryKey as [
-              string,
-              { virtualLabId?: string; projectId?: string },
-            ];
-            const [key, params] = queryKey;
-            return (
-              key === `workspace/project` &&
-              params?.virtualLabId === targetVirtualLabId &&
-              params?.projectId === targetProjectId
-            );
-          },
-        }),
-      ]);
+      });
+      unwrapPayload(result?.updateProject);
       setIsEditing(false);
-    },
-  });
+    } catch (e) {
+      form.setFields(formFieldErrors(e));
+      notifyError({ message: errorMessage(e), placement: 'topRight', key: 'project-update' });
+    }
+  };
 
   const formValues = Form.useWatch([], form);
   const isValid = !!formValues?.name?.trim();
@@ -185,7 +178,7 @@ function ProjectOverviewPanel({
       id="workspace-manager-project-overview-root"
     >
       <Form
-        key={`${targetVirtualLabId}-${targetProjectId}-${project.updated_at ?? project.id}`}
+        key={`${targetVirtualLabId}-${targetProjectId}-${project.updatedAt}`}
         form={form}
         layout="vertical"
         className="project-overview-form"
@@ -306,14 +299,20 @@ function ProjectOverviewPanel({
 
 const projectInviteEmailSchema = z.email('Email is not valid').min(3, 'Email is required');
 
-const projectRoleOptions: Array<{ value: TRole; label: string }> = [
-  { value: 'admin', label: 'Administrator' },
-  { value: 'member', label: 'Member' },
+/** The user ids of a members page's admins. */
+const adminIds = (items: ReadonlyArray<FragmentType<typeof TeamMemberFragmentDoc>> = []) =>
+  getFragmentData(TeamMemberFragmentDoc, items)
+    .filter((m) => m.role === 'ADMIN')
+    .map((m) => m.userId);
+
+const projectRoleOptions: Array<{ value: Role; label: string }> = [
+  { value: 'ADMIN', label: 'Administrator' },
+  { value: 'MEMBER', label: 'Member' },
 ];
 
-function ProjectRoleBadge({ role }: { role: TRole }) {
+function ProjectRoleBadge({ role }: { role: Role }) {
   const label = get(find(projectRoleOptions, { value: role }), 'label', 'Member');
-  if (role === 'admin') {
+  if (role === 'ADMIN') {
     return (
       <Badge
         variant="default"
@@ -337,7 +336,7 @@ function ProjectRoleBadge({ role }: { role: TRole }) {
   );
 }
 
-type ProjectInvitePayload = { email: string; role: TRole };
+type ProjectInvitePayload = { email: string; role: Role };
 
 function MailRemove(props: SVGProps<SVGSVGElement>) {
   return (
@@ -425,10 +424,10 @@ function ProjectInviteMembers({
   targetVirtualLabId: string;
   targetProjectId: string;
 }) {
-  const queryClient = useQueryClient();
+  const client = useApolloClient();
   const { error: notifyError, success: notifySuccess } = useAppNotification();
   const [inviteList, setInviteList] = useState<Array<ProjectInvitePayload>>([
-    { email: '', role: 'member' },
+    { email: '', role: 'MEMBER' },
   ]);
   const inviteListScrollRef = useRef<HTMLDivElement>(null);
   const prevInviteCountRef = useRef(inviteList.length);
@@ -443,7 +442,7 @@ function ProjectInviteMembers({
   }, [inviteList.length]);
 
   const addEmailField = () => {
-    setInviteList((prev) => [...prev, { email: '', role: 'member' }]);
+    setInviteList((prev) => [...prev, { email: '', role: 'MEMBER' }]);
   };
 
   const removeEmailField = (index: number) => {
@@ -460,76 +459,91 @@ function ProjectInviteMembers({
     const validInvites = inviteList.filter(
       (invite) => invite.email && projectInviteEmailSchema.safeParse(invite.email).success
     );
-    return Promise.allSettled(
+    const settled = await Promise.allSettled(
       validInvites.map(({ email, role }) =>
-        inviteToProject({
-          virtualLabId: targetVirtualLabId,
-          projectId: targetProjectId,
-          email,
-          role,
-        })
+        client
+          .mutate({
+            mutation: TeamInviteMemberDocument,
+            variables: {
+              input: {
+                virtualLabUuid: targetVirtualLabId,
+                projectUuid: targetProjectId,
+                email,
+                role,
+              },
+            },
+          })
+          .then(({ data }) => unwrapPayload(data?.inviteMember))
       )
     );
+    // The pending list gained rows: the screens showing it read it again.
+    client.cache.evict({
+      id: client.cache.identify({ __typename: 'Project', uuid: targetProjectId }),
+      fieldName: 'invites',
+    });
+    client.cache.gc();
+    return settled;
   };
 
-  const mutate = useMutation({
-    mutationFn: inviteUsers,
-    onSuccess: (data) => {
-      const requestedInvites = inviteList.filter(
-        (invite) => invite.email && projectInviteEmailSchema.safeParse(invite.email).success
-      );
-      const failedInvites = data
-        .map((result, idx) => (result.status === 'rejected' ? requestedInvites[idx] : null))
-        .filter(Boolean);
-      if (failedInvites.length && requestedInvites.length !== failedInvites.length) {
-        notifyError({
-          message: `Some invitations were sent successfully, but a few may not have been delivered:`,
-          description: (
-            <ul className="text-primary-8">
-              {failedInvites.map((invite) => (
-                <li className="list-decimal" key={invite?.email}>
-                  {' '}
-                  {invite?.email}
-                </li>
-              ))}
-            </ul>
-          ),
-          placement: 'topRight',
-          key: 'send-invites-partial',
-        });
-      } else if (failedInvites.length === requestedInvites.length) {
-        notifyError({
-          message: 'Failed to send invitations. Please try again.',
-          placement: 'topRight',
-          key: 'send-invites-error',
-        });
-      } else {
-        notifySuccess({
-          message: `${requestedInvites.length} invitation(s) sent successfully!`,
-          placement: 'topRight',
-          key: 'send-invites-success',
-        });
-        setInviteList([{ email: '', role: 'member' }]);
-        onBack();
-      }
-    },
-    onError: (error) => {
-      log('error', 'error when inviting people to project', error);
+  const [isPending, setIsPending] = useState(false);
+  const onInviteSettled = (data: Awaited<ReturnType<typeof inviteUsers>>) => {
+    const requestedInvites = inviteList.filter(
+      (invite) => invite.email && projectInviteEmailSchema.safeParse(invite.email).success
+    );
+    const failedInvites = data
+      .map((result, idx) => (result.status === 'rejected' ? requestedInvites[idx] : null))
+      .filter(Boolean);
+    if (failedInvites.length && requestedInvites.length !== failedInvites.length) {
+      notifyError({
+        message: `Some invitations were sent successfully, but a few may not have been delivered:`,
+        description: (
+          <ul className="text-primary-8">
+            {failedInvites.map((invite) => (
+              <li className="list-decimal" key={invite?.email}>
+                {' '}
+                {invite?.email}
+              </li>
+            ))}
+          </ul>
+        ),
+        placement: 'topRight',
+        key: 'send-invites-partial',
+      });
+    } else if (failedInvites.length === requestedInvites.length) {
       notifyError({
         message: 'Failed to send invitations. Please try again.',
         placement: 'topRight',
         key: 'send-invites-error',
       });
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: keyBuilder.listProjectTeam({
-          virtualLabId: targetVirtualLabId,
-          projectId: targetProjectId,
-        }),
+    } else {
+      notifySuccess({
+        message: `${requestedInvites.length} invitation(s) sent successfully!`,
+        placement: 'topRight',
+        key: 'send-invites-success',
       });
+      setInviteList([{ email: '', role: 'MEMBER' }]);
+      onBack();
+    }
+  };
+
+  const mutate = {
+    isPending,
+    mutateAsync: async () => {
+      setIsPending(true);
+      try {
+        onInviteSettled(await inviteUsers());
+      } catch (error) {
+        log('error', 'error when inviting people to project', error);
+        notifyError({
+          message: 'Failed to send invitations. Please try again.',
+          placement: 'topRight',
+          key: 'send-invites-error',
+        });
+      } finally {
+        setIsPending(false);
+      }
     },
-  });
+  };
 
   const userToInviteCount = inviteList.filter(
     (invite) => invite.email && projectInviteEmailSchema.safeParse(invite.email).success
@@ -597,7 +611,7 @@ function ProjectInviteMembers({
                       />
                     </div>
                     <Select
-                      value={invite.role || 'member'}
+                      value={invite.role || 'MEMBER'}
                       onChange={(role) => updateInvite(index, 'role', role)}
                       options={projectRoleOptions}
                       disabled={
@@ -671,68 +685,46 @@ function ProjectInviteMembers({
   );
 }
 
-function CancelProjectInvitation({
-  user,
-  targetVirtualLabId,
-  targetProjectId,
-}: {
-  user: Member;
-  targetVirtualLabId: string;
-  targetProjectId: string;
-}) {
-  const queryClient = useQueryClient();
+function CancelProjectInvitation({ invite }: { invite: TeamRow & { uuid: string } }) {
   const { error: notifyError, success: notifySuccess } = useAppNotification();
+  const [cancelInvite, { loading }] = useMutation(TeamCancelInviteDocument);
 
-  const mutateInvite = useMutation({
-    mutationKey: [`${targetVirtualLabId}/${targetProjectId}/delete-item/${user.email}`],
-    mutationFn: () =>
-      cancelProjectInvite({
-        virtualLabId: targetVirtualLabId,
-        projectId: targetProjectId,
-        email: user.email,
-        role: user.role,
-      }),
-    onMutate: () => {
-      const row =
-        document.querySelector(`tr[data-row-key="${user.email}"]`) ??
-        document.querySelector(`tr[data-row-key="${user.id}"]`);
-      if (row) {
-        row.classList.add('ant-table-row-remove');
+  const mutateInvite = {
+    isPending: loading,
+    mutateAsync: async () => {
+      const row = document.querySelector(`tr[data-row-key="${invite.uuid}"]`);
+      row?.classList.add('ant-table-row-remove');
+      try {
+        const { data } = await cancelInvite({
+          variables: { input: { inviteUuid: invite.uuid } },
+          // The invite leaves the pending list.
+          update: (cache) => {
+            cache.evict({ id: cache.identify({ __typename: 'Invite', uuid: invite.uuid }) });
+            cache.gc();
+          },
+        });
+        unwrapPayload(data?.cancelInvite);
+        notifySuccess({
+          message: (
+            <>
+              Invite for <strong className="text-primary-8">{invite.email}</strong> cancelled
+              successfully
+            </>
+          ),
+          placement: 'topRight',
+          key: 'user-cancel-invite',
+        });
+      } catch {
+        notifyError({
+          message:
+            'Failed to cancel invite. Please try again or contact support if the issue persists.',
+          placement: 'topRight',
+          key: 'user-cancel-invite',
+        });
+        row?.classList.remove('ant-table-row-remove');
       }
-      return { row };
     },
-    onError: (_e, _v, ctx) => {
-      notifyError({
-        message:
-          'Failed to cancel invite. Please try again or contact support if the issue persists.',
-        placement: 'topRight',
-        key: 'user-cancel-invite',
-      });
-      if (ctx?.row) {
-        ctx.row.classList.remove('ant-table-row-remove');
-      }
-    },
-    async onSuccess() {
-      notifySuccess({
-        message: (
-          <>
-            Invite for <strong className="text-primary-8">{user.email}</strong> cancelled
-            successfully
-          </>
-        ),
-        placement: 'topRight',
-        key: 'user-cancel-invite',
-      });
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: keyBuilder.listProjectTeam({
-          virtualLabId: targetVirtualLabId,
-          projectId: targetProjectId,
-        }),
-      });
-    },
-  });
+  };
 
   return (
     <div className="flex w-full flex-col items-end justify-end text-right">
@@ -762,7 +754,7 @@ function ProjectRoleModifier({
   virtualLabAdmins,
   projectAdmins,
 }: {
-  user: Member;
+  user: TeamRow;
   targetVirtualLabId: string;
   targetProjectId: string;
   virtualLabOwnerId?: string | null;
@@ -770,105 +762,90 @@ function ProjectRoleModifier({
   projectAdmins?: Array<string> | null;
 }) {
   const { data: session } = useSession();
-  const queryClient = useQueryClient();
   const { error: notifyError, success: notifySuccess } = useAppNotification();
   const [role, setRole] = useState(user.role);
+  const userId = isMember(user) ? user.userId : (user.inviteeUserId ?? '');
+  const projectCacheId = (cache: ApolloCache) =>
+    cache.identify({ __typename: 'Project', uuid: targetProjectId });
+  const target = { virtualLabUuid: targetVirtualLabId, projectUuid: targetProjectId, userId };
 
-  const invalidate = async () =>
-    queryClient.invalidateQueries({
-      queryKey: keyBuilder.listProjectTeam({
-        virtualLabId: targetVirtualLabId,
-        projectId: targetProjectId,
-      }),
-    });
-
-  const updateRoleMutation = useMutation({
-    mutationFn: (_role: TRole) =>
-      updateProjectUserRole({
-        virtualLabId: targetVirtualLabId,
-        projectId: targetProjectId,
-        userId: user.id,
-        newRole: _role,
-      }),
-    onError(error) {
-      const code = get(error, 'cause.error_code');
-      if (code === 'NOT_ALLOWED_OP') {
-        notifyError({
-          message: 'Update user role',
-          description: get(error, 'cause.message', 'Failed to update user role. Please try again.'),
+  // `Member` rows live inside the project's page: the cache is edited in place.
+  const [changeRole, { loading: roleLoading }] = useMutation(TeamChangeMemberRoleDocument);
+  const updateRoleMutation = {
+    isPending: roleLoading,
+    mutateAsync: async (nextRole: Role) => {
+      try {
+        const { data } = await changeRole({
+          variables: { input: { ...target, role: nextRole } },
+          update: (cache) => {
+            cache.modify({
+              id: projectCacheId(cache),
+              fields: { members: editMembers(userId, { role: nextRole }) },
+            });
+          },
+        });
+        unwrapPayload(data?.changeMemberRole);
+        notifySuccess({
+          message: `User "${rowName(user)}" role updated to ${get(find(projectRoleOptions, { value: nextRole }), 'label')} successfully`,
           placement: 'topRight',
           key: 'user-role-update',
         });
-      } else {
+      } catch (error) {
         notifyError({
           message: 'Update user role',
-          description: 'Failed to update user role. Please try again.',
+          description:
+            error instanceof PayloadError
+              ? error.message
+              : 'Failed to update user role. Please try again.',
           placement: 'topRight',
           key: 'user-role-update',
         });
+        setRole(user.role);
       }
-      setRole(user.role);
     },
-    async onSuccess(_, variables) {
-      notifySuccess({
-        message: `User "${user.name}" role updated to ${get(find(projectRoleOptions, { value: variables }), 'label')} successfully`,
-        placement: 'topRight',
-        key: 'user-role-update',
-      });
-    },
-    onSettled: invalidate,
-  });
+  };
 
-  const removeItemMutation = useMutation({
-    mutationKey: [`${targetVirtualLabId}/${targetProjectId}/delete-item/${user.id}`],
-    mutationFn: () =>
-      removeUserFromProject({
-        virtualLabId: targetVirtualLabId,
-        projectId: targetProjectId,
-        userId: user.id,
-      }),
-    onMutate: () => {
-      const row =
-        document.querySelector(`tr[data-row-key="${user.email}"]`) ??
-        document.querySelector(`tr[data-row-key="${user.id}"]`);
-      if (row) {
-        row.classList.add('ant-table-row-remove');
-      }
-      return { row };
-    },
-    onError: (error, _v, ctx) => {
-      if (get(error, 'cause.error_code') === 'FORBIDDEN_OPERATION') {
-        notifyError({
-          message: 'You are not authorized to remove this user from the project.',
+  const [removeMember, { loading: removeLoading }] = useMutation(TeamRemoveMemberDocument);
+  const removeItemMutation = {
+    isPending: removeLoading,
+    mutateAsync: async () => {
+      const row = document.querySelector(`tr[data-row-key="${rowKey(user)}"]`);
+      row?.classList.add('ant-table-row-remove');
+      try {
+        const { data } = await removeMember({
+          variables: { input: target },
+          update: (cache) => {
+            const id = projectCacheId(cache);
+            cache.modify({ id, fields: { members: editMembers(userId, { remove: true }) } });
+            cache.evict({ id, fieldName: 'memberCount' }); // screens that show it read it again
+            cache.gc();
+          },
+        });
+        unwrapPayload(data?.removeMember);
+        notifySuccess({
+          message: `User "${rowName(user)}" removed from project successfully`,
           placement: 'topRight',
           key: 'user-remove-from-project',
         });
-      } else {
+      } catch (error) {
         notifyError({
-          message: 'Failed to remove user from project. Please try again.',
+          message:
+            toApiError(error).code === 'FORBIDDEN'
+              ? 'You are not authorized to remove this user from the project.'
+              : 'Failed to remove user from project. Please try again.',
           placement: 'topRight',
           key: 'user-remove-from-project',
         });
-      }
-      if (ctx?.row) {
-        ctx.row.classList.remove('ant-table-row-remove');
+        row?.classList.remove('ant-table-row-remove');
       }
     },
-    async onSuccess() {
-      notifySuccess({
-        message: `User "${user.name}" removed from project successfully`,
-        placement: 'topRight',
-        key: 'user-remove-from-project',
-      });
-    },
-    onSettled: invalidate,
-  });
+  };
 
-  if (!user.invite_accepted) {
-    const canCancelPendingInvite = user.id
+  if (!isMember(user)) {
+    const canCancelPendingInvite = user.inviteeUserId
       ? canChangeProjectMemberRole({
           viewerId: session?.user.id,
-          targetUserId: user.id,
+          targetUserId: user.inviteeUserId,
           virtualLabOwnerId,
           virtualLabAdmins,
           projectAdmins,
@@ -882,18 +859,12 @@ function ProjectRoleModifier({
 
     if (!canCancelPendingInvite) return null;
 
-    return (
-      <CancelProjectInvitation
-        user={user}
-        targetVirtualLabId={targetVirtualLabId}
-        targetProjectId={targetProjectId}
-      />
-    );
+    return <CancelProjectInvitation invite={user} />;
   }
 
   const canChangeRole = canChangeProjectMemberRole({
     viewerId: session?.user.id,
-    targetUserId: user.id,
+    targetUserId: user.userId,
     virtualLabOwnerId,
     virtualLabAdmins,
     projectAdmins,
@@ -981,69 +952,59 @@ function ProjectMembersListing({
   targetProjectId: string;
 }) {
   const { data: session } = useSession();
-  const {
-    virtualLabAdmins,
-    virtualLabOwnerId,
-    projectAdmins,
-    isVirtualLabAdmin,
-    isProjectAdmin,
-    isLoading: isMembershipLoading,
-  } = useWorkspaceMembership({
-    virtualLabId: targetVirtualLabId,
-    projectId: targetProjectId,
-  });
   const tableSlotRef = useRef<HTMLDivElement>(null);
   const [tableBodyScrollY, setTableBodyScrollY] = useState<number>();
 
-  const { data: team, isLoading } = useQuery({
-    queryKey: keyBuilder.listProjectTeam({
-      virtualLabId: targetVirtualLabId,
-      projectId: targetProjectId,
-    }),
-    queryFn: () =>
-      listProjectMembers({ virtualLabId: targetVirtualLabId, projectId: targetProjectId }),
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
+  // The same document as the project team page: one cache entry for both screens. The lab's
+  // members (admins only, for a non-admin) feed the role rules.
+  const { data: team, loading: isLoading } = useQuery(ProjectTeamDocument, {
+    variables: { virtualLabUuid: targetVirtualLabId, projectUuid: targetProjectId },
   });
+  const isMembershipLoading = isLoading;
+  const project = team?.project;
+  const lab = team?.virtualLab;
+  const ownerId = project?.ownerId;
+  const virtualLabOwnerId = lab?.ownerId;
+  const virtualLabAdmins = useMemo(() => adminIds(lab?.members.items), [lab]);
+  const projectAdmins = useMemo(() => adminIds(project?.members.items), [project]);
+  const { isVirtualLabAdmin, isProjectAdmin } = useWorkspaceMembership({
+    virtualLabId: targetVirtualLabId,
+    projectId: targetProjectId,
+  });
+  const users: TeamRow[] = useMemo(
+    () => [
+      ...getFragmentData(TeamMemberFragmentDoc, project?.members.items ?? []),
+      ...getFragmentData(TeamInviteFragmentDoc, project?.invites.items ?? []),
+    ],
+    [project]
+  );
 
-  const ownerId = team?.data?.owner_id;
-  const users = team?.data?.users;
-
-  const columns: Array<ColumnType<Member>> = useMemo(
+  const columns: Array<ColumnType<TeamRow>> = useMemo(
     () => [
       {
         title: 'name',
         dataIndex: 'name',
         key: 'name',
-        render: (_: string, record: Member, indx) => (
+        render: (_: string, record: TeamRow, indx) => (
           <div className="flex w-full min-w-0 items-center justify-between gap-4">
             <div className="flex min-w-0 flex-1 items-start justify-start">
               <MemberAvatarCasual
                 withEmail
-                isOwner={ownerId === record.id || virtualLabAdmins?.includes(record.id)}
-                shape={record.role === 'admin' ? 'square' : 'circle'}
-                key={`project-avatar-${record.id ?? record.email}`}
+                isOwner={
+                  isMember(record) &&
+                  (ownerId === record.userId || virtualLabAdmins.includes(record.userId))
+                }
+                shape={record.role === 'ADMIN' ? 'square' : 'circle'}
+                key={`project-avatar-${rowKey(record)}`}
                 index={indx}
                 size="small"
                 layout="horizontal"
-                id={record.id ?? record.email}
-                email={record.email}
+                id={rowKey(record)}
+                email={record.email ?? ''}
                 role={record.role}
-                pending={!record.invite_accepted}
-                name={
-                  record.id
-                    ? compact([get(record, 'first_name'), get(record, 'last_name')]).join(' ') ||
-                      get(record, 'username') ||
-                      record.email
-                    : record.email
-                }
-                initials={extractInitials(
-                  record.id
-                    ? compact([get(record, 'first_name'), get(record, 'last_name')]).join(' ') ||
-                        get(record, 'username') ||
-                        record.email
-                    : record.email
-                )}
+                pending={!isMember(record)}
+                name={rowName(record)}
+                initials={extractInitials(rowName(record))}
                 pendingIcon={{
                   envelop: '#90a1b9',
                   halfCircle: '#002766',
@@ -1051,7 +1012,7 @@ function ProjectMembersListing({
                 cls={{
                   text: classNames(
                     'text-primary-9! w-full',
-                    record.invite_accepted ? 'font-bold' : 'font-light'
+                    isMember(record) ? 'font-bold' : 'font-light'
                   ),
                   avatar: 'p-7!',
                   email: 'text-primary-8!',
@@ -1090,12 +1051,11 @@ function ProjectMembersListing({
   const orderedUsers = useMemo(
     () =>
       sortBy(users, [
-        (member) => (member.id === ownerId ? 0 : 1),
-        (member) => (member.id === session?.user.id ? 0 : 1),
-        (member) => (member.invite_accepted && member.role === 'admin' ? 0 : 1),
-        (member) => (member.invite_accepted && member.role === 'member' ? 0 : 1),
-        (member) => (member.invite_accepted ? 0 : 1),
-        'created_at',
+        (member) => (isMember(member) && member.userId === ownerId ? 0 : 1),
+        (member) => (isMember(member) && member.userId === session?.user.id ? 0 : 1),
+        (member) => (isMember(member) && member.role === 'ADMIN' ? 0 : 1),
+        (member) => (isMember(member) && member.role === 'MEMBER' ? 0 : 1),
+        (member) => (isMember(member) ? 0 : 1),
       ]),
     [users, ownerId, session?.user.id]
   );
@@ -1139,7 +1099,7 @@ function ProjectMembersListing({
             columns={columns}
             showHeader={false}
             size="middle"
-            rowKey={(record) => record.id ?? record.email}
+            rowKey={rowKey}
             rootClassName={cn(
               '[&_.ant-spin-blur]:opacity-0',
               '[&_.ant-table-wrapper]:bg-white!',

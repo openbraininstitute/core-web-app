@@ -1,21 +1,25 @@
 'use client';
 
 import { LoadingOutlined } from '@ant-design/icons';
+import { useMutation, useSuspenseQuery } from '@apollo/client/react';
 import { RiEditBoxLine } from '@remixicon/react';
-import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Form, type FormProps, Input } from 'antd';
 import { delay, get } from 'es-toolkit/compat';
 import Link from 'next/link';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 
-import { getProject, updateProject } from '@/api/virtual-lab-svc/queries/project';
+import { errorMessage, unwrapPayload } from '@/api/workspace-manager/errors';
+import {
+  ProjectShellDocument,
+  UpdateProjectDetailsDocument,
+} from '@/api/workspace-manager/gql/graphql';
+import { useAppNotification } from '@/components/notification';
 import { config } from '@/config';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button/index';
 import { ExpandableText } from '@/ui/molecules/more-less-text';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
 type TCardContent = {
@@ -43,12 +47,13 @@ export function ProjectCard(): ReactElement {
   const { virtualLabId, projectId } = useWorkspace();
   const [form] = Form.useForm<ProjectFormValues>();
   const [mounted, setMounted] = useState(false);
-  const queryClient = useQueryClient();
+  const { error: notifyError } = useAppNotification();
 
-  const { data: result, refetch } = useSuspenseQuery({
-    queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-    queryFn: () => getProject({ virtualLabId, projectId }),
+  // The project layout preloads this document on the server.
+  const { data } = useSuspenseQuery(ProjectShellDocument, {
+    variables: { projectUuid: projectId },
   });
+  const result = { name: data.project?.name ?? '', description: data.project?.description };
 
   const [isEditing, setIsEditing] = useState(false);
   const [isFormValid, setIsFormValid] = useState(false);
@@ -66,21 +71,30 @@ export function ProjectCard(): ReactElement {
   });
   const isVirtualLabAdmin = mounted ? permissionsResult.isVirtualLabAdmin : false;
 
-  const { mutateAsync, isPending, variables } = useMutation({
-    mutationFn: (payload: TCardContent) =>
-      updateProject({
-        virtualLabId,
-        projectId,
-        payload,
-      }),
-
-    onSettled: async () => {
-      await refetch();
-      await queryClient.invalidateQueries({
-        queryKey: keyBuilder.listWorkspaceProjects({ virtualLabId }),
+  const [updateProject, { loading: isPending }] = useMutation(UpdateProjectDetailsDocument);
+  const mutateAsync = async (payload: TCardContent) => {
+    try {
+      const { data: updated } = await updateProject({
+        variables: { input: { virtualLabUuid: virtualLabId, projectUuid: projectId, ...payload } },
+        // The new text shows at once; the answer (or a failure) settles it.
+        optimisticResponse: {
+          updateProject: {
+            __typename: 'UpdateProjectPayload',
+            project: {
+              __typename: 'Project',
+              uuid: projectId,
+              ...payload,
+              updatedAt: new Date().toISOString(),
+            },
+            errors: [],
+          },
+        },
       });
-    },
-  });
+      unwrapPayload(updated?.updateProject);
+    } catch (error) {
+      notifyError({ message: errorMessage(error), placement: 'topRight', key: 'project-update' });
+    }
+  };
 
   const onCancel = (_: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
     form.resetFields();
@@ -160,7 +174,7 @@ export function ProjectCard(): ReactElement {
               href={`${config.ROOT_ROUTE}/${virtualLabId}/${projectId}`}
               className="pr-1.5 text-primary-9 hover:text-primary-7"
             >
-              {isPending ? variables?.name : result.name}
+              {result.name}
             </Link>
             {mounted && isVirtualLabAdmin && (
               <Button
@@ -210,7 +224,7 @@ export function ProjectCard(): ReactElement {
         ) : (
           <ExpandableText
             id="project-description-text"
-            text={isPending ? variables?.description : (result.description ?? '')}
+            text={result.description ?? ''}
             collapsedLines={4}
             className={cn(
               'text-left text-balance wrap-break-word hyphens-manual text-base',

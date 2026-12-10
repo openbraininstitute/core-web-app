@@ -1,8 +1,7 @@
 import { tryCatch } from '@/api/utils';
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
-import { getQueryClient } from '@/query-provider/server';
+import { ProjectShellDocument } from '@/api/workspace-manager/gql/graphql';
+import { query } from '@/api/workspace-manager/server';
 import { GetStartedCards } from '@/ui/segments/project/get-started/sections/get-started-cards';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { Metadata } from 'next';
 import type { ServerSideComponentProp, WorkspaceContext } from '@/types/common';
@@ -12,15 +11,12 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({
   params,
 }: ServerSideComponentProp<WorkspaceContext, null>): Promise<Metadata> {
-  const { virtualLabId, projectId } = await params;
-  const queryClient = getQueryClient();
+  const { projectId } = await params;
 
-  const { data: res } = await tryCatch(
-    queryClient.fetchQuery({
-      queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-      queryFn: () => getProject({ virtualLabId, projectId }),
-    })
+  const { data } = await tryCatch(
+    query({ query: ProjectShellDocument, variables: { projectUuid: projectId } })
   );
+  const res = data?.data?.project;
   const projectName = res?.name ?? 'Project';
   const projectDescription = res?.description ?? '';
 

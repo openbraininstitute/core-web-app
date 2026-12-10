@@ -1,0 +1,12 @@
+mutation RedeemPromotionCode($input: RedeemPromotionCodeInput!) {
+  redeemPromotionCode(input: $input) {
+    redemption {
+      uuid
+      credits
+    }
+    processing
+    errors {
+      ...UserErrorFields
+    }
+  }
+}

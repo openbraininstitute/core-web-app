@@ -1,13 +1,13 @@
 'use client';
 
 import { CloseOutlined, LoadingOutlined } from '@ant-design/icons';
+import { useQuery } from '@apollo/client/react';
 import { RiCheckFill, RiFileCopyLine } from '@remixicon/react';
-import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { match } from 'ts-pattern';
 
-import { getUserProfile } from '@/api/virtual-lab-svc/queries/user';
+import { ProfileHeaderDocument } from '@/api/workspace-manager/gql/graphql';
 import { useTabs } from '@/components/detail-view-tabs';
 import { SignOutFill } from '@/components/icons/EditorIcons';
 import { hasVisibleFlags } from '@/features/feature-flags/flags';
@@ -19,26 +19,21 @@ import { ExperimentalFeatures } from '@/ui/segments/profile/sections/experimenta
 import { Invoices } from '@/ui/segments/profile/sections/invoices';
 import { UserProfile } from '@/ui/segments/profile/sections/profile';
 import { Subscription } from '@/ui/segments/profile/sections/subscription';
-import { keyBuilder } from '@/ui/use-query-keys/user';
 import { cn } from '@/utils/css-class';
 
 function Header({ onClose }: { onClose: () => void }) {
   const session = useSession();
-  const { data, isLoading, isError } = useQuery({
-    queryKey: keyBuilder.profile(),
-    queryFn: getUserProfile,
-    staleTime: Infinity,
-    gcTime: Infinity,
-  });
+  const { data, loading: isLoading, error } = useQuery(ProfileHeaderDocument);
+  const profile = data?.viewer.profile;
   const [, copy, , copying] = useCopyToClipboard();
   if (isLoading) return <LoadingOutlined spin />;
-  if (isError) return <div>Error</div>;
+  if (error) return <div>Error</div>;
   const onCopyToken = async () => {
     if (session && session.data) copy(session.data?.accessToken);
   };
-  const userName = data?.profile.first_name
-    ? `${data?.profile.first_name} ${data?.profile.last_name}`
-    : data?.profile.preferred_username;
+  const userName = profile?.firstName
+    ? `${profile.firstName} ${profile.lastName}`
+    : profile?.username;
 
   return (
     <div className="flex items-center justify-between py-2 text-white select-none">

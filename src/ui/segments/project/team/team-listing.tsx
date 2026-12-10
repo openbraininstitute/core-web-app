@@ -1,51 +1,58 @@
 'use client';
 
-import { LoadingOutlined, PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@ant-design/icons';
 import { List } from 'antd';
-import { compact, get, sortBy } from 'es-toolkit/compat';
+import { sortBy } from 'es-toolkit/compat';
 import { useSession } from 'next-auth/react';
 import { useMemo } from 'react';
 
+import { getFragmentData } from '@/api/workspace-manager/gql';
+import { TeamInviteFragmentDoc, TeamMemberFragmentDoc } from '@/api/workspace-manager/gql/graphql';
 import { MemberAvatarCasual } from '@/components/VirtualLab/create-entity-flows/common/member-avatar';
-import { useWorkspaceMembership } from '@/hooks/use-user-membership';
-import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Badge } from '@/ui/molecules/badge';
 import { Button } from '@/ui/molecules/button';
 import { RoleModifier } from '@/ui/segments/project/team/role-modifier';
+import { isMember, rowKey, rowName, type TeamRow } from '@/ui/segments/project/team/team-row';
 import { extractInitials } from '@/util/slugify';
 import { cn } from '@/utils/css-class';
 
-import type { MembersResponse } from '@/api/virtual-lab-svc/queries/types';
+import type { ProjectTeamQuery } from '@/api/workspace-manager/gql/graphql';
 
 export function ListingMembers({
   onAddMemberClick,
-  list,
+  team,
 }: {
   onAddMemberClick: () => void;
-  list: MembersResponse;
+  team: ProjectTeamQuery;
 }) {
   const { data } = useSession();
-  const { virtualLabId, projectId } = useWorkspace();
-  const { virtualLabAdmins, projectAdmins, virtualLabOwnerId, isLoading } = useWorkspaceMembership({
-    virtualLabId,
-    projectId,
-  });
+  const { project, virtualLab } = team;
+  const ownerId = project?.ownerId;
+  const virtualLabOwnerId = virtualLab?.ownerId;
+  const members = getFragmentData(TeamMemberFragmentDoc, project?.members.items ?? []);
+  const invites = getFragmentData(TeamInviteFragmentDoc, project?.invites.items ?? []);
 
-  const ownerId = list?.data?.owner_id;
-  const total = list?.data?.total;
-  const users = list?.data?.users;
+  // Admin ids for the role rules come from the members already loaded: no extra request.
+  const projectAdmins = members.filter((m) => m.role === 'ADMIN').map((m) => m.userId);
+  const virtualLabAdmins = getFragmentData(TeamMemberFragmentDoc, virtualLab?.members.items ?? [])
+    .filter((m) => m.role === 'ADMIN')
+    .map((m) => m.userId);
 
-  const orderedUsers = useMemo(
-    () =>
-      sortBy(users, [
-        (member) => (member.id === ownerId ? 0 : 1),
-        (member) => (member.id === data?.user.id ? 0 : 1),
-        (member) => (member.invite_accepted && member.role === 'admin' ? 0 : 1),
-        (member) => (member.invite_accepted && member.role === 'member' ? 0 : 1),
-        (member) => (member.invite_accepted ? 0 : 1),
-        'created_at',
+  // The badge counts the loaded rows rather than selecting `memberCount` (two more Keycloak
+  // reads): a team is tens of people, so one page of 100 holds it; "+" if it ever does not.
+  const total = members.length + invites.length;
+  const more = project?.members.pageInfo.hasNextPage || project?.invites.pageInfo.hasNextPage;
+
+  // The server lists members admins first; the owner and the viewer go on top, invites last.
+  const orderedUsers = useMemo<Array<TeamRow>>(
+    () => [
+      ...sortBy(members, [
+        (member) => (member.userId === ownerId ? 0 : 1),
+        (member) => (member.userId === data?.user.id ? 0 : 1),
       ]),
-    [users, ownerId, data?.user.id]
+      ...invites,
+    ],
+    [members, invites, ownerId, data?.user.id]
   );
 
   return (
@@ -54,9 +61,10 @@ export function ListingMembers({
         <div className="flex h-8 justify-center gap-2">
           <span className="text-primary-9 text-lg font-bold capitalize">members</span>
 
-          {total && (
+          {total > 0 && (
             <Badge variant="outline" className="text-neutral-4 py-1 text-lg font-bold">
               {total}
+              {more && '+'}
             </Badge>
           )}
         </div>
@@ -84,11 +92,11 @@ export function ListingMembers({
         <List
           split={false}
           dataSource={orderedUsers}
-          rowKey={(record) => record.id ?? record.email}
+          rowKey={rowKey}
           className="h-full w-full"
           renderItem={(record, index) => (
             <List.Item
-              key={record.id ?? record.email}
+              key={rowKey(record)}
               className={cn(
                 'border-none! px-0! py-3!',
                 'transition-colors duration-300 hover:bg-gray-200'
@@ -98,38 +106,25 @@ export function ListingMembers({
                 <div className="flex w-max items-center justify-center">
                   <MemberAvatarCasual
                     withEmail
-                    isOwner={ownerId === record.id || virtualLabAdmins?.includes(record.id)}
-                    shape={record.role === 'admin' ? 'square' : 'circle'}
-                    key={`project-avatar-${record.id ?? record.email}`}
+                    isOwner={
+                      isMember(record) &&
+                      (ownerId === record.userId || virtualLabAdmins.includes(record.userId))
+                    }
+                    shape={record.role === 'ADMIN' ? 'square' : 'circle'}
+                    key={`project-avatar-${rowKey(record)}`}
                     index={index}
                     size="small"
                     layout="horizontal"
-                    id={record.id ?? record.email}
-                    email={record.email}
+                    id={rowKey(record)}
+                    email={record.email ?? ''}
                     role={record.role}
-                    pending={!record.invite_accepted}
-                    name={
-                      record.id
-                        ? compact([get(record, 'first_name'), get(record, 'last_name')]).join(
-                            ' '
-                          ) ||
-                          get(record, 'username') ||
-                          record.email
-                        : record.email
-                    }
-                    initials={extractInitials(
-                      record.id
-                        ? compact([get(record, 'first_name'), get(record, 'last_name')]).join(
-                            ' '
-                          ) ||
-                            get(record, 'username') ||
-                            record.email
-                        : record.email
-                    )}
+                    pending={!isMember(record)}
+                    name={rowName(record)}
+                    initials={extractInitials(rowName(record))}
                     cls={{
                       text: cn(
                         'text-white  wrap-text',
-                        record.invite_accepted ? 'font-bold' : 'font-light'
+                        isMember(record) ? 'font-bold' : 'font-light'
                       ),
                       pending: cn(
                         '[&_.avatar-email]:text-primary-9!',
@@ -144,16 +139,12 @@ export function ListingMembers({
                   />
                 </div>
                 <div className="flex shrink-0 items-center justify-end">
-                  {isLoading ? (
-                    <LoadingOutlined />
-                  ) : (
-                    <RoleModifier
-                      virtualLabOwnerId={virtualLabOwnerId}
-                      virtualLabAdmins={virtualLabAdmins}
-                      projectAdmins={projectAdmins}
-                      user={record}
-                    />
-                  )}
+                  <RoleModifier
+                    virtualLabOwnerId={virtualLabOwnerId}
+                    virtualLabAdmins={virtualLabAdmins}
+                    projectAdmins={projectAdmins}
+                    row={record}
+                  />
                 </div>
               </div>
             </List.Item>

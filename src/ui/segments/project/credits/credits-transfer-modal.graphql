@@ -1,0 +1,6 @@
+query ProjectName($projectUuid: UUID!) {
+  project(uuid: $projectUuid) {
+    uuid
+    name
+  }
+}

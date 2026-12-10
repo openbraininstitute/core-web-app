@@ -1,0 +1,16 @@
+mutation CreateSubscription($input: CreateSubscriptionInput!) {
+  createSubscription(input: $input) {
+    subscription {
+      uuid
+      tierCode
+      kind
+      status
+      cancelAtPeriodEnd
+      currentPeriodEnd
+    }
+    processing
+    errors {
+      ...UserErrorFields
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { MockedProvider } from '@apollo/client/testing/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -107,15 +108,17 @@ vi.mock('@/features/task-runner/hooks/use-balance-refresh', () => ({
 
 async function clickLaunch() {
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <SimulationsTab
-        campaignId="campaign"
-        campaignOriginAction={'' as TScanConfigCampaignOriginActionDict}
-        isCampaignIdChanged={false}
-      />
-    </QueryClientProvider>
+    <MockedProvider showWarnings={false}>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <SimulationsTab
+          campaignId="campaign"
+          campaignOriginAction={'' as TScanConfigCampaignOriginActionDict}
+          isCampaignIdChanged={false}
+        />
+      </QueryClientProvider>
+    </MockedProvider>
   );
   const launch = screen.getByRole<HTMLButtonElement>('button', { name: 'Launch' });
   await waitFor(() => expect(launch.disabled).toBe(false));

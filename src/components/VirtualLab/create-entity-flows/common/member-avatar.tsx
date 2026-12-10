@@ -49,12 +49,12 @@ export default function MemberAvatar({
           className={cn(
             'text-primary-9! flex items-center justify-center text-center',
             '[&_.ant-avatar-string]:text-xl [&_.ant-avatar-string]:font-bold',
-            role === 'admin' && 'rounded-none!',
+            role === 'ADMIN' && 'rounded-none!',
             scale,
             cls?.avatar
           )}
           size="large"
-          shape={role === 'admin' ? 'square' : 'circle'}
+          shape={role === 'ADMIN' ? 'square' : 'circle'}
           style={{ backgroundColor: bgColor, color }}
         >
           {initials}

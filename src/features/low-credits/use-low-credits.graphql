@@ -1,0 +1,16 @@
+# A lab member who is not an admin sees only the admins (Keycloak read): asked for non-admins.
+query LowCreditsLabAdmins($virtualLabUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    members {
+      items {
+        userId
+        email
+        role
+      }
+      pageInfo {
+        hasNextPage
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+mutation AssignSeats($input: AssignSeatsInput!) {
+  assignSeats(input: $input) {
+    assignments {
+      email
+      studentId
+      state
+      enrolment {
+        uuid
+        projectUuid
+      }
+      error {
+        message
+      }
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}

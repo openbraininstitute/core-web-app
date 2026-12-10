@@ -1,0 +1,9 @@
+# Accounting read; null on timeout (see ProjectBalance).
+query VirtualLabBalance($virtualLabUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    balance {
+      balance
+    }
+  }
+}

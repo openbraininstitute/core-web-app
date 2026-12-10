@@ -1,44 +1,36 @@
 'use client';
 
 import { LoadingOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from '@apollo/client/react';
 import { format } from 'date-fns';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
-import { listUserSubscriptionInvoicePayments } from '@/api/virtual-lab-svc/queries/payment';
+import { SubscriptionInvoicesDocument } from '@/api/workspace-manager/gql/graphql';
 import { FileDownloadFill } from '@/components/icons/EditorIcons';
 import { EmptyMinimal, ErrorMinimal } from '@/ui/molecules/feedback-card';
 import { ListPagination } from '@/ui/molecules/list-pagination';
-import { keyBuilder } from '@/ui/use-query-keys/user';
 import { cn } from '@/utils/css-class';
 import { formatCurrency } from '@/utils/format';
 
-import type { SubscriptionPaymentDetails } from '@/api/virtual-lab-svc/queries/types';
+import type { SubscriptionInvoicesQuery } from '@/api/workspace-manager/gql/graphql';
 
 const PAGE_SIZE = 4;
 
-type InvoicePayment = SubscriptionPaymentDetails & {
-  subscription_id?: string;
-  subscription_type?: 'FREE' | 'PREMIUM' | 'PRO';
-};
-
-function getInvoiceObject(payment: InvoicePayment) {
-  if (payment.subscription_type === 'PRO') return 'Pro';
-  if (payment.subscription_type === 'PREMIUM') return 'Premium';
-  if (payment.subscription_type === 'FREE') return 'Free';
-  return 'Subscription';
-}
+type InvoicePayment = SubscriptionInvoicesQuery['viewer']['payments']['items'][number];
 
 function getInvoiceDownloadUrl(payment: InvoicePayment) {
-  return payment.invoice_pdf ?? payment.receipt_url;
+  return payment.invoicePdfUrl ?? payment.receiptUrl;
 }
 
 function InvoiceCard({ payment }: { payment: InvoicePayment }) {
   const downloadUrl = getInvoiceDownloadUrl(payment);
-  const period = `${format(new Date(payment.period_start), 'MMM dd')} - ${format(
-    new Date(payment.period_end),
-    'MMM dd, yyyy'
-  )}`;
+  const period =
+    payment.periodStart && payment.periodEnd
+      ? `${format(new Date(payment.periodStart), 'MMM dd')} - ${format(
+          new Date(payment.periodEnd),
+          'MMM dd, yyyy'
+        )}`
+      : 'N/A';
 
   return (
     <article
@@ -51,7 +43,8 @@ function InvoiceCard({ payment }: { payment: InvoicePayment }) {
       <div className="grid grid-cols-2 gap-x-10 gap-y-1">
         <div>
           <p className="text-neutral-4 text-base">Object</p>
-          <p className="text-primary-9 text-base font-bold">{getInvoiceObject(payment)}</p>
+          {/* a payment does not say its tier */}
+          <p className="text-primary-9 text-base font-bold">Subscription</p>
         </div>
         <div>
           <p className="text-neutral-4 text-base">Period</p>
@@ -59,15 +52,17 @@ function InvoiceCard({ payment }: { payment: InvoicePayment }) {
         </div>
         <div>
           <p className="text-neutral-4 text-base">Status</p>
-          <p className="text-primary-9 text-base font-bold capitalize">{payment.status}</p>
+          <p className="text-primary-9 text-base font-bold capitalize">
+            {payment.status.toLowerCase().replace('_', ' ')}
+          </p>
         </div>
         <div>
           <p className="text-neutral-4 text-base">Payment method</p>
           <p
             className="text-primary-9 text-base font-bold"
             title={
-              payment.card_brand && payment.card_last4
-                ? `${payment.card_brand} **** ${payment.card_last4}`
+              payment.cardBrand && payment.cardLast4
+                ? `${payment.cardBrand} **** ${payment.cardLast4}`
                 : undefined
             }
           >
@@ -77,7 +72,7 @@ function InvoiceCard({ payment }: { payment: InvoicePayment }) {
         <div>
           <p className="text-neutral-4 text-base">Amount</p>
           <p className="text-primary-9 text-base font-bold">
-            {formatCurrency(payment.amount_paid / 100, payment.currency)}
+            {formatCurrency(payment.amountPaidMinor / 100, payment.currency)}
           </p>
         </div>
       </div>
@@ -104,20 +99,16 @@ function InvoiceCard({ payment }: { payment: InvoicePayment }) {
 export function Invoices() {
   const [page, setPage] = useState(1);
 
-  const { data, error, isLoading } = useQuery({
-    queryKey: keyBuilder.invoicesPaginated({ page, pageSize: PAGE_SIZE }),
-    queryFn: () =>
-      listUserSubscriptionInvoicePayments({
-        page,
-        pageSize: PAGE_SIZE,
-      }),
+  const {
+    data,
+    error,
+    loading: isLoading,
+  } = useQuery(SubscriptionInvoicesDocument, {
+    variables: { offset: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE },
   });
 
-  const payments = useMemo(() => {
-    const rows = (data?.data?.payments ?? []).filter((payment) => !payment.is_standalone);
-    return rows as InvoicePayment[];
-  }, [data?.data?.payments]);
-  const totalItems = data?.data?.total_count ?? 0;
+  const payments = data?.viewer.payments.items ?? [];
+  const totalItems = data?.viewer.payments.totalCount ?? 0;
 
   if (error) {
     return (
@@ -145,7 +136,7 @@ export function Invoices() {
             description="You have not made any payments yet."
           />
         ) : (
-          payments.map((payment) => <InvoiceCard key={payment.id} payment={payment} />)
+          payments.map((payment) => <InvoiceCard key={payment.uuid} payment={payment} />)
         )}
       </div>
       <ListPagination current={page} pageSize={PAGE_SIZE} total={totalItems} onChange={setPage} />

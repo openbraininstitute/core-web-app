@@ -1,15 +1,14 @@
 'use client';
 
 import { MenuOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from '@apollo/client/react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { TopMenuLabDocument } from '@/api/workspace-manager/gql/graphql';
 import {
   CourseIcon,
   ExploreIcon,
@@ -41,8 +40,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/ui/molecules/dropdown-menu';
-import { keyBuilder as userKeyBuilder } from '@/ui/use-query-keys/user';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 import { getActiveSection } from '@/utils/get-section';
 
@@ -200,17 +197,12 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
   const activeSection = getActiveSection(pathname);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
 
-  const { data: virtualLabData } = useQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId }),
-    queryFn: () => getVirtualLab({ id: virtualLabId }),
-    enabled: Boolean(virtualLabId),
+  // `viewerRole` comes from the token grants: no Keycloak read for the admin check.
+  const { data } = useQuery(TopMenuLabDocument, {
+    variables: { virtualLabUuid: virtualLabId },
+    skip: !virtualLabId,
   });
-
-  const { data: userGroups } = useQuery({
-    queryKey: userKeyBuilder.groups(),
-    queryFn: () => getUserGroups(),
-    staleTime: 1000 * 60 * 5,
-  });
+  const virtualLabData = data?.virtualLab;
 
   const learn = useFlag(learnFlag.key);
   const help = useFlag(hideHelpFlag.key) !== true;
@@ -219,13 +211,7 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
   const grey = useFlag(greyMenuPillsFlag.key) === true;
   const fill = grey ? 'bg-background' : 'bg-white';
   const hasCourse = virtualLabData?.course;
-  const isVlabAdmin = useMemo(
-    () =>
-      !!userGroups?.data?.groups.find(
-        (group) => group.role === 'admin' && group.virtual_lab_id === virtualLabId
-      ),
-    [userGroups, virtualLabId]
-  );
+  const isVlabAdmin = virtualLabData?.viewerRole === 'ADMIN';
 
   const filteredLinks = useMemo(
     () =>
@@ -235,7 +221,7 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
         if (link.id === 'workspace-logbook') return logbook;
         if (link.id === 'workspace-course') {
           return (
-            hasCourse && isVlabAdmin && projectId === virtualLabData?.course?.template_project_id
+            hasCourse && isVlabAdmin && projectId === virtualLabData?.course?.templateProjectUuid
           );
         }
         return true;
@@ -247,7 +233,7 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
       hasCourse,
       isVlabAdmin,
       projectId,
-      virtualLabData?.course?.template_project_id,
+      virtualLabData?.course?.templateProjectUuid,
     ]
   );
 

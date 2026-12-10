@@ -1,32 +1,36 @@
 'use client';
 
+import { useQuery } from '@apollo/client/react';
 import { RiRestartLine } from '@remixicon/react';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries } from '@tanstack/react-query';
 import { noop } from 'es-toolkit/compat';
 import { useAtom } from 'jotai';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { match } from 'ts-pattern';
 
-import { getSelfVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import {
+  OwnedVirtualLabEmailDocument,
+  SubscriptionTiersDocument,
+} from '@/api/workspace-manager/gql/graphql';
 import { ContactUs } from '@/components/VirtualLab/create-entity-flows/checkout/contact-us';
 import { DowngradeFree } from '@/components/VirtualLab/create-entity-flows/checkout/downgrade';
 import { TiersListSkeleton } from '@/components/VirtualLab/create-entity-flows/checkout/skeleton';
-import { flowAtom, getAllTiers, type TExtendedTier } from '@/features/payments/subscription';
-import { getPricingContent } from '@/services/sanity';
+import { flowAtom, mergeTiers, type TExtendedTier } from '@/features/payments/subscription';
+import { getPricingContent, getSanityTiers } from '@/services/sanity';
 import { Button } from '@/ui/molecules/button';
 import { ErrorMinimal } from '@/ui/molecules/feedback-card';
 import { PlanCard } from '@/ui/segments/plans/card';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
-import type { UserActiveSubscriptionResponse } from '@/api/virtual-lab-svc/queries/types';
+import type { TierCode } from '@/api/workspace-manager/gql/graphql';
+import type { ActiveSubscription } from '@/hooks/use-active-subscription';
 import type { PlanV2 } from '@/types/virtual-lab/pricing';
 
-type TCurrentTier = 'FREE' | 'PRO' | 'PREMIUM';
+type TCurrentTier = TierCode;
 type Props = {
   currentTier?: TCurrentTier;
-  subscriptionData: UserActiveSubscriptionResponse;
+  subscriptionData: ActiveSubscription | null;
   onExpandedChange: ((expanded: boolean) => void) | undefined;
 };
 
@@ -51,18 +55,15 @@ function TiersCards({
   plans: PlanV2[];
   onSelectPremiumTier: () => void;
   onSelectFree: () => void;
-  subscriptionData: UserActiveSubscriptionResponse;
+  subscriptionData: ActiveSubscription | null;
 }) {
   const [, updateFlowState] = useAtom(flowAtom);
 
-  const { data: virtualLabData, isPending } = useQuery({
-    queryKey: keyBuilder.myLab(),
-    queryFn: async () => await getSelfVirtualLab(),
-  });
+  const { data: owned, loading: isPending } = useQuery(OwnedVirtualLabEmailDocument);
 
   const onTierClick = (t: TExtendedTier) => () => {
-    if (t.title === 'Pro' && t.app_id) {
-      if (!isPending && !virtualLabData?.data?.email_verified) {
+    if (t.title === 'Pro' && t.code) {
+      if (!isPending && !owned?.viewer.ownedVirtualLab?.referenceEmailVerifiedAt) {
         updateFlowState((prev) => ({ ...prev, tier: t, step: 'email-verification' }));
       } else {
         updateFlowState((prev) => ({ ...prev, tier: t, step: 'pay' }));
@@ -101,10 +102,7 @@ function TiersCards({
     if (isFree && !currentTier)
       return { label: 'Current plan', disabled: true, isCurrentTier, onClick: noop };
 
-    if (
-      subscriptionData?.subscription.canceled_at ||
-      subscriptionData?.subscription.cancel_at_period_end
-    ) {
+    if (subscriptionData?.status === 'CANCELED' || subscriptionData?.cancelAtPeriodEnd) {
       if (isPro || isFree) return null;
     }
     if (isCurrentTierPremium && isPro) return null;
@@ -199,11 +197,16 @@ export function TiersList({ currentTier, subscriptionData, onExpandedChange }: P
     setCurrentStep(TiersStep.Listing);
   };
 
-  const { plans, tiers, loading, error, refresh } = useQueries({
+  const appTiers = useQuery(SubscriptionTiersDocument);
+  const sanity = useQueries({
     queries: [
       {
-        queryKey: ['tiers-list'],
-        queryFn: getAllTiers,
+        queryKey: ['sanity-tiers'],
+        queryFn: async () => {
+          const content = await getSanityTiers();
+          if (!content) throw new Error('Tiers can not be fetched');
+          return content;
+        },
       },
       {
         queryKey: ['plans-list'],
@@ -215,7 +218,7 @@ export function TiersList({ currentTier, subscriptionData, onExpandedChange }: P
       return {
         loading: tiersResult.isLoading || plansResult.isLoading,
         error: tiersResult.error || plansResult.error,
-        tiers: tiersResult.data,
+        sanityTiers: tiersResult.data,
         plans: plansResult.data,
         refresh: () => {
           tiersResult.refetch();
@@ -224,6 +227,17 @@ export function TiersList({ currentTier, subscriptionData, onExpandedChange }: P
       };
     },
   });
+  const { plans, sanityTiers } = sanity;
+  const loading = appTiers.loading || sanity.loading;
+  const error = appTiers.error || sanity.error;
+  const refresh = () => {
+    void appTiers.refetch();
+    sanity.refresh();
+  };
+  const tiers = useMemo(
+    () => (appTiers.data && sanityTiers ? mergeTiers(appTiers.data.tiers, sanityTiers) : []),
+    [appTiers.data, sanityTiers]
+  );
 
   if (loading) {
     return <TiersListSkeleton />;

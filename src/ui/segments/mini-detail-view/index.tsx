@@ -58,7 +58,6 @@ import type { ISimulatableExtracellularRecordingArray } from '@/api/entitycore/t
 import type { ITaskResult } from '@/api/entitycore/types/entities/task-result';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { EntityCoreResource } from '@/api/entitycore/types/shared/global';
-import type { TVirtualLab } from '@/api/virtual-lab-svc/queries/types';
 import type { TWorkspaceSection } from '@/constants';
 
 // The listing beside the panel: picking another row swaps the record, the toolbar and pager
@@ -79,7 +78,6 @@ type Props = {
   workflowTargetType?: TExtendedEntitiesTypeDict;
   /** Pass a predicate where the listing can mix public and owned records. */
   isPrivate?: boolean | ((record: EntityCoreObjectTypes) => boolean);
-  virtualLabData?: TVirtualLab;
 };
 
 export function MiniDetailView<T extends EntityCoreObjectTypes>({
@@ -89,7 +87,6 @@ export function MiniDetailView<T extends EntityCoreObjectTypes>({
   openDetailsInNewTab,
   workflowTargetType,
   isPrivate = true,
-  virtualLabData,
 }: Props) {
   const [record, setRecord] = useState<T | null>(null);
   const { mdv, setMdv } = useMiniDetailView();
@@ -127,7 +124,6 @@ export function MiniDetailView<T extends EntityCoreObjectTypes>({
       openDetailsInNewTab={openDetailsInNewTab}
       workflowTargetType={workflowTargetType}
       isPrivate={typeof isPrivate === 'function' ? Boolean(record && isPrivate(record)) : isPrivate}
-      virtualLabData={virtualLabData}
     />
   );
 }
@@ -143,7 +139,6 @@ export function MiniDetailViewRenderer<T extends EntityCoreObjectTypes>({
   openDetailsInNewTab,
   workflowTargetType,
   isPrivate = true,
-  virtualLabData,
   interactive,
   bare,
   dismissOnOutsideInteraction = false,
@@ -158,7 +153,6 @@ export function MiniDetailViewRenderer<T extends EntityCoreObjectTypes>({
   openDetailsInNewTab?: boolean;
   workflowTargetType?: TExtendedEntitiesTypeDict;
   isPrivate?: boolean;
-  virtualLabData?: TVirtualLab;
   /** The host has room for a live viewer, for entity types that have one. */
   interactive?: boolean;
   /** In a box of the host's own: no border or shadow of a card around it. */
@@ -363,13 +357,7 @@ export function MiniDetailViewRenderer<T extends EntityCoreObjectTypes>({
       />
     ))
     .with({ section: WorkspaceSection.Notebooks }, () => (
-      <NotebookActions
-        record={record}
-        dataType={dataType}
-        theme={theme}
-        isPrivate={isPrivate}
-        virtualLabData={virtualLabData}
-      />
+      <NotebookActions record={record} dataType={dataType} theme={theme} isPrivate={isPrivate} />
     ))
     .with(
       {

@@ -1,13 +1,14 @@
 'use client';
 
 import { CloseOutlined } from '@ant-design/icons';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@apollo/client/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, ViewTransition } from 'react';
 import { match } from 'ts-pattern';
 
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
-import { setUserRecentWorkspace } from '@/api/virtual-lab-svc/queries/user';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import {
+  SpaceManagerLabNameDocument,
+  SpaceManagerProjectNameDocument,
+} from '@/api/workspace-manager/gql/graphql';
 import { config } from '@/config';
 import { Button } from '@/ui/molecules/button';
 import { Modal } from '@/ui/molecules/modal';
@@ -24,6 +25,7 @@ import {
   handleWorkspacePanelMenuItemSelect,
   handleWorkspacePanelSectionSelect,
 } from '@/ui/segments/workspaces/space-manager/navigation';
+import { useSetRecentWorkspace } from '@/ui/segments/workspaces/space-manager/recent-workspace';
 import {
   AccountContent,
   type TActiveSection as TAccountActiveSection,
@@ -37,7 +39,6 @@ import {
   type TActiveSection as TVirtualLabActiveSection,
   VirtualLabContent,
 } from '@/ui/segments/workspaces/space-manager/sections/virtual-lab';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
 import type { CSSProperties } from 'react';
@@ -207,29 +208,24 @@ function WorkspaceMenuHeader({
 
   const labIdForQuery = isNewProject && targetVirtualLabId ? targetVirtualLabId : virtualLabId;
 
-  const projectQuery = useQuery({
-    queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId: projectId ?? '' }),
-    queryFn: () => getProject({ virtualLabId, projectId: projectId as string }),
-    enabled: isExistingProject,
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
+  const projectQuery = useQuery(SpaceManagerProjectNameDocument, {
+    variables: { projectUuid: projectId ?? '' },
+    skip: !isExistingProject,
   });
 
-  const labQuery = useQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId: labIdForQuery }),
-    queryFn: () => getVirtualLab({ id: labIdForQuery }),
-    enabled:
+  const labQuery = useQuery(SpaceManagerLabNameDocument, {
+    variables: { virtualLabUuid: labIdForQuery },
+    skip: !(
       Boolean(labIdForQuery) &&
       shouldRender &&
-      (isVirtualLab || isExistingProject || (isNewProject && Boolean(targetVirtualLabId))),
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
+      (isVirtualLab || isExistingProject || (isNewProject && Boolean(targetVirtualLabId)))
+    ),
   });
 
   if (!shouldRender) return null;
 
-  const labName = labQuery.data?.name ?? '';
-  const projectName = projectQuery.data?.name ?? '';
+  const labName = labQuery.data?.virtualLab?.name ?? '';
+  const projectName = projectQuery.data?.project?.name ?? '';
   const mainName = isNewProject
     ? targetVirtualLabId
       ? labName
@@ -248,13 +244,13 @@ function WorkspaceMenuHeader({
   const eyebrowPending =
     (isVirtualLab || isExistingProject || (isNewProject && Boolean(targetVirtualLabId))) &&
     !labName &&
-    labQuery.isLoading;
+    labQuery.loading;
 
   const mainLinePending = isNewProject
-    ? Boolean(targetVirtualLabId) && labQuery.isLoading
+    ? Boolean(targetVirtualLabId) && labQuery.loading
     : isExistingProject
-      ? projectQuery.isLoading
-      : labQuery.isLoading;
+      ? projectQuery.loading
+      : labQuery.loading;
 
   return (
     <section
@@ -410,10 +406,7 @@ export function WorkspaceManagerModal({
     onOpenChange?.(false);
   };
 
-  const mutateRecentWorkspace = useMutation({
-    mutationFn: (workspace: { virtualLabId: string; projectId: string }) =>
-      setUserRecentWorkspace({ workspace }),
-  });
+  const setRecentWorkspace = useSetRecentWorkspace();
 
   const mainContent = match(kind)
     .with(WorkspaceManagerKindDict.Account, () => (
@@ -461,12 +454,7 @@ export function WorkspaceManagerModal({
         <GoToProjectLink
           targetVirtualLabId={x.targetVirtualLabId}
           targetProjectId={x.targetProjectId}
-          onNavigate={() =>
-            mutateRecentWorkspace.mutate({
-              virtualLabId: x.targetVirtualLabId,
-              projectId: x.targetProjectId,
-            })
-          }
+          onNavigate={() => setRecentWorkspace(x.targetVirtualLabId, x.targetProjectId)}
         />
       )
     )

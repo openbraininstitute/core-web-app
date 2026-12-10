@@ -1,0 +1,15 @@
+query SharedLinkRecentWorkspace {
+  viewer {
+    recentWorkspace {
+      virtualLabUuid
+      projectUuid
+    }
+  }
+}
+
+query SharedLinkProject($projectUuid: UUID!) {
+  project(uuid: $projectUuid) {
+    uuid
+    virtualLabUuid
+  }
+}

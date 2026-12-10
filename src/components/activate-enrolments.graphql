@@ -1,0 +1,11 @@
+mutation ActivateEnrolment($input: ActivateEnrolmentInput!) {
+  activateEnrolment(input: $input) {
+    enrolment {
+      uuid
+      activatedAt
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}

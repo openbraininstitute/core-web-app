@@ -1,7 +1,6 @@
 'use client';
 
 import { DownOutlined, LoadingOutlined, PlusOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
 import { Dropdown } from 'antd';
 import { domAnimation, LazyMotion, m } from 'framer-motion';
 import Image from 'next/image';
@@ -9,13 +8,13 @@ import { type ReactNode, useCallback, useRef, useState } from 'react';
 
 import { isNotebook } from '@/api/entitycore/types';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { type TWorkspaceScope, WorkspaceScope } from '@/constants';
 import { NotebookLeftMenu } from '@/features/notebooks/components/notebook-left-menu';
 import { SessionSizePanel } from '@/features/notebooks/components/session-size-panel';
 import { SyncNotebookModal } from '@/features/notebooks/components/update-notebook-modal';
 import {
   useJupyterHubSessions,
+  useNotebookLab,
   useNotebookProfiles,
 } from '@/features/notebooks/hooks/use-run-notebook';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
@@ -33,7 +32,6 @@ import {
   useSelectEntityClickEvent,
 } from '@/ui/segments/mini-detail-view/event';
 import { TabsSelector } from '@/ui/segments/shared/scope-selector';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
 import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
@@ -70,11 +68,7 @@ export function NotebooksLayout({ children }: Props) {
     changeScope(value as TWorkspaceScope);
   };
 
-  const { data: virtualLabData } = useQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId }),
-    queryFn: () => getVirtualLab({ id: virtualLabId }),
-    enabled: Boolean(virtualLabId),
-  });
+  const virtualLabData = useNotebookLab();
 
   const { profiles, defaultProfile } = useNotebookProfiles();
 
@@ -84,13 +78,13 @@ export function NotebooksLayout({ children }: Props) {
     pendingLaunch,
     launchBusy,
     creditsModal,
-  } = useJupyterHubSessions({ cloud: virtualLabData?.compute_cell });
+  } = useJupyterHubSessions({ cloud: virtualLabData?.computeCell?.toLowerCase() }); // the notebook service speaks cell_a / cell_b
   const loading = pendingLaunch !== undefined;
 
   const course = virtualLabData?.course;
   // Students (course projects that aren't the instructor's template project) don't choose a
   // session size: hide the size picker and open JupyterHub with the backend default size.
-  const isCourseStudentProject = !!course && course.template_project_id !== projectId;
+  const isCourseStudentProject = !!course && course.templateProjectUuid !== projectId;
 
   const [syncRecord, setSyncRecord] = useState<EntityCoreObjectTypes | null>(null);
   const pendingSyncRef = useRef<EntityCoreObjectTypes | null>(null);
@@ -104,7 +98,7 @@ export function NotebooksLayout({ children }: Props) {
 
   const onNotebookCreateSuccess = useCallback(
     async (notebook: EntityCoreObjectTypes) => {
-      if (!isNotebook(notebook) || course?.template_project_id !== projectId) return;
+      if (!isNotebook(notebook) || course?.templateProjectUuid !== projectId) return;
       pendingSyncRef.current = notebook;
     },
     [projectId, course]
@@ -124,7 +118,7 @@ export function NotebooksLayout({ children }: Props) {
 
           <div className="flex items-center gap-4">
             {scope === WorkspaceScope.Project &&
-              (!course || course.template_project_id === projectId) && (
+              (!course || course.templateProjectUuid === projectId) && (
                 <Button
                   rounded
                   variant="success"
@@ -230,7 +224,7 @@ export function NotebooksLayout({ children }: Props) {
             record={syncRecord}
             virtualLabId={virtualLabId}
             projectId={projectId}
-            courseId={course.id}
+            courseId={course.uuid}
           />
         )}
       </div>

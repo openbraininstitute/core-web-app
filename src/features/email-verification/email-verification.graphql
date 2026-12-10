@@ -1,0 +1,32 @@
+# Both countdowns: sending a code (request) and checking it (verify).
+query EmailVerificationState($virtualLabUuid: UUID!, $email: String!) {
+  emailVerificationState(virtualLabUuid: $virtualLabUuid, email: $email) {
+    request {
+      status
+      remainingSeconds
+    }
+    verify {
+      status
+      remainingSeconds
+      remainingAttempts
+    }
+  }
+}
+
+mutation RequestEmailVerificationCode($input: RequestEmailVerificationCodeInput!) {
+  requestEmailVerificationCode(input: $input) {
+    status
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+mutation ConfirmEmailVerification($input: ConfirmEmailVerificationInput!) {
+  confirmEmailVerification(input: $input) {
+    status
+    errors {
+      ...UserErrorFields
+    }
+  }
+}

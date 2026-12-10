@@ -1,21 +1,19 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@apollo/client/react';
 
-import { convertCreditsToCurrency } from '@/api/virtual-lab-svc/queries/billing';
+import { CreditConversionDocument } from '@/api/workspace-manager/gql/graphql';
 
-import type { CreditConversionRequest } from '@/api/virtual-lab-svc/queries/types';
+import type { CreditConversionQueryVariables } from '@/api/workspace-manager/gql/graphql';
 
 export function useCreditConversionQuery({
   enabled,
   payload,
 }: {
   enabled: boolean;
-  payload: CreditConversionRequest | null;
+  payload: CreditConversionQueryVariables | null;
 }) {
-  return useQuery({
-    queryKey: ['billing', 'credit-conversion', payload],
-    // biome-ignore lint/style/noNonNullAssertion: queryFn only runs when payload is present
-    queryFn: () => convertCreditsToCurrency(payload!),
-    enabled: enabled && Boolean(payload),
-    staleTime: 30_000,
-  });
+  const { data, loading } = useQuery(
+    CreditConversionDocument,
+    enabled && payload ? { variables: payload } : skipToken
+  );
+  return { data: data?.creditConversion ?? null, isFetching: loading };
 }

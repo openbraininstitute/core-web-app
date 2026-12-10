@@ -1,8 +1,8 @@
 import { compact } from 'es-toolkit/compat';
 
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { QuickAccessLabDocument } from '@/api/workspace-manager/gql/graphql';
+import { query } from '@/api/workspace-manager/server';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
-import { getQueryClient } from '@/query-provider/server';
 import { getClient } from '@/services/sanity';
 import {
   MainCardComingSoon,
@@ -15,13 +15,11 @@ import {
   QuickAccessGroupDict,
 } from '@/ui/segments/project/get-started/query';
 import { getWorkflowEntityLabel } from '@/ui/segments/workflows/config';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { WorkspaceContext } from '@/types/common';
 
 export async function MainCards({ context }: { context: WorkspaceContext }) {
   const client = getClient();
-  const queryClient = getQueryClient();
 
   const quickAccessList = await client.fetch<Array<IQuickAccessList>>(
     getQuickAccessQuery(),
@@ -53,10 +51,11 @@ export async function MainCards({ context }: { context: WorkspaceContext }) {
       return acc;
     }, {});
 
-  const virtualLab = await queryClient.fetchQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId: context.virtualLabId }),
-    queryFn: () => getVirtualLab({ id: context.virtualLabId }),
+  const { data: labData } = await query({
+    query: QuickAccessLabDocument,
+    variables: { virtualLabUuid: context.virtualLabId },
   });
+  const computeCell = labData?.virtualLab?.computeCell;
 
   const previews = quickAccessList.map((o) => {
     const previewItem = (o.list ?? []).find((a) => a.isPreview);
@@ -162,7 +161,7 @@ export async function MainCards({ context }: { context: WorkspaceContext }) {
                   thumbnail,
                   description,
                   context,
-                  virtualLab,
+                  computeCell,
                   group,
                   entity,
                   artifactTitle,

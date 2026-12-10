@@ -1,0 +1,40 @@
+# The invite an emailed link points at. It names no lab, project or inviter: the invitee is
+# not a member yet, so it cannot read them.
+query InvitePage($token: String!) {
+  inviteByToken(token: $token) {
+    uuid
+    virtualLabUuid
+    projectUuid
+    status
+  }
+}
+
+mutation InviteAccept($input: AcceptInviteInput!) {
+  acceptInvite(input: $input) {
+    invite {
+      uuid
+      virtualLabUuid
+      projectUuid
+      status
+    }
+    role
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+# After a lab invite: the lab's newest project, to open it.
+query InviteLabFirstProject($virtualLabUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    projects(limit: 1) {
+      items {
+        uuid
+      }
+      pageInfo {
+        hasNextPage
+      }
+    }
+  }
+}

@@ -8,15 +8,17 @@ import {
 } from 'nextstepjs';
 import { type ReactNode, useLayoutEffect, useMemo } from 'react';
 
-import { OnboardingFeature } from '@/api/virtual-lab-svc/queries/types';
 import { aiButtonFlag, hideHelpFlag, useFlag } from '@/features/feature-flags';
-import { useOnboardingStatus, useUpdateOnboardingStatus } from '@/hooks/use-onboarding';
+import {
+  toOnboardingFeature,
+  useOnboardingStatus,
+  useUpdateOnboardingStatus,
+} from '@/hooks/use-onboarding';
 import { Button } from '@/ui/molecules/button';
 import { Card } from '@/ui/molecules/card';
 import { cn } from '@/utils/css-class';
 
 import type { CardComponentProps, Tour } from 'nextstepjs';
-import type { TOnboardingFeature } from '@/api/virtual-lab-svc/queries/types';
 
 const TourAction = {
   Skip: 'skip',
@@ -69,7 +71,7 @@ export function AppOnboardingProvider({ children }: { children: ReactNode }) {
     if (!tour) return;
     const isComplete = (tours.find((o) => o.tour === tour)?.steps.length ?? 0) - 1 === step;
     updateBackend({
-      tour: tour as TOnboardingFeature,
+      tour,
       current_step: step,
       completed: isComplete || action === TourAction.Complete,
       dismissed: action === TourAction.Skip,
@@ -80,7 +82,7 @@ export function AppOnboardingProvider({ children }: { children: ReactNode }) {
     if (!tour) return;
 
     updateBackend({
-      tour: tour as TOnboardingFeature,
+      tour,
       current_step: step,
     });
   };
@@ -187,14 +189,14 @@ export function OnboardingDiscoverCard({
   );
 }
 
-// NOTE: this should match the BE naming
-// in virtual-lab-service this values are an enum
+// NOTE: a tour is saved under the server's OnboardingFeature of the same name in upper snake
+// case (`toOnboardingFeature`); a tour with no such feature is not saved.
 export const defaultWorkspaceTour = 'workspace';
 export const projectTour = `${defaultWorkspaceTour}-project`;
 export const dataTour = `${defaultWorkspaceTour}-data`;
 export const workflowTour = `${defaultWorkspaceTour}-workflow`;
 export const notebookTour = `${defaultWorkspaceTour}-notebook`;
-export const spikeReplayTour = OnboardingFeature.SimulationSpikeReplay;
+export const spikeReplayTour = 'simulation-spike-replay';
 
 export const OnboardingDiscoverSteps: Tour[] = [
   {
@@ -567,7 +569,7 @@ export function useNextStepOnboarding({
     if (!shouldStart || !isFetched || isError) return;
 
     // check if tour is completed or dismissed in backend data
-    const tourStatus = data?.[tour];
+    const tourStatus = data?.find((s) => s.feature === toOnboardingFeature(tour));
     const isDone = tourStatus?.completed || tourStatus?.dismissed;
 
     if (!isDone || !data) {

@@ -1,11 +1,7 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation } from '@apollo/client/react';
 
-import { createStandalonePayment } from '@/api/virtual-lab-svc/queries/payment';
+import { PurchaseCreditsDocument } from '@/api/workspace-manager/gql/graphql';
 
-import type { StandalonePaymentRequest } from '@/api/virtual-lab-svc/queries/types';
-
-export function useCreateStandalonePaymentMutation() {
-  return useMutation({
-    mutationFn: (payload: StandalonePaymentRequest) => createStandalonePayment(payload),
-  });
+export function usePurchaseCreditsMutation() {
+  return useMutation(PurchaseCreditsDocument);
 }

@@ -1,28 +1,33 @@
 import { WarningOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@apollo/client/react';
 import Link from 'next/link';
 import { match, P } from 'ts-pattern';
 
+import { errorMessage } from '@/api/workspace-manager/errors';
+import { ProjectBalanceDocument } from '@/api/workspace-manager/gql/graphql';
 import { CoinsIcon } from '@/components/icons/buttons';
 import { config } from '@/config';
-import { getProjectAccountBalance } from '@/services/virtual-lab/projects';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Badge } from '@/ui/molecules/badge';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
-
-import type { ProjectBalance } from '@/types/accounting';
 
 export function Wallet() {
   const breakpoint = useDefaultBreakpoint();
   const { virtualLabId, projectId } = useWorkspace();
-  const { data, isLoading, isError, isSuccess, error } = useQuery({
-    queryKey: keyBuilder.wallet({ virtualLabId, projectId }),
-    queryFn: () => getProjectAccountBalance({ virtualLabId, projectId }),
-    select: (res: ProjectBalance) => res.balance,
-  });
+  // errorPolicy "all": a balance nulled by an accounting timeout shows as unknown, not zero
+  const {
+    data: result,
+    loading: isLoading,
+    error,
+  } = useQuery(
+    ProjectBalanceDocument,
+    projectId ? { variables: { projectUuid: projectId }, errorPolicy: 'all' } : skipToken
+  );
+  const data = result?.project?.balance?.balance;
+  const isError = !!error || (!isLoading && !!result && data == null);
+  const isSuccess = !isLoading && data != null;
 
   const content = match({
     isError,
@@ -41,7 +46,7 @@ export function Wallet() {
           <WarningOutlined />
         </TooltipTrigger>
         <TooltipContent side="bottom" showArrow={false} className="max-w-48 text-wrap">
-          {err?.message}
+          {err ? errorMessage(err) : 'Credits are unknown right now. Please try again later.'}
         </TooltipContent>
       </Tooltip>
     ))

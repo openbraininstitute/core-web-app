@@ -1,0 +1,38 @@
+fragment ProfileForm on Profile {
+  uuid
+  username
+  email
+  firstName
+  lastName
+  country
+  address {
+    street
+    postalCode
+    locality
+    region
+  }
+}
+
+# Also used by the first sign-in identity form.
+query Countries {
+  countries {
+    code
+    name
+  }
+}
+
+# Rate limited per user: call it only after the field's debounce.
+query EmailAvailable($email: String!) {
+  emailAvailable(email: $email)
+}
+
+mutation UpdateProfile($input: UpdateProfileInput!) {
+  updateProfile(input: $input) {
+    profile {
+      ...ProfileForm
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}

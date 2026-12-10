@@ -1,0 +1,11 @@
+mutation DropSeats($input: DropSeatsInput!) {
+  dropSeats(input: $input) {
+    seats {
+      seatUuid
+      state
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}

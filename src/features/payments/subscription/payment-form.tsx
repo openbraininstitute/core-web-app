@@ -1,20 +1,16 @@
 import { LoadingOutlined } from '@ant-design/icons';
 import { Elements, useElements, useStripe } from '@stripe/react-stripe-js';
-import { useQueryClient } from '@tanstack/react-query';
 import { Spin } from 'antd';
 import { NotificationPlacements } from 'antd/es/notification/interface';
-import { get } from 'es-toolkit/compat';
 import { useAtomValue } from 'jotai';
 import { useSession } from 'next-auth/react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
-import {
-  BillingQuoteRequestFlowDict,
-  SubscriptionStatus,
-} from '@/api/virtual-lab-svc/queries/types';
+import { unwrapPayload } from '@/api/workspace-manager/errors';
 import { useAppNotification } from '@/components/notification';
 import { BillingSummary } from '@/features/payments/billing-summary';
-import { useBillingQuoteQuery } from '@/features/payments/hooks';
+import { evictSubscription } from '@/features/payments/cache';
+import { useBillingQuote, useIntentKeys } from '@/features/payments/hooks';
 import PricingToggleCards from '@/features/payments/subscription/pricing-toggle-cards';
 import { DefaultCurrency, FlowStepDict, flowAtom } from '@/features/payments/subscription/shared';
 import {
@@ -24,7 +20,7 @@ import {
 } from '@/features/stripe/errors';
 import {
   resolvePaymentMethodId,
-  useSetupIntentQuery,
+  useSetupIntent,
   useStripeInstanceQuery,
 } from '@/features/stripe/hooks';
 import {
@@ -35,17 +31,13 @@ import {
 import { messages } from '@/i18n/en/payment';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
-import { keyBuilder } from '@/ui/use-query-keys/user';
 import { cn } from '@/utils/css-class';
 
 import { useCreateSubscriptionMutation } from './hooks';
 
 import type { StripePaymentElementChangeEvent } from '@stripe/stripe-js';
 import type { User } from 'next-auth';
-import type {
-  CreditConversionResponse,
-  TBillingAddress,
-} from '@/api/virtual-lab-svc/queries/types';
+import type { BillingAddressInput } from '@/api/workspace-manager/gql/graphql';
 
 type Props = {
   onPrevious: () => void;
@@ -59,57 +51,53 @@ const notificationConfig = {
 
 function Form({ onPrevious, onSetupIntentRefreshNeeded }: Props) {
   const { virtualLabId } = useWorkspace();
-  const queryClient = useQueryClient();
   const elements = useElements();
   const stripe = useStripe();
   const { data: session } = useSession();
   const { interval, tier } = useAtomValue(flowAtom);
-  const [billingAddress, setBillingAddress] = useState<TBillingAddress | null>(null);
+  const [billingAddress, setBillingAddress] = useState<BillingAddressInput | null>(null);
   const [stripeElementsReady, setElementsReady] = useState(false);
   const [isSubscribing, setSubscribing] = useState(false);
   const [saveBillingAddressToProfile, setSaveBillingAddressToProfile] = useState<boolean>(false);
   const [cachedPaymentMethodId, setCachedPaymentMethodId] = useState<string | null>(null);
   const cachedPaymentMethodIdRef = useRef<string | null>(null);
   const { success: successNotify, error: errorNotify } = useAppNotification();
-  const createSubscription = useCreateSubscriptionMutation();
+  const [createSubscription, { client }] = useCreateSubscriptionMutation(virtualLabId);
+  const subscriptionKeys = useIntentKeys();
 
   const quotePayload = useMemo(
     () =>
-      billingAddress && tier?.app_id && virtualLabId
+      billingAddress && tier?.code && virtualLabId
         ? {
             interval,
-            virtual_lab_id: virtualLabId,
-            flow: BillingQuoteRequestFlowDict.Subscription,
-            tier_id: tier.app_id,
+            virtualLabUuid: virtualLabId,
+            flow: 'SUBSCRIPTION' as const,
+            tier: tier.code,
             currency: DefaultCurrency,
-            billing_address: billingAddress,
+            billingAddress,
           }
         : null,
     [billingAddress, interval, tier, virtualLabId]
   );
 
-  const quote = useBillingQuoteQuery({
-    payload: quotePayload,
-    enabled: Boolean(quotePayload),
-  });
+  const quote = useBillingQuote(quotePayload);
+  const quoteData = quote.data;
 
   const selectedPrice = useMemo(
     () => tier?.prices.find((price) => price.interval === interval),
     [interval, tier?.prices]
   );
 
-  const billingSummaryFallback: CreditConversionResponse | null = selectedPrice
+  const billingSummaryFallback = selectedPrice
     ? {
-        credits: 0,
         currency: selectedPrice.currency,
-        amount: selectedPrice.discount || selectedPrice.amount,
-        rate: BillingQuoteRequestFlowDict.Subscription,
+        subtotalMinor: selectedPrice.discountMinor || selectedPrice.amountMinor,
       }
     : null;
 
   const formLoaded = stripe && elements;
   const disableForm =
-    !formLoaded || !stripeElementsReady || isSubscribing || quote.isFetching || !quote.data;
+    !formLoaded || !stripeElementsReady || isSubscribing || quote.isFetching || !quoteData;
 
   const user = session?.user as User;
   const currentBillingAddress = billingAddress?.country ? billingAddress : null;
@@ -118,10 +106,10 @@ function Form({ onPrevious, onSetupIntentRefreshNeeded }: Props) {
     !stripe ||
     !stripeElementsReady ||
     !elements ||
-    !quote.data ||
+    !quoteData ||
     !currentBillingAddress ||
     !user ||
-    !tier?.app_id ||
+    !tier?.code ||
     quote.isFetching ||
     isSubscribing;
 
@@ -182,20 +170,23 @@ function Form({ onPrevious, onSetupIntentRefreshNeeded }: Props) {
     }
 
     try {
-      const { data } = await createSubscription.mutateAsync({
-        interval,
-        tier_id: tier.app_id,
-        quote_id: quote.data.quote_id,
-        billing_address: currentBillingAddress,
-        sync_billing_address_to_profile: saveBillingAddressToProfile,
-        payment_method_id: paymentMethodId,
+      const { data } = await createSubscription({
+        variables: {
+          input: {
+            quoteUuid: quoteData.uuid,
+            paymentMethodId,
+            syncBillingAddressToProfile: saveBillingAddressToProfile,
+          },
+        },
+        // one key per quote: "Pay" again after an error never charges twice
+        context: { idempotencyKey: subscriptionKeys.keyFor(quoteData.uuid) },
       });
+      const { subscription } = unwrapPayload(data?.createSubscription);
       if (saveBillingAddressToProfile) {
-        void queryClient.invalidateQueries({
-          queryKey: keyBuilder.profile(),
-        });
+        evictSubscription(client.cache, { viewer: ['profile'] });
       }
-      if (data?.subscription.status === SubscriptionStatus.ACTIVE) {
+      // `processing`: Stripe has not answered yet; the plan is read again by the screens
+      if (subscription?.status === 'ACTIVE') {
         successNotify({
           message: messages.subscriptionPaymentSuccess,
           description: messages.subscriptionPaymentSuccessDescription,
@@ -203,12 +194,12 @@ function Form({ onPrevious, onSetupIntentRefreshNeeded }: Props) {
         });
       }
       clearCachedPaymentMethodId();
+      subscriptionKeys.reset();
       setSubscribing(false);
     } catch (error) {
-      const code = get(error, 'cause.code', 'DEFAULT');
       errorNotify({
         message: messages.paymentProcessingErrorTitle,
-        description: getBackendPaymentErrorDescription(code, 'subscription'),
+        description: getBackendPaymentErrorDescription(error, 'subscription'),
         ...notificationConfig,
       });
       setSubscribing(false);
@@ -291,10 +282,7 @@ export default function PaymentForm({ onPrevious }: { onPrevious: () => void }) 
     data: setupIntentData,
     isLoading: isSetupIntentLoading,
     refetch: refetchSetupIntent,
-  } = useSetupIntentQuery({
-    enabled: step === FlowStepDict.Pay,
-    virtualLabId: 'subscription',
-  });
+  } = useSetupIntent({ enabled: step === FlowStepDict.Pay });
   const stripe = useStripeInstanceQuery({ enabled: step === FlowStepDict.Pay });
 
   const refreshSetupIntent = useCallback(async () => {
@@ -310,7 +298,7 @@ export default function PaymentForm({ onPrevious }: { onPrevious: () => void }) 
     );
   }
 
-  if (!setupIntentData?.data?.client_secret || !stripe.data) {
+  if (!setupIntentData?.clientSecret || !stripe.data) {
     return null;
   }
 
@@ -319,7 +307,7 @@ export default function PaymentForm({ onPrevious }: { onPrevious: () => void }) 
       <Elements
         key={elementsKey}
         stripe={stripe.data}
-        options={buildStripeFormOptions(setupIntentData.data.client_secret)}
+        options={buildStripeFormOptions(setupIntentData.clientSecret)}
       >
         <Form onPrevious={onPrevious} onSetupIntentRefreshNeeded={refreshSetupIntent} />
       </Elements>

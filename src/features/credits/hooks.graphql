@@ -1,0 +1,8 @@
+query CreditConversion($credits: Int!, $currency: String!) {
+  creditConversion(credits: $credits, currency: $currency) {
+    credits
+    currency
+    discountPct
+    subtotalMinor
+  }
+}

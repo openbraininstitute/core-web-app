@@ -1,27 +1,27 @@
 'use client';
 
 import { ArrowLeftOutlined, DeleteFilled, LoadingOutlined, PlusOutlined } from '@ant-design/icons';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useApolloClient } from '@apollo/client/react';
 import { ConfigProvider, Empty, Input, List, Select } from 'antd';
 import { filter, find, map, uniqBy } from 'es-toolkit/compat';
 import { useEffect, useRef, useState } from 'react';
 import z from 'zod';
 
-import { inviteToProject } from '@/api/virtual-lab-svc/queries/invite';
+import { errorMessage, unwrapPayload } from '@/api/workspace-manager/errors';
+import { TeamInviteMemberDocument } from '@/api/workspace-manager/gql/graphql';
 import { useAppNotification } from '@/components/notification';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { roleOptions } from '@/ui/segments/project/team/role-modifier';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
-import type { TRole } from '@/api/virtual-lab-svc/queries/types';
+import type { Role } from '@/api/workspace-manager/gql/graphql';
 
 const emailSchema = z.string().min(3, 'Email is required').email('Email is not valid');
 
 type InvitePayload = {
   email: string;
-  role: TRole;
+  role: Role;
 };
 
 function EmailInput({
@@ -91,15 +91,15 @@ function EmailInput({
 
 export function InviteMembers({ onBack }: { onBack: () => void }) {
   const listScrollRef = useRef<HTMLDivElement | null>(null);
-  const queryClient = useQueryClient();
+  const client = useApolloClient();
   const { virtualLabId, projectId } = useWorkspace();
   const { error: notifyError, success: notifySuccess } = useAppNotification();
   const [inviteList, setInviteList] = useState<Array<InvitePayload>>([
-    { email: '', role: 'member' },
+    { email: '', role: 'MEMBER' },
   ]);
 
   const addEmailField = () => {
-    setInviteList((prev) => [...prev, { email: '', role: 'member' }]);
+    setInviteList((prev) => [...prev, { email: '', role: 'MEMBER' }]);
     requestAnimationFrame(() => {
       listScrollRef.current?.scrollTo({
         top: listScrollRef.current.scrollHeight,
@@ -122,15 +122,20 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
     const validInvites = inviteList.filter(
       (invite) => invite.email && emailSchema.safeParse(invite.email).success
     );
-    const invites = await Promise.allSettled(
-      validInvites.map(({ email, role }) =>
-        inviteToProject({ virtualLabId, projectId, email, role })
-      )
+    return Promise.allSettled(
+      validInvites.map(async ({ email, role }) => {
+        const { data } = await client.mutate({
+          mutation: TeamInviteMemberDocument,
+          variables: {
+            input: { virtualLabUuid: virtualLabId, projectUuid: projectId, email, role },
+          },
+        });
+        return unwrapPayload(data?.inviteMember);
+      })
     );
-    return invites;
   };
 
-  const onRoleChange = (record: InvitePayload, role: TRole) => {
+  const onRoleChange = (record: InvitePayload, role: Role) => {
     setInviteList((prev) => {
       const existingMember = find(prev, (o) => o.email === record.email);
       if (existingMember) {
@@ -142,62 +147,61 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
     });
   };
 
-  const mutate = useMutation({
-    mutationFn: inviteUsers,
-    onSuccess: (data) => {
-      const sentInvites = inviteList.filter(
-        (invite) => invite.email && emailSchema.safeParse(invite.email).success
-      );
-      const failedInvites = data
-        .map((result, idx) => {
-          if (result.status === 'rejected') return sentInvites[idx];
-          return null;
-        })
-        .filter(Boolean);
-      if (failedInvites.length && sentInvites.length !== failedInvites.length) {
-        notifyError({
-          message: `Some invitations were sent successfully, but a few may not have been delivered:`,
-          description: (
-            <ul className="text-primary-8">
-              {failedInvites.map((invite) => (
-                <li className="list-decimal" key={invite?.email}>
-                  {invite?.email}
-                </li>
-              ))}
-            </ul>
-          ),
-          placement: 'topRight',
-          key: 'send-invites-partial',
-        });
-      } else if (failedInvites.length === sentInvites.length) {
-        notifyError({
-          message: 'Failed to send invitations. Please try again.',
-          placement: 'topRight',
-          key: 'send-invites-error',
-        });
-      } else {
-        notifySuccess({
-          message: `${sentInvites.length} invitation(s) sent successfully!`,
-          placement: 'topRight',
-          key: 'send-invites-success',
-        });
-        setInviteList([{ email: '', role: 'member' }]);
-        onBack();
-      }
-    },
-    onError: () => {
+  const [isSending, setIsSending] = useState(false);
+
+  const sendInvites = async () => {
+    setIsSending(true);
+    const sentInvites = inviteList.filter(
+      (invite) => invite.email && emailSchema.safeParse(invite.email).success
+    );
+    const data = await inviteUsers();
+    // the project's pending invites changed: the team list reads them again
+    client.cache.evict({
+      id: client.cache.identify({ __typename: 'Project', uuid: projectId }),
+      fieldName: 'invites',
+    });
+    client.cache.gc();
+    setIsSending(false);
+
+    // per email: INVITE_RATE_LIMITED and other payload errors carry the server's wording
+    const failedInvites = data.flatMap((result, idx) =>
+      result.status === 'rejected'
+        ? [{ email: sentInvites[idx]?.email, reason: errorMessage(result.reason) }]
+        : []
+    );
+    const failedList = (
+      <ul className="text-primary-8">
+        {failedInvites.map((invite) => (
+          <li className="list-decimal" key={invite.email}>
+            {invite.email}: {invite.reason}
+          </li>
+        ))}
+      </ul>
+    );
+    if (failedInvites.length && sentInvites.length !== failedInvites.length) {
+      notifyError({
+        message: `Some invitations were sent successfully, but a few may not have been delivered:`,
+        description: failedList,
+        placement: 'topRight',
+        key: 'send-invites-partial',
+      });
+    } else if (failedInvites.length === sentInvites.length) {
       notifyError({
         message: 'Failed to send invitations. Please try again.',
+        description: failedList,
         placement: 'topRight',
         key: 'send-invites-error',
       });
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: keyBuilder.listProjectTeam({ virtualLabId, projectId }),
+    } else {
+      notifySuccess({
+        message: `${sentInvites.length} invitation(s) sent successfully!`,
+        placement: 'topRight',
+        key: 'send-invites-success',
       });
-    },
-  });
+      setInviteList([{ email: '', role: 'MEMBER' }]);
+      onBack();
+    }
+  };
 
   const disableAddMember = inviteList.some((p) => !emailSchema.safeParse(p.email).success);
   return (
@@ -269,12 +273,12 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
                         index={index}
                         value={invite.email}
                         onChange={(v) => updateInvite(index, 'email', v)}
-                        disabled={mutate.isPending}
+                        disabled={isSending}
                         inviteList={inviteList}
                       />
                     </div>
                     <Select
-                      value={invite?.role || 'member'}
+                      value={invite?.role || 'MEMBER'}
                       onChange={(role) => onRoleChange(invite, role)}
                       data-testid="project-invite-role"
                       options={roleOptions}
@@ -300,7 +304,7 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
                         'hover:bg-neutral-1 border-neutral-2 hover:text-destructive disabled:text-destructive/30',
                         'text-destructive hover:not-disabled:shadow-bnb h-12! w-12 border !p-2'
                       )}
-                      disabled={mutate.isPending || inviteList.length === 1}
+                      disabled={isSending || inviteList.length === 1}
                     >
                       <DeleteFilled className="text-lg" />
                     </Button>
@@ -324,7 +328,7 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
             'px-4 text-white select-none hover:border-white',
             'disabled:text-neutral-4 disabled:border-neutral-2 disabled:bg-transparent'
           )}
-          disabled={mutate.isPending || disableAddMember}
+          disabled={isSending || disableAddMember}
         >
           <PlusOutlined className="mr-2" />
           Add member
@@ -339,7 +343,7 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
             variant="outline"
             size="lg"
             onClick={onBack}
-            disabled={mutate.isPending}
+            disabled={isSending}
           >
             Cancel
           </Button>
@@ -348,9 +352,9 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
             type="button"
             variant="outline"
             size="lg"
-            onClick={() => mutate.mutateAsync()}
+            onClick={sendInvites}
             data-testid="project-invite-send-btn"
-            disabled={mutate.isPending || !inviteList.some((invite) => invite.email)}
+            disabled={isSending || !inviteList.some((invite) => invite.email)}
           >
             Send{' '}
             {
@@ -359,7 +363,7 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
               ).length
             }{' '}
             invitation(s)
-            {mutate.isPending && <LoadingOutlined spin className="ml-3" />}
+            {isSending && <LoadingOutlined spin className="ml-3" />}
           </Button>
         </div>
       </div>

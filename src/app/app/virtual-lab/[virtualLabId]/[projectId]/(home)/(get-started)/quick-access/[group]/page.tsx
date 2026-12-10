@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { ViewTransition } from 'react';
 
 import { tryCatch } from '@/api/utils';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { QuickAccessLabDocument } from '@/api/workspace-manager/gql/graphql';
+import { query } from '@/api/workspace-manager/server';
 import { config } from '@/config';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { getQueryClient } from '@/query-provider/server';
@@ -19,7 +20,6 @@ import {
 } from '@/ui/segments/project/get-started/query';
 import { getWorkflowEntityLabel } from '@/ui/segments/workflows/config';
 import { keyBuilder as keyBuilderExternal } from '@/ui/use-query-keys/third-parties';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { Metadata } from 'next';
 import type { ServerSideComponentProp, WorkspaceContext } from '@/types/common';
@@ -52,12 +52,10 @@ export default async function Page({
   const client = getClient();
   const queryClient = getQueryClient();
 
-  const { data: virtualLab } = await tryCatch(
-    queryClient.fetchQuery({
-      queryKey: keyBuilder.getOneLab({ virtualLabId: context.virtualLabId }),
-      queryFn: () => getVirtualLab({ id: context.virtualLabId }),
-    })
+  const { data: labResult } = await tryCatch(
+    query({ query: QuickAccessLabDocument, variables: { virtualLabUuid: context.virtualLabId } })
   );
+  const virtualLab = labResult?.data?.virtualLab;
 
   const { data: quickAccessList } = await tryCatch(
     queryClient.fetchQuery({
@@ -147,7 +145,7 @@ export default async function Page({
                 title,
                 thumbnail,
                 context,
-                virtualLab,
+                computeCell: virtualLab.computeCell,
                 group: group as (typeof QuickAccessGroupDict)[keyof typeof QuickAccessGroupDict],
                 entity,
                 artifactTitle,

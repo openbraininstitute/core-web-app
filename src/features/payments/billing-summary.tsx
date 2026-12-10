@@ -1,10 +1,10 @@
 import { formatMinorCurrency } from '@/features/stripe/utils';
 import { cn } from '@/utils/css-class';
 
-import type {
-  BillingQuoteResponse,
-  CreditConversionResponse,
-} from '@/api/virtual-lab-svc/queries/types';
+import type { CreditConversionQuery } from '@/api/workspace-manager/gql/graphql';
+import type { BillingQuote } from '@/features/payments/hooks';
+
+type Conversion = Pick<CreditConversionQuery['creditConversion'], 'subtotalMinor' | 'currency'>;
 
 export function BillingSummary({
   quote,
@@ -12,17 +12,17 @@ export function BillingSummary({
   loading = false,
   title = 'Order details',
 }: {
-  quote: BillingQuoteResponse | null;
-  conversion?: CreditConversionResponse | null;
+  quote: BillingQuote | null;
+  conversion?: Conversion | null;
   loading?: boolean;
   title?: string;
 }) {
-  const subtotal = quote?.subtotal ?? conversion?.amount ?? 0;
+  const subtotal = quote?.subtotalMinor ?? conversion?.subtotalMinor ?? 0;
   const currency = quote?.currency ?? conversion?.currency ?? 'chf';
 
-  const taxAmount = quote?.tax_amount ?? 0;
-  const total = quote?.total ?? subtotal;
-  const taxCountry = quote?.tax_country;
+  const taxAmount = quote?.taxMinor ?? 0;
+  const total = quote?.totalMinor ?? subtotal;
+  const taxCountry = quote?.taxCountry;
 
   return (
     <div className="rounded-2xl border border-gray-200 p-4 text-sm text-primary-9">

@@ -10,6 +10,7 @@ import {
   RightOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
+import { useApolloClient } from '@apollo/client/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { capitalize } from 'es-toolkit/compat';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -50,24 +51,26 @@ import { AgentType } from '@/ui/segments/contribute/shared/types';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 import { cn } from '@/utils/css-class';
 
+import type { ApolloClient } from '@apollo/client';
 import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
 import type { Agent, IAsset, IContributor } from '@/api/entitycore/types/shared/global';
 import type { PaginationFilter } from '@/api/entitycore/types/shared/request';
 import type { IRole } from '@/api/entitycore/types/shared/role';
-import type { TVirtualLab } from '@/api/virtual-lab-svc/queries/types';
+import type { NotebookLab } from '@/features/notebooks/hooks/use-run-notebook';
 import type { TAgentType } from '@/ui/segments/contribute/shared/types';
 
 interface UpdateNotebookModalProps {
   open: boolean;
   onClose: () => void;
   record: EntityCoreObjectTypes;
-  virtualLabData?: TVirtualLab;
+  virtualLabData?: NotebookLab;
 }
 
 /**
  * Syncs a template notebook to all enrolled student projects.
  */
 async function syncChildProjects({
+  client,
   virtualLabId,
   templateProjectId,
   templateEntityId,
@@ -77,6 +80,7 @@ async function syncChildProjects({
   targetProjectIds,
   onProgress,
 }: {
+  client: ApolloClient;
   virtualLabId: string;
   templateProjectId: string;
   templateEntityId: string;
@@ -94,7 +98,8 @@ async function syncChildProjects({
     entityType,
     notebookName,
     targetProjectIds:
-      targetProjectIds ?? (await studentProjectIds({ courseId, templateProjectId })),
+      targetProjectIds ??
+      (await studentProjectIds({ client, virtualLabId, courseId, templateProjectId })),
     onProgress,
   });
 }
@@ -176,6 +181,7 @@ export function SyncNotebookModal({
   courseId: string;
 }) {
   const notification = useAppNotification();
+  const client = useApolloClient();
   const [syncProgress, setSyncProgress] = useState<{ completed: number; total: number } | null>(
     null
   );
@@ -188,6 +194,7 @@ export function SyncNotebookModal({
     setSyncWarning(false);
     try {
       await syncChildProjects({
+        client,
         virtualLabId,
         templateProjectId: projectId,
         templateEntityId: record.id,
@@ -297,6 +304,7 @@ export function UpdateNotebookModal({
   const { virtualLabId, projectId } = useWorkspace();
   const notification = useAppNotification();
   const queryClient = useQueryClient();
+  const client = useApolloClient();
   const ctx = { virtualLabId, projectId };
 
   const [activeStep, setActiveStep] = useState<StepKey>('setup');
@@ -402,12 +410,12 @@ export function UpdateNotebookModal({
   const [syncWarning, setSyncWarning] = useState(false);
 
   const isCourseTemplate =
-    !!virtualLabData?.course && virtualLabData.course.template_project_id === projectId;
+    !!virtualLabData?.course && virtualLabData.course.templateProjectUuid === projectId;
 
   const submitMutation = useMutation({
     mutationFn: async () => {
       const conflictToClear = clearConflict ? conflict : null;
-      const courseId = isCourseTemplate ? virtualLabData?.course?.id : undefined;
+      const courseId = isCourseTemplate ? virtualLabData?.course?.uuid : undefined;
       let studentProjects: string[] | null = null;
 
       const steps: typeof progressSteps = [];
@@ -471,6 +479,7 @@ export function UpdateNotebookModal({
           // Kept for the post-update sync below, so one submit resolves the enrolments once.
           studentProjects = await runStep('sync-conflict', () =>
             clearAssignmentIdFromStudentCopies({
+              client,
               virtualLabId,
               courseId,
               templateProjectId: projectId,
@@ -552,12 +561,13 @@ export function UpdateNotebookModal({
         setSyncProgress({ completed: 0, total: 0 });
         try {
           await syncChildProjects({
+            client,
             virtualLabId,
             templateProjectId: projectId,
             templateEntityId: record.id,
             entityType: record.type,
             notebookName: name,
-            courseId: virtualLabData.course.id,
+            courseId: virtualLabData.course.uuid,
             targetProjectIds: studentProjects ?? undefined,
             onProgress: (completed, total) => setSyncProgress({ completed, total }),
           });

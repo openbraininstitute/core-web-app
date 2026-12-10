@@ -1,0 +1,51 @@
+# The first sign-in run: profile, first lab and first project, done by the server in one durable
+# run. The screen starts it, then polls the run until it is COMPLETED or FAILED.
+fragment BootstrapRunFields on WorkspaceBootstrap {
+  runId
+  status
+  steps {
+    step
+    status
+    progress
+    message
+    errorCode
+    data {
+      virtualLabUuid
+      virtualLabName
+      projectUuid
+      projectName
+    }
+  }
+}
+
+mutation WorkspaceSetupBootstrap($input: BootstrapWorkspaceInput!) {
+  bootstrapWorkspace(input: $input) {
+    bootstrap {
+      ...BootstrapRunFields
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+mutation WorkspaceSetupResumeBootstrap($input: ResumeWorkspaceBootstrapInput!) {
+  resumeWorkspaceBootstrap(input: $input) {
+    bootstrap {
+      ...BootstrapRunFields
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+query WorkspaceSetupBootstrapRun($runId: UUID!) {
+  workspaceBootstrap(runId: $runId) {
+    ...BootstrapRunFields
+  }
+}
+
+query WorkspaceSetupLabNameAvailable($name: String!) {
+  virtualLabNameAvailable(name: $name)
+}

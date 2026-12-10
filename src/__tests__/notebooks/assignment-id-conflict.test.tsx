@@ -1,3 +1,4 @@
+import { MockedProvider } from '@apollo/client/testing/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { Form } from 'antd';
@@ -32,9 +33,7 @@ vi.mock('@/api/entitycore/queries/experimental/analysis-notebook-template', () =
 vi.mock('@/api/entitycore/queries/general/contribution', () => ({
   createContribution: vi.fn(async () => ({})),
 }));
-vi.mock('@/api/virtual-lab-svc/queries/virtual-lab', () => ({
-  getVirtualLab: vi.fn(async () => ({ id: 'vl-1' })),
-}));
+vi.mock('@/features/notebooks/hooks/use-run-notebook', () => ({ useNotebookLab: () => undefined }));
 vi.mock('@/ui/segments/contribute/analysis-notebook-template/steps/assets', () => ({
   getNotebookFiles: () => ({ notebook: new File(['{}'], 'notebook.ipynb') }),
 }));
@@ -47,7 +46,11 @@ const HOLDER = { id: 'nb-holder', name: 'Week 1 analysis' };
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <MockedProvider showWarnings={false}>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </MockedProvider>
+  );
 }
 
 beforeEach(() => {

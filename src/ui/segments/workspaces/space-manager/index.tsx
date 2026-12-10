@@ -38,15 +38,15 @@ type TProjectPreviewPayload = {
   projectId?: string | null;
   virtualLabId?: string | null;
   data?: {
-    id?: string | null;
-    virtual_lab_id?: string | null;
+    uuid?: string | null;
+    virtualLabUuid?: string | null;
   } | null;
 };
 
 type TVirtualLabPayload = {
   virtualLabId?: string | null;
   data?: {
-    id?: string | null;
+    uuid?: string | null;
   } | null;
 };
 
@@ -143,7 +143,7 @@ export function SpaceManagerContainer() {
   if (contextConfig.type === WorkspaceActions.VirtualLabConfiguration) {
     const virtualLabPayload = payload as TVirtualLabPayload | null;
     const targetVirtualLabId =
-      virtualLabPayload?.virtualLabId ?? virtualLabPayload?.data?.id ?? virtualLabId;
+      virtualLabPayload?.virtualLabId ?? virtualLabPayload?.data?.uuid ?? virtualLabId;
     return (
       <WorkspaceManagerModal
         key={contextConfig.type}
@@ -161,8 +161,8 @@ export function SpaceManagerContainer() {
 
   if (contextConfig.type === WorkspaceActions.ProjectPreview) {
     const projectPayload = payload as TProjectPreviewPayload | null;
-    const targetProjectId = projectPayload?.projectId ?? projectPayload?.data?.id;
-    const targetVirtualLabId = projectPayload?.virtualLabId ?? projectPayload?.data?.virtual_lab_id;
+    const targetProjectId = projectPayload?.projectId ?? projectPayload?.data?.uuid;
+    const targetVirtualLabId = projectPayload?.virtualLabId ?? projectPayload?.data?.virtualLabUuid;
     if (!targetProjectId || !targetVirtualLabId) return null;
 
     return (

@@ -1,0 +1,14 @@
+# The caller's own plan (Stripe-backed table): select it only on screens that show or gate on it.
+query ActiveSubscription {
+  viewer {
+    uuid
+    activeSubscription {
+      uuid
+      tierCode
+      kind
+      status
+      cancelAtPeriodEnd
+      currentPeriodEnd
+    }
+  }
+}

@@ -2,14 +2,13 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 
 import { tryCatch } from '@/api/utils';
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
-import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
-import { DEFAULT_PAGE_SMALL_SIZE } from '@/constants';
+import {
+  ProjectNameDocument,
+  ViewerMembershipsDocument,
+} from '@/api/workspace-manager/gql/graphql';
+import { query } from '@/api/workspace-manager/server';
 import { makeRoles } from '@/hooks/use-user-membership';
-import { getQueryClient, HydrateClient } from '@/query-provider/server';
-import { getProjectJobReports } from '@/services/virtual-lab/projects';
 import { Credits } from '@/ui/segments/project/credits';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { Metadata } from 'next';
 import type { ServerSideComponentProp, WorkspaceContext } from '@/types/common';
@@ -17,16 +16,12 @@ import type { ServerSideComponentProp, WorkspaceContext } from '@/types/common';
 export async function generateMetadata({
   params,
 }: ServerSideComponentProp<WorkspaceContext, null>): Promise<Metadata> {
-  const { virtualLabId, projectId } = await params;
-  const queryClient = getQueryClient();
+  const { projectId } = await params;
 
   const { data: res } = await tryCatch(
-    queryClient.fetchQuery({
-      queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-      queryFn: () => getProject({ virtualLabId, projectId }),
-    })
+    query({ query: ProjectNameDocument, variables: { projectUuid: projectId } })
   );
-  const projectName = res?.name ?? 'Project';
+  const projectName = res?.data?.project?.name ?? 'Project';
 
   const title = `Project: ${projectName} - Credits | Open Brain Institute`;
   const description = `Manage credits and billing for ${projectName} on the Open Brain Institute.`;
@@ -46,15 +41,14 @@ export default async function CreditsPage({
   params: promisedParams,
 }: ServerSideComponentProp<WorkspaceContext, null>) {
   const { virtualLabId, projectId } = await promisedParams;
-  const queryClient = getQueryClient();
 
   try {
-    const result = await queryClient.fetchQuery({
-      queryKey: keyBuilder.membership(),
-      queryFn: getUserGroups,
-    });
-
-    const { isProjectMember, isVirtualLabMember } = makeRoles(result, virtualLabId, projectId);
+    const { data } = await query({ query: ViewerMembershipsDocument });
+    const { isProjectMember, isVirtualLabMember } = makeRoles(
+      data?.viewer.memberships,
+      virtualLabId,
+      projectId
+    );
     if (!isProjectMember && !isVirtualLabMember) {
       throw new Error('User not allowed to access this page');
     }
@@ -62,21 +56,9 @@ export default async function CreditsPage({
     notFound();
   }
 
-  queryClient.prefetchQuery({
-    queryKey: keyBuilder.credits({
-      virtualLabId,
-      projectId,
-      page: 1,
-      pageSize: DEFAULT_PAGE_SMALL_SIZE,
-    }),
-    queryFn: () => getProjectJobReports({ virtualLabId, projectId, page: 1 }),
-  });
-
   return (
-    <HydrateClient>
-      <Suspense>
-        <Credits />
-      </Suspense>
-    </HydrateClient>
+    <Suspense>
+      <Credits />
+    </Suspense>
   );
 }

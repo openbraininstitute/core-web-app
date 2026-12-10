@@ -6,7 +6,7 @@ import { Spin } from 'antd';
 import { useCallback, useState } from 'react';
 
 import { StandalonePaymentForm } from '@/features/payments/standalone/standalone-payment-form';
-import { useSetupIntentQuery, useStripeInstanceQuery } from '@/features/stripe/hooks';
+import { useSetupIntent, useStripeInstanceQuery } from '@/features/stripe/hooks';
 import { buildStripeFormOptions } from '@/features/stripe/payment-elements';
 
 export function StandaloneStripePayment({
@@ -18,10 +18,10 @@ export function StandaloneStripePayment({
 }) {
   const [elementsKey, setElementsKey] = useState(0);
   const {
-    data: setupIntentData,
+    data: setupIntent,
     isLoading: isSetupIntentLoading,
     refetch: refetchSetupIntent,
-  } = useSetupIntentQuery({ virtualLabId });
+  } = useSetupIntent();
   const stripe = useStripeInstanceQuery();
   const loadingStripe = isSetupIntentLoading || stripe.isLoading;
 
@@ -38,7 +38,7 @@ export function StandaloneStripePayment({
     );
   }
 
-  if (!stripe.data || !setupIntentData?.data) {
+  if (!stripe.data || !setupIntent) {
     return null;
   }
 
@@ -46,7 +46,7 @@ export function StandaloneStripePayment({
     <Elements
       key={elementsKey}
       stripe={stripe.data}
-      options={buildStripeFormOptions(setupIntentData.data.client_secret)}
+      options={buildStripeFormOptions(setupIntent.clientSecret)}
     >
       <StandalonePaymentForm
         virtualLabId={virtualLabId}

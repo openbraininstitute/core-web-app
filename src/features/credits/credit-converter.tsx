@@ -1,16 +1,17 @@
 'use client';
 
+import { useLazyQuery } from '@apollo/client/react';
 import { Button } from 'antd';
 import { atom, useAtom } from 'jotai';
 import { useState } from 'react';
 
+import { CreditConversionDocument } from '@/api/workspace-manager/gql/graphql';
 import { formatMinorCurrency } from '@/features/stripe/utils';
 import { classNames } from '@/util/utils';
 
 import { CreditsAmountInput } from './credits-amount-input';
-import { useCreditConversionQuery } from './hooks';
 
-import type { CreditConversionResponse } from '@/api/virtual-lab-svc/queries/types';
+import type { CreditConversionQuery } from '@/api/workspace-manager/gql/graphql';
 
 export const creditAtom = atom<{ credits: number; step: 'overview' | 'pay' | null }>({
   credits: 0,
@@ -25,11 +26,10 @@ export function CreditConverter({
   onClose: () => void;
 }) {
   const [{ credits }, updateCreditState] = useAtom(creditAtom);
-  const [conversion, setConversion] = useState<CreditConversionResponse | null>(null);
-  const conversionQuery = useCreditConversionQuery({
-    payload: credits > 0 ? { credits, currency: 'chf' } : null,
-    enabled: false,
-  });
+  const [conversion, setConversion] = useState<CreditConversionQuery['creditConversion'] | null>(
+    null
+  );
+  const [convert, conversionQuery] = useLazyQuery(CreditConversionDocument);
   const handleCreditsChange = (value: number | undefined) => {
     setConversion(null);
     updateCreditState((prev) => ({ ...prev, credits: value ?? 0 }));
@@ -37,9 +37,9 @@ export function CreditConverter({
 
   const onClick = async () => {
     if (credits > 0) {
-      const nextConversion = await conversionQuery.refetch();
+      const nextConversion = await convert({ variables: { credits, currency: 'chf' } });
       if (nextConversion.data) {
-        setConversion(nextConversion.data);
+        setConversion(nextConversion.data.creditConversion);
         updateCreditState((prev) => ({ ...prev, step: 'pay' }));
       }
     }
@@ -52,14 +52,14 @@ export function CreditConverter({
           value={credits || undefined}
           onValueChange={handleCreditsChange}
           hint={
-            conversion ? formatMinorCurrency(conversion.amount, conversion.currency) : 'CHF 0.00'
+            conversion
+              ? formatMinorCurrency(conversion.subtotalMinor, conversion.currency)
+              : 'CHF 0.00'
           }
-          savingsHint={
-            conversion?.discount_pct ? `You saved ${conversion.discount_pct}%` : undefined
-          }
+          savingsHint={conversion?.discountPct ? `You saved ${conversion.discountPct}%` : undefined}
           className="mb-4 border-neutral-200 bg-white text-primary-8 shadow-xs"
           inputClassName="border-neutral-200 bg-white text-center text-primary-8 placeholder:text-primary-8/40"
-          loadingHint={conversionQuery.isFetching}
+          loadingHint={conversionQuery.loading}
         />
         {showActions && (
           <div className="flex items-center justify-center gap-2">
@@ -85,7 +85,7 @@ export function CreditConverter({
               type="text"
               size="large"
               htmlType="button"
-              disabled={credits <= 0 || conversionQuery.isFetching}
+              disabled={credits <= 0 || conversionQuery.loading}
               onClick={onClick}
             >
               Payment

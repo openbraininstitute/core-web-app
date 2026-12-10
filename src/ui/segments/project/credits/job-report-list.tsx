@@ -1,21 +1,25 @@
-import { useQuery } from '@tanstack/react-query';
-import find from 'es-toolkit/compat/find';
+import { useApolloClient, useQuery } from '@apollo/client/react';
 import { useCallback, useMemo } from 'react';
 
-import { listProjectMembers } from '@/api/virtual-lab-svc/queries/member';
+import {
+  ProjectReportMembersDocument,
+  ProjectUsageReportsDocument,
+} from '@/api/workspace-manager/gql/graphql';
 import { DEFAULT_PAGE_SMALL_SIZE } from '@/constants';
 import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
-import { getProjectJobReports } from '@/services/virtual-lab/projects';
 import { ServiceSubtype } from '@/types/accounting';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Card, CardContent } from '@/ui/molecules/card';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { renderDateAndHour } from '@/util/date';
 import { cn } from '@/utils/css-class';
 
+import type { ProjectUsageReportsQuery } from '@/api/workspace-manager/gql/graphql';
 import type { IGridDataSource, IGridPage } from '@/features/data-grid/core';
 import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
-import type { JobReport } from '@/types/accounting';
+
+type JobReport = NonNullable<
+  NonNullable<ProjectUsageReportsQuery['project']>['usageReports']
+>['items'][number];
 
 const categoryLabel: Record<ServiceSubtype, string> = {
   [ServiceSubtype.Notebook]: 'Notebook',
@@ -55,8 +59,8 @@ const categoryLabel: Record<ServiceSubtype, string> = {
   [ServiceSubtype.ExtracellularRecordingArrayBuild]: 'Build',
 };
 
-export function categoryRenderFn(subtype: ServiceSubtype) {
-  return categoryLabel[subtype] ?? subtype;
+export function categoryRenderFn(subtype: string) {
+  return categoryLabel[subtype as ServiceSubtype] ?? subtype;
 }
 
 const typeLabel: Record<ServiceSubtype, string> = {
@@ -102,8 +106,8 @@ const typeLabel: Record<ServiceSubtype, string> = {
   [ServiceSubtype.ExtracellularRecordingArrayBuild]: 'Extracellular recording array',
 };
 
-export function typeRenderFn(subtype: ServiceSubtype) {
-  return typeLabel[subtype] ?? subtype;
+export function typeRenderFn(subtype: string) {
+  return typeLabel[subtype as ServiceSubtype] ?? subtype;
 }
 
 function costRenderFn(amount: string) {
@@ -114,37 +118,39 @@ function costRenderFn(amount: string) {
 
 export function JobReportList() {
   const { virtualLabId, projectId } = useWorkspace();
+  const client = useApolloClient();
 
-  const { data: users } = useQuery({
-    queryKey: keyBuilder.listProjectTeam({ virtualLabId, projectId }),
-    queryFn: () => listProjectMembers({ virtualLabId, projectId }),
+  const { data: members } = useQuery(ProjectReportMembersDocument, {
+    variables: { projectUuid: projectId },
   });
 
-  // Server data source: the grid owns paging; the report list is fetched per page.
+  // Server data source: the grid owns paging; each page is read through the Apollo cache.
   const dataSource = useMemo<IGridDataSource<JobReport>>(
     () => ({
       fetch: async (query): Promise<IGridPage<JobReport>> => {
-        const response = await getProjectJobReports({
-          virtualLabId,
-          projectId,
-          page: query.page,
-          pageSize: query.pageSize,
+        const { data } = await client.query({
+          query: ProjectUsageReportsDocument,
+          variables: {
+            projectUuid: projectId,
+            offset: (query.page - 1) * query.pageSize,
+            limit: query.pageSize,
+          },
         });
-        return {
-          rows: response?.data.items ?? [],
-          total: response?.data.meta.total_items ?? 0,
-        };
+        const reports = data?.project?.usageReports;
+        // null: accounting did not answer in time; the grid shows its error state
+        if (!reports) throw new Error('The credit history is not available right now.');
+        return { rows: reports.items, total: reports.totalCount };
       },
     }),
-    [virtualLabId, projectId]
+    [client, projectId]
   );
 
   const userRenderFn = useCallback(
     (userId: string) => {
-      const user = find(users?.data?.users, { id: userId });
-      return user ? `${user.first_name} ${user.last_name}` : 'Unknown user';
+      const user = members?.project?.members.items.find((m) => m.userId === userId);
+      return user ? `${user.firstName} ${user.lastName}` : 'Unknown user';
     },
-    [users]
+    [members]
   );
 
   const columns = useMemo<Array<ISimpleColumn<JobReport>>>(
@@ -162,12 +168,12 @@ export function JobReportList() {
       {
         id: 'user',
         header: 'Member',
-        getValue: (record) => userRenderFn(record.user_id),
+        getValue: (record) => userRenderFn(record.userId),
       },
       {
         id: 'date',
         header: 'Date',
-        renderCell: (record) => renderDateAndHour(record.started_at),
+        renderCell: (record) => (record.startedAt ? renderDateAndHour(record.startedAt) : '-'),
       },
       {
         id: 'cost',
@@ -187,7 +193,7 @@ export function JobReportList() {
         <CardContent>
           <SimpleGrid<JobReport>
             columns={columns}
-            getRowId={(record) => record.job_id}
+            getRowId={(record) => record.jobId}
             pageSize={DEFAULT_PAGE_SMALL_SIZE}
             loadingLabel="history"
             serverSide={{

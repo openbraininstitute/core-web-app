@@ -51,16 +51,16 @@ Every other page is mapped with `buildWorkspaceSwitchUrl` (`src/utils/workspace-
 | `constants.ts` | Header name and the 403 reasons. No imports, so `src/proxy.ts` can use it |
 | `types.ts` | Feature types |
 | `helpers.ts` | Pure routing rules: `shouldRehome`, `listFallbackWorkspaces`, `resolveSharedLinkDestination`, ... |
-| `server.ts` | Server-only I/O: reads the header, calls entitycore and virtual-lab-svc, checks that the target project exists |
+| `server.ts` | Server-only I/O: reads the header, calls entitycore and the workspace manager, checks that the target project exists |
 | `src/app/app/virtual-lab/[virtualLabId]/[projectId]/layout.tsx` | Calls `shouldRehome` and redirects |
 | `src/app/app/virtual-lab/forbidden/page.tsx` | The 403, with a message per `?reason=` |
 
 ## Guarantees
 
-- **No loops.** Every redirect target passes the same access check as the guard and is checked to exist (`getProject`) before the redirect. The 403 page is outside the guarded layout.
+- **No loops.** Every redirect target passes the same access check as the guard and is checked to exist (`project(uuid:)`) before the redirect. The 403 page is outside the guarded layout.
 - **No spoofing.** The proxy always overwrites `x-obi-request-url`, and `readSharedLink` accepts only a same-origin path under `/app/virtual-lab/`.
 - **No open redirect.** `/sync?redirectUrl=` follows only a same-origin path (`parseInternalUrl` in `src/utils/path.ts`).
-- **Cost.** The layout fetches the project and the groups in parallel. A non-member adds two requests run in parallel (recent workspace, entity) and then one `getProject` per fallback candidate, one at a time, at most 3.
+- **Cost.** The layout fetches the project and the memberships (`viewer.memberships`) in parallel. A non-member adds two requests run in parallel (recent workspace, entity) and then one `project(uuid:)` read per fallback candidate, one at a time, at most 3.
 
 ## Extending
 

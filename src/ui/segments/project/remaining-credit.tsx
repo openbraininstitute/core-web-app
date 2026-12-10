@@ -1,33 +1,30 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'next/navigation';
+import { useQuery } from '@apollo/client/react';
 
-import { getProjectAccountBalance } from '@/services/virtual-lab/projects';
+import { ProjectBalanceDocument } from '@/api/workspace-manager/gql/graphql';
 import { Skeleton } from '@/ui/molecules/skeleton';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
-import type { Enrolment } from '@/api/virtual-lab-svc/queries/course';
+import type { StudentSeat } from '@/ui/segments/project/seat-recoverability';
 
-export function RemainingCredit({ enrolment }: { enrolment: Enrolment }) {
-  const params = useParams();
-  const virtualLabId = params.virtualLabId as string;
-  const projectId = enrolment.project_id;
-
-  const {
-    data: balance,
-    isPending,
-    isError,
-  } = useQuery({
-    queryKey: keyBuilder.wallet({ virtualLabId, projectId }),
-    queryFn: () => getProjectAccountBalance({ virtualLabId, projectId }),
-    select: (res) => Number(res.balance),
-    enabled: !!enrolment.seat && !enrolment.is_dropped,
+/** A student project's credits. Null when accounting did not answer: shown as unknown. */
+export function useStudentBalance(projectUuid: string, skip: boolean) {
+  const { data, loading } = useQuery(ProjectBalanceDocument, {
+    variables: { projectUuid },
+    skip,
+    errorPolicy: 'all',
   });
+  const balance = data?.project?.balance?.balance;
+  return { loading, balance: balance == null ? null : Number(balance) };
+}
 
-  if (!enrolment.seat || enrolment.is_dropped) return <span className="text-gray-500">-</span>;
-  if (isPending) return <Skeleton className="h-4 w-16" />;
-  if (isError) return <span className="text-gray-500">Unknown</span>;
+export function RemainingCredit({ enrolment }: { enrolment: StudentSeat }) {
+  const hasSeat = !!enrolment.seatUuid && !enrolment.isDropped;
+  const { balance, loading } = useStudentBalance(enrolment.projectUuid, !hasSeat);
+
+  if (!hasSeat) return <span className="text-gray-500">-</span>;
+  if (loading) return <Skeleton className="h-4 w-16" />;
+  if (balance === null) return <span className="text-gray-500">Unknown</span>;
 
   return <span>{balance}</span>;
 }

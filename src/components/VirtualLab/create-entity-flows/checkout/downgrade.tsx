@@ -1,78 +1,85 @@
 'use client';
 
 import { LoadingOutlined } from '@ant-design/icons';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@apollo/client/react';
 import { format } from 'date-fns';
-import { get } from 'es-toolkit/compat';
 
-import { cancelSubscription } from '@/api/virtual-lab-svc/queries/subscription';
+import { errorMessage, PayloadError, unwrapPayload } from '@/api/workspace-manager/errors';
+import { CancelSubscriptionDocument } from '@/api/workspace-manager/gql/graphql';
 import { useAppNotification } from '@/components/notification';
+import { evictSubscription } from '@/features/payments/cache';
+import { useActiveSubscription } from '@/hooks/use-active-subscription';
 import { messages } from '@/i18n/en/payment';
 import { Button } from '@/ui/molecules/button';
-import { keyBuilder } from '@/ui/use-query-keys/user';
 import { cn } from '@/utils/css-class';
 
 type Props = {
   onBack: () => void;
 };
 
+function downgradeErrorDescription(error: unknown): string {
+  if (error instanceof PayloadError) {
+    if (error.has('SUBSCRIPTION_NOT_FOUND')) {
+      return messages.subscriptionDowngradeErrorEntityNotFoundDescription;
+    }
+    if (error.has('SUBSCRIPTION_ALREADY_CANCELED')) {
+      return messages.subscriptionDowngradeErrorInvalidRequestDescription;
+    }
+  }
+  return errorMessage(error);
+}
+
 export function DowngradeFree({ onBack }: Props) {
   const { error: errorNotify, success: successNotify } = useAppNotification();
-  const queryClient = useQueryClient();
-  const { mutateAsync, isPending } = useMutation({
-    mutationKey: ['cancel-subscription'],
-    mutationFn: ({ reason }: { reason: string }) => cancelSubscription({ reason: String(reason) }),
-    onError: (err) => {
-      const message = messages.subscriptionDowngradeErrorTitle;
-      const errorCode = get(err, 'cause.code', 'DEFAULT');
-      const errorMessages = {
-        ENTITY_NOT_FOUND: messages.subscriptionDowngradeErrorEntityNotFoundDescription,
-        INVALID_REQUEST: messages.subscriptionDowngradeErrorInvalidRequestDescription,
-        DEFAULT: messages.subscriptionDowngradeErrorDescription,
-      };
-      const description = get(
-        errorMessages,
-        errorCode,
-        messages.subscriptionDowngradeErrorDescription
-      );
-      errorNotify({
-        message,
-        description,
-        placement: 'topRight',
-        key: 'subscription-downgrade-error',
-      });
-    },
-    onSuccess: (res) => {
-      if (res?.subscription.current_period_end) {
-        const description = messages.subscriptionDowngradeSuccessDescription.replace(
-          '$$date',
-          format(new Date(res.subscription.current_period_end), 'MMM dd, yyyy')
-        );
-        successNotify({
-          message: messages.subscriptionDowngradeSuccessTitle,
-          description,
-          placement: 'topRight',
-          key: 'subscription-downgrade-success',
-        });
+  const { data: activeSubscription } = useActiveSubscription();
+  const [cancelSubscription, { loading: isPending }] = useMutation(CancelSubscriptionDocument, {
+    // the returned plan updates itself; while Stripe has not answered (`processing`) the
+    // caller's plan is read again
+    update(cache, { data }) {
+      if (data?.cancelSubscription.processing) {
+        evictSubscription(cache, { viewer: ['activeSubscription'] });
       }
-      onBack();
-    },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: keyBuilder.subscription() });
     },
   });
 
   const onDowngradeSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    const target = e.target;
-    const formData = new FormData(target);
-    await mutateAsync(
-      { reason: String(formData.get('reason')) },
-      {
-        onSettled: () => e.currentTarget.reset(),
+    const form = e.currentTarget;
+    const reason = String(new FormData(form).get('reason') ?? '');
+    const notifyError = (description: string) =>
+      errorNotify({
+        message: messages.subscriptionDowngradeErrorTitle,
+        description,
+        placement: 'topRight',
+        key: 'subscription-downgrade-error',
+      });
+    if (!activeSubscription) {
+      notifyError(messages.subscriptionDowngradeErrorEntityNotFoundDescription);
+      return;
+    }
+    try {
+      const { data } = await cancelSubscription({
+        variables: { input: { subscriptionUuid: activeSubscription.uuid, reason } },
+      });
+      const { subscription } = unwrapPayload(data?.cancelSubscription);
+      if (subscription?.currentPeriodEnd) {
+        successNotify({
+          message: messages.subscriptionDowngradeSuccessTitle,
+          description: messages.subscriptionDowngradeSuccessDescription.replace(
+            '$$date',
+            format(new Date(subscription.currentPeriodEnd), 'MMM dd, yyyy')
+          ),
+          placement: 'topRight',
+          key: 'subscription-downgrade-success',
+        });
       }
-    );
+      onBack();
+    } catch (error) {
+      notifyError(downgradeErrorDescription(error));
+    } finally {
+      form.reset();
+    }
   };
 
   return (

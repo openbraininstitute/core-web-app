@@ -1,3 +1,5 @@
+import { ApolloClient, ApolloLink, InMemoryCache } from '@apollo/client';
+import { ApolloProvider } from '@apollo/client/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,8 +29,11 @@ const context = { virtualLabId: 'vlab-1', projectId: 'proj-1' };
 
 function renderLaunchMutation(obiOneTaskType: TObiOneTaskType) {
   const queryClient = new QueryClient();
+  const client = new ApolloClient({ cache: new InMemoryCache(), link: ApolloLink.empty() });
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    <ApolloProvider client={client}>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    </ApolloProvider>
   );
   return renderHook(
     () =>

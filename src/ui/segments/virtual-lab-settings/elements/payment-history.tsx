@@ -1,33 +1,32 @@
 'use client';
 
 import { LoadingOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@apollo/client/react';
 import { format } from 'date-fns';
 import { useState } from 'react';
 
-import { listStandalonePayments } from '@/api/virtual-lab-svc/queries/payment';
+import { LabPurchasesDocument } from '@/api/workspace-manager/gql/graphql';
 import { FileDownloadFill } from '@/components/icons';
 import { formatMinorCurrency } from '@/features/stripe/utils';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
 import { EmptyMinimal, ErrorMinimal } from '@/ui/molecules/feedback-card';
 import { ListPagination } from '@/ui/molecules/list-pagination';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
-import type { SubscriptionPaymentDetails } from '@/api/virtual-lab-svc/queries/types';
+import type { LabPurchasesQuery } from '@/api/workspace-manager/gql/graphql';
 
 const PAGE_SIZE = 4;
 
-function getReceiptDownloadUrl(payment: SubscriptionPaymentDetails) {
-  return payment.receipt_url ?? payment.invoice_pdf;
+type Purchase = LabPurchasesQuery['viewer']['payments']['items'][number];
+
+function getReceiptDownloadUrl(payment: Purchase) {
+  return payment.receiptUrl ?? payment.invoicePdfUrl;
 }
 
-function PurchaseCard({ payment }: { payment: SubscriptionPaymentDetails }) {
+function PurchaseCard({ payment }: { payment: Purchase }) {
   const downloadUrl = getReceiptDownloadUrl(payment);
-  const purchaseDate = payment.payment_date
-    ? format(new Date(payment.payment_date), 'MMM dd, yyyy')
-    : 'N/A';
-  const credits = payment.credits_purchased ?? 0;
+  const purchaseDate = payment.paidAt ? format(new Date(payment.paidAt), 'MMM dd, yyyy') : 'N/A';
+  const credits = payment.creditsPurchased ?? 0;
 
   return (
     <article
@@ -52,7 +51,10 @@ function PurchaseCard({ payment }: { payment: SubscriptionPaymentDetails }) {
           <p className="text-neutral-4 text-xs font-medium">Subtotal</p>
           <p className="text-primary-9 text-sm font-bold">
             {formatMinorCurrency(
-              payment.amount_subtotal ?? payment.amount_paid ?? payment.amount_total ?? 0,
+              payment.amountSubtotalMinor ??
+                payment.amountPaidMinor ??
+                payment.amountTotalMinor ??
+                0,
               payment.currency
             )}
           </p>
@@ -60,21 +62,23 @@ function PurchaseCard({ payment }: { payment: SubscriptionPaymentDetails }) {
         <div>
           <p className="text-neutral-4 text-xs font-medium">VAT</p>
           <p className="text-primary-9 text-sm font-bold">
-            {formatMinorCurrency(payment.amount_tax ?? 0, payment.currency)}
+            {formatMinorCurrency(payment.amountTaxMinor ?? 0, payment.currency)}
           </p>
         </div>
         <div>
           <p className="text-neutral-4 text-xs font-medium">Total</p>
           <p className="text-primary-9 text-sm font-bold">
             {formatMinorCurrency(
-              payment.amount_total ?? payment.amount_paid ?? 0,
+              payment.amountTotalMinor ?? payment.amountPaidMinor ?? 0,
               payment.currency
             )}
           </p>
         </div>
         <div>
           <p className="text-neutral-4 text-xs font-medium">Status</p>
-          <p className="text-primary-9 text-sm font-bold capitalize">{payment.status}</p>
+          <p className="text-primary-9 text-sm font-bold capitalize">
+            {payment.status.toLowerCase().replace('_', ' ')}
+          </p>
         </div>
       </div>
       <div className="border-neutral-2 mt-3 flex justify-end border-t pt-3">
@@ -101,18 +105,26 @@ export function PurchasesHistory({ virtualLabId }: { virtualLabId: string }) {
   const [page, setPage] = useState(1);
   const { isVirtualLabAdmin: isAdmin } = useWorkspaceMembership({ virtualLabId });
 
-  const { data, error, isLoading } = useQuery({
-    queryKey: keyBuilder.purchases({ virtualLabId, page, pageSize: PAGE_SIZE }),
-    queryFn: () =>
-      listStandalonePayments({
-        virtualLabId,
-        page,
-        pageSize: PAGE_SIZE,
-      }),
-  });
+  // numbered pages: each page is read once by its offset, going back is answered by the cache
+  const {
+    data,
+    error,
+    loading: isLoading,
+  } = useQuery(
+    LabPurchasesDocument,
+    isAdmin
+      ? {
+          variables: {
+            virtualLabUuid: virtualLabId,
+            offset: (page - 1) * PAGE_SIZE,
+            limit: PAGE_SIZE,
+          },
+        }
+      : skipToken
+  );
 
-  const purchases = data?.data?.payments ?? [];
-  const totalItems = data?.data?.total_count ?? 0;
+  const purchases = data?.viewer.payments.items ?? [];
+  const totalItems = data?.viewer.payments.totalCount ?? 0;
 
   if (!isAdmin) {
     return (
@@ -169,7 +181,7 @@ export function PurchasesHistory({ virtualLabId }: { virtualLabId: string }) {
             }}
           />
         ) : (
-          purchases.map((payment) => <PurchaseCard key={payment.id} payment={payment} />)
+          purchases.map((payment) => <PurchaseCard key={payment.uuid} payment={payment} />)
         )}
       </div>
       <ListPagination current={page} pageSize={PAGE_SIZE} total={totalItems} onChange={setPage} />

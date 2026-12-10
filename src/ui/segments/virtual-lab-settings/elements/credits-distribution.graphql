@@ -1,0 +1,19 @@
+# One accounting read per project shown (bounded on the server): keep the page small.
+query CreditsDistribution($virtualLabUuid: UUID!, $offset: Int!, $limit: Int!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    projects(offset: $offset, limit: $limit) {
+      items {
+        uuid
+        name
+        balance {
+          balance
+        }
+      }
+      pageInfo {
+        hasNextPage
+      }
+      totalCount
+    }
+  }
+}

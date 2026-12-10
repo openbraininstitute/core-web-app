@@ -1,0 +1,24 @@
+query ViewerOnboarding {
+  viewer {
+    uuid
+    onboarding {
+      feature
+      completed
+      dismissed
+    }
+  }
+}
+
+# The answer lists every feature; each entry updates its cached status (keyed by feature).
+mutation SetOnboardingStatus($input: SetOnboardingStatusInput!) {
+  setOnboardingStatus(input: $input) {
+    onboarding {
+      feature
+      completed
+      dismissed
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}

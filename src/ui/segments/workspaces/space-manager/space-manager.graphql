@@ -1,0 +1,38 @@
+query SpaceManagerLabName($virtualLabUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    name
+  }
+}
+
+query SpaceManagerProjectName($projectUuid: UUID!) {
+  project(uuid: $projectUuid) {
+    uuid
+    name
+  }
+}
+
+mutation SpaceManagerSetRecentWorkspace($input: SetRecentWorkspaceInput!) {
+  setRecentWorkspace(input: $input) {
+    recentWorkspace {
+      virtualLabUuid
+      projectUuid
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}
+
+query SpaceManagerProjectOverview($projectUuid: UUID!) {
+  project(uuid: $projectUuid) {
+    uuid
+    name
+    description
+    updatedAt
+    virtualLab {
+      uuid
+      name
+    }
+  }
+}

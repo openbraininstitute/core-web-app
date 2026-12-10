@@ -1,0 +1,30 @@
+# The caller's projects in the lab come from their memberships (one Keycloak read), so no
+# project listing is needed.
+query GradingLaunch($virtualLabUuid: UUID!) {
+  viewer {
+    memberships {
+      ...ViewerMemberships
+      projects {
+        projectUuid
+        virtualLabUuid
+        name
+      }
+    }
+  }
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    name
+    computeCell
+    course {
+      uuid
+      templateProjectUuid
+    }
+  }
+}
+
+query GradingTemplateProject($projectUuid: UUID!) {
+  project(uuid: $projectUuid) {
+    uuid
+    name
+  }
+}

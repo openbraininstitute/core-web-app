@@ -1,24 +1,28 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ApolloClient, ApolloLink, InMemoryCache } from '@apollo/client';
+import { ApolloProvider } from '@apollo/client/react';
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ActivityStatus } from '@/api/entitycore/types/entities/task-activity';
+import { typePolicies } from '@/api/workspace-manager/cache';
 import {
   invalidateProjectBalance,
   useBalanceRefreshOnTaskCompletion,
 } from '@/features/task-runner/hooks/use-balance-refresh';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { ReactNode } from 'react';
 import type { TActivityStatus } from '@/api/entitycore/types/entities/task-activity';
 
 const context = { virtualLabId: 'vlab-1', projectId: 'proj-1' };
 
+const newClient = () =>
+  new ApolloClient({ cache: new InMemoryCache({ typePolicies }), link: ApolloLink.empty() });
+
 function setup(initialStatus: TActivityStatus | undefined) {
-  const queryClient = new QueryClient();
-  const spy = vi.spyOn(queryClient, 'invalidateQueries');
+  const client = newClient();
+  const spy = vi.spyOn(client.cache, 'evict');
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    <ApolloProvider client={client}>{children}</ApolloProvider>
   );
   const { rerender } = renderHook(
     ({ status }: { status: TActivityStatus | undefined }) =>
@@ -28,39 +32,20 @@ function setup(initialStatus: TActivityStatus | undefined) {
   return { spy, rerender };
 }
 
-function expectBalanceInvalidated(spy: ReturnType<typeof vi.spyOn>) {
+function expectBalanceEvicted(spy: ReturnType<typeof vi.spyOn>) {
   expect(spy).toHaveBeenCalledTimes(2);
-  expect(spy).toHaveBeenCalledWith(
-    { queryKey: keyBuilder.accounting({ virtualLabId: context.virtualLabId }) },
-    { cancelRefetch: false }
-  );
-  expect(spy).toHaveBeenCalledWith(
-    { queryKey: keyBuilder.wallet(context) },
-    { cancelRefetch: false }
-  );
+  expect(spy).toHaveBeenCalledWith({ id: 'VirtualLab:{"uuid":"vlab-1"}', fieldName: 'balance' });
+  expect(spy).toHaveBeenCalledWith({ id: 'Project:{"uuid":"proj-1"}', fieldName: 'balance' });
 }
 
 describe('invalidateProjectBalance', () => {
-  it('invalidates both the accounting and wallet keys', async () => {
-    const queryClient = new QueryClient();
-    const spy = vi.spyOn(queryClient, 'invalidateQueries');
+  it('evicts the lab and the project balance', () => {
+    const client = newClient();
+    const spy = vi.spyOn(client.cache, 'evict');
 
-    await invalidateProjectBalance({ queryClient, context });
+    invalidateProjectBalance({ client, context });
 
-    expectBalanceInvalidated(spy);
-  });
-
-  it('builds keys from explicit fields even when context carries extra route params', async () => {
-    const queryClient = new QueryClient();
-    const spy = vi.spyOn(queryClient, 'invalidateQueries');
-    const routeContext = { ...context, campaignId: 'extra-param' } as typeof context;
-
-    await invalidateProjectBalance({ queryClient, context: routeContext });
-
-    expect(spy).toHaveBeenCalledWith(
-      { queryKey: keyBuilder.wallet(context) },
-      { cancelRefetch: false }
-    );
+    expectBalanceEvicted(spy);
   });
 });
 
@@ -81,10 +66,10 @@ describe('useBalanceRefreshOnTaskCompletion', () => {
     [ActivityStatus.RUNNING, ActivityStatus.ERROR],
     [ActivityStatus.RUNNING, ActivityStatus.CANCELLED],
     [ActivityStatus.CREATED, ActivityStatus.ERROR],
-  ])('fires once (both keys) on %s → %s', (from, to) => {
+  ])('fires once on %s → %s', (from, to) => {
     const { spy, rerender } = setup(from);
     rerender({ status: to });
-    expectBalanceInvalidated(spy);
+    expectBalanceEvicted(spy);
   });
 
   it('does not fire on active → active transitions', () => {

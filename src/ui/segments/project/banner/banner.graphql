@@ -1,0 +1,15 @@
+# Rename or describe a project. The answer carries the changed fields, so every screen showing
+# the project updates from the cache.
+mutation UpdateProjectDetails($input: UpdateProjectInput!) {
+  updateProject(input: $input) {
+    project {
+      uuid
+      name
+      description
+      updatedAt
+    }
+    errors {
+      ...UserErrorFields
+    }
+  }
+}

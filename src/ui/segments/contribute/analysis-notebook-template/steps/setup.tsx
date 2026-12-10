@@ -5,8 +5,8 @@ import { Form, Input, Select } from 'antd';
 import { useCallback, useEffect, useId, useState } from 'react';
 
 import { getAnalysisNotebookTemplates } from '@/api/entitycore/queries/analysis-notebook-template';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { AssignmentIdConflictAlert } from '@/features/notebooks/assignment-id-conflict';
+import { useNotebookLab } from '@/features/notebooks/hooks/use-run-notebook';
 import { useDebouncedCallback } from '@/hooks/hooks';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import {
@@ -19,7 +19,6 @@ import {
   RequiredFieldMarker,
   renderLabel,
 } from '@/ui/segments/contribute/shared/helpers';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 const SCALE_OPTIONS = ScaleEnum.options.map((value) => ({
   label: value.charAt(0).toUpperCase() + value.slice(1),
@@ -109,13 +108,9 @@ export function Setup() {
     form.validateFields([['setup', 'assignment_id']]).catch(() => {});
   }, [trimmedAssignmentId, conflict, clearConflict, conflictCheckPending, form]);
 
-  const { data: virtualLab } = useQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId }),
-    queryFn: () => getVirtualLab({ id: virtualLabId }),
-    enabled: Boolean(virtualLabId),
-  });
+  const virtualLab = useNotebookLab();
 
-  const isCourseTemplate = virtualLab?.course?.template_project_id === projectId;
+  const isCourseTemplate = virtualLab?.course?.templateProjectUuid === projectId;
 
   return (
     <div className="h-full w-full">

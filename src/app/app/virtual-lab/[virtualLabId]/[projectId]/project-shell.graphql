@@ -1,0 +1,31 @@
+# The project the workspace pages start from: the layouts redirect on it, the pages take their
+# title from it, the banner shows it. Free fields only, and one document, so a render reads it
+# once (the server client caches it per request).
+query ProjectShell($projectUuid: UUID!) {
+  project(uuid: $projectUuid) {
+    uuid
+    virtualLabUuid
+    name
+    description
+    viewerRole
+  }
+}
+
+# Course dates, read only for a waitlisted student.
+query ProjectShellCourse($virtualLabUuid: UUID!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    course {
+      uuid
+      startDate
+    }
+  }
+}
+
+mutation ProjectShellActivateEnrolment($input: ActivateEnrolmentInput!) {
+  activateEnrolment(input: $input) {
+    errors {
+      ...UserErrorFields
+    }
+  }
+}

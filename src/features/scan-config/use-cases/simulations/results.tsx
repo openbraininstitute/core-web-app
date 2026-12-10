@@ -1,4 +1,5 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useApolloClient } from '@apollo/client/react';
+import { useQuery } from '@tanstack/react-query';
 import { get } from 'es-toolkit/compat';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -79,7 +80,7 @@ export function SimulationsTab({
   configSchema,
 }: SimulationTabProps) {
   const notification = useAppNotification();
-  const queryClient = useQueryClient();
+  const client = useApolloClient();
   const context = useWorkspace();
 
   const { data: simulations = [], isLoading: simulationsLoading } = useQuery({
@@ -361,7 +362,7 @@ export function SimulationsTab({
     }
     if (nSubmissions > 0) {
       // Launching reserves credits, so refetch the balance.
-      invalidateProjectBalance({ queryClient, context });
+      invalidateProjectBalance({ client, context });
     }
     act.onLaunched();
     setSimRequestInProgress(false);

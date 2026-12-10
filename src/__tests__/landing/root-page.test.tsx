@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
 import RootPage from '@/app/page';
-import { InviteErrorCodes } from '@/types/virtual-lab/invites';
+import { InviteErrorCodes } from '@/ui/segments/invites/helpers';
 
 vi.mock('@/ui/segments/landing/brains-landing', () => ({ BrainsLanding: () => null }));
 vi.mock('@/ui/segments/landing/landing-first-paint', () => ({ LandingFirstPaint: () => null }));

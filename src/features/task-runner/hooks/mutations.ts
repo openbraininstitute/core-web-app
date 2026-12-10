@@ -1,5 +1,6 @@
 'use client';
 
+import { useApolloClient } from '@apollo/client/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
@@ -61,6 +62,7 @@ export function useTaskLaunchMutation({
   requiresConsent = false,
 }: TTaskLaunchMutationOptions) {
   const queryClient = useQueryClient();
+  const client = useApolloClient();
   const notification = useAppNotification();
   const { runWithConsent } = useRunWithOfflineTokenConsent();
   const logTopicLower = logTopic.toLowerCase();
@@ -109,7 +111,7 @@ export function useTaskLaunchMutation({
             executionActivityType,
           }),
           // Launching reserves credits, so also refetch the balance — unless nothing launched.
-          launched ? invalidateProjectBalance({ queryClient, context }) : undefined,
+          launched ? invalidateProjectBalance({ client, context }) : undefined,
         ]);
       };
 

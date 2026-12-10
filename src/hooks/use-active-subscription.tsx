@@ -1,45 +1,24 @@
-/* eslint-disable @typescript-eslint/naming-convention */
+import { useQuery } from '@apollo/client/react';
 
-import { useQuery } from '@tanstack/react-query';
+import { ActiveSubscriptionDocument } from '@/api/workspace-manager/gql/graphql';
 
-import { getUserActiveSubscription } from '@/api/virtual-lab-svc/queries/subscription';
-import { SubscriptionStatus } from '@/api/virtual-lab-svc/queries/types';
-import { keyBuilder } from '@/ui/use-query-keys/user';
+import type { ActiveSubscriptionQuery } from '@/api/workspace-manager/gql/graphql';
 
+export type ActiveSubscription = NonNullable<
+  ActiveSubscriptionQuery['viewer']['activeSubscription']
+>;
+
+/** The caller's plan, and whether paid features are off (free, not active, or unknown). */
 export function useActiveSubscription() {
-  let forbiddenOperation = true;
+  const { data, loading, error } = useQuery(ActiveSubscriptionDocument);
+  const subscription = data?.viewer.activeSubscription ?? null;
 
-  const {
-    data: result,
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: keyBuilder.subscription(),
-    queryFn: getUserActiveSubscription,
-  });
-
-  const canceled_at = result?.subscription.canceled_at;
-  const next_billing_date = result?.subscription.next_billing_date;
-  const status = result?.subscription.status;
-  const type = result?.subscription.type;
-
-  const data = {
-    canceled_at,
-    next_billing_date,
-    status,
-    type,
-  };
-  if (
-    result?.subscription.type === 'free' ||
-    result?.subscription.status !== SubscriptionStatus.ACTIVE ||
-    isError
-  )
-    forbiddenOperation = true;
-  else forbiddenOperation = false;
+  const forbiddenOperation =
+    !!error || subscription?.kind === 'FREE' || subscription?.status !== 'ACTIVE';
 
   return {
-    loading: isLoading,
-    data,
+    loading,
+    data: subscription,
     forbiddenOperation,
   };
 }

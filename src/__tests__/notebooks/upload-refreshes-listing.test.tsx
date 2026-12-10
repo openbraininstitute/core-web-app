@@ -1,3 +1,4 @@
+import { MockedProvider } from '@apollo/client/testing/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -27,6 +28,7 @@ vi.mock('@/api/entitycore/queries/analysis-notebook-template', async (importOrig
 vi.mock('@/api/entitycore/queries/general/contribution', () => ({
   createContribution: vi.fn(async () => ({})),
 }));
+vi.mock('@/features/notebooks/hooks/use-run-notebook', () => ({ useNotebookLab: () => undefined }));
 vi.mock('@/ui/segments/contribute/analysis-notebook-template/steps/assets', () => ({
   getNotebookFiles: () => ({ notebook: new File(['{}'], 'notebook.ipynb') }),
 }));
@@ -54,7 +56,9 @@ describe('notebook upload', () => {
     const fetch = vi.fn(async () => ({ rows: [], total: 0 }));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      <MockedProvider showWarnings={false}>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </MockedProvider>
     );
 
     renderHook(

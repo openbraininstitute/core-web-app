@@ -1,26 +1,23 @@
 'use client';
 
 import { LoadingOutlined } from '@ant-design/icons';
+import { useMutation, useQuery } from '@apollo/client/react';
 import { RiMailSendLine } from '@remixicon/react';
-import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { Statistic } from 'antd';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
+import { PayloadError, unwrapPayload } from '@/api/workspace-manager/errors';
 import {
-  EmailVerificationCodeStatusDict,
-  generateEmailVerificationCode,
-  getEmailVerificationInitialStatus,
-  getEmailVerificationVerifyStatus,
-  verifyOtpCode,
-} from '@/api/virtual-lab-svc/queries/email-verification';
+  ConfirmEmailVerificationDocument,
+  EmailVerificationStateDocument,
+  RequestEmailVerificationCodeDocument,
+} from '@/api/workspace-manager/gql/graphql';
 import { VerificationCode as OTPCodeVerification } from '@/components/VirtualLab/create-entity-flows/common/otp-code';
 import { Button } from '@/ui/molecules/button';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
+import { log } from '@/utils/logger';
 
 import { POLL_INTERVAL } from './constants';
-
-import type { ApiError } from '@/api/error';
 
 const { Timer } = Statistic;
 
@@ -37,96 +34,81 @@ export function VerificationCodeForm({
   onVerificationComplete,
   classname,
 }: VerificationCodeFormProps) {
-  const queryClient = useQueryClient();
   const [otpKey, setOtpKey] = useState(0);
   const [code, setCode] = useState<string | null>(null);
   const [verified, setVerified] = useState(false);
+  const [isNotMatch, setIsNotMatch] = useState(false);
   const [currentTime] = useState(() => Date.now());
 
-  const [{ data: verifyStatus }, { data: initiateStatus }] = useQueries({
-    queries: [
-      {
-        queryKey: ['get-email-verify-status', { virtualLabId, email }],
-        queryFn: () => getEmailVerificationVerifyStatus({ virtualLabId, email }),
-        refetchInterval: POLL_INTERVAL,
-      },
-      {
-        queryKey: ['get-email-initial-verification-status', { virtualLabId, email }],
-        queryFn: () => getEmailVerificationInitialStatus({ virtualLabId, email }),
-        refetchInterval: POLL_INTERVAL,
-      },
-    ],
+  const { data: state, refetch } = useQuery(EmailVerificationStateDocument, {
+    variables: { virtualLabUuid: virtualLabId, email },
+    pollInterval: POLL_INTERVAL,
+  });
+  const [requestCode, { loading: pendingGeneration }] = useMutation(
+    RequestEmailVerificationCodeDocument
+  );
+  const [confirmCode, { loading: pendingSubmit }] = useMutation(ConfirmEmailVerificationDocument, {
+    // The lab's reference email is now verified: screens that show it read it again.
+    update(cache, { data }) {
+      if (data?.confirmEmailVerification.status !== 'VERIFIED') return;
+      const id = cache.identify({ __typename: 'VirtualLab', uuid: virtualLabId });
+      cache.evict({ id, fieldName: 'referenceEmail' });
+      cache.evict({ id, fieldName: 'referenceEmailVerifiedAt' });
+      cache.gc();
+    },
   });
 
-  const { mutate: generateNewCode, isPending: pendingGeneration } = useMutation({
-    mutationKey: ['generate-email-verification-code', { virtualLabId }],
-    mutationFn: () => generateEmailVerificationCode({ virtualLabId, email }),
-    onSuccess: () => {
+  const generateNewCode = async () => {
+    try {
+      const { data } = await requestCode({
+        variables: { input: { virtualLabUuid: virtualLabId, email } },
+      });
+      unwrapPayload(data?.requestEmailVerificationCode);
       setCode(null);
       setOtpKey((key) => key + 1);
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({
-        queryKey: ['get-email-verify-status', { virtualLabId, email }],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ['get-email-initial-verification-status', { virtualLabId, email }],
-      });
-    },
-  });
+    } catch (error) {
+      log('error', 'Failed to request a verification code', error);
+    } finally {
+      refetch();
+    }
+  };
 
-  const {
-    mutate: onSubmitCode,
-    isPending: pendingSubmit,
-    error: confirmError,
-    reset: resetSubmit,
-  } = useMutation({
-    mutationKey: ['verify-email-verification-code', { virtualLabId }],
-    mutationFn: (nextCode: string) => verifyOtpCode({ virtualLabId, email, code: nextCode }),
-    onSuccess: () => {
+  const onSubmitCode = async (nextCode: string) => {
+    try {
+      const { data } = await confirmCode({
+        variables: { input: { virtualLabUuid: virtualLabId, email, code: nextCode } },
+      });
+      unwrapPayload(data?.confirmEmailVerification);
       setVerified(true);
       onVerificationComplete?.();
-    },
-    onSettled: (data) => {
-      if (data?.data.status !== EmailVerificationCodeStatusDict.Verified) {
-        queryClient.invalidateQueries({
-          queryKey: ['get-email-verify-status', { virtualLabId, email }],
-        });
-      }
-      queryClient.invalidateQueries({
-        queryKey: keyBuilder.getOneLab({ virtualLabId }),
-      });
-    },
-  });
+    } catch (error) {
+      setIsNotMatch(error instanceof PayloadError && error.has('EMAIL_CODE_INVALID'));
+      refetch();
+    }
+  };
 
-  const vStatus = verifyStatus?.data?.status;
-  const iStatus = initiateStatus?.data?.status;
-  const isVerifyLocked = vStatus === EmailVerificationCodeStatusDict.Locked;
+  const verifyStatus = state?.emailVerificationState.verify;
+  const initiateStatus = state?.emailVerificationState.request;
+  const vStatus = verifyStatus?.status;
+  const iStatus = initiateStatus?.status;
+  const isVerifyLocked = vStatus === 'LOCKED';
   const verifyLockDeadline = useMemo(
-    () => currentTime + (verifyStatus?.data?.remaining_time ?? 0) * 1000,
-    [currentTime, verifyStatus?.data?.remaining_time]
+    () => currentTime + (verifyStatus?.remainingSeconds ?? 0) * 1000,
+    [currentTime, verifyStatus?.remainingSeconds]
   );
-  const isVerified = verified || vStatus === EmailVerificationCodeStatusDict.Verified;
-  const isCodeExpired = vStatus === EmailVerificationCodeStatusDict.Expired && !isVerified;
-  const canSubmitCode = vStatus === EmailVerificationCodeStatusDict.CodeSent && !isVerifyLocked;
-  const isGenerationLocked = iStatus === EmailVerificationCodeStatusDict.Locked;
+  const isVerified = verified || vStatus === 'VERIFIED';
+  const isCodeExpired = vStatus === 'EXPIRED' && !isVerified;
+  const canSubmitCode = vStatus === 'CODE_SENT' && !isVerifyLocked;
+  const isGenerationLocked = iStatus === 'LOCKED';
   const generationLockDeadline = useMemo(
-    () => currentTime + (initiateStatus?.data?.remaining_time ?? 0) * 1000,
-    [currentTime, initiateStatus?.data?.remaining_time]
+    () => currentTime + (initiateStatus?.remainingSeconds ?? 0) * 1000,
+    [currentTime, initiateStatus?.remainingSeconds]
   );
-  const submitError = confirmError as ApiError | null;
-  const isNotMatch =
-    submitError?.cause?.details?.status === EmailVerificationCodeStatusDict.NotMatch;
 
-  const handleComplete = useCallback(
-    (nextCode: string) => {
-      setCode(nextCode);
-      if (canSubmitCode) {
-        onSubmitCode(nextCode);
-      }
-    },
-    [canSubmitCode, onSubmitCode]
-  );
+  const handleComplete = (nextCode: string) => {
+    setCode(nextCode);
+    if (canSubmitCode) onSubmitCode(nextCode);
+  };
 
   return (
     <div
@@ -157,7 +139,7 @@ export function VerificationCodeForm({
             }}
             disabled={isVerifyLocked || isCodeExpired}
             onChange={(value) => {
-              if (submitError) resetSubmit();
+              if (isNotMatch) setIsNotMatch(false);
               setCode(value);
             }}
             onComplete={handleComplete}
@@ -166,7 +148,7 @@ export function VerificationCodeForm({
 
         {isNotMatch && (
           <p className="text-center text-destructive text-sm">
-            Incorrect code. {verifyStatus?.data?.remaining_attempts ?? 0} attempt(s) remaining.
+            Incorrect code. {verifyStatus?.remainingAttempts ?? 0} attempt(s) remaining.
           </p>
         )}
 
@@ -181,11 +163,7 @@ export function VerificationCodeForm({
               type="countdown"
               value={verifyLockDeadline}
               valueStyle={{ color: '#003a8c' }}
-              onFinish={() =>
-                queryClient.invalidateQueries({
-                  queryKey: ['get-email-verify-status', { virtualLabId, email }],
-                })
-              }
+              onFinish={() => refetch()}
             />
           </div>
         )}
@@ -237,11 +215,7 @@ export function VerificationCodeForm({
               type="countdown"
               value={generationLockDeadline}
               valueStyle={{ color: 'primary-9' }}
-              onFinish={() =>
-                queryClient.invalidateQueries({
-                  queryKey: ['get-email-initial-verification-status', { virtualLabId, email }],
-                })
-              }
+              onFinish={() => refetch()}
             />
           </div>
         )}

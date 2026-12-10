@@ -7,15 +7,20 @@ import {
   LoadingOutlined,
   RightOutlined,
 } from '@ant-design/icons';
+import { useApolloClient, useMutation } from '@apollo/client/react';
 import { useRouter } from '@bprogress/next/app';
-import { useMutation } from '@tanstack/react-query';
 import { Form } from 'antd';
 import { type ComponentProps, type ReactNode, useEffect, useState, useTransition } from 'react';
 import z from 'zod';
 
-import { checkProjectExists, updateProject } from '@/api/virtual-lab-svc/queries/project';
-import { setUserRecentWorkspace } from '@/api/virtual-lab-svc/queries/user';
-import { checkVirtualLabExists, updateVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { errorMessage, unwrapPayload } from '@/api/workspace-manager/errors';
+import {
+  WorkspaceSetupLabNameAvailableDocument,
+  WorkspaceSetupProjectNameAvailableDocument,
+  WorkspaceSetupRecentWorkspaceDocument,
+  WorkspaceSetupRenameLabDocument,
+  WorkspaceSetupRenameProjectDocument,
+} from '@/api/workspace-manager/gql/graphql';
 import { useAppNotification } from '@/components/notification';
 import { config } from '@/config';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
@@ -33,54 +38,33 @@ export type Props = {
   projectId: string;
 };
 
-const virtualLabNameSchema = z
-  .string({ message: 'Please enter your virtual lab name' })
-  .min(2, { message: 'Please enter your virtual lab name' })
-  .max(80, { message: 'Please enter your virtual lab name' })
-  .superRefine(async (name, ctx) => {
+type NameCheck = (name: string) => Promise<boolean>;
+
+const nameSchema = (subject: string) =>
+  z
+    .string({ message: `Please enter your ${subject} name` })
+    .min(2, { message: `Please enter your ${subject} name` })
+    .max(80, { message: `Please enter your ${subject} name` });
+
+/** The name rules plus a server check that the name is free. */
+const withAvailability = (
+  schema: z.ZodString,
+  isAvailable: NameCheck,
+  messages: { taken: string; failed: string }
+) =>
+  schema.superRefine(async (name, ctx) => {
     try {
-      const exists = await checkVirtualLabExists({ name });
-      if (exists) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message:
-            'Another virtual lab with same name already exists, Please use a different name.',
-        });
+      if (!(await isAvailable(name))) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: messages.taken });
       }
     } catch {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Failed to validate virtual lab name',
-      });
-    }
-  });
-
-const projectNameSchema = z
-  .string({ message: 'Please enter your project name' })
-  .min(2, { message: 'Please enter your project name' })
-  .max(80, { message: 'Please enter your project name' });
-
-export const createProjectNameSchema = (virtualLabId: string) =>
-  projectNameSchema.superRefine(async (name, ctx) => {
-    try {
-      const exists = await checkProjectExists({ vlabId: virtualLabId, name });
-      if (exists) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'You already have a project with this name',
-        });
-      }
-    } catch {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Failed to validate project name',
-      });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: messages.failed });
     }
   });
 
 export const FinalFormSchema = z.object({
-  virtual_lab_name: virtualLabNameSchema,
-  project_name: projectNameSchema,
+  virtual_lab_name: nameSchema('virtual lab'),
+  project_name: nameSchema('project'),
 });
 
 type FinalFormType = z.infer<typeof FinalFormSchema>;
@@ -180,54 +164,88 @@ export function WorkspaceCustomization({
     }));
   };
 
-  const mutateVirtualLab = useMutation({
-    mutationFn: async ({ vlabName }: { vlabName: string }) => {
-      await updateVirtualLab({
-        virtualLabId,
-        updatePayload: { name: vlabName },
-      });
-    },
-    onError(error, variables) {
-      notifyError({
-        message: <h2 className="text-primary-9">{variables.vlabName}</h2>,
-        description: (
-          <p className="text-primary-9">{error.message ?? 'Failed to update virtual lab name'}</p>
-        ),
-        placement: 'topRight',
-        key: 'virtual-lab-name-update-error',
-      });
-    },
-  });
+  const client = useApolloClient();
+  const [renameLab, renameLabState] = useMutation(WorkspaceSetupRenameLabDocument);
+  const [renameProject, renameProjectState] = useMutation(WorkspaceSetupRenameProjectDocument);
+  const [setRecentWorkspace] = useMutation(WorkspaceSetupRecentWorkspaceDocument);
 
-  const mutateProject = useMutation({
-    mutationFn: async ({ projName }: { projName: string }) => {
-      await updateProject({ virtualLabId, projectId, payload: { name: projName } });
-    },
-    onError(error, variables) {
-      notifyError({
-        message: <h2 className="text-primary-9">{variables.projName}</h2>,
-        description: (
-          <p className="text-primary-9">{error.message ?? 'Failed to update project name'}</p>
-        ),
-      });
-    },
-  });
+  const virtualLabNameSchema = withAvailability(
+    nameSchema('virtual lab'),
+    async (name) =>
+      (
+        await client.query({
+          query: WorkspaceSetupLabNameAvailableDocument,
+          variables: { name },
+          fetchPolicy: 'no-cache',
+        })
+      ).data?.virtualLabNameAvailable === true,
+    {
+      taken: 'Another virtual lab with same name already exists, Please use a different name.',
+      failed: 'Failed to validate virtual lab name',
+    }
+  );
+  const projectNameSchema = withAvailability(
+    nameSchema('project'),
+    async (name) =>
+      (
+        await client.query({
+          query: WorkspaceSetupProjectNameAvailableDocument,
+          variables: { virtualLabUuid: virtualLabId, name },
+          fetchPolicy: 'no-cache',
+        })
+      ).data?.projectNameAvailable === true,
+    {
+      taken: 'You already have a project with this name',
+      failed: 'Failed to validate project name',
+    }
+  );
 
-  const mutateRecentWorkspace = useMutation({
-    mutationFn: () => setUserRecentWorkspace({ workspace: { virtualLabId, projectId } }),
-    onError(error, variables) {
-      log('error', error, variables);
-    },
-  });
-
-  const onSubmitForm = async (_values: FinalFormType) => {
+  const onSubmitForm = async (values: FinalFormType) => {
     if (editableField.virtual_lab_name) {
-      await mutateVirtualLab.mutateAsync({ vlabName: _values.virtual_lab_name });
+      try {
+        const { data } = await renameLab({
+          variables: { input: { virtualLabUuid: virtualLabId, name: values.virtual_lab_name } },
+        });
+        unwrapPayload(data?.updateVirtualLab);
+      } catch (error) {
+        notifyError({
+          message: <h2 className="text-primary-9">{values.virtual_lab_name}</h2>,
+          description: <p className="text-primary-9">{errorMessage(error)}</p>,
+          placement: 'topRight',
+          key: 'virtual-lab-name-update-error',
+        });
+        return;
+      }
     }
     if (editableField.project_name) {
-      await mutateProject.mutateAsync({ projName: _values.project_name });
+      try {
+        const { data } = await renameProject({
+          variables: {
+            input: {
+              virtualLabUuid: virtualLabId,
+              projectUuid: projectId,
+              name: values.project_name,
+            },
+          },
+        });
+        unwrapPayload(data?.updateProject);
+      } catch (error) {
+        notifyError({
+          message: <h2 className="text-primary-9">{values.project_name}</h2>,
+          description: <p className="text-primary-9">{errorMessage(error)}</p>,
+        });
+        return;
+      }
     }
-    await mutateRecentWorkspace.mutateAsync();
+    try {
+      const { data } = await setRecentWorkspace({
+        variables: { input: { virtualLabUuid: virtualLabId, projectUuid: projectId } },
+      });
+      unwrapPayload(data?.setRecentWorkspace);
+    } catch (error) {
+      // Not worth blocking the user: the next sign-in opens the first project instead.
+      log('error', error);
+    }
 
     startTransition(() => {
       replace(`${config.ROOT_ROUTE}/${virtualLabId}/${projectId}`, {
@@ -236,7 +254,7 @@ export function WorkspaceCustomization({
     });
   };
 
-  const pending = mutateProject.isPending || mutateVirtualLab.isPending || isTransitioning;
+  const pending = renameProjectState.loading || renameLabState.loading || isTransitioning;
   const disabled = pending || !submittable;
 
   return (
@@ -305,9 +323,9 @@ export function WorkspaceCustomization({
                   onEdit={() => handleEdit('virtual_lab_name')}
                   name="virtual_lab_name"
                   extra={
-                    mutateVirtualLab.isPending ? (
+                    renameLabState.loading ? (
                       <LoadingOutlined />
-                    ) : mutateVirtualLab.isSuccess ? (
+                    ) : renameLabState.data?.updateVirtualLab.virtualLab ? (
                       <CheckCircleFilled className="text-secondary-3" />
                     ) : null
                   }
@@ -323,10 +341,8 @@ export function WorkspaceCustomization({
                   {
                     validator: async (_rule, value: string) => {
                       if (value.trim() !== projectName) {
-                        const projectNameSchemaWithValidation =
-                          createProjectNameSchema(virtualLabId);
                         try {
-                          await projectNameSchemaWithValidation.parseAsync(value);
+                          await projectNameSchema.parseAsync(value);
                         } catch (error) {
                           return Promise.reject(
                             error instanceof z.ZodError
@@ -346,9 +362,9 @@ export function WorkspaceCustomization({
                   name="project_name"
                   onEdit={() => handleEdit('project_name')}
                   extra={
-                    mutateProject.isPending ? (
+                    renameProjectState.loading ? (
                       <LoadingOutlined />
-                    ) : mutateProject.isSuccess ? (
+                    ) : renameProjectState.data?.updateProject.project ? (
                       <CheckCircleFilled className="text-secondary-3" />
                     ) : null
                   }

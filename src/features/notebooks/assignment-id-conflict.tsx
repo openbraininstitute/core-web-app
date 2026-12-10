@@ -2,36 +2,62 @@
 
 import { WarningOutlined } from '@ant-design/icons';
 
-import { fetchEnrolments } from '@/api/virtual-lab-svc/queries/course';
+import { CourseStudentProjectsDocument } from '@/api/workspace-manager/gql/graphql';
 import { patchNotebookMetadataInProjects } from '@/services/notebooks/sync-template-notebooks';
 import { Alert, AlertContent, AlertDescription, AlertIcon, AlertTitle } from '@/ui/molecules/alert';
 import { Checkbox } from '@/ui/molecules/checkbox';
 
-/** The projects of everyone enrolled on a course, minus the template project itself. */
+import type { ApolloClient } from '@apollo/client';
+
+/** The projects of everyone enrolled on the lab's course, minus the template project itself.
+ * Reads every page of enrolments (lab admins only). `courseId` is kept to check the course. */
 export async function studentProjectIds({
+  client,
+  virtualLabId,
   courseId,
   templateProjectId,
 }: {
+  client: ApolloClient;
+  virtualLabId: string;
   courseId: string;
   templateProjectId: string;
 }) {
-  const { enrolments } = await fetchEnrolments(courseId);
-  return enrolments.map((e) => e.project_id).filter((id) => id !== templateProjectId);
+  const ids: string[] = [];
+  for (let offset = 0; ; offset += 100) {
+    // Straight from the server: a stale cached page would miss a student just enrolled.
+    const { data } = await client.query({
+      query: CourseStudentProjectsDocument,
+      variables: { virtualLabUuid: virtualLabId, offset },
+      fetchPolicy: 'no-cache',
+    });
+    const course = data?.virtualLab?.course;
+    if (!course || course.uuid !== courseId) break;
+    ids.push(...course.enrolments.items.map((e) => e.projectUuid));
+    if (!course.enrolments.pageInfo.hasNextPage) break;
+  }
+  return ids.filter((id) => id !== templateProjectId);
 }
 
 /** Releases the assignment ID from a template's student copies. Returns the projects it visited. */
 export async function clearAssignmentIdFromStudentCopies({
+  client,
   virtualLabId,
   courseId,
   templateProjectId,
   notebookName,
 }: {
+  client: ApolloClient;
   virtualLabId: string;
   courseId: string;
   templateProjectId: string;
   notebookName: string;
 }) {
-  const targetProjectIds = await studentProjectIds({ courseId, templateProjectId });
+  const targetProjectIds = await studentProjectIds({
+    client,
+    virtualLabId,
+    courseId,
+    templateProjectId,
+  });
   await patchNotebookMetadataInProjects({
     virtualLabId,
     notebookName,

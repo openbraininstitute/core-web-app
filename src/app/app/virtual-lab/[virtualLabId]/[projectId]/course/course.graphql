@@ -1,0 +1,48 @@
+# Lab admins only (the page checks `viewerRole` first): `enrolments` and `seats` are refused to
+# anyone else. Both lists are read whole, a page of 100 at a time.
+query CourseManagement(
+  $virtualLabUuid: UUID!
+  $seatOffset: Int! = 0
+  $seatLimit: Int! = 100
+  $enrolmentOffset: Int! = 0
+  $enrolmentLimit: Int! = 100
+) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    name
+    course {
+      uuid
+      templateProjectUuid
+      startDate
+      endDate
+      lastDropDate
+      creditsPerSeat
+      seats(offset: $seatOffset, limit: $seatLimit) {
+        items {
+          uuid
+          enrolmentUuid
+          previouslyDropped
+        }
+        pageInfo {
+          hasNextPage
+        }
+      }
+      enrolments(offset: $enrolmentOffset, limit: $enrolmentLimit) {
+        items {
+          uuid
+          projectUuid
+          seatUuid
+          contactEmail
+          studentId
+          claimedBy
+          isDropped
+          activatedAt
+          createdAt
+        }
+        pageInfo {
+          hasNextPage
+        }
+      }
+    }
+  }
+}

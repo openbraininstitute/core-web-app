@@ -1,0 +1,17 @@
+query CourseStudentProjects($virtualLabUuid: UUID!, $offset: Int!) {
+  virtualLab(uuid: $virtualLabUuid) {
+    uuid
+    course {
+      uuid
+      enrolments(offset: $offset, limit: 100) {
+        items {
+          uuid
+          projectUuid
+        }
+        pageInfo {
+          hasNextPage
+        }
+      }
+    }
+  }
+}

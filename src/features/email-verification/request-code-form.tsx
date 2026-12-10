@@ -1,20 +1,20 @@
 'use client';
 
 import { LoadingOutlined } from '@ant-design/icons';
+import { useMutation, useQuery } from '@apollo/client/react';
 import { RiMailSendLine } from '@remixicon/react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Form, Statistic } from 'antd';
 import { useMemo, useState } from 'react';
 
 import {
-  EmailVerificationCodeStatusDict,
-  generateEmailVerificationCode,
-  getEmailVerificationInitialStatus,
-} from '@/api/virtual-lab-svc/queries/email-verification';
+  EmailVerificationStateDocument,
+  RequestEmailVerificationCodeDocument,
+} from '@/api/workspace-manager/gql/graphql';
 import { Button } from '@/ui/molecules/button';
 import { Input } from '@/ui/molecules/input';
 import { createZodFieldValidator } from '@/ui/segments/contribute/shared';
 import { cn } from '@/utils/css-class';
+import { log } from '@/utils/logger';
 
 import { emailSchema, POLL_INTERVAL } from './constants';
 
@@ -33,40 +33,38 @@ export function RequestCodeForm({
   onEmailChange,
   classname,
 }: RequestCodeFormProps) {
-  const queryClient = useQueryClient();
   const [form] = Form.useForm();
   const email = Form.useWatch('email', form);
 
   const isValidEmail = !!email && emailSchema.safeParse({ email }).success;
 
-  const { data: initiateStatus } = useQuery({
-    queryKey: ['get-email-initial-verification-status', { virtualLabId, email }],
-    queryFn: () => getEmailVerificationInitialStatus({ virtualLabId, email }),
-    enabled: isValidEmail,
-    refetchInterval: POLL_INTERVAL,
+  const { data: state, refetch } = useQuery(EmailVerificationStateDocument, {
+    variables: { virtualLabUuid: virtualLabId, email },
+    skip: !isValidEmail,
+    pollInterval: POLL_INTERVAL,
   });
+  const [requestCode, { loading: isPending }] = useMutation(RequestEmailVerificationCodeDocument);
 
-  const { mutate: generateNewCode, isPending } = useMutation({
-    mutationKey: ['generate-email-verification-code', { virtualLabId }],
-    mutationFn: ({ email: nextEmail }: { email: string }) =>
-      generateEmailVerificationCode({ virtualLabId, email: nextEmail }),
-    onSuccess: (response) => {
-      if (response?.data?.status === EmailVerificationCodeStatusDict.CodeSent) {
-        onCodeSent(true);
-      }
-    },
-    onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: ['get-email-initial-verification-status', { virtualLabId, email }],
-      }),
-  });
+  // A refused request (too many) shows as the locked state read back from the server.
+  const generateNewCode = async ({ email: nextEmail }: { email: string }) => {
+    try {
+      const { data } = await requestCode({
+        variables: { input: { virtualLabUuid: virtualLabId, email: nextEmail } },
+      });
+      if (data?.requestEmailVerificationCode.status === 'CODE_SENT') onCodeSent(true);
+    } catch (error) {
+      log('error', 'Failed to request a verification code', error);
+    } finally {
+      if (isValidEmail) refetch();
+    }
+  };
 
-  const status = initiateStatus?.data?.status;
-  const isLocked = status === EmailVerificationCodeStatusDict.Locked;
+  const initiateStatus = state?.emailVerificationState.request;
+  const isLocked = initiateStatus?.status === 'LOCKED';
   const [currentTime] = useState(() => Date.now());
   const lockDeadline = useMemo(
-    () => currentTime + (initiateStatus?.data?.remaining_time ?? 0) * 1000,
-    [currentTime, initiateStatus?.data?.remaining_time]
+    () => currentTime + (initiateStatus?.remainingSeconds ?? 0) * 1000,
+    [currentTime, initiateStatus?.remainingSeconds]
   );
 
   return (
@@ -154,11 +152,7 @@ export function RequestCodeForm({
             type="countdown"
             value={lockDeadline}
             valueStyle={{ color: 'white' }}
-            onFinish={() =>
-              queryClient.invalidateQueries({
-                queryKey: ['get-email-initial-verification-status', { virtualLabId, email }],
-              })
-            }
+            onFinish={() => refetch()}
           />
         </div>
       )}

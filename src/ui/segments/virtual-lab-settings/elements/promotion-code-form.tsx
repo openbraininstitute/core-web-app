@@ -1,20 +1,21 @@
 'use client';
 
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@apollo/client/react';
 import { Form } from 'antd';
-import { get } from 'es-toolkit/compat';
 import { useState } from 'react';
 import z from 'zod';
 
-import { redeemPromotionCode } from '@/api/virtual-lab-svc/queries/promotion';
+import { errorMessage, unwrapPayload } from '@/api/workspace-manager/errors';
+import { RedeemPromotionCodeDocument } from '@/api/workspace-manager/gql/graphql';
 import { SparklesFill } from '@/components/icons/sparkles';
+import { evictBalances } from '@/features/payments/cache';
+import { useIntentKeys } from '@/features/payments/hooks';
 import { Input } from '@/ui/molecules/input';
 import {
   PurchaseModeDictionary,
   type TPurchaseModeDictionary,
 } from '@/ui/segments/virtual-lab-settings/elements/payment-mode-selection';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
 import { GhostRoundedIconButton } from '../../workspaces/space-manager/sections/elements';
@@ -34,36 +35,34 @@ export function PromotionCode({
     root?: string;
   };
 }) {
-  const queryClient = useQueryClient();
   const [form] = Form.useForm<{ promo_code: string }>();
-  const [promoError, setError] = useState<Error | null>(null);
+  const [promoError, setError] = useState<string | null>(null);
+  // `credits` is null while the server still applies the code (`processing`)
+  const [applied, setApplied] = useState<{ credits: string | null } | null>(null);
   const watcher = Form.useWatch([], form);
   const disableSubmit = !PromoCodeSchema.safeParse(watcher).success;
+  const redeemKeys = useIntentKeys();
 
-  const {
-    mutateAsync: redeemAsync,
-    data: result,
-    isSuccess,
-    isPending,
-  } = useMutation({
-    mutationFn: (value: string) =>
-      redeemPromotionCode({
-        payload: {
-          virtual_lab_id: virtualLabId,
-          code: value,
-        },
-      }),
-    onError(error) {
-      setError(error);
-    },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: keyBuilder.accounting({ virtualLabId }) });
-    },
+  const [redeem, { loading: isPending }] = useMutation(RedeemPromotionCodeDocument, {
+    // the credits land on the lab (maybe later, when `processing`): read its balance again
+    update: (cache) => evictBalances(cache, { virtualLabUuid: virtualLabId }),
   });
 
   const handlePromoApply = async ({ promo_code }: { promo_code: string }) => {
     setError(null);
-    await redeemAsync(promo_code);
+    setApplied(null);
+    try {
+      const { data } = await redeem({
+        variables: { input: { virtualLabUuid: virtualLabId, code: promo_code } },
+        // one key per code: "Apply" again after a network error never redeems twice
+        context: { idempotencyKey: redeemKeys.keyFor(promo_code) },
+      });
+      const { redemption } = unwrapPayload(data?.redeemPromotionCode);
+      redeemKeys.reset();
+      setApplied({ credits: redemption?.credits ?? null });
+    } catch (error) {
+      setError(errorMessage(error));
+    }
   };
 
   return (
@@ -120,11 +119,7 @@ export function PromotionCode({
                   },
                 ]}
                 className="mb-0!"
-                extra={
-                  <span className="text-destructive text-sm select-none">
-                    {get(promoError, 'cause.message', null)}
-                  </span>
-                }
+                extra={<span className="text-destructive text-sm select-none">{promoError}</span>}
               >
                 <Input
                   inputMode="text"
@@ -143,15 +138,15 @@ export function PromotionCode({
                 />
               </Form.Item>
 
-              {isSuccess && (
+              {applied && (
                 <div className="rounded-lg bg-teal-600/50 p-4 backdrop-blur-sm">
                   <div className="flex items-center gap-2 text-white">
                     <SparklesFill className="h-5 w-5" />
                     <span className="font-bold text-teal-800">Code applied successfully!</span>
                   </div>
-                  <p className="mt-2 text-2xl font-bold text-white">
-                    +{result.data?.credits_granted} Credits
-                  </p>
+                  {applied.credits !== null && (
+                    <p className="mt-2 text-2xl font-bold text-white">+{applied.credits} Credits</p>
+                  )}
                 </div>
               )}
             </div>

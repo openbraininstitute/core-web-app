@@ -2,11 +2,11 @@ import { RedirectType, redirect } from 'next/navigation';
 import { Suspense } from 'react';
 
 import { tryCatch } from '@/api/utils';
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
+import { ProjectShellDocument } from '@/api/workspace-manager/gql/graphql';
+import { query } from '@/api/workspace-manager/server';
 import { config } from '@/config';
-import { getQueryClient, HydrateClient } from '@/query-provider/server';
+import { HydrateClient } from '@/query-provider/server';
 import { ProjectActivities } from '@/ui/segments/project/activities';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { Metadata } from 'next';
 import type { ServerSideComponentProp } from '@/types/common';
@@ -14,15 +14,12 @@ import type { ServerSideComponentProp } from '@/types/common';
 export async function generateMetadata({
   params,
 }: ServerSideComponentProp<{ virtualLabId: string; projectId: string }, null>): Promise<Metadata> {
-  const { virtualLabId, projectId } = await params;
-  const queryClient = getQueryClient();
+  const { projectId } = await params;
 
-  const { data: res } = await tryCatch(
-    queryClient.fetchQuery({
-      queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-      queryFn: () => getProject({ virtualLabId, projectId }),
-    })
+  const { data } = await tryCatch(
+    query({ query: ProjectShellDocument, variables: { projectUuid: projectId } })
   );
+  const res = data?.data?.project;
   const projectName = res?.name ?? 'Project';
 
   const title = `Project: ${projectName} - Activities | Open Brain Institute`;
@@ -42,17 +39,13 @@ export async function generateMetadata({
 export default async function Home({
   params: promisedParams,
 }: ServerSideComponentProp<{ virtualLabId: string; projectId: string }, null>) {
-  const { virtualLabId, projectId } = await promisedParams;
-  const queryClient = getQueryClient();
+  const { projectId } = await promisedParams;
 
   const { data, error } = await tryCatch(
-    queryClient.fetchQuery({
-      queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-      queryFn: () => getProject({ virtualLabId, projectId }),
-    })
+    query({ query: ProjectShellDocument, variables: { projectUuid: projectId } })
   );
 
-  if (!data || error) {
+  if (!data?.data?.project || error) {
     redirect(`${config.ROOT_ROUTE}/sync`, RedirectType.replace);
   }
 

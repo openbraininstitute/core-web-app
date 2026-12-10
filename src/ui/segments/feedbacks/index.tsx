@@ -1,17 +1,15 @@
 'use client';
 
 import { CheckCircleFilled, CloseOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from '@apollo/client/react';
 import { useSession } from 'next-auth/react';
 import { useEffect, useMemo, useState } from 'react';
 
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { FeedbackWorkspaceDocument } from '@/api/workspace-manager/gql/graphql';
 import ChevronDownIcon from '@/components/icons/ChevronDownIcon';
 import { Loader } from '@/components/loader';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 import { log } from '@/utils/logger';
 
@@ -100,22 +98,17 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
     }
   }, [mounted, section]);
 
-  const { data: projectData } = useQuery({
-    queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-    queryFn: () => getProject({ virtualLabId, projectId }),
-    enabled: mounted && Boolean(virtualLabId && projectId),
-    retry: false,
+  const { data } = useQuery(FeedbackWorkspaceDocument, {
+    variables: {
+      virtualLabUuid: virtualLabId ?? '',
+      projectUuid: projectId ?? '',
+      withProject: !!projectId,
+    },
+    skip: !mounted || !virtualLabId,
   });
 
-  const { data: virtualLabData } = useQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId }),
-    queryFn: () => getVirtualLab({ id: virtualLabId }),
-    enabled: mounted && Boolean(virtualLabId),
-    retry: false,
-  });
-
-  const projectName = projectData?.name ?? '';
-  const virtualLabName = virtualLabData?.name ?? '';
+  const projectName = data?.project?.name ?? '';
+  const virtualLabName = data?.virtualLab?.name ?? '';
 
   const getMonthYearLabel = () => {
     const now = new Date();

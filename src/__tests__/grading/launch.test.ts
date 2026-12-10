@@ -1,10 +1,13 @@
 import { createHmac } from 'node:crypto';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { pickDefaultProjectId, verifyLaunchParams } from '@/features/grading/launch';
 
 import type { RawParams } from '@/features/grading/launch';
+
+// The RSC Apollo client only loads under the react-server condition; these tests do not read it.
+vi.mock('@/api/workspace-manager/server', () => ({ query: vi.fn() }));
 
 const SECRET = 'test-hmac-secret';
 

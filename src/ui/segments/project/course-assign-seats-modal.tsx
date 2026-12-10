@@ -1,34 +1,53 @@
-import { useMutation } from '@tanstack/react-query';
-import { useParams } from 'next/navigation';
+import { useMutation } from '@apollo/client/react';
 import { type ChangeEvent, useState } from 'react';
 
-import { assignSeats, type Enrolment, type Student } from '@/api/virtual-lab-svc/queries/course';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { errorMessage, unwrapPayload } from '@/api/workspace-manager/errors';
+import { AssignSeatsDocument } from '@/api/workspace-manager/gql/graphql';
 import { InformationIcon } from '@/components/icons';
 import { SyncProgressWheel } from '@/features/notebooks/components/sync-progress-wheel';
 import { syncTemplateNotebooksToStudents } from '@/services/notebooks/sync-template-notebooks';
 import { Button } from '@/ui/molecules/button';
 import { Modal } from '@/ui/molecules/modal';
 
+import type { ApolloCache } from '@apollo/client';
+import type { AssignSeatsMutation } from '@/api/workspace-manager/gql/graphql';
+
+type Student = { student_id: string; email: string };
+type Assignment = AssignSeatsMutation['assignSeats']['assignments'][number];
+
+/** After seats are assigned or dropped: the course's lists and the lab's projects changed. The
+ * screens showing them read them again. */
+export function evictCourseLists(cache: ApolloCache, courseUuid: string, virtualLabUuid: string) {
+  const course = cache.identify({ __typename: 'Course', uuid: courseUuid });
+  cache.evict({ id: course, fieldName: 'enrolments' });
+  cache.evict({ id: course, fieldName: 'seats' });
+  cache.evict({
+    id: cache.identify({ __typename: 'VirtualLab', uuid: virtualLabUuid }),
+    fieldName: 'projects',
+  });
+  cache.gc();
+}
+
+/** A student got a seat; PROVISIONING means the project is still being set up. */
+const isAssigned = (a: Assignment) => !!a.enrolment && a.state !== 'FAILED';
+
 interface AssignSeatsModalProps {
   open: boolean;
   courseId: string;
-  enrolments: Enrolment[];
+  virtualLabId: string;
+  templateProjectId: string;
+  enrolments: Array<{ studentId: string; contactEmail: string }>;
   onClose: () => void;
-  onSuccess: () => void;
-  virtualLabId?: string;
 }
 
 export function AssignSeatsModal({
   open,
   courseId,
+  virtualLabId,
+  templateProjectId,
   enrolments,
   onClose,
-  onSuccess,
-  virtualLabId: propVirtualLabId,
 }: AssignSeatsModalProps) {
-  const params = useParams();
-  const virtualLabId = propVirtualLabId || (params.virtualLabId as string);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string>('');
   const [filteredStudents, setFilteredStudents] = useState<Student[]>([]);
@@ -48,55 +67,40 @@ export function AssignSeatsModal({
     assignMutation.reset();
   };
 
-  const assignMutation = useMutation({
-    mutationFn: async (students: Student[]) => assignSeats(courseId, students),
-    onSuccess: async (data) => {
-      onSuccess();
-
-      const successfulAssignments = (data.results || []).filter((r) => r.assignment_successful);
-      if (successfulAssignments.length > 0) {
-        try {
-          const virtualLabData = await getVirtualLab({ id: virtualLabId });
-          const templateProjectId = virtualLabData?.course?.template_project_id;
-
-          if (templateProjectId) {
-            const studentProjectIds = successfulAssignments
-              .map((r) => r.project_id)
-              .filter(Boolean) as string[];
-
-            if (studentProjectIds.length > 0) {
-              setSyncProgress({ completed: 0, total: 0 });
-              const failures = await syncTemplateNotebooksToStudents({
-                templateProjectId,
-                studentProjectIds,
-                context: { virtualLabId, projectId: templateProjectId },
-                onProgress: (completed, total) => setSyncProgress({ completed, total }),
-              });
-
-              if (failures.length > 0) {
-                const names = failures.map((f) => f.name).join(', ');
-                setSyncWarning(
-                  `Failed to sync ${failures.length} notebook(s): ${names}. You can re-sync manually from the notebooks section.`
-                );
-              } else {
-                setSyncProgress(null);
-              }
-            }
-          }
-        } catch {
-          setSyncWarning(
-            "Couldn't sync template notebooks. You can re-sync manually from the notebooks section."
-          );
-        }
-      }
-    },
-    onError: (err: unknown) => {
-      const errorMessage = (err as Error)?.message || 'Failed to assign seats';
-      setError(errorMessage);
-    },
+  const [assign, assignMutation] = useMutation(AssignSeatsDocument, {
+    update: (cache) => evictCourseLists(cache, courseId, virtualLabId),
   });
 
-  const results = assignMutation.data?.results || [];
+  const syncNotebooks = async (assignments: Assignment[]) => {
+    const studentProjectIds = assignments.flatMap((a) =>
+      isAssigned(a) && a.enrolment ? [a.enrolment.projectUuid] : []
+    );
+    if (studentProjectIds.length === 0) return;
+    try {
+      setSyncProgress({ completed: 0, total: 0 });
+      const failures = await syncTemplateNotebooksToStudents({
+        templateProjectId,
+        studentProjectIds,
+        context: { virtualLabId, projectId: templateProjectId },
+        onProgress: (completed, total) => setSyncProgress({ completed, total }),
+      });
+
+      if (failures.length > 0) {
+        const names = failures.map((f) => f.name).join(', ');
+        setSyncWarning(
+          `Failed to sync ${failures.length} notebook(s): ${names}. You can re-sync manually from the notebooks section.`
+        );
+      } else {
+        setSyncProgress(null);
+      }
+    } catch {
+      setSyncWarning(
+        "Couldn't sync template notebooks. You can re-sync manually from the notebooks section."
+      );
+    }
+  };
+
+  const results = assignMutation.data?.assignSeats.assignments ?? [];
 
   const parseCSV = (content: string): Student[] => {
     const lines = content
@@ -160,8 +164,8 @@ export function AssignSeatsModal({
         }
 
         // Filter out students that already exist in enrolments
-        const existingIds = new Set(enrolments.map((e) => e.student_id));
-        const existingEmails = new Set(enrolments.map((e) => e.contact_email));
+        const existingIds = new Set(enrolments.map((e) => e.studentId));
+        const existingEmails = new Set(enrolments.map((e) => e.contactEmail));
 
         const newStudents = uniqueInFile.filter(
           (s) => !existingIds.has(s.student_id) && !existingEmails.has(s.email)
@@ -185,7 +189,19 @@ export function AssignSeatsModal({
       return;
     }
 
-    await assignMutation.mutateAsync(filteredStudents);
+    try {
+      const { data } = await assign({
+        variables: {
+          input: {
+            courseUuid: courseId,
+            students: filteredStudents.map((st) => ({ email: st.email, studentId: st.student_id })),
+          },
+        },
+      });
+      await syncNotebooks(unwrapPayload(data?.assignSeats).assignments);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
   };
 
   const handleClose = () => {
@@ -193,10 +209,10 @@ export function AssignSeatsModal({
     onClose();
   };
 
-  const isDisabled = !file || filteredStudents.length === 0 || assignMutation.isPending;
+  const isDisabled = !file || filteredStudents.length === 0 || assignMutation.loading;
 
-  const successCount = results.filter((r) => r.assignment_successful).length;
-  const failureCount = results.filter((r) => !r.assignment_successful).length;
+  const successCount = results.filter(isAssigned).length;
+  const failureCount = results.length - successCount;
 
   return (
     <Modal open={open} onClose={handleClose} size="sm">
@@ -213,13 +229,11 @@ export function AssignSeatsModal({
                   ✓ Successfully assigned {successCount} student(s):
                 </p>
                 <ul className="mt-2 max-h-32 space-y-1 overflow-y-auto text-xs text-green-700">
-                  {results
-                    .filter((r) => r.assignment_successful)
-                    .map((result) => (
-                      <li key={result.student_id}>
-                        {result.student_id} - {result.email}
-                      </li>
-                    ))}
+                  {results.filter(isAssigned).map((result) => (
+                    <li key={result.studentId}>
+                      {result.studentId} - {result.email}
+                    </li>
+                  ))}
                 </ul>
               </div>
             )}
@@ -231,11 +245,11 @@ export function AssignSeatsModal({
                 </p>
                 <ul className="mt-2 max-h-32 space-y-2 overflow-y-auto">
                   {results
-                    .filter((r) => !r.assignment_successful)
+                    .filter((r) => !isAssigned(r))
                     .map((result) => (
-                      <li key={result.student_id} className="text-xs text-red-700">
-                        <p className="font-medium">{result.student_id}</p>
-                        <p className="text-red-600">{result.error || 'Unknown error'}</p>
+                      <li key={result.studentId} className="text-xs text-red-700">
+                        <p className="font-medium">{result.studentId}</p>
+                        <p className="text-red-600">{result.error?.message || 'Unknown error'}</p>
                       </li>
                     ))}
                 </ul>
@@ -268,7 +282,7 @@ export function AssignSeatsModal({
                 accept=".csv"
                 onChange={handleFileChange}
                 className="mt-2 w-full"
-                disabled={assignMutation.isPending}
+                disabled={assignMutation.loading}
               />
               {file && <p className="mt-2 text-sm text-gray-600">Selected: {file.name}</p>}
             </div>
@@ -311,7 +325,7 @@ export function AssignSeatsModal({
               <Button
                 variant="outline"
                 onClick={handleClose}
-                disabled={assignMutation.isPending}
+                disabled={assignMutation.loading}
                 className="flex-1"
               >
                 Cancel
@@ -321,7 +335,7 @@ export function AssignSeatsModal({
                 disabled={isDisabled}
                 className={`flex-1 ${isDisabled ? '!opacity-50 !bg-gray-300 !text-gray-500' : ''}`}
               >
-                {assignMutation.isPending ? 'Assigning...' : 'Assign'}
+                {assignMutation.loading ? 'Assigning...' : 'Assign'}
               </Button>
             </div>
           </>

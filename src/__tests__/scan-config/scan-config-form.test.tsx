@@ -1,3 +1,4 @@
+import { MockedProvider } from '@apollo/client/testing/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createPortal } from 'react-dom';
@@ -64,32 +65,34 @@ function renderForm({
   const setLoading = vi.fn();
   const setTab = vi.fn();
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <ScanConfigStoreProvider store={store}>
-        <ScanConfigErrorsProvider schema={schema}>
-          <ScanConfigForm
-            loading={false}
-            campaignId={campaignId}
-            setCampaignId={setCampaignId}
-            setLoading={setLoading}
-            setTab={setTab}
-            activity={ScanConfigActivity.Simulate}
-            generatedApiUrl="/generate"
-            entityType="circuit"
-            schema={schema}
-          >
-            {extra}
-            <input aria-label="Campaign name" />
-            <textarea aria-label="Notes" />
-            <GenerateConfigButton
+    <MockedProvider showWarnings={false}>
+      <QueryClientProvider client={new QueryClient()}>
+        <ScanConfigStoreProvider store={store}>
+          <ScanConfigErrorsProvider schema={schema}>
+            <ScanConfigForm
               loading={false}
               campaignId={campaignId}
+              setCampaignId={setCampaignId}
+              setLoading={setLoading}
+              setTab={setTab}
               activity={ScanConfigActivity.Simulate}
-            />
-          </ScanConfigForm>
-        </ScanConfigErrorsProvider>
-      </ScanConfigStoreProvider>
-    </QueryClientProvider>
+              generatedApiUrl="/generate"
+              entityType="circuit"
+              schema={schema}
+            >
+              {extra}
+              <input aria-label="Campaign name" />
+              <textarea aria-label="Notes" />
+              <GenerateConfigButton
+                loading={false}
+                campaignId={campaignId}
+                activity={ScanConfigActivity.Simulate}
+              />
+            </ScanConfigForm>
+          </ScanConfigErrorsProvider>
+        </ScanConfigStoreProvider>
+      </QueryClientProvider>
+    </MockedProvider>
   );
 
   return { store, setCampaignId, setLoading, setTab };

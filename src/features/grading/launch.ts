@@ -2,17 +2,21 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { getAnalysisNotebookTemplates } from '@/api/entitycore/queries/analysis-notebook-template';
 import { tryCatch } from '@/api/utils';
-import { getProject, listProjects } from '@/api/virtual-lab-svc/queries/project';
-import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import {
+  GradingLaunchDocument,
+  GradingTemplateProjectDocument,
+} from '@/api/workspace-manager/gql/graphql';
+import { query } from '@/api/workspace-manager/server';
 import { auth } from '@/auth';
 import { serverConfig } from '@/config/server';
 import { makeRoles } from '@/hooks/use-user-membership';
 import { startNotebook } from '@/services/notebooks';
 import { log } from '@/utils/logger';
 
-import type { IVirtualLabExpandedResponse } from '@/api/virtual-lab-svc/queries/types';
+import type { GradingLaunchQuery } from '@/api/workspace-manager/gql/graphql';
 import type { LaunchErrorReason } from './errors';
+
+type GradingLab = NonNullable<GradingLaunchQuery['virtualLab']>;
 
 const DEFAULT_COMPUTE_CELL = 'aws';
 
@@ -117,7 +121,7 @@ export interface AccessibleProject {
 type AccessibleProjectsResolution =
   | {
       ok: true;
-      virtualLab: IVirtualLabExpandedResponse;
+      virtualLab: GradingLab;
       projects: AccessibleProject[];
       templateProjectId: string | null;
       defaultProjectId: string | null;
@@ -138,64 +142,46 @@ export function pickDefaultProjectId(
 async function resolveAccessibleProjects(
   virtualLabId: string
 ): Promise<AccessibleProjectsResolution> {
-  const [groupsResult, vlResult, projectsResult] = await Promise.all([
-    tryCatch(getUserGroups()),
-    tryCatch(getVirtualLab({ id: virtualLabId })),
-    tryCatch(listProjects({ virtualLabId, pagination: { page: 1, page_size: 100 } })),
-  ]);
+  const { data: result, error } = await tryCatch(
+    query({ query: GradingLaunchDocument, variables: { virtualLabUuid: virtualLabId } })
+  );
+  const lab = result?.data?.virtualLab;
+  const memberships = result?.data?.viewer.memberships;
 
-  if (
-    groupsResult.error ||
-    !groupsResult.data ||
-    vlResult.error ||
-    !vlResult.data ||
-    projectsResult.error ||
-    !projectsResult.data
-  ) {
-    log('error', '[grading-launch] accessible projects resolve failed', {
-      groups_error: groupsResult.error,
-      vl_error: vlResult.error,
-      projects_error: projectsResult.error,
-    });
+  if (error || !lab || !memberships) {
+    log('error', '[grading-launch] accessible projects resolve failed', { error });
     return { ok: false, reason: 'notebook-service-failed' };
   }
 
-  const memberProjectIds = new Set<string>();
-  for (const g of groupsResult.data.data?.groups ?? []) {
-    if (g.group_type === 'project' && g.virtual_lab_id === virtualLabId && g.project_id) {
-      memberProjectIds.add(g.project_id);
-    }
-  }
+  // Every project of the caller in this lab, any role; a null name is a deleted project.
+  const projects: AccessibleProject[] = memberships.projects.flatMap((p) =>
+    p.virtualLabUuid === virtualLabId && p.name ? [{ id: p.projectUuid, name: p.name }] : []
+  );
 
-  const listedProjects = projectsResult.data.data ?? [];
-  const projects: AccessibleProject[] = listedProjects
-    .filter((p) => memberProjectIds.has(p.id))
-    .map((p) => ({ id: p.id, name: p.name }));
-
-  const templateProjectId = vlResult.data.course?.template_project_id ?? null;
+  const templateProjectId = lab.course?.templateProjectUuid ?? null;
   const { isVirtualLabAdmin, isProjectAdmin } = makeRoles(
-    groupsResult.data,
+    memberships,
     virtualLabId,
     templateProjectId ?? undefined
   );
 
   // A vlab admin can write to the template project without holding its project group.
-  if (templateProjectId && isVirtualLabAdmin && !memberProjectIds.has(templateProjectId)) {
-    const listed = listedProjects.find((p) => p.id === templateProjectId);
-    if (listed) {
-      projects.push({ id: listed.id, name: listed.name });
-    } else {
-      // The template project sits past the listing's page_size cap in a large course.
-      const { data } = await tryCatch(getProject({ virtualLabId, projectId: templateProjectId }));
-      if (data) {
-        projects.push({ id: data.id, name: data.name });
-      }
+  if (templateProjectId && isVirtualLabAdmin && !projects.some((p) => p.id === templateProjectId)) {
+    const { data } = await tryCatch(
+      query({
+        query: GradingTemplateProjectDocument,
+        variables: { projectUuid: templateProjectId },
+      })
+    );
+    const template = data?.data?.project;
+    if (template) {
+      projects.push({ id: template.uuid, name: template.name });
     }
   }
 
   return {
     ok: true,
-    virtualLab: vlResult.data,
+    virtualLab: lab,
     projects,
     templateProjectId,
     defaultProjectId: pickDefaultProjectId(
@@ -210,7 +196,7 @@ export type LaunchResolution =
   | {
       ok: true;
       params: VerifiedParams;
-      virtualLab: IVirtualLabExpandedResponse;
+      virtualLab: GradingLab;
       projects: AccessibleProject[];
       templateProjectId: string | null;
       defaultProjectId: string | null;
@@ -259,7 +245,8 @@ export async function resolveGradingLaunch(raw: RawParams): Promise<LaunchResolu
     projects: acc.projects,
     templateProjectId: acc.templateProjectId,
     defaultProjectId: acc.defaultProjectId,
-    cloud: acc.virtualLab.compute_cell ?? DEFAULT_COMPUTE_CELL,
+    // The notebook service takes the cell in lower case (`cell_a`); the API names it `CELL_A`.
+    cloud: acc.virtualLab.computeCell.toLowerCase() || DEFAULT_COMPUTE_CELL,
   };
 }
 

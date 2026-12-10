@@ -1,10 +1,10 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@apollo/client/react';
 import { useAtom } from 'jotai';
 import { useEffect } from 'react';
 
-import { getSelfVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { OwnedVirtualLabEmailDocument } from '@/api/workspace-manager/gql/graphql';
 import { TiersList } from '@/components/VirtualLab/create-entity-flows/checkout/tiers-list';
 import { EmailVerification } from '@/features/email-verification';
 import { flowAtom, SubscriptionPaymentForm } from '@/features/payments/subscription';
@@ -13,32 +13,26 @@ import {
   FlowStepDict,
   IntervalDict,
 } from '@/features/payments/subscription/shared';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
-import type { UserActiveSubscriptionResponse } from '@/api/virtual-lab-svc/queries/types';
+import type { ActiveSubscription } from '@/hooks/use-active-subscription';
 
 type Props = {
-  data: UserActiveSubscriptionResponse | null;
+  data: ActiveSubscription | null;
   onExpandedChange: ((expanded: boolean) => void) | undefined;
 };
 
 export function CheckoutFlow({ data, onExpandedChange }: Props) {
   const [flow, updateFlow] = useAtom(flowAtom);
-  const queryClient = useQueryClient();
 
   const onPreviousStep = () => {
     updateFlow((prev) => ({ ...prev, step: FlowStepDict.Select, tier: null }));
   };
 
-  const { data: virtualLabData } = useQuery({
-    queryKey: keyBuilder.myLab(),
-    queryFn: async () => await getSelfVirtualLab(),
-  });
+  const { data: owned, refetch } = useQuery(OwnedVirtualLabEmailDocument);
+  const virtualLab = owned?.viewer.ownedVirtualLab;
 
   const onVerificationComplete = async () => {
-    await queryClient.invalidateQueries({
-      queryKey: keyBuilder.myLab(),
-    });
+    await refetch();
     updateFlow((prev) => ({ ...prev, step: FlowStepDict.Pay }));
   };
 
@@ -58,7 +52,7 @@ export function CheckoutFlow({ data, onExpandedChange }: Props) {
       <div className={flow.step !== FlowStepDict.Select ? 'hidden' : 'h-full'}>
         <TiersList
           subscriptionData={data}
-          currentTier={data?.subscription.tier}
+          currentTier={data?.tierCode}
           onExpandedChange={onExpandedChange}
         />
       </div>
@@ -68,9 +62,9 @@ export function CheckoutFlow({ data, onExpandedChange }: Props) {
           flow.step !== FlowStepDict.EmailVerification ? 'hidden' : 'h-full p-10 max-w-3xl mx-auto'
         }
       >
-        {virtualLabData?.data?.id && !virtualLabData.data.email_verified && (
+        {virtualLab && !virtualLab.referenceEmailVerifiedAt && (
           <EmailVerification
-            virtualLabId={virtualLabData?.data?.id}
+            virtualLabId={virtualLab.uuid}
             onVerificationComplete={onVerificationComplete}
           />
         )}

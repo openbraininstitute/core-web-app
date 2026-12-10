@@ -1,18 +1,19 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@apollo/client/react';
 import { useCallback, useMemo, useState } from 'react';
 
-import { listVirtualLabMembers } from '@/api/virtual-lab-svc/queries/member';
+import {
+  LowCreditsLabAdminsDocument,
+  ProjectBalanceDocument,
+} from '@/api/workspace-manager/gql/graphql';
 import { useAppNotification } from '@/components/notification';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
-import { getProjectAccountBalance } from '@/services/virtual-lab/projects';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import {
   CreditsAction,
   CreditsTransferModal,
 } from '@/ui/segments/project/credits/credits-transfer-modal';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import { isLowCreditsError } from './error-detection';
 import {
@@ -79,20 +80,23 @@ export function useLowCredits(options: UseLowCreditsOptions = {}): UseLowCredits
   const { isVirtualLabAdmin } = useWorkspaceMembership({ virtualLabId });
 
   // only non-admins need the admin's email for the "contact administrator" link
-  const { data: membersData } = useQuery({
-    queryKey: keyBuilder.listVirtualLabTeam({ virtualLabId }),
-    queryFn: () => listVirtualLabMembers({ virtualLabId }),
-    enabled: !!virtualLabId && !isVirtualLabAdmin,
-  });
-  const adminEmail = membersData?.data?.users.find((user) => user.role === 'admin')?.email;
+  const { data: membersData } = useQuery(
+    LowCreditsLabAdminsDocument,
+    virtualLabId && !isVirtualLabAdmin ? { variables: { virtualLabUuid: virtualLabId } } : skipToken
+  );
+  const adminEmail = membersData?.virtualLab?.members.items.find(
+    (member) => member.role === 'ADMIN'
+  )?.email;
 
-  const { data: balanceData } = useQuery({
-    queryKey: keyBuilder.wallet({ virtualLabId, projectId }),
-    queryFn: () => getProjectAccountBalance({ virtualLabId, projectId }),
-    enabled: !!options.watchBalance && !!virtualLabId && !!projectId,
-  });
-  const balance = balanceData?.balance != null ? Number(balanceData.balance) : null;
-  const hasNoCredits = balance !== null && balance <= 0;
+  const { data: balanceData } = useQuery(
+    ProjectBalanceDocument,
+    options.watchBalance && virtualLabId && projectId
+      ? { variables: { projectUuid: projectId }, errorPolicy: 'all' }
+      : skipToken
+  );
+  // an unknown balance (accounting timeout) does not block a run
+  const rawBalance = balanceData?.project?.balance?.balance;
+  const hasNoCredits = rawBalance != null && Number(rawBalance) <= 0;
 
   const openCreditsModal = useCallback(() => setIsModalOpen(true), []);
 

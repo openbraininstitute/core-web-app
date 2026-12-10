@@ -1,0 +1,31 @@
+# First sign-in: the caller's profile, own lab with its newest project, and last opened workspace.
+query ResolveWorkspace {
+  viewer {
+    uuid
+    profile {
+      uuid
+      username
+      email
+      firstName
+      lastName
+      country
+    }
+    ownedVirtualLab {
+      uuid
+      name
+      projects(limit: 1) {
+        items {
+          uuid
+          name
+        }
+        pageInfo {
+          hasNextPage
+        }
+      }
+    }
+    recentWorkspace {
+      virtualLabUuid
+      projectUuid
+    }
+  }
+}

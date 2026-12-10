@@ -1,8 +1,8 @@
 import { RedirectType, redirect } from 'next/navigation';
 
 import { tryCatch } from '@/api/utils';
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
-import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
+import { ProjectShellDocument } from '@/api/workspace-manager/gql/graphql';
+import { PreloadQuery, query } from '@/api/workspace-manager/server';
 import { config } from '@/config';
 import { getQueryClient } from '@/query-provider/server';
 import { getClient } from '@/services/sanity/client';
@@ -17,7 +17,6 @@ import {
 } from '@/ui/segments/project/get-started/query';
 import { LeftMenu } from '@/ui/segments/project/left-nav-menu';
 import { keyBuilder as keyBuilderExternal } from '@/ui/use-query-keys/third-parties';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { PropsWithChildren } from 'react';
 import type { ServerSideComponentProp } from '@/types/common';
@@ -26,22 +25,14 @@ export default async function Layout({
   params: promisedParams,
   children,
 }: ServerSideComponentProp<{ virtualLabId: string; projectId: string }, null> & PropsWithChildren) {
-  const { virtualLabId, projectId } = await promisedParams;
+  const { projectId } = await promisedParams;
   const queryClient = getQueryClient();
   const client = getClient();
-  queryClient.prefetchQuery({
-    queryKey: keyBuilder.membership(),
-    queryFn: getUserGroups,
-  });
+  const variables = { projectUuid: projectId };
 
-  const { data, error } = await tryCatch(
-    queryClient.fetchQuery({
-      queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-      queryFn: () => getProject({ virtualLabId, projectId }),
-    })
-  );
+  const { data, error } = await tryCatch(query({ query: ProjectShellDocument, variables }));
 
-  if (!data || error) {
+  if (!data?.data?.project || error) {
     redirect(`${config.ROOT_ROUTE}/sync`, RedirectType.replace);
   }
 
@@ -69,7 +60,10 @@ export default async function Layout({
         data-testid="project-left-menu"
         className="w-full pl-3 [grid-area:aside]"
       >
-        <LeftMenu className="w-full" />
+        {/* The banner in the menu reads the same project: streamed, no second request. */}
+        <PreloadQuery query={ProjectShellDocument} variables={variables}>
+          <LeftMenu className="w-full" />
+        </PreloadQuery>
       </div>
       <div
         id="project-main-content"
