@@ -86,8 +86,15 @@ function renderMenu(isPublic = false) {
   );
 }
 
-const openMenu = () =>
-  fireEvent.keyDown(screen.getByTestId('data-view-action-more'), { key: 'Enter' });
+const openMenu = () => fireEvent.click(screen.getByTestId('data-view-action-more'));
+const deleteButton = () => screen.getByTestId('data-view-action-delete');
+
+/** The reason sits in the disabled button's tooltip, which its wrapper opens on focus. */
+async function tooltipOf(text: string) {
+  const wrapper = deleteButton().parentElement;
+  if (wrapper) fireEvent.focus(wrapper);
+  return (await screen.findAllByText(text))[0];
+}
 
 // jsdom has no top layer; a modal is just an open dialog here.
 beforeAll(() => {
@@ -101,35 +108,54 @@ beforeEach(() => {
 });
 
 describe('EntityDeleteMenu', () => {
-  it('reads the plan when the menu opens and says the item only opens a dialog', async () => {
+  it('reads the plan only once More actions is expanded, then enables Delete', async () => {
     mocks.getDeletePlan.mockResolvedValue({ ok: true, plan } satisfies TDeletePlanResult);
     renderMenu();
+    expect(screen.queryByTestId('data-view-action-delete')).not.toBeInTheDocument();
     expect(mocks.getDeletePlan).not.toHaveBeenCalled();
 
     openMenu();
 
-    expect(await screen.findByText('Delete ME-model')).toBeInTheDocument();
-    expect(
-      await screen.findByText('Opens a confirmation dialog. Nothing is deleted until you confirm.')
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('data-view-action-more')).toHaveAttribute('aria-expanded', 'true');
+    expect(deleteButton()).toHaveTextContent(/^Delete$/);
+    await waitFor(() => expect(deleteButton()).toBeEnabled());
+    expect(mocks.getDeletePlan).toHaveBeenCalledOnce();
   });
 
   it('opens the review with the linked items', async () => {
     mocks.getDeletePlan.mockResolvedValue({ ok: true, plan } satisfies TDeletePlanResult);
     renderMenu();
     openMenu();
-    await screen.findByText('Opens a confirmation dialog. Nothing is deleted until you confirm.');
+    await waitFor(() => expect(deleteButton()).toBeEnabled());
 
-    fireEvent.click(screen.getByTestId('data-view-action-delete'));
+    fireEvent.click(deleteButton());
 
     expect(await screen.findByText('Delete L5 TPC?')).toBeInTheDocument();
     expect(screen.getByText('2 validation results')).toBeInTheDocument();
     expect(screen.getByText('Workflow execution: ME-model build: L5')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Delete 4 items/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Delete 4 items/ })).toBeEnabled();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(mocks.deleteEntityWithOutputs).not.toHaveBeenCalled();
   });
 
-  it('shows why a blocked delete is refused and opens nothing', async () => {
+  it('deletes on one click of the confirm button', async () => {
+    mocks.getDeletePlan.mockResolvedValue({ ok: true, plan } satisfies TDeletePlanResult);
+    mocks.deleteEntityWithOutputs.mockResolvedValue({ ok: true, deleted: plan.items });
+    renderMenu();
+    openMenu();
+    await waitFor(() => expect(deleteButton()).toBeEnabled());
+    fireEvent.click(deleteButton());
+
+    fireEvent.click(await screen.findByRole('button', { name: /Delete 4 items/ }));
+
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/data'));
+    expect(mocks.deleteEntityWithOutputs).toHaveBeenCalledWith(
+      expect.objectContaining({ confirmedIds: plan.items.map(({ id }) => id) })
+    );
+  });
+
+  it('disables a blocked delete and gives the reason in a tooltip', async () => {
+    const reason = 'This ME-model is used as an input of the workflow “Synaptome build: L4”.';
     mocks.getDeletePlan.mockResolvedValue({
       ok: true,
       plan: {
@@ -145,22 +171,21 @@ describe('EntityDeleteMenu', () => {
     } satisfies TDeletePlanResult);
     renderMenu();
     openMenu();
+    await waitFor(() => expect(mocks.getDeletePlan).toHaveBeenCalled());
 
-    const reason = await screen.findByText(
-      'This ME-model is used as an input of the workflow “Synaptome build: L4”.'
-    );
-    expect(reason).toBeInTheDocument();
-    expect(screen.getByTestId('data-view-action-delete')).toHaveAttribute('aria-disabled', 'true');
+    await waitFor(async () => expect(await tooltipOf(reason)).toBeInTheDocument());
+    expect(deleteButton()).toBeDisabled();
 
-    fireEvent.click(screen.getByTestId('data-view-action-delete'));
-    await waitFor(() => expect(screen.queryByText('Delete L5 TPC?')).not.toBeInTheDocument());
+    fireEvent.click(deleteButton());
+    expect(screen.queryByText('Delete L5 TPC?')).not.toBeInTheDocument();
   });
 
-  it('refuses a public entity without asking the server', async () => {
+  it('disables Delete for a public entity without asking the server', async () => {
     renderMenu(true);
     openMenu();
 
-    expect(await screen.findByText('Public entities cannot be deleted.')).toBeInTheDocument();
+    expect(deleteButton()).toBeDisabled();
+    expect(await tooltipOf('Public entities cannot be deleted.')).toBeInTheDocument();
     expect(mocks.getDeletePlan).not.toHaveBeenCalled();
   });
 });

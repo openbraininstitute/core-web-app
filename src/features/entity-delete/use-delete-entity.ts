@@ -93,7 +93,11 @@ export function useDeleteEntity({
         });
     },
     onSuccess: async (deleted) => {
-      queryClient.removeQueries({ queryKey: planKey });
+      await queryClient.cancelQueries({ queryKey: planKey });
+      queryClient.setQueryData<TDeletePlanResult>(planKey, {
+        ok: false,
+        reason: DeleteFailure.NotFound,
+      });
       await refreshListings(deleted);
       notifySuccess({
         message: 'Deleted successfully',

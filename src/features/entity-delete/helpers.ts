@@ -23,8 +23,6 @@ import {
 } from './types';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import type { TIconName } from '@/ui/molecules/icon';
-import type { IGoesWith } from '@/ui/segments/confirm-delete-dialog';
 
 /** Routes of the activities that run a workflow; config-generation activities are not among them. */
 export const EXECUTION_ROUTES = [
@@ -42,6 +40,7 @@ const NON_EXECUTION_ACTIVITY_TYPES: readonly string[] = ['validation', 'calibrat
 const TYPE_LABEL: Readonly<Record<string, string>> = {
   [EntityTypeDict.ValidationResult]: 'Validation result',
   memodel_calibration_result: 'Calibration result',
+  electrical_recording_stimulus: 'Recording stimulus',
   [EntityTypeDict.TaskResult]: 'Task result',
   [EntityTypeDict.TaskConfig]: 'Workflow configuration',
   validation: 'Validation',
@@ -61,14 +60,6 @@ const OUTPUT_DELETE_TIER: Readonly<Record<string, number>> = {
   [EntityTypeDict.Emodel]: 2,
 };
 const LAST_OUTPUT_TIER = 3;
-
-const ROLE_ICON: Readonly<Record<TDeleteItemRole, TIconName>> = {
-  [DeleteItemRole.Selected]: 'cube',
-  [DeleteItemRole.Output]: 'cube',
-  [DeleteItemRole.Dependent]: 'check',
-  [DeleteItemRole.Config]: 'layers',
-  [DeleteItemRole.Run]: 'history',
-};
 
 export function typeLabelOf(type: string): string {
   return (
@@ -350,21 +341,20 @@ export function blockerReason(blocker: TDeleteBlocker, selectedId: string): stri
 }
 
 /** The dialog's list: one line per item, results of the same type counted on one line. */
-export function goesWithOf(items: readonly TDeleteItem[]): IGoesWith[] {
-  const lineOf = ({ role, typeLabel, name }: TDeleteItem): IGoesWith => ({
-    icon: ROLE_ICON[role],
-    text: `${typeLabel}: ${name}`,
-  });
+/** "validation result" → "validation results", "recording stimulus" → "recording stimuli" */
+function pluralOf(noun: string): string {
+  return noun.endsWith('us') ? `${noun.slice(0, -2)}i` : `${noun}s`;
+}
+
+export function goesWithOf(items: readonly TDeleteItem[]): string[] {
+  const lineOf = ({ typeLabel, name }: TDeleteItem) => `${typeLabel}: ${name}`;
   const byRole = groupBy(items, ({ role }) => role);
   const results = Object.values(
     groupBy(byRole[DeleteItemRole.Dependent] ?? [], ({ typeLabel }) => typeLabel)
   ).map((group) =>
     group.length === 1
       ? lineOf(group[0])
-      : {
-          icon: ROLE_ICON[DeleteItemRole.Dependent],
-          text: `${group.length} ${nounOf(group[0].typeLabel)}s`,
-        }
+      : `${group.length} ${pluralOf(nounOf(group[0].typeLabel))}`
   );
 
   const lines = [
@@ -373,8 +363,8 @@ export function goesWithOf(items: readonly TDeleteItem[]): IGoesWith[] {
     ...(byRole[DeleteItemRole.Config] ?? []).map(lineOf),
     ...(byRole[DeleteItemRole.Run] ?? []).map(lineOf),
   ];
-  return Object.values(groupBy(lines, ({ text }) => text)).map((same) =>
-    same.length === 1 ? same[0] : { ...same[0], text: `${same[0].text} (${same.length})` }
+  return Object.values(groupBy(lines, (line) => line)).map((same) =>
+    same.length === 1 ? same[0] : `${same[0]} (${same.length})`
   );
 }
 

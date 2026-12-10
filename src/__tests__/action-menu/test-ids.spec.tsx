@@ -123,7 +123,7 @@ describe('ActionMenu test ids', () => {
     );
 
     expect(screen.queryByTestId('data-view-action-simulate')).not.toBeInTheDocument();
-    fireEvent.keyDown(screen.getByTestId('data-view-action-more'), { key: 'Enter' });
+    fireEvent.click(screen.getByTestId('data-view-action-more'));
     expect(await screen.findByTestId('data-view-action-delete')).toBeInTheDocument();
   });
 });

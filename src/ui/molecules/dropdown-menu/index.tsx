@@ -51,14 +51,10 @@ function DropdownMenuItem({
   className,
   inset,
   variant = 'default',
-  description,
-  children,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Item> & {
   inset?: boolean;
   variant?: 'default' | 'destructive';
-  /** a second line under the label, lined up with the label past the icon */
-  description?: React.ReactNode;
 }) {
   return (
     <DropdownMenuPrimitive.Item
@@ -70,21 +66,7 @@ function DropdownMenuItem({
         className
       )}
       {...props}
-    >
-      {description ? (
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex items-center gap-2">{children}</span>
-          <span
-            data-slot="dropdown-menu-item-description"
-            className="pl-6 text-xs font-normal text-neutral-4"
-          >
-            {description}
-          </span>
-        </span>
-      ) : (
-        children
-      )}
-    </DropdownMenuPrimitive.Item>
+    />
   );
 }
 

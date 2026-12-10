@@ -301,7 +301,7 @@ describe('goesWithOf', () => {
       facts({ outputs: [emodel], dependents: [validations[0], validations[1]] })
     );
 
-    expect(goesWithOf(plan.items).map(({ text }) => text)).toEqual([
+    expect(goesWithOf(plan.items)).toEqual([
       'E-model: cADpyr',
       '2 validation results',
       'Workflow execution: E-model optimization: cADpyr',
@@ -313,8 +313,15 @@ describe('goesWithOf', () => {
       facts({ outputs: [], dependents: [], runs: [optimizationRun, second] })
     );
 
-    expect(goesWithOf(plan.items).map(({ text }) => text)).toEqual([
+    expect(goesWithOf(plan.items)).toEqual([
       'Workflow execution: E-model optimization: cADpyr (2)',
     ]);
+  });
+
+  it('counts recording stimuli with their own plural', () => {
+    const stimuli = ['s-1', 's-2', 's-3'].map((id) => node(id, 'electrical_recording_stimulus'));
+    const plan = buildDeletePlan(facts({ outputs: [], dependents: stimuli, runs: [] }));
+
+    expect(goesWithOf(plan.items)).toEqual(['3 recording stimuli']);
   });
 });

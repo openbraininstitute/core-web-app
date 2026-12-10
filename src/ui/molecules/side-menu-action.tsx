@@ -124,8 +124,10 @@ export function Action(props: Props) {
               'group-hover:text-primary-7! group-hover:shadow-sm border-gray-100 group-active:text-white!':
                 variant === ViewVariant.Light,
             },
-          !destructive && !prominent && disabled && 'border-gray-200! text-gray-400!',
-          destructive && 'border-white/40 group-hover:bg-white/10 group-hover:text-white',
+          disabled && 'border-gray-200! text-gray-400!',
+          destructive &&
+            !disabled &&
+            'border-white/40 group-hover:bg-white/10 group-hover:text-white',
           prominent && !disabled && 'border-white/40 group-hover:bg-white/10 group-hover:text-white'
         )}
       >
