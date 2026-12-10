@@ -38,7 +38,10 @@ type TInOutFilesProps = {
   onSelect: (file: TActivityCustomFile) => void;
   context: { virtualLabId: string; projectId: string };
   campaignOrigin: TScanConfigCampaignOriginActionDict;
-  /** the workflow's name for each entity it generated; without one, a row shows the entity's own */
+  /**
+   * what the workflow calls each entity it generated, shown before the entity's own name:
+   * "Skeletonized morphology (<name>)". Without one, a row shows the entity's own name only.
+   */
   outputName?: string;
 };
 
@@ -155,7 +158,7 @@ export function InOutFiles({
             selected={file.id === selectedFile?.id}
             key={file.id}
             file={file}
-            name={(isEntity && outputName) || file.name}
+            name={isEntity && outputName ? `${outputName} (${file.name})` : file.name}
             onSelect={onSelect}
           />
         );

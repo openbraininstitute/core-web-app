@@ -70,8 +70,8 @@ export const messages: Record<TScanConfigActivity, Record<string, string>> = {
 };
 
 /**
- * Skeletonization copy over the Process messages. `OutputName` names each output row: a generated
- * morphology is named after its mesh's id, which tells the reader nothing.
+ * Skeletonization copy over the Process messages. `OutputName` heads each output row, before the
+ * morphology's own name: that name is its mesh's id, which alone tells the reader nothing.
  */
 export const skeletonizationMessages: Record<string, string> = {
   OutputName: 'Skeletonized morphology',
