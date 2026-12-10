@@ -21,7 +21,7 @@ export function StandaloneStripePayment({
     data: setupIntentData,
     isLoading: isSetupIntentLoading,
     refetch: refetchSetupIntent,
-  } = useSetupIntentQuery({ virtualLabId });
+  } = useSetupIntentQuery();
   const stripe = useStripeInstanceQuery();
   const loadingStripe = isSetupIntentLoading || stripe.isLoading;
 
@@ -38,7 +38,7 @@ export function StandaloneStripePayment({
     );
   }
 
-  if (!stripe.data || !setupIntentData?.data) {
+  if (!stripe.data || !setupIntentData) {
     return null;
   }
 
@@ -46,7 +46,7 @@ export function StandaloneStripePayment({
     <Elements
       key={elementsKey}
       stripe={stripe.data}
-      options={buildStripeFormOptions(setupIntentData.data.client_secret)}
+      options={buildStripeFormOptions(setupIntentData.clientSecret)}
     >
       <StandalonePaymentForm
         virtualLabId={virtualLabId}

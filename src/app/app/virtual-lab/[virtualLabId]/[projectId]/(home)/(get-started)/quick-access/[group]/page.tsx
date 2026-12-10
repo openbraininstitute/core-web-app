@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ViewTransition } from 'react';
 
 import { tryCatch } from '@/api/utils';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { getVirtualLab } from '@/api/workspace-manager/queries/virtual-lab';
 import { config } from '@/config';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { getQueryClient } from '@/query-provider/server';
@@ -19,7 +19,7 @@ import {
 } from '@/ui/segments/project/get-started/query';
 import { getWorkflowEntityLabel } from '@/ui/segments/workflows/config';
 import { keyBuilder as keyBuilderExternal } from '@/ui/use-query-keys/third-parties';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 import type { Metadata } from 'next';
 import type { ServerSideComponentProp, WorkspaceContext } from '@/types/common';
@@ -54,8 +54,8 @@ export default async function Page({
 
   const { data: virtualLab } = await tryCatch(
     queryClient.fetchQuery({
-      queryKey: keyBuilder.getOneLab({ virtualLabId: context.virtualLabId }),
-      queryFn: () => getVirtualLab({ id: context.virtualLabId }),
+      queryKey: workspaceManagerKeys.labDetail(context.virtualLabId),
+      queryFn: () => getVirtualLab({ virtualLabId: context.virtualLabId }),
     })
   );
 

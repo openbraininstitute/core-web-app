@@ -32,8 +32,8 @@ vi.mock('@/api/entitycore/queries/experimental/analysis-notebook-template', () =
 vi.mock('@/api/entitycore/queries/general/contribution', () => ({
   createContribution: vi.fn(async () => ({})),
 }));
-vi.mock('@/api/virtual-lab-svc/queries/virtual-lab', () => ({
-  getVirtualLab: vi.fn(async () => ({ id: 'vl-1' })),
+vi.mock('@/api/workspace-manager/queries/virtual-lab', () => ({
+  getVirtualLab: vi.fn(async () => ({ uuid: 'vl-1', course: null })),
 }));
 vi.mock('@/ui/segments/contribute/analysis-notebook-template/steps/assets', () => ({
   getNotebookFiles: () => ({ notebook: new File(['{}'], 'notebook.ipynb') }),

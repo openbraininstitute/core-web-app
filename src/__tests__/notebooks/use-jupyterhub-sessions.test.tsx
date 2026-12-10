@@ -26,7 +26,7 @@ vi.mock('@/components/notification', () => ({ useAppNotification: () => notifica
 vi.mock('@/features/low-credits', () => ({
   useLowCredits: () => ({ reportError: () => false, creditsModal: null }),
 }));
-vi.mock('@/api/virtual-lab-svc/queries/virtual-lab', () => virtualLab);
+vi.mock('@/api/workspace-manager/queries/virtual-lab', () => virtualLab);
 vi.mock('@/config', () => ({ config: { DEPLOYMENT_ENV: 'production' } }));
 
 import { useJupyterHubSessions, useRunNotebook } from '@/features/notebooks/hooks/use-run-notebook';
@@ -351,7 +351,7 @@ describe('useRunNotebook', () => {
 
   function setupRun() {
     services.listNotebookSessions.mockResolvedValue({ sessions: [], max_sessions: 3 });
-    virtualLab.getVirtualLab.mockResolvedValue({ compute_cell: 'cell_a' });
+    virtualLab.getVirtualLab.mockResolvedValue({ computeCell: 'CELL_A', course: null });
     services.getNotebookProfiles.mockResolvedValue({ profiles: [], default_profile: null });
     return renderHook(
       // biome-ignore lint/suspicious/noExplicitAny: minimal asset for the test

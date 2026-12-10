@@ -2,14 +2,12 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 
 import { tryCatch } from '@/api/utils';
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
-import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
-import { DEFAULT_PAGE_SMALL_SIZE } from '@/constants';
+import { getProject } from '@/api/workspace-manager/queries/project';
+import { getMyMemberships } from '@/api/workspace-manager/queries/viewer';
 import { makeRoles } from '@/hooks/use-user-membership';
 import { getQueryClient, HydrateClient } from '@/query-provider/server';
-import { getProjectJobReports } from '@/services/virtual-lab/projects';
 import { Credits } from '@/ui/segments/project/credits';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 import type { Metadata } from 'next';
 import type { ServerSideComponentProp, WorkspaceContext } from '@/types/common';
@@ -22,8 +20,8 @@ export async function generateMetadata({
 
   const { data: res } = await tryCatch(
     queryClient.fetchQuery({
-      queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-      queryFn: () => getProject({ virtualLabId, projectId }),
+      queryKey: workspaceManagerKeys.projectDetail({ virtualLabId, projectId }),
+      queryFn: () => getProject({ context: { virtualLabId, projectId } }),
     })
   );
   const projectName = res?.name ?? 'Project';
@@ -50,8 +48,8 @@ export default async function CreditsPage({
 
   try {
     const result = await queryClient.fetchQuery({
-      queryKey: keyBuilder.membership(),
-      queryFn: getUserGroups,
+      queryKey: workspaceManagerKeys.memberships(),
+      queryFn: getMyMemberships,
     });
 
     const { isProjectMember, isVirtualLabMember } = makeRoles(result, virtualLabId, projectId);
@@ -61,16 +59,6 @@ export default async function CreditsPage({
   } catch {
     notFound();
   }
-
-  queryClient.prefetchQuery({
-    queryKey: keyBuilder.credits({
-      virtualLabId,
-      projectId,
-      page: 1,
-      pageSize: DEFAULT_PAGE_SMALL_SIZE,
-    }),
-    queryFn: () => getProjectJobReports({ virtualLabId, projectId, page: 1 }),
-  });
 
   return (
     <HydrateClient>

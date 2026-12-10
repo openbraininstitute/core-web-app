@@ -1,35 +1,29 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { get, isNil } from 'es-toolkit/compat';
 import { useSession } from 'next-auth/react';
 
-import {
-  getOnboardingStatus,
-  updateOnboardingStatus,
-} from '@/api/virtual-lab-svc/queries/onboarding';
+import { getOnboarding, setOnboardingStatus } from '@/api/workspace-manager/queries/viewer';
+import { OnboardingFeature } from '@/api/workspace-manager/types/schema';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
-import type {
-  TOnboardingFeature,
-  VlmOnboardingResponse,
-} from '@/api/virtual-lab-svc/queries/types';
+import type { TOnboardingFeature } from '@/api/workspace-manager/types/schema';
 
-export const onboardingKeys = {
-  all: ['onboarding'] as const,
-  status: () => [...onboardingKeys.all, 'status'] as const,
-};
+const FEATURES: ReadonlySet<string> = new Set(Object.values(OnboardingFeature));
 
-/**
- * fetching onboarding status
- */
+/** Maps a tour id such as `workspace-project` to its feature, or null when the server has none. */
+export function toOnboardingFeature(tour: string): TOnboardingFeature | null {
+  const feature = tour.toUpperCase().replaceAll('-', '_');
+  return FEATURES.has(feature) ? (feature as TOnboardingFeature) : null;
+}
+
 export function useOnboardingStatus() {
   const session = useSession();
 
   const query = useQuery({
-    queryKey: onboardingKeys.status(),
-    queryFn: getOnboardingStatus,
+    queryKey: workspaceManagerKeys.onboarding(),
+    queryFn: getOnboarding,
     staleTime: Infinity,
     retry: 2,
     enabled: session.status === 'authenticated',
-    select: (response: VlmOnboardingResponse) => response.data,
   });
 
   return {
@@ -42,9 +36,6 @@ export function useOnboardingStatus() {
   };
 }
 
-/**
- * updating onboarding status
- */
 export function useUpdateOnboardingStatus() {
   const queryClient = useQueryClient();
 
@@ -55,37 +46,25 @@ export function useUpdateOnboardingStatus() {
       current_step,
       dismissed,
     }: {
-      tour: TOnboardingFeature;
+      tour: string;
       completed?: boolean;
       current_step?: number | null;
       dismissed?: boolean;
     }) => {
-      const payload: {
-        completed?: boolean | null;
-        current_step?: number | null;
-        dismissed?: boolean | null;
-      } = {};
-
-      if (!isNil(completed)) {
-        payload.completed = completed;
-      }
-      if (!isNil(current_step)) {
-        payload.current_step = current_step;
-      }
-      if (!isNil(dismissed)) {
-        payload.dismissed = dismissed;
-      }
-
-      return updateOnboardingStatus({ feature: tour, payload });
+      const feature = toOnboardingFeature(tour);
+      if (!feature) return null;
+      return setOnboardingStatus({
+        feature,
+        body: { completed, currentStep: current_step, dismissed },
+      });
     },
     onError() {
-      queryClient.invalidateQueries({ queryKey: onboardingKeys.status() });
+      queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.onboarding() });
     },
-    onSuccess: (data, vars) => {
-      const tourStatus = get(data.data, `${vars.tour}`, null);
-      const isDone = tourStatus?.completed || tourStatus?.dismissed;
-      if (isDone) {
-        queryClient.invalidateQueries({ queryKey: onboardingKeys.status() });
+    onSuccess: (data, { tour }) => {
+      const status = data?.find((s) => s.feature === toOnboardingFeature(tour));
+      if (status?.completed || status?.dismissed) {
+        queryClient.setQueryData(workspaceManagerKeys.onboarding(), data);
       }
     },
   });

@@ -65,7 +65,7 @@ function PricingCard({
         <span className="text-xl font-semibold">
           {price}
           <span className="font-light">
-            /<span className="text-sm font-light">{interval}</span>
+            /<span className="text-sm font-light">{interval.toLowerCase()}</span>
           </span>
         </span>
       </span>
@@ -97,13 +97,13 @@ export default function PricingToggleCards() {
       >
         {tier?.prices?.map((o) => (
           <PricingCard
-            key={`${o.id}`}
-            id={o.id}
+            key={o.uuid}
+            id={o.uuid}
             title={tier.title}
-            price={o.discount / 100 || o.amount / 100}
+            price={o.discountMinor / 100 || o.amountMinor / 100}
             currency={o.currency}
             interval={o.interval}
-            discount={o.discount / 100}
+            discount={o.discountMinor / 100}
             selectedInterval={interval}
             onSelect={handleSelect}
           />

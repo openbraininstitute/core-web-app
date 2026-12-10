@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { dataBrowseListingUsesBrainRegionHierarchy } from '@/api/entitycore/types/extended-entity-type';
 import { BrainRegionDirection } from '@/api/entitycore/types/shared/request';
 import { isNotAuthorizedError } from '@/api/error';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { getVirtualLab } from '@/api/workspace-manager/queries/virtual-lab';
 import { DEFAULT_PAGE_SIZE, FACETS_ONLY_PAGE, WorkspaceSection } from '@/constants';
 import { mergeOrderByWithOverride } from '@/entity-configuration/definitions/types';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
@@ -65,7 +65,7 @@ import {
   useSelectEntityClickEvent,
 } from '@/ui/segments/mini-detail-view/event';
 import { WorkflowScopeTabs } from '@/ui/segments/workflows/elements/scope-selector';
-import { keyBuilder as workspaceKeyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 import { log } from '@/utils/logger';
 import { getWorkspaceScopeFilters, isProjectPrivateRecord } from '@/utils/workspace-scope';
@@ -412,8 +412,8 @@ export function EntityDataGrid({
 
   // Gates `MiniDetailView`'s notebook delete and course-sync actions.
   const { data: virtualLabData } = useQuery({
-    queryKey: workspaceKeyBuilder.getOneLab({ virtualLabId }),
-    queryFn: () => getVirtualLab({ id: virtualLabId }),
+    queryKey: workspaceManagerKeys.labDetail(virtualLabId),
+    queryFn: () => getVirtualLab({ virtualLabId }),
     enabled: requireMiniDetailView && !!virtualLabId,
     staleTime: 1000 * 60 * 5,
   });

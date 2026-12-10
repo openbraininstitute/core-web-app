@@ -2,26 +2,33 @@
 
 import { LoadingOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
-import { listProjects } from '@/api/virtual-lab-svc/queries/project';
+import { getProjectBalance } from '@/api/workspace-manager/queries/project';
+import { getVirtualLabProjects } from '@/api/workspace-manager/queries/virtual-lab';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
-import { getVirtualLabAccountBalance } from '@/services/virtual-lab/labs';
 import { EmptyMinimal, ErrorMinimal } from '@/ui/molecules/feedback-card';
 import { ListPagination } from '@/ui/molecules/list-pagination';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
-import type { ProjectBalance } from '@/types/accounting';
+import type { WorkspaceContext } from '@/types/common';
 
 const PAGE_SIZE = 7;
 
-function formatCreditsDisplay(balance: string | number) {
-  const n = typeof balance === 'number' ? balance : Number(balance);
-  return Number.isFinite(n) ? n.toLocaleString() : String(balance);
+function formatCreditsDisplay(balance: string | undefined) {
+  if (balance === undefined) return '—';
+  const n = Number(balance);
+  return Number.isFinite(n) ? n.toLocaleString() : balance;
 }
 
-function ProjectCreditsCard({ name, balance }: { name: string; balance: string | number }) {
+function ProjectCreditsCard({ name, context }: { name: string; context: WorkspaceContext }) {
+  const { data } = useQuery({
+    queryKey: workspaceManagerKeys.projectBalance(context),
+    queryFn: () => getProjectBalance({ context }),
+  });
+  const balance = data?.balance;
+
   return (
     <article
       className={cn(
@@ -56,46 +63,15 @@ export function CreditsDistribution({ virtualLabId }: Props) {
   const { isVirtualLabAdmin: isAdmin } = useWorkspaceMembership({ virtualLabId });
   const [page, setPage] = useState(1);
 
-  const { data: accountingData, isLoading: accountingLoading } = useQuery({
-    queryKey: keyBuilder.accounting({ virtualLabId }),
-    queryFn: () => getVirtualLabAccountBalance({ virtualLabId, includeProjects: true }),
+  const pageParams = { offset: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE };
+  const { data: projectsResponse, isLoading } = useQuery({
+    queryKey: workspaceManagerKeys.labProjects(virtualLabId, pageParams),
+    queryFn: () => getVirtualLabProjects({ virtualLabId, ...pageParams }),
     enabled: isAdmin,
   });
 
-  const { data: projectsResponse, isLoading: projectsLoading } = useQuery({
-    queryKey: keyBuilder.listWorkspaceProjects({
-      virtualLabId,
-      pagination: { page, page_size: PAGE_SIZE },
-    }),
-    queryFn: () =>
-      listProjects({
-        virtualLabId,
-        pagination: { page, page_size: PAGE_SIZE },
-      }),
-    enabled: isAdmin,
-  });
-
-  const balanceMap = useMemo(() => {
-    return (accountingData?.data?.projects ?? []).reduce(
-      (map, p) => map.set(p.proj_id, p),
-      new Map<string, ProjectBalance>()
-    );
-  }, [accountingData]);
-
-  const projects = projectsResponse?.data ?? [];
-  const totalItems = projectsResponse?.pagination?.total_items ?? 0;
-
-  const list = useMemo(
-    () =>
-      projects.map((project) => ({
-        id: project.id,
-        name: project.name,
-        balance: balanceMap.get(project.id)?.balance ?? 0,
-      })),
-    [projects, balanceMap]
-  );
-
-  const isLoading = accountingLoading || (isAdmin && projectsLoading);
+  const list = projectsResponse?.items ?? [];
+  const totalItems = projectsResponse?.totalCount ?? 0;
 
   if (!isAdmin) {
     return (
@@ -135,7 +111,11 @@ export function CreditsDistribution({ virtualLabId }: Props) {
           />
         ) : (
           list.map((item) => (
-            <ProjectCreditsCard key={item.id} name={item.name ?? ''} balance={item.balance} />
+            <ProjectCreditsCard
+              key={item.uuid}
+              name={item.name}
+              context={{ virtualLabId, projectId: item.uuid }}
+            />
           ))
         )}
       </div>

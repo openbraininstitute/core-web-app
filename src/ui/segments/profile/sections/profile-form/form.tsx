@@ -12,27 +12,23 @@ import { useSession } from 'next-auth/react';
 import { useRef, useState } from 'react';
 import { match, P } from 'ts-pattern';
 
-import { getCountries } from '@/api/virtual-lab-svc/queries/config';
-import { checkUserProfileEmailAvailability } from '@/api/virtual-lab-svc/queries/user';
+import { checkProfileEmail, getCountries } from '@/api/workspace-manager/queries/viewer';
 import { useAppNotification } from '@/components/notification';
 import { Button } from '@/ui/molecules/button';
 import { CustomFormError, createZodFieldValidator } from '@/ui/segments/contribute/shared/helpers';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
-import { keyBuilder } from '@/ui/use-query-keys/third-parties';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
 import { EntraIdIcon, GitHubIcon, GoogleIcon, Label, Select, XInput } from './elements';
-import { useSubmitCallback } from './hooks';
+import { profileFieldErrors, useSubmitCallback } from './hooks';
 import { ProfileFormSchema } from './validator';
 
-import type {
-  TUpdateUserProfileRequest,
-  UserProfileResponse,
-} from '@/api/virtual-lab-svc/queries/types';
+import type { TProfile } from '@/api/workspace-manager/types/schema';
 import type { TProfileFormData } from './types';
 
 type ProfileProps = {
-  data: UserProfileResponse | undefined;
+  data: TProfile | undefined;
 };
 
 function getIdentityProviderDisplay(identityProvider?: string): {
@@ -59,7 +55,7 @@ export function Profile({ data }: ProfileProps) {
   const { data: session } = useSession();
   const initialValues = useInitialValues(data);
   const { error: errorNotify, success: successNotify } = useAppNotification();
-  const [form] = Form.useForm<TUpdateUserProfileRequest>();
+  const [form] = Form.useForm<TProfileFormData>();
   const emailAvailabilityCacheRef = useRef(new Map<string, boolean>());
   const [isEmailAvailabilityChecking, setIsEmailAvailabilityChecking] = useState(false);
   const formValues = Form.useWatch([], form);
@@ -69,7 +65,7 @@ export function Profile({ data }: ProfileProps) {
   const { mutateAsync, isPending } = useSubmitCallback(errorNotify, successNotify);
 
   const { data: countries = [], isLoading: isCountriesLoading } = useQuery({
-    queryKey: keyBuilder.countries(),
+    queryKey: workspaceManagerKeys.countries(),
     queryFn: getCountries,
     staleTime: Infinity,
     gcTime: Infinity,
@@ -90,7 +86,7 @@ export function Profile({ data }: ProfileProps) {
   const isEmailValidating = isEmailAvailabilityChecking;
   const hasEmailErrors = hasEmailError || emailErrors.length > 0;
 
-  const validateEmailAvailability = async (values: TUpdateUserProfileRequest) => {
+  const validateEmailAvailability = async (values: TProfileFormData) => {
     const email = values.email.trim().toLowerCase();
     if (!email) return;
 
@@ -110,7 +106,7 @@ export function Profile({ data }: ProfileProps) {
     form.setFields([{ name: 'email', errors: [] }]);
     setIsEmailAvailabilityChecking(true);
     try {
-      const available = await checkUserProfileEmailAvailability(email);
+      const available = await checkProfileEmail({ email });
       emailAvailabilityCacheRef.current.set(email, available);
       setIsEmailAvailabilityChecking(false);
       if (!available) {
@@ -140,9 +136,13 @@ export function Profile({ data }: ProfileProps) {
   };
 
   const identityProvider = getIdentityProviderDisplay(session?.user?.identityProvider);
-  const onSubmit = async (values: TUpdateUserProfileRequest) => {
-    await mutateAsync(values);
-    setIsEditing(false);
+  const onSubmit = async (values: TProfileFormData) => {
+    try {
+      await mutateAsync(values);
+      setIsEditing(false);
+    } catch (error) {
+      form.setFields(profileFieldErrors(error));
+    }
   };
 
   const formDisabled = !isEditing || isPending;
@@ -292,10 +292,8 @@ export function Profile({ data }: ProfileProps) {
                 <span className="inline-flex shrink-0 items-center">{identityProvider.icon}</span>
                 <span className="font-bold select-none">
                   {identityProvider.name}
-                  {data?.preferred_username && (
-                    <span className="ml-2 font-normal text-neutral-4">
-                      ({data.preferred_username})
-                    </span>
+                  {data?.username && (
+                    <span className="ml-2 font-normal text-neutral-4">({data.username})</span>
                   )}
                 </span>
               </div>
@@ -481,16 +479,16 @@ export function Profile({ data }: ProfileProps) {
 
 export default Profile;
 
-function useInitialValues(data: UserProfileResponse | undefined): TProfileFormData {
+function useInitialValues(data: TProfile | undefined): TProfileFormData {
   const initialValues: TProfileFormData = {
     email: data?.email ?? '',
-    first_name: data?.first_name ?? '',
-    last_name: data?.last_name ?? '',
-    street: data?.address.street ?? '',
-    postal_code: data?.address.postal_code ?? '',
-    locality: data?.address.locality ?? '',
-    region: data?.address.region ?? '',
-    country: data?.address.country ?? '',
+    first_name: data?.firstName ?? '',
+    last_name: data?.lastName ?? '',
+    street: data?.address?.street ?? '',
+    postal_code: data?.address?.postalCode ?? '',
+    locality: data?.address?.locality ?? '',
+    region: data?.address?.region ?? '',
+    country: data?.country ?? '',
     sync_billing_address: false,
   };
   return initialValues;

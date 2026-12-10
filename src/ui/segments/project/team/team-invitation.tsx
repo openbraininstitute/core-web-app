@@ -7,15 +7,16 @@ import { filter, find, map, uniqBy } from 'es-toolkit/compat';
 import { useEffect, useRef, useState } from 'react';
 import z from 'zod';
 
-import { inviteToProject } from '@/api/virtual-lab-svc/queries/invite';
+import { inviteToProject } from '@/api/workspace-manager/queries/project';
+import { Role } from '@/api/workspace-manager/types/schema';
 import { useAppNotification } from '@/components/notification';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { roleOptions } from '@/ui/segments/project/team/role-modifier';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
-import type { TRole } from '@/api/virtual-lab-svc/queries/types';
+import type { TRole } from '@/api/workspace-manager/types/schema';
 
 const emailSchema = z.string().min(3, 'Email is required').email('Email is not valid');
 
@@ -95,11 +96,11 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
   const { virtualLabId, projectId } = useWorkspace();
   const { error: notifyError, success: notifySuccess } = useAppNotification();
   const [inviteList, setInviteList] = useState<Array<InvitePayload>>([
-    { email: '', role: 'member' },
+    { email: '', role: Role.Member },
   ]);
 
   const addEmailField = () => {
-    setInviteList((prev) => [...prev, { email: '', role: 'member' }]);
+    setInviteList((prev) => [...prev, { email: '', role: Role.Member }]);
     requestAnimationFrame(() => {
       listScrollRef.current?.scrollTo({
         top: listScrollRef.current.scrollHeight,
@@ -124,7 +125,7 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
     );
     const invites = await Promise.allSettled(
       validInvites.map(({ email, role }) =>
-        inviteToProject({ virtualLabId, projectId, email, role })
+        inviteToProject({ context: { virtualLabId, projectId }, body: { email, role } })
       )
     );
     return invites;
@@ -181,7 +182,7 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
           placement: 'topRight',
           key: 'send-invites-success',
         });
-        setInviteList([{ email: '', role: 'member' }]);
+        setInviteList([{ email: '', role: Role.Member }]);
         onBack();
       }
     },
@@ -194,7 +195,7 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
     },
     onSettled: async () => {
       await queryClient.invalidateQueries({
-        queryKey: keyBuilder.listProjectTeam({ virtualLabId, projectId }),
+        queryKey: workspaceManagerKeys.projectInvites({ virtualLabId, projectId }),
       });
     },
   });
@@ -274,7 +275,7 @@ export function InviteMembers({ onBack }: { onBack: () => void }) {
                       />
                     </div>
                     <Select
-                      value={invite?.role || 'member'}
+                      value={invite?.role || Role.Member}
                       onChange={(role) => onRoleChange(invite, role)}
                       data-testid="project-invite-role"
                       options={roleOptions}

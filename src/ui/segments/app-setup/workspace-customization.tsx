@@ -8,20 +8,22 @@ import {
   RightOutlined,
 } from '@ant-design/icons';
 import { useRouter } from '@bprogress/next/app';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Form } from 'antd';
 import { type ComponentProps, type ReactNode, useEffect, useState, useTransition } from 'react';
 import z from 'zod';
 
-import { checkProjectExists, updateProject } from '@/api/virtual-lab-svc/queries/project';
-import { setUserRecentWorkspace } from '@/api/virtual-lab-svc/queries/user';
-import { checkVirtualLabExists, updateVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { errorMessage } from '@/api/workspace-manager/errors';
+import { checkProjectName, updateProject } from '@/api/workspace-manager/queries/project';
+import { setRecentWorkspace } from '@/api/workspace-manager/queries/viewer';
+import { checkVirtualLabName, updateVirtualLab } from '@/api/workspace-manager/queries/virtual-lab';
 import { useAppNotification } from '@/components/notification';
 import { config } from '@/config';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { Button } from '@/ui/molecules/button';
 import { Card, CardContent } from '@/ui/molecules/card';
 import { Input } from '@/ui/molecules/input';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 import { log } from '@/utils/logger';
 import { HydrateWrapper } from '@/wrappers/hydrate-wrapper';
@@ -39,8 +41,7 @@ const virtualLabNameSchema = z
   .max(80, { message: 'Please enter your virtual lab name' })
   .superRefine(async (name, ctx) => {
     try {
-      const exists = await checkVirtualLabExists({ name });
-      if (exists) {
+      if (!(await checkVirtualLabName({ name }))) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message:
@@ -63,8 +64,7 @@ const projectNameSchema = z
 export const createProjectNameSchema = (virtualLabId: string) =>
   projectNameSchema.superRefine(async (name, ctx) => {
     try {
-      const exists = await checkProjectExists({ vlabId: virtualLabId, name });
-      if (exists) {
+      if (!(await checkProjectName({ virtualLabId, name }))) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'You already have a project with this name',
@@ -180,18 +180,21 @@ export function WorkspaceCustomization({
     }));
   };
 
+  const queryClient = useQueryClient();
+  const refreshWorkspace = () =>
+    queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.lab(virtualLabId) });
+
   const mutateVirtualLab = useMutation({
-    mutationFn: async ({ vlabName }: { vlabName: string }) => {
-      await updateVirtualLab({
-        virtualLabId,
-        updatePayload: { name: vlabName },
-      });
-    },
+    mutationFn: ({ vlabName }: { vlabName: string }) =>
+      updateVirtualLab({ virtualLabId, body: { name: vlabName } }),
+    onSuccess: refreshWorkspace,
     onError(error, variables) {
       notifyError({
         message: <h2 className="text-primary-9">{variables.vlabName}</h2>,
         description: (
-          <p className="text-primary-9">{error.message ?? 'Failed to update virtual lab name'}</p>
+          <p className="text-primary-9">
+            {errorMessage(error, 'Failed to update virtual lab name')}
+          </p>
         ),
         placement: 'topRight',
         key: 'virtual-lab-name-update-error',
@@ -200,21 +203,22 @@ export function WorkspaceCustomization({
   });
 
   const mutateProject = useMutation({
-    mutationFn: async ({ projName }: { projName: string }) => {
-      await updateProject({ virtualLabId, projectId, payload: { name: projName } });
-    },
+    mutationFn: ({ projName }: { projName: string }) =>
+      updateProject({ context: { virtualLabId, projectId }, body: { name: projName } }),
+    onSuccess: refreshWorkspace,
     onError(error, variables) {
       notifyError({
         message: <h2 className="text-primary-9">{variables.projName}</h2>,
         description: (
-          <p className="text-primary-9">{error.message ?? 'Failed to update project name'}</p>
+          <p className="text-primary-9">{errorMessage(error, 'Failed to update project name')}</p>
         ),
       });
     },
   });
 
   const mutateRecentWorkspace = useMutation({
-    mutationFn: () => setUserRecentWorkspace({ workspace: { virtualLabId, projectId } }),
+    mutationFn: () => setRecentWorkspace({ context: { virtualLabId, projectId } }),
+    onSuccess: (data) => queryClient.setQueryData(workspaceManagerKeys.recentWorkspace(), data),
     onError(error, variables) {
       log('error', error, variables);
     },

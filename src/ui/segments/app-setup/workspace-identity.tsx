@@ -13,8 +13,7 @@ import { Form, Popover } from 'antd';
 import { type ComponentProps, type ReactNode, useRef, useState } from 'react';
 import z from 'zod';
 
-import { getCountries } from '@/api/virtual-lab-svc/queries/config';
-import { checkUserProfileEmailAvailability } from '@/api/virtual-lab-svc/queries/user';
+import { checkProfileEmail, getCountries } from '@/api/workspace-manager/queries/viewer';
 import { Select } from '@/components/VirtualLab/create-entity-flows/common/inputs';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { Button } from '@/ui/molecules/button';
@@ -25,7 +24,7 @@ import {
   personNameRegex,
   personNameRegexMessage,
 } from '@/ui/segments/profile/sections/profile-form/validator';
-import { keyBuilder } from '@/ui/use-query-keys/user';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { classNames } from '@/util/utils';
 import { cn } from '@/utils/css-class';
 import { HydrateWrapper } from '@/wrappers/hydrate-wrapper';
@@ -316,7 +315,7 @@ export function WorkspaceIdentity({
   const [isEmailAvailabilityChecking, setIsEmailAvailabilityChecking] = useState(false);
 
   const { data: countries = [], isLoading: isCountriesLoading } = useQuery({
-    queryKey: keyBuilder.countries(),
+    queryKey: workspaceManagerKeys.countries(),
     queryFn: getCountries,
     staleTime: Infinity,
     gcTime: Infinity,
@@ -341,18 +340,18 @@ export function WorkspaceIdentity({
   };
 
   const fullName =
-    [data?.profile?.first_name, data?.profile?.last_name].filter(Boolean).join(' ') ||
-    data?.profile?.preferred_username ||
+    [data?.profile?.firstName, data?.profile?.lastName].filter(Boolean).join(' ') ||
+    data?.profile?.username ||
     '';
 
   const virtualLabName = fullName ? `${fullName}'s Virtual lab` : undefined;
   const initialValues: TWorkspaceIdentitySchema = {
-    first_name: data?.profile?.first_name ?? '',
-    last_name: data?.profile?.last_name ?? '',
+    first_name: data?.profile?.firstName ?? '',
+    last_name: data?.profile?.lastName ?? '',
     entity: '',
     name: virtualLabName ?? '',
     email: data?.profile?.email ?? '',
-    country: data?.profile?.address.country ?? '',
+    country: data?.profile?.country ?? '',
   };
 
   const isValid = WorkspaceIdentityFormSchema.safeParse(formValues ?? initialValues).success;
@@ -369,9 +368,7 @@ export function WorkspaceIdentity({
     move({
       ...vs,
       name: `${
-        [vs.first_name, vs.last_name].filter(Boolean).join(' ') ||
-        data?.profile?.preferred_username ||
-        ''
+        [vs.first_name, vs.last_name].filter(Boolean).join(' ') || data?.profile?.username || ''
       }'s virtual lab`,
     });
 
@@ -394,7 +391,7 @@ export function WorkspaceIdentity({
     form.setFields([{ name: 'email', errors: [] }]);
     setIsEmailAvailabilityChecking(true);
     try {
-      const available = await checkUserProfileEmailAvailability(email);
+      const available = await checkProfileEmail({ email });
       emailAvailabilityCacheRef.current.set(email, available);
       setIsEmailAvailabilityChecking(false);
       if (!available) {

@@ -1,11 +1,22 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { createStandalonePayment } from '@/api/virtual-lab-svc/queries/payment';
+import { purchaseCredits } from '@/api/workspace-manager/queries/billing';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
-import type { StandalonePaymentRequest } from '@/api/virtual-lab-svc/queries/types';
-
-export function useCreateStandalonePaymentMutation() {
+export function usePurchaseCreditsMutation() {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: StandalonePaymentRequest) => createStandalonePayment(payload),
+    mutationFn: purchaseCredits,
+    onSuccess: (_, { virtualLabId, body }) => {
+      void queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.myPayments() });
+      if (body.syncBillingAddressToProfile) {
+        void queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.profile() });
+      }
+      window.setTimeout(() => {
+        void queryClient.invalidateQueries({
+          queryKey: workspaceManagerKeys.labBalance(virtualLabId),
+        });
+      }, 1_000);
+    },
   });
 }

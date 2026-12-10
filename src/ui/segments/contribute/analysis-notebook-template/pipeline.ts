@@ -14,14 +14,14 @@ import {
 import { createContribution } from '@/api/entitycore/queries/general/contribution';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { AssetContentType, AssetLabel } from '@/api/entitycore/types/shared/global';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { getVirtualLab } from '@/api/workspace-manager/queries/virtual-lab';
 import { useAppNotification } from '@/components/notification';
 import { invalidateEntityListings } from '@/features/data-grid/listing-queries';
 import { clearAssignmentIdFromStudentCopies } from '@/features/notebooks/assignment-id-conflict';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { ANALYSIS_NOTEBOOK_TEMPLATE_PROGRESS_STEPS } from '@/ui/segments/contribute/analysis-notebook-template/config';
 import { ContributionSchema } from '@/ui/segments/contribute/shared/schemas';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 import { getNotebookFiles } from './steps/assets';
 
@@ -44,13 +44,13 @@ export function useAnalysisNotebookTemplatePipeline({
     invalidateEntityListings(queryClient, ExtendedEntitiesTypeDict.AnalysisNotebookTemplate);
 
   const { data: virtualLab } = useQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId }),
-    queryFn: () => getVirtualLab({ id: virtualLabId }),
+    queryKey: workspaceManagerKeys.labDetail(virtualLabId),
+    queryFn: () => getVirtualLab({ virtualLabId }),
     enabled: Boolean(virtualLabId),
   });
 
   const courseId =
-    virtualLab?.course?.template_project_id === projectId ? virtualLab.course.id : undefined;
+    virtualLab?.course?.templateProjectUuid === projectId ? virtualLab.course.uuid : undefined;
 
   const createNotebookAsync = useMutation({
     mutationFn: ({

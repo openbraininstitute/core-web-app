@@ -5,8 +5,8 @@ import { headers } from 'next/headers';
 import { getEntity } from '@/api/entitycore/queries/general/entity';
 import { isForbiddenOrNotFound } from '@/api/error';
 import { tryCatch } from '@/api/utils';
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
-import { getUserRecentWorkspace } from '@/api/virtual-lab-svc/queries/user';
+import { getProject } from '@/api/workspace-manager/queries/project';
+import { getRecentWorkspace } from '@/api/workspace-manager/queries/viewer';
 import { config } from '@/config';
 import { ForbiddenReason, REQUEST_URL_HEADER } from '@/features/shared-links/constants';
 import {
@@ -18,7 +18,7 @@ import {
   resolveSharedLinkDestination,
 } from '@/features/shared-links/helpers';
 
-import type { VlmUserGroupsResponse } from '@/api/virtual-lab-svc/queries/types';
+import type { TUserMemberships } from '@/api/workspace-manager/types/schema';
 import type { TLinkedEntity } from '@/features/shared-links/types';
 import type { WorkspaceContext } from '@/types/common';
 
@@ -35,7 +35,7 @@ async function readLinkedEntity(id: string | null): Promise<TLinkedEntity | null
 }
 
 function workspaceExists(workspace: WorkspaceContext) {
-  return getProject(workspace).then(
+  return getProject({ context: workspace }).then(
     () => true,
     () => false
   );
@@ -51,10 +51,10 @@ async function firstExistingWorkspace(candidates: WorkspaceContext[]) {
 /** Redirect for a user who cannot open the requested workspace: no access, or no such project. */
 export async function resolveSharedLinkRedirect({
   workspace,
-  groups,
+  memberships,
 }: {
   workspace: WorkspaceContext;
-  groups: VlmUserGroupsResponse;
+  memberships: TUserMemberships;
 }) {
   const link = readSharedLink((await headers()).get(REQUEST_URL_HEADER)) ?? {
     pathname: `${config.ROOT_ROUTE}/${workspace.virtualLabId}/${workspace.projectId}`,
@@ -62,15 +62,15 @@ export async function resolveSharedLinkRedirect({
   };
 
   const [recent, entity] = await Promise.all([
-    tryCatch(getUserRecentWorkspace()),
+    tryCatch(getRecentWorkspace()),
     readLinkedEntity(getLinkedEntityId(link.pathname)),
   ]);
 
   const fallback = needsFallback(entity)
     ? await firstExistingWorkspace(
         listFallbackWorkspaces({
-          groups,
-          recent: recent.data?.data?.recent_workspace.workspace ?? null,
+          memberships,
+          recent: recent.data ?? null,
           exclude: workspace,
         })
       )
@@ -78,7 +78,7 @@ export async function resolveSharedLinkRedirect({
 
   const destination = resolveSharedLinkDestination({
     link,
-    groups,
+    memberships,
     fallback,
     entity,
     exclude: workspace,

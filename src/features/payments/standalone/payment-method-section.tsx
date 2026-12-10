@@ -7,7 +7,7 @@ import { BillingAddressElement, BillingCardElement } from '@/features/stripe/pay
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
 
 import type { StripePaymentElementChangeEvent } from '@stripe/stripe-js';
-import type { TBillingAddress } from '@/api/virtual-lab-svc/queries/types';
+import type { TBillingAddressInput } from '@/api/workspace-manager/types/schema';
 
 export function StandalonePaymentMethodSection({
   billingAddress,
@@ -22,13 +22,13 @@ export function StandalonePaymentMethodSection({
   saveBillingAddress,
   submitting,
 }: {
-  billingAddress: TBillingAddress | null;
+  billingAddress: TBillingAddressInput | null;
   disabled: boolean;
   onCancel: () => void;
   onCardChange: (event: StripePaymentElementChangeEvent) => void;
   onPay: () => void;
   onPaymentReady: () => void;
-  onBillingAddressChange: (address: TBillingAddress | null) => void;
+  onBillingAddressChange: (address: TBillingAddressInput | null) => void;
   onSaveBillingAddressChange: (checked: boolean) => void;
   payDisabled: boolean;
   saveBillingAddress: boolean;

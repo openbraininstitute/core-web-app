@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
+import { getProject } from '@/api/workspace-manager/queries/project';
 import { StripePaymentFlow } from '@/features/payments/standalone';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
@@ -21,7 +21,7 @@ import {
   type TPurchaseModeDictionary,
 } from '@/ui/segments/virtual-lab-settings/elements/payment-mode-selection';
 import { PromotionCode } from '@/ui/segments/virtual-lab-settings/elements/promotion-code-form';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
 export const CreditsAction = {
@@ -203,8 +203,8 @@ export function CreditsTransferModal({
 
   const { virtualLabId, projectId } = useWorkspace();
   const { data: project } = useQuery({
-    queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-    queryFn: () => getProject({ virtualLabId, projectId }),
+    queryKey: workspaceManagerKeys.projectDetail({ virtualLabId, projectId }),
+    queryFn: () => getProject({ context: { virtualLabId, projectId } }),
   });
 
   const isSelectionMode = action === CreditsAction.Selection.key;

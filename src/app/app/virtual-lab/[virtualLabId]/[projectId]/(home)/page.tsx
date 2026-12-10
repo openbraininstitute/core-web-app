@@ -1,8 +1,8 @@
 import { tryCatch } from '@/api/utils';
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
+import { getProject } from '@/api/workspace-manager/queries/project';
 import { getQueryClient } from '@/query-provider/server';
 import { GetStartedCards } from '@/ui/segments/project/get-started/sections/get-started-cards';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 import type { Metadata } from 'next';
 import type { ServerSideComponentProp, WorkspaceContext } from '@/types/common';
@@ -17,8 +17,8 @@ export async function generateMetadata({
 
   const { data: res } = await tryCatch(
     queryClient.fetchQuery({
-      queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-      queryFn: () => getProject({ virtualLabId, projectId }),
+      queryKey: workspaceManagerKeys.projectDetail({ virtualLabId, projectId }),
+      queryFn: () => getProject({ context: { virtualLabId, projectId } }),
     })
   );
   const projectName = res?.name ?? 'Project';

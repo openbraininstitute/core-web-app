@@ -7,7 +7,8 @@ import { useAtom } from 'jotai';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
 
-import { getSelfVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { getMe } from '@/api/workspace-manager/queries/viewer';
+import { SubscriptionStatus } from '@/api/workspace-manager/types/schema';
 import { ContactUs } from '@/components/VirtualLab/create-entity-flows/checkout/contact-us';
 import { DowngradeFree } from '@/components/VirtualLab/create-entity-flows/checkout/downgrade';
 import { TiersListSkeleton } from '@/components/VirtualLab/create-entity-flows/checkout/skeleton';
@@ -17,16 +18,16 @@ import { Button } from '@/ui/molecules/button';
 import { ErrorMinimal } from '@/ui/molecules/feedback-card';
 import { PlanCard } from '@/ui/segments/plans/card';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
-import type { UserActiveSubscriptionResponse } from '@/api/virtual-lab-svc/queries/types';
+import type { TSubscription, TTierCode } from '@/api/workspace-manager/types/schema';
 import type { PlanV2 } from '@/types/virtual-lab/pricing';
 
-type TCurrentTier = 'FREE' | 'PRO' | 'PREMIUM';
+type TCurrentTier = TTierCode;
 type Props = {
   currentTier?: TCurrentTier;
-  subscriptionData: UserActiveSubscriptionResponse;
+  subscriptionData: TSubscription | null;
   onExpandedChange: ((expanded: boolean) => void) | undefined;
 };
 
@@ -51,18 +52,18 @@ function TiersCards({
   plans: PlanV2[];
   onSelectPremiumTier: () => void;
   onSelectFree: () => void;
-  subscriptionData: UserActiveSubscriptionResponse;
+  subscriptionData: TSubscription | null;
 }) {
   const [, updateFlowState] = useAtom(flowAtom);
 
-  const { data: virtualLabData, isPending } = useQuery({
-    queryKey: keyBuilder.myLab(),
-    queryFn: async () => await getSelfVirtualLab(),
+  const { data: virtualLab, isPending } = useQuery({
+    queryKey: workspaceManagerKeys.ownedVirtualLab(),
+    queryFn: getMe,
   });
 
   const onTierClick = (t: TExtendedTier) => () => {
-    if (t.title === 'Pro' && t.app_id) {
-      if (!isPending && !virtualLabData?.data?.email_verified) {
+    if (t.title === 'Pro' && t.code) {
+      if (!isPending && !virtualLab?.referenceEmailVerifiedAt) {
         updateFlowState((prev) => ({ ...prev, tier: t, step: 'email-verification' }));
       } else {
         updateFlowState((prev) => ({ ...prev, tier: t, step: 'pay' }));
@@ -102,8 +103,8 @@ function TiersCards({
       return { label: 'Current plan', disabled: true, isCurrentTier, onClick: noop };
 
     if (
-      subscriptionData?.subscription.canceled_at ||
-      subscriptionData?.subscription.cancel_at_period_end
+      subscriptionData?.status === SubscriptionStatus.Canceled ||
+      subscriptionData?.cancelAtPeriodEnd
     ) {
       if (isPro || isFree) return null;
     }

@@ -1,19 +1,24 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 import { type ChangeEvent, useState } from 'react';
 
-import { assignSeats, type Enrolment, type Student } from '@/api/virtual-lab-svc/queries/course';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { errorMessage } from '@/api/workspace-manager/errors';
+import { assignSeats } from '@/api/workspace-manager/queries/course';
+import { getVirtualLab } from '@/api/workspace-manager/queries/virtual-lab';
+import { idempotencyKey } from '@/api/workspace-manager/utils';
 import { InformationIcon } from '@/components/icons';
 import { SyncProgressWheel } from '@/features/notebooks/components/sync-progress-wheel';
 import { syncTemplateNotebooksToStudents } from '@/services/notebooks/sync-template-notebooks';
 import { Button } from '@/ui/molecules/button';
 import { Modal } from '@/ui/molecules/modal';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
+
+import type { TEnrolment, TStudentInput } from '@/api/workspace-manager/types/schema';
 
 interface AssignSeatsModalProps {
   open: boolean;
   courseId: string;
-  enrolments: Enrolment[];
+  enrolments: TEnrolment[];
   onClose: () => void;
   onSuccess: () => void;
   virtualLabId?: string;
@@ -28,11 +33,13 @@ export function AssignSeatsModal({
   virtualLabId: propVirtualLabId,
 }: AssignSeatsModalProps) {
   const params = useParams();
+  const queryClient = useQueryClient();
   const virtualLabId = propVirtualLabId || (params.virtualLabId as string);
+  const [requestKey, setRequestKey] = useState(() => idempotencyKey());
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string>('');
-  const [filteredStudents, setFilteredStudents] = useState<Student[]>([]);
-  const [existingStudents, setExistingStudents] = useState<Student[]>([]);
+  const [filteredStudents, setFilteredStudents] = useState<TStudentInput[]>([]);
+  const [existingStudents, setExistingStudents] = useState<TStudentInput[]>([]);
   const [syncProgress, setSyncProgress] = useState<{ completed: number; total: number } | null>(
     null
   );
@@ -49,20 +56,25 @@ export function AssignSeatsModal({
   };
 
   const assignMutation = useMutation({
-    mutationFn: async (students: Student[]) => assignSeats(courseId, students),
+    mutationFn: async (students: TStudentInput[]) =>
+      assignSeats({ courseId, body: { students }, idempotencyKey: requestKey }),
     onSuccess: async (data) => {
+      setRequestKey(idempotencyKey());
       onSuccess();
 
-      const successfulAssignments = (data.results || []).filter((r) => r.assignment_successful);
+      const successfulAssignments = data.filter((r) => !r.error);
       if (successfulAssignments.length > 0) {
         try {
-          const virtualLabData = await getVirtualLab({ id: virtualLabId });
-          const templateProjectId = virtualLabData?.course?.template_project_id;
+          const virtualLabData = await queryClient.fetchQuery({
+            queryKey: workspaceManagerKeys.labDetail(virtualLabId),
+            queryFn: () => getVirtualLab({ virtualLabId }),
+          });
+          const templateProjectId = virtualLabData.course?.templateProjectUuid;
 
           if (templateProjectId) {
-            const studentProjectIds = successfulAssignments
-              .map((r) => r.project_id)
-              .filter(Boolean) as string[];
+            const studentProjectIds = successfulAssignments.flatMap((r) =>
+              r.enrolment ? [r.enrolment.projectUuid] : []
+            );
 
             if (studentProjectIds.length > 0) {
               setSyncProgress({ completed: 0, total: 0 });
@@ -91,19 +103,18 @@ export function AssignSeatsModal({
       }
     },
     onError: (err: unknown) => {
-      const errorMessage = (err as Error)?.message || 'Failed to assign seats';
-      setError(errorMessage);
+      setError(errorMessage(err, 'Failed to assign seats'));
     },
   });
 
-  const results = assignMutation.data?.results || [];
+  const results = assignMutation.data ?? [];
 
-  const parseCSV = (content: string): Student[] => {
+  const parseCSV = (content: string): TStudentInput[] => {
     const lines = content
       .trim()
       .split('\n')
       .filter((line) => line.trim());
-    const students: Student[] = [];
+    const students: TStudentInput[] = [];
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     for (const line of lines) {
@@ -118,7 +129,7 @@ export function AssignSeatsModal({
       if (!emailRegex.test(email)) {
         throw new Error(`Invalid email format: ${email}`);
       }
-      students.push({ student_id: studentId, email });
+      students.push({ studentId, email });
     }
 
     return students;
@@ -128,6 +139,7 @@ export function AssignSeatsModal({
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
       setFile(selectedFile);
+      setRequestKey(idempotencyKey());
       setError('');
       setFilteredStudents([]);
       setExistingStudents([]);
@@ -136,17 +148,17 @@ export function AssignSeatsModal({
       try {
         const content = await selectedFile.text();
         const students = parseCSV(content);
-        const byId = new Map<string, Student>();
-        const byEmail = new Map<string, Student>();
+        const byId = new Map<string, TStudentInput>();
+        const byEmail = new Map<string, TStudentInput>();
         const duplicates: string[] = [];
 
         for (const s of students) {
-          if (byId.has(s.student_id)) {
-            duplicates.push(`duplicate student_id: ${s.student_id}`);
+          if (byId.has(s.studentId)) {
+            duplicates.push(`duplicate student_id: ${s.studentId}`);
           } else if (byEmail.has(s.email)) {
             duplicates.push(`duplicate email: ${s.email}`);
           } else {
-            byId.set(s.student_id, s);
+            byId.set(s.studentId, s);
             byEmail.set(s.email, s);
           }
         }
@@ -160,14 +172,14 @@ export function AssignSeatsModal({
         }
 
         // Filter out students that already exist in enrolments
-        const existingIds = new Set(enrolments.map((e) => e.student_id));
-        const existingEmails = new Set(enrolments.map((e) => e.contact_email));
+        const existingIds = new Set(enrolments.map((e) => e.studentId));
+        const existingEmails = new Set(enrolments.map((e) => e.contactEmail));
 
         const newStudents = uniqueInFile.filter(
-          (s) => !existingIds.has(s.student_id) && !existingEmails.has(s.email)
+          (s) => !existingIds.has(s.studentId) && !existingEmails.has(s.email)
         );
         const alreadyExisting = uniqueInFile.filter(
-          (s) => existingIds.has(s.student_id) || existingEmails.has(s.email)
+          (s) => existingIds.has(s.studentId) || existingEmails.has(s.email)
         );
 
         setFilteredStudents(newStudents);
@@ -195,8 +207,8 @@ export function AssignSeatsModal({
 
   const isDisabled = !file || filteredStudents.length === 0 || assignMutation.isPending;
 
-  const successCount = results.filter((r) => r.assignment_successful).length;
-  const failureCount = results.filter((r) => !r.assignment_successful).length;
+  const successCount = results.filter((r) => !r.error).length;
+  const failureCount = results.filter((r) => r.error).length;
 
   return (
     <Modal open={open} onClose={handleClose} size="sm">
@@ -214,10 +226,10 @@ export function AssignSeatsModal({
                 </p>
                 <ul className="mt-2 max-h-32 space-y-1 overflow-y-auto text-xs text-green-700">
                   {results
-                    .filter((r) => r.assignment_successful)
+                    .filter((r) => !r.error)
                     .map((result) => (
-                      <li key={result.student_id}>
-                        {result.student_id} - {result.email}
+                      <li key={result.studentId}>
+                        {result.studentId} - {result.email}
                       </li>
                     ))}
                 </ul>
@@ -231,11 +243,11 @@ export function AssignSeatsModal({
                 </p>
                 <ul className="mt-2 max-h-32 space-y-2 overflow-y-auto">
                   {results
-                    .filter((r) => !r.assignment_successful)
+                    .filter((r) => r.error)
                     .map((result) => (
-                      <li key={result.student_id} className="text-xs text-red-700">
-                        <p className="font-medium">{result.student_id}</p>
-                        <p className="text-red-600">{result.error || 'Unknown error'}</p>
+                      <li key={result.studentId} className="text-xs text-red-700">
+                        <p className="font-medium">{result.studentId}</p>
+                        <p className="text-red-600">{result.error?.message || 'Unknown error'}</p>
                       </li>
                     ))}
                 </ul>
@@ -280,8 +292,8 @@ export function AssignSeatsModal({
                 </p>
                 <ul className="mt-2 max-h-24 space-y-1 overflow-y-auto text-xs text-yellow-700">
                   {existingStudents.map((student) => (
-                    <li key={student.student_id}>
-                      {student.student_id} - {student.email}
+                    <li key={student.studentId}>
+                      {student.studentId} - {student.email}
                     </li>
                   ))}
                 </ul>
@@ -295,8 +307,8 @@ export function AssignSeatsModal({
                 </p>
                 <ul className="mt-2 max-h-32 space-y-1 overflow-y-auto text-xs text-green-700">
                   {filteredStudents.map((student) => (
-                    <li key={student.student_id}>
-                      {student.student_id} - {student.email}
+                    <li key={student.studentId}>
+                      {student.studentId} - {student.email}
                     </li>
                   ))}
                 </ul>

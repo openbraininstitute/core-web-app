@@ -3,25 +3,23 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { match, P } from 'ts-pattern';
 
+import { getProjectBalance } from '@/api/workspace-manager/queries/project';
 import { CoinsIcon } from '@/components/icons/buttons';
 import { config } from '@/config';
-import { getProjectAccountBalance } from '@/services/virtual-lab/projects';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Badge } from '@/ui/molecules/badge';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
-
-import type { ProjectBalance } from '@/types/accounting';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 export function Wallet() {
   const breakpoint = useDefaultBreakpoint();
   const { virtualLabId, projectId } = useWorkspace();
   const { data, isLoading, isError, isSuccess, error } = useQuery({
-    queryKey: keyBuilder.wallet({ virtualLabId, projectId }),
-    queryFn: () => getProjectAccountBalance({ virtualLabId, projectId }),
-    select: (res: ProjectBalance) => res.balance,
+    queryKey: workspaceManagerKeys.projectBalance({ virtualLabId, projectId }),
+    queryFn: () => getProjectBalance({ context: { virtualLabId, projectId } }),
+    select: (res) => res.balance,
   });
 
   const content = match({

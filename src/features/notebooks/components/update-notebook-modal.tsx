@@ -54,14 +54,14 @@ import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
 import type { Agent, IAsset, IContributor } from '@/api/entitycore/types/shared/global';
 import type { PaginationFilter } from '@/api/entitycore/types/shared/request';
 import type { IRole } from '@/api/entitycore/types/shared/role';
-import type { TVirtualLab } from '@/api/virtual-lab-svc/queries/types';
+import type { TVirtualLabWithCourse } from '@/api/workspace-manager/types/schema';
 import type { TAgentType } from '@/ui/segments/contribute/shared/types';
 
 interface UpdateNotebookModalProps {
   open: boolean;
   onClose: () => void;
   record: EntityCoreObjectTypes;
-  virtualLabData?: TVirtualLab;
+  virtualLabData?: TVirtualLabWithCourse;
 }
 
 /**
@@ -402,12 +402,12 @@ export function UpdateNotebookModal({
   const [syncWarning, setSyncWarning] = useState(false);
 
   const isCourseTemplate =
-    !!virtualLabData?.course && virtualLabData.course.template_project_id === projectId;
+    !!virtualLabData?.course && virtualLabData.course.templateProjectUuid === projectId;
 
   const submitMutation = useMutation({
     mutationFn: async () => {
       const conflictToClear = clearConflict ? conflict : null;
-      const courseId = isCourseTemplate ? virtualLabData?.course?.id : undefined;
+      const courseId = isCourseTemplate ? virtualLabData?.course?.uuid : undefined;
       let studentProjects: string[] | null = null;
 
       const steps: typeof progressSteps = [];
@@ -557,7 +557,7 @@ export function UpdateNotebookModal({
             templateEntityId: record.id,
             entityType: record.type,
             notebookName: name,
-            courseId: virtualLabData.course.id,
+            courseId: virtualLabData.course.uuid,
             targetProjectIds: studentProjects ?? undefined,
             onProgress: (completed, total) => setSyncProgress({ completed, total }),
           });

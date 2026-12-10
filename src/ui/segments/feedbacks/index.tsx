@@ -5,13 +5,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { useEffect, useMemo, useState } from 'react';
 
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { getProject } from '@/api/workspace-manager/queries/project';
+import { getVirtualLab } from '@/api/workspace-manager/queries/virtual-lab';
 import ChevronDownIcon from '@/components/icons/ChevronDownIcon';
 import { Loader } from '@/components/loader';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 import { log } from '@/utils/logger';
 
@@ -101,15 +101,15 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
   }, [mounted, section]);
 
   const { data: projectData } = useQuery({
-    queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId }),
-    queryFn: () => getProject({ virtualLabId, projectId }),
+    queryKey: workspaceManagerKeys.projectDetail({ virtualLabId, projectId }),
+    queryFn: () => getProject({ context: { virtualLabId, projectId } }),
     enabled: mounted && Boolean(virtualLabId && projectId),
     retry: false,
   });
 
   const { data: virtualLabData } = useQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId }),
-    queryFn: () => getVirtualLab({ id: virtualLabId }),
+    queryKey: workspaceManagerKeys.labDetail(virtualLabId),
+    queryFn: () => getVirtualLab({ virtualLabId }),
     enabled: mounted && Boolean(virtualLabId),
     retry: false,
   });

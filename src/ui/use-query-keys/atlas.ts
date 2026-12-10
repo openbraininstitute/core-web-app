@@ -9,7 +9,6 @@ const hierarchyPrefix = 'brain-region-hierarchy-with-species';
 export const keyBuilderHierarchy = {
   hierarchy: ({ id }: { id: string }) => [`${hierarchyPrefix}/one`, { id }],
   hierarchies: () => [`${'brain-region-hierarchies'}/all`],
-  hierarchyPreference: () => [`${hierarchyPrefix}/user-preference`],
 };
 
 const cellCompositionPrefix = 'cell-composition';

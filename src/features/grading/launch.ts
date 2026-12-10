@@ -2,16 +2,16 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { getAnalysisNotebookTemplates } from '@/api/entitycore/queries/analysis-notebook-template';
 import { tryCatch } from '@/api/utils';
-import { getProject, listProjects } from '@/api/virtual-lab-svc/queries/project';
-import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { getProject } from '@/api/workspace-manager/queries/project';
+import { getMyMemberships } from '@/api/workspace-manager/queries/viewer';
+import { getVirtualLab } from '@/api/workspace-manager/queries/virtual-lab';
+import { Role } from '@/api/workspace-manager/types/schema';
 import { auth } from '@/auth';
 import { serverConfig } from '@/config/server';
-import { makeRoles } from '@/hooks/use-user-membership';
 import { startNotebook } from '@/services/notebooks';
 import { log } from '@/utils/logger';
 
-import type { IVirtualLabExpandedResponse } from '@/api/virtual-lab-svc/queries/types';
+import type { TVirtualLabWithCourse } from '@/api/workspace-manager/types/schema';
 import type { LaunchErrorReason } from './errors';
 
 const DEFAULT_COMPUTE_CELL = 'aws';
@@ -117,7 +117,7 @@ export interface AccessibleProject {
 type AccessibleProjectsResolution =
   | {
       ok: true;
-      virtualLab: IVirtualLabExpandedResponse;
+      virtualLab: TVirtualLabWithCourse;
       projects: AccessibleProject[];
       templateProjectId: string | null;
       defaultProjectId: string | null;
@@ -138,58 +138,40 @@ export function pickDefaultProjectId(
 async function resolveAccessibleProjects(
   virtualLabId: string
 ): Promise<AccessibleProjectsResolution> {
-  const [groupsResult, vlResult, projectsResult] = await Promise.all([
-    tryCatch(getUserGroups()),
-    tryCatch(getVirtualLab({ id: virtualLabId })),
-    tryCatch(listProjects({ virtualLabId, pagination: { page: 1, page_size: 100 } })),
+  const [membershipsResult, vlResult] = await Promise.all([
+    tryCatch(getMyMemberships()),
+    tryCatch(getVirtualLab({ virtualLabId })),
   ]);
 
-  if (
-    groupsResult.error ||
-    !groupsResult.data ||
-    vlResult.error ||
-    !vlResult.data ||
-    projectsResult.error ||
-    !projectsResult.data
-  ) {
+  if (membershipsResult.error || !membershipsResult.data || vlResult.error || !vlResult.data) {
     log('error', '[grading-launch] accessible projects resolve failed', {
-      groups_error: groupsResult.error,
+      memberships_error: membershipsResult.error,
       vl_error: vlResult.error,
-      projects_error: projectsResult.error,
     });
     return { ok: false, reason: 'notebook-service-failed' };
   }
 
-  const memberProjectIds = new Set<string>();
-  for (const g of groupsResult.data.data?.groups ?? []) {
-    if (g.group_type === 'project' && g.virtual_lab_id === virtualLabId && g.project_id) {
-      memberProjectIds.add(g.project_id);
-    }
-  }
+  const memberProjects = membershipsResult.data.projects.filter(
+    (p) => p.virtualLabUuid === virtualLabId
+  );
+  const projects: AccessibleProject[] = memberProjects.map((p) => ({
+    id: p.projectUuid,
+    name: p.name ?? p.projectUuid,
+  }));
 
-  const listedProjects = projectsResult.data.data ?? [];
-  const projects: AccessibleProject[] = listedProjects
-    .filter((p) => memberProjectIds.has(p.id))
-    .map((p) => ({ id: p.id, name: p.name }));
-
-  const templateProjectId = vlResult.data.course?.template_project_id ?? null;
-  const { isVirtualLabAdmin, isProjectAdmin } = makeRoles(
-    groupsResult.data,
-    virtualLabId,
-    templateProjectId ?? undefined
+  const templateProjectId = vlResult.data.course?.templateProjectUuid ?? null;
+  const isVirtualLabAdmin = vlResult.data.viewerRole === Role.Admin;
+  const isProjectAdmin = memberProjects.some(
+    (p) => p.projectUuid === templateProjectId && p.role === Role.Admin
   );
 
   // A vlab admin can write to the template project without holding its project group.
-  if (templateProjectId && isVirtualLabAdmin && !memberProjectIds.has(templateProjectId)) {
-    const listed = listedProjects.find((p) => p.id === templateProjectId);
-    if (listed) {
-      projects.push({ id: listed.id, name: listed.name });
-    } else {
-      // The template project sits past the listing's page_size cap in a large course.
-      const { data } = await tryCatch(getProject({ virtualLabId, projectId: templateProjectId }));
-      if (data) {
-        projects.push({ id: data.id, name: data.name });
-      }
+  if (templateProjectId && isVirtualLabAdmin && !projects.some((p) => p.id === templateProjectId)) {
+    const { data } = await tryCatch(
+      getProject({ context: { virtualLabId, projectId: templateProjectId } })
+    );
+    if (data) {
+      projects.push({ id: data.uuid, name: data.name });
     }
   }
 
@@ -210,7 +192,7 @@ export type LaunchResolution =
   | {
       ok: true;
       params: VerifiedParams;
-      virtualLab: IVirtualLabExpandedResponse;
+      virtualLab: TVirtualLabWithCourse;
       projects: AccessibleProject[];
       templateProjectId: string | null;
       defaultProjectId: string | null;
@@ -259,7 +241,7 @@ export async function resolveGradingLaunch(raw: RawParams): Promise<LaunchResolu
     projects: acc.projects,
     templateProjectId: acc.templateProjectId,
     defaultProjectId: acc.defaultProjectId,
-    cloud: acc.virtualLab.compute_cell ?? DEFAULT_COMPUTE_CELL,
+    cloud: acc.virtualLab.computeCell.toLowerCase() || DEFAULT_COMPUTE_CELL,
   };
 }
 

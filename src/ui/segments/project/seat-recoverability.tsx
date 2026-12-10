@@ -3,34 +3,36 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 
+import { getProjectBalance } from '@/api/workspace-manager/queries/project';
 import { RECOVERABLE_SEAT_MAX_SPEND } from '@/constants';
-import { getProjectAccountBalance } from '@/services/virtual-lab/projects';
 import { Skeleton } from '@/ui/molecules/skeleton';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
-import type { Course, Enrolment } from '@/api/virtual-lab-svc/queries/course';
+import type { TCourse, TEnrolment } from '@/api/workspace-manager/types/schema';
+
+/** An enrolment with whether its seat was vacated before. */
+export type TCourseEnrolment = TEnrolment & { previouslyDropped: boolean };
 
 interface SeatRecoverabilityProps {
-  course: Course;
-  enrolment: Enrolment;
+  course: TCourse;
+  enrolment: TCourseEnrolment;
 }
 
 export function SeatRecoverability({ course, enrolment }: SeatRecoverabilityProps) {
   const params = useParams();
-  const virtualLabId = params.virtualLabId as string;
-  const projectId = enrolment.project_id;
+  const context = { virtualLabId: params.virtualLabId as string, projectId: enrolment.projectUuid };
 
   // Calculate conditions at the top level (before any conditional returns)
   const isPeriod1Ended = (() => {
-    if (!enrolment.seat) return false;
+    if (!enrolment.seatUuid) return false;
     const now = new Date();
-    const period1EndDate = new Date(course.last_drop_date);
+    const period1EndDate = new Date(course.lastDropDate);
     return now > period1EndDate;
   })();
 
-  const hasBeenDroppedBefore = enrolment.seat?.previously_dropped ?? false;
+  const hasBeenDroppedBefore = !!enrolment.seatUuid && enrolment.previouslyDropped;
   const shouldFetchBalance =
-    !!enrolment.seat && !isPeriod1Ended && !hasBeenDroppedBefore && !enrolment.is_dropped;
+    !!enrolment.seatUuid && !isPeriod1Ended && !hasBeenDroppedBefore && !enrolment.isDropped;
 
   // Hook called unconditionally at top level
   const {
@@ -38,14 +40,14 @@ export function SeatRecoverability({ course, enrolment }: SeatRecoverabilityProp
     isPending,
     isError,
   } = useQuery({
-    queryKey: keyBuilder.wallet({ virtualLabId, projectId }),
-    queryFn: () => getProjectAccountBalance({ virtualLabId, projectId }),
+    queryKey: workspaceManagerKeys.projectBalance(context),
+    queryFn: () => getProjectBalance({ context }),
     select: (res) => Number(res.balance),
     enabled: shouldFetchBalance,
   });
 
   // Early returns can happen after hooks
-  if (!enrolment.seat || enrolment.is_dropped) {
+  if (!enrolment.seatUuid || enrolment.isDropped) {
     return <span className="text-gray-500">-</span>;
   }
 
@@ -75,7 +77,7 @@ export function SeatRecoverability({ course, enrolment }: SeatRecoverabilityProp
     return <span className="text-gray-500">Unknown</span>;
   }
 
-  const spent = course.credits_per_seat - balance;
+  const spent = course.creditsPerSeat - balance;
 
   if (spent > RECOVERABLE_SEAT_MAX_SPEND) {
     return (

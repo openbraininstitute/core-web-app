@@ -1,13 +1,13 @@
 'use client';
 
 import { CloseOutlined } from '@ant-design/icons';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, ViewTransition } from 'react';
 import { match } from 'ts-pattern';
 
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
-import { setUserRecentWorkspace } from '@/api/virtual-lab-svc/queries/user';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { getProject } from '@/api/workspace-manager/queries/project';
+import { setRecentWorkspace } from '@/api/workspace-manager/queries/viewer';
+import { getVirtualLab } from '@/api/workspace-manager/queries/virtual-lab';
 import { config } from '@/config';
 import { Button } from '@/ui/molecules/button';
 import { Modal } from '@/ui/molecules/modal';
@@ -37,7 +37,7 @@ import {
   type TActiveSection as TVirtualLabActiveSection,
   VirtualLabContent,
 } from '@/ui/segments/workspaces/space-manager/sections/virtual-lab';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
 import type { CSSProperties } from 'react';
@@ -208,16 +208,16 @@ function WorkspaceMenuHeader({
   const labIdForQuery = isNewProject && targetVirtualLabId ? targetVirtualLabId : virtualLabId;
 
   const projectQuery = useQuery({
-    queryKey: keyBuilder.getWorkspace({ virtualLabId, projectId: projectId ?? '' }),
-    queryFn: () => getProject({ virtualLabId, projectId: projectId as string }),
+    queryKey: workspaceManagerKeys.projectDetail({ virtualLabId, projectId: projectId ?? '' }),
+    queryFn: () => getProject({ context: { virtualLabId, projectId: projectId as string } }),
     enabled: isExistingProject,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
   });
 
   const labQuery = useQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId: labIdForQuery }),
-    queryFn: () => getVirtualLab({ id: labIdForQuery }),
+    queryKey: workspaceManagerKeys.labDetail(labIdForQuery),
+    queryFn: () => getVirtualLab({ virtualLabId: labIdForQuery }),
     enabled:
       Boolean(labIdForQuery) &&
       shouldRender &&
@@ -410,9 +410,12 @@ export function WorkspaceManagerModal({
     onOpenChange?.(false);
   };
 
+  const queryClient = useQueryClient();
   const mutateRecentWorkspace = useMutation({
-    mutationFn: (workspace: { virtualLabId: string; projectId: string }) =>
-      setUserRecentWorkspace({ workspace }),
+    mutationFn: (context: { virtualLabId: string; projectId: string }) =>
+      setRecentWorkspace({ context }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.recentWorkspace() }),
   });
 
   const mainContent = match(kind)

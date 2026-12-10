@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
-import { getProject } from '@/api/virtual-lab-svc/queries/project';
-import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { getProject } from '@/api/workspace-manager/queries/project';
+import { getVirtualLab } from '@/api/workspace-manager/queries/virtual-lab';
 import { config } from '@/config';
 import { Button } from '@/ui/molecules/button';
 
@@ -13,11 +13,11 @@ export default async function CourseNotStartedPage({ params: promisedParams }: P
   const { virtualLabId, projectId } = await promisedParams;
 
   const [lab, project] = await Promise.all([
-    getVirtualLab({ id: virtualLabId }).catch(() => null),
-    getProject({ virtualLabId, projectId }).catch(() => null),
+    getVirtualLab({ virtualLabId }).catch(() => null),
+    getProject({ context: { virtualLabId, projectId } }).catch(() => null),
   ]);
 
-  const startDate = lab?.course?.start_date ? new Date(lab.course.start_date) : null;
+  const startDate = lab?.course?.startDate ? new Date(lab.course.startDate) : null;
 
   return (
     <div className="flex h-full w-full items-center justify-center">

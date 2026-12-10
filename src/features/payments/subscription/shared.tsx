@@ -1,23 +1,16 @@
 'use client';
 
 import * as SwitchPrimitives from '@radix-ui/react-switch';
-import { keyBy, map, merge, omit } from 'es-toolkit/compat';
 import { atom } from 'jotai';
 
-import { listSubscriptionTiers } from '@/api/virtual-lab-svc/queries/subscription';
+import { getTiers } from '@/api/workspace-manager/queries/billing';
+import { BillingInterval } from '@/api/workspace-manager/types/schema';
 import { getSanityTiers } from '@/services/sanity';
 import { classNames } from '@/util/utils';
 
 import type { ComponentPropsWithRef } from 'react';
+import type { TBillingInterval, TTierCode, TTierPrice } from '@/api/workspace-manager/types/schema';
 import type { ContentForPricing } from '@/components/LandingPage/content/pricing';
-
-type JsonValue = string | number | boolean | null | JsonObject | JsonArray;
-
-type JsonObject = {
-  [key: string]: JsonValue;
-};
-
-type JsonArray = Array<JsonValue>;
 
 type PriceValue = {
   value: number;
@@ -49,20 +42,11 @@ export type TSingleTier = {
   price?: TierPrice;
   features: Array<FeatureCategory>;
 };
-export type Interval = 'month' | 'year';
+export type Interval = TBillingInterval;
 
 export type TExtendedTier = TSingleTier & {
-  app_id: string;
-  sanity_id: string;
-  prices: Array<{
-    id: string;
-    amount: number;
-    currency: string;
-    interval: Interval;
-    nickname: string;
-    discount: number;
-  }>;
-  metadata: Record<string, string>;
+  code?: TTierCode;
+  prices: TTierPrice[];
 };
 
 type TiersData = {
@@ -76,11 +60,8 @@ export const FlowStepDict = {
 } as const;
 type TFlowStep = (typeof FlowStepDict)[keyof typeof FlowStepDict];
 
-export const IntervalDict = {
-  Month: 'month',
-  Year: 'year',
-} as const;
-type TInterval = (typeof IntervalDict)[keyof typeof IntervalDict];
+export const IntervalDict = BillingInterval;
+type TInterval = TBillingInterval;
 export const DefaultCurrency = 'chf';
 
 export const flowAtom = atom<{
@@ -184,19 +165,14 @@ function transformData(data: ContentForPricing): TiersData {
   };
 }
 
-const renameAndRemove = (arr: Array<Record<string, unknown>>, oldKey: string, newKey: string) =>
-  map(arr, (obj) =>
-    obj[oldKey] !== undefined ? { ...omit(obj, oldKey), [newKey]: obj[oldKey] } : obj
-  );
-
 export async function getAllTiers(): Promise<Array<TExtendedTier>> {
-  const [appTiers, sanityTiers] = await Promise.all([listSubscriptionTiers(), getSanityTiers()]);
-  if (!appTiers || !sanityTiers) {
+  const [appTiers, sanityTiers] = await Promise.all([getTiers(), getSanityTiers()]);
+  if (!sanityTiers) {
     throw new Error('Tiers can not be fetched');
   }
-  const tiers1 = keyBy(renameAndRemove(appTiers.tiers, 'id', 'app_id'), 'sanity_id');
-  const tiers2 = keyBy(transformData(sanityTiers).tiers, 'id');
-  const tiers = Object.values(merge({}, tiers1, tiers2)) as Array<TExtendedTier>;
-
-  return tiers;
+  const bySanityId = new Map(appTiers.map((tier) => [tier.sanityId, tier]));
+  return transformData(sanityTiers).tiers.map((tier) => {
+    const app = bySanityId.get(tier.id);
+    return { ...tier, code: app?.code, prices: app?.prices ?? [] };
+  });
 }

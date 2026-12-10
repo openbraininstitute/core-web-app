@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { match } from 'ts-pattern';
 
-import { getUserProfile } from '@/api/virtual-lab-svc/queries/user';
+import { getProfile } from '@/api/workspace-manager/queries/viewer';
 import { useTabs } from '@/components/detail-view-tabs';
 import { SignOutFill } from '@/components/icons/EditorIcons';
 import { hasVisibleFlags } from '@/features/feature-flags/flags';
@@ -19,14 +19,14 @@ import { ExperimentalFeatures } from '@/ui/segments/profile/sections/experimenta
 import { Invoices } from '@/ui/segments/profile/sections/invoices';
 import { UserProfile } from '@/ui/segments/profile/sections/profile';
 import { Subscription } from '@/ui/segments/profile/sections/subscription';
-import { keyBuilder } from '@/ui/use-query-keys/user';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
 function Header({ onClose }: { onClose: () => void }) {
   const session = useSession();
   const { data, isLoading, isError } = useQuery({
-    queryKey: keyBuilder.profile(),
-    queryFn: getUserProfile,
+    queryKey: workspaceManagerKeys.profile(),
+    queryFn: getProfile,
     staleTime: Infinity,
     gcTime: Infinity,
   });
@@ -36,9 +36,7 @@ function Header({ onClose }: { onClose: () => void }) {
   const onCopyToken = async () => {
     if (session && session.data) copy(session.data?.accessToken);
   };
-  const userName = data?.profile.first_name
-    ? `${data?.profile.first_name} ${data?.profile.last_name}`
-    : data?.profile.preferred_username;
+  const userName = data?.firstName ? `${data.firstName} ${data.lastName ?? ''}` : data?.username;
 
   return (
     <div className="flex items-center justify-between py-2 text-white select-none">

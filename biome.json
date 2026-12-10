@@ -158,5 +158,16 @@
         }
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "src/api/workspace-manager/types/schema.ts",
+        "src/api/workspace-manager/openapi.json"
+      ],
+      "linter": {
+        "enabled": false
+      }
+    }
+  ]
 }

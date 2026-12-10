@@ -3,18 +3,19 @@
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Form } from 'antd';
-import { get } from 'es-toolkit/compat';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import z from 'zod';
 
-import { redeemPromotionCode } from '@/api/virtual-lab-svc/queries/promotion';
+import { errorMessage } from '@/api/workspace-manager/errors';
+import { redeemPromotionCode } from '@/api/workspace-manager/queries/billing';
+import { idempotencyKey } from '@/api/workspace-manager/utils';
 import { SparklesFill } from '@/components/icons/sparkles';
 import { Input } from '@/ui/molecules/input';
 import {
   PurchaseModeDictionary,
   type TPurchaseModeDictionary,
 } from '@/ui/segments/virtual-lab-settings/elements/payment-mode-selection';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
 import { GhostRoundedIconButton } from '../../workspaces/space-manager/sections/elements';
@@ -37,6 +38,7 @@ export function PromotionCode({
   const queryClient = useQueryClient();
   const [form] = Form.useForm<{ promo_code: string }>();
   const [promoError, setError] = useState<Error | null>(null);
+  const intent = useRef<{ code: string; key: string } | null>(null);
   const watcher = Form.useWatch([], form);
   const disableSubmit = !PromoCodeSchema.safeParse(watcher).success;
 
@@ -46,24 +48,24 @@ export function PromotionCode({
     isSuccess,
     isPending,
   } = useMutation({
-    mutationFn: (value: string) =>
-      redeemPromotionCode({
-        payload: {
-          virtual_lab_id: virtualLabId,
-          code: value,
-        },
-      }),
+    mutationFn: ({ code, key }: { code: string; key: string }) =>
+      redeemPromotionCode({ virtualLabId, body: { code }, idempotencyKey: key }),
     onError(error) {
       setError(error);
     },
-    onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: keyBuilder.accounting({ virtualLabId }) });
+    onSuccess: async () => {
+      intent.current = null;
+      await queryClient.invalidateQueries({
+        queryKey: workspaceManagerKeys.labBalance(virtualLabId),
+      });
     },
   });
 
   const handlePromoApply = async ({ promo_code }: { promo_code: string }) => {
     setError(null);
-    await redeemAsync(promo_code);
+    const key = intent.current?.code === promo_code ? intent.current.key : idempotencyKey();
+    intent.current = { code: promo_code, key };
+    await redeemAsync({ code: promo_code, key });
   };
 
   return (
@@ -122,7 +124,7 @@ export function PromotionCode({
                 className="mb-0!"
                 extra={
                   <span className="text-destructive text-sm select-none">
-                    {get(promoError, 'cause.message', null)}
+                    {promoError ? errorMessage(promoError) : null}
                   </span>
                 }
               >
@@ -149,9 +151,11 @@ export function PromotionCode({
                     <SparklesFill className="h-5 w-5" />
                     <span className="font-bold text-teal-800">Code applied successfully!</span>
                   </div>
-                  <p className="mt-2 text-2xl font-bold text-white">
-                    +{result.data?.credits_granted} Credits
-                  </p>
+                  {result.redemption && (
+                    <p className="mt-2 text-2xl font-bold text-white">
+                      +{result.redemption.credits} Credits
+                    </p>
+                  )}
                 </div>
               )}
             </div>

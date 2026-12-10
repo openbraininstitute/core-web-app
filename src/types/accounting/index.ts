@@ -1,35 +1,8 @@
-import type { VlmResponse } from '@/types/virtual-lab/common';
-
-type Meta = {
-  total_items: number;
-  total_pages: number;
-  page: number;
-  page_size: number;
-};
-
-type Links = {
-  self: string;
-  first: string;
-  last: string;
-  next: string;
-  prev: string;
-};
-
 export type ProjectBalance = {
   proj_id: string;
   balance: string;
   reservation: string;
 };
-
-export type ProjectBalanceResponse = VlmResponse<ProjectBalance>;
-
-type VirtualLabBalance = {
-  vlab_id: string;
-  balance: string;
-  projects?: ProjectBalance[];
-};
-
-export type VirtualLabBalanceResponse = VlmResponse<VirtualLabBalance>;
 
 export enum ServiceType {
   Oneshot = 'oneshot',
@@ -74,38 +47,6 @@ export enum ServiceSubtype {
   ExtracellularRecordingArrayBuild = 'extracellular-recording-array-build',
 }
 
-export type JobReport = {
-  job_id: string;
-  group_id: string;
-  proj_id: string;
-  user_id: string;
-  vlab_id: string;
-  type: ServiceType;
-  subtype: ServiceSubtype;
-  reserved_at: string;
-  started_at: string;
-  amount: string;
-  count: number;
-  reserved_amount: string;
-  reserved_count: number;
-};
-
-type VirtualLabJobReports = {
-  items: JobReport[];
-  meta: Meta;
-  links: Links;
-};
-
-export type VirtualLabJobReportsResponse = VlmResponse<VirtualLabJobReports>;
-
-type ProjectJobReports = {
-  items: JobReport[];
-  meta: Meta;
-  links: Links;
-};
-
-export type ProjectJobReportsResponse = VlmResponse<ProjectJobReports>;
-
 export type OneshotReservation = {
   virtualLabId: string;
   projectId: string;
@@ -114,11 +55,6 @@ export type OneshotReservation = {
   subtype: ServiceSubtype;
   count: number;
 };
-
-export type OneshotReservationResponse = VlmResponse<{
-  jobId: string;
-  amount: string;
-}>;
 
 export type OneshotUsage = {
   virtualLabId: string;

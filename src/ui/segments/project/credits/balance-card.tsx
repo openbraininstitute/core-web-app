@@ -2,14 +2,15 @@ import { WarningOutlined } from '@ant-design/icons';
 import { RiArrowLeftRightLine, RiShoppingCart2Line } from '@remixicon/react';
 import { useQuery } from '@tanstack/react-query';
 
+import { getProjectBalance } from '@/api/workspace-manager/queries/project';
+import { getVirtualLabBalance } from '@/api/workspace-manager/queries/virtual-lab';
 import { PricingButton } from '@/features/credits';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
-import { getVirtualLabAccountBalance } from '@/services/virtual-lab/labs';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { Card, CardContent } from '@/ui/molecules/card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
 type Props = {
@@ -20,17 +21,21 @@ type Props = {
 export function BalanceCard({ onTransferCredits, onBuyCredits }: Props) {
   const { virtualLabId, projectId } = useWorkspace();
 
-  const { data } = useQuery({
-    queryKey: keyBuilder.accounting({ virtualLabId }),
-    queryFn: () => getVirtualLabAccountBalance({ virtualLabId, includeProjects: true }),
-  });
-
   const { isVirtualLabAdmin: isAdmin } = useWorkspaceMembership({
     virtualLabId,
     projectId,
   });
-  const ProjectBalance = data?.data.projects?.find((p) => p.proj_id === projectId);
-  const virtualLabBalance = data?.data?.balance ?? 0;
+
+  const { data: labBalance } = useQuery({
+    queryKey: workspaceManagerKeys.labBalance(virtualLabId),
+    queryFn: () => getVirtualLabBalance({ virtualLabId }),
+    enabled: isAdmin,
+  });
+  const { data: projectBalance } = useQuery({
+    queryKey: workspaceManagerKeys.projectBalance({ virtualLabId, projectId }),
+    queryFn: () => getProjectBalance({ context: { virtualLabId, projectId } }),
+  });
+  const virtualLabBalance = labBalance?.balance ?? 0;
 
   return (
     <Card shadowless>
@@ -50,7 +55,7 @@ export function BalanceCard({ onTransferCredits, onBuyCredits }: Props) {
             data-testid="project-credits-balance"
           >
             <div className="font-light">Project credits</div>
-            <div className="text-xl font-bold">{ProjectBalance?.balance}</div>
+            <div className="text-xl font-bold">{projectBalance?.balance}</div>
           </div>
         </div>
 

@@ -6,17 +6,17 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 
-import { getUserActiveSubscription } from '@/api/virtual-lab-svc/queries/subscription';
-import { SubscriptionStatus } from '@/api/virtual-lab-svc/queries/types';
+import { getMySubscription } from '@/api/workspace-manager/queries/billing';
+import { SubscriptionStatus, TierCode } from '@/api/workspace-manager/types/schema';
 import { CheckoutFlow } from '@/components/VirtualLab/create-entity-flows/checkout';
 import { DowngradeFree } from '@/components/VirtualLab/create-entity-flows/checkout/downgrade';
 import { ErrorMinimal } from '@/ui/molecules/feedback-card';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
-import { keyBuilder } from '@/ui/use-query-keys/user';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
 import type { Dispatch, SetStateAction } from 'react';
-import type { UserActiveSubscriptionResponse } from '@/api/virtual-lab-svc/queries/types';
+import type { TSubscription, TTierCode } from '@/api/workspace-manager/types/schema';
 
 type SubscriptionProps = {
   onExpandedChange?: (expanded: boolean) => void;
@@ -29,9 +29,9 @@ const SubscriptionModeDict = {
 } as const;
 
 type TSubscriptionMode = (typeof SubscriptionModeDict)[keyof typeof SubscriptionModeDict];
-type TSubscriptionTier = NonNullable<UserActiveSubscriptionResponse>['subscription']['tier'];
+type TSubscriptionTier = TTierCode;
 
-type LoadedSubscriptionResponse = NonNullable<UserActiveSubscriptionResponse>;
+type LoadedSubscriptionResponse = TSubscription;
 
 type SubscriptionViewState =
   | { tag: 'loading' }
@@ -70,12 +70,11 @@ function CurrentSubscriptionCard({
   onChangeSubscription: () => void;
   onDowngrade: () => void;
 }) {
-  const subscription = data.subscription;
-  const tier = subscription.tier;
+  const tier = data.tierCode;
   const tierContent = TierText[tier];
 
-  const isPaid = tier !== 'FREE' && subscription.status === SubscriptionStatus.ACTIVE;
-  const isCanceling = Boolean(subscription.cancel_at_period_end || subscription.canceled_at);
+  const isPaid = tier !== TierCode.Free && data.status === SubscriptionStatus.Active;
+  const isCanceling = data.cancelAtPeriodEnd || data.status === SubscriptionStatus.Canceled;
 
   return (
     <section className={cn('rounded-2xl bg-white p-6')}>
@@ -189,7 +188,7 @@ function Content({
   setSelectionStartTier: Dispatch<SetStateAction<TSubscriptionTier | null>>;
   onExpandedChange: ((expanded: boolean) => void) | undefined;
 }) {
-  const tierKey = data.subscription.tier;
+  const tierKey = data.tierCode;
 
   useEffect(() => {
     if (
@@ -209,9 +208,9 @@ function Content({
   }, [setMode, setSelectionStartTier]);
 
   const goToChangeSubscription = useCallback(() => {
-    setSelectionStartTier(data.subscription.tier);
+    setSelectionStartTier(data.tierCode);
     setMode(SubscriptionModeDict.Tiers);
-  }, [data.subscription.tier, setMode, setSelectionStartTier]);
+  }, [data.tierCode, setMode, setSelectionStartTier]);
 
   const goToDowngrade = useCallback(() => {
     setMode(SubscriptionModeDict.Downgrade);
@@ -241,7 +240,7 @@ function Content({
 function resolveSubscriptionView(
   isLoading: boolean,
   isError: boolean,
-  data: UserActiveSubscriptionResponse | undefined
+  data: TSubscription | undefined
 ): SubscriptionViewState {
   if (isLoading) return { tag: 'loading' };
   if (isError || data == null) return { tag: 'error' };
@@ -255,8 +254,8 @@ export function Subscription({ onExpandedChange }: SubscriptionProps) {
   onExpandedChangeRef.current = onExpandedChange;
 
   const { data, isError, isLoading } = useQuery({
-    queryKey: keyBuilder.subscription(),
-    queryFn: getUserActiveSubscription,
+    queryKey: workspaceManagerKeys.mySubscription(),
+    queryFn: getMySubscription,
     staleTime: Infinity,
     gcTime: Infinity,
   });

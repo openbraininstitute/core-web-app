@@ -7,9 +7,9 @@ import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { getProject, listProjects } from '@/api/virtual-lab-svc/queries/project';
-import { getUserProfile } from '@/api/virtual-lab-svc/queries/user';
-import { getSelfVirtualLab, listVirtualLabs } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { getProject } from '@/api/workspace-manager/queries/project';
+import { getMyVirtualLabs, getProfile } from '@/api/workspace-manager/queries/viewer';
+import { SortDirection, VirtualLabOrder } from '@/api/workspace-manager/types/schema';
 import { UserFilled } from '@/components/icons/buttons';
 import { SignOutFill } from '@/components/icons/EditorIcons';
 import {
@@ -31,8 +31,7 @@ import {
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
 import { Item } from '@/ui/segments/workspaces/space-switcher/item';
 import { isInsideContentModal } from '@/ui/segments/workspaces/space-switcher/outside-click';
-import { keyBuilder as userKeyBuilder } from '@/ui/use-query-keys/user';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
 type Props = {
@@ -41,25 +40,22 @@ type Props = {
 
 type ResolveCurrentProjectNameParams = {
   projectId: string | null | undefined;
-  listedProjectName?: string | null;
   activeProjectName?: string | null;
 };
 
 export function resolveCurrentProjectName({
   projectId,
-  listedProjectName,
   activeProjectName,
 }: ResolveCurrentProjectNameParams) {
   if (!projectId) {
     return 'Select project';
   }
-  return activeProjectName || listedProjectName || null;
+  return activeProjectName || null;
 }
 
 export function SpaceSwitcher({ className }: Props) {
   const breakpoint = useDefaultBreakpoint();
   const { virtualLabId, projectId } = useWorkspace();
-  const workspaceProjectList = { virtualLabId: virtualLabId ?? '' };
   const activeWorkspace = {
     virtualLabId: virtualLabId ?? '',
     projectId: projectId ?? '',
@@ -81,57 +77,34 @@ export function SpaceSwitcher({ className }: Props) {
     if (sessionData?.accessToken) void copyAccessToken(sessionData.accessToken);
   };
 
-  const labFilters = {
-    scope: 'all',
-    order_by: 'owner',
-    order_direction: 'asc',
-  } as const;
-  const [
-    { data: myLab, isLoading: myLabLoading },
-    { data: virtualLabs, isLoading: labsLoading },
-    { data: user, isLoading: userLoading },
-  ] = useQueries({
-    queries: [
-      {
-        queryKey: keyBuilder.myLab(),
-        queryFn: async () => await getSelfVirtualLab(),
-        staleTime: Number.POSITIVE_INFINITY,
-        gcTime: Number.POSITIVE_INFINITY,
-      },
-      {
-        queryKey: keyBuilder.listTenantVirtualLabs({
-          filters: labFilters,
-        }),
-        queryFn: async () => await listVirtualLabs({ filters: labFilters }),
-        staleTime: Number.POSITIVE_INFINITY,
-        gcTime: Number.POSITIVE_INFINITY,
-      },
-      {
-        queryKey: userKeyBuilder.profile(),
-        queryFn: getUserProfile,
-        staleTime: Number.POSITIVE_INFINITY,
-        gcTime: Number.POSITIVE_INFINITY,
-      },
-    ],
-  });
+  const labParams = {
+    limit: 100,
+    orderBy: VirtualLabOrder.Owner,
+    direction: SortDirection.Asc,
+  };
+  const [{ data: virtualLabs, isLoading: labsLoading }, { data: user, isLoading: userLoading }] =
+    useQueries({
+      queries: [
+        {
+          queryKey: workspaceManagerKeys.myVirtualLabs(labParams),
+          queryFn: () => getMyVirtualLabs(labParams),
+          staleTime: Number.POSITIVE_INFINITY,
+          gcTime: Number.POSITIVE_INFINITY,
+        },
+        {
+          queryKey: workspaceManagerKeys.profile(),
+          queryFn: getProfile,
+          staleTime: Number.POSITIVE_INFINITY,
+          gcTime: Number.POSITIVE_INFINITY,
+        },
+      ],
+    });
 
-  const username = user?.profile.first_name
-    ? `${user.profile.first_name} ${user.profile.last_name}`
-    : (user?.profile.preferred_username ?? user?.profile.email);
+  const username = user?.firstName
+    ? `${user.firstName} ${user.lastName ?? ''}`
+    : (user?.username ?? user?.email ?? undefined);
 
-  const labs = virtualLabs?.data;
-  const myLabId = myLab?.data?.id;
-
-  const { isLoading: projectsLoading, data: projects } = useQuery({
-    queryKey: keyBuilder.listWorkspaceProjects(workspaceProjectList),
-    queryFn: async () =>
-      // TODO: do not fetch by fixed page_size
-      // make it loop through pages until it gets all projects
-      await listProjects({ ...workspaceProjectList, pagination: { page: 1, page_size: 40 } }),
-    enabled: !!virtualLabId,
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
-  });
+  const labs = virtualLabs?.items;
 
   const onUserClick = () => {
     setIsExpanded(true);
@@ -219,11 +192,11 @@ export function SpaceSwitcher({ className }: Props) {
     }
   };
 
-  const currentVirtualLabName = labs?.find((lab) => lab.id === virtualLabId)?.name;
+  const currentVirtualLabName = labs?.find((lab) => lab.uuid === virtualLabId)?.name;
 
   const { data: activeProject, isLoading: activeProjectLoading } = useQuery({
-    queryKey: keyBuilder.getWorkspace(activeWorkspace),
-    queryFn: () => getProject(activeWorkspace),
+    queryKey: workspaceManagerKeys.projectDetail(activeWorkspace),
+    queryFn: () => getProject({ context: activeWorkspace }),
     enabled: !!virtualLabId && !!projectId,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
@@ -231,13 +204,11 @@ export function SpaceSwitcher({ className }: Props) {
 
   const currentProjectName = resolveCurrentProjectName({
     projectId,
-    listedProjectName: projects?.data?.find((project) => project.id === projectId)?.name ?? null,
     activeProjectName: activeProject?.name ?? null,
   });
 
   const currentProjectLabel = currentProjectName ?? (projectId ? 'Project' : 'Select project');
-  const isCurrentProjectLoading =
-    !!projectId && !currentProjectName && (projectsLoading || activeProjectLoading);
+  const isCurrentProjectLoading = !!projectId && !currentProjectName && activeProjectLoading;
 
   // Modals are decoupled from the panel: opening/closing a modal only tracks
   // which trigger is active (for elevation + selection state); it never
@@ -381,7 +352,7 @@ export function SpaceSwitcher({ className }: Props) {
             <span className="text-gray-500">Select virtual lab</span>
           ) : (
             <>
-              {labsLoading || myLabLoading ? (
+              {labsLoading || userLoading ? (
                 <Skeleton className="h-4 w-16 rounded-full" />
               ) : (
                 <button
@@ -460,7 +431,7 @@ export function SpaceSwitcher({ className }: Props) {
               <div className="secondary-scrollbar flex max-h-[calc(100vh-7rem)] flex-col gap-1.5 overflow-y-auto rounded-md bg-white py-2">
                 {labs?.map((lab, index) => (
                   <motion.div
-                    key={lab.id}
+                    key={lab.uuid}
                     initial={{ opacity: 0, y: -5 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.02, duration: 0.1 }}
@@ -469,12 +440,12 @@ export function SpaceSwitcher({ className }: Props) {
                     })}
                   >
                     <Item
-                      key={lab.id}
+                      key={lab.uuid}
                       lab={lab}
-                      isUserLab={myLabId === lab.id}
+                      isUserLab={!!user && lab.ownerId === user.uuid}
                       activeProjectId={projectId}
-                      isActive={virtualLabId === lab.id}
-                      isOpen={visibleCurrentVirtualLabId === lab.id}
+                      isActive={virtualLabId === lab.uuid}
+                      isOpen={visibleCurrentVirtualLabId === lab.uuid}
                       expandedLabs={visibleExpandedLabs}
                       tryingToExpand={tryingToExpand}
                       toggleLabExpansion={toggleLabExpansion}

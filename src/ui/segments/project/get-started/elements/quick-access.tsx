@@ -34,10 +34,7 @@ import { cn } from '@/utils/css-class';
 import type { IAnalysisNotebookTemplate } from '@/api/entitycore/types/entities/analysis-notebook-template';
 import type { IEntity } from '@/api/entitycore/types/entities/entity';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import type {
-  IVirtualLabExpandedResponse,
-  TVirtualLabResponse,
-} from '@/api/virtual-lab-svc/queries/types';
+import type { TVirtualLabWithCourse } from '@/api/workspace-manager/types/schema';
 import type { WorkspaceContext } from '@/types/common';
 
 const IMAGE_SHINE_ANIMATION = {
@@ -68,7 +65,7 @@ export function MainCardItem({
   title: string | undefined;
   description: string | undefined;
   context: WorkspaceContext;
-  virtualLab: IVirtualLabExpandedResponse;
+  virtualLab: TVirtualLabWithCourse;
   artifactTitle?: string | null;
 }) {
   const { push: navigate } = useRouter();
@@ -90,7 +87,7 @@ export function MainCardItem({
           asset.path,
           virtualLabId,
           projectId,
-          virtualLab.compute_cell ?? 'aws',
+          virtualLab.computeCell.toLowerCase(),
           0
         );
         window.open(notebook.url, '_blank');
@@ -265,7 +262,7 @@ export function SingleCardItem({
   thumbnail: string | undefined | null;
   title: string | undefined;
   context: WorkspaceContext;
-  virtualLab: TVirtualLabResponse | null;
+  virtualLab: TVirtualLabWithCourse | null;
   extendedType: TExtendedEntitiesTypeDict;
   artifactTitle?: string | null;
   description: string;
@@ -288,7 +285,7 @@ export function SingleCardItem({
           asset.path,
           virtualLabId,
           projectId,
-          virtualLab?.data?.virtual_lab.compute_cell ?? 'aws',
+          virtualLab?.computeCell.toLowerCase() ?? 'aws',
           0
         );
 

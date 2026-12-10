@@ -23,7 +23,8 @@
     "typecheck:watch": "npx tsc --noEmit --watch",
     "knip": "knip",
     "sync-morphoviewer": "bash scripts/sync-morphoviewer.sh dev",
-    "sync-morphoviewer:vendor": "bash scripts/sync-morphoviewer.sh vendor"
+    "sync-morphoviewer:vendor": "bash scripts/sync-morphoviewer.sh vendor",
+    "codegen": "swagger-typescript-api generate -p src/api/workspace-manager/openapi.json -o src/api/workspace-manager/types -n schema.ts --no-client --type-prefix T --enum-style const -t scripts/codegen/workspace-manager --silent && biome format --write src/api/workspace-manager/types/schema.ts src/api/workspace-manager/openapi.json"
   },
   "dependencies": {
     "@ai-sdk/react": "^3.0.204",
@@ -191,6 +192,7 @@
     "raw-loader": "^4.0.2",
     "react-doctor": "0.9.23",
     "sass": "^1.99.0",
+    "swagger-typescript-api": "^13.15.0",
     "tailwindcss": "^4.2.4",
     "typescript": "7.0.2",
     "vite": "^8.0.16",

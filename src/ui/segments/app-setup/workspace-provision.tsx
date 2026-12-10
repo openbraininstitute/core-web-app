@@ -11,7 +11,14 @@ import { useQuery } from '@tanstack/react-query';
 import { delay, find, unionBy } from 'es-toolkit/compat';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { checkVirtualLabExists } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { errorMessage, isProblem } from '@/api/workspace-manager/errors';
+import {
+  bootstrapWorkspace,
+  resumeWorkspaceBootstrap,
+  watchWorkspaceBootstrap,
+} from '@/api/workspace-manager/queries/viewer';
+import { checkVirtualLabName } from '@/api/workspace-manager/queries/virtual-lab';
+import { ErrorCode } from '@/api/workspace-manager/types/schema';
 import { Button } from '@/ui/molecules/button';
 import { Input } from '@/ui/molecules/input';
 import {
@@ -19,38 +26,35 @@ import {
   WorkspaceBootstrapStep,
   WorkspaceBootstrapStepStatus,
 } from '@/ui/segments/app-setup/helpers';
-import { type StreamItem, streamingFetch } from '@/ui/segments/app-setup/stream-fetch';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 import { log } from '@/utils/logger';
 import { HydrateWrapper } from '@/wrappers/hydrate-wrapper';
 
-import type {
-  TResolvedWorkspace,
-  TWorkspaceBootstrapStep,
-  TWorkspaceBootstrapStepStatus,
-} from '@/ui/segments/app-setup/helpers';
+import type { TBootstrapStreamStep } from '@/api/workspace-manager/queries/viewer';
+import type { TBootstrapWorkspaceBody } from '@/api/workspace-manager/types/schema';
 import type { Props as TWorkspaceCustomization } from '@/ui/segments/app-setup/workspace-customization';
 import type { TWorkspaceIdentitySchema } from '@/ui/segments/app-setup/workspace-identity';
 
 type Props = {
   accountPayload: TWorkspaceIdentitySchema | undefined;
-  workspaceResolution: TResolvedWorkspace;
-  shouldCreateVirtualLab: boolean;
-  shouldCreateProject: boolean;
   move: (v: TWorkspaceCustomization) => void;
 };
 
-type CompletedStep = {
-  status: TWorkspaceBootstrapStepStatus;
-  step: TWorkspaceBootstrapStep;
-  message: string;
-  errorCode?: string;
-};
+type TStepView = Pick<TBootstrapStreamStep, 'step' | 'status' | 'message' | 'progress'> &
+  Partial<Pick<TBootstrapStreamStep, 'errorCode' | 'data'>>;
 
-type RetryState = {
-  step: TWorkspaceBootstrapStep;
-  errorCode: string;
-} | null;
+const LAB_NAME_TAKEN = ErrorCode.VirtualLabNameTaken;
+const REOPEN_MS = 1000;
+
+/** The step a refused start or resume shows: a retryable lab name, or an account error. */
+function refusedStep(error: unknown): TStepView {
+  const [identity, lab] = WorkspaceBootstrap;
+  const step = isProblem(error, LAB_NAME_TAKEN)
+    ? { step: lab.step, status: WorkspaceBootstrapStepStatus.Retryable, errorCode: LAB_NAME_TAKEN }
+    : { step: identity.step, status: WorkspaceBootstrapStepStatus.Error };
+  return { ...step, message: errorMessage(error), progress: 0 };
+}
 
 function useDebouncedValue(value: string, delayMs = 400) {
   const [debounced, setDebounced] = useState(value);
@@ -72,14 +76,14 @@ function RetryRenameInput({
   const debouncedName = useDebouncedValue(value.trim());
   const enabled = debouncedName.length >= 2;
 
-  const { data: exists, isLoading } = useQuery({
-    queryKey: ['check-virtual-lab-name', debouncedName],
-    queryFn: () => checkVirtualLabExists({ name: debouncedName }),
+  const { data: free, isLoading } = useQuery({
+    queryKey: workspaceManagerKeys.labNameAvailable(debouncedName),
+    queryFn: () => checkVirtualLabName({ name: debouncedName }),
     enabled,
   });
 
-  const available = enabled && exists === false;
-  const taken = enabled && exists === true;
+  const available = enabled && free === true;
+  const taken = enabled && free === false;
   const canSubmit = available && !isLoading;
 
   return (
@@ -184,196 +188,125 @@ function StepLabel({
   );
 }
 
-function processChunk(
-  chunk: StreamItem,
-  setProgress: (p: number) => void,
-  setCompletedSteps: React.Dispatch<React.SetStateAction<CompletedStep[]>>,
-  setRetryState: React.Dispatch<React.SetStateAction<RetryState>>,
-  move: (v: TWorkspaceCustomization) => void
-) {
-  if (
-    chunk.status === WorkspaceBootstrapStepStatus.Completed ||
-    chunk.status === WorkspaceBootstrapStepStatus.Passed
-  ) {
-    setProgress(chunk.progress);
-  }
+export function WorkspaceProvision({ accountPayload, move }: Props) {
+  const [runId, setRunId] = useState<string | null>(null);
+  const [steps, setSteps] = useState<TStepView[]>([]);
+  const [isResuming, setIsResuming] = useState(false);
 
-  setCompletedSteps((prev) => {
-    const existingStep = prev.find((p) => p.step === chunk.step);
-    if (!existingStep || existingStep.status !== chunk.status) {
-      return unionBy(
-        [
-          {
-            status: chunk.status,
-            message: chunk.message,
-            step: chunk.step as TWorkspaceBootstrapStep,
-            errorCode: chunk.errorCode,
-          },
-        ],
-        prev ?? [],
-        'step'
-      );
-    }
-    return prev;
-  });
+  const showStep = useCallback((next: TStepView) => {
+    setSteps((prev) => unionBy([next], prev, 'step'));
+  }, []);
 
-  // Only set retry state for ENTITY_ALREADY_EXISTS — the only retryable scenario
-  if (
-    chunk.status === WorkspaceBootstrapStepStatus.Retryable &&
-    chunk.errorCode === 'ENTITY_ALREADY_EXISTS'
-  ) {
-    setRetryState({
-      step: chunk.step as TWorkspaceBootstrapStep,
-      errorCode: chunk.errorCode,
-    });
-  }
+  useEffect(() => {
+    if (!runId) return;
+    const abort = new AbortController();
+    (async () => {
+      let finished = false;
+      while (!finished && !abort.signal.aborted) {
+        try {
+          for await (const item of watchWorkspaceBootstrap({ runId, signal: abort.signal })) {
+            if (item.event === 'step') showStep(item.data);
+            else finished = true;
+          }
+        } catch (error) {
+          if (abort.signal.aborted) return;
+          log('error', 'Bootstrap stream error:', error);
+          showStep(refusedStep(error));
+          return;
+        }
+        if (!finished) await new Promise((r) => setTimeout(r, REOPEN_MS));
+      }
+    })();
+    return () => abort.abort('unmounted');
+  }, [runId, showStep]);
 
-  if (
-    chunk.step === WorkspaceBootstrapStep.Project &&
-    chunk.status === WorkspaceBootstrapStepStatus.Completed &&
-    chunk.data?.virtualLab &&
-    chunk.data?.project
-  ) {
+  const moved = useRef(false);
+  useEffect(() => {
+    const project = find(steps, { step: WorkspaceBootstrapStep.Project });
+    const data = project?.data;
+    const ready =
+      project?.status === WorkspaceBootstrapStepStatus.Completed ||
+      project?.status === WorkspaceBootstrapStepStatus.Passed;
+    if (!ready || moved.current || !data?.virtualLabUuid || !data.projectUuid) return;
+    moved.current = true;
     delay(
       () =>
         move({
-          virtualLabId: chunk.data.virtualLab.id,
-          virtualLabName: chunk.data.virtualLab.name,
-          projectId: chunk.data.project.id,
-          projectName: chunk.data.project.name,
+          virtualLabId: data.virtualLabUuid ?? '',
+          virtualLabName: data.virtualLabName ?? '',
+          projectId: data.projectUuid ?? '',
+          projectName: data.projectName ?? '',
         }),
       2000
     );
-  }
-}
+  }, [steps, move]);
 
-export function WorkspaceProvision({
-  accountPayload,
-  workspaceResolution,
-  shouldCreateVirtualLab,
-  shouldCreateProject,
-  move,
-}: Props) {
-  const [{ progress, completedSteps, retryState }, setBootstrapState] = useState<{
-    progress: number;
-    completedSteps: CompletedStep[];
-    retryState: RetryState;
-  }>({
-    progress: 0,
-    completedSteps: [],
-    retryState: null,
-  });
-  const [isResuming, setIsResuming] = useState(false);
-
-  const setProgress = useCallback((progress: number) => {
-    setBootstrapState((prev) => ({ ...prev, progress }));
-  }, []);
-
-  const setCompletedSteps = useCallback((update: React.SetStateAction<CompletedStep[]>) => {
-    setBootstrapState((prev) => ({
-      ...prev,
-      completedSteps: typeof update === 'function' ? update(prev.completedSteps) : update,
-    }));
-  }, []);
-
-  const setRetryState = useCallback((update: React.SetStateAction<RetryState>) => {
-    setBootstrapState((prev) => ({
-      ...prev,
-      retryState: typeof update === 'function' ? update(prev.retryState) : update,
-    }));
-  }, []);
-
-  const streamBootstrap = useCallback(
-    async (
-      cancelled: { current: boolean },
-      payload: TWorkspaceIdentitySchema | undefined,
-      resumeFromStep?: string,
-      signal?: AbortSignal
-    ) => {
+  const start = useCallback(
+    async (virtualLabName?: string) => {
+      const body: TBootstrapWorkspaceBody = accountPayload
+        ? {
+            profile: {
+              firstName: accountPayload.first_name,
+              lastName: accountPayload.last_name,
+              email: accountPayload.email,
+              country: accountPayload.country,
+            },
+            entity: accountPayload.entity,
+            virtualLabName: virtualLabName ?? accountPayload.name,
+          }
+        : {};
       try {
-        const it = streamingFetch('/api/sync/boot', {
-          method: 'post',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            accountPayload: payload,
-            workspaceResolution,
-            shouldCreateVirtualLab,
-            shouldCreateProject,
-            ...(resumeFromStep && { resumeFromStep }),
-          }),
-          signal,
-        });
-
-        for await (const value of it) {
-          if (cancelled.current) return;
-          processChunk(value as StreamItem, setProgress, setCompletedSteps, setRetryState, move);
-        }
+        setRunId((await bootstrapWorkspace({ body })).runId);
       } catch (error) {
-        if (!cancelled.current) {
-          log('error', 'Streaming error:', error);
-        }
+        showStep(refusedStep(error));
       }
     },
-    [
-      workspaceResolution,
-      shouldCreateVirtualLab,
-      shouldCreateProject,
-      move,
-      setProgress,
-      setCompletedSteps,
-      setRetryState,
-    ]
+    [accountPayload, showStep]
   );
 
-  const streamRef = useRef(streamBootstrap);
-  streamRef.current = streamBootstrap;
-
-  const payloadRef = useRef(accountPayload);
-  payloadRef.current = accountPayload;
-
-  // Auto-start the full bootstrap stream on mount.
-  // AbortController ensures only one in-flight request survives across
-  // React Strict Mode's mount → unmount → remount cycle.
+  const started = useRef(false);
   useEffect(() => {
-    const abortController = new AbortController();
-    setBootstrapState({ progress: 0, completedSteps: [], retryState: null });
-    streamRef.current({ current: false }, payloadRef.current, undefined, abortController.signal);
-    return () => {
-      abortController.abort('unmounted');
-    };
-  }, []);
+    if (started.current) return;
+    started.current = true;
+    start();
+  }, [start]);
+
+  const progress = Math.max(
+    0,
+    ...steps
+      .filter(
+        (s) =>
+          s.status === WorkspaceBootstrapStepStatus.Completed ||
+          s.status === WorkspaceBootstrapStepStatus.Passed
+      )
+      .map((s) => s.progress)
+  );
+  const retryTarget = steps.find(
+    (s) => s.status === WorkspaceBootstrapStepStatus.Retryable && s.errorCode === LAB_NAME_TAKEN
+  );
 
   const handleRetryWithNewName = useCallback(
     async (newName: string) => {
-      if (!accountPayload || !retryState) return;
-
-      const resumeStep = retryState.step;
-      const updatedPayload = { ...accountPayload, name: newName };
-
-      setRetryState(null);
+      if (!accountPayload || !retryTarget) return;
       setIsResuming(true);
-      setCompletedSteps((prev) =>
-        prev.map((s) =>
-          s.step === resumeStep
-            ? {
-                ...s,
-                status: WorkspaceBootstrapStepStatus.InProgress,
-                message: '',
-                errorCode: undefined,
-              }
-            : s
-        )
-      );
-
-      await new Promise((r) => setTimeout(r, 300));
-
-      const cancelled = { current: false };
-      await streamBootstrap(cancelled, updatedPayload, resumeStep);
+      showStep({
+        ...retryTarget,
+        status: WorkspaceBootstrapStepStatus.InProgress,
+        message: '',
+        errorCode: null,
+      });
+      if (runId) {
+        try {
+          await resumeWorkspaceBootstrap({ runId, body: { virtualLabName: newName } });
+        } catch (error) {
+          showStep(refusedStep(error));
+        }
+      } else {
+        await start(newName);
+      }
       setIsResuming(false);
     },
-    [accountPayload, retryState, streamBootstrap, setCompletedSteps, setRetryState]
+    [accountPayload, retryTarget, runId, showStep, start]
   );
 
   return (
@@ -400,15 +333,14 @@ export function WorkspaceProvision({
           <p className="text-primary-8 mb-2 text-lg font-light">We are creating for you</p>
           <div className="space-y-3">
             {WorkspaceBootstrap.map(({ step, message }) => {
-              const cs = find(completedSteps, { step });
+              const cs = find(steps, { step });
               const done =
                 cs?.status === WorkspaceBootstrapStepStatus.Completed ||
                 cs?.status === WorkspaceBootstrapStepStatus.Passed;
               const failed = cs?.status === WorkspaceBootstrapStepStatus.Error;
               const retryable = cs?.status === WorkspaceBootstrapStepStatus.Retryable;
               const inProgress = cs?.status === WorkspaceBootstrapStepStatus.InProgress;
-              const isRetryTarget =
-                retryState?.step === step && retryState?.errorCode === 'ENTITY_ALREADY_EXISTS';
+              const isRetryTarget = retryTarget?.step === step;
 
               return (
                 <div key={step} className="flex items-start gap-3">
@@ -425,7 +357,7 @@ export function WorkspaceProvision({
                       failed={failed}
                       retryable={retryable}
                     />
-                    {failed && cs?.message && (
+                    {(failed || (retryable && !isRetryTarget)) && cs?.message && (
                       <span className="text-error text-sm">{cs.message}</span>
                     )}
                     {isRetryTarget && (

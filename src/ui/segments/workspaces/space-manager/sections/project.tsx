@@ -10,22 +10,27 @@ import {
   SendOutlined,
 } from '@ant-design/icons';
 import { RiRestartLine } from '@remixicon/react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Form, Input, List, Popconfirm, Select, Table } from 'antd';
-import { compact, find, get, sortBy, uniqBy } from 'es-toolkit/compat';
+import { find, get, sortBy, uniqBy } from 'es-toolkit/compat';
 import { useSession } from 'next-auth/react';
 import { type SVGProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 
-import { inviteToProject } from '@/api/virtual-lab-svc/queries/invite';
+import { errorMessage, formFieldErrors, isProblem } from '@/api/workspace-manager/errors';
+import { cancelInvite } from '@/api/workspace-manager/queries/invite';
 import {
-  cancelProjectInvite,
-  listProjectMembers,
-  removeUserFromProject,
-  updateProjectUserRole,
-} from '@/api/virtual-lab-svc/queries/member';
-import { getProject, updateProject } from '@/api/virtual-lab-svc/queries/project';
+  changeProjectMemberRole,
+  getProject,
+  getProjectInvites,
+  getProjectMembers,
+  inviteToProject,
+  removeProjectMember,
+  updateProject,
+} from '@/api/workspace-manager/queries/project';
+import { getVirtualLab, getVirtualLabMembers } from '@/api/workspace-manager/queries/virtual-lab';
+import { ErrorCode, Role } from '@/api/workspace-manager/types/schema';
 import { useAppNotification } from '@/components/notification';
 import { MemberAvatarCasual } from '@/components/VirtualLab/create-entity-flows/common/member-avatar';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
@@ -35,6 +40,7 @@ import { ErrorSoft } from '@/ui/molecules/feedback-card';
 import { Label, XInput } from '@/ui/segments/profile/sections/profile-form/elements';
 import { ProjectActivities } from '@/ui/segments/project/activities';
 import { ProjectCreation } from '@/ui/segments/project/create';
+import { isMember, rowKey, rowName, type TTeamRow } from '@/ui/segments/project/team/helpers';
 import {
   canChangeProjectMemberRole,
   canManagePendingProjectInviteWithoutMemberId,
@@ -44,14 +50,19 @@ import {
   WorkspaceManagerSectionDict,
 } from '@/ui/segments/workspaces/space-manager/constants';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { extractInitials } from '@/util/slugify';
 import { classNames } from '@/util/utils';
 import { cn } from '@/utils/css-class';
 import { log } from '@/utils/logger';
 
 import type { ColumnType } from 'antd/es/table';
-import type { Member, TRole } from '@/api/virtual-lab-svc/queries/types';
+import type { TInvite, TMember, TRole } from '@/api/workspace-manager/types/schema';
+
+const TEAM_PAGE = { limit: 100 };
+
+const adminIds = (items: ReadonlyArray<TMember> = []) =>
+  items.filter((m) => m.role === Role.Admin).map((m) => m.userId);
 
 const { TextArea } = Input;
 
@@ -68,8 +79,10 @@ function ProjectOverviewPanel({
   targetVirtualLabId: string;
 }) {
   const queryClient = useQueryClient();
+  const { error: notifyError } = useAppNotification();
   const [isEditing, setIsEditing] = useState(false);
   const [form] = Form.useForm<TProjectOverviewForm>();
+  const context = { virtualLabId: targetVirtualLabId, projectId: targetProjectId };
 
   const {
     data: project,
@@ -77,59 +90,36 @@ function ProjectOverviewPanel({
     isError,
     refetch,
   } = useQuery({
-    queryKey: keyBuilder.getWorkspace({
-      virtualLabId: targetVirtualLabId,
-      projectId: targetProjectId,
-      expand: ['virtual_lab'],
-    }),
-    queryFn: () =>
-      getProject({
-        virtualLabId: targetVirtualLabId,
-        projectId: targetProjectId,
-        expand: ['virtual_lab'],
-      }),
+    queryKey: workspaceManagerKeys.projectDetail(context),
+    queryFn: () => getProject({ context }),
     enabled: !!targetProjectId && !!targetVirtualLabId,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
   });
+  const { data: virtualLab } = useQuery({
+    queryKey: workspaceManagerKeys.labDetail(targetVirtualLabId),
+    queryFn: () => getVirtualLab({ virtualLabId: targetVirtualLabId }),
+    enabled: !!targetVirtualLabId,
+  });
 
-  const virtualLabName = project?.virtual_lab?.name ?? 'Virtual lab';
+  const virtualLabName = virtualLab?.name ?? 'Virtual lab';
 
   const { mutateAsync, isPending } = useMutation({
     mutationFn: (values: TProjectOverviewForm) =>
       updateProject({
-        virtualLabId: targetVirtualLabId,
-        projectId: targetProjectId,
-        payload: {
-          name: values.name.trim(),
-          description: values.description.trim(),
-        },
+        context,
+        body: { name: values.name.trim(), description: values.description.trim() },
       }),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          predicate: (query) => {
-            const queryKey = query.queryKey as [string, { virtualLabId?: string }];
-            const [key, params] = queryKey;
-            return key === `workspace/projects-list` && params?.virtualLabId === targetVirtualLabId;
-          },
-        }),
-        queryClient.invalidateQueries({
-          predicate: (query) => {
-            const queryKey = query.queryKey as [
-              string,
-              { virtualLabId?: string; projectId?: string },
-            ];
-            const [key, params] = queryKey;
-            return (
-              key === `workspace/project` &&
-              params?.virtualLabId === targetVirtualLabId &&
-              params?.projectId === targetProjectId
-            );
-          },
-        }),
-      ]);
+    onSuccess: async (updated) => {
+      queryClient.setQueryData(workspaceManagerKeys.projectDetail(context), updated);
+      await queryClient.invalidateQueries({
+        queryKey: workspaceManagerKeys.labProjects(targetVirtualLabId),
+      });
       setIsEditing(false);
+    },
+    onError: (e) => {
+      form.setFields(formFieldErrors<TProjectOverviewForm>(e));
+      notifyError({ message: errorMessage(e), placement: 'topRight', key: 'project-update' });
     },
   });
 
@@ -185,7 +175,7 @@ function ProjectOverviewPanel({
       id="workspace-manager-project-overview-root"
     >
       <Form
-        key={`${targetVirtualLabId}-${targetProjectId}-${project.updated_at ?? project.id}`}
+        key={`${targetVirtualLabId}-${targetProjectId}-${project.updatedAt}`}
         form={form}
         layout="vertical"
         className="project-overview-form"
@@ -307,13 +297,13 @@ function ProjectOverviewPanel({
 const projectInviteEmailSchema = z.email('Email is not valid').min(3, 'Email is required');
 
 const projectRoleOptions: Array<{ value: TRole; label: string }> = [
-  { value: 'admin', label: 'Administrator' },
-  { value: 'member', label: 'Member' },
+  { value: Role.Admin, label: 'Administrator' },
+  { value: Role.Member, label: 'Member' },
 ];
 
 function ProjectRoleBadge({ role }: { role: TRole }) {
   const label = get(find(projectRoleOptions, { value: role }), 'label', 'Member');
-  if (role === 'admin') {
+  if (role === Role.Admin) {
     return (
       <Badge
         variant="default"
@@ -428,7 +418,7 @@ function ProjectInviteMembers({
   const queryClient = useQueryClient();
   const { error: notifyError, success: notifySuccess } = useAppNotification();
   const [inviteList, setInviteList] = useState<Array<ProjectInvitePayload>>([
-    { email: '', role: 'member' },
+    { email: '', role: Role.Member },
   ]);
   const inviteListScrollRef = useRef<HTMLDivElement>(null);
   const prevInviteCountRef = useRef(inviteList.length);
@@ -443,7 +433,7 @@ function ProjectInviteMembers({
   }, [inviteList.length]);
 
   const addEmailField = () => {
-    setInviteList((prev) => [...prev, { email: '', role: 'member' }]);
+    setInviteList((prev) => [...prev, { email: '', role: Role.Member }]);
   };
 
   const removeEmailField = (index: number) => {
@@ -463,10 +453,8 @@ function ProjectInviteMembers({
     return Promise.allSettled(
       validInvites.map(({ email, role }) =>
         inviteToProject({
-          virtualLabId: targetVirtualLabId,
-          projectId: targetProjectId,
-          email,
-          role,
+          context: { virtualLabId: targetVirtualLabId, projectId: targetProjectId },
+          body: { email, role },
         })
       )
     );
@@ -509,7 +497,7 @@ function ProjectInviteMembers({
           placement: 'topRight',
           key: 'send-invites-success',
         });
-        setInviteList([{ email: '', role: 'member' }]);
+        setInviteList([{ email: '', role: Role.Member }]);
         onBack();
       }
     },
@@ -523,7 +511,7 @@ function ProjectInviteMembers({
     },
     onSettled: async () => {
       await queryClient.invalidateQueries({
-        queryKey: keyBuilder.listProjectTeam({
+        queryKey: workspaceManagerKeys.projectInvites({
           virtualLabId: targetVirtualLabId,
           projectId: targetProjectId,
         }),
@@ -597,7 +585,7 @@ function ProjectInviteMembers({
                       />
                     </div>
                     <Select
-                      value={invite.role || 'member'}
+                      value={invite.role || Role.Member}
                       onChange={(role) => updateInvite(index, 'role', role)}
                       options={projectRoleOptions}
                       disabled={
@@ -672,11 +660,11 @@ function ProjectInviteMembers({
 }
 
 function CancelProjectInvitation({
-  user,
+  invite,
   targetVirtualLabId,
   targetProjectId,
 }: {
-  user: Member;
+  invite: TInvite;
   targetVirtualLabId: string;
   targetProjectId: string;
 }) {
@@ -684,21 +672,10 @@ function CancelProjectInvitation({
   const { error: notifyError, success: notifySuccess } = useAppNotification();
 
   const mutateInvite = useMutation({
-    mutationKey: [`${targetVirtualLabId}/${targetProjectId}/delete-item/${user.email}`],
-    mutationFn: () =>
-      cancelProjectInvite({
-        virtualLabId: targetVirtualLabId,
-        projectId: targetProjectId,
-        email: user.email,
-        role: user.role,
-      }),
+    mutationFn: () => cancelInvite({ inviteId: invite.uuid }),
     onMutate: () => {
-      const row =
-        document.querySelector(`tr[data-row-key="${user.email}"]`) ??
-        document.querySelector(`tr[data-row-key="${user.id}"]`);
-      if (row) {
-        row.classList.add('ant-table-row-remove');
-      }
+      const row = document.querySelector(`tr[data-row-key="${invite.uuid}"]`);
+      row?.classList.add('ant-table-row-remove');
       return { row };
     },
     onError: (_e, _v, ctx) => {
@@ -708,15 +685,13 @@ function CancelProjectInvitation({
         placement: 'topRight',
         key: 'user-cancel-invite',
       });
-      if (ctx?.row) {
-        ctx.row.classList.remove('ant-table-row-remove');
-      }
+      ctx?.row?.classList.remove('ant-table-row-remove');
     },
     async onSuccess() {
       notifySuccess({
         message: (
           <>
-            Invite for <strong className="text-primary-8">{user.email}</strong> cancelled
+            Invite for <strong className="text-primary-8">{invite.email}</strong> cancelled
             successfully
           </>
         ),
@@ -726,7 +701,7 @@ function CancelProjectInvitation({
     },
     onSettled: async () => {
       await queryClient.invalidateQueries({
-        queryKey: keyBuilder.listProjectTeam({
+        queryKey: workspaceManagerKeys.projectInvites({
           virtualLabId: targetVirtualLabId,
           projectId: targetProjectId,
         }),
@@ -762,7 +737,7 @@ function ProjectRoleModifier({
   virtualLabAdmins,
   projectAdmins,
 }: {
-  user: Member;
+  user: TTeamRow;
   targetVirtualLabId: string;
   targetProjectId: string;
   virtualLabOwnerId?: string | null;
@@ -773,45 +748,27 @@ function ProjectRoleModifier({
   const queryClient = useQueryClient();
   const { error: notifyError, success: notifySuccess } = useAppNotification();
   const [role, setRole] = useState(user.role);
+  const context = { virtualLabId: targetVirtualLabId, projectId: targetProjectId };
+  const userId = isMember(user) ? user.userId : (user.inviteeUserId ?? '');
 
   const invalidate = async () =>
-    queryClient.invalidateQueries({
-      queryKey: keyBuilder.listProjectTeam({
-        virtualLabId: targetVirtualLabId,
-        projectId: targetProjectId,
-      }),
-    });
+    queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.projectMembers(context) });
 
   const updateRoleMutation = useMutation({
-    mutationFn: (_role: TRole) =>
-      updateProjectUserRole({
-        virtualLabId: targetVirtualLabId,
-        projectId: targetProjectId,
-        userId: user.id,
-        newRole: _role,
-      }),
+    mutationFn: (nextRole: TRole) =>
+      changeProjectMemberRole({ context, userId, body: { role: nextRole } }),
     onError(error) {
-      const code = get(error, 'cause.error_code');
-      if (code === 'NOT_ALLOWED_OP') {
-        notifyError({
-          message: 'Update user role',
-          description: get(error, 'cause.message', 'Failed to update user role. Please try again.'),
-          placement: 'topRight',
-          key: 'user-role-update',
-        });
-      } else {
-        notifyError({
-          message: 'Update user role',
-          description: 'Failed to update user role. Please try again.',
-          placement: 'topRight',
-          key: 'user-role-update',
-        });
-      }
+      notifyError({
+        message: 'Update user role',
+        description: errorMessage(error, 'Failed to update user role. Please try again.'),
+        placement: 'topRight',
+        key: 'user-role-update',
+      });
       setRole(user.role);
     },
     async onSuccess(_, variables) {
       notifySuccess({
-        message: `User "${user.name}" role updated to ${get(find(projectRoleOptions, { value: variables }), 'label')} successfully`,
+        message: `User "${rowName(user)}" role updated to ${get(find(projectRoleOptions, { value: variables }), 'label')} successfully`,
         placement: 'topRight',
         key: 'user-role-update',
       });
@@ -820,55 +777,40 @@ function ProjectRoleModifier({
   });
 
   const removeItemMutation = useMutation({
-    mutationKey: [`${targetVirtualLabId}/${targetProjectId}/delete-item/${user.id}`],
-    mutationFn: () =>
-      removeUserFromProject({
-        virtualLabId: targetVirtualLabId,
-        projectId: targetProjectId,
-        userId: user.id,
-      }),
+    mutationFn: () => removeProjectMember({ context, userId }),
     onMutate: () => {
-      const row =
-        document.querySelector(`tr[data-row-key="${user.email}"]`) ??
-        document.querySelector(`tr[data-row-key="${user.id}"]`);
-      if (row) {
-        row.classList.add('ant-table-row-remove');
-      }
+      const row = document.querySelector(`tr[data-row-key="${rowKey(user)}"]`);
+      row?.classList.add('ant-table-row-remove');
       return { row };
     },
     onError: (error, _v, ctx) => {
-      if (get(error, 'cause.error_code') === 'FORBIDDEN_OPERATION') {
-        notifyError({
-          message: 'You are not authorized to remove this user from the project.',
-          placement: 'topRight',
-          key: 'user-remove-from-project',
-        });
-      } else {
-        notifyError({
-          message: 'Failed to remove user from project. Please try again.',
-          placement: 'topRight',
-          key: 'user-remove-from-project',
-        });
-      }
-      if (ctx?.row) {
-        ctx.row.classList.remove('ant-table-row-remove');
-      }
+      notifyError({
+        message: isProblem(error, ErrorCode.Forbidden)
+          ? 'You are not authorized to remove this user from the project.'
+          : 'Failed to remove user from project. Please try again.',
+        placement: 'topRight',
+        key: 'user-remove-from-project',
+      });
+      ctx?.row?.classList.remove('ant-table-row-remove');
     },
     async onSuccess() {
       notifySuccess({
-        message: `User "${user.name}" removed from project successfully`,
+        message: `User "${rowName(user)}" removed from project successfully`,
         placement: 'topRight',
         key: 'user-remove-from-project',
+      });
+      await queryClient.invalidateQueries({
+        queryKey: workspaceManagerKeys.projectDetail(context),
       });
     },
     onSettled: invalidate,
   });
 
-  if (!user.invite_accepted) {
-    const canCancelPendingInvite = user.id
+  if (!isMember(user)) {
+    const canCancelPendingInvite = user.inviteeUserId
       ? canChangeProjectMemberRole({
           viewerId: session?.user.id,
-          targetUserId: user.id,
+          targetUserId: user.inviteeUserId,
           virtualLabOwnerId,
           virtualLabAdmins,
           projectAdmins,
@@ -884,7 +826,7 @@ function ProjectRoleModifier({
 
     return (
       <CancelProjectInvitation
-        user={user}
+        invite={user}
         targetVirtualLabId={targetVirtualLabId}
         targetProjectId={targetProjectId}
       />
@@ -893,7 +835,7 @@ function ProjectRoleModifier({
 
   const canChangeRole = canChangeProjectMemberRole({
     viewerId: session?.user.id,
-    targetUserId: user.id,
+    targetUserId: user.userId,
     virtualLabOwnerId,
     virtualLabAdmins,
     projectAdmins,
@@ -981,69 +923,77 @@ function ProjectMembersListing({
   targetProjectId: string;
 }) {
   const { data: session } = useSession();
+  const context = { virtualLabId: targetVirtualLabId, projectId: targetProjectId };
   const {
-    virtualLabAdmins,
     virtualLabOwnerId,
-    projectAdmins,
     isVirtualLabAdmin,
     isProjectAdmin,
     isLoading: isMembershipLoading,
-  } = useWorkspaceMembership({
-    virtualLabId: targetVirtualLabId,
-    projectId: targetProjectId,
-  });
+  } = useWorkspaceMembership(context);
   const tableSlotRef = useRef<HTMLDivElement>(null);
   const [tableBodyScrollY, setTableBodyScrollY] = useState<number>();
 
-  const { data: team, isLoading } = useQuery({
-    queryKey: keyBuilder.listProjectTeam({
-      virtualLabId: targetVirtualLabId,
-      projectId: targetProjectId,
-    }),
-    queryFn: () =>
-      listProjectMembers({ virtualLabId: targetVirtualLabId, projectId: targetProjectId }),
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: Number.POSITIVE_INFINITY,
+  const [
+    { data: members, isLoading: membersLoading },
+    { data: invites, isLoading: invitesLoading },
+    { data: labMembers },
+    { data: project },
+  ] = useQueries({
+    queries: [
+      {
+        queryKey: workspaceManagerKeys.projectMembers(context, TEAM_PAGE),
+        queryFn: () => getProjectMembers({ context, ...TEAM_PAGE }),
+      },
+      {
+        queryKey: workspaceManagerKeys.projectInvites(context, TEAM_PAGE),
+        queryFn: () => getProjectInvites({ context, ...TEAM_PAGE }),
+      },
+      {
+        queryKey: workspaceManagerKeys.labMembers(targetVirtualLabId, TEAM_PAGE),
+        queryFn: () => getVirtualLabMembers({ virtualLabId: targetVirtualLabId, ...TEAM_PAGE }),
+      },
+      {
+        queryKey: workspaceManagerKeys.projectDetail(context),
+        queryFn: () => getProject({ context }),
+      },
+    ],
   });
+  const isLoading = membersLoading || invitesLoading;
 
-  const ownerId = team?.data?.owner_id;
-  const users = team?.data?.users;
+  const ownerId = project?.ownerId;
+  const virtualLabAdmins = useMemo(() => adminIds(labMembers?.items), [labMembers]);
+  const projectAdmins = useMemo(() => adminIds(members?.items), [members]);
+  const users: TTeamRow[] = useMemo(
+    () => [...(members?.items ?? []), ...(invites?.items ?? [])],
+    [members, invites]
+  );
 
-  const columns: Array<ColumnType<Member>> = useMemo(
+  const columns: Array<ColumnType<TTeamRow>> = useMemo(
     () => [
       {
         title: 'name',
         dataIndex: 'name',
         key: 'name',
-        render: (_: string, record: Member, indx) => (
+        render: (_: string, record: TTeamRow, indx) => (
           <div className="flex w-full min-w-0 items-center justify-between gap-4">
             <div className="flex min-w-0 flex-1 items-start justify-start">
               <MemberAvatarCasual
                 withEmail
-                isOwner={ownerId === record.id || virtualLabAdmins?.includes(record.id)}
-                shape={record.role === 'admin' ? 'square' : 'circle'}
-                key={`project-avatar-${record.id ?? record.email}`}
+                isOwner={
+                  isMember(record) &&
+                  (ownerId === record.userId || virtualLabAdmins.includes(record.userId))
+                }
+                shape={record.role === Role.Admin ? 'square' : 'circle'}
+                key={`project-avatar-${rowKey(record)}`}
                 index={indx}
                 size="small"
                 layout="horizontal"
-                id={record.id ?? record.email}
-                email={record.email}
+                id={rowKey(record)}
+                email={record.email ?? ''}
                 role={record.role}
-                pending={!record.invite_accepted}
-                name={
-                  record.id
-                    ? compact([get(record, 'first_name'), get(record, 'last_name')]).join(' ') ||
-                      get(record, 'username') ||
-                      record.email
-                    : record.email
-                }
-                initials={extractInitials(
-                  record.id
-                    ? compact([get(record, 'first_name'), get(record, 'last_name')]).join(' ') ||
-                        get(record, 'username') ||
-                        record.email
-                    : record.email
-                )}
+                pending={!isMember(record)}
+                name={rowName(record)}
+                initials={extractInitials(rowName(record))}
                 pendingIcon={{
                   envelop: '#90a1b9',
                   halfCircle: '#002766',
@@ -1051,7 +1001,7 @@ function ProjectMembersListing({
                 cls={{
                   text: classNames(
                     'text-primary-9! w-full',
-                    record.invite_accepted ? 'font-bold' : 'font-light'
+                    isMember(record) ? 'font-bold' : 'font-light'
                   ),
                   avatar: 'p-7!',
                   email: 'text-primary-8!',
@@ -1090,12 +1040,11 @@ function ProjectMembersListing({
   const orderedUsers = useMemo(
     () =>
       sortBy(users, [
-        (member) => (member.id === ownerId ? 0 : 1),
-        (member) => (member.id === session?.user.id ? 0 : 1),
-        (member) => (member.invite_accepted && member.role === 'admin' ? 0 : 1),
-        (member) => (member.invite_accepted && member.role === 'member' ? 0 : 1),
-        (member) => (member.invite_accepted ? 0 : 1),
-        'created_at',
+        (member) => (isMember(member) && member.userId === ownerId ? 0 : 1),
+        (member) => (isMember(member) && member.userId === session?.user.id ? 0 : 1),
+        (member) => (isMember(member) && member.role === Role.Admin ? 0 : 1),
+        (member) => (isMember(member) && member.role === Role.Member ? 0 : 1),
+        (member) => (isMember(member) ? 0 : 1),
       ]),
     [users, ownerId, session?.user.id]
   );
@@ -1139,7 +1088,7 @@ function ProjectMembersListing({
             columns={columns}
             showHeader={false}
             size="middle"
-            rowKey={(record) => record.id ?? record.email}
+            rowKey={rowKey}
             rootClassName={cn(
               '[&_.ant-spin-blur]:opacity-0',
               '[&_.ant-table-wrapper]:bg-white!',

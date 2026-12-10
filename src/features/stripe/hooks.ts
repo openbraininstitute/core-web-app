@@ -1,28 +1,38 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useState } from 'react';
 
-import { getSetupIntent } from '@/api/virtual-lab-svc/queries/payment';
+import { createSetupIntent } from '@/api/workspace-manager/queries/billing';
+import { idempotencyKey } from '@/api/workspace-manager/utils';
 import { getStripe } from '@/features/stripe/client';
 import { confirmStripeSetupPaymentMethod } from '@/features/stripe/confirm-setup';
 import { keyBuilder as externalKeyBuilder } from '@/ui/use-query-keys/third-parties';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 
 import type { Stripe, StripeElements } from '@stripe/stripe-js';
 import type { User } from 'next-auth';
-import type { TBillingAddress } from '@/api/virtual-lab-svc/queries/types';
+import type { TBillingAddressInput } from '@/api/workspace-manager/types/schema';
 
-export function useSetupIntentQuery({
-  enabled = true,
-  virtualLabId,
-}: {
-  enabled?: boolean;
-  virtualLabId: string;
-}) {
-  return useQuery({
-    queryKey: externalKeyBuilder.stripeSetupIntent({ virtualLabId }),
-    queryFn: getSetupIntent,
-    enabled,
-    staleTime: 0,
-    gcTime: 0,
-  });
+function setupIntentOptions(key: string) {
+  return {
+    queryKey: workspaceManagerKeys.setupIntent(key),
+    queryFn: () => createSetupIntent({ idempotencyKey: key }),
+    staleTime: Infinity,
+  };
+}
+
+/** One SetupIntent per mount; `refetch` makes a new one (new Idempotency-Key) once the old is used. */
+export function useSetupIntentQuery({ enabled = true }: { enabled?: boolean } = {}) {
+  const queryClient = useQueryClient();
+  const [key, setKey] = useState(idempotencyKey);
+  const query = useQuery({ ...setupIntentOptions(key), enabled });
+
+  const refetch = useCallback(async () => {
+    const next = idempotencyKey();
+    await queryClient.fetchQuery(setupIntentOptions(next)).catch(() => undefined);
+    setKey(next);
+  }, [queryClient]);
+
+  return { data: query.data, isLoading: query.isLoading, refetch };
 }
 
 export function useStripeInstanceQuery({ enabled = true }: { enabled?: boolean } = {}) {
@@ -41,7 +51,7 @@ export async function resolvePaymentMethodId({
   stripe,
   user,
 }: {
-  billingAddress: TBillingAddress;
+  billingAddress: TBillingAddressInput;
   cachedPaymentMethodId: string | null;
   elements: StripeElements;
   returnUrl: string;

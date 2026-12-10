@@ -7,7 +7,8 @@ import { Form } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 
-import { getVirtualLab, updateVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import { errorMessage, formFieldErrors } from '@/api/workspace-manager/errors';
+import { getVirtualLab, updateVirtualLab } from '@/api/workspace-manager/queries/virtual-lab';
 import { useAppNotification } from '@/components/notification';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
 import { messages } from '@/i18n/en/virtual-lab';
@@ -16,10 +17,10 @@ import { ErrorSoft } from '@/ui/molecules/feedback-card';
 import { createZodFieldValidator } from '@/ui/segments/contribute/shared/helpers';
 import { Label, XInput } from '@/ui/segments/profile/sections/profile-form/elements';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { workspaceManagerKeys } from '@/ui/use-query-keys/workspace-manager';
 import { cn } from '@/utils/css-class';
 
-import type { TVirtualLab } from '@/api/virtual-lab-svc/queries/types';
+import type { TVirtualLabWithCourse } from '@/api/workspace-manager/types/schema';
 
 export const VirtualLabFormSchema = z.object({
   name: z
@@ -32,7 +33,7 @@ export const VirtualLabFormSchema = z.object({
 export type TVirtualLabFormValues = z.infer<typeof VirtualLabFormSchema>;
 
 type Props = {
-  virtualLab: TVirtualLab;
+  virtualLab: TVirtualLabWithCourse;
   virtualLabId: string;
 };
 
@@ -61,30 +62,24 @@ function VirtualLabOverviewForm({ virtualLab, virtualLabId }: Props) {
     mutationFn: (values: TVirtualLabFormValues) =>
       updateVirtualLab({
         virtualLabId,
-        updatePayload: { name: values.name.trim() },
+        body: { name: values.name.trim() },
       }),
-    onSuccess: async () => {
+    onSuccess: async (lab) => {
       successNotify({
         message: messages.RenameVirtualLabSucceedTitle,
         description: messages.RenameVirtualLabSucceedDescription,
         placement: 'topRight',
         key: 'virtual-lab-overview-update-success',
       });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: keyBuilder.getOneLab({ virtualLabId }) }),
-        queryClient.invalidateQueries({
-          predicate: (query) => {
-            const [key, _] = query.queryKey as [string, any];
-            return key === 'workspace/list-filtered-virtual-labs';
-          },
-        }),
-      ]);
+      queryClient.setQueryData(workspaceManagerKeys.labDetail(virtualLabId), lab);
+      await queryClient.invalidateQueries({ queryKey: workspaceManagerKeys.myVirtualLabs() });
       setIsEditing(false);
     },
-    onError: () => {
+    onError: (error) => {
+      form.setFields(formFieldErrors<TVirtualLabFormValues>(error));
       errorNotify({
         message: messages.RenameVirtualLabFailedTitle,
-        description: messages.RenameVirtualLabFailedDescription,
+        description: errorMessage(error, messages.RenameVirtualLabFailedDescription),
         placement: 'topRight',
         key: 'virtual-lab-overview-update-error',
       });
@@ -208,11 +203,9 @@ export function VirtualLabOverview({ virtualLabId }: { virtualLabId: string }) {
     refetch,
     isLoading: isLabLoading,
   } = useQuery({
-    queryKey: keyBuilder.getOneLab({ virtualLabId }),
-    queryFn: () => getVirtualLab({ id: virtualLabId }),
+    queryKey: workspaceManagerKeys.labDetail(virtualLabId),
+    queryFn: () => getVirtualLab({ virtualLabId }),
     enabled: Boolean(virtualLabId),
-    gcTime: 0,
-    staleTime: 0,
   });
 
   if (isLabLoading) {

@@ -1,9 +1,7 @@
 'use client';
 
 import { useElements, useStripe } from '@stripe/react-stripe-js';
-import { useQueryClient } from '@tanstack/react-query';
 import { NotificationPlacements } from 'antd/es/notification/interface';
-import { get } from 'es-toolkit/compat';
 import { useSession } from 'next-auth/react';
 import {
   useCallback,
@@ -15,15 +13,12 @@ import {
   useState,
 } from 'react';
 
-import {
-  BillingQuoteRequestFlowDict,
-  type TBillingAddress,
-} from '@/api/virtual-lab-svc/queries/types';
+import { BillingFlow, CreditPurchaseStatus } from '@/api/workspace-manager/types/schema';
 import { useAppNotification } from '@/components/notification';
 import { CreditsAmountInput, useCreditConversionQuery } from '@/features/credits';
 import { BillingSummary } from '@/features/payments/billing-summary';
-import { useBillingQuoteQuery } from '@/features/payments/hooks';
-import { useCreateStandalonePaymentMutation } from '@/features/payments/standalone/hooks';
+import { useBillingQuoteQuery, useIntentKeys } from '@/features/payments/hooks';
+import { usePurchaseCreditsMutation } from '@/features/payments/standalone/hooks';
 import { StandalonePaymentMethodSection } from '@/features/payments/standalone/payment-method-section';
 import {
   getBackendPaymentErrorDescription,
@@ -33,11 +28,10 @@ import {
 import { resolvePaymentMethodId } from '@/features/stripe/hooks';
 import { formatMinorCurrency } from '@/features/stripe/utils';
 import { messages } from '@/i18n/en/payment';
-import { keyBuilder as userKeyBuilder } from '@/ui/use-query-keys/user';
-import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { StripePaymentElementChangeEvent } from '@stripe/stripe-js';
 import type { User } from 'next-auth';
+import type { TBillingAddressInput } from '@/api/workspace-manager/types/schema';
 
 const MAX_CONVERSIONS_PER_TRANSACTION = 10;
 
@@ -55,13 +49,13 @@ export function StandalonePaymentForm({
   onCancel: () => void;
   onSetupIntentRefreshNeeded: () => Promise<void>;
 }) {
-  const queryClient = useQueryClient();
   const elements = useElements();
   const stripe = useStripe();
   const { data: session } = useSession();
   const { success: successNotify, error: errorNotify } = useAppNotification();
-  const createStandalonePayment = useCreateStandalonePaymentMutation();
-  const [billingAddress, setBillingAddress] = useState<TBillingAddress | null>(null);
+  const purchaseCredits = usePurchaseCreditsMutation();
+  const purchaseKeys = useIntentKeys();
+  const [billingAddress, setBillingAddress] = useState<TBillingAddressInput | null>(null);
   const [credits, setCredits] = useState<number | undefined>(undefined);
   const [isPaying, setIsPaying] = useState(false);
   const [saveBillingAddressToProfile, setSaveBillingAddressToProfile] = useState<boolean>(false);
@@ -106,27 +100,27 @@ export function StandalonePaymentForm({
     () =>
       billingAddress?.country && debouncedCredits
         ? {
-            flow: BillingQuoteRequestFlowDict.Standalone,
-            virtual_lab_id: virtualLabId,
+            flow: BillingFlow.Standalone,
             credits: debouncedCredits,
             currency: 'chf',
-            billing_address: billingAddress,
+            billingAddress,
           }
         : null,
-    [billingAddress, debouncedCredits, virtualLabId]
+    [billingAddress, debouncedCredits]
   );
 
   const quote = useBillingQuoteQuery({
-    payload: quotePayload,
-    enabled: Boolean(quotePayload) && conversionAllowed,
+    virtualLabId,
+    body: quotePayload,
+    enabled: conversionAllowed,
   });
 
   const conversionText = conversion.data
-    ? formatMinorCurrency(conversion.data.amount, conversion.data.currency)
+    ? formatMinorCurrency(conversion.data.subtotalMinor, conversion.data.currency)
     : '0.00 CHF';
 
-  const savingsText = conversion.data?.discount_pct
-    ? `You saved ${conversion.data.discount_pct}%`
+  const savingsText = conversion.data?.discountPct
+    ? `You saved ${conversion.data.discountPct}%`
     : undefined;
 
   const limitReached = Boolean(conversionKey) && !conversionAllowed;
@@ -198,46 +192,42 @@ export function StandalonePaymentForm({
     }
 
     try {
-      await createStandalonePayment.mutateAsync(
-        {
-          quote_id: quote.data.quote_id,
-          virtual_lab_id: virtualLabId,
-          billing_address: currentBillingAddress,
-          sync_billing_address_to_profile: saveBillingAddressToProfile,
-          payment_method_id: paymentMethodId,
-        },
-        {
-          onSuccess: (res) => {
-            successNotify({
-              message: messages.paymentSuccess
-                .replace('$$credits', credits.toString())
-                .replace('$$price', formatMinorCurrency(res.data.amount_total, res.data.currency)),
-              ...notificationConfig,
-            });
-            clearCachedPaymentMethodId();
-            const accountingKey = keyBuilder.accounting({ virtualLabId });
-            window.setTimeout(() => {
-              void queryClient.invalidateQueries({
-                queryKey: accountingKey,
-              });
-            }, 1_000);
-          },
-          onSettled: async (_, __, vars) => {
-            if (vars.sync_billing_address_to_profile) {
-              await queryClient.invalidateQueries({
-                queryKey: userKeyBuilder.profile(),
-              });
-            }
-          },
+      const body = {
+        quoteUuid: quote.data.uuid,
+        paymentMethodId,
+        syncBillingAddressToProfile: saveBillingAddressToProfile,
+      };
+      const purchase = await purchaseCredits.mutateAsync({
+        virtualLabId,
+        body,
+        idempotencyKey: purchaseKeys.keyFor(JSON.stringify(body)),
+      });
+      if (purchase.status === CreditPurchaseStatus.RequiresAction && purchase.clientSecret) {
+        const { error } = await stripe.handleNextAction({ clientSecret: purchase.clientSecret });
+        if (error) {
+          errorNotify({
+            message: messages.paymentProcessingErrorTitle,
+            description: error.message ?? messages.paymentProcessingErrorFallback,
+            ...notificationConfig,
+          });
+          setIsPaying(false);
+          return;
         }
-      );
+      }
+      successNotify({
+        message: messages.paymentSuccess
+          .replace('$$credits', credits.toString())
+          .replace('$$price', formatMinorCurrency(quote.data.totalMinor, quote.data.currency)),
+        ...notificationConfig,
+      });
+      clearCachedPaymentMethodId();
+      purchaseKeys.reset();
       onCancel();
       setIsPaying(false);
     } catch (error) {
-      const code = get(error, 'cause.code', 'DEFAULT');
       errorNotify({
         message: messages.paymentProcessingErrorTitle,
-        description: getBackendPaymentErrorDescription(code, 'standalone'),
+        description: getBackendPaymentErrorDescription(error, 'standalone'),
         ...notificationConfig,
       });
       setIsPaying(false);
