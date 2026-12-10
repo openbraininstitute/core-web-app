@@ -6,9 +6,9 @@ import {
   TaskConfigSelectionCard,
   WORKFLOW_CHECKBOX,
 } from '@/features/scan-config/components/shared/task-config-selection-card';
-import { TASK_STATUS_QUERY_KEY_HEAD } from '@/features/task-runner';
 import { useTaskConfigExecution } from '@/features/task-runner/hooks/queries';
 import { useBalanceRefreshOnTaskCompletion } from '@/features/task-runner/hooks/use-balance-refresh';
+import { keyBuilderWorkflowStatus } from '@/ui/use-query-keys/workflow-status';
 import { cn } from '@/utils/css-class';
 
 import type {
@@ -165,7 +165,7 @@ function TaskConfigSelectionCardWithStatus<TMeta extends Record<string, unknown>
   useEffect(() => {
     if (execution !== undefined) {
       queryClient.invalidateQueries({
-        queryKey: [TASK_STATUS_QUERY_KEY_HEAD, { campaignId, context }],
+        queryKey: keyBuilderWorkflowStatus.campaign(campaignId, context),
       });
       onExecutionLoad(config.id, execution);
     }

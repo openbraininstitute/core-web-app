@@ -1,5 +1,6 @@
 'use client';
 
+import { omit } from 'es-toolkit';
 import Link from 'next/link';
 
 import { type TViewVariant, ViewVariant } from '@/constants';
@@ -8,7 +9,28 @@ import { cn } from '@/utils/css-class';
 
 import { Button } from './button';
 
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+
+/** what a wrapper such as a Radix `Trigger asChild` adds to the button: handlers, aria, ref */
+type TButtonPassThrough = Omit<
+  ComponentProps<'button'>,
+  'children' | 'className' | 'disabled' | 'onClick' | 'type'
+>;
+
+const OWN_PROPS = [
+  'children',
+  'icon',
+  'variant',
+  'destructive',
+  'prominent',
+  'compact',
+  'disabled',
+  'disabledReason',
+  'testId',
+  'kind',
+  'onClick',
+  'href',
+] as const;
 
 export const ActionKind = {
   Button: 'button',
@@ -31,11 +53,11 @@ type Props = {
   /** lands on the rendered control, whether it is a button or a link */
   testId?: string;
 } & (
-  | {
+  | ({
       kind: typeof ActionKind.Button;
       onClick?: () => void;
       href?: never;
-    }
+    } & TButtonPassThrough)
   | {
       kind: typeof ActionKind.Link;
       href: string;
@@ -131,6 +153,7 @@ export function Action(props: Props) {
     </Button>
   ) : (
     <Button
+      {...(props.kind === ActionKind.Button ? omit(props, OWN_PROPS) : {})}
       rounded
       type="button"
       variant={buttonVariant}

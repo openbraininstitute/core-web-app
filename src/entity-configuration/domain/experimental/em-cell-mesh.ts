@@ -31,5 +31,5 @@ export const EmCellMesh: EntityCoreTypeConfig<IEMCellMesh> = {
   isCopyable: true,
   isSimulatable: false,
   isContributable: true,
-  isDeletable: false,
+  isDeletable: true,
 } as const;

@@ -11,11 +11,9 @@ import {
 } from '@/entity-configuration/domain/simulation/simulation-campaign';
 import { CampaignScanCards } from '@/features/data-grid/bindings/entitycore/renderers/campaign-scan-cards';
 import { EMPTY_PLACEHOLDER } from '@/features/data-grid/renderers/aggrid/empty-cell';
-import {
-  TASK_STATUS_POLL_INTERVAL_MS,
-  TASK_STATUS_QUERY_KEY_HEAD,
-} from '@/features/task-runner/constants';
+import { TASK_STATUS_POLL_INTERVAL_MS } from '@/features/task-runner/constants';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
+import { keyBuilderWorkflowStatus } from '@/ui/use-query-keys/workflow-status';
 
 import {
   aggregateCampaignStatus,
@@ -96,10 +94,10 @@ function SimulationCampaignStatusCell({
   return (
     <CampaignStatusBadgePopover
       fetchStatus={() => fetchCampaignStatus({ id: campaignId, context: workspace })}
-      statusQueryKey={[TASK_STATUS_QUERY_KEY_HEAD, { campaignId, context: workspace }]}
+      statusQueryKey={keyBuilderWorkflowStatus.campaign(campaignId, workspace)}
       enabled={enabled}
       fetchScanRows={() => fetchCampaignScanRows({ id: campaignId, context: workspace })}
-      scanQueryKey={['campaign-scan-rows', { campaignId, context: workspace }]}
+      scanQueryKey={keyBuilderWorkflowStatus.scanRows(campaignId, workspace)}
       title={`${simName ?? 'Simulation'} execution status`}
     />
   );
@@ -154,7 +152,7 @@ export function CampaignStatusBadgePopover({
     isLoading: scanLoading,
     error: scanError,
   } = useQuery({
-    queryKey: scanQueryKey ?? ['campaign-scan-rows', title],
+    queryKey: scanQueryKey ?? keyBuilderWorkflowStatus.scanRowsByTitle(title),
     queryFn: () => (fetchScanRows ? fetchScanRows() : Promise.resolve([] as unknown[])),
     enabled: Boolean(fetchScanRows) && open,
     staleTime: 30_000,

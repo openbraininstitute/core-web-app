@@ -17,6 +17,7 @@ export const SingleNeuronCircuit: EntityCoreTypeConfig<ICircuit> = {
   group: EntityTypeGroup.Models,
   title: 'Synaptome',
   extendedType: ExtendedEntitiesTypeDict.SingleNeuronCircuit,
+  isDeletable: true,
   type: EntityTypeDict.Circuit,
   slug: EntitySlug.Circuit,
   api: {
