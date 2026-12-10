@@ -76,25 +76,6 @@ describe('TaskIOFileItem badge', () => {
     expect(container.querySelector('[data-file-name]')).toHaveAttribute('data-file-name', name);
   });
 
-  it('shows a detail after the name, whole, and names the row by both', () => {
-    const { container } = render(
-      <TaskIOFileItem
-        file={makeFile({ path: 'result.json' })}
-        name="Skeletonized morphology"
-        detail="bd25e031-e669-41f3-bf16-bf06d62e8cbc"
-        onSelect={vi.fn()}
-      />
-    );
-
-    // the name is not split into head and tail: the detail is what gives way
-    expect(screen.getByText('Skeletonized morphology')).toBeInTheDocument();
-    expect(screen.getByText('bd25e031-e669-41f3-bf16-bf06d62e8cbc')).toBeInTheDocument();
-    const row = container.querySelector('[data-file-name]');
-    const fullName = 'Skeletonized morphology (bd25e031-e669-41f3-bf16-bf06d62e8cbc)';
-    expect(row).toHaveAttribute('data-file-name', fullName);
-    expect(row).toHaveAttribute('title', fullName);
-  });
-
   it('leaves a short name in one piece', () => {
     render(<TaskIOFileItem file={makeFile({ path: 'result.json' })} onSelect={vi.fn()} />);
 

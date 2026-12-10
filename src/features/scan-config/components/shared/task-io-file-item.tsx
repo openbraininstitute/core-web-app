@@ -22,64 +22,16 @@ function splitName(name: string | undefined): { head: string; tail: string } {
   return { head: name.slice(0, cut), tail: name.slice(cut) };
 }
 
-/**
- * A row's name. Alone, its tail is pinned so a run id survives the ellipsis. With a detail, the
- * name takes the whole first line and the detail, muted, shares the second with the tag.
- */
-function RowName({
-  name,
-  detail,
-  selected,
-}: {
-  name?: string;
-  detail?: string;
-  selected?: boolean;
-}) {
-  const { head, tail } = splitName(name);
-  return (
-    <>
-      <div
-        className={classNames(
-          'flex min-w-20 items-baseline overflow-hidden font-semibold whitespace-nowrap text-left',
-          detail ? 'basis-full' : 'flex-1 basis-0',
-          selected ? 'text-white' : 'text-primary-9'
-        )}
-      >
-        {detail ? (
-          <span className="min-w-0 truncate">{name}</span>
-        ) : (
-          <>
-            <span className="min-w-0 truncate">{head}</span>
-            {tail && <span className="shrink-0">{tail}</span>}
-          </>
-        )}
-      </div>
-      {detail && (
-        <span
-          className={classNames(
-            'min-w-0 flex-1 basis-0 truncate text-left text-sm',
-            selected ? 'text-white/70' : 'text-neutral-5'
-          )}
-        >
-          {detail}
-        </span>
-      )}
-    </>
-  );
-}
-
 type Props = {
   id?: string;
   name?: string;
   file: TActivityCustomFile;
   selected?: boolean;
   label?: ReactNode;
-  /** a second name after the first, muted; it gives way first, so the first stays readable */
-  detail?: string;
   onSelect: (file: TActivityCustomFile) => void;
 };
 
-export function TaskIOFileItem({ id, name, file, selected, label, detail, onSelect }: Props) {
+export function TaskIOFileItem({ id, name, file, selected, label, onSelect }: Props) {
   const asset = isAssetBackedFile(file) ? file.asset : undefined;
   const assetPath = isAssetBackedFile(file) ? file.assetPath : undefined;
   const fileName = assetPath?.split('/').at(-1) ?? asset?.path.split('/').at(-1);
@@ -94,19 +46,17 @@ export function TaskIOFileItem({ id, name, file, selected, label, detail, onSele
         : fileName);
   // a directory asset has no extension to fall back on, and "figures" is not a format
   const badgeContent = label ?? (isDirectory ? 'folder' : fileName?.split('.').at(-1));
-  const fullName = detail ? `${displayName} (${detail})` : displayName;
+  const { head, tail } = splitName(displayName);
 
   return (
     <button
       id={id}
       data-testid={`task-io-file-item-${id}`}
-      data-file-name={fullName}
+      data-file-name={displayName}
       type="button"
-      title={fullName}
+      title={displayName}
       className={classNames(
-        'group flex w-full cursor-pointer items-center justify-between gap-x-4 rounded-4xl border p-4 transition-colors',
-        // with a detail, the name takes the whole first line; the detail and the tag share the second
-        detail ? 'flex-wrap gap-y-2' : 'flex-nowrap',
+        'group flex w-full cursor-pointer flex-nowrap items-center justify-between gap-x-4 rounded-4xl border p-4 transition-colors',
         'shadow-[0_1px_2px_rgba(16,24,40,0.06)]',
         selected
           ? 'border-transparent bg-[linear-gradient(95.07deg,#003A8C_42.23%,#001026_109.71%)]'
@@ -114,7 +64,15 @@ export function TaskIOFileItem({ id, name, file, selected, label, detail, onSele
       )}
       onClick={() => onSelect(file)}
     >
-      <RowName name={displayName} detail={detail} selected={selected} />
+      <div
+        className={classNames(
+          'flex min-w-20 flex-1 basis-0 items-baseline overflow-hidden font-semibold whitespace-nowrap text-left',
+          selected ? 'text-white' : 'text-primary-9'
+        )}
+      >
+        <span className="min-w-0 truncate">{head}</span>
+        {tail && <span className="shrink-0">{tail}</span>}
+      </div>
       <span
         className={classNames(
           // Its margins pulled in, a tag of two lines reaches into the row's padding
