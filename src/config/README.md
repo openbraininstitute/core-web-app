@@ -174,7 +174,7 @@ For example, if `VIRTUAL_LAB_API_URL` is not provided, it defaults to `${API_ORI
 
 ### Client-Side
 
-- Reads from `window.__ENV__` (set by `/env.js`) or `process.env`
+- Reads from `window.__ENV__` (injected via script tag) or `process.env`
 - Validates with `clientSchema` (only public properties)
 - Applies API URL transforms
 - Caches result
@@ -201,8 +201,9 @@ Environment Variables (Runtime)
          ↓
   getClientEnvInjectionConfig() → Extracts client subset
          ↓
-  Served as window.__ENV__ by /env.js (src/app/env.js, per request, no-store),
-  loaded by a blocking <script src> in the root layout's head, so the layout stays prerenderable
+  Injected as window.__ENV__ (Script tag in HTML)
+         ↓
+  ConfigProvider (React Context)
          ↓
   useConfig() or config
 ```

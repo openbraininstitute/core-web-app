@@ -1,11 +1,9 @@
 import Link from 'next/link';
-import { Suspense } from 'react';
 
 import SocialMediaLinks from '@/ui/segments/landing/components/social-media-links/social-media-links';
 import { informationFont } from '@/ui/segments/landing/information-font';
 import { classNames } from '@/util/utils';
 
-import { CurrentYear } from './current-year';
 import NewsletterDisclosure from './newsletter-disclosure';
 import NewsLetterSubscription from './newsletter-subscription';
 
@@ -44,12 +42,7 @@ export default function FooterPanel({ className, socialMediaLinks }: FooterPanel
           <Link href="/" className={styles.brand}>
             Open Brain Institute
           </Link>
-          <small className={styles.copyright}>
-            ©{' '}
-            <Suspense fallback={null}>
-              <CurrentYear />
-            </Suspense>
-          </small>
+          <small className={styles.copyright}>© {new Date().getFullYear()}</small>
         </div>
         <nav className={styles.links} aria-label="Footer navigation">
           {FOOTER_LINKS.map((link) => (

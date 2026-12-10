@@ -36,7 +36,7 @@ export const GLOSSARY_PARAMS = {
 
 export const loadGlossaryParams = createLoader(GLOSSARY_PARAMS);
 
-/** A search as the cache keys it: trimmed, lower case, and no longer than a term's name could be. */
+/** A search as the server reads it: trimmed, lower case, and no longer than a term's name could be. */
 export const normaliseGlossaryQuery = (query: string) => query.trim().toLowerCase().slice(0, 64);
 
 /** Each category's colour, for its tag and dot: [text, fill]. */

@@ -1,8 +1,24 @@
-import { clientConfig } from '@/config/client';
+'use client';
+
+import { createContext, type ReactNode, useContext } from 'react';
 
 import type { ClientConfig } from '@/config/schema';
 
-/** The client config: `window.__ENV__` in the browser (see app/env.js), the environment on the server. */
+const ConfigContext = createContext<ClientConfig | null>(null);
+
+interface ConfigProviderProps {
+  config: ClientConfig;
+  children: ReactNode;
+}
+
+export function ConfigProvider({ config, children }: ConfigProviderProps) {
+  return <ConfigContext.Provider value={config}>{children}</ConfigContext.Provider>;
+}
+
 export function useConfig(): ClientConfig {
-  return clientConfig;
+  const config = useContext(ConfigContext);
+  if (!config) {
+    throw new Error('useConfig must be used within a ConfigProvider');
+  }
+  return config;
 }

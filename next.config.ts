@@ -37,9 +37,6 @@ const config: NextConfig = {
   },
   productionBrowserSourceMaps: !isPreviewBuild,
   experimental: {
-    // instant-navigation checks (dev only) run on the segments that opt in with `instant`, as each
-    // route is moved to a static shell, instead of flagging every route that reads the session
-    instantInsights: { validationLevel: 'manual-warning' },
     turbopackFileSystemCacheForDev: true,
     serverSourceMaps: !isPreviewBuild,
   },
@@ -89,9 +86,6 @@ const config: NextConfig = {
   reactStrictMode: true,
   compress: false,
   output: 'standalone',
-  cacheComponents: true,
-  // today's prefetching kept while routes move to static shells one at a time (Next's adoption guide)
-  partialPrefetching: false,
   serverExternalPackages: [
     '@sentry/nextjs',
     '@opentelemetry/instrumentation',
@@ -157,9 +151,9 @@ const config: NextConfig = {
         headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
       },
       { source: '/', headers: cacheHeader },
-      // Single-segment public landing pages (excluding `/app/*`, `/api/*` and the per-request `/env.js`).
+      // Single-segment public landing pages (excluding `/app/*` and `/api/*`).
       // `[^/]+` keeps the match to one segment so nested routes don't pick this up.
-      { source: '/:segment((?!app|api|env\\.js$)[^/]+)', headers: cacheHeader },
+      { source: '/:segment((?!app|api)[^/]+)', headers: cacheHeader },
     ];
   },
   async redirects() {

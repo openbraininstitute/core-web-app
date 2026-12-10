@@ -5,6 +5,7 @@ import { DM_Serif_Text, Gabarito, Titillium_Web } from 'next/font/google';
 import { type ReactNode, Suspense } from 'react';
 
 import MatomoAnalyticsConsent from '@/components/Matomo';
+import { ConfigProvider, getClientEnvInjectionConfig } from '@/config';
 import { APP_ROOT_ATTRIBUTE } from '@/hooks/app-root-attribute';
 
 import '@/styles/globals.css';
@@ -31,21 +32,29 @@ type RootLayoutProps = {
   children: ReactNode;
 };
 
-export default function RootLayout({ children }: RootLayoutProps) {
+export default async function RootLayout({ children }: RootLayoutProps) {
+  const config = getClientEnvInjectionConfig();
+
   return (
     <html
       lang="en"
       className={`${titilliumWeb.variable} ${gabarito.variable} ${DMSerifText.variable}`}
     >
       <head>
-        {/* blocking on purpose: window.__ENV__ must be set before the app's scripts run */}
-        <script src="/env.js" />
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: <false positive>
+          dangerouslySetInnerHTML={{
+            __html: `window.__ENV__=${JSON.stringify(config)};`,
+          }}
+        />
       </head>
       <body>
-        <div {...{ [APP_ROOT_ATTRIBUTE]: '' }} className="contents">
-          <Suspense fallback={null}>{children}</Suspense>
-        </div>
-        <MatomoAnalyticsConsent />
+        <ConfigProvider config={config}>
+          <div {...{ [APP_ROOT_ATTRIBUTE]: '' }} className="contents">
+            <Suspense fallback={null}>{children}</Suspense>
+          </div>
+          <MatomoAnalyticsConsent />
+        </ConfigProvider>
       </body>
     </html>
   );

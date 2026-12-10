@@ -21,7 +21,7 @@ import type { WorkspaceContext } from '@/types/common';
 
 export async function MainCards({ context }: { context: WorkspaceContext }) {
   const client = getClient();
-  const queryClient = await getQueryClient();
+  const queryClient = getQueryClient();
 
   const quickAccessList = await client.fetch<Array<IQuickAccessList>>(
     getQuickAccessQuery(),

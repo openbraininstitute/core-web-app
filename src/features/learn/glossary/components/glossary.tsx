@@ -1,8 +1,6 @@
 import type { TGlossaryHit, TGlossaryTerm } from '@/features/learn/glossary/types';
 import 'server-only';
 
-import { cacheLife } from 'next/cache';
-
 import { CALLOUT_STYLES, Callout } from '@/features/learn/components/callout';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/features/learn/components/icons';
 import {
@@ -95,21 +93,8 @@ function ResultRow({ item, matches }: TFound) {
   );
 }
 
-/**
- * The list for one search and category, rendered once and kept (`'use cache'`, keyed by both):
- * the terms change only with a deployment, which starts the cache afresh, hence `cacheLife('max')`.
- * A to Z under their letters, or best match first while searching.
- */
-async function CachedResults({
-  query,
-  category,
-}: {
-  query: string;
-  category: TGlossaryCategory | null;
-}) {
-  'use cache';
-  cacheLife('max');
-
+/** The list for one search and category: A to Z under their letters, or best match first while searching. */
+function ResultsList({ query, category }: { query: string; category: TGlossaryCategory | null }) {
   const found: TFound[] = query ? searchGlossary(query) : GLOSSARY_TERMS.map((item) => ({ item }));
   const shown = category ? found.filter(({ item }) => item.category === category) : found;
 
@@ -144,24 +129,18 @@ async function CachedResults({
   ));
 }
 
-/** The glossary's list for the URL's `q` and `field`: the URL is read here, the list comes from the cache. */
+/** The glossary's list for the URL's `q` and `field`. */
 export async function GlossaryResults({ searchParams }: { searchParams: TSearchParams }) {
   const { q, field } = await loadGlossaryParams(searchParams);
-  return <CachedResults query={normaliseGlossaryQuery(q)} category={field} />;
+  return <ResultsList query={normaliseGlossaryQuery(q)} category={field} />;
 }
 
 const LABEL = 'text-[11px] leading-[15px] font-bold tracking-[0.8px] text-label uppercase';
 const STEP =
   'flex h-[34px] items-center gap-[6px] rounded-full border border-rule px-[14px] text-[12px] font-semibold text-primary-8 hover:border-neutral-2 hover:bg-[#f5f9ff]';
 
-/**
- * One term in full, rendered once per term and kept (`'use cache'`, keyed by `id` and `callout`);
- * its links into the platform are relative to the project, so every project shares the entry.
- */
-async function CachedTerm({ id, callout }: { id: string; callout?: number }) {
-  'use cache';
-  cacheLife('max');
-
+/** One term in full; its links into the platform are relative to the project. */
+function TermCard({ id, callout }: { id: string; callout?: number }) {
   const index = GLOSSARY_TERMS.findIndex((t) => t.id === id);
   const term = GLOSSARY_TERMS[index];
   const prev = GLOSSARY_TERMS[(index - 1 + GLOSSARY_TERMS.length) % GLOSSARY_TERMS.length];
@@ -290,9 +269,6 @@ export async function GlossaryTerm({ searchParams }: { searchParams: TSearchPara
   const { term, callout } = await loadGlossaryParams(searchParams);
   const id = GLOSSARY_TERMS.some((t) => t.id === term) ? term : DEFAULT_GLOSSARY_TERM;
   return (
-    <CachedTerm
-      id={id}
-      callout={callout !== null && CALLOUT_STYLES[callout] ? callout : undefined}
-    />
+    <TermCard id={id} callout={callout !== null && CALLOUT_STYLES[callout] ? callout : undefined} />
   );
 }

@@ -45,8 +45,7 @@ export function parseGlossary(files: Record<string, string>): TGlossaryTerm[] {
 
 /**
  * The glossary, bundled from glossary/terms/*.md (a Turbopack `?raw` rule in next.config.ts) and
- * parsed once when this module loads: a bad file fails the build, an edited one hot-reloads in dev,
- * and with Cache Components the result is part of the prerendered page, like any module import.
+ * parsed once when this module loads: a bad file fails the build, an edited one hot-reloads in dev.
  */
 export const GLOSSARY_TERMS = parseGlossary(
   // whole modules: Next 16.4.5's production build renames the export `import: 'default'` reads

@@ -24,10 +24,8 @@ type Props = {
 };
 
 export default async function Layout({ children, params: promisedParams }: Props) {
-  const [{ virtualLabId, projectId }, queryClient] = await Promise.all([
-    promisedParams,
-    getQueryClient(),
-  ]);
+  const { virtualLabId, projectId } = await promisedParams;
+  const queryClient = getQueryClient();
 
   const [{ data, error }, userGroups] = await Promise.all([
     tryCatch(

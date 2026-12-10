@@ -72,12 +72,10 @@ learn/
   `public/images/learn/tutorials/`. `tutorials/content.ts` checks them when it loads (fields,
   category, no `order` twice, the default video is there). The Learn page, the project home's
   Tutorials pages and the left menu's count all read `TUTORIALS`; nothing asks Sanity for them.
-  The glossary follows Next's Cache Components pattern for URL data. Its state is in the URL
-  (`q`, `field`, `term`; parsers in `glossary/constants.ts`, shared by both sides through nuqs). The page
-  hands the client `LearnPage` two server-rendered slots, each behind its own `<Suspense>`:
-  `GlossaryResults` and `GlossaryTerm` (`glossary/components/glossary.tsx`) read the URL, then render a
-  `'use cache'` component keyed by the search and category, or by the term's id
-  (`cacheLife('max')`: the terms change only with a deployment, which starts the cache afresh).
+  The glossary's state is in the URL (`q`, `field`, `term`; parsers in `glossary/constants.ts`,
+  shared by both sides through nuqs). The page hands the client `LearnPage` two server-rendered slots,
+  each behind its own `<Suspense>`: `GlossaryResults` and `GlossaryTerm`
+  (`glossary/components/glossary.tsx`) read the URL and render the list or the term.
   Search (`glossary/search.ts`) is Fuse.js on the server, its index built once per process and
   never sent to the browser: weighted name and abbreviations over the one line over the text, an
   exact name or abbreviation first. The client part (`glossary/components/glossary-controls.tsx`) is the search

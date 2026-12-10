@@ -4,7 +4,6 @@ import { expect, it, vi } from 'vitest';
 import RootPage from '@/app/page';
 import { InviteErrorCodes } from '@/types/virtual-lab/invites';
 
-vi.mock('next/server', () => ({ connection: async () => undefined }));
 vi.mock('@/ui/segments/landing/brains-landing', () => ({ BrainsLanding: () => null }));
 vi.mock('@/ui/segments/landing/landing-first-paint', () => ({ LandingFirstPaint: () => null }));
 vi.mock('@/ui/segments/landing/metadata/metadata', () => ({ generateWebsiteMetadata: vi.fn() }));

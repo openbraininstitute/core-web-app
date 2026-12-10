@@ -3,9 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { wwnRecordings } from '@/features/learn/sources/feeds';
 
-// `cacheLife` only works inside Next's `'use cache'`
-vi.mock('next/cache', () => ({ cacheLife: () => undefined }));
-
 /** One of World Wide Neuro's listing cards: the day as the listing gives it, and the abstract. */
 const card = (id: string, day: string, abstract = 'An abstract.') =>
   `<article data-listing-card><h3><a href="/comp-neuro/seminars/${id}">Talk ${id}</a></h3>` +

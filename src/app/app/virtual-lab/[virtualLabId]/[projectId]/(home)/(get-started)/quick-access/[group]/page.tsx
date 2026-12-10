@@ -50,7 +50,7 @@ export default async function Page({
 }: ServerSideComponentProp<WorkspaceContext & { group: string }, null>) {
   const { group, ...context } = await params;
   const client = getClient();
-  const queryClient = await getQueryClient();
+  const queryClient = getQueryClient();
 
   const [{ data: virtualLab }, { data: quickAccessList }] = await Promise.all([
     tryCatch(
