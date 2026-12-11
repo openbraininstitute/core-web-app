@@ -8,11 +8,9 @@ import {
   ActivityAggregatedStatus,
   ActivityAggregatedStatusSkeleton,
 } from '@/features/task-runner/activity-execution/status';
-import {
-  TASK_STATUS_POLL_INTERVAL_MS,
-  TASK_STATUS_QUERY_KEY_HEAD,
-} from '@/features/task-runner/constants';
+import { TASK_STATUS_POLL_INTERVAL_MS } from '@/features/task-runner/constants';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
+import { keyBuilderWorkflowStatus } from '@/ui/use-query-keys/workflow-status';
 
 import type { WorkspaceContext } from '@/types/common';
 
@@ -28,13 +26,7 @@ export function ActivityStatusCell({ campaignId, context }: Props) {
   const workspace = context ?? { virtualLabId, projectId };
 
   const { data: statusCountMap, isLoading } = useQuery({
-    queryKey: [
-      TASK_STATUS_QUERY_KEY_HEAD,
-      {
-        campaignId,
-        context: workspace,
-      },
-    ],
+    queryKey: keyBuilderWorkflowStatus.campaign(campaignId, workspace),
     queryFn: () =>
       Task.status({
         campaignId,

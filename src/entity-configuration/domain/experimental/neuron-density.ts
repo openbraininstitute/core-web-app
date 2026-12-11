@@ -15,6 +15,7 @@ export const NeuronDensity: EntityCoreTypeConfig<IExperimentalNeuronDensity> = {
   group: EntityTypeGroup.Experimental,
   title: 'Neuron density',
   extendedType: ExtendedEntitiesTypeDict.ExperimentalNeuronDensity,
+  isDeletable: true,
   type: EntityTypeDict.ExperimentalNeuronDensity,
   slug: EntitySlug.ExperimentalNeuronDensity,
   api: {

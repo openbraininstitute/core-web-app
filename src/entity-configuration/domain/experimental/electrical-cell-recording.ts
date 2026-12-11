@@ -25,6 +25,7 @@ export const ElectricalCellRecording: EntityCoreTypeConfig<IElectricalCellRecord
   group: EntityTypeGroup.Experimental,
   title: 'Single cell electrophysiology',
   extendedType: ExtendedEntitiesTypeDict.ElectricalCellRecording,
+  isDeletable: true,
   type: EntityTypeDict.ElectricalCellRecording,
   slug: EntitySlug.ElectricalCellRecording,
   api: {

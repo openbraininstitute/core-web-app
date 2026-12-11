@@ -30,6 +30,10 @@ vi.mock('@/components/notification', () => ({
   }),
 }));
 
+vi.mock('@/api/entity-delete', () => ({
+  getDeletePlan: () => new Promise(() => {}),
+}));
+
 vi.mock('@/hooks/useCopyClipboard', () => ({
   useCopyToClipboard: () => [null, vi.fn(), null, false],
 }));
@@ -112,13 +116,14 @@ describe('ActionMenu test ids', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('marks delete, and omits simulate, for a deletable entity that cannot be simulated', () => {
+  it('marks more actions and its delete item, and omits simulate, for a deletable entity that cannot be simulated', async () => {
     renderActionMenu(
       makeCellMorphology() as EntityTypeValue,
       ExtendedEntitiesTypeDict.CellMorphology
     );
 
-    expect(screen.getByTestId('data-view-action-delete')).toBeInTheDocument();
     expect(screen.queryByTestId('data-view-action-simulate')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('data-view-action-more'));
+    expect(await screen.findByTestId('data-view-action-delete')).toBeInTheDocument();
   });
 });

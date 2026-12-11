@@ -15,6 +15,7 @@ export const BoutonDensity: EntityCoreTypeConfig<IExperimentalBoutonDensity> = {
   group: EntityTypeGroup.Experimental,
   title: 'Bouton density',
   extendedType: ExtendedEntitiesTypeDict.ExperimentalBoutonDensity,
+  isDeletable: true,
   type: EntityTypeDict.ExperimentalBoutonDensity,
   slug: EntitySlug.ExperimentalBoutonDensity,
   api: {

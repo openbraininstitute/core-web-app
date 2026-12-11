@@ -15,6 +15,7 @@ export const Microcircuit: EntityCoreTypeConfig<ICircuit> = {
   group: EntityTypeGroup.Models,
   title: 'Microcircuit',
   extendedType: ExtendedEntitiesTypeDict.Microcircuit,
+  isDeletable: true,
   type: EntityTypeDict.Circuit,
   slug: EntitySlug.Microcircuit,
   api: {

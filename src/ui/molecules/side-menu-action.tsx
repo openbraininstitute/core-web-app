@@ -8,7 +8,13 @@ import { cn } from '@/utils/css-class';
 
 import { Button } from './button';
 
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+
+/** the button's other attributes (aria, handlers), passed through to it */
+type TButtonPassThrough = Omit<
+  ComponentProps<'button'>,
+  'children' | 'className' | 'disabled' | 'onClick' | 'type'
+>;
 
 export const ActionKind = {
   Button: 'button',
@@ -31,11 +37,11 @@ type Props = {
   /** lands on the rendered control, whether it is a button or a link */
   testId?: string;
 } & (
-  | {
+  | ({
       kind: typeof ActionKind.Button;
       onClick?: () => void;
       href?: never;
-    }
+    } & TButtonPassThrough)
   | {
       kind: typeof ActionKind.Link;
       href: string;
@@ -54,6 +60,10 @@ export function Action(props: Props) {
     disabled,
     disabledReason,
     testId,
+    kind: _kind,
+    onClick: _onClick,
+    href: _href,
+    ...buttonProps
   } = props;
   const className = cn(
     // overrides the Button base class's `whitespace-nowrap`, so a long label wraps instead of
@@ -102,9 +112,10 @@ export function Action(props: Props) {
               'group-hover:text-primary-7! group-hover:shadow-sm border-gray-100 group-active:text-white!':
                 variant === ViewVariant.Light,
             },
-          !destructive && !prominent && disabled && 'border-gray-200! text-gray-400!',
-          destructive && 'border-white/40 group-hover:bg-white/10 group-hover:text-white',
-          prominent && !disabled && 'border-white/40 group-hover:bg-white/10 group-hover:text-white'
+          disabled && 'border-gray-200! text-gray-400!',
+          (destructive || prominent) &&
+            !disabled &&
+            'border-white/40 group-hover:bg-white/10 group-hover:text-white'
         )}
       >
         {icon}
@@ -131,6 +142,7 @@ export function Action(props: Props) {
     </Button>
   ) : (
     <Button
+      {...buttonProps}
       rounded
       type="button"
       variant={buttonVariant}

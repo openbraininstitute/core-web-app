@@ -35,6 +35,7 @@ export const EFeatureExtractionResult: EntityCoreTypeConfig<TEFeatureExtractionR
   group: EntityTypeGroup.Experimental,
   title: 'Extracted intracellular e-features',
   extendedType: ExtendedEntitiesTypeDict.EFeatureExtractionResult,
+  isDeletable: true,
   type: EntityTypeDict.TaskResult,
   slug: EntitySlug.EFeatureExtractionResult,
   api: {

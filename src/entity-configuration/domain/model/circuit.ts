@@ -40,6 +40,7 @@ export const Circuit: EntityCoreTypeConfig<ICircuit> = {
   group: EntityTypeGroup.Models,
   title: 'Circuit',
   extendedType: ExtendedEntitiesTypeDict.Circuit,
+  isDeletable: true,
   type: EntityTypeDict.Circuit,
   slug: EntitySlug.Circuit,
   api: {

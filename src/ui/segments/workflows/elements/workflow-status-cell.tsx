@@ -24,12 +24,12 @@ import {
 } from '@/entity-configuration/domain/task-functions';
 import { CampaignStatusBadgePopover } from '@/features/data-grid/bindings/entitycore/renderers/campaign-status-cell';
 import { ScanConfigItemSearchParam } from '@/features/scan-config/helpers';
-import { TASK_STATUS_QUERY_KEY_HEAD } from '@/features/task-runner/constants';
 import { StatusMap } from '@/ui/segments/project/activities/elements/helpers';
 import {
   buildWorkflowActivityResultsHref,
   type TWorkflowActivityTableRow,
 } from '@/ui/segments/workflows/elements/workflow-activity-actions';
+import { keyBuilderWorkflowStatus } from '@/ui/use-query-keys/workflow-status';
 import { cn } from '@/utils/css-class';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
@@ -95,11 +95,8 @@ export function WorkflowStatusCell({
   entityType?: TExtendedEntitiesTypeDict;
 }) {
   const enabled = Boolean(record.id && workspace.virtualLabId && workspace.projectId);
-  const statusQueryKey = [
-    TASK_STATUS_QUERY_KEY_HEAD,
-    { campaignId: record.id, context: workspace },
-  ];
-  const scanQueryKey = ['campaign-scan-rows', { campaignId: record.id, context: workspace }];
+  const statusQueryKey = keyBuilderWorkflowStatus.campaign(record.id, workspace);
+  const scanQueryKey = keyBuilderWorkflowStatus.scanRows(record.id, workspace);
   const cardHref = (id: string) =>
     activity && entityType
       ? buildWorkflowActivityResultsHref({
