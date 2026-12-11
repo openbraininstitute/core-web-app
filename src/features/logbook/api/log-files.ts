@@ -124,24 +124,6 @@ export function artifactTreeOf(artifacts: readonly IArtifact[]): IArtifactFolder
   return folderOfDraft(top);
 }
 
-/** The folders from the top down to the one at `key`. A folder that is gone ends the trail at its deepest parent still there. */
-export function folderTrailOf(top: IArtifactFolder, key: string): readonly IArtifactFolder[] {
-  const trail = [top];
-  let at = top;
-  for (;;) {
-    const inner = at.folders.find((f) => key === f.key || key.startsWith(`${f.key}/`));
-    if (isNil(inner)) return trail;
-    trail.push(inner);
-    at = inner;
-  }
-}
-
-export function searchArtifacts(artifacts: readonly IArtifact[], query: string): IArtifact[] {
-  const needle = query.trim().toLowerCase();
-  if (needle.length === 0) return [...artifacts];
-  return artifacts.filter((a) => a.name.toLowerCase().includes(needle));
-}
-
 export const UPLOAD_ACCEPT =
   '.png,.jpg,.jpeg,.webp,.gif,.svg,.json,.swc,.nrrd,.obj,.hoc,.asc,.abf,.nwb,.h5,.txt,.mod,.pdf,.glb,.gz,.gzip,.tgz,.ipynb,.zip,.md,.markdown,.csv,.py,.sh';
 

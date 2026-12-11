@@ -3,7 +3,6 @@ import { clamp, isNil, isNotNil } from 'es-toolkit';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { match } from 'ts-pattern';
 
-import { PageKind } from '@/api/logbook/types';
 import { PaneSideResizeHandle, ShutPaneBar } from '@/features/circuit-viewer/pane-resize-handle';
 import {
   DEFAULT_ORDER,
@@ -17,7 +16,6 @@ import { EntityDetail } from '@/features/logbook/board/entity-detail';
 import { Home } from '@/features/logbook/board/home';
 import { useLayout } from '@/features/logbook/board/layout';
 import { LogRail } from '@/features/logbook/board/log-rail';
-import { PageOutline } from '@/features/logbook/board/page-outline';
 import { UnsentCopies } from '@/features/logbook/board/unsent-copies';
 import { PageEdits } from '@/features/logbook/collaboration/page-edits';
 import {
@@ -27,7 +25,6 @@ import {
   SEARCH_WAIT_MS,
 } from '@/features/logbook/constants';
 import { PageSkeleton } from '@/features/logbook/elements/skeletons';
-import { Latest } from '@/features/logbook/helpers';
 import { EntityDetailContext, LogRailContext } from '@/features/logbook/log/context';
 import { markSeed } from '@/features/logbook/log/ui-state';
 import { navigate, pathOf } from '@/features/logbook/router';
@@ -35,14 +32,12 @@ import { Layout, RAIL_TAB_NAMES, RailTab, ViewMode } from '@/features/logbook/ty
 import { useDebouncedValue } from '@/hooks/hooks';
 import { cn } from '@/utils/css-class';
 
-import type { IPage } from '@/api/logbook/types';
 import type {
   IBoardProps,
   IEntityTarget,
   ILogOrder,
   ILogRail,
   IMore,
-  IOpenPageHow,
   IScope,
   TRailTab,
   TViewMode,
@@ -100,9 +95,8 @@ export function Board({ me, project, logId, pageId }: IBoardProps) {
   const [railHeldOpen, setRailHeldOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mode, setMode] = useState<TViewMode>(ViewMode.Read);
-  const [railTab, setRailTab] = useState<TRailTab>(RailTab.Pages);
+  const [railTab, setRailTab] = useState<TRailTab>(RailTab.Files);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
-  const [pageOpener] = useState(() => new Latest<((page: IPage) => void) | null>(null));
   const [edits] = useState(() => new PageEdits());
 
   const [seenLayout, setSeenLayout] = useState(layout);
@@ -116,17 +110,6 @@ export function Board({ me, project, logId, pageId }: IBoardProps) {
     if (id !== logId) setMode(ViewMode.Read);
     setDrawerOpen(false);
     navigate(pathOf(project, id));
-  };
-
-  const openPage = (page: IPage, { edit = false, replace = false }: IOpenPageHow = {}): void => {
-    if (edit) setMode(ViewMode.Edit);
-    setDrawerOpen(false);
-    // The log view shows it at once (and drops an artifact shown over it); the address follows.
-    pageOpener.get()?.(page);
-    navigate(
-      pathOf(project, page.researchId, page.kind === PageKind.Main ? null : page.id),
-      replace
-    );
   };
 
   const startNew = (): void =>
@@ -186,7 +169,6 @@ export function Board({ me, project, logId, pageId }: IBoardProps) {
       else openRail();
     },
     close: () => setDrawerOpen(false),
-    pageOpener,
     edits,
   };
 
@@ -199,16 +181,7 @@ export function Board({ me, project, logId, pageId }: IBoardProps) {
       onSlot={setSlot}
       onBack={back}
       onClose={() => setDrawerOpen(false)}
-    >
-      <PageOutline
-        project={project}
-        logId={logId}
-        logName={active?.name ?? 'Research log'}
-        pageId={pageId}
-        edits={edits}
-        onOpen={openPage}
-      />
-    </LogRail>
+    />
   );
   const openDetail = (target: IEntityTarget): void => {
     if (isNotNil(logId)) setDetail({ ...target, logId });

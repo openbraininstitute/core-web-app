@@ -23,11 +23,11 @@ import { NOTICE_SECONDS } from '@/features/logbook/constants';
 import { editorExtensions } from '@/features/logbook/editor/extensions';
 import { insertAfterBlock } from '@/features/logbook/editor/insert';
 import { Latest } from '@/features/logbook/helpers';
-import { ArtifactsTab } from '@/features/logbook/log/artifacts-tab';
 import { EntityPickerContext, useLivePage, useLogRail } from '@/features/logbook/log/context';
 import { EditorHead, PageBody } from '@/features/logbook/log/editor-card';
 import { EntitiesTab } from '@/features/logbook/log/entities-tab';
 import { EntityGridPicker } from '@/features/logbook/log/entity-grid-picker';
+import { FilesTab } from '@/features/logbook/log/files-tab';
 import { HistoryTab } from '@/features/logbook/log/history-tab';
 import { useNotifySettings } from '@/features/logbook/log/notify-settings';
 import { AgentToast, PageEditToast, ToastStack } from '@/features/logbook/log/toasts';
@@ -283,6 +283,20 @@ export function LogPage(props: ILogPageProps) {
     },
     [editor, chrome, artifactId, page, onOpenPage]
   );
+  const showHeading = useCallback(
+    (at: number): void => {
+      if (editor.state.doc.nodeAt(at)?.type.name !== 'heading') return;
+      flushSync(() => {
+        if (isNotNil(artifactId)) onOpenPage(page);
+        chrome.onRevealEditor();
+      });
+      rail?.close();
+      editor.commands.setTextSelection(at + 1);
+      const target = editor.view.nodeDOM(at);
+      if (target instanceof HTMLElement) target.scrollIntoView({ block: 'start' });
+    },
+    [editor, chrome, artifactId, page, onOpenPage, rail]
+  );
 
   const shared: ILogShared = {
     ...props,
@@ -310,19 +324,23 @@ export function LogPage(props: ILogPageProps) {
           .with(RailTab.History, () =>
             createPortal(<HistoryTab {...shared} />, rail.slot as HTMLElement)
           )
-          .with(RailTab.Artifacts, () =>
-            createPortal(
-              <ArtifactsTab active={props.artifactId} onOpen={openArtifact} />,
-              rail.slot as HTMLElement
-            )
-          )
           .with(RailTab.Entities, () =>
             createPortal(
               <EntitiesTab editor={editor} onShow={showBlock} />,
               rail.slot as HTMLElement
             )
           )
-          .with(RailTab.Pages, () => null)
+          .with(RailTab.Files, () =>
+            createPortal(
+              <FilesTab
+                editor={editor}
+                active={props.artifactId}
+                onShow={showHeading}
+                onOpenArtifact={openArtifact}
+              />,
+              rail.slot as HTMLElement
+            )
+          )
           .exhaustive()
       : null;
 
