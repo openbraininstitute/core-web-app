@@ -14,7 +14,6 @@ export enum EnumSection {
   Showcases,
   Notebooks,
   Sfn2025,
-  Gallery,
   Contact,
   Story,
 }
