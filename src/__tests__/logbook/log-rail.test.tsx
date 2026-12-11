@@ -15,28 +15,25 @@ const rail = (tab: TRailTab, onSlot = vi.fn(), onTab = vi.fn()) => (
     onSlot={onSlot}
     onBack={vi.fn()}
     onClose={vi.fn()}
-  >
-    <p>page list</p>
-  </LogRail>
+  />
 );
 
-test('the tabs switch the rail; the page list shows on Pages only', () => {
+test('the tabs switch the rail; each says so until the open page fills it', () => {
   const onTab = vi.fn();
-  const shown = render(rail(RailTab.Pages, vi.fn(), onTab));
-  expect(screen.getByText('page list')).toBeTruthy();
-  fireEvent.click(screen.getByRole('tab', { name: 'Artifacts' }));
-  expect(onTab).toHaveBeenCalledWith(RailTab.Artifacts);
+  const shown = render(rail(RailTab.Files, vi.fn(), onTab));
+  expect(screen.getByText('Files will show once the page is open.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('tab', { name: 'Entities' }));
+  expect(onTab).toHaveBeenCalledWith(RailTab.Entities);
 
-  shown.rerender(rail(RailTab.Artifacts, vi.fn(), onTab));
-  expect(screen.queryByText('page list')).toBeNull();
-  expect(screen.getByText('Artifacts will show once the page is open.')).toBeTruthy();
+  shown.rerender(rail(RailTab.Entities, vi.fn(), onTab));
+  expect(screen.getByText('Entities will show once the page is open.')).toBeTruthy();
 });
 
 test('the slot the open page draws into stays the same node across tab switches', () => {
   const onSlot = vi.fn();
-  const shown = render(rail(RailTab.Artifacts, onSlot));
+  const shown = render(rail(RailTab.Entities, onSlot));
   shown.rerender(rail(RailTab.History, onSlot));
-  shown.rerender(rail(RailTab.Pages, onSlot));
+  shown.rerender(rail(RailTab.Files, onSlot));
   // Attached once and never detached: a portal into it is never torn down by a tab switch.
   expect(onSlot).toHaveBeenCalledTimes(1);
   expect(onSlot.mock.calls[0]?.[0]).toBeInstanceOf(HTMLElement);
@@ -44,18 +41,18 @@ test('the slot the open page draws into stays the same node across tab switches'
 
 test('the tabs are one Tab stop; the arrow keys, Home and End pick the tab beside', () => {
   const onTab = vi.fn();
-  render(rail(RailTab.Pages, vi.fn(), onTab));
-  const pages = screen.getByRole('tab', { name: 'Pages' });
-  expect(pages.tabIndex).toBe(0);
-  expect(screen.getByRole('tab', { name: 'Artifacts' }).tabIndex).toBe(-1);
+  render(rail(RailTab.Files, vi.fn(), onTab));
+  const files = screen.getByRole('tab', { name: 'Files' });
+  expect(files.tabIndex).toBe(0);
+  expect(screen.getByRole('tab', { name: 'Entities' }).tabIndex).toBe(-1);
 
-  fireEvent.keyDown(pages, { key: 'ArrowRight' });
-  expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Artifacts' }));
-  expect(onTab).toHaveBeenLastCalledWith(RailTab.Artifacts);
+  fireEvent.keyDown(files, { key: 'ArrowRight' });
+  expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Entities' }));
+  expect(onTab).toHaveBeenLastCalledWith(RailTab.Entities);
 
-  fireEvent.keyDown(pages, { key: 'ArrowLeft' });
+  fireEvent.keyDown(files, { key: 'ArrowLeft' });
   expect(onTab).toHaveBeenLastCalledWith(RailTab.History);
 
-  fireEvent.keyDown(pages, { key: 'ArrowDown' });
+  fireEvent.keyDown(files, { key: 'ArrowDown' });
   expect(onTab).toHaveBeenCalledTimes(2);
 });

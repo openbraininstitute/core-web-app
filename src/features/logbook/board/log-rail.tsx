@@ -12,8 +12,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { ILogRailProps } from '@/features/logbook/types';
 
 const TABS = [
-  { tab: RailTab.Pages, icon: 'pagesStack' },
-  { tab: RailTab.Artifacts, icon: 'folderChart' },
+  { tab: RailTab.Files, icon: 'folderChart' },
   { tab: RailTab.Entities, icon: 'nodes' },
   { tab: RailTab.History, icon: 'history' },
 ] as const;
@@ -22,16 +21,7 @@ const TAB_CARD =
   'flex h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-fill-card text-[12px] leading-4 font-semibold text-neutral-4 transition-colors duration-150 hover:bg-fill-card-hover aria-selected:bg-primary-0 aria-selected:font-bold aria-selected:text-primary-9 @max-[280px]/rail:h-10';
 
 /** The open log's rail, like a file tree beside an editor. Logs are picked on the home grid, not here. */
-export function LogRail({
-  log,
-  tab,
-  drawer,
-  onTab,
-  onSlot,
-  onBack,
-  onClose,
-  children,
-}: ILogRailProps) {
+export function LogRail({ log, tab, drawer, onTab, onSlot, onBack, onClose }: ILogRailProps) {
   const reduce = useReducedMotion();
   const tabKeys = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')];
@@ -99,29 +89,12 @@ export function LogRail({
             </IconTip>
           ))}
         </div>
-        {tab === RailTab.Pages ? (
-          <nav
-            className="scroll-thin -mt-1.5 -mr-2 -ml-1.5 flex min-h-0 flex-1 flex-col overflow-y-auto pt-1.5 pr-2 pb-2 pl-1.5 [scrollbar-gutter:stable]"
-            aria-label="Pages"
-          >
-            {children}
-          </nav>
-        ) : null}
         {/* Kept mounted so the open page's portal target stays the same node across tab switches. */}
-        <div
-          ref={onSlot}
-          className={
-            tab === RailTab.Pages
-              ? 'hidden'
-              : 'peer -mx-3 flex min-h-0 flex-1 flex-col empty:hidden'
-          }
-        />
+        <div ref={onSlot} className="peer -mx-3 flex min-h-0 flex-1 flex-col empty:hidden" />
         {/* Until the open page fills the slot (loading, or it could not open), say so: CSS only. */}
-        {tab === RailTab.Pages ? null : (
-          <p className="m-0 hidden px-1 text-[13px] leading-normal text-neutral-4 peer-empty:block">
-            {RAIL_TAB_NAMES[tab]} will show once the page is open.
-          </p>
-        )}
+        <p className="m-0 hidden px-1 text-[13px] leading-normal text-neutral-4 peer-empty:block">
+          {RAIL_TAB_NAMES[tab]} will show once the page is open.
+        </p>
       </motion.div>
     </LayoutGroup>
   );
