@@ -49,7 +49,7 @@ function JobName({ job, onOpen }: { job: TAccountingJob; onOpen: (id: string) =>
 
 /** A lab's or a project's jobs; a job opens in a drawer over the list. */
 export function UsageTab({ vlabId, projectId }: { vlabId: string; projectId?: string }) {
-  const names = useLabProjectNames(vlabId);
+  const { names } = useLabProjectNames(vlabId);
   const [jobId, setJobId] = useQueryState(
     'job',
     parseAsString.withOptions({ shallow: true, history: 'push' })

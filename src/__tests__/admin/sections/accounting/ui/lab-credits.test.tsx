@@ -59,13 +59,13 @@ beforeEach(() => {
   });
 });
 
-const renderCredits = (groups = [ACCOUNTING_ADMIN_GROUP]) =>
+const renderCredits = (groups = [ACCOUNTING_ADMIN_GROUP], readOnly = false) =>
   render(
     <CapabilitiesProvider value={deriveCapabilities(groups)}>
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <LabCredits vlabId="lab-1" labName="Blue lab" />
+        <LabCredits vlabId="lab-1" labName="Blue lab" readOnly={readOnly} />
       </QueryClientProvider>
     </CapabilitiesProvider>
   );
@@ -103,6 +103,18 @@ describe('LabCredits', () => {
 
     expect(screen.getByText('Old study')).toBeInTheDocument();
     expect(screen.getByText('Deleted')).toBeInTheDocument();
+  });
+
+  it("offers no credit or status change on a deleted lab's card", async () => {
+    renderCredits([ACCOUNTING_ADMIN_GROUP], true);
+    const card = await screen.findByTestId('lab-credits');
+
+    expect(within(card).queryByRole('button', { name: 'Manage credits' })).not.toBeInTheDocument();
+    fireEvent.keyDown(within(card).getByRole('button', { name: 'Actions for CA1 microcircuit' }), {
+      key: 'Enter',
+    });
+    expect(await screen.findByRole('menuitem', { name: 'Copy account id' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Disable account' })).not.toBeInTheDocument();
   });
 
   it('says so when accounting has no account for the lab', async () => {

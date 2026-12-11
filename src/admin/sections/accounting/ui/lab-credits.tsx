@@ -29,6 +29,7 @@ import {
   foldDeletedEmpty,
   formatCredits,
   holdsAny,
+  labAccountOf,
 } from '../helpers';
 import { CreditAccountKind } from '../types';
 import { AccountStatusDialog, AccountStatusItem } from './account-status';
@@ -72,10 +73,12 @@ function ReserveIdItem({ projectId }: { projectId: string }) {
 function ProjectMenu({
   account,
   labEnabled,
+  readOnly,
   onStatus,
 }: {
   account: TCreditAccount;
   labEnabled: boolean;
+  readOnly: boolean;
   onStatus: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -92,7 +95,7 @@ function ProjectMenu({
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={() => copy(account.id)}>Copy account id</DropdownMenuItem>
         {open && <ReserveIdItem projectId={account.id} />}
-        {canWrite && (
+        {canWrite && !readOnly && (
           <AccountStatusItem account={account} labEnabled={labEnabled} onSelect={onStatus} />
         )}
       </DropdownMenuContent>
@@ -104,11 +107,13 @@ function AccountRows({
   accounts,
   tones,
   labEnabled,
+  readOnly,
   onStatus,
 }: {
   accounts: TCreditAccount[];
   tones: ReturnType<typeof creditTones>;
   labEnabled: boolean;
+  readOnly: boolean;
   onStatus: (account: TCreditAccount) => void;
 }) {
   return accounts.map((account) => (
@@ -138,6 +143,7 @@ function AccountRows({
           <ProjectMenu
             account={account}
             labEnabled={labEnabled}
+            readOnly={readOnly}
             onStatus={() => onStatus(account)}
           />
         )}
@@ -146,11 +152,19 @@ function AccountRows({
   ));
 }
 
-function CreditsCard({ accounts, labName }: { accounts: TCreditAccount[]; labName: string }) {
+function CreditsCard({
+  accounts,
+  labName,
+  readOnly,
+}: {
+  accounts: TCreditAccount[];
+  labName: string;
+  readOnly: boolean;
+}) {
   const [page, setPage] = useState(1);
   const [showFolded, setShowFolded] = useState(false);
   const [changing, setChanging] = useState<TCreditAccount | null>(null);
-  const [lab] = accounts;
+  const labEnabled = labAccountOf(accounts)?.enabled ?? false;
   const tones = creditTones(accounts);
   const { listed, folded } = foldDeletedEmpty(accounts);
   const rows = showFolded ? [...listed, ...folded] : listed;
@@ -170,10 +184,10 @@ function CreditsCard({ accounts, labName }: { accounts: TCreditAccount[]; labNam
             <span className="text-primary-9 font-mono text-2xl font-bold tabular-nums">
               {formatCredits(creditTotal(accounts))}
             </span>
-            <EnabledPill enabled={lab.enabled} />
+            <EnabledPill enabled={labEnabled} />
           </span>
         </div>
-        <ManageCredits accounts={accounts} labName={labName} />
+        {!readOnly && <ManageCredits accounts={accounts} labName={labName} />}
       </div>
       <StackedMeter parts={creditParts(accounts)} label="Credits" format={formatNumber} />
       <table className="w-full table-fixed text-sm">
@@ -192,7 +206,8 @@ function CreditsCard({ accounts, labName }: { accounts: TCreditAccount[]; labNam
           <AccountRows
             accounts={shown}
             tones={tones}
-            labEnabled={lab.enabled}
+            labEnabled={labEnabled}
+            readOnly={readOnly}
             onStatus={setChanging}
           />
         </tbody>
@@ -223,7 +238,15 @@ function CreditsCard({ accounts, labName }: { accounts: TCreditAccount[]; labNam
 }
 
 /** Where a lab's credits sit: the lab account, each project and what running jobs hold. */
-export function LabCredits({ vlabId, labName }: { vlabId: string; labName: string }) {
+export function LabCredits({
+  vlabId,
+  labName,
+  readOnly = false,
+}: {
+  vlabId: string;
+  labName: string;
+  readOnly?: boolean;
+}) {
   const { data, error } = useLabCredits(vlabId);
 
   return match({ data, error })
@@ -236,7 +259,7 @@ export function LabCredits({ vlabId, labName }: { vlabId: string; labName: strin
       )
     )
     .with({ data: P.nonNullable }, (found) => (
-      <CreditsCard accounts={found.data} labName={labName} />
+      <CreditsCard accounts={found.data} labName={labName} readOnly={readOnly} />
     ))
     .with({ error: P.nonNullable }, (failed) => (
       <LoadFailure error={failed.error} what="the lab's credits" />

@@ -72,11 +72,12 @@ function useEntryDrawer() {
 
 /** One account's movements at a time: the lab account, a project, or a project's reserve. */
 export function JournalTab({ vlabId, projectId }: { vlabId: string; projectId?: string }) {
-  const names = useLabProjectNames(vlabId);
-  const [account, setAccount] = useQueryState(
+  const { names, loaded } = useLabProjectNames(vlabId);
+  const [picked, setAccount] = useQueryState(
     'account',
-    parseAsString.withDefault(projectId ?? vlabId).withOptions({ shallow: true })
+    parseAsString.withDefault(vlabId).withOptions({ shallow: true })
   );
+  const account = projectId ?? (loaded && !names.has(picked) ? vlabId : picked);
   const [side, setSide] = useQueryState(
     'side',
     parseAsStringLiteral(Object.values(Side)).withDefault(Side.Account).withOptions({

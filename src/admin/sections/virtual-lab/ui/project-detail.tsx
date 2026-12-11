@@ -218,6 +218,7 @@ function ProjectPage({ project }: { project: AdminProject }) {
                       vlabId={project.virtual_lab_id}
                       projectId={project.id}
                       labName={labName}
+                      readOnly={project.deleted}
                     />
                     <RecentJobs vlabId={project.virtual_lab_id} projectId={project.id} />
                   </div>

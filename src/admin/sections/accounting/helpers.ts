@@ -827,11 +827,14 @@ export function takeBackAmount(accounts: TCreditAccount[], from?: string) {
   return account.kind === CreditAccountKind.Lab ? takeBackTotal(accounts) : account.balance;
 }
 
+export const labAccountOf = (accounts: TCreditAccount[]) =>
+  accounts.find(({ kind }) => kind === CreditAccountKind.Lab);
+
 export function creditCall(
   { mode, from, to, amount = '' }: TCreditValues,
   accounts: TCreditAccount[]
 ): TCreditCall | null {
-  const lab = accounts.find(({ kind }) => kind === CreditAccountKind.Lab);
+  const lab = labAccountOf(accounts);
   const source = accounts.find(({ id }) => id === from);
   const target = accounts.find(({ id }) => id === to);
   if (!lab) return null;

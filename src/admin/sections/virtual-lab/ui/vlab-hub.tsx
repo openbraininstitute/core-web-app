@@ -287,7 +287,7 @@ function LabPage({ lab }: { lab: AdminLab }) {
                 <LabOverview lab={lab} />
                 <CapabilityGate need="accounting.admin">
                   <div className="flex flex-col gap-4">
-                    <LabCredits vlabId={lab.id} labName={lab.name} />
+                    <LabCredits vlabId={lab.id} labName={lab.name} readOnly={lab.deleted} />
                     <RecentActivity accountId={lab.id} />
                   </div>
                 </CapabilityGate>

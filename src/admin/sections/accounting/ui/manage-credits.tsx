@@ -23,6 +23,7 @@ import {
   creditCall,
   formatCredits,
   holdsAny,
+  labAccountOf,
   offeredAccounts,
   schemaRule,
   sumCredits,
@@ -238,7 +239,7 @@ export function ManageCredits({
   const [open, setOpen] = useState(false);
   const canWrite = useCapability('accounting.write');
   if (!canWrite) return null;
-  const labEnabled = accounts[0]?.enabled ?? false;
+  const labEnabled = labAccountOf(accounts)?.enabled ?? false;
 
   return (
     <>

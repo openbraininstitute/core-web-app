@@ -12,7 +12,7 @@ import { CARD_CLASS, SummaryCard, SummaryList, SummaryRow } from '../../../share
 import { tabHref } from '../../../shared/tab-href';
 import { AdminLink } from '../../../shell/admin-link';
 import { listJobs } from '../api';
-import { formatCredits } from '../helpers';
+import { formatCredits, labAccountOf } from '../helpers';
 import { EnabledPill, HeldLink, JobPhasePill } from './cells';
 import { ManageCredits } from './manage-credits';
 import { useLabCredits } from './queries';
@@ -35,12 +35,14 @@ function CreditsCard({
   accounts,
   project,
   labName,
+  readOnly,
 }: {
   accounts: TCreditAccount[];
   project: TCreditAccount;
   labName: string;
+  readOnly: boolean;
 }) {
-  const [lab] = accounts;
+  const lab = labAccountOf(accounts);
 
   return (
     <section aria-label="Credits" data-testid="project-credits" className={CARD_CLASS}>
@@ -49,14 +51,16 @@ function CreditsCard({
           <h2 className="text-neutral-4">Credits</h2>
           <EnabledPill enabled={project.enabled} />
         </span>
-        <ManageCredits accounts={accounts} labName={labName} preselect={project.id} />
+        {!readOnly && (
+          <ManageCredits accounts={accounts} labName={labName} preselect={project.id} />
+        )}
       </div>
       <dl className="grid grid-cols-3 gap-4">
         <Figure label="Balance">{formatCredits(project.balance)}</Figure>
         <Figure label="Held for running jobs">
           <HeldLink held={project.held} />
         </Figure>
-        <Figure label="The lab can still give">{formatCredits(lab.balance)}</Figure>
+        <Figure label="The lab can still give">{lab && formatCredits(lab.balance)}</Figure>
       </dl>
     </section>
   );
@@ -67,10 +71,12 @@ export function ProjectCredits({
   vlabId,
   projectId,
   labName,
+  readOnly = false,
 }: {
   vlabId: string;
   projectId: string;
   labName: string;
+  readOnly?: boolean;
 }) {
   const { data, error } = useLabCredits(vlabId);
   const project = data?.find(({ id }) => id === projectId);
@@ -81,7 +87,12 @@ export function ProjectCredits({
       () => <p className={CARD_CLASS}>No credits account for this project.</p>
     )
     .with({ data: P.nonNullable, project: P.nonNullable }, (found) => (
-      <CreditsCard accounts={found.data} project={found.project} labName={labName} />
+      <CreditsCard
+        accounts={found.data}
+        project={found.project}
+        labName={labName}
+        readOnly={readOnly}
+      />
     ))
     .with({ error: P.nonNullable }, (failed) => (
       <LoadFailure error={failed.error} what="the project's credits" />
