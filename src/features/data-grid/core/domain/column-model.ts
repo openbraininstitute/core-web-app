@@ -45,7 +45,7 @@ export interface IStaticFilterOption {
   id: string;
   label: string;
   badge?: IFilterOptionBadge;
-  /** shown in a tooltip beside the option */
+  /** shown in a tooltip beside the option's badge */
   hint?: string;
 }
 

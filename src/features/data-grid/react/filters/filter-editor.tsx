@@ -52,7 +52,7 @@ import { cn } from '@/utils/css-class';
 import { fetchAllPaginatedData } from '@/utils/pagination';
 import { hasSubSupMarkup, stripHtmlTags } from '@/utils/safe-html-markup';
 
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { DateRange } from 'react-day-picker';
 import type { IFilterEditorContext } from '@/features/data-grid/react/filters/context';
 import type { IIdTokenSplit } from '@/features/data-grid/react/filters/id-tokens';
@@ -669,39 +669,38 @@ function SetEditor({
           </div>
         ) : (
           visible.map((o) => (
-            <OptionHint key={o.id} hint={o.hint}>
-              <div
-                data-testid="column-filter-option"
-                className="rounded-lg px-1.5 py-1 hover:bg-gray-50"
+            <div
+              key={o.id}
+              data-testid="column-filter-option"
+              className="rounded-lg px-1.5 py-1 hover:bg-gray-50"
+            >
+              {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is nested as the control */}
+              <label
+                className={cn('flex cursor-pointer items-center gap-2 text-sm')}
+                title={o.hint ? undefined : stripHtmlTags(o.label)}
               >
-                {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is nested as the control */}
-                <label
-                  className={cn('flex cursor-pointer items-center gap-2 text-sm')}
-                  title={o.hint ? undefined : stripHtmlTags(o.label)}
-                >
-                  <Checkbox
-                    data-testid="column-filter-option-checkbox"
-                    checked={selectedSet.has(o.value)}
-                    onCheckedChange={(checked) => toggle(o.value, checked === true)}
-                    className="shrink-0 **:data-[slot=checkbox-indicator]:text-white!"
-                  />
-                  <OptionLabel option={o} />
-                  {o.count != null && (
-                    <span
-                      data-testid="column-filter-option-count"
-                      className="shrink-0 rounded-full bg-gray-100 px-1.5 text-[11px] text-gray-500"
-                    >
-                      {o.count}
-                    </span>
-                  )}
-                </label>
-                {(o.type === 'mtype' || o.type === 'etype') && (
-                  <div className="pl-6 text-[11px] text-gray-400">
-                    <CheckListDescription id={o.id} type={o.type} />
-                  </div>
+                <Checkbox
+                  data-testid="column-filter-option-checkbox"
+                  checked={selectedSet.has(o.value)}
+                  onCheckedChange={(checked) => toggle(o.value, checked === true)}
+                  className="shrink-0 **:data-[slot=checkbox-indicator]:text-white!"
+                />
+                <OptionLabel option={o} />
+                {o.count != null && (
+                  <span
+                    data-testid="column-filter-option-count"
+                    className="shrink-0 rounded-full bg-gray-100 px-1.5 text-[11px] text-gray-500"
+                  >
+                    {o.count}
+                  </span>
                 )}
-              </div>
-            </OptionHint>
+              </label>
+              {(o.type === 'mtype' || o.type === 'etype') && (
+                <div className="pl-6 text-[11px] text-gray-400">
+                  <CheckListDescription id={o.id} type={o.type} />
+                </div>
+              )}
+            </div>
           ))
         )}
       </div>
@@ -709,17 +708,19 @@ function SetEditor({
   );
 }
 
-/** The option row, its hint in a tooltip to its right when it has one. */
-function OptionHint({ hint, children }: { hint?: string; children: ReactElement }) {
+/** `children`, with `hint` in a tooltip to its right while hovered. */
+function OptionHint({ hint, children }: { hint?: string; children: ReactNode }) {
   if (!hint) return children;
   return (
     <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipTrigger asChild>
+        <span className="inline-flex">{children}</span>
+      </TooltipTrigger>
       <TooltipContent
         side="right"
-        sideOffset={10}
+        sideOffset={6}
         data-testid="column-filter-option-hint"
-        className={cn(GRID_NESTED_OVERLAY_Z_CLASS, 'max-w-60 px-3 py-2 text-sm leading-snug')}
+        className={cn(GRID_NESTED_OVERLAY_Z_CLASS, 'max-w-48 px-2.5 py-1.5 text-xs text-wrap')}
       >
         {hint}
       </TooltipContent>
@@ -749,7 +750,7 @@ function FilterDescription({ description }: { description: TFilterDescription })
 
 /** The option's badge when it names a known icon and tone, otherwise its label. */
 function OptionLabel({ option }: { option: ISetOption }) {
-  const { badge, label } = option;
+  const { badge, label, hint } = option;
   const shownBadge =
     badge && isIconName(badge.icon) && isIconBadgeTone(badge.tone)
       ? { icon: badge.icon, tone: badge.tone }
@@ -757,9 +758,11 @@ function OptionLabel({ option }: { option: ISetOption }) {
   return match({ shownBadge, markup: hasSubSupMarkup(label) })
     .with({ shownBadge: P.nonNullable }, ({ shownBadge: { icon, tone } }) => (
       <span className="flex min-w-0 flex-1">
-        <IconBadge icon={icon} tone={tone}>
-          {label}
-        </IconBadge>
+        <OptionHint hint={hint}>
+          <IconBadge icon={icon} tone={tone}>
+            {label}
+          </IconBadge>
+        </OptionHint>
       </span>
     ))
     .with({ markup: true }, () => (

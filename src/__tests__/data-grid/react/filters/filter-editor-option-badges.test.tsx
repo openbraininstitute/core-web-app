@@ -110,11 +110,13 @@ describe('Project and Visibility filters', () => {
   it.each([
     ['Public', VisibilityHint.public],
     ['Private', VisibilityHint.private],
-  ])('explains %s in a tooltip while hovered', async (label, hint) => {
+  ])('explains %s in a tooltip while its badge is hovered', async (label, hint) => {
     const { options } = openFilter('visibility');
     const option = options.find((o) => o.textContent === label);
     if (!option) throw new Error(`no ${label} option`);
-    fireEvent.pointerMove(option, { pointerType: 'mouse' });
+    const badge = option.querySelector('[data-slot="badge"]');
+    if (!badge) throw new Error(`no ${label} badge`);
+    fireEvent.pointerMove(badge, { pointerType: 'mouse' });
     expect((await screen.findByRole('tooltip')).textContent).toBe(hint);
   });
 
