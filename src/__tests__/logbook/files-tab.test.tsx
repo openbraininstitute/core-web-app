@@ -100,11 +100,15 @@ test('Files: folders first, then the files at the top; no document row, no synce
   expect(calls.onOpenArtifact).toHaveBeenCalledWith('data/runs/v.csv');
 });
 
-test('Files: a search keeps the files whose path matches, folders open; each file says its size', () => {
+test('Files: a search keeps the files whose path matches, folders open and foldable; each file says its size', () => {
   show([heading(1, 'My log')]);
   expect(row('notes.txt').getAttribute('title')).toMatch(/^notes\.txt · 10 /);
 
   fireEvent.change(screen.getByLabelText('Search files'), { target: { value: 'RUNS' } });
+  expect(rows('Files')).toEqual(['1:data/', '2:runs/', '3:v.csv']);
+  fireEvent.click(row('runs/'));
+  expect(rows('Files')).toEqual(['1:data/', '2:runs/']);
+  fireEvent.change(screen.getByLabelText('Search files'), { target: { value: 'run' } });
   expect(rows('Files')).toEqual(['1:data/', '2:runs/', '3:v.csv']);
   fireEvent.change(screen.getByLabelText('Search files'), { target: { value: 'nothing-here' } });
   expect(screen.getByText('No file matches “nothing-here”.')).toBeTruthy();

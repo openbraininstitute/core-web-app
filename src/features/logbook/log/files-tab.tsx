@@ -32,6 +32,7 @@ const PART =
 const NOTE = 'm-0 px-2 text-[13px] leading-normal text-neutral-4';
 const FOLDER = 'folder:';
 const NO_ARTIFACTS: readonly IArtifact[] = [];
+const NO_FOLDERS: ReadonlySet<string> = new Set();
 const FILES = 'files';
 const OUTLINE = 'outline';
 
@@ -134,7 +135,13 @@ export function FilesTab(props: IFilesTabProps) {
   const query = useDeferredValue(search);
   const searching = query.trim().length > 0;
   const tree = useMemo(() => artifactTreeOf(searchArtifacts(saved, query)), [saved, query]);
-  const matchedFolders = useMemo(() => new Set(folderValuesOf(tree)), [tree]);
+  const matchedFolders = useMemo(() => folderValuesOf(tree), [tree]);
+  const [searchShut, setSearchShut] = useState({ query, folders: NO_FOLDERS });
+  const shutNow = searchShut.query === query ? searchShut.folders : NO_FOLDERS;
+  const searchOpen = useMemo(
+    () => new Set(matchedFolders.filter((value) => !shutNow.has(value))),
+    [matchedFolders, shutNow]
+  );
 
   const [view, setView] = useState(() => viewOf(logId));
   const change = (patch: Partial<IFilesView>): void => {
@@ -204,10 +211,15 @@ export function FilesTab(props: IFilesTabProps) {
                     label="Files"
                     value={active}
                     onValueChange={pickFile}
-                    expanded={searching ? matchedFolders : view.folders}
-                    onExpandedChange={(folders) => {
-                      if (!searching) change({ folders });
-                    }}
+                    expanded={searching ? searchOpen : view.folders}
+                    onExpandedChange={(folders) =>
+                      searching
+                        ? setSearchShut({
+                            query,
+                            folders: new Set(matchedFolders.filter((value) => !folders.has(value))),
+                          })
+                        : change({ folders })
+                    }
                   >
                     {folderRows(tree)}
                   </FileTree>
