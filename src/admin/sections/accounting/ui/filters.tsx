@@ -53,16 +53,23 @@ export function useOptionFilter<T extends string>({
   placeholder,
   options,
   width = 'w-56!',
+  loose = false,
 }: {
   key: string;
   placeholder: string;
   options: Array<{ value: T; label: string }>;
   width?: string;
+  /** The options load later, so the URL's value is kept as it is. */
+  loose?: boolean;
 }) {
-  const [value, setValue] = useQueryState(
+  const [raw, setValue] = useQueryState(
     key,
-    parseAsStringLiteral(options.map((option) => option.value)).withOptions(shallow)
+    (loose
+      ? parseAsString
+      : parseAsStringLiteral(options.map((option) => option.value))
+    ).withOptions(shallow)
   );
+  const value = raw as T | null;
 
   return {
     value: value ?? undefined,

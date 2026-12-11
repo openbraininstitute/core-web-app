@@ -3,11 +3,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { match, P } from 'ts-pattern';
 
+import { SubscriptionStatus } from '@/api/virtual-lab-svc/queries/types';
 import { Button } from '@/ui/molecules/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/ui/molecules/dropdown-menu';
 
 import { adminQueryKeys } from '../../../query-keys';
-import { ADMIN_ROOT } from '../../../routes';
 import { AdminTabs } from '../../../shared/admin-tabs';
 import { Detail, DetailId, DetailList } from '../../../shared/detail-list';
 import {
@@ -21,26 +28,63 @@ import { Loaded } from '../../../shared/load-state';
 import { PageHeader } from '../../../shared/page-header';
 import { useAdminWrite } from '../../../shared/use-admin-write';
 import { AdminLink } from '../../../shell/admin-link';
-import { CapabilityGate } from '../../../shell/capability-gate';
-import { deleteLab, getLab, updateComputeCell, updateLab } from '../api/admin';
+import { CapabilityGate, useCapability } from '../../../shell/capability-gate';
+import { creditAccountOf, TAB_PARAMS } from '../../accounting/helpers';
+import { CreditAccountKind } from '../../accounting/types';
+import { AccountStatusDialog, AccountStatusItem } from '../../accounting/ui/account-status';
+import { JournalTab } from '../../accounting/ui/journal-tab';
+import { LabAccountingBilling, LabDiscount } from '../../accounting/ui/lab-billing';
+import { LabCredits } from '../../accounting/ui/lab-credits';
+import { useAccount } from '../../accounting/ui/queries';
+import { RecentActivity } from '../../accounting/ui/recent-activity';
+import { UsageTab } from '../../accounting/ui/usage-tab';
+import { deleteLab, getLab, listSubscriptions, updateComputeCell, updateLab } from '../api/admin';
+import { LABS_HREF, planText } from '../helpers';
+import { LabDialog } from '../types';
 import { Billing } from './billing';
 import { LabMembers } from './lab-members';
 import { ProjectsGrid } from './projects-grid';
 import { useTenancyWrite } from './use-tenancy-write';
 
 import type { AdminLab, AdminLabUpdate, ComputeCell } from '../api/admin-types';
-
-const LABS_HREF = `${ADMIN_ROOT}/virtual-labs`;
+import type { TLabDialog } from '../types';
 
 const COMPUTE_CELLS: { value: ComputeCell; label: string }[] = [
   { value: 'cell_a', label: 'Cell A' },
   { value: 'cell_b', label: 'Cell B' },
 ];
 
+function LabPlan({ lab }: { lab: AdminLab }) {
+  const query = useQuery({
+    queryKey: adminQueryKeys.labPlan(lab.id),
+    queryFn: ({ signal }) =>
+      listSubscriptions(
+        { virtual_lab_id: lab.id, status: SubscriptionStatus.ACTIVE, page: 1, page_size: 1 },
+        signal
+      ),
+    enabled: !lab.course,
+  });
+  return match({ course: !!lab.course, query })
+    .with({ course: true }, () => 'None: a course lab has no plan')
+    .with({ query: { isError: true } }, () => (
+      <span className="text-neutral-4">Couldn't load the plan</span>
+    ))
+    .with({ query: { data: P.select(P.nonNullable) } }, (paged) => planText(paged.data))
+    .otherwise(() => <span className="text-neutral-4">Loading</span>);
+}
+
 function LabOverview({ lab }: { lab: AdminLab }) {
   return (
     <DetailList>
       <Detail label="Description">{lab.description}</Detail>
+      <Detail label="Plan">
+        <LabPlan lab={lab} />
+      </Detail>
+      <CapabilityGate need="accounting.admin">
+        <Detail label="Discount">
+          <LabDiscount vlabId={lab.id} />
+        </Detail>
+      </CapabilityGate>
       <Detail label="Lab ID">
         <DetailId>{lab.id}</DetailId>
       </Detail>
@@ -69,8 +113,13 @@ function LabOverview({ lab }: { lab: AdminLab }) {
 
 function LabActions({ lab }: { lab: AdminLab }) {
   const router = useRouter();
-  const [open, setOpen] = useState<'edit' | 'cell' | 'delete' | null>(null);
+  const [open, setOpen] = useState<TLabDialog | null>(null);
   const close = () => setOpen(null);
+  const canEdit = useCapability('virtualLab.admin');
+  const canMoveCredits = useCapability('accounting.write');
+  const account = useAccount(canMoveCredits ? lab.id : undefined);
+  const labAccount =
+    account.data && creditAccountOf(account.data, CreditAccountKind.Lab, 'Lab account');
 
   const editWrite = useTenancyWrite({
     write: (update: AdminLabUpdate) => updateLab(lab.id, update),
@@ -92,18 +141,45 @@ function LabActions({ lab }: { lab: AdminLab }) {
     onSuccess: () => router.push(LABS_HREF),
   });
 
+  if (!canEdit && !labAccount) return null;
+
   return (
-    <CapabilityGate need="virtualLab.admin">
-      <Button rounded variant="outline" size="sm" onClick={() => setOpen('edit')}>
-        Edit
-      </Button>
-      <Button rounded variant="outline" size="sm" onClick={() => setOpen('cell')}>
-        Change compute cell
-      </Button>
-      <Button rounded variant="outline" size="sm" onClick={() => setOpen('delete')}>
-        Delete
-      </Button>
-      {open === 'edit' && (
+    <>
+      {canEdit && (
+        <Button rounded variant="outline" size="sm" onClick={() => setOpen(LabDialog.Edit)}>
+          Edit
+        </Button>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button rounded variant="outline" size="sm">
+            More
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {canEdit && (
+            <DropdownMenuItem onSelect={() => setOpen(LabDialog.Cell)}>
+              Change compute cell
+            </DropdownMenuItem>
+          )}
+          {labAccount && (
+            <AccountStatusItem
+              account={labAccount}
+              labEnabled
+              onSelect={() => setOpen(LabDialog.Status)}
+            />
+          )}
+          {canEdit && (
+            <DropdownMenuItem variant="destructive" onSelect={() => setOpen(LabDialog.Delete)}>
+              Delete
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {open === LabDialog.Status && labAccount && (
+        <AccountStatusDialog account={labAccount} onClose={close} />
+      )}
+      {open === LabDialog.Edit && (
         <FormModal<{
           name: string;
           description?: string;
@@ -140,7 +216,7 @@ function LabActions({ lab }: { lab: AdminLab }) {
           onClose={close}
         />
       )}
-      {open === 'cell' && (
+      {open === LabDialog.Cell && (
         <FormModal<{ compute_cell: ComputeCell }>
           title="Change compute cell"
           description="Decides where this lab's jobs start from now on. Jobs already running stay where they are."
@@ -156,7 +232,7 @@ function LabActions({ lab }: { lab: AdminLab }) {
           onClose={close}
         />
       )}
-      {open === 'delete' && (
+      {open === LabDialog.Delete && (
         <FormModal<{ name: string }>
           title={`Delete ${lab.name}?`}
           description="Its members lose access. The API has no way to restore a lab, so only a database change can undo this."
@@ -168,7 +244,7 @@ function LabActions({ lab }: { lab: AdminLab }) {
           onClose={close}
         />
       )}
-    </CapabilityGate>
+    </>
   );
 }
 
@@ -186,6 +262,8 @@ export function VlabHub({ vlabId }: { vlabId: string }) {
 }
 
 function LabPage({ lab }: { lab: AdminLab }) {
+  const readsAccounting = useCapability('accounting.admin');
+
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
@@ -199,8 +277,23 @@ function LabPage({ lab }: { lab: AdminLab }) {
           `Deleted${lab.deleted_at ? ` on ${formatDateTime(lab.deleted_at)}` : ''}. The API has no way to restore a lab.`}
       </PageHeader>
       <AdminTabs
+        resets={TAB_PARAMS}
         tabs={[
-          { key: 'overview', label: 'Overview', content: <LabOverview lab={lab} /> },
+          {
+            key: 'overview',
+            label: 'Overview',
+            content: (
+              <div className="grid items-start gap-4 xl:grid-cols-2">
+                <LabOverview lab={lab} />
+                <CapabilityGate need="accounting.admin">
+                  <div className="flex flex-col gap-4">
+                    <LabCredits vlabId={lab.id} labName={lab.name} readOnly={lab.deleted} />
+                    <RecentActivity accountId={lab.id} />
+                  </div>
+                </CapabilityGate>
+              </div>
+            ),
+          },
           {
             key: 'members',
             label: 'Admins and pending invites',
@@ -212,9 +305,28 @@ function LabPage({ lab }: { lab: AdminLab }) {
             content: <ProjectsGrid params={{ virtual_lab_id: lab.id, include_deleted: true }} />,
           },
           {
+            key: 'usage',
+            label: 'Usage',
+            hidden: !readsAccounting,
+            content: <UsageTab vlabId={lab.id} />,
+          },
+          {
+            key: 'journal',
+            label: 'Journal',
+            hidden: !readsAccounting,
+            content: <JournalTab vlabId={lab.id} />,
+          },
+          {
             key: 'billing',
             label: 'Billing',
-            content: <Billing owner={{ virtual_lab_id: lab.id }} />,
+            content: (
+              <div className="flex flex-col gap-6">
+                <Billing owner={{ virtual_lab_id: lab.id }} />
+                <CapabilityGate need="accounting.admin">
+                  <LabAccountingBilling vlabId={lab.id} />
+                </CapabilityGate>
+              </div>
+            ),
           },
         ]}
       />

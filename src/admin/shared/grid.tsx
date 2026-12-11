@@ -9,6 +9,7 @@ import { SortDirection } from '@/features/data-grid/core';
 import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
 import { cn } from '@/utils/css-class';
 
+import { gridParam } from './grid-params';
 import { Loaded, LoadFailure } from './load-state';
 
 import type { QueryKey } from '@tanstack/react-query';
@@ -91,14 +92,20 @@ function createUrlPersistence(initial: TBrowseState, write: (state: TBrowseState
 }
 
 function useUrlPersistence({ urlKey, sortable }: { urlKey?: string; sortable: string[] }) {
-  const name = (key: string) => (urlKey ? `${urlKey}-${key}` : key);
   const [url, setUrl] = useQueryStates(
     {
       page: parseAsInteger.withDefault(1),
       size: parseAsInteger.withDefault(ADMIN_PAGE_SIZE),
       sort: parseAsString,
     },
-    { shallow: true, urlKeys: { page: name('page'), size: name('size'), sort: name('sort') } }
+    {
+      shallow: true,
+      urlKeys: {
+        page: gridParam(urlKey, 'page'),
+        size: gridParam(urlKey, 'size'),
+        sort: gridParam(urlKey, 'sort'),
+      },
+    }
   );
   const [urlState] = useState(() =>
     createUrlPersistence(

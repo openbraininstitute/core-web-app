@@ -4,10 +4,18 @@ import { ApiError } from '@/api/error';
 import { parseApiError } from '@/api/utils';
 import { compactRecord } from '@/utils/dictionary';
 
+import { allPages } from '../../shared/all-pages';
 import { errorReason } from '../../shared/errors';
 import { formatDateTime } from '../../shared/format';
-import { checkPriceEdit, checkPriceEnd, editMoves, isOutcomeUnknown, priceKey } from './helpers';
-import { AccountingErrorCode, AccountingMethod } from './types';
+import {
+  checkPriceEdit,
+  checkPriceEnd,
+  editMoves,
+  isOutcomeUnknown,
+  priceKey,
+  reserveIdFrom,
+} from './helpers';
+import { AccountingErrorCode, AccountingMethod, TransactionType } from './types';
 
 import type {
   TAccount,
@@ -80,6 +88,9 @@ async function accountingGet<T>(path: string, params?: TParams, signal?: AbortSi
 
 const id = encodeURIComponent;
 
+/** The proxy's cap. */
+const MAX_PAGE_SIZE = 100;
+
 async function paged<Row>(path: string, params: TParams, signal?: AbortSignal) {
   const { items, meta } = await accountingGet<TPaginated<Row>>(path, params, signal);
   return { data: items, pagination: { total: meta.total_items } };
@@ -92,6 +103,27 @@ export const listProjectAccounts = (
   { vlabId, ...params }: { vlabId: string; enabled?: boolean } & TPageParams,
   signal?: AbortSignal
 ) => paged<TProjectAccount>(`admin/account/virtual-lab/${id(vlabId)}/project`, params, signal);
+
+export const listAllProjectAccounts = (vlabId: string, signal?: AbortSignal) =>
+  allPages(MAX_PAGE_SIZE, (page) =>
+    listProjectAccounts({ vlabId, page, page_size: MAX_PAGE_SIZE }, signal)
+  );
+
+/** Accounting lists no reserve account, but each reserve entry names it. */
+export const findReserveId = async (projectId: string, signal?: AbortSignal) =>
+  reserveIdFrom(
+    (
+      await listJournal(
+        {
+          account_id: projectId,
+          transaction_type: TransactionType.Reserve,
+          page: 1,
+          page_size: 1,
+        },
+        signal
+      )
+    ).data[0]
+  );
 
 export const getAccount = (accountId: string, signal?: AbortSignal) =>
   accountingGet<TAccount>(`admin/account/${id(accountId)}`, undefined, signal);

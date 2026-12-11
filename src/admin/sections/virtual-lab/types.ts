@@ -23,3 +23,19 @@ export type TSearchInputProps = {
   className?: string;
   onNameSearch: (query: string) => void;
 };
+
+export const LabDialog = {
+  Edit: 'edit',
+  Cell: 'cell',
+  Delete: 'delete',
+  Status: 'status',
+} as const;
+export type TLabDialog = (typeof LabDialog)[keyof typeof LabDialog];
+
+export const ProjectDialog = {
+  Edit: 'edit',
+  Delete: 'delete',
+  Restore: 'restore',
+  Status: 'status',
+} as const;
+export type TProjectDialog = (typeof ProjectDialog)[keyof typeof ProjectDialog];
