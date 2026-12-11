@@ -7,8 +7,6 @@ import { getSearchParam } from '@/utils/getSearchParams';
 /** Help's sections that live on in Learn; the rest are gone, and land on Learn's first section. */
 const MOVED = ['tutorials', 'glossary'];
 
-export const dynamic = 'force-dynamic';
-
 /** Help is in Learn now: an old link to one of its sections opens that section there. */
 export default async function Page({
   params,

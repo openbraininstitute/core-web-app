@@ -25,8 +25,10 @@ export default async function Layout({
   params: promisedParams,
   children,
 }: ServerSideComponentProp<{ virtualLabId: string; projectId: string }, null> & PropsWithChildren) {
-  const { virtualLabId, projectId } = await promisedParams;
-  const queryClient = getQueryClient();
+  const [{ virtualLabId, projectId }, queryClient] = await Promise.all([
+    promisedParams,
+    getQueryClient(),
+  ]);
   const client = getClient();
   queryClient.prefetchQuery({
     queryKey: keyBuilder.membership(),
