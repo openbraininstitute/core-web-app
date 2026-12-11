@@ -8,7 +8,7 @@ import {
 import { RiCheckFill, RiFileCopyLine, RiPlayFill } from '@remixicon/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dropdown, Modal, Popconfirm } from 'antd';
-import { domAnimation, LazyMotion, m } from 'framer-motion';
+import { domAnimation, LazyMotion, m } from 'motion/react';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 
