@@ -121,7 +121,7 @@ export interface IFilterTerm {
 /** Help text for a filter popup: one sentence, or one line per term. */
 export type TFilterDescription = string | ReadonlyArray<IFilterTerm>;
 
-/** The workspace a column's params depend on: the ownership filters and orders name its project. */
+/** The workspace a column's request params can depend on, such as the current project. */
 export interface IGridWorkspace {
   projectId?: string;
 }

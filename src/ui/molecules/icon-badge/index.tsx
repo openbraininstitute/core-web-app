@@ -9,14 +9,14 @@ import type { TIconBadgeTone } from '@/ui/molecules/icon-badge/helpers';
 
 const TONE_CLASS: Record<TIconBadgeTone, string> = {
   [IconBadgeTone.Project]: 'border-primary-2 bg-primary-1 text-primary-8',
-  // stroke, not color: circuit rows force every svg colour to primary-8
+  // stroke, so a row's svg text colour cannot recolour the icon
   [IconBadgeTone.Public]:
     'border-secondary-1 bg-secondary-0 text-scope-public-fg [&_svg]:stroke-scope-public-fg',
   [IconBadgeTone.Neutral]: 'border-neutral-2 bg-neutral-1 text-neutral-4 [&_svg]:stroke-neutral-4',
   [IconBadgeTone.Quiet]: 'border-transparent bg-transparent font-normal text-neutral-4',
 };
 
-/** A small rounded tag: an icon and a label in one tone; without an icon, its slot stays so labels line up. */
+/** A small rounded tag with an icon and a label in one tone. Without an icon, its space stays, so labels line up. */
 export function IconBadge({
   icon,
   tone,

@@ -22,7 +22,7 @@ export {
   VISIBILITY_RENDERER,
 } from '@/features/data-grid/bindings/entitycore/columns/ownership';
 
-/** Wide enough for the longer label, so the column's badges line up; px, like the badge text. */
+/** Fits the longer label, so the badges in the column line up. */
 const VISIBILITY_BADGE_WIDTH = 'min-w-[68px]';
 const MUTED_ON_GREYED_ROW = 'in-[.filtered-out]:opacity-50';
 

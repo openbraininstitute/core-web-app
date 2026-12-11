@@ -94,9 +94,8 @@ import type {
 import type { BrowseEntityScopeProps } from '@/features/views/listing/types';
 import type { IListingVariant } from '@/features/views/listing/variants/types';
 
-/** Module-level so the slice subscription's reader identity stays stable. */
+/** Module-level, so each slice subscription keeps one reader. */
 const selectFreeTextSearch = (state: IGridState): string => state.freeTextSearch;
-/** The active filters, module-level for the same reason. */
 const selectFilters = (state: IGridState) => state.filters;
 
 export interface IBrowseEntityGridProps extends BrowseEntityScopeProps {
@@ -555,7 +554,7 @@ export function EntityDataGrid({
                   clearSelectedRows={clearSelection}
                   deselectRows={deselectRows}
                   workspace={{ virtualLabId, projectId }}
-                  // the basket outlives the ownership filters, so the confirm names what is out of view
+                  // a selection keeps rows the filters now hide, and the confirm lists them apart
                   isRowShown={
                     requireScopeSelector
                       ? (row) => isRowInOwnershipFilters(row as IOwnershipRow, filters, projectId)

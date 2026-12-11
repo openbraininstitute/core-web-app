@@ -30,7 +30,7 @@ export const ProjectOwnershipLabel = {
   [ProjectOwnership.Current]: 'This project',
   [ProjectOwnership.Other]: 'Other project',
 } as const;
-/** Shown over an Other project cell: other projects are listed for their public data only. */
+/** Tooltip of an Other project cell. The list shows only the public data of other projects. */
 export const OTHER_PROJECT_HINT = 'Public data from another project';
 /** Only the current project's rows carry a badge; the cells and the filter options share it. */
 export const ProjectOwnershipBadge: Partial<Record<TProjectOwnership, TBadgeSpec>> = {
@@ -170,7 +170,7 @@ export function visibilityColumn<Row>(): IColumnModel<Row> {
   };
 }
 
-/** Whether a row passes the ownership filters, for a basket that outlives them. */
+/** Whether the ownership filters show `row`. A selection can keep rows they hide. */
 export function isRowInOwnershipFilters(
   row: IOwnershipRow,
   filters: TFilterModel,

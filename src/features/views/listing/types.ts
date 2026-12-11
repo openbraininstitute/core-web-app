@@ -81,7 +81,7 @@ export type BrowseEntityScopeProps = {
   allowQuery?: boolean;
   /** whether to display the brain region dropdown */
   requireSpeciesSelector?: boolean;
-  /** lists public and project rows together, with a Scope column whose header toggles filter them */
+  /** lists public and project rows together, with the Visibility and Project columns */
   requireScopeSelector?: boolean;
   requireEntityTypeSelector?: {
     value: TExtendedEntitiesTypeDict;
