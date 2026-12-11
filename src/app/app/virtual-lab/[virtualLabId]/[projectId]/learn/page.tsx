@@ -34,7 +34,8 @@ export default async function Page({
       devSections={dev}
       learnPath={learnPagePath(config.ROOT_ROUTE, virtualLabId, projectId)}
       tutorials={TUTORIALS}
-      // the glossary's list and term, each read from the URL behind its own boundary
+      // the glossary's list and term, each read from the URL behind its own boundary and rendered
+      // from the cache: a search or another term re-renders that part only
       glossaryResults={
         <Suspense fallback={null}>
           <GlossaryResults searchParams={searchParams} />

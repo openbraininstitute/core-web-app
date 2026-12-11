@@ -5,6 +5,8 @@
  * and a link back; if one cannot be read, its section is simply empty.
  */
 
+import { cacheLife } from 'next/cache';
+
 import { CONFERENCES } from '@/features/learn/sources/conferences';
 import { fromPost, transmitterUrl } from '@/features/learn/sources/transmitter-api';
 
@@ -20,15 +22,19 @@ const HOUR = 3600;
 /** How long to wait for a source before leaving its section empty. */
 const TIMEOUT_MS = 8000;
 
-/** A source's body, kept for an hour, or null if it cannot be read in time. */
+/** A source's body, kept for an hour (`cacheLife('hours')`); a failure throws, so it is not kept. */
+async function cachedText(url: string): Promise<string> {
+  'use cache';
+  cacheLife('hours');
+  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+  return res.text();
+}
+
+/** A source's body, or null if it cannot be read in time. */
 export async function text(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url, {
-      headers: HEADERS,
-      next: { revalidate: HOUR },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    return res.ok ? await res.text() : null;
+    return await cachedText(url);
   } catch {
     return null;
   }

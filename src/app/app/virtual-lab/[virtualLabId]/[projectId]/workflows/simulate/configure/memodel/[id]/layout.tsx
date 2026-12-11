@@ -9,7 +9,7 @@ export default async function Layout({
   params,
   children,
 }: ServerSideComponentProp<WorkspaceContext & { id: string }, null> & { children: ReactNode }) {
-  const queryClient = getQueryClient();
+  const queryClient = await getQueryClient();
   const { virtualLabId, projectId, id } = await params;
 
   queryClient.prefetchQuery({

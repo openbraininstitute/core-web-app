@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 
 import { getShowcase } from '@/content/website/content';
 import ShowcaseDetailLayout from '@/ui/segments/landing/layout/showcase-detail';
@@ -9,11 +10,10 @@ import ShowcaseDetailContent from './ShowcaseDetailContent';
 import type { ServerSideComponentProp } from '@/types/common';
 import type { SanityShowcaseType } from '@/ui/segments/reports/obi-showcases/types';
 
-export const dynamic = 'force-dynamic';
-
 export default async function ShowcaseDetailPage({
   params: promisedParams,
 }: ServerSideComponentProp<{ showcase: string }, { section?: string }>) {
+  await connection();
   const params = await promisedParams;
   const slug = decodeURIComponent(params.showcase);
 

@@ -77,7 +77,9 @@ learn/
   The glossary's state is in the URL (`q`, `field`, `term`; parsers in `glossary/constants.ts`,
   shared by both sides through nuqs). The page hands the client `LearnPage` two server-rendered slots,
   each behind its own `<Suspense>`: `GlossaryResults` and `GlossaryTerm`
-  (`glossary/components/glossary.tsx`) read the URL and render the list or the term.
+  (`glossary/components/glossary.tsx`) read the URL and render the list or the term. They are not
+  kept with `'use cache'`: the m-types and e-types are read with the user's sign-in, which a cache
+  entry cannot read, so `getGlossaryTerms` keeps them in memory for an hour instead.
   Search (`glossary/search.ts`) is Fuse.js on the server, one index per term list, never sent to
   the browser: the name weighs more than the text, an exact name first. The client part (`glossary/components/glossary-controls.tsx`) is the search
   box and chips, which write the URL in a transition (typing debounced, the old list dimmed

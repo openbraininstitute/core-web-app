@@ -23,9 +23,6 @@ import type {
 } from '@/ui/segments/app-setup/helpers';
 import type { TWorkspaceIdentitySchema } from '@/ui/segments/app-setup/workspace-identity';
 
-export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
-
 type BootstrapBody = {
   accountPayload: TWorkspaceIdentitySchema | undefined;
   workspaceResolution: TResolvedWorkspace;
