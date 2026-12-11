@@ -37,12 +37,17 @@ const config: NextConfig = {
   },
   productionBrowserSourceMaps: !isPreviewBuild,
   experimental: {
+    // instant-navigation checks (dev only) run on the segments that opt in with `instant`, as each
+    // route is moved to a static shell, instead of flagging every route that reads the session
+    instantInsights: { validationLevel: 'manual-warning' },
     turbopackFileSystemCacheForDev: true,
     serverSourceMaps: !isPreviewBuild,
   },
   reactCompiler: true,
   turbopack: {
     rules: {
+      // Markdown imported with `?raw` is its text (the Learn glossary's import.meta.glob)
+      '*.md': { condition: { query: '?raw' }, type: 'raw' },
       '*.groq': {
         loaders: ['raw-loader'],
         as: '*.js',
@@ -84,6 +89,9 @@ const config: NextConfig = {
   reactStrictMode: true,
   compress: false,
   output: 'standalone',
+  cacheComponents: true,
+  // today's prefetching kept while routes move to static shells one at a time (Next's adoption guide)
+  partialPrefetching: false,
   serverExternalPackages: [
     '@sentry/nextjs',
     '@opentelemetry/instrumentation',

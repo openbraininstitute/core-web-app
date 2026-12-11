@@ -10,7 +10,6 @@ import HelpIconI from '@/components/icons/HelpIcon';
 import { useAccessToken } from '@/hooks/useAccessToken';
 import { serviceAiAgentPatchSettings } from '@/services/ai-agent/api/settings';
 import { useAITools } from '@/services/ai-agent/tools/tools';
-import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { keyBuilderAI } from '@/ui/use-query-keys/ai-assistant';
 import { cn } from '@/utils/css-class';
 
@@ -44,7 +43,6 @@ export default function ToolsProgress({
   addToolApprovalResponse,
 }: ToolsProgressProps) {
   const tools = useAITools();
-  const { virtualLabId, projectId } = useWorkspace();
   const accessToken = useAccessToken() ?? '';
   const queryClient = useQueryClient();
   const [expandedToolKeys, setExpandedToolKeys] = useState<Set<string>>(new Set());
@@ -439,7 +437,7 @@ export default function ToolsProgress({
             </div>
 
             <Link
-              href={tool.docURL(virtualLabId, projectId)}
+              href={tool.docURL()}
               target="documentation"
               aria-label="Tool information"
               className={cn(styles.helpButton)}

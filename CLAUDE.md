@@ -2,13 +2,30 @@
 
 ## Part 1: Team rules
 
-### 1. Naming types
+### 1. Naming types and files
 - Every `type` starts with `T`: `TUser`, `TCircuitRow`, `TPreviewProps`.
 - Every `interface` starts with `I`: `ISession`, `IGridPlugin`.
+- Every file and folder name is kebab-case: `glossary-controls.tsx`, `use-canvas-frame.ts`, `course-figure.tsx`.
+  No PascalCase or camelCase names, also for components (`NeuronWidget.tsx`) and hooks (`useCanvasFrame.ts`).
+- Only names a tool requires stay as they are: Next.js route segments (`[id]`, `(home)`), `README.md`, `CLAUDE.md`.
 
 ### 2. Feature first
 - A new feature gets its own folder in `src/features/<feature-name>/`.
 - Do not spread one feature across `src/components`, `src/util`, `src/hooks`, etc.
+- Inside the feature, the same names everywhere:
+  ```
+  src/features/<feature-name>/
+    README.md      what the feature does, when it needs explaining
+    types.ts       its types (rule 4)
+    constants.ts   its fixed values and option dictionaries (rule 8)
+    helpers.ts     its pure functions (rule 4)
+    components/    its React components
+    hooks/         its hooks (`use-*.ts`)
+    <section>/     a part of a big feature, with the same layout inside
+  ```
+- A big feature gets one folder per section (example: `learn/glossary/`, `learn/courses/`, `learn/sources/`).
+  What two sections share stays at the feature root; a section does not import from inside another section's `components/`.
+- No `ui/`, `lib/` or `utils/` folder inside a feature: components go in `components/`, everything else in a named file.
 
 ### 3. Components: reuse before you build
 Before writing a component, search for one that already exists:

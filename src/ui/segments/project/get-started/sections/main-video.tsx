@@ -5,9 +5,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { config } from '@/config';
+import { DEFAULT_GET_STARTED_VIDEO_SLUG } from '@/features/learn/tutorials/constants';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Badge } from '@/ui/molecules/badge';
-import { DEFAULT_GET_STARTED_VIDEO_SLUG } from '@/ui/segments/project/get-started/query';
 import { cn } from '@/utils/css-class';
 
 export function MainVideo() {

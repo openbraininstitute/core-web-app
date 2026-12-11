@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 
 import LandingPage from '@/ui/segments/landing';
 import { SECTIONS } from '@/ui/segments/landing/constants';
@@ -9,8 +10,6 @@ import type { Metadata } from 'next';
 export type ParamProps = {
   params: Promise<{ sanitySectionSlug: string }>;
 };
-
-export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(props: ParamProps): Promise<Metadata> {
   const params = await props.params;
@@ -23,6 +22,7 @@ export default async function SanityContentPage({
 }: {
   params: Promise<{ sanitySectionSlug: string }>;
 }) {
+  await connection();
   const params = await promisedParams;
   const section = SECTIONS.find(({ slug }) => slug === `/${params.sanitySectionSlug}`);
   if (!section) notFound();

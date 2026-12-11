@@ -1,7 +1,9 @@
 import 'server-only';
 
 import '@ant-design/v5-patch-for-react-19';
+
 import { DM_Serif_Text, Gabarito, Titillium_Web } from 'next/font/google';
+import { connection } from 'next/server';
 import { type ReactNode, Suspense } from 'react';
 
 import MatomoAnalyticsConsent from '@/components/Matomo';
@@ -32,7 +34,11 @@ type RootLayoutProps = {
   children: ReactNode;
 };
 
+/** Allowed to block: the config script needs the request-time environment (one image runs in every deployment). */
+export const instant = false;
+
 export default async function RootLayout({ children }: RootLayoutProps) {
+  await connection();
   const config = getClientEnvInjectionConfig();
 
   return (

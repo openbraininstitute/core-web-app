@@ -5,19 +5,14 @@ import { useDayRange } from '../../../shared/day';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
 import { listJournal } from '../api';
-import { dayBounds, TRANSACTION_LABELS } from '../helpers';
-import { AccountingFilter, TransactionType } from '../types';
+import { dayBounds, TRANSACTION_OPTIONS } from '../helpers';
+import { AccountingFilter } from '../types';
 import { JOURNAL_COLUMNS, journalRowId } from './columns';
 import { useIdFilter, useOptionFilter } from './filters';
 
-import type { TJournalEntry, TJournalFilters, TTransactionType } from '../types';
+import type { TJournalEntry, TJournalFilters } from '../types';
 
 const JOURNAL_SOURCE = pagedSource(listJournal);
-
-const TYPE_OPTIONS = Object.values(TransactionType).map((value: TTransactionType) => ({
-  value,
-  label: TRANSACTION_LABELS[value],
-}));
 
 export function JournalList() {
   const account = useIdFilter(AccountingFilter.Account, 'Account');
@@ -25,7 +20,7 @@ export function JournalList() {
   const type = useOptionFilter({
     key: 'type',
     placeholder: 'Any transaction',
-    options: TYPE_OPTIONS,
+    options: TRANSACTION_OPTIONS,
   });
   const range = useDayRange();
   const bounds = dayBounds(range.from, range.to);

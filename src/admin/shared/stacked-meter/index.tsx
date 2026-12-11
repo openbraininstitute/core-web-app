@@ -10,7 +10,7 @@ const TONE_CLASS: Record<TMeterTone, string> = {
   [MeterTone.Deep]: 'bg-primary-7',
   [MeterTone.Mid]: 'bg-primary-5',
   [MeterTone.Light]: 'bg-primary-2',
-  [MeterTone.Muted]: 'bg-neutral-3',
+  [MeterTone.Muted]: 'bg-neutral-4',
   [MeterTone.Hatched]:
     'bg-[repeating-linear-gradient(135deg,var(--color-neutral-4)_0_2px,var(--color-neutral-2)_2px_5px)]',
 };
