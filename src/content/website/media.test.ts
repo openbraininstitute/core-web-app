@@ -29,15 +29,7 @@ it('uses only valid migrated media paths in the public content snapshots', () =>
       Object.values(value).forEach(check);
     }
   };
-  for (const file of [
-    'pages',
-    'features',
-    'metadata',
-    'pricing',
-    'widgets',
-    'shared',
-    'showcases',
-  ]) {
+  for (const file of ['pages', 'features', 'metadata', 'pricing', 'widgets', 'shared']) {
     check(
       JSON.parse(readFileSync(join(process.cwd(), `src/content/website/${file}.json`), 'utf8'))
     );

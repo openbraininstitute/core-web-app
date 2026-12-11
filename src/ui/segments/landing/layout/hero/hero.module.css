@@ -169,14 +169,6 @@
   text-shadow: 0 1px 8px rgb(0 0 0 / 30%);
 }
 
-.comingSoon {
-  z-index: 8;
-  position: relative;
-  width: 100%;
-  display: grid;
-  place-items: center;
-}
-
 /* A whole screen, where the page is held a section at a time. */
 @media (min-width: 768px) {
   :global(.landing-page-snap) .withMedia,

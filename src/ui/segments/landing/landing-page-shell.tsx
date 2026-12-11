@@ -20,7 +20,6 @@ const SNAPPING = new Set<EnumSection>([
   EnumSection.Mission,
   EnumSection.Team,
   EnumSection.Features,
-  EnumSection.Showcases,
   EnumSection.Pricing,
   EnumSection.News,
 ]);

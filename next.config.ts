@@ -157,12 +157,12 @@ const config: NextConfig = {
   async redirects() {
     return [
       {
-        source: '/resources',
-        destination: '/notebooks',
-        permanent: false,
+        source: '/:page(home|coming-soon|releasing-soon|resources|notebooks|sfn-2025)',
+        destination: '/',
+        permanent: true,
       },
       {
-        source: '/gallery/:path*',
+        source: '/:page(gallery|showcases)/:path*',
         destination: '/',
         permanent: true,
       },

@@ -4,7 +4,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import React from 'react';
 
-import NewsletterForm from '@/ui/segments/landing/components/coming-soon/newsletter-form';
 import ProgressiveImage from '@/ui/segments/landing/components/progressive-image/progressive-image';
 import { EnumSection } from '@/ui/segments/landing/sections/sections';
 import { getSection } from '@/ui/segments/landing/utils';
@@ -106,92 +105,56 @@ export default function HeroClient({
           )}
         </div>
       )}
-      {section === EnumSection.ComingSoon ? (
-        <div className={styles.comingSoon}>
-          <ComingSoon />
-        </div>
-      ) : (
-        <div className={styles.text}>
-          <div className="flex flex-col items-center">
-            <h1
-              className={styles.largeTitle}
-              aria-label={tileAnimation ? title : undefined}
-              data-testid={
-                section === EnumSection.Home ? 'home-hero-heading' : `${heroTestIdPrefix}-heading`
-              }
+      <div className={styles.text}>
+        <div className="flex flex-col items-center">
+          <h1
+            className={styles.largeTitle}
+            aria-label={tileAnimation ? title : undefined}
+            data-testid={
+              section === EnumSection.Home ? 'home-hero-heading' : `${heroTestIdPrefix}-heading`
+            }
+          >
+            {tileAnimation ? <InformationTitle text={title} /> : title}
+          </h1>
+          {section === EnumSection.Home && (
+            <Link
+              href="/app/virtual-lab/sync"
+              className={styles.virtualLabsButton}
+              data-testid="virtual-labs-link"
             >
-              {tileAnimation ? <InformationTitle text={title} /> : title}
-            </h1>
-            {section === EnumSection.Home && (
-              <Link
-                href="/app/virtual-lab/sync"
-                className={styles.virtualLabsButton}
-                data-testid="virtual-labs-link"
-              >
-                <div className="font-title relative top-0.5 text-lg text-white md:text-xl">
-                  Go to
-                </div>
-                <div className="relative -top-0.5 text-center font-serif text-4xl whitespace-nowrap text-white md:text-5xl">
-                  Virtual Labs
-                </div>
-              </Link>
-            )}
-            {content && (
-              <div className={styles.content}>
-                {tileAnimation ? <InformationDescription text={content} /> : content}
+              <div className="font-title relative top-0.5 text-lg text-white md:text-xl">Go to</div>
+              <div className="relative -top-0.5 text-center font-serif text-4xl whitespace-nowrap text-white md:text-5xl">
+                Virtual Labs
               </div>
-            )}
-            {section === EnumSection.Contact && contactEmails.length > 0 && (
-              <div className={styles.contactEmails}>
-                {contactEmails.map(({ kind, email, label }) => (
-                  <a
-                    key={kind}
-                    href={`mailto:${email}`}
-                    data-testid={`contact-email-${kind}`}
-                    className={styles.contactEmail}
-                  >
-                    <span className={styles.contactEmailLabel}>{label}</span>
-                    <span className={styles.contactEmailAddress}>{email}</span>
-                  </a>
-                ))}
-              </div>
-            )}
-          </div>
+            </Link>
+          )}
+          {content && (
+            <div className={styles.content}>
+              {tileAnimation ? <InformationDescription text={content} /> : content}
+            </div>
+          )}
+          {section === EnumSection.Contact && contactEmails.length > 0 && (
+            <div className={styles.contactEmails}>
+              {contactEmails.map(({ kind, email, label }) => (
+                <a
+                  key={kind}
+                  href={`mailto:${email}`}
+                  data-testid={`contact-email-${kind}`}
+                  className={styles.contactEmail}
+                >
+                  <span className={styles.contactEmailLabel}>{label}</span>
+                  <span className={styles.contactEmailAddress}>{email}</span>
+                </a>
+              ))}
+            </div>
+          )}
         </div>
-      )}
+      </div>
       {section !== EnumSection.Contact && (
         <footer>
           <NextPanel testId={`${heroTestIdPrefix}-next`}>{next}</NextPanel>
         </footer>
       )}
     </div>
-  );
-}
-
-function ComingSoon() {
-  return (
-    <main
-      className={classNames(
-        'relative mx-auto min-h-[calc(100svh-120px)] max-w-3xl',
-        'flex flex-col items-center justify-center',
-        'px-6 sm:px-12'
-      )}
-    >
-      <div className="flex flex-col items-start justify-start">
-        <div className="animate-fade-in mb-6">
-          <h1
-            aria-label="Releasing soon"
-            className="mb-4 font-serif text-4xl font-bold tracking-[0.040em] text-primary-9 select-none sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl"
-          >
-            <InformationTitle text="Releasing soon" />
-          </h1>
-          <p className="mx-auto mr-4 max-w-3xl text-justify text-lg font-medium text-primary-9 select-none sm:text-left md:text-xl">
-            The platform will be launched soon with access to features such as single cell modeling
-            and experiment design in addition to access to notebooks
-          </p>
-        </div>
-        <NewsletterForm position="page" key="main-newsletter-form" />
-      </div>
-    </main>
   );
 }

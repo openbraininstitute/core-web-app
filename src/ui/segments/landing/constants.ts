@@ -19,11 +19,8 @@ export const SECTIONS: Readonly<Section[]> = [
   { index: EnumSection.Mission, caption: 'Mission', slug: '/mission' },
   { index: EnumSection.Pricing, caption: 'Pricing', slug: '/pricing' },
   { index: EnumSection.Team, caption: 'Team', slug: '/team' },
-  { index: EnumSection.Resources, caption: 'Resources', slug: '/resources' },
-  { index: EnumSection.Notebooks, caption: 'Notebooks', slug: '/notebooks' },
   { index: EnumSection.Contact, caption: 'Contact', slug: '/contact' },
   { index: EnumSection.PrivacyPolicy, caption: 'Privacy', slug: '/privacy' },
-  { index: EnumSection.Sfn2025, caption: 'SfN 2025', slug: '/sfn-2025' },
   {
     index: EnumSection.TermsAndConditions,
     caption: 'Terms',
@@ -35,17 +32,11 @@ export const SECTIONS: Readonly<Section[]> = [
     slug: '/financing',
   },
   {
-    index: EnumSection.ComingSoon,
-    caption: 'Coming Soon',
-    slug: '/releasing-soon',
-  },
-  {
     index: EnumSection.Story,
     caption: 'The real digital brain story',
     slug: '/the-real-digital-brain-story',
   },
   { index: EnumSection.Features, caption: 'Features', slug: '/features' },
-  { index: EnumSection.Showcases, caption: 'Showcases', slug: '/showcases' },
 ];
 
 export interface MenuItem {
