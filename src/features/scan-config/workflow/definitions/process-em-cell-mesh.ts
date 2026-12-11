@@ -5,6 +5,7 @@ import { SkeletonizationCampaign } from '@/entity-configuration/domain/processin
 import { ScanConfigActivity } from '@/features/scan-config/types';
 import { defineScanConfigWorkflow } from '@/features/scan-config/workflow/define';
 import { ScanConfigEntitySourceMode } from '@/features/scan-config/workflow/types';
+import { skeletonizationMessages } from '@/i18n/en/scan-config';
 
 export const processEmCellMeshWorkflow = defineScanConfigWorkflow({
   id: 'process-em-cell-mesh',
@@ -18,6 +19,7 @@ export const processEmCellMeshWorkflow = defineScanConfigWorkflow({
       return await SkeletonizationCampaign.api.query.resolve!({ id, context });
     },
   },
+  i18n: skeletonizationMessages,
   taskTypeBindings: {
     obiOne: ObiOneTaskTypeDict.Skeletonization,
     configGeneration: TaskActivityType.SkeletonizationConfigGeneration,
