@@ -11,7 +11,6 @@ vi.mock('@/auth-fetch', () => ({
 
 vi.mock('@/config', () => ({ config: { NOTEBOOK_API_URL: 'http://svc/api/notebook_service' } }));
 
-import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import {
   getNotebookSessionActivity,
   listNotebookSessions,
@@ -97,7 +96,7 @@ describe('notebook sessions client', () => {
     await startNotebookSession({
       ...SCOPE,
       profile: 'large',
-      notebook: { id: 'tpl', type: EntityTypeDict.AnalysisNotebookTemplate },
+      notebookId: 'tpl',
     });
     const [url, init] = authFetchMock.mock.calls[0];
     expect(url).toBe('http://svc/api/notebook_service/sessions');
@@ -105,22 +104,17 @@ describe('notebook sessions client', () => {
       ...SCOPE,
       profile: 'large',
       notebook_entity_id: 'tpl',
-      notebook_entity_type: EntityTypeDict.AnalysisNotebookTemplate,
     });
   });
 
-  it('opens a result notebook in an existing session', async () => {
+  it('opens a notebook in an existing session', async () => {
     authFetchMock.mockResolvedValue(
       jsonResponse(200, { session_number: 2, url: 'u', message: 'm' })
     );
-    await openNotebookSession(2, {
-      ...SCOPE,
-      notebook: { id: 'res', type: EntityTypeDict.AnalysisNotebookResult },
-    });
+    await openNotebookSession(2, { ...SCOPE, notebookId: 'res' });
     expect(JSON.parse(authFetchMock.mock.calls[0][1].body)).toEqual({
       ...SCOPE,
       notebook_entity_id: 'res',
-      notebook_entity_type: EntityTypeDict.AnalysisNotebookResult,
     });
   });
 

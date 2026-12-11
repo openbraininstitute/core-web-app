@@ -3,7 +3,6 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ReactNode } from 'react';
-import type { TNotebookEntityType } from '@/services/notebooks';
 
 const services = vi.hoisted(() => ({
   listNotebookSessions: vi.fn(),
@@ -30,7 +29,6 @@ vi.mock('@/features/low-credits', () => ({
 vi.mock('@/api/virtual-lab-svc/queries/virtual-lab', () => virtualLab);
 vi.mock('@/config', () => ({ config: { DEPLOYMENT_ENV: 'production' } }));
 
-import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { useJupyterHubSessions, useRunNotebook } from '@/features/notebooks/hooks/use-run-notebook';
 
 const session = (overrides: Record<string, unknown> = {}) => ({
@@ -351,13 +349,13 @@ describe('useJupyterHubSessions panels', () => {
 describe('useRunNotebook', () => {
   const ASSETS = [{ id: 'a', label: 'jupyter_notebook', path: 'nb/a.ipynb' }];
 
-  function setupRun(type: TNotebookEntityType = EntityTypeDict.AnalysisNotebookTemplate) {
+  function setupRun() {
     services.listNotebookSessions.mockResolvedValue({ sessions: [], max_sessions: 3 });
     virtualLab.getVirtualLab.mockResolvedValue({ compute_cell: 'cell_a' });
     services.getNotebookProfiles.mockResolvedValue({ profiles: [], default_profile: null });
     return renderHook(
       // biome-ignore lint/suspicious/noExplicitAny: minimal asset for the test
-      () => useRunNotebook({ id: 'tpl', type, assets: ASSETS as any }),
+      () => useRunNotebook({ id: 'tpl', assets: ASSETS as any }),
       { wrapper: wrapperFor(newClient()) }
     );
   }
@@ -374,10 +372,7 @@ describe('useRunNotebook', () => {
     });
     await waitFor(() => expect(hook.result.current.runningTarget).toBe('default'));
     expect(services.startNotebookSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        profile: 'small',
-        notebook: { id: 'tpl', type: EntityTypeDict.AnalysisNotebookTemplate },
-      })
+      expect.objectContaining({ profile: 'small', notebookId: 'tpl' })
     );
 
     await act(async () => {
@@ -400,30 +395,10 @@ describe('useRunNotebook', () => {
     await waitFor(() => expect(hook.result.current.runningTarget).toBe('default'));
     expect(services.openNotebookSession).toHaveBeenCalledWith(
       1,
-      expect.objectContaining({
-        notebook: { id: 'tpl', type: EntityTypeDict.AnalysisNotebookTemplate },
-      })
+      expect.objectContaining({ notebookId: 'tpl' })
     );
     await act(async () =>
       open.resolve({ session_number: 1, url: 'https://hub/open', message: '' })
-    );
-  });
-
-  it('runs a result as a result', async () => {
-    const hook = setupRun(EntityTypeDict.AnalysisNotebookResult);
-    await waitFor(() => expect(hook.result.current.virtualLabData).toBeDefined());
-    services.startNotebookSession.mockResolvedValueOnce({
-      session_number: 0,
-      url: 'u',
-      message: '',
-    });
-    await act(async () => {
-      await hook.result.current.run();
-    });
-    expect(services.startNotebookSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        notebook: { id: 'tpl', type: EntityTypeDict.AnalysisNotebookResult },
-      })
     );
   });
 });

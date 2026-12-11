@@ -4,8 +4,6 @@ import authFetch, { authFetchWithoutRetry, getSession } from '@/auth-fetch';
 import { config } from '@/config';
 import { assertApiResponse } from '@/util/utils';
 
-import type { EntityTypeDict } from '@/api/entitycore/types/entity-type';
-
 export type NotebookStartResponse = {
   message: string;
   url: string;
@@ -229,16 +227,6 @@ export interface INotebookSessionResponse {
   url: string;
 }
 
-export type TNotebookEntityType =
-  | typeof EntityTypeDict.AnalysisNotebookTemplate
-  | typeof EntityTypeDict.AnalysisNotebookResult;
-
-/** The template or result whose notebook is written into a session. */
-export interface INotebookRef {
-  id: string;
-  type: TNotebookEntityType;
-}
-
 export type TNotebookSessionScope = { vlabId: string; projectId: string; cloud: string };
 
 const sessionsUrl = (path = '') => `${config.NOTEBOOK_API_URL}/sessions${path}`;
@@ -246,8 +234,8 @@ const sessionsUrl = (path = '') => `${config.NOTEBOOK_API_URL}/sessions${path}`;
 const scopeQuery = ({ vlabId, projectId, cloud }: TNotebookSessionScope) =>
   new URLSearchParams({ vlabId, projectId, cloud }).toString();
 
-const notebookFields = (notebook?: INotebookRef) =>
-  notebook ? { notebook_entity_id: notebook.id, notebook_entity_type: notebook.type } : {};
+const notebookFields = (notebookId?: string) =>
+  notebookId ? { notebook_entity_id: notebookId } : {};
 
 async function sessionRequest<T>(
   url: string,
@@ -275,9 +263,9 @@ export async function listNotebookSessions(
  * Not retried: every request starts another session.
  */
 export function startNotebookSession(
-  scope: TNotebookSessionScope & { profile?: string; notebook?: INotebookRef }
+  scope: TNotebookSessionScope & { profile?: string; notebookId?: string }
 ): Promise<INotebookSessionResponse> {
-  const { vlabId, projectId, cloud, profile, notebook } = scope;
+  const { vlabId, projectId, cloud, profile, notebookId } = scope;
   return sessionRequest(
     sessionsUrl(),
     {
@@ -287,7 +275,7 @@ export function startNotebookSession(
         projectId,
         cloud,
         ...(profile ? { profile } : {}),
-        ...notebookFields(notebook),
+        ...notebookFields(notebookId),
       }),
     },
     authFetchWithoutRetry
@@ -297,16 +285,16 @@ export function startNotebookSession(
 /** Open a running session without starting a pod or a new accounting session. */
 export function openNotebookSession(
   sessionNumber: number,
-  scope: TNotebookSessionScope & { notebook?: INotebookRef }
+  scope: TNotebookSessionScope & { notebookId?: string }
 ): Promise<INotebookSessionResponse> {
-  const { vlabId, projectId, cloud, notebook } = scope;
+  const { vlabId, projectId, cloud, notebookId } = scope;
   return sessionRequest(sessionsUrl(`/${sessionNumber}/open`), {
     method: 'POST',
     body: JSON.stringify({
       vlabId,
       projectId,
       cloud,
-      ...notebookFields(notebook),
+      ...notebookFields(notebookId),
     }),
   });
 }

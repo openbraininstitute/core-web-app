@@ -19,7 +19,6 @@ import { useAppNotification } from '@/components/notification';
 import { type TViewVariant, ViewVariant } from '@/constants';
 import { invalidateEntityListings } from '@/features/data-grid/listing-queries';
 import { SessionSizePanel } from '@/features/notebooks/components/session-size-panel';
-import { notebookEntityType } from '@/features/notebooks/helpers';
 import { useRunNotebook } from '@/features/notebooks/hooks/use-run-notebook';
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { downloadArchive, downloadFailedNotification } from '@/services/entity-download';
@@ -116,11 +115,7 @@ export function NotebookActionMenu({
     defaultProfile,
     virtualLabData,
     runSessionPanel,
-  } = useRunNotebook({
-    id: entity.id,
-    type: notebookEntityType(isTemplate),
-    assets: entity.assets,
-  });
+  } = useRunNotebook({ id: entity.id, assets: entity.assets });
 
   // Course students run with the backend default size instead of choosing one.
   const isCourseStudentProject =
