@@ -38,6 +38,8 @@ type TInOutFilesProps = {
   onSelect: (file: TActivityCustomFile) => void;
   context: { virtualLabId: string; projectId: string };
   campaignOrigin: TScanConfigCampaignOriginActionDict;
+  /** the workflow's name for each entity it generated; without one, a row shows the entity's own */
+  outputName?: string;
 };
 
 export function InOutFiles({
@@ -48,6 +50,7 @@ export function InOutFiles({
   onSelect,
   context,
   campaignOrigin,
+  outputName,
 }: TInOutFilesProps) {
   const logStreamFiles = useMemo(
     () =>
@@ -143,10 +146,8 @@ export function InOutFiles({
         />
       ))}
       outputItems={outputFiles.map((file) => {
-        const entityLabel =
-          file.renderer === ActivityCustomFileRenderer.MiniDetailView && file.dataType
-            ? getEntityTypeTagLabel(file.dataType)
-            : null;
+        const isEntity = file.renderer === ActivityCustomFileRenderer.MiniDetailView;
+        const entityLabel = isEntity && file.dataType ? getEntityTypeTagLabel(file.dataType) : null;
         return (
           <TaskIOFileItem
             id={file.id}
@@ -154,7 +155,7 @@ export function InOutFiles({
             selected={file.id === selectedFile?.id}
             key={file.id}
             file={file}
-            name={file.name}
+            name={(isEntity && outputName) || file.name}
             onSelect={onSelect}
           />
         );

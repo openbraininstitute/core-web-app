@@ -2003,20 +2003,6 @@
       }
     ]
   },
-  "gallery": {
-    "hero": {
-      "title": "",
-      "content": "",
-      "backgroundType": "image",
-      "imageURL": "",
-      "videoURL": "",
-      "next": "",
-      "posterURL": "",
-      "posterWidth": 0,
-      "posterHeight": 0
-    },
-    "content": []
-  },
   "showcases": {
     "hero": {
       "backgroundType": "image",

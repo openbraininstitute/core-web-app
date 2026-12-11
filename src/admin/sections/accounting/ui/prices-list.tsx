@@ -33,6 +33,8 @@ const SHOWN_OPTIONS = [
   { value: PricesShown.Default, label: 'Defaults only' },
 ];
 
+const priceRowId = (price: TPrice) => `${price.id}:${windowStatus(price)}:${price.updated_at}`;
+
 const COLUMNS: Array<ISimpleColumn<TPrice>> = [
   {
     id: 'price',
@@ -73,6 +75,21 @@ const COLUMNS: Array<ISimpleColumn<TPrice>> = [
     getValue: tierSummary,
   },
 ];
+
+/** A lab's own prices, the ones that win over the defaults. */
+export function LabPricesGrid({ vlabId, urlKey }: { vlabId: string; urlKey: string }) {
+  return (
+    <AdminPagedGrid<TPrice>
+      what="prices"
+      urlKey={urlKey}
+      columns={COLUMNS.filter(({ id }) => id !== 'vlab_id')}
+      getRowId={priceRowId}
+      dataSource={PRICES_SOURCE}
+      queryKey={adminQueryKeys.accountingPrices()}
+      params={{ vlab_id: vlabId } satisfies TPriceFilters}
+    />
+  );
+}
 
 export function PricesList() {
   const lab = useIdFilter(AccountingFilter.Vlab, 'Lab');
@@ -122,7 +139,7 @@ export function PricesList() {
         fill
         what="prices"
         columns={COLUMNS}
-        getRowId={(price) => `${price.id}:${windowStatus(price)}:${price.updated_at}`}
+        getRowId={priceRowId}
         dataSource={PRICES_SOURCE}
         queryKey={adminQueryKeys.accountingPrices()}
         params={

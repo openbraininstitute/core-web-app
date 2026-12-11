@@ -1,8 +1,6 @@
 import { get } from 'es-toolkit/compat';
 import { useAtomValue } from 'jotai';
 
-import { useFlag } from '@/features/feature-flags';
-import { electrodeOverlaysFlag } from '@/features/feature-flags/flags';
 import { createEntry } from '@/features/scan-config/commands';
 import { buildBlockDefaults } from '@/features/scan-config/components/hooks/block-defaults';
 import {
@@ -84,7 +82,6 @@ export default function BlockDictionary({
   const previewData = useDiffPreview(selectedRootElement, selectedEntry);
   const hasEntry = useHasBlock(selectedRootElement, selectedEntry);
   const selectedBlockLocal = useBlockProperty(selectedRootElement, selectedEntry, 'type');
-  const electrodeOverlaysEnabled = useFlag(electrodeOverlaysFlag.key);
   const getConfig = useGetConfig();
   const setConfig = useSetConfig();
 
@@ -114,8 +111,7 @@ export default function BlockDictionary({
   if (selectedBlockSchema && hasEntry) {
     // Electrode sweeps drive a 3D preview that can only draw one coordinate, so
     // their values get per-value eyes; other workflows render sweeps unchanged.
-    const offersScanValueSelection =
-      electrodeOverlaysEnabled && selectedRootElement === ELECTRODE_LOCATIONS_CONFIG_KEY;
+    const offersScanValueSelection = selectedRootElement === ELECTRODE_LOCATIONS_CONFIG_KEY;
 
     const block = (
       <BlockScopeProvider
@@ -214,13 +210,6 @@ export default function BlockDictionary({
 
                   // Seed origin at the loaded circuit centre rather than the schema default
                   // (0,0,0), which can sit millimetres away from the circuit.
-                  //
-                  // Deliberately NOT gated on `electrodeOverlaysEnabled`: that flag governs the
-                  // interactive overlays in the viewer, while this writes the persisted origin.
-                  // Tying the two meant every array built where the flag is off — it defaults
-                  // off outside local/preview — was stored at (0,0,0), and those are exactly the
-                  // deployments where the drag-in-3D path is unavailable and the typed inputs
-                  // are the only way in.
                   const seededInitial =
                     selectedRootElement === ELECTRODE_LOCATIONS_CONFIG_KEY
                       ? (seedElectrodeInitialOrigin(initial, circuitSceneAnchor) as Record<

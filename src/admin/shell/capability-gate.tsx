@@ -11,6 +11,11 @@ const CapabilitiesContext = createContext<OperatorCapabilities | null>(null);
 
 export const CapabilitiesProvider = CapabilitiesContext.Provider;
 
+export function useCapability(need: CapabilityPath) {
+  const capabilities = useContext(CapabilitiesContext);
+  return !!capabilities && hasCapability(capabilities, need);
+}
+
 // Hides what the service would refuse. The service still decides, on every call.
 export function CapabilityGate({
   need,
@@ -21,6 +26,5 @@ export function CapabilityGate({
   children: ReactNode;
   fallback?: ReactNode;
 }) {
-  const capabilities = useContext(CapabilitiesContext);
-  return capabilities && hasCapability(capabilities, need) ? children : fallback;
+  return useCapability(need) ? children : fallback;
 }

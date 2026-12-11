@@ -69,6 +69,11 @@ export const messages: Record<TScanConfigActivity, Record<string, string>> = {
   },
 };
 
+/** Skeletonization copy over the Process messages. */
+export const skeletonizationMessages: Record<string, string> = {
+  OutputName: 'Skeletonized morphology',
+};
+
 /** Circuit simplification copy over the Process messages, by the same keys. */
 export const circuitSimplificationMessages: Record<string, string> = {
   CoordinateCountFailed:

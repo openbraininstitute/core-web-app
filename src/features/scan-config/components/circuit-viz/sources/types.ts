@@ -32,6 +32,8 @@ export type TSmallCircuitSource = {
   download?: DownloadProgress | null;
   /** What the source failed at: the circuit's config or the placement of every population. */
   error: Error | null;
+  /** Whether no population has x/y/z, so there is nothing to draw. */
+  noPositions?: boolean;
   /** The populations whose node files could not be read, which `retry` reads again. */
   unplaced?: readonly string[];
   retry?: () => void;

@@ -24,7 +24,6 @@ describe('public website content ownership', () => {
     'contact',
     'features',
     'pricing',
-    'gallery',
     'showcases',
     'sfn-2025',
     'the-real-digital-brain-story',

@@ -109,7 +109,6 @@ export function ElectrodeArrayViewer({
           ) : (
             <ModelPreview
               model={circuit}
-              electrodeOverlaysEnabled
               viewerFeatures={features}
               defaultNeuronOpacity={ELECTRODE_FOCUSED_NEURON_OPACITY}
               electrodes={electrodeOptions}
