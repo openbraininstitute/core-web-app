@@ -178,13 +178,15 @@ describe('EntityDeleteMenu', () => {
   });
 
   it('disables a blocked delete and gives the reason in a tooltip', async () => {
-    const reason = 'This ME-model is used as an input of the workflow “Synaptome build: L4”.';
+    const reason =
+      'This ME-model cannot be deleted because it is an input of the workflow “Synaptome build: L4”.';
     mocks.getDeletePlan.mockResolvedValue({
       ok: true,
       plan: {
         ...plan,
         blocker: {
           kind: DeleteBlockerKind.WorkflowInput,
+          selectedTypeLabel: 'ME-model',
           entityId: ENTITY_ID,
           entityName: 'L5 TPC',
           entityTypeLabel: 'ME-model',
@@ -208,7 +210,9 @@ describe('EntityDeleteMenu', () => {
     openMenu();
 
     expect(deleteButton()).toBeDisabled();
-    expect(await tooltipOf('Public entities cannot be deleted.')).toBeInTheDocument();
+    expect(
+      await tooltipOf('This ME-model cannot be deleted because it is public.')
+    ).toBeInTheDocument();
     expect(mocks.getDeletePlan).not.toHaveBeenCalled();
   });
 });

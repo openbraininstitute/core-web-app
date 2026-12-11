@@ -56,7 +56,6 @@ const TYPE_LABEL: Readonly<Record<string, string>> = {
 
 const EXECUTION_LABEL = 'Workflow execution';
 
-export const PUBLIC_TEXT = 'Public entities cannot be deleted.';
 export const GONE_TEXT = 'This entity no longer exists.';
 export const NOT_DELETABLE_TEXT = 'This entity cannot be deleted.';
 
@@ -69,6 +68,17 @@ const OUTPUT_DELETE_TIER: Readonly<Record<string, number>> = {
   [EntityTypeDict.Emodel]: 2,
 };
 const LAST_OUTPUT_TIER = 3;
+
+/** The reason a public entity cannot be deleted, known before asking the server. */
+export function publicReason(noun: string): string {
+  return `This ${noun} cannot be deleted because it is public.`;
+}
+
+function isDeletableType(type: string): boolean {
+  return Object.values(EntityCoreConfiguration).some(
+    (config) => config.type === type && config.isDeletable
+  );
+}
 
 export function typeLabelOf(type: string): string {
   return (
@@ -178,16 +188,18 @@ function firstBlocker(facts: IDeleteFacts, items: readonly TDeleteItem[]): TDele
   const blocker = (
     kind: TDeleteBlocker['kind'],
     itemId: string,
-    by?: { name?: string | null; typeLabel?: string }
+    by?: { name?: string | null; typeLabel?: string; deletable?: boolean }
   ): TDeleteBlocker => {
     const item = itemById.get(itemId);
     return {
       kind,
+      selectedTypeLabel: facts.entityTypeLabel,
       entityId: itemId,
       entityName: item?.name ?? '',
       entityTypeLabel: item?.typeLabel ?? '',
       byName: by?.name ?? undefined,
       byTypeLabel: by?.typeLabel,
+      byDeletable: by?.deletable,
     };
   };
   const nodes: readonly IDeleteNode[] = [
@@ -239,6 +251,7 @@ function firstBlocker(facts: IDeleteFacts, items: readonly TDeleteItem[]): TDele
     return blocker(DeleteBlockerKind.UsedByEntity, referrer.itemId, {
       name: referrer.node.name,
       typeLabel: referrer.node.type ? typeLabelOf(referrer.node.type) : undefined,
+      deletable: isDeletableType(referrer.node.type),
     });
   }
 
@@ -315,37 +328,45 @@ export function orderDeletes(
   ].filter((group) => group.length > 0);
 }
 
+/** "This ME-model cannot be deleted because …", then what the user can do about it. */
 export function blockerReason(blocker: TDeleteBlocker, selectedId: string): string {
-  const noun = nounOf(blocker.entityTypeLabel);
-  const subject =
-    blocker.entityId === selectedId ? `This ${noun}` : `The ${noun} “${blocker.entityName}”`;
+  const selected = nounOf(blocker.selectedTypeLabel);
+  const onSelected = blocker.entityId === selectedId;
+  const item = onSelected
+    ? 'it'
+    : `the ${nounOf(blocker.entityTypeLabel)} “${blocker.entityName}” that would be deleted with it`;
+  const cannot = `This ${selected} cannot be deleted because`;
 
   return match(blocker.kind)
     .with(DeleteBlockerKind.Public, () =>
-      blocker.entityId === selectedId ? PUBLIC_TEXT : `${subject} is public. ${PUBLIC_TEXT}`
+      onSelected
+        ? publicReason(selected)
+        : `${cannot} ${item} is public. Public entities cannot be deleted.`
     )
-    .with(DeleteBlockerKind.WorkflowInput, () =>
-      blocker.byName
-        ? `${subject} is used as an input of the workflow “${blocker.byName}”.`
-        : `${subject} is used as an input of a workflow.`
-    )
+    .with(DeleteBlockerKind.WorkflowInput, () => {
+      const workflow = blocker.byName ? `the workflow “${blocker.byName}”` : 'a workflow';
+      return `${cannot} ${item} is an input of ${workflow}.`;
+    })
     .with(
       DeleteBlockerKind.UsedByRun,
-      () => `${subject} is used by a ${nounOf(blocker.byTypeLabel ?? 'workflow')} run.`
+      () => `${cannot} ${item} was used by a ${nounOf(blocker.byTypeLabel ?? 'workflow')} run.`
     )
     .with(DeleteBlockerKind.UsedByEntity, () => {
-      if (!blocker.byTypeLabel) return `${subject} is used by another entity.`;
-      const name = blocker.byName ? ` “${blocker.byName}”` : '';
-      return `${subject} is used by the ${nounOf(blocker.byTypeLabel)}${name}.`;
+      if (!blocker.byTypeLabel) return `${cannot} another entity uses ${item}.`;
+      const label = nounOf(blocker.byTypeLabel);
+      const referrer = blocker.byName ? `the ${label} “${blocker.byName}”` : `another ${label}`;
+      const reason = `${cannot} ${item} is used by ${referrer}.`;
+      return blocker.byDeletable ? `${reason} Delete ${referrer} first, then try again.` : reason;
     })
     .with(
       DeleteBlockerKind.NotAllowed,
-      () => 'Only the creator or a project administrator can delete this entity.'
+      () =>
+        `${cannot} ${item} was created by someone else. Ask the creator or a project administrator to delete it.`
     )
     .with(
       DeleteBlockerKind.TooMany,
       () =>
-        `Deleting this ${noun} would remove more than ${MAX_DELETE_ITEMS.toLocaleString('en')} items, which is more than one delete can do.`
+        `${cannot} it would also delete more than ${MAX_DELETE_ITEMS.toLocaleString('en')} linked items, more than one delete can handle.`
     )
     .exhaustive();
 }

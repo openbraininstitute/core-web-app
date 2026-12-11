@@ -181,7 +181,7 @@ describe('buildDeletePlan', () => {
       byName: 'ME-model build: L4 SSC',
     });
     expect(reasonOf(plan)).toBe(
-      'The E-model “cADpyr” is used as an input of the workflow “ME-model build: L4 SSC”.'
+      'This ME-model cannot be deleted because the E-model “cADpyr” that would be deleted with it is an input of the workflow “ME-model build: L4 SSC”.'
     );
   });
 
@@ -246,7 +246,7 @@ describe('buildDeletePlan', () => {
 
     expect(plan.items.length).toBeGreaterThan(MAX_DELETE_ITEMS);
     expect(reasonOf(plan)).toBe(
-      'Deleting this ME-model would remove more than 1,000 items, which is more than one delete can do.'
+      'This ME-model cannot be deleted because it would also delete more than 1,000 linked items, more than one delete can handle.'
     );
   });
 
@@ -273,7 +273,9 @@ describe('buildDeletePlan', () => {
   it('blocks an entity another entity refers to, unless the referrer is deleted too', () => {
     const rebuilt = { id: 'memodel-2', type: 'memodel', name: 'Rebuilt' };
     const blocked = buildDeletePlan(facts({ referrers: [{ itemId: emodel.id, node: rebuilt }] }));
-    expect(reasonOf(blocked)).toBe('The E-model “cADpyr” is used by the ME-model “Rebuilt”.');
+    expect(reasonOf(blocked)).toBe(
+      'This ME-model cannot be deleted because the E-model “cADpyr” that would be deleted with it is used by the ME-model “Rebuilt”. Delete the ME-model “Rebuilt” first, then try again.'
+    );
 
     const inside = buildDeletePlan(
       facts({ referrers: [{ itemId: emodel.id, node: ref(memodel) }] })
@@ -283,7 +285,20 @@ describe('buildDeletePlan', () => {
     const untyped = buildDeletePlan(
       facts({ referrers: [{ itemId: emodel.id, node: { id: 'derived-1', type: '' } }] })
     );
-    expect(reasonOf(untyped)).toBe('The E-model “cADpyr” is used by another entity.');
+    expect(reasonOf(untyped)).toBe(
+      'This ME-model cannot be deleted because another entity uses the E-model “cADpyr” that would be deleted with it.'
+    );
+
+    const campaignUse = buildDeletePlan(
+      facts({
+        referrers: [
+          { itemId: memodel.id, node: { id: 'sc-1', type: 'simulation_campaign', name: 'Test' } },
+        ],
+      })
+    );
+    expect(reasonOf(campaignUse)).toBe(
+      'This ME-model cannot be deleted because it is used by the simulation campaign “Test”.'
+    );
   });
 
   it('blocks an item someone else created unless the user is a project admin', () => {
@@ -299,7 +314,7 @@ describe('buildDeletePlan', () => {
       facts({ entity: { ...memodel, authorized_public: true }, configs: [other] })
     );
 
-    expect(reasonOf(plan)).toBe('Public entities cannot be deleted.');
+    expect(reasonOf(plan)).toBe('This ME-model cannot be deleted because it is public.');
   });
 });
 

@@ -128,12 +128,16 @@ export type TDeleteItem = {
 
 export type TDeleteBlocker = {
   readonly kind: TDeleteBlockerKind;
+  /** the type label of the entity the user asked to delete, e.g. "ME-model" */
+  readonly selectedTypeLabel: string;
   readonly entityId: string;
   readonly entityName: string;
   readonly entityTypeLabel: string;
   /** what blocks it: the workflow, the run or the entity that uses it */
   readonly byName?: string;
   readonly byTypeLabel?: string;
+  /** whether the user can delete what blocks it from its own detail page */
+  readonly byDeletable?: boolean;
 };
 
 export type TDeletePlan = {

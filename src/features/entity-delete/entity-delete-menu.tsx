@@ -12,7 +12,7 @@ import {
   GONE_TEXT,
   NOT_DELETABLE_TEXT,
   nounOf,
-  PUBLIC_TEXT,
+  publicReason,
   refusalOf,
 } from './helpers';
 import {
@@ -37,14 +37,16 @@ function deleteStateOf({
   isError,
   result,
   entityId,
+  noun,
 }: {
   isPublic: boolean;
   isError: boolean;
   result: TDeletePlanResult | undefined;
   entityId: string;
+  noun: string;
 }): TDeleteState {
   return match({ isPublic, isError, result })
-    .with({ isPublic: true }, () => ({ checking: false, reason: PUBLIC_TEXT }))
+    .with({ isPublic: true }, () => ({ checking: false, reason: publicReason(noun) }))
     .with({ isError: true }, () => ({ checking: false, reason: CHECK_FAILED_TEXT }))
     .with({ result: P.nullish }, () => ({ checking: true, reason: CHECKING_TEXT }))
     .with({ result: { ok: false, reason: DeleteFailure.NotFound } }, () => ({
@@ -91,8 +93,14 @@ export function EntityDeleteMenu({
   const prefetch = usePrefetchDeletePlan(input);
   const plan = query.data?.ok ? query.data.plan : null;
   const remove = useDeleteEntity({ input, plan, parentLink });
-  const state = deleteStateOf({ isPublic, isError: query.isError, result: query.data, entityId });
   const noun = nounOf(typeLabel);
+  const state = deleteStateOf({
+    isPublic,
+    isError: query.isError,
+    result: query.data,
+    entityId,
+    noun,
+  });
 
   return (
     <>
