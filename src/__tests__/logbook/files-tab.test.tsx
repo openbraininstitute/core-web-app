@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Editor } from '@tiptap/core';
 import { UniqueID } from '@tiptap/extension-unique-id';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -30,12 +30,19 @@ vi.mock('@/features/logbook/api/log-files', async (original) => ({
     data: [synced, file('figures/rate.png'), file('data/runs/v.csv'), file('notes.txt')],
   }),
 }));
-vi.mock('@/features/logbook/log/context', () => ({
-  useLogContext: () => ({ logId: 'log-1', project: { virtualLabId: 'lab', projectId: 'project' } }),
+const context = vi.hoisted(() => ({
+  logId: 'log-1',
+  project: { virtualLabId: 'lab', projectId: 'project' },
 }));
+vi.mock('@/features/logbook/log/context', () => ({ useLogContext: () => context }));
 
 let editor: Editor | null = null;
-afterEach(() => editor?.destroy());
+let logs = 1;
+afterEach(() => {
+  editor?.destroy();
+  logs += 1;
+  context.logId = `log-${logs}`;
+});
 
 const heading = (level: number, value: string, id?: string) => ({
   type: 'heading',
@@ -61,7 +68,7 @@ const show = (content: object[], active: string | null = null, ids = false) => {
 const rows = (label: string): string[] =>
   Array.from(
     screen.getByRole('tree', { name: label }).querySelectorAll('[role="treeitem"]'),
-    (row) => `${row.getAttribute('aria-level')}:${row.getAttribute('title')}`
+    (row) => `${row.getAttribute('aria-level')}:${row.getAttribute('title')?.split(' · ')[0]}`
   );
 const row = (name: string) => screen.getByRole('treeitem', { name: new RegExp(name) });
 
@@ -91,6 +98,35 @@ test('Files: folders first, then the files at the top; no document row, no synce
   expect(rows('Files')).toContain('3:v.csv');
   fireEvent.click(row('v.csv'));
   expect(calls.onOpenArtifact).toHaveBeenCalledWith('data/runs/v.csv');
+});
+
+test('Files: a search keeps the files whose path matches, folders open; each file says its size', () => {
+  show([heading(1, 'My log')]);
+  expect(row('notes.txt').getAttribute('title')).toMatch(/^notes\.txt · 10 /);
+
+  fireEvent.change(screen.getByLabelText('Search files'), { target: { value: 'RUNS' } });
+  expect(rows('Files')).toEqual(['1:data/', '2:runs/', '3:v.csv']);
+  fireEvent.change(screen.getByLabelText('Search files'), { target: { value: 'nothing-here' } });
+  expect(screen.getByText('No file matches “nothing-here”.')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Search files'), { target: { value: '' } });
+  expect(rows('Files')).toEqual(['1:data/', '1:figures/', '1:notes.txt']);
+});
+
+test('the open folders, folded headings and shut parts of a log outlive the tab', () => {
+  const content = [heading(1, 'My log', 'a'), heading(2, 'Methods', 'b')];
+  const first = show(content, null, true);
+  fireEvent.click(row('figures/'));
+  fireEvent.keyDown(row('My log'), { key: 'ArrowLeft' });
+  fireEvent.click(screen.getByRole('button', { name: 'Files' }));
+  cleanup();
+  editor?.destroy();
+  expect(first.onOpenArtifact).not.toHaveBeenCalled();
+
+  show(content, null, true);
+  expect(screen.getByRole('button', { name: 'Files' }).getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(screen.getByRole('button', { name: 'Files' }));
+  expect(rows('Files')).toContain('2:rate.png');
+  expect(rows('Outline')).toEqual(['1:My log']);
 });
 
 test('Outline: a click shows the heading and does not fold it; the arrow keys fold and unfold', () => {

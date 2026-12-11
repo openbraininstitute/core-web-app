@@ -1,24 +1,29 @@
 import { useEditorState } from '@tiptap/react';
 import { isNotNil } from 'es-toolkit';
 import { motion, useReducedMotion } from 'motion/react';
-import { useId, useMemo, useState } from 'react';
+import { useDeferredValue, useId, useMemo, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { SPRING_SWAP } from '@/constants/motion';
-import { artifactTreeOf, useArtifacts } from '@/features/logbook/api/log-files';
+import { artifactTreeOf, searchArtifacts, useArtifacts } from '@/features/logbook/api/log-files';
+import { SearchField } from '@/features/logbook/board/rail';
 import { RowsSkeleton } from '@/features/logbook/elements/skeletons';
 import { ArtifactIcon } from '@/features/logbook/log/artifact-icon';
 import { useLogContext } from '@/features/logbook/log/context';
 import { headingsOf, outlineTreeOf, sameHeadings, sectionAt } from '@/features/logbook/log/outline';
+import { keepView, viewOf } from '@/features/logbook/log/ui-state';
 import { Collapse } from '@/ui/molecules/collapse';
 import { FileTree, FileTreeFile, FileTreeFolder } from '@/ui/molecules/file-tree';
 import { Icon } from '@/ui/molecules/icon';
+import timeElapsedFromToday from '@/util/date';
+import { formatBytes } from '@/utils/format';
 
 import type { ReactNode } from 'react';
 import type {
   IArtifact,
   IArtifactFolder,
   IFilesTabProps,
+  IFilesView,
   IOutlineNode,
 } from '@/features/logbook/types';
 
@@ -27,10 +32,20 @@ const PART =
 const NOTE = 'm-0 px-2 text-[13px] leading-normal text-neutral-4';
 const FOLDER = 'folder:';
 const NO_ARTIFACTS: readonly IArtifact[] = [];
-const NONE: ReadonlySet<string> = new Set();
+const FILES = 'files';
+const OUTLINE = 'outline';
 
-function Part({ title, children }: { readonly title: string; readonly children: ReactNode }) {
-  const [open, setOpen] = useState(true);
+function Part({
+  title,
+  open,
+  onToggle,
+  children,
+}: {
+  readonly title: string;
+  readonly open: boolean;
+  readonly onToggle: () => void;
+  readonly children: ReactNode;
+}) {
   const reduce = useReducedMotion();
   const id = useId();
   return (
@@ -40,7 +55,7 @@ function Part({ title, children }: { readonly title: string; readonly children: 
         className={PART}
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen((now) => !now)}
+        onClick={onToggle}
       >
         <motion.span
           className="flex"
@@ -59,6 +74,16 @@ function Part({ title, children }: { readonly title: string; readonly children: 
   );
 }
 
+const hintOf = (artifact: IArtifact): string =>
+  [
+    artifact.name,
+    formatBytes(artifact.size, 1),
+    ...(isNotNil(artifact.savedAt) ? [`saved ${timeElapsedFromToday(artifact.savedAt)}`] : []),
+  ].join(' · ');
+
+const folderValuesOf = (folder: IArtifactFolder): string[] =>
+  folder.folders.flatMap((inner) => [`${FOLDER}${inner.key}`, ...folderValuesOf(inner)]);
+
 const folderRows = (folder: IArtifactFolder): ReactNode => [
   ...folder.folders.map((inner) => (
     <FileTreeFolder
@@ -76,6 +101,7 @@ const folderRows = (folder: IArtifactFolder): ReactNode => [
       key={artifact.id}
       value={artifact.id}
       name={artifact.name}
+      hint={hintOf(artifact)}
       icon={<ArtifactIcon artifact={artifact} size={18} />}
     />
   )),
@@ -103,8 +129,24 @@ export function FilesTab(props: IFilesTabProps) {
   const { project, logId } = useLogContext();
   const artifacts = useArtifacts(logId, project);
   const all = artifacts.data ?? NO_ARTIFACTS;
-  const tree = useMemo(() => artifactTreeOf(all.filter((a) => isNotNil(a.path))), [all]);
-  const [openFolders, setOpenFolders] = useState(NONE);
+  const saved = useMemo(() => all.filter((a) => isNotNil(a.path)), [all]);
+  const [search, setSearch] = useState('');
+  const query = useDeferredValue(search);
+  const searching = query.trim().length > 0;
+  const tree = useMemo(() => artifactTreeOf(searchArtifacts(saved, query)), [saved, query]);
+  const matchedFolders = useMemo(() => new Set(folderValuesOf(tree)), [tree]);
+
+  const [view, setView] = useState(() => viewOf(logId));
+  const change = (patch: Partial<IFilesView>): void => {
+    const next = { ...view, ...patch };
+    keepView(logId, next);
+    setView(next);
+  };
+  const togglePart = (part: string): void => {
+    const shut = new Set(view.shut);
+    if (!shut.delete(part)) shut.add(part);
+    change({ shut });
+  };
 
   const { headings, current } = useEditorState({
     editor,
@@ -116,10 +158,9 @@ export function FilesTab(props: IFilesTabProps) {
       b !== null && a.current === b.current && sameHeadings(a.headings, b.headings),
   });
   const outline = useMemo(() => outlineTreeOf(headings), [headings]);
-  const [folded, setFolded] = useState(NONE);
   const unfolded = useMemo(
-    () => new Set(foldersOf(outline).filter((value) => !folded.has(value))),
-    [outline, folded]
+    () => new Set(foldersOf(outline).filter((value) => !view.folded.has(value))),
+    [outline, view.folded]
   );
 
   const pickFile = (value: string): void => {
@@ -129,34 +170,53 @@ export function FilesTab(props: IFilesTabProps) {
     const heading = headingsOf(editor.state.doc).find(({ key }) => key === value);
     if (isNotNil(heading)) onShow(heading.at);
   };
-  const foldHeadings = (open: ReadonlySet<string>): void =>
-    setFolded(new Set(foldersOf(outline).filter((value) => !open.has(value))));
+  const foldHeadings = (open: ReadonlySet<string>): void => {
+    const parents = new Set(foldersOf(outline));
+    const otherPages = [...view.folded].filter((value) => !parents.has(value));
+    const folded = [...parents].filter((value) => !open.has(value));
+    change({ folded: new Set([...otherPages, ...folded]) });
+  };
 
   return (
     <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-3 pb-10">
-      <Part title="Files">
+      <Part title="Files" open={!view.shut.has(FILES)} onToggle={() => togglePart(FILES)}>
         {match(artifacts)
           .with({ status: 'pending' }, () => <RowsSkeleton count={3} />)
           .with({ status: 'error' }, ({ error }) => (
             <p className={NOTE}>The files could not be listed: {error.message}</p>
           ))
           .otherwise(() =>
-            tree.folders.length + tree.files.length === 0 ? (
+            saved.length === 0 ? (
               <p className={NOTE}>No files yet. Uploads and the agent's files show up here.</p>
             ) : (
-              <FileTree
-                label="Files"
-                value={active}
-                onValueChange={pickFile}
-                expanded={openFolders}
-                onExpandedChange={setOpenFolders}
-              >
-                {folderRows(tree)}
-              </FileTree>
+              <>
+                <SearchField
+                  value={search}
+                  onSearch={setSearch}
+                  label="Search files"
+                  placeholder="Search files..."
+                  className="mb-2 h-9"
+                />
+                {tree.folders.length + tree.files.length === 0 ? (
+                  <p className={NOTE}>No file matches “{query.trim()}”.</p>
+                ) : (
+                  <FileTree
+                    label="Files"
+                    value={active}
+                    onValueChange={pickFile}
+                    expanded={searching ? matchedFolders : view.folders}
+                    onExpandedChange={(folders) => {
+                      if (!searching) change({ folders });
+                    }}
+                  >
+                    {folderRows(tree)}
+                  </FileTree>
+                )}
+              </>
             )
           )}
       </Part>
-      <Part title="Outline">
+      <Part title="Outline" open={!view.shut.has(OUTLINE)} onToggle={() => togglePart(OUTLINE)}>
         {outline.length === 0 ? (
           <p className={NOTE}>No sections yet. Headings in the log show up here.</p>
         ) : (

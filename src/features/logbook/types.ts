@@ -743,6 +743,13 @@ export interface IOutlineNode {
   readonly children: IOutlineNode[];
 }
 
+/** What the Files tab shows of a log: its open folders, its folded headings and its shut parts. */
+export interface IFilesView {
+  readonly folders: ReadonlySet<string>;
+  readonly folded: ReadonlySet<string>;
+  readonly shut: ReadonlySet<string>;
+}
+
 export interface IFilesTabProps {
   readonly editor: Editor;
   /** The artifact on screen, or null when the document is. */

@@ -21,14 +21,9 @@ import { cn } from '@/utils/css-class';
 
 import type { KeyboardEvent, ReactNode } from 'react';
 
-type TTreeItem = {
-  readonly value: string;
-  readonly name: string;
+type TTreeItem = IFileTreeRowProps & {
   readonly folder: boolean;
   readonly children: readonly TTreeItem[];
-  readonly icon?: ReactNode;
-  readonly end?: ReactNode;
-  readonly className?: string;
 };
 
 type TFlatRow = {
@@ -44,6 +39,8 @@ type TFlatRow = {
 export interface IFileTreeRowProps {
   readonly value: string;
   readonly name: string;
+  /** The row's tooltip; its name when none. */
+  readonly hint?: string;
   readonly icon?: ReactNode;
   /** Shown at the end of the row (a count). */
   readonly end?: ReactNode;
@@ -249,7 +246,7 @@ export function FileTree({
               aria-selected={shown === item.value}
               aria-expanded={item.folder ? open : undefined}
               tabIndex={focusedRow === item.value ? 0 : -1}
-              title={item.name}
+              title={item.hint ?? item.name}
               onFocus={() => setFocusedId(item.value)}
               onKeyDown={(event) => onKey(event, row)}
               onClick={() => pick(row)}

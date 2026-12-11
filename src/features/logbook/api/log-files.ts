@@ -124,6 +124,18 @@ export function artifactTreeOf(artifacts: readonly IArtifact[]): IArtifactFolder
   return folderOfDraft(top);
 }
 
+/** The saved files whose path holds the query, so a folder's name finds its files. */
+export function searchArtifacts(
+  artifacts: readonly IArtifact[],
+  query: string
+): readonly IArtifact[] {
+  const needle = query.trim().toLowerCase();
+  if (needle.length === 0) return artifacts;
+  return artifacts.filter((artifact) =>
+    (artifact.path ?? artifact.name).toLowerCase().includes(needle)
+  );
+}
+
 export const UPLOAD_ACCEPT =
   '.png,.jpg,.jpeg,.webp,.gif,.svg,.json,.swc,.nrrd,.obj,.hoc,.asc,.abf,.nwb,.h5,.txt,.mod,.pdf,.glb,.gz,.gzip,.tgz,.ipynb,.zip,.md,.markdown,.csv,.py,.sh';
 
