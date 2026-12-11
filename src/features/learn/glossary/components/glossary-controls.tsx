@@ -1,7 +1,7 @@
 'use client';
 
 import Link, { useLinkStatus } from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { debounce, useQueryState } from 'nuqs';
 import { type ReactNode, useTransition } from 'react';
 
@@ -158,24 +158,6 @@ export function GlossaryTermLink({
       )}
     >
       <LinkPending />
-      {children}
-    </Link>
-  );
-}
-
-/** A link into the project the Learn page is in: `to` is the path under the project's root. */
-export function GlossaryProjectLink({
-  to,
-  className,
-  children,
-}: {
-  to: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  const project = usePathname().replace(/\/learn$/, '');
-  return (
-    <Link href={`${project}${to}`} className={className}>
       {children}
     </Link>
   );

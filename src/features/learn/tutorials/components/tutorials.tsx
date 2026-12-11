@@ -193,11 +193,7 @@ export function TutorialCard({
   );
 }
 
-/**
- * No white card: the video across the whole width at the top, its title over it in white until it
- * plays; then the title fades from there to under the video, where the way on is. Keyed by the
- * tutorial, so each starts with its title over it.
- */
+/** No white card: the video across the whole width at the top, its title under it, beside the way on. */
 function TutorialPlayer({
   tutorial,
   meta,
@@ -207,7 +203,6 @@ function TutorialPlayer({
   meta: string;
   nav: React.ReactNode;
 }) {
-  const [played, setPlayed] = useState(false);
   const title = capitalize(tutorial.title);
   const youTubeId = parseYouTubeId(tutorial.url);
   return (
@@ -215,11 +210,7 @@ function TutorialPlayer({
       <div className="border-primary-9 bg-primary-9 relative shrink-0 overflow-hidden rounded-[14px] border-[3px] shadow-[0_14px_30px_-14px_rgb(0_39_102/0.55)]">
         {/* not autoplaying, since the section opens on one */}
         {youTubeId ? (
-          <YouTubePlayer
-            id={youTubeId}
-            onPlay={() => setPlayed(true)}
-            className="aspect-video w-full text-white"
-          />
+          <YouTubePlayer id={youTubeId} className="aspect-video w-full text-white" />
         ) : (
           <video
             controls
@@ -227,35 +218,14 @@ function TutorialPlayer({
             preload="metadata"
             poster={tutorial.posterImage ?? undefined}
             src={tutorial.url}
-            onPlay={() => setPlayed(true)}
             className="aspect-video w-full object-contain"
           >
             <track kind="captions" srcLang="en" label="English captions" />
           </video>
         )}
-        {/* over the poster, clear of the controls along the bottom */}
-        <div
-          aria-hidden={played}
-          className={cn(
-            'pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-[6px] bg-linear-to-b from-primary-10/80 via-primary-10/40 to-transparent px-[28px] pt-[24px] pb-[56px] transition-opacity duration-500',
-            played ? 'opacity-0' : 'opacity-100'
-          )}
-        >
-          <h2 className="text-[30px] leading-[37px] font-bold text-white drop-shadow-sm">
-            {title}
-          </h2>
-          <p className="text-[13px] leading-[18px] text-white/80">{meta}</p>
-        </div>
       </div>
       <div className="flex items-start justify-between gap-[20px] px-[4px]">
-        {/* the same title under it once it plays; its room kept, so nothing jumps */}
-        <div
-          className={cn(
-            'flex min-w-0 flex-col gap-[6px] transition-opacity duration-500',
-            played ? 'opacity-100 delay-200' : 'opacity-0'
-          )}
-          aria-hidden={!played}
-        >
+        <div className="flex min-w-0 flex-col gap-[6px]">
           <h1 className="text-[26px] leading-[33px] font-bold text-primary-9">{title}</h1>
           <p className="text-[12.5px] leading-[17px] text-label">{meta}</p>
         </div>

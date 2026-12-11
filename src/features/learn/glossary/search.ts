@@ -3,39 +3,39 @@ import 'server-only';
 
 import Fuse, { type FuseResultMatch, type RangeTuple } from 'fuse.js';
 
-import { GLOSSARY_TERMS } from '@/features/learn/glossary/content';
-import { linkText } from '@/features/learn/markdown';
+import { inlineText } from '@/features/learn/markdown';
 
-/**
- * Fuse.js over every term, built once per server process (under a millisecond for the glossary)
- * and never sent to the browser: a term's names count most, its long text least.
- */
-const fuse = new Fuse(GLOSSARY_TERMS, {
-  keys: [
-    { name: 'term', weight: 4 },
-    { name: 'aka', weight: 4 },
-    { name: 'short', weight: 1.5 },
-    { name: 'body', weight: 1, getFn: (term) => term.body.map(linkText) },
-  ],
-  // a match anywhere in a field, not only near its start
-  ignoreLocation: true,
-  ignoreDiacritics: true,
-  threshold: 0.3,
-  minMatchCharLength: 2,
-  includeMatches: true,
-});
+/** One Fuse.js index per term list (the list is kept for an hour), never sent to the browser. */
+const indexes = new WeakMap<TGlossaryTerm[], Fuse<TGlossaryTerm>>();
 
-/** Fuse's results, best first, with a term whose name or abbreviation is the query on top. */
-export function searchGlossary(query: string): TGlossaryHit[] {
+function indexFor(terms: TGlossaryTerm[]) {
+  let fuse = indexes.get(terms);
+  if (!fuse) {
+    fuse = new Fuse(terms, {
+      // a term's name counts most, its text least
+      keys: [
+        { name: 'term', weight: 4 },
+        { name: 'body', weight: 1, getFn: (term) => term.body.map(inlineText) },
+      ],
+      // a match anywhere in a field, not only near its start
+      ignoreLocation: true,
+      ignoreDiacritics: true,
+      threshold: 0.3,
+      minMatchCharLength: 2,
+      includeMatches: true,
+    });
+    indexes.set(terms, fuse);
+  }
+  return fuse;
+}
+
+/** Fuse's results over `terms`, best first, with a term whose name is the query on top. */
+export function searchGlossary(query: string, terms: TGlossaryTerm[]): TGlossaryHit[] {
   const wanted = query.trim().toLowerCase();
-  // 0 for the name, 1 for an abbreviation, 2 for neither
-  const rank = ({ item }: TGlossaryHit) => {
-    const at = [item.term, ...(item.aka ?? [])].findIndex((n) => n.toLowerCase() === wanted);
-    return at === -1 ? 2 : Math.min(at, 1);
-  };
-  return fuse
+  const exact = ({ item }: TGlossaryHit) => (item.term.toLowerCase() === wanted ? 0 : 1);
+  return indexFor(terms)
     .search(query)
-    .map((hit, order) => ({ hit, order, rank: rank(hit) }))
+    .map((hit, order) => ({ hit, order, rank: exact(hit) }))
     .sort((a, b) => a.rank - b.rank || a.order - b.order)
     .map(({ hit }) => hit);
 }

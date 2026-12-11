@@ -35,7 +35,7 @@ learn/
   helpers.ts    listBox (each section's faint list box), visibleSections, shareLink
   types.ts      TLearnSection, TLearnCategory
   markdown.ts   reads the Markdown content files (front matter, every bad file named at once)
-  glossary/     terms/*.md, constants.ts (URL parsers), content.ts, search.ts, links.ts, components/
+  glossary/     terms/*.md, constants.ts (URL parsers), content.ts, cell-types.ts, search.ts, components/
   courses/      catalogue.ts, progress.ts, registry.ts, settings.ts, theme.ts, fonts.ts,
                 constants.ts (mini figure focus), helpers.ts (course link, progress share)
                 slides/       each course's slides
@@ -62,11 +62,13 @@ learn/
   `courses/slides/` holds each one's slides. A course can have a look of its own (`style`): the children's
   brain-modeling course is on a warm page (`learn.css`, `data-course-style="kids"`),
   with Nori the neuron (`courses/components/buddy.tsx`) beside its slides.
-- The glossary is one Markdown file per term in `glossary/terms/<id>.md`: YAML front matter
-  (`term`, `aka`, `category`, `short`, `facts`, `platform`, `related`), then the text, a blank line
-  between paragraphs. `glossary/content.ts` bundles them with `import.meta.glob` (the `*.md` `?raw`
-  rule in `next.config.ts`) and checks them once when it loads (fields, category, that every
-  `related` id has a file): a bad file fails the build and its test (`glossary/content.test.ts`).
+- The glossary is the old Help glossary, nothing added: its 16 Sanity entries, one Markdown file
+  per term in `glossary/terms/<id>.md` (front matter `term`, `category`, `type`, `status`, then the
+  text, a blank line between paragraphs; `**bold**`, links and `- ` lists), in its sections Data
+  and Artifact; and its Cell section, M-type and E-type, each listing every type read from
+  entitycore (`glossary/cell-types.ts`, kept in memory for an hour). `glossary/content.ts` bundles the files with
+  `import.meta.glob` (the `*.md` `?raw` rule in `next.config.ts`) and checks them once when it loads:
+  a bad file fails the build and its test (`glossary/content.test.ts`).
 - The tutorials are built the same way: one Markdown file per video in `tutorials/videos/<slug>.md`,
   front matter only (`title`, `order`, `category`, `video`, `poster`), each poster a WebP in
   `public/images/learn/tutorials/`. `tutorials/content.ts` checks them when it loads (fields,
@@ -76,9 +78,8 @@ learn/
   shared by both sides through nuqs). The page hands the client `LearnPage` two server-rendered slots,
   each behind its own `<Suspense>`: `GlossaryResults` and `GlossaryTerm`
   (`glossary/components/glossary.tsx`) read the URL and render the list or the term.
-  Search (`glossary/search.ts`) is Fuse.js on the server, its index built once per process and
-  never sent to the browser: weighted name and abbreviations over the one line over the text, an
-  exact name or abbreviation first. The client part (`glossary/components/glossary-controls.tsx`) is the search
+  Search (`glossary/search.ts`) is Fuse.js on the server, one index per term list, never sent to
+  the browser: the name weighs more than the text, an exact name first. The client part (`glossary/components/glossary-controls.tsx`) is the search
   box and chips, which write the URL in a transition (typing debounced, the old list dimmed
   until the new one is in), and the links that open a term.
 - `courses/progress.ts` keeps where the learner got to in localStorage (`learn/progress/v1`), until progress

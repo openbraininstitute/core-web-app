@@ -1,12 +1,9 @@
 import type { TGlossaryHit, TGlossaryTerm } from '@/features/learn/glossary/types';
 import 'server-only';
 
-import { CALLOUT_STYLES, Callout } from '@/features/learn/components/callout';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/features/learn/components/icons';
-import {
-  GlossaryProjectLink,
-  GlossaryTermLink,
-} from '@/features/learn/glossary/components/glossary-controls';
+import { getGlossaryTerms } from '@/features/learn/glossary/cell-types';
+import { GlossaryTermLink } from '@/features/learn/glossary/components/glossary-controls';
 import {
   CATEGORY_COLOURS,
   DEFAULT_GLOSSARY_TERM,
@@ -14,10 +11,8 @@ import {
   normaliseGlossaryQuery,
   type TGlossaryCategory,
 } from '@/features/learn/glossary/constants';
-import { GLOSSARY_TERMS } from '@/features/learn/glossary/content';
-import { platformHref } from '@/features/learn/glossary/links';
 import { markRanges, matchedRanges, searchGlossary } from '@/features/learn/glossary/search';
-import { linkParts } from '@/features/learn/markdown';
+import { inlineParts, inlineText } from '@/features/learn/markdown';
 import { cn } from '@/utils/css-class';
 
 type TSearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -79,14 +74,9 @@ function ResultRow({ item, matches }: TFound) {
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-[13.5px] leading-[19px] font-semibold text-primary-9">
             <Marked text={item.term} field="term" matches={matches} />
-            {item.aka?.[0] && item.aka[0].length <= 6 && (
-              <span className="ml-[6px] font-normal text-label">
-                <Marked text={item.aka[0]} field="aka" matches={matches} />
-              </span>
-            )}
           </span>
           <span className="truncate text-[12px] leading-[17px] text-label">
-            <Marked text={item.short} field="short" matches={matches} />
+            <Marked text={inlineText(item.body[0].split('\n')[0])} field="body" matches={matches} />
           </span>
         </span>
       </GlossaryTermLink>
@@ -95,8 +85,16 @@ function ResultRow({ item, matches }: TFound) {
 }
 
 /** The list for one search and category: A to Z under their letters, or best match first while searching. */
-function ResultsList({ query, category }: { query: string; category: TGlossaryCategory | null }) {
-  const found: TFound[] = query ? searchGlossary(query) : GLOSSARY_TERMS.map((item) => ({ item }));
+function ResultsList({
+  terms,
+  query,
+  category,
+}: {
+  terms: TGlossaryTerm[];
+  query: string;
+  category: TGlossaryCategory | null;
+}) {
+  const found: TFound[] = query ? searchGlossary(query, terms) : terms.map((item) => ({ item }));
   const shown = category ? found.filter(({ item }) => item.category === category) : found;
 
   if (shown.length === 0) {
@@ -132,23 +130,73 @@ function ResultsList({ query, category }: { query: string; category: TGlossaryCa
 
 /** The glossary's list for the URL's `q` and `field`. */
 export async function GlossaryResults({ searchParams }: { searchParams: TSearchParams }) {
-  const { q, field } = await loadGlossaryParams(searchParams);
-  return <ResultsList query={normaliseGlossaryQuery(q)} category={field} />;
+  const [{ q, field }, terms] = await Promise.all([
+    loadGlossaryParams(searchParams),
+    getGlossaryTerms(),
+  ]);
+  return <ResultsList terms={terms} query={normaliseGlossaryQuery(q)} category={field} />;
 }
 
-const LABEL = 'text-[11px] leading-[15px] font-bold tracking-[0.8px] text-label uppercase';
 const STEP =
   'flex h-[34px] items-center gap-[6px] rounded-full border border-rule px-[14px] text-[12px] font-semibold text-primary-8 hover:border-neutral-2 hover:bg-[#f5f9ff]';
 
-/** One term in full; its links into the platform are relative to the project. */
-function TermCard({ id, callout }: { id: string; callout?: number }) {
-  const index = GLOSSARY_TERMS.findIndex((t) => t.id === id);
-  const term = GLOSSARY_TERMS[index];
-  const prev = GLOSSARY_TERMS[(index - 1 + GLOSSARY_TERMS.length) % GLOSSARY_TERMS.length];
-  const next = GLOSSARY_TERMS[(index + 1) % GLOSSARY_TERMS.length];
-  const related = (term.related ?? []).flatMap(
-    (relatedId) => GLOSSARY_TERMS.find((t) => t.id === relatedId) ?? []
+function Inline({ text }: { text: string }) {
+  return inlineParts(text).map(({ text: part, href, strong }) => {
+    if (href) {
+      return (
+        <a
+          key={href + part}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-primary-8 underline underline-offset-2 hover:text-primary-9"
+        >
+          {part}
+        </a>
+      );
+    }
+    return strong ? (
+      <strong key={part} className="font-semibold text-primary-9">
+        {part}
+      </strong>
+    ) : (
+      part
+    );
+  });
+}
+
+const TEXT = 'text-[15px] leading-[25px] text-neutral-4';
+
+/** One paragraph, or a list when every line starts with `- `. */
+function Paragraph({ text }: { text: string }) {
+  const lines = text.split('\n');
+  if (!lines.every((line) => line.startsWith('- '))) {
+    return (
+      <p className={TEXT}>
+        <Inline text={text} />
+      </p>
+    );
+  }
+  return (
+    <ul className={cn(TEXT, 'flex list-disc flex-col gap-[6px] pl-[22px]')}>
+      {lines.map((line) => (
+        <li key={line}>
+          <Inline text={line.slice(2)} />
+        </li>
+      ))}
+    </ul>
   );
+}
+
+/** One term in full: its name, section, the old glossary's Type and Status, and its text. */
+function TermCard({ terms, id }: { terms: TGlossaryTerm[]; id: string }) {
+  const index = Math.max(
+    terms.findIndex((t) => t.id === id),
+    0
+  );
+  const term = terms[index];
+  const prev = terms[(index - 1 + terms.length) % terms.length];
+  const next = terms[(index + 1) % terms.length];
 
   return (
     <div className="flex max-w-[760px] flex-col gap-[22px]" data-testid="glossary-term">
@@ -159,16 +207,16 @@ function TermCard({ id, callout }: { id: string; callout?: number }) {
         className="flex min-h-[86px] items-center justify-between gap-[20px] max-md:min-h-0 max-md:flex-col max-md:items-start max-md:gap-[14px]"
       >
         <div className="flex flex-col gap-[7px]">
-          {/* hyphenated where a long name would run past a phone's card (Afterhyperpolarisation) */}
           <h1
             lang="en"
             className="text-[31px] leading-[38px] font-bold text-primary-9 hyphens-auto max-md:text-[26px] max-md:leading-[32px]"
           >
             {term.term}
           </h1>
-          <p className="flex flex-wrap items-center gap-[8px] text-[12.5px] leading-[17px] text-label">
+          <p className="flex flex-wrap items-center gap-[12px] text-[12.5px] leading-[17px] text-label">
             <CategoryTag category={term.category} />
-            {term.aka?.length ? <span>also {term.aka.join(' · ')}</span> : null}
+            {term.type && <span>Type: {term.type}</span>}
+            {term.status && <span>Status: {term.status}</span>}
           </p>
         </div>
         <div className="flex shrink-0 gap-[6px]">
@@ -183,107 +231,21 @@ function TermCard({ id, callout }: { id: string; callout?: number }) {
         </div>
       </header>
 
-      <Callout design={callout}>{term.short}</Callout>
-
       <div className="flex flex-col gap-[14px]">
         {term.body.map((para) => (
-          <p key={para.slice(0, 32)} className="text-[15px] leading-[25px] text-neutral-4">
-            {linkParts(para).map(({ text, href }) =>
-              href ? (
-                <a
-                  key={href + text}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary-8 underline underline-offset-2 hover:text-primary-9"
-                >
-                  {text}
-                </a>
-              ) : (
-                text
-              )
-            )}
-          </p>
+          <Paragraph key={para.slice(0, 32)} text={para} />
         ))}
       </div>
-
-      {term.facts?.length ? (
-        <div className="flex flex-col gap-[10px]">
-          <h2 className={LABEL}>Numbers to know</h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-[10px]">
-            {term.facts.map((f) => (
-              <div
-                key={f.label}
-                className="flex flex-col gap-[2px] rounded-[12px] border border-[#f0f0f0] bg-background px-[14px] py-[12px]"
-              >
-                <span className="text-[19px] leading-[26px] font-bold text-primary-9">
-                  {f.value}
-                </span>
-                <span className="text-[12px] leading-[16px] text-label">{f.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {term.platform?.length ? (
-        <div className="flex flex-col gap-[10px]">
-          <h2 className={LABEL}>On the platform</h2>
-          <ul className="flex flex-wrap gap-[8px]">
-            {term.platform.map((path) => (
-              <li key={path.join('/')}>
-                <GlossaryProjectLink
-                  to={platformHref(path, '')}
-                  className="group flex items-center gap-[6px] rounded-full border border-[#d6e4ff] bg-white px-[12px] py-[5px] text-[12.5px] leading-[17px] text-primary-8 transition-colors hover:border-primary-8 hover:bg-[#f0f5ff]"
-                >
-                  {path.map((part, i) => (
-                    <span key={part} className="flex items-center gap-[6px]">
-                      {i > 0 && <span className="text-neutral-3">›</span>}
-                      <span className={cn(i === path.length - 1 && 'font-semibold')}>{part}</span>
-                    </span>
-                  ))}
-                  <span
-                    aria-hidden="true"
-                    className="text-label transition-transform group-hover:translate-x-[2px] group-hover:text-primary-8"
-                  >
-                    →
-                  </span>
-                </GlossaryProjectLink>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      {related.length ? (
-        <div className="flex flex-col gap-[10px]">
-          <h2 className={LABEL}>Related</h2>
-          <div className="flex flex-wrap gap-[8px]">
-            {related.map((t) => (
-              <GlossaryTermLink
-                key={t.id}
-                id={t.id}
-                className="flex items-center gap-[7px] rounded-full bg-white px-[12px] py-[6px] text-[13px] leading-[18px] font-semibold text-primary-9 shadow-[inset_0_0_0_1px_#e8e8e8] hover:shadow-[inset_0_0_0_1px_#003a8c]"
-              >
-                <span
-                  className="size-[7px] rounded-full"
-                  style={{ background: CATEGORY_COLOURS[t.category][0] }}
-                />
-                {t.term}
-              </GlossaryTermLink>
-            ))}
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }
 
 /** The term the URL opens (`term`), or the default one if it names none that exists. */
 export async function GlossaryTerm({ searchParams }: { searchParams: TSearchParams }) {
-  const { term, callout } = await loadGlossaryParams(searchParams);
-  const id = GLOSSARY_TERMS.some((t) => t.id === term) ? term : DEFAULT_GLOSSARY_TERM;
-  return (
-    <TermCard id={id} callout={callout !== null && CALLOUT_STYLES[callout] ? callout : undefined} />
-  );
+  const [{ term }, terms] = await Promise.all([
+    loadGlossaryParams(searchParams),
+    getGlossaryTerms(),
+  ]);
+  const id = terms.some((t) => t.id === term) ? term : DEFAULT_GLOSSARY_TERM;
+  return <TermCard terms={terms} id={id} />;
 }

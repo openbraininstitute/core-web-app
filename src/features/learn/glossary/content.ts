@@ -8,12 +8,9 @@ import { parseEach, rawTexts, readFrontMatter } from '@/features/learn/markdown'
 
 const FrontMatter = z.strictObject({
   term: z.string().min(1),
-  aka: z.array(z.string().min(1)).optional(),
   category: z.enum(GLOSSARY_CATEGORIES),
-  short: z.string().min(1),
-  facts: z.array(z.strictObject({ label: z.string().min(1), value: z.string().min(1) })).optional(),
-  platform: z.array(z.array(z.string().min(1)).min(1)).optional(),
-  related: z.array(z.string().min(1)).optional(),
+  type: z.string().min(1),
+  status: z.string().min(1),
 });
 
 function parseTerm(id: string, text: string): TGlossaryTerm {
@@ -28,17 +25,13 @@ function parseTerm(id: string, text: string): TGlossaryTerm {
 
 /**
  * Every term, A to Z, from `files` (path → Markdown). Every problem is collected, so one run names
- * them all: a file that does not parse, a missing field, an unknown category, a related id with no file.
+ * them all: a file that does not parse, a missing field, an unknown category.
  */
 export function parseGlossary(files: Record<string, string>): TGlossaryTerm[] {
   const { items: terms, errors } = parseEach(files, parseTerm);
-  const ids = new Set(terms.map((t) => t.id));
-  for (const term of terms) {
-    for (const id of term.related ?? []) {
-      if (!ids.has(id)) errors.push(`${term.id}.md: related "${id}" has no file`);
-    }
+  if (!terms.some((t) => t.id === DEFAULT_GLOSSARY_TERM)) {
+    errors.push(`${DEFAULT_GLOSSARY_TERM}.md is missing`);
   }
-  if (!ids.has(DEFAULT_GLOSSARY_TERM)) errors.push(`${DEFAULT_GLOSSARY_TERM}.md is missing`);
   if (errors.length) throw new Error(`Glossary content is invalid:\n${errors.join('\n')}`);
   return terms.sort((a, b) => a.term.localeCompare(b.term));
 }
