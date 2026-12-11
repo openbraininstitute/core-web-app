@@ -37,14 +37,22 @@ export const debugFlag = defineFlag<boolean>({
   visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
 });
 
-/** Learn: its tab in the project's top menu, its page of courses and the courses themselves. Off
- * unless switched on. */
+/** Learn's courses: their section on the Learn page and the courses themselves. Off unless switched on. */
 export const learnFlag = defineFlag<boolean>({
   key: 'learn',
   defaultValue: false,
   values: [true, false],
-  description: 'Learn: free courses, each a deck of slides',
+  description: "Learn's courses, each a deck of slides",
   visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
+});
+
+/** The courses the Learn page leaves off, by id: set from its Dev settings, with the `learn` flag on. */
+export const learnHiddenCoursesFlag = defineFlag({
+  key: 'learn-hidden-courses',
+  defaultValue: [] as string[],
+  values: [],
+  description: 'Courses hidden on the Learn page',
+  visible: false,
 });
 
 /** The AI assistant opened from a round "AI" button in the top menu, rather than its side rail. */
@@ -74,15 +82,6 @@ export const greyMenuPillsFlag = defineFlag<boolean>({
   visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
 });
 
-/** Help hidden altogether: no Help button in the top menu, and no Help page. */
-export const hideHelpFlag = defineFlag<boolean>({
-  key: 'hide-help',
-  defaultValue: false,
-  values: [true, false],
-  description: 'Help hidden altogether: no Help button and no Help page',
-  visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
-});
-
 /** E-model validation: the Validate workflow tab and its results under Data > Simulations. */
 export const emodelValidationFlag = defineFlag<boolean>({
   key: 'emodel-validation',
@@ -109,10 +108,10 @@ export const flags = [
   brainRegionSimulationFlag,
   debugFlag,
   learnFlag,
+  learnHiddenCoursesFlag,
   aiButtonFlag,
   courseToolbarFlag,
   greyMenuPillsFlag,
-  hideHelpFlag,
   emodelValidationFlag,
   logbookFlag,
 ] as const;

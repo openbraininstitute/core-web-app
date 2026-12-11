@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const cookie = { value: JSON.stringify({ logbook: true, learn: true }) };
+const cookie = {
+  value: JSON.stringify({ logbook: true, learn: true, 'learn-hidden-courses': ['python'] }),
+};
 
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => cookie }) }));
 
@@ -30,5 +32,11 @@ describe('feature flags / environments', () => {
     expect(flags.logbook).toBe(false);
     // a flag with no list of environments is the cookie's to set, as before
     expect(flags.learn).toBe(true);
+  });
+
+  it('reads the Learn courses hidden in the cookie, and none without it', async () => {
+    expect((await flagsOn('production'))['learn-hidden-courses']).toEqual(['python']);
+    const { defaultFlags } = await import('@/features/feature-flags/config');
+    expect(defaultFlags['learn-hidden-courses']).toEqual([]);
   });
 });

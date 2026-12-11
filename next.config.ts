@@ -43,6 +43,8 @@ const config: NextConfig = {
   reactCompiler: true,
   turbopack: {
     rules: {
+      // Markdown imported with `?raw` is its text (the Learn glossary's import.meta.glob)
+      '*.md': { condition: { query: '?raw' }, type: 'raw' },
       '*.groq': {
         loaders: ['raw-loader'],
         as: '*.js',

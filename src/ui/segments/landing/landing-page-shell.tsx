@@ -1,7 +1,7 @@
 import { AntdRegistry } from '@ant-design/nextjs-registry';
 
-import { learnFonts } from '@/features/learn/fonts';
 import { InvitationErrorDialog } from '@/ui/segments/invites/error-dialog';
+import { geistFont } from '@/ui/segments/landing/geist-font';
 import { classNames } from '@/util/utils';
 
 import { informationFont } from './information-font';
@@ -50,7 +50,7 @@ export default function LandingPageShell({
     <div
       className={classNames(
         className,
-        learnFonts,
+        geistFont,
         styles.landingPage,
         section === EnumSection.Contact && styles.contactPage,
         section !== EnumSection.Home && `${informationFont.variable} ${styles.informationPage}`,

@@ -18,7 +18,7 @@ import { Checkbox } from '@/ui/molecules/checkbox';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { cn } from '@/utils/css-class';
 
-import type { TTutorial } from '@/ui/segments/project/get-started/query';
+import type { TTutorial } from '@/features/learn/tutorials/types';
 
 const UNCATEGORIZED_LABEL = 'Other';
 const normalizeCategory = (category: string | null | undefined) =>
@@ -138,7 +138,7 @@ export function TutorialGrid({ tutorials }: { tutorials: Array<TTutorial> }) {
       filteredTutorials
         .map((tutorial) => tutorial.category)
         .filter(
-          (category): category is string =>
+          (category): category is NonNullable<TTutorial['category']> =>
             !!category && !normalizedCategoryKeys.has(normalizeCategory(category))
         )
     )

@@ -18,9 +18,9 @@ import {
 import { createPortal } from 'react-dom';
 
 import ObiLogo from '@/components/logo/obi-logo';
-import { learnFonts } from '@/features/learn/fonts';
 import { useHydrated } from '@/ui/hooks/use-hydrated';
 import { firstPaintReady, firstPaintShown } from '@/ui/segments/landing/first-paint-handoff';
+import { geistFont } from '@/ui/segments/landing/geist-font';
 import { informationFont } from '@/ui/segments/landing/information-font';
 import { LANDING_LAID_OUT, LANDING_WAY_IN } from '@/ui/segments/landing/landing-tile-stage';
 import { FindOutMore } from '@/ui/segments/landing/layout/find-out-more';
@@ -1100,7 +1100,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
               : 'relative min-h-full',
             // Lifted away, the home under it uncovered.
             finishing && 'pointer-events-none scale-[1.04] opacity-0',
-            learnFonts,
+            geistFont,
             introContent && informationFont.variable,
             introContent && publicTour.publicTour
           )}

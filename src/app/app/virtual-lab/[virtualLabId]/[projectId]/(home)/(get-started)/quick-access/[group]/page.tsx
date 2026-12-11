@@ -52,19 +52,20 @@ export default async function Page({
   const client = getClient();
   const queryClient = getQueryClient();
 
-  const { data: virtualLab } = await tryCatch(
-    queryClient.fetchQuery({
-      queryKey: keyBuilder.getOneLab({ virtualLabId: context.virtualLabId }),
-      queryFn: () => getVirtualLab({ id: context.virtualLabId }),
-    })
-  );
-
-  const { data: quickAccessList } = await tryCatch(
-    queryClient.fetchQuery({
-      queryKey: keyBuilderExternal.quickAccessList(),
-      queryFn: () => client.fetch<Array<IQuickAccessList>>(getQuickAccessQuery()),
-    })
-  );
+  const [{ data: virtualLab }, { data: quickAccessList }] = await Promise.all([
+    tryCatch(
+      queryClient.fetchQuery({
+        queryKey: keyBuilder.getOneLab({ virtualLabId: context.virtualLabId }),
+        queryFn: () => getVirtualLab({ id: context.virtualLabId }),
+      })
+    ),
+    tryCatch(
+      queryClient.fetchQuery({
+        queryKey: keyBuilderExternal.quickAccessList(),
+        queryFn: () => client.fetch<Array<IQuickAccessList>>(getQuickAccessQuery()),
+      })
+    ),
+  ]);
 
   const currentList = quickAccessList?.find((item) => item.group === group);
 
