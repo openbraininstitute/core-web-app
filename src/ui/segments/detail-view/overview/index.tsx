@@ -640,6 +640,7 @@ export default async function Overview({
           id: ProcessScanConfigTabs.configuration,
         }}
         activity={ScanConfigActivity.Process}
+        taskTypeBindings={processEmCellMeshWorkflow.taskTypeBindings}
         i18n={processEmCellMeshWorkflow.i18n}
       />
     );
