@@ -731,7 +731,7 @@ export interface IEntitiesTabProps {
 }
 
 export interface IOutlineHeading {
-  /** The heading's block id, or its place among the headings when it has none: folding and selection follow it. */
+  /** The heading's block id, or its level, text and occurrence when it has none: folding and selection follow it. */
   readonly key: string;
   readonly level: number;
   readonly text: string;
@@ -754,8 +754,26 @@ export interface IFilesTabProps {
   readonly editor: Editor;
   /** The artifact on screen, or null when the document is. */
   readonly active: string | null;
+  /** The log's pages, in order: one for a log made now, one per section for an older log. */
+  readonly pages: readonly IPage[];
+  readonly pageId: string;
+  readonly edits: PageEdits;
   readonly onShow: (at: number) => void;
   readonly onOpenArtifact: (id: string) => void;
+  readonly onOpenPage: (page: IPage) => void;
+}
+
+export interface ISectionPagesProps {
+  readonly pages: readonly IPage[];
+  readonly current: string;
+  readonly edits: PageEdits;
+  readonly onOpen: (page: IPage) => void;
+}
+
+export interface IDeletePageDialogProps {
+  readonly page: IPage;
+  readonly onDelete: () => Promise<unknown>;
+  readonly onClose: () => void;
 }
 
 export interface IDeleteLogDialogProps {
