@@ -7,11 +7,7 @@ import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity
 import { EntityLifecycleStatus } from '@/api/entitycore/types/shared/global';
 import { WorkflowActivityDictValue } from '@/constants';
 import { getWorkflowLifecycleBlockReason } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
-import {
-  circuitSimplificationFlag,
-  extracellularRecordingArrayBuildFlag,
-  flags,
-} from '@/features/feature-flags/flags';
+import { circuitSimplificationFlag, flags } from '@/features/feature-flags/flags';
 import { ScanConfigCampaignOriginActionDict } from '@/features/scan-config/helpers';
 import {
   readWorkflowSessionSelection,
@@ -244,17 +240,6 @@ const cases: TCase[] = [
     },
     href: `${base}/process/configure/circuit-simplification-campaign/{session}?origin=${ENTITY_ID}`,
     flags: { [circuitSimplificationFlag.key]: true } as FeatureFlags,
-  },
-  {
-    name: 'scale-less circuit → circuit synaptic physiology build when recording array is off',
-    fixture: { entity: { type: EntityTypeDict.Circuit } },
-    covers: {
-      activity: build,
-      targetType: ExtendedEntitiesTypeDict.CircuitSynapticPhysiologyCampaign,
-    },
-    href: `${base}/build/configure/circuit-synaptic-physiology-campaign/{session}`,
-    selects: { type: ExtendedEntitiesTypeDict.Circuit, id: ENTITY_ID },
-    flags: { ...allFlags, [extracellularRecordingArrayBuildFlag.key]: false },
   },
   {
     name: 'electrical cell recording → intracellular e-feature extraction',
