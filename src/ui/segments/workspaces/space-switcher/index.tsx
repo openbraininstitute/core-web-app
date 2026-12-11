@@ -2,7 +2,7 @@
 
 import { RiArrowDownSLine, RiArrowRightSLine, RiCheckFill, RiFileCopyLine } from '@remixicon/react';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
