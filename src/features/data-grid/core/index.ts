@@ -28,6 +28,7 @@ export {
   whenMatches,
 } from './domain/contextual';
 export {
+  filterDescriptionText,
   filterOptionLabeler,
   filterTargetForEntry,
   summarizeFilterEntry,
