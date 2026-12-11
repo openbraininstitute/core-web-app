@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { match } from 'ts-pattern';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import { WorkspaceScope, WorkspaceSection } from '@/constants';
+import { DATA_SECTION_SCOPE, WorkspaceSection } from '@/constants';
 import { useFlags } from '@/features/feature-flags';
 import { blockTypeOf } from '@/features/logbook/api/entities';
 import { ENTITY_PICKER_GRID_ID } from '@/features/logbook/constants';
@@ -22,16 +22,10 @@ import {
   ModelDataExtendedTypes,
   SimulationDataExtendedTypes,
 } from '@/ui/segments/explore/helpers';
-import {
-  makeSelectEntityClickEvent,
-  useMiniDetailView,
-} from '@/ui/segments/mini-detail-view/event';
-import { TabsSelector } from '@/ui/segments/shared/scope-selector';
 import { AppUInterfaceSection, resolveDataKey } from '@/utils/key-builder';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { EntityCoreIdentifiableNamed } from '@/api/entitycore/types/shared/global';
-import type { TWorkspaceScope } from '@/constants';
 import type { FeatureFlags } from '@/features/feature-flags';
 import type {
   IEntityGridPickerProps,
@@ -74,11 +68,9 @@ export function EntityGridPicker({ multiple, onPick, onClose }: IEntityGridPicke
   const { projectId } = useWorkspace();
   const flags = useFlags();
   const [start] = useState(() => firstListing(flags));
-  const [scope, setScope] = useState<TWorkspaceScope>(WorkspaceScope.Public);
   const [group, setGroup] = useState(start.group);
   const [listing, setListing] = useState(start.listing);
   const [picked, setPicked] = useState<TPickedRows>({});
-  const { setMdv } = useMiniDetailView();
 
   const listingKey = keyOf(listing);
   const all = uniqBy(
@@ -90,7 +82,6 @@ export function EntityGridPicker({ multiple, onPick, onClose }: IEntityGridPicke
     (entity) => entity.id
   );
   const nav: IDataNav = {
-    scope,
     group,
     dataType: listing.dataType,
     variantSlug: listing.variantSlug,
@@ -99,11 +90,6 @@ export function EntityGridPicker({ multiple, onPick, onClose }: IEntityGridPicke
     onListingChange: (dataType, variant) => setListing({ dataType, variantSlug: variant?.slug }),
   };
 
-  const changeScope = (next: string): void => {
-    makeSelectEntityClickEvent({ display: false, data: null });
-    setMdv(false);
-    setScope(next as TWorkspaceScope);
-  };
   const chooseRows = (selected: EntityCoreIdentifiableNamed[]): void => {
     if (selected.length === 0 && isNil(picked[listingKey])) return;
     const rows = multiple ? selected : selected.slice(-1);
@@ -141,12 +127,6 @@ export function EntityGridPicker({ multiple, onPick, onClose }: IEntityGridPicke
       bodyClassName="relative flex max-h-none min-h-0 flex-1 flex-col overflow-hidden p-0"
     >
       <header className="flex flex-none items-center gap-3 px-3 pt-3 pb-2">
-        <TabsSelector
-          id="logbook-picker-scope"
-          activeTab={scope}
-          onValueChange={changeScope}
-          className="w-auto max-w-max"
-        />
         <h2 className="ml-auto min-w-0 truncate text-[17px] font-bold text-primary-9">{title}</h2>
         <button type="button" className="modal-close" aria-label="Close" onClick={onClose}>
           <Icon name="close" size={14} stroke={2.4} />
@@ -165,7 +145,8 @@ export function EntityGridPicker({ multiple, onPick, onClose }: IEntityGridPicke
                 section={WorkspaceSection.Data}
                 dataType={listing.dataType}
                 variantSlug={listing.variantSlug}
-                scope={scope}
+                scope={DATA_SECTION_SCOPE}
+                requireScopeSelector
                 allowDownload={false}
                 allowDelete={false}
                 mainTableProps={{

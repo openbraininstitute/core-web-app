@@ -122,6 +122,7 @@ export function IonChannelRecordingRelatedArtifacts({
       dataType={ExtendedEntitiesTypeDict.IonChannelRecording}
       extraQueryParams={{ id__in: data }}
       scope={WorkspaceScope.Combined}
+      requireScopeSelector
       detailVariant={variant}
       contentOnInsetPanel={variant === ViewVariant.Default}
       classNames={{

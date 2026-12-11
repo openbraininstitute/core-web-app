@@ -48,9 +48,9 @@ surfaces:
 | `label` | sentence-case name shown in the menu / the "match by" switch |
 | `field` | the backend field the serializer builds the param from |
 | `operators` | ordered operator ids valid for this target; **index 0 is the default** |
-| `options` | where a set/enum picker gets its choices: `{kind:'facets'}`, `{kind:'static', items}`, `{kind:'async', load}` |
+| `options` | where a set/enum picker gets its choices: `{kind:'facets'}`, `{kind:'static', items}`, `{kind:'async', load}`. A static item may carry a `badge` (icon and tone) and a `hint` (tooltip beside the badge). A static list may set `searchable: false` (no search box) and `exhaustive: true` (every row matches one option: all start ticked, and Apply is off while none is ticked) |
 | `facetKey` | bucket key in the response's `facets` map when it differs from `field` (facets only); defaults to `field` |
-| `description` | short help line under the filter's title |
+| `description` | help under the filter's title: one sentence, or a list of `{ term, text }` shown one per line with the term in bold |
 | `placeholder` | overrides the placeholder derived from the active operator (`react/filters/placeholder.ts`) |
 | `freeEntry` | for a **set target with no `options`**: `'uuid'` (default) or `'text'` — what the paste-a-list editor accepts and validates |
 | `available` | contextual gate (see `bindings/entitycore/schemas/CONTEXTUAL.md`) |
@@ -256,7 +256,13 @@ strategy there **and** declare it on a target.
 | `OperatorId.DateRange` | dateRange | `field__gte` / `field__lte`, ISO strings |
 
 An empty value emits **nothing** — every strategy returns `{}` rather than a param
-with an empty argument. Sort is separate: `order_by: ['+field', '-field']`, built from
+with an empty argument.
+
+A column filter whose value no single field expresses sets `toParams(value, workspace)`
+on its `IColumnFilter` and returns the params itself; the serializer then skips the
+operator table for it. The Visibility and Project columns
+(`bindings/entitycore/columns/ownership.ts`) use it to send `authorized_public`,
+`authorized_project_id` or `authorized_project_id__neq`. Sort is separate: `order_by: ['+field', '-field']`, built from
 `sortField ?? field ?? id`.
 
 ### Numeric fields: range *or* one exact value
@@ -359,7 +365,7 @@ operators whose param name differs from the pinned one.
 ## Orphans: what happens when a schema changes
 
 Persisted state outlives schema edits. Session storage keeps `filters` (plus sort,
-page, free-text search) under `data-grid:v1:*`, so a user can still hold an
+page, free-text search) under `data-grid:<version>:state:*`, so a user can still hold an
 `adv:protocol:someRemovedFilter` entry after the group is renamed or the filter
 deleted. Left alone it would fall through the serializer's column lookup and be
 emitted as a query param literally named `adv:protocol:someRemovedFilter__in`.

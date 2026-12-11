@@ -19,6 +19,7 @@ export function EmodelRelatedArtifacts({
       dataType={ExtendedEntitiesTypeDict.Emodel}
       extraQueryParams={{ ion_channel_model__id: icm.id }}
       scope={WorkspaceScope.Combined}
+      requireScopeSelector
       detailVariant={variant}
       contentOnInsetPanel={variant === ViewVariant.Default}
       classNames={{

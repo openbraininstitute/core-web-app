@@ -48,6 +48,7 @@ export function RelatedEntities({ emodel, variant = ViewVariant.Light }: Props) 
               dataType={ExtendedEntitiesTypeDict.Memodel}
               extraQueryParams={{ emodel__id: emodel.id }}
               scope={WorkspaceScope.Combined}
+              requireScopeSelector
               detailVariant={variant}
               contentOnInsetPanel={variant === ViewVariant.Default}
               classNames={{
@@ -71,6 +72,7 @@ export function RelatedEntities({ emodel, variant = ViewVariant.Light }: Props) 
                 generated_derivation__derivation_type: DerivationTypeDictionary.EmodelCircuit,
               }}
               scope={WorkspaceScope.Combined}
+              requireScopeSelector
               detailVariant={variant}
               contentOnInsetPanel={variant === ViewVariant.Default}
               classNames={{
@@ -91,6 +93,7 @@ export function RelatedEntities({ emodel, variant = ViewVariant.Light }: Props) 
               dataType={ExtendedEntitiesTypeDict.IonChannelModel}
               extraQueryParams={{ id__in: ionChannelModelIds }}
               scope={WorkspaceScope.Combined}
+              requireScopeSelector
               detailVariant={variant}
               contentOnInsetPanel={variant === ViewVariant.Default}
               classNames={{
