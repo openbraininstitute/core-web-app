@@ -9,9 +9,10 @@ import { DeleteFailure, DeleteInputSchema, type TDeleteInput, type TDeleteResult
 
 /** Deletes an entity and what was made with it, after working the set out again on the server. */
 export async function deleteEntityWithOutputs(input: TDeleteInput): Promise<TDeleteResult> {
-  const parsed = DeleteInputSchema.safeParse(input);
   const session = await auth();
-  if (!parsed.success || !session) return { ok: false, reason: DeleteFailure.NotDeletable };
+  if (!session) return { ok: false, reason: DeleteFailure.SignedOut };
+  const parsed = DeleteInputSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, reason: DeleteFailure.NotDeletable };
   try {
     return await executeDeletePlan(parsed.data);
   } catch (error) {

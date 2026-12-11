@@ -133,6 +133,21 @@ describe('resolveDeletePlan', () => {
 
     expect(result).toEqual({ ok: false, reason: DeleteFailure.NotFound });
   });
+
+  it('leaves out an output that is already gone', async () => {
+    mocks.getEntityByRoute.mockImplementation(async ({ id }: { id: string }) => {
+      if (id === memodel.id) return memodel;
+      throw new ApiError('Not found', { status: 404 });
+    });
+
+    const result = await resolveDeletePlan(input);
+
+    expect(result.ok && result.plan.items.map(({ id }) => id)).toEqual([
+      memodel.id,
+      results[0].id,
+      run.id,
+    ]);
+  });
 });
 
 describe('executeDeletePlan', () => {

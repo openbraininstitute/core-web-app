@@ -30,6 +30,7 @@ export const DeleteFailure = {
   Blocked: 'blocked',
   Partial: 'partial',
   CheckFailed: 'check-failed',
+  SignedOut: 'signed-out',
 } as const;
 
 /** entitycore types the delete handles that `EntityTypeDict` does not list. */
@@ -164,7 +165,10 @@ export type TDeleteResult =
       readonly reason: typeof DeleteFailure.Changed | typeof DeleteFailure.Blocked;
       readonly plan: TDeletePlan;
     }
-  | { readonly ok: false; readonly reason: typeof DeleteFailure.CheckFailed }
+  | {
+      readonly ok: false;
+      readonly reason: typeof DeleteFailure.CheckFailed | typeof DeleteFailure.SignedOut;
+    }
   | {
       readonly ok: false;
       readonly reason: typeof DeleteFailure.Partial;

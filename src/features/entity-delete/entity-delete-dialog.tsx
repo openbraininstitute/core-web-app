@@ -113,7 +113,7 @@ export function EntityDeleteDialog({
         {goes.length > 0 && (
           <div className="rounded-lg bg-neutral-1 p-4">
             <p className="mb-2 text-sm font-semibold">Also deleted</p>
-            <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
+            <ul className="flex max-h-64 list-disc flex-col gap-1 overflow-auto pl-5 text-sm">
               {goes.map((line) => (
                 <li key={line}>{line}</li>
               ))}

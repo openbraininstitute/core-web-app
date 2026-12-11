@@ -25,6 +25,10 @@ vi.mock('@/features/entity-delete/actions', () => ({
   deleteEntityWithOutputs: mocks.deleteEntityWithOutputs,
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: mocks.replace }) }));
+vi.mock('es-toolkit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('es-toolkit')>()),
+  delay: async () => undefined,
+}));
 vi.mock('@/components/notification', () => ({
   useAppNotification: () => ({ success: vi.fn(), error: mocks.notifyError }),
 }));
@@ -123,6 +127,16 @@ describe('EntityDeleteMenu', () => {
     expect(mocks.getDeletePlan).toHaveBeenCalledOnce();
   });
 
+  it('does not read the plan when the pointer or focus only passes over More actions', () => {
+    renderMenu();
+    const more = screen.getByTestId('data-view-action-more');
+
+    fireEvent.pointerEnter(more);
+    fireEvent.focus(more);
+
+    expect(mocks.getDeletePlan).not.toHaveBeenCalled();
+  });
+
   it('opens the review with the linked items', async () => {
     mocks.getDeletePlan.mockResolvedValue({ ok: true, plan } satisfies TDeletePlanResult);
     renderMenu();
@@ -175,6 +189,31 @@ describe('EntityDeleteMenu', () => {
     expect(mocks.notifyError).toHaveBeenCalledWith(
       expect.objectContaining({ description: expect.stringContaining('3 of 4 items were deleted') })
     );
+  });
+
+  it('after a lost answer, shows what is left only once the set stops changing', async () => {
+    const keep = (ids: string[]): TDeletePlanResult => ({
+      ok: true,
+      plan: { ...plan, items: plan.items.filter(({ id }) => ids.includes(id)) },
+    });
+    const midway = keep([ENTITY_ID, 'vr-2', 'run-1']);
+    const left = keep([ENTITY_ID, 'run-1']);
+    mocks.getDeletePlan
+      .mockResolvedValueOnce({ ok: true, plan } satisfies TDeletePlanResult)
+      .mockResolvedValueOnce(midway)
+      .mockResolvedValueOnce(midway)
+      .mockResolvedValue(left);
+    mocks.deleteEntityWithOutputs.mockRejectedValue(new TypeError('Failed to fetch'));
+    renderMenu();
+    openMenu();
+    await waitFor(() => expect(deleteButton()).toBeEnabled());
+    fireEvent.click(deleteButton());
+
+    fireEvent.click(await screen.findByRole('button', { name: /Delete 4 items/ }));
+
+    expect(await screen.findByRole('button', { name: /Delete 2 items/ })).toBeInTheDocument();
+    expect(screen.getByText(/The connection was lost/)).toBeInTheDocument();
+    expect(mocks.getDeletePlan).toHaveBeenCalledTimes(6);
   });
 
   it('disables a blocked delete and gives the reason in a tooltip', async () => {

@@ -22,7 +22,7 @@ import {
   type TDeleteState,
 } from './types';
 import { useDeleteEntity } from './use-delete-entity';
-import { useDeletePlan, usePrefetchDeletePlan } from './use-delete-plan';
+import { useDeletePlan } from './use-delete-plan';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { TViewVariant } from '@/constants';
@@ -90,7 +90,6 @@ export function EntityDeleteMenu({
     projectId: ctx.projectId,
   };
   const query = useDeletePlan(input, !isPublic && (expanded || dialogOpen));
-  const prefetch = usePrefetchDeletePlan(input);
   const plan = query.data?.ok ? query.data.plan : null;
   const remove = useDeleteEntity({ input, plan, parentLink });
   const noun = nounOf(typeLabel);
@@ -112,8 +111,6 @@ export function EntityDeleteMenu({
         aria-expanded={expanded}
         aria-controls={expanded ? groupId : undefined}
         onClick={() => setExpanded((open) => !open)}
-        onPointerEnter={isPublic ? undefined : prefetch}
-        onFocus={isPublic ? undefined : prefetch}
       >
         More actions
       </Action>

@@ -21,22 +21,25 @@ import {
 
 const POLL_INTERVAL_MS = 3000;
 const MAX_POLLS = 20;
+const STABLE_POLLS = 3;
 const LOST_ANSWER =
   'The connection was lost before the deletion finished. The list shows what is left; confirm again to finish.';
 const UNCONFIRMED = 'The deletion could not be confirmed. Reload the page to see what is left.';
 
-/** Reads the plan until the entity is gone or the same set comes back twice. */
+/** Reads the plan until the entity is gone or the set stops changing across `STABLE_POLLS` reads. */
 async function settleLostAnswer(
   input: TDeletePlanInput
 ): Promise<{ gone: true } | { gone: false; plan: TDeletePlan }> {
   let previous: string | null = null;
+  let unchanged = 0;
   for (let poll = 0; poll < MAX_POLLS; poll += 1) {
     await delay(POLL_INTERVAL_MS);
     const result = await getDeletePlan(input).catch(() => null);
     if (result && !result.ok && result.reason === DeleteFailure.NotFound) return { gone: true };
     const plan = result?.ok ? result.plan : null;
     const ids = plan ? plan.items.map(({ id }) => id).join(',') : null;
-    if (plan && ids === previous) return { gone: false, plan };
+    unchanged = plan && ids === previous ? unchanged + 1 : 1;
+    if (plan && unchanged >= STABLE_POLLS) return { gone: false, plan };
     previous = ids;
   }
   throw new Error(UNCONFIRMED);

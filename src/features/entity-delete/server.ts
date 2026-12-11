@@ -155,6 +155,10 @@ async function listByEach<T>(
   return lists.flat();
 }
 
+function isNotFound(error: unknown): boolean {
+  return error instanceof ApiError && error.cause?.status === 404;
+}
+
 function getNode(entity: TNestedEntity, context: WorkspaceContext): Promise<IDeleteNode> {
   return getEntityByRoute<IDeleteNode>({ route: kebabCase(entity.type), id: entity.id, context });
 }
@@ -263,11 +267,17 @@ async function resolve(input: TDeletePlanInput): Promise<TDeleteResolution> {
   ]);
 
   const runs = generatingRunsOf(entity.id, activities, configs);
-  const outputs = await pMap(
-    collectOutputs(entity.id, runs, configs),
-    (output) => readNode(output),
-    { concurrency: READ_CONCURRENCY }
-  );
+  const outputs = (
+    await pMap(
+      collectOutputs(entity.id, runs, configs),
+      (output) =>
+        readNode(output).catch((error: unknown) => {
+          if (isNotFound(error)) return null;
+          throw error;
+        }),
+      { concurrency: READ_CONCURRENCY }
+    )
+  ).filter((output) => output !== null);
   const conversionConfigs = conversionConfigsOf(entity, configs);
 
   const entities = [entity, ...outputs];
@@ -357,8 +367,8 @@ async function deleteItem(
       () => null,
       (reason: unknown) => reason
     );
+    if (!error || isNotFound(error)) return null;
     const status = error instanceof ApiError ? error.cause?.status : undefined;
-    if (!error || status === 404) return null;
     const retriable = status === undefined || status >= 500;
     if (!retriable || attempt >= DELETE_ATTEMPTS) return error;
     await delay(RETRY_DELAY_MS * 2 ** (attempt - 1));

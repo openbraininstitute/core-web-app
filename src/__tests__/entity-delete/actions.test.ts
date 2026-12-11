@@ -6,10 +6,11 @@ import { DeleteFailure } from '@/features/entity-delete/types';
 const mocks = vi.hoisted(() => ({
   executeDeletePlan: vi.fn(),
   captureException: vi.fn(),
+  auth: vi.fn(),
 }));
 
 vi.mock('@sentry/nextjs', () => ({ captureException: mocks.captureException }));
-vi.mock('@/auth', () => ({ auth: async () => ({ user: { id: 'user-1' } }) }));
+vi.mock('@/auth', () => ({ auth: mocks.auth }));
 vi.mock('@/features/entity-delete/server', () => ({
   executeDeletePlan: mocks.executeDeletePlan,
 }));
@@ -24,6 +25,7 @@ const input = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.auth.mockResolvedValue({ user: { id: 'user-1' } });
 });
 
 describe('deleteEntityWithOutputs', () => {
@@ -34,5 +36,14 @@ describe('deleteEntityWithOutputs', () => {
 
     expect(result).toEqual({ ok: false, reason: DeleteFailure.CheckFailed });
     expect(mocks.captureException).toHaveBeenCalledOnce();
+  });
+
+  it('answers signed out when the session has expired, without deleting', async () => {
+    mocks.auth.mockResolvedValue(null);
+
+    const result = await deleteEntityWithOutputs(input);
+
+    expect(result).toEqual({ ok: false, reason: DeleteFailure.SignedOut });
+    expect(mocks.executeDeletePlan).not.toHaveBeenCalled();
   });
 });

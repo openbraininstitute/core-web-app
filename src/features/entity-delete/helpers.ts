@@ -429,6 +429,10 @@ function failureMessageOf(result: TDeleteFailureResult): string {
       { reason: DeleteFailure.CheckFailed },
       () => 'The linked items could not be checked. Nothing was deleted. Try again.'
     )
+    .with(
+      { reason: DeleteFailure.SignedOut },
+      () => 'Your session has expired. Nothing was deleted. Sign in again, then try again.'
+    )
     .with({ reason: DeleteFailure.Partial }, ({ deleted, remaining }) => {
       const left = remaining.map(({ typeLabel, name }) => `${nounOf(typeLabel)} “${name}”`);
       const summary = `${deleted.length} of ${deleted.length + remaining.length} items were deleted. Not deleted: ${left.join(', ')}.`;
