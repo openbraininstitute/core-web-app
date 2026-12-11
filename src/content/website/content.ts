@@ -168,11 +168,6 @@ export async function getFeaturesContent(): Promise<
 > {
   return (await import('./features.json')).default;
 }
-export async function getGalleryContent(): Promise<
-  Awaited<ReturnType<typeof import('@/services/sanity/api/get-gallery-content').getGalleryContent>>
-> {
-  return (await import('./gallery.json')).default;
-}
 export async function getSinglePrices(): Promise<
   Awaited<ReturnType<typeof import('@/services/sanity/api/get-single-prices').getSinglePrices>>
 > {

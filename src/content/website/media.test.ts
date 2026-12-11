@@ -37,7 +37,6 @@ it('uses only valid migrated media paths in the public content snapshots', () =>
     'widgets',
     'shared',
     'showcases',
-    'gallery',
   ]) {
     check(
       JSON.parse(readFileSync(join(process.cwd(), `src/content/website/${file}.json`), 'utf8'))

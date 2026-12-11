@@ -3,7 +3,6 @@ export * from '@/services/sanity/api/get-cell-to-brain';
 export * from '@/services/sanity/api/get-credits-packs';
 export * from '@/services/sanity/api/get-email-content';
 export * from '@/services/sanity/api/get-foundations-content';
-export * from '@/services/sanity/api/get-gallery-content';
 export * from '@/services/sanity/api/get-guides-content';
 export * from '@/services/sanity/api/get-hero-content';
 export * from '@/services/sanity/api/get-members';

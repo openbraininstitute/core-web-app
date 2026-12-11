@@ -162,6 +162,11 @@ const config: NextConfig = {
         permanent: false,
       },
       {
+        source: '/gallery/:path*',
+        destination: '/',
+        permanent: true,
+      },
+      {
         source: '/app/virtual-lab',
         destination: `/app/virtual-lab/sync`,
         permanent: false,
