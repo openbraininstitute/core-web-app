@@ -1,18 +1,23 @@
 import type { Node as PmNode } from '@tiptap/pm/model';
 import type { IOutlineHeading, IOutlineNode } from '@/features/logbook/types';
 
-/** Top-level headings only: a heading inside a callout is not a section. */
+/**
+ * Top-level headings only: a heading inside a callout is not a section. A heading with no block id
+ * is keyed by its level, its text and how many such headings came before it, not by its place, so
+ * a heading added above it does not move its fold or its selection to another one.
+ */
 export function headingsOf(doc: PmNode): IOutlineHeading[] {
   const found: IOutlineHeading[] = [];
+  const seen = new Map<string, number>();
   doc.forEach((node, at) => {
     if (node.type.name !== 'heading') return;
     const id: unknown = node.attrs['id'];
-    found.push({
-      key: typeof id === 'string' ? id : String(found.length),
-      level: Number(node.attrs['level']),
-      text: node.textContent.trim(),
-      at,
-    });
+    const level = Number(node.attrs['level']);
+    const text = node.textContent.trim();
+    const name = `${level}:${text}`;
+    const count = seen.get(name) ?? 0;
+    seen.set(name, count + 1);
+    found.push({ key: typeof id === 'string' ? id : `${name}#${count}`, level, text, at });
   });
   return found;
 }

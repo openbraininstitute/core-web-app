@@ -335,8 +335,12 @@ export function LogPage(props: ILogPageProps) {
               <FilesTab
                 editor={editor}
                 active={props.artifactId}
+                pages={props.pages}
+                pageId={pageId}
+                edits={rail.edits}
                 onShow={showHeading}
                 onOpenArtifact={openArtifact}
+                onOpenPage={props.onOpenPage}
               />,
               rail.slot as HTMLElement
             )

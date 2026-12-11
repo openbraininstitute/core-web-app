@@ -3,11 +3,14 @@ import { Editor } from '@tiptap/core';
 import { UniqueID } from '@tiptap/extension-unique-id';
 import { afterEach, expect, test, vi } from 'vitest';
 
+import { PageKind } from '@/api/logbook/types';
 import { contentExtensions } from '@/features/logbook/blocks/extensions';
+import { PageEdits } from '@/features/logbook/collaboration/page-edits';
 import { FilesTab } from '@/features/logbook/log/files-tab';
 import { headingsOf, outlineTreeOf } from '@/features/logbook/log/outline';
 import { ArtifactKind } from '@/features/logbook/types';
 
+import type { IPage } from '@/api/logbook/types';
 import type { IArtifact } from '@/features/logbook/types';
 
 const file = (path: string): IArtifact => ({
@@ -34,6 +37,12 @@ const context = vi.hoisted(() => ({
   logId: 'log-1',
   project: { virtualLabId: 'lab', projectId: 'project' },
 }));
+const pageCalls = vi.hoisted(() => ({ rename: vi.fn(), remove: vi.fn() }));
+vi.mock('@/features/logbook/api/pages', async (original) => ({
+  ...(await original<typeof import('@/features/logbook/api/pages')>()),
+  useRenamePage: () => ({ mutateAsync: pageCalls.rename }),
+  useDeleteSection: () => ({ mutateAsync: pageCalls.remove }),
+}));
 vi.mock('@/features/logbook/log/context', () => ({ useLogContext: () => context }));
 
 let editor: Editor | null = null;
@@ -59,10 +68,36 @@ const make = (content: object[], ids = false): Editor =>
     content: { type: 'doc', content },
   });
 
-const show = (content: object[], active: string | null = null, ids = false) => {
+const page = (id: string, kind: IPage['kind'] = PageKind.Section): IPage => ({
+  id,
+  researchId: 'log-1',
+  kind,
+  title: id,
+  position: 0,
+  version: 1,
+  editedAt: '2026-11-20T12:00:00Z',
+  editedBy: null,
+});
+const MAIN = page('Main', PageKind.Main);
+
+const show = (
+  content: object[],
+  active: string | null = null,
+  ids = false,
+  { pages = [MAIN], pageId = MAIN.id, edits = new PageEdits() } = {}
+) => {
   editor = make(content, ids);
-  const calls = { onShow: vi.fn(), onOpenArtifact: vi.fn() };
-  render(<FilesTab editor={editor as never} active={active} {...calls} />);
+  const calls = { onShow: vi.fn(), onOpenArtifact: vi.fn(), onOpenPage: vi.fn() };
+  render(
+    <FilesTab
+      editor={editor as never}
+      active={active}
+      pages={pages}
+      pageId={pageId}
+      edits={edits}
+      {...calls}
+    />
+  );
   return calls;
 };
 const rows = (label: string): string[] =>
@@ -206,4 +241,55 @@ test('the outline follows the live page', () => {
 test('a page with no heading says so', () => {
   show([text('intro')]);
   expect(screen.getByText('No sections yet. Headings in the log show up here.')).toBeTruthy();
+});
+
+test('a log made now, one page with ## sections, shows no page list', () => {
+  show([heading(2, 'Methods')]);
+  expect(screen.queryByRole('button', { name: 'Pages' })).toBeNull();
+  expect(screen.queryByRole('list', { name: 'Pages' })).toBeNull();
+});
+
+test('an older log lists its section pages: open, move with the arrows, rename, edits not seen', () => {
+  const pages = [MAIN, page('a'), page('b')];
+  const edits = new PageEdits();
+  const writer = {
+    key: 'u2',
+    name: 'Ada',
+    initials: 'A',
+    colour: '#000',
+    agent: false,
+    ownerId: null,
+  };
+  edits.receive({ pageId: 'b', at: 1, actors: [writer] });
+  const calls = show([heading(2, 'Methods')], null, false, { pages, pageId: 'a', edits });
+
+  const pageRow = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
+  expect(pageRow('a').getAttribute('aria-current')).toBe('page');
+  expect([pageRow('Main'), pageRow('a'), pageRow('b')].map((r) => r.tabIndex)).toEqual([-1, 0, -1]);
+  expect(screen.getByRole('img', { name: 'Edited by Ada' })).toBeTruthy();
+
+  fireEvent.click(pageRow('b'));
+  expect(calls.onOpenPage).toHaveBeenLastCalledWith(pages[2]);
+  fireEvent.keyDown(pageRow('a'), { key: 'ArrowUp' });
+  expect(document.activeElement).toBe(pageRow('Main'));
+  expect(calls.onOpenPage).toHaveBeenLastCalledWith(MAIN);
+
+  fireEvent.doubleClick(pageRow('Main'));
+  expect(screen.queryByRole('textbox', { name: 'Name of the page' })).toBeNull();
+  pageCalls.rename.mockResolvedValue(pages[1]);
+  fireEvent.doubleClick(pageRow('a'));
+  const field = screen.getByRole('textbox', { name: 'Name of the page' });
+  fireEvent.change(field, { target: { value: 'Results' } });
+  fireEvent.keyDown(field, { key: 'Enter' });
+  expect(pageCalls.rename).toHaveBeenCalledWith({ page: pages[1], title: 'Results' });
+});
+
+test('a heading with no block id keeps its fold when a heading is added above it', () => {
+  show([heading(1, 'Intro'), heading(1, 'Methods'), heading(2, 'Setup')]);
+  fireEvent.keyDown(row('Methods'), { key: 'ArrowLeft' });
+  expect(rows('Outline')).toEqual(['1:Intro', '1:Methods']);
+  act(() => {
+    editor?.chain().insertContentAt(0, heading(1, 'Abstract')).run();
+  });
+  expect(rows('Outline')).toEqual(['1:Abstract', '1:Intro', '1:Methods']);
 });

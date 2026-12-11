@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useDeferredValue, useId, useMemo, useState } from 'react';
 import { match } from 'ts-pattern';
 
+import { PageKind } from '@/api/logbook/types';
 import { SPRING_SWAP } from '@/constants/motion';
 import { artifactTreeOf, searchArtifacts, useArtifacts } from '@/features/logbook/api/log-files';
 import { SearchField } from '@/features/logbook/board/rail';
@@ -11,6 +12,7 @@ import { RowsSkeleton } from '@/features/logbook/elements/skeletons';
 import { ArtifactIcon } from '@/features/logbook/log/artifact-icon';
 import { useLogContext } from '@/features/logbook/log/context';
 import { headingsOf, outlineTreeOf, sameHeadings, sectionAt } from '@/features/logbook/log/outline';
+import { SectionPages } from '@/features/logbook/log/section-pages';
 import { keepView, viewOf } from '@/features/logbook/log/ui-state';
 import { Collapse } from '@/ui/molecules/collapse';
 import { FileTree, FileTreeFile, FileTreeFolder } from '@/ui/molecules/file-tree';
@@ -35,6 +37,7 @@ const NO_ARTIFACTS: readonly IArtifact[] = [];
 const NO_FOLDERS: ReadonlySet<string> = new Set();
 const FILES = 'files';
 const OUTLINE = 'outline';
+const PAGES = 'pages';
 
 function Part({
   title,
@@ -126,7 +129,8 @@ const foldersOf = (nodes: readonly IOutlineNode[]): string[] =>
   );
 
 export function FilesTab(props: IFilesTabProps) {
-  const { editor, active, onShow, onOpenArtifact } = props;
+  const { editor, active, pages, pageId, edits, onShow, onOpenArtifact, onOpenPage } = props;
+  const sectionPages = pages.some((page) => page.kind === PageKind.Section);
   const { project, logId } = useLogContext();
   const artifacts = useArtifacts(logId, project);
   const all = artifacts.data ?? NO_ARTIFACTS;
@@ -228,6 +232,11 @@ export function FilesTab(props: IFilesTabProps) {
             )
           )}
       </Part>
+      {sectionPages ? (
+        <Part title="Pages" open={!view.shut.has(PAGES)} onToggle={() => togglePart(PAGES)}>
+          <SectionPages pages={pages} current={pageId} edits={edits} onOpen={onOpenPage} />
+        </Part>
+      ) : null}
       <Part title="Outline" open={!view.shut.has(OUTLINE)} onToggle={() => togglePart(OUTLINE)}>
         {outline.length === 0 ? (
           <p className={NOTE}>No sections yet. Headings in the log show up here.</p>
