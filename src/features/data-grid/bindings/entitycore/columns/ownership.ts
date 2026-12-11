@@ -47,10 +47,14 @@ export const VisibilityBadge: Record<TVisibility, TBadgeSpec> = {
   [Visibility.Public]: { icon: 'globe', tone: IconBadgeTone.Public },
   [Visibility.Private]: { icon: 'lock', tone: IconBadgeTone.Neutral },
 };
+export const VisibilityHint = {
+  [Visibility.Public]: 'Anyone on the platform can see and use it.',
+  [Visibility.Private]: 'Only members of its project can see it.',
+} as const;
 
 /** Order weights that put both columns ahead of every column declaring none. */
-const OWNERSHIP_COLUMN_ORDER = -10_000;
-const VISIBILITY_COLUMN_ORDER = -9_999;
+const VISIBILITY_COLUMN_ORDER = -10_000;
+const OWNERSHIP_COLUMN_ORDER = -9_999;
 
 /** The fields a row's ownership is read from. */
 export interface IOwnershipRow {
@@ -73,14 +77,17 @@ export function visibilityOf(row: IOwnershipRow): TVisibility | null {
 /** Options that cover every row, each shown as its badge when it has one. */
 function exhaustiveOptions<Id extends string>(
   labels: Record<Id, string>,
-  badges: Partial<Record<Id, TBadgeSpec>>
+  badges: Partial<Record<Id, TBadgeSpec>>,
+  hints: Partial<Record<Id, string>> = {}
 ): TFilterOptionsSource {
   return {
     kind: FilterOptionsKind.Static,
-    items: (Object.keys(labels) as Id[]).map((id) => {
-      const badge = badges[id];
-      return badge ? { id, label: labels[id], badge } : { id, label: labels[id] };
-    }),
+    items: (Object.keys(labels) as Id[]).map((id) => ({
+      id,
+      label: labels[id],
+      ...(badges[id] && { badge: badges[id] }),
+      ...(hints[id] && { hint: hints[id] }),
+    })),
     searchable: false,
     exhaustive: true,
   };
@@ -118,6 +125,7 @@ export function projectOwnershipColumn<Row>(): IColumnModel<Row> {
     id: OWNERSHIP_COLUMN_ID,
     header: 'Project',
     order: OWNERSHIP_COLUMN_ORDER,
+    auxiliary: true,
     width: { width: 124, minWidth: 120 },
     sortable: false,
     ownHoverCard: true,
@@ -146,7 +154,6 @@ export function visibilityColumn<Row>(): IColumnModel<Row> {
     id: VISIBILITY_COLUMN_ID,
     header: 'Visibility',
     order: VISIBILITY_COLUMN_ORDER,
-    auxiliary: true,
     sortable: false,
     width: { width: 128, minWidth: 116 },
     cellRenderer: VISIBILITY_RENDERER,
@@ -157,7 +164,7 @@ export function visibilityColumn<Row>(): IColumnModel<Row> {
     filter: {
       operators: [OperatorId.In],
       field: 'authorized_public',
-      options: exhaustiveOptions(VisibilityLabel, VisibilityBadge),
+      options: exhaustiveOptions(VisibilityLabel, VisibilityBadge, VisibilityHint),
       toParams: visibilityParams,
     },
   };
@@ -204,14 +211,14 @@ function withColumns(
   return variant;
 }
 
-/** The definition with the Project column first and the hidden Visibility column after it. */
+/** The definition with the Visibility column first and the hidden Project column after it. */
 export function withOwnershipColumns(
   definition: TAnyEntityGridDefinition
 ): TAnyEntityGridDefinition {
   if (hasOwnershipColumns(definition)) return definition;
   return withColumns(WITH_OWNERSHIP, definition, (columns) => [
-    projectOwnershipColumn(),
     visibilityColumn(),
+    projectOwnershipColumn(),
     ...columns,
   ]);
 }

@@ -46,12 +46,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/ui/molecules/select';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 import { cn } from '@/utils/css-class';
 import { fetchAllPaginatedData } from '@/utils/pagination';
 import { hasSubSupMarkup, stripHtmlTags } from '@/utils/safe-html-markup';
 
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type { DateRange } from 'react-day-picker';
 import type { IFilterEditorContext } from '@/features/data-grid/react/filters/context';
 import type { IIdTokenSplit } from '@/features/data-grid/react/filters/id-tokens';
@@ -668,42 +669,61 @@ function SetEditor({
           </div>
         ) : (
           visible.map((o) => (
-            <div
-              key={o.id}
-              data-testid="column-filter-option"
-              className="rounded-lg px-1.5 py-1 hover:bg-gray-50"
-            >
-              {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is nested as the control */}
-              <label
-                className={cn('flex cursor-pointer items-center gap-2 text-sm')}
-                title={stripHtmlTags(o.label)}
+            <OptionHint key={o.id} hint={o.hint}>
+              <div
+                data-testid="column-filter-option"
+                className="rounded-lg px-1.5 py-1 hover:bg-gray-50"
               >
-                <Checkbox
-                  data-testid="column-filter-option-checkbox"
-                  checked={selectedSet.has(o.value)}
-                  onCheckedChange={(checked) => toggle(o.value, checked === true)}
-                  className="shrink-0 **:data-[slot=checkbox-indicator]:text-white!"
-                />
-                <OptionLabel option={o} />
-                {o.count != null && (
-                  <span
-                    data-testid="column-filter-option-count"
-                    className="shrink-0 rounded-full bg-gray-100 px-1.5 text-[11px] text-gray-500"
-                  >
-                    {o.count}
-                  </span>
+                {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is nested as the control */}
+                <label
+                  className={cn('flex cursor-pointer items-center gap-2 text-sm')}
+                  title={o.hint ? undefined : stripHtmlTags(o.label)}
+                >
+                  <Checkbox
+                    data-testid="column-filter-option-checkbox"
+                    checked={selectedSet.has(o.value)}
+                    onCheckedChange={(checked) => toggle(o.value, checked === true)}
+                    className="shrink-0 **:data-[slot=checkbox-indicator]:text-white!"
+                  />
+                  <OptionLabel option={o} />
+                  {o.count != null && (
+                    <span
+                      data-testid="column-filter-option-count"
+                      className="shrink-0 rounded-full bg-gray-100 px-1.5 text-[11px] text-gray-500"
+                    >
+                      {o.count}
+                    </span>
+                  )}
+                </label>
+                {(o.type === 'mtype' || o.type === 'etype') && (
+                  <div className="pl-6 text-[11px] text-gray-400">
+                    <CheckListDescription id={o.id} type={o.type} />
+                  </div>
                 )}
-              </label>
-              {(o.type === 'mtype' || o.type === 'etype') && (
-                <div className="pl-6 text-[11px] text-gray-400">
-                  <CheckListDescription id={o.id} type={o.type} />
-                </div>
-              )}
-            </div>
+              </div>
+            </OptionHint>
           ))
         )}
       </div>
     </div>
+  );
+}
+
+/** The option row, its hint in a tooltip to its right when it has one. */
+function OptionHint({ hint, children }: { hint?: string; children: ReactElement }) {
+  if (!hint) return children;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent
+        side="right"
+        sideOffset={10}
+        data-testid="column-filter-option-hint"
+        className={cn(GRID_NESTED_OVERLAY_Z_CLASS, 'max-w-60 px-3 py-2 text-sm leading-snug')}
+      >
+        {hint}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { WorkspaceScope, WorkspaceSection } from '@/constants';
 import {
   isRowInOwnershipFilters,
+  VisibilityHint,
   withoutOwnershipColumns,
 } from '@/features/data-grid/bindings/entitycore/columns/ownership';
 import { serializeQuery } from '@/features/data-grid/bindings/entitycore/query-serializer';
@@ -23,45 +24,64 @@ const combinedData = { section: WorkspaceSection.Data, scope: WorkspaceScope.Com
 describe('ownership columns', () => {
   it.each(
     DATA_BROWSE_ALLOWED_ENTITIES
-  )('%s: Project is the first column, with a checkbox filter', (dataType) => {
+  )('%s: Visibility is the first column, with a checkbox filter and a hint per option', (dataType) => {
     const definition = getEntityGridDefinition(dataType);
     if (!definition) throw new Error(`no grid definition for ${dataType}`);
     const [first] = resolveColumns(definition.schema, { dataType, ...combinedData });
     expect(first).toMatchObject({
-      id: 'projectOwnership',
-      header: 'Project',
+      id: 'visibility',
+      header: 'Visibility',
       filterAvailable: true,
       hiddenByDefaultResolved: false,
       filter: { operators: [OperatorId.In] },
+    });
+    expect(first.filter?.options).toEqual({
+      kind: 'static',
+      searchable: false,
+      exhaustive: true,
+      items: [
+        {
+          id: 'public',
+          label: 'Public',
+          badge: { icon: 'globe', tone: 'public' },
+          hint: VisibilityHint.public,
+        },
+        {
+          id: 'private',
+          label: 'Private',
+          badge: { icon: 'lock', tone: 'neutral' },
+          hint: VisibilityHint.private,
+        },
+      ],
     });
   });
 
   it.each(
     DATA_BROWSE_ALLOWED_ENTITIES
-  )('%s: Visibility is second, hidden by default and offered in Filters', (dataType) => {
+  )('%s: Project is second, hidden by default and offered in Filters', (dataType) => {
     const definition = getEntityGridDefinition(dataType);
     if (!definition) throw new Error(`no grid definition for ${dataType}`);
     const context = { dataType, ...combinedData };
     const [, second] = resolveColumns(definition.schema, context);
     expect(second).toMatchObject({
-      id: 'visibility',
-      header: 'Visibility',
+      id: 'projectOwnership',
+      header: 'Project',
       filterAvailable: true,
       hiddenByDefaultResolved: true,
       filter: { operators: [OperatorId.In] },
     });
     const hidden = defaultHiddenColumnIds(definition.schema, context);
-    expect(hidden).toContain('visibility');
+    expect(hidden).toContain('projectOwnership');
     const entry = resolveFilterPanelGroups(definition.schema, context, hidden)
       .flatMap((group) => group.filters)
-      .find((e) => e.key === 'visibility');
+      .find((e) => e.key === 'projectOwnership');
     expect(entry?.def.options).toEqual({
       kind: 'static',
       searchable: false,
       exhaustive: true,
       items: [
-        { id: 'public', label: 'Public', badge: { icon: 'globe', tone: 'public' } },
-        { id: 'private', label: 'Private', badge: { icon: 'lock', tone: 'neutral' } },
+        { id: 'current', label: 'This project', badge: { icon: 'people', tone: 'project' } },
+        { id: 'other', label: 'Other project' },
       ],
     });
   });

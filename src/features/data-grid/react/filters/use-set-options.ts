@@ -16,6 +16,7 @@ export interface ISetOption {
   /** facet type hint ('mtype'/'etype'/…) used to fetch a per-option definition */
   type?: string | null;
   badge?: IFilterOptionBadge;
+  hint?: string;
 }
 
 export interface ISetOptionsResult {
@@ -69,6 +70,7 @@ export function useSetOptions(
           label: i.label,
           value: i.id,
           badge: i.badge,
+          hint: i.hint,
         })),
         loading: false,
       };

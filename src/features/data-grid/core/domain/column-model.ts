@@ -45,6 +45,8 @@ export interface IStaticFilterOption {
   id: string;
   label: string;
   badge?: IFilterOptionBadge;
+  /** shown in a tooltip beside the option */
+  hint?: string;
 }
 
 /** Where a set/facet filter sources its selectable options. */

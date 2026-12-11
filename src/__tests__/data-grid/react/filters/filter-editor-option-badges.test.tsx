@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { WorkspaceScope, WorkspaceSection } from '@/constants';
+import { VisibilityHint } from '@/features/data-grid/bindings/entitycore/columns/ownership';
 import { getEntityGridDefinition } from '@/features/data-grid/bindings/entitycore/registry';
 import {
   createDefaultOperatorRegistry,
@@ -104,6 +105,17 @@ describe('Project and Visibility filters', () => {
     expect(lines.map((term) => term.textContent)).toEqual(['This project:', 'Other project:']);
     expect(lines.every((term) => term.className.includes('font-semibold'))).toBe(true);
     expect(lines[0]?.parentElement?.textContent).toBe('This project: its data, private or public.');
+  });
+
+  it.each([
+    ['Public', VisibilityHint.public],
+    ['Private', VisibilityHint.private],
+  ])('explains %s in a tooltip while hovered', async (label, hint) => {
+    const { options } = openFilter('visibility');
+    const option = options.find((o) => o.textContent === label);
+    if (!option) throw new Error(`no ${label} option`);
+    fireEvent.pointerMove(option, { pointerType: 'mouse' });
+    expect((await screen.findByRole('tooltip')).textContent).toBe(hint);
   });
 
   it('keeps a change as a draft until Apply', () => {

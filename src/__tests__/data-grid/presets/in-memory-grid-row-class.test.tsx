@@ -27,7 +27,12 @@ const rowClass = (row: Row) => (row.isFiltered ? 'filtered-in' : 'filtered-out')
 
 function renderGrid(rows: Row[]) {
   return render(
-    <InMemoryGrid<Row> columns={columns} rows={rows} getRowId={(r) => r.id} getRowClass={rowClass} />
+    <InMemoryGrid<Row>
+      columns={columns}
+      rows={rows}
+      getRowId={(r) => r.id}
+      getRowClass={rowClass}
+    />
   );
 }
 
