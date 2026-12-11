@@ -52,40 +52,6 @@
     "seoTitle": "Open Brain Institute team members working on the Open Brain Platform",
     "title": "Team"
   },
-  "resources": {
-    "imageHeight": 630,
-    "imageURL": "/static/website-media/images/ed2098c6832ea8faf1e4b5b8c4fff6fd86feac25-1200x630.jpg",
-    "imageWidth": 1200,
-    "seoDescription": null,
-    "seoKeywords": [
-      "Resources",
-      "Artifacts",
-      "Notebooks",
-      "Neuroscience",
-      "Models",
-      "Simulate",
-      "Experiment"
-    ],
-    "seoTitle": "Open Brain Institute \u2013 All the resources from neuroscience artifacts to Notebooks and tools",
-    "title": "Resources"
-  },
-  "notebooks": {
-    "imageHeight": 630,
-    "imageURL": "/static/website-media/images/ed2098c6832ea8faf1e4b5b8c4fff6fd86feac25-1200x630.jpg",
-    "imageWidth": 1200,
-    "seoDescription": null,
-    "seoKeywords": [
-      "Resources",
-      "Artifacts",
-      "Notebooks",
-      "Neuroscience",
-      "Models",
-      "Simulate",
-      "Experiment"
-    ],
-    "seoTitle": "Open Brain Institute \u2013 All the resources from neuroscience artifacts to Notebooks and tools",
-    "title": "Notebooks"
-  },
   "contact": {
     "imageHeight": 630,
     "imageURL": "/static/website-media/images/ed2098c6832ea8faf1e4b5b8c4fff6fd86feac25-1200x630.jpg",
@@ -121,24 +87,6 @@
     "seoKeywords": ["Brain", "Neuroscience", "Models", "Simulation", "Experiment"],
     "seoTitle": "Open Brain Institute - Our pricing for the Open Brain platform for free, pro and premium users",
     "title": "Pricing"
-  },
-  "showcases": {
-    "imageHeight": null,
-    "imageURL": null,
-    "imageWidth": null,
-    "seoDescription": null,
-    "seoKeywords": null,
-    "seoTitle": "OBI Showcases",
-    "title": "Showcases"
-  },
-  "sfn-2025": {
-    "imageHeight": null,
-    "imageURL": null,
-    "imageWidth": null,
-    "seoDescription": null,
-    "seoKeywords": null,
-    "seoTitle": null,
-    "title": "SFN 2025"
   },
   "the-real-digital-brain-story": {
     "imageHeight": 630,

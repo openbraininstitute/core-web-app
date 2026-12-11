@@ -5,7 +5,6 @@ import { usesSanityContent, websiteSlug } from './sources';
 import type { ContentForEmail, EmailType } from '@/services/sanity/api/get-email-content';
 import type { ContentForHero } from '@/services/sanity/api/get-hero-content';
 import type { ContentForRichText } from '@/services/sanity/types/rtf-content';
-import type { SanityShowcaseType } from '@/ui/segments/reports/obi-showcases/types';
 
 /** Local content snapshots are lazy loaded on the server; the browser does not receive the whole website. */
 type PageContent = { hero: ContentForHero; content: ContentForRichText };
@@ -48,39 +47,11 @@ interface WidgetContent {
     ReturnType<typeof import('@/services/sanity/api/get-portals-content').getPortalsList>
   >;
   getMembers: Awaited<ReturnType<typeof import('@/services/sanity/api/get-members').getMembers>>;
-  getCellToBrainContent: Awaited<
-    ReturnType<typeof import('@/services/sanity/api/get-cell-to-brain').getCellToBrainContent>
-  >;
   getPricingFeatures: Awaited<
     ReturnType<typeof import('@/services/sanity/api/get-pricing-features').getPricingFeatures>
   >;
-  getPriceListContent: Awaited<
-    ReturnType<typeof import('@/services/sanity/api/get-price-list-content').getPriceListContent>
-  >;
-  getWidgetHero: Awaited<
-    ReturnType<typeof import('@/services/sanity/api/get-widget-hero').getWidgetHero>
-  >;
-  getSwipeableList: Awaited<
-    ReturnType<typeof import('@/services/sanity/api/get-swipeable-list').getSwipeableList>
-  >;
   getMultipleMember: Awaited<
     ReturnType<typeof import('@/services/sanity/api/get-multiple-member').getMultipleMember>
-  >;
-  getRepositoriesContent: Awaited<
-    ReturnType<
-      typeof import('@/services/sanity/api/get-repositories-content').getRepositoriesContent
-    >
-  >;
-  getSpecialContributors: Awaited<
-    ReturnType<
-      typeof import('@/services/sanity/api/get-special-contributors').getSpecialContributors
-    >
-  >;
-  getMilestones: Awaited<
-    ReturnType<typeof import('@/services/sanity/api/get-milestones').getMilestones>
-  >;
-  getNewsList: Awaited<
-    ReturnType<typeof import('@/services/sanity/api/get-news-list').getNewsList>
   >;
   emails: Record<EmailType, ContentForEmail | null>;
 }
@@ -116,45 +87,12 @@ export async function getMembers() {
   return (await widgets()).getMembers;
 }
 
-export async function getCellToBrainContent() {
-  return (await widgets()).getCellToBrainContent;
-}
-
 export async function getPricingFeatures() {
   return (await widgets()).getPricingFeatures;
 }
 
-export async function getPriceListContent() {
-  return (await widgets()).getPriceListContent;
-}
-
-export async function getWidgetHero() {
-  return (await widgets()).getWidgetHero;
-}
-
-export async function getSwipeableList() {
-  return (await widgets()).getSwipeableList;
-}
-
 export async function getMultipleMember() {
   return (await widgets()).getMultipleMember;
-}
-
-export async function getRepositoriesContent() {
-  return (await widgets()).getRepositoriesContent;
-}
-
-export async function getSpecialContributors() {
-  return (await widgets()).getSpecialContributors;
-}
-
-export async function getMilestones() {
-  return (await widgets()).getMilestones;
-}
-
-export async function getNewsList(length = 0, start = 0) {
-  const news = (await widgets()).getNewsList;
-  return length ? news.slice(start, start + length) : news.slice(start);
 }
 
 export async function getEmailContent(type: EmailType) {
@@ -182,16 +120,6 @@ export async function getPricingContent(): Promise<
   Awaited<ReturnType<typeof import('@/services/sanity/api/get-pricing-content').getPricingContent>>
 > {
   return (await import('./pricing.json')).default.plans.map(normalizePricingPlan);
-}
-export async function getShowcaseProjects() {
-  return (await import('./showcases.json')).default.projects;
-}
-export async function getShowcase(slug: string): Promise<SanityShowcaseType | null> {
-  const details = (await import('./showcases.json')).default.details as unknown as Record<
-    string,
-    SanityShowcaseType
-  >;
-  return details[slug] ?? null;
 }
 export async function getLocalMetadata(slug: string) {
   const metadata = (await import('./metadata.json')).default;
