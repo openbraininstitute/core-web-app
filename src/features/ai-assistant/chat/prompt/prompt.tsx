@@ -1,12 +1,16 @@
 'use client';
 
 import { RiAttachment2 } from '@remixicon/react';
+import { useAtomValue } from 'jotai';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import SendIcon from '@/components/icons/Send';
 import StopIcon from '@/components/icons/Stop';
+import { CircularProgress } from '@/ui/atoms/circular-progress';
+import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
 import { classNames } from '@/util/utils';
 
+import { atomContextTokens } from '../../state';
 import { AttachmentPreview } from './attachment-preview';
 
 import type React from 'react';
@@ -14,10 +18,15 @@ import type { FileAttachment } from '../../hooks/use-file-attachments';
 
 import styles from './prompt.module.css';
 
-// Horizontal space reserved for attach + send + gaps in compact mode:
-//   attach(30) + gap(2) + gap(2) + send(40) = 74
-const RESERVED = 74;
+// Horizontal space reserved for attach + context-ring + send + gaps in compact mode:
+//   attach(30) + gap(2) + ring(24) + gap(2) + send(40) = 98
+const RESERVED = 98;
 const DURATION = 220;
+
+const compactNumberFormatter = new Intl.NumberFormat('en', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
 
 interface PromptProps {
   className?: string;
@@ -205,6 +214,8 @@ export default function Prompt({
     e.target.value = '';
   };
 
+  const contextTokens = useAtomValue(atomContextTokens);
+
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: drag-and-drop zone
     <div
@@ -261,6 +272,24 @@ export default function Prompt({
                 <RiAttachment2 size={22} />
               </button>
             </>
+          )}
+          {contextTokens && contextTokens.budget > 0 && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  onClick={(e) => e.stopPropagation()}
+                  aria-label="Input tokens used by the last turn, vs. the summarization budget"
+                  className={styles.contextTokensButton}
+                >
+                  <CircularProgress percent={(contextTokens.used / contextTokens.budget) * 100} />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto border-neutral-200 bg-white p-2 text-xs shadow-lg">
+                {compactNumberFormatter.format(contextTokens.used)} /{' '}
+                {compactNumberFormatter.format(contextTokens.budget)} input tokens
+              </PopoverContent>
+            </Popover>
           )}
         </div>
 
