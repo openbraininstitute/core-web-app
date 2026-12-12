@@ -309,7 +309,7 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
           </MiniActionIcon>
         )}
 
-        {isTemplate && isCourseStudentProject && (
+        {isCourseStudentProject && (
           <MiniActionIcon
             label="Run notebook"
             testId="notebook-run-default-button"
@@ -325,8 +325,7 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
           </MiniActionIcon>
         )}
 
-        {isTemplate &&
-          !isCourseStudentProject &&
+        {!isCourseStudentProject &&
           runTargets.map((target) => (
             <Dropdown
               key={target.key}

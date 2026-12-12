@@ -360,7 +360,7 @@ describe('useRunNotebook', () => {
     );
   }
 
-  it('runs the notebook with its template and marks the run button as busy', async () => {
+  it('runs the notebook and marks the run button as busy', async () => {
     const hook = setupRun();
     await waitFor(() => expect(hook.result.current.virtualLabData).toBeDefined());
     const start = deferred<unknown>();
@@ -372,7 +372,7 @@ describe('useRunNotebook', () => {
     });
     await waitFor(() => expect(hook.result.current.runningTarget).toBe('default'));
     expect(services.startNotebookSession).toHaveBeenCalledWith(
-      expect.objectContaining({ profile: 'small', template: { id: 'tpl', filename: 'nb/a.ipynb' } })
+      expect.objectContaining({ profile: 'small', notebookId: 'tpl' })
     );
 
     await act(async () => {
@@ -395,7 +395,7 @@ describe('useRunNotebook', () => {
     await waitFor(() => expect(hook.result.current.runningTarget).toBe('default'));
     expect(services.openNotebookSession).toHaveBeenCalledWith(
       1,
-      expect.objectContaining({ template: { id: 'tpl', filename: 'nb/a.ipynb' } })
+      expect.objectContaining({ notebookId: 'tpl' })
     );
     await act(async () =>
       open.resolve({ session_number: 1, url: 'https://hub/open', message: '' })
