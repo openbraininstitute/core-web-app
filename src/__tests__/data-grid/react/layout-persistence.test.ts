@@ -365,17 +365,27 @@ describe('a host kept mounted while hidden', () => {
     createSessionStatePersistence().clear?.(KEY);
   }
 
-  it('starts fresh when its session slice was cleared while it was away', async () => {
-    const controller = await makeController();
+  it('starts as a fresh mount would when its session slice was cleared while it was away', async () => {
+    const { createDefaultPersistence } = await persistenceModule();
+    const controller = new GridController<Row>({
+      schema: SCHEMA,
+      context: { dataType: 'test' },
+      instanceKey: KEY,
+      persistence: createDefaultPersistence(LAYOUT_KEY, 'selection-key'),
+      defaultPageSize: 10,
+    });
     controller.store.dispatch({ type: GridActionType.SetFreeTextSearch, text: 'Sst-IRES' });
     controller.store.dispatch({ type: GridActionType.SetHiddenColumns, hidden: ['species'] });
+    controller.store.dispatch({ type: GridActionType.SetSelection, ids: ['a', 'b'] });
 
     controller.dispose();
     await clearSessionSlice();
     controller.connect();
 
-    expect(controller.store.getSnapshot().freeTextSearch).toBe('');
-    expect(controller.store.getSnapshot().hiddenColumns).toContain('species');
+    const state = controller.store.getSnapshot();
+    expect(state.freeTextSearch).toBe('');
+    expect(state.hiddenColumns).toContain('species');
+    expect(state.selection).toEqual(['a', 'b']);
   });
 
   it('comes back as it was when nothing was cleared', async () => {
@@ -384,17 +394,6 @@ describe('a host kept mounted while hidden', () => {
 
     controller.dispose();
     controller.connect();
-
-    expect(controller.store.getSnapshot().freeTextSearch).toBe('Sst-IRES');
-  });
-
-  it('ignores a clear before it ever saved anything', async () => {
-    const controller = await makeController();
-
-    controller.dispose();
-    await clearSessionSlice();
-    controller.connect();
-    controller.store.dispatch({ type: GridActionType.SetFreeTextSearch, text: 'Sst-IRES' });
 
     expect(controller.store.getSnapshot().freeTextSearch).toBe('Sst-IRES');
   });

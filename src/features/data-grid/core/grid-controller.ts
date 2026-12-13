@@ -108,9 +108,16 @@ export class GridController<Row> {
     this.schema = options.schema;
     this.context = options.context;
     this.defaultPageSize = options.defaultPageSize;
+    this.instanceKey = options.instanceKey;
+    this.persistence = options.persistence;
+    this.store = new GridStateStore(this.loadState());
+    this.connect();
+  }
 
-    const initial = createInitialState(options.schema, options.context, options.defaultPageSize);
-    const { instanceKey, persistence } = options;
+  /** The state a fresh mount starts from: the schema defaults, then every stored slice. */
+  private loadState(): IGridState {
+    const initial = createInitialState(this.schema, this.context, this.defaultPageSize);
+    const { instanceKey, persistence } = this;
 
     let hydrated = initial;
     if (instanceKey && persistence?.length) {
@@ -128,7 +135,7 @@ export class GridController<Row> {
       // Both read the RAW `storedLayout`: its `columnOrder` is what says which columns
       // the snapshot knew about, so it must not be widened before `hiddenColumns` is
       // derived from it.
-      const declared = resolveColumns(options.schema, options.context);
+      const declared = resolveColumns(this.schema, this.context);
       hydrated = {
         ...hydrated,
         hiddenColumns: reconcileHiddenColumns(declared, storedLayout),
@@ -139,21 +146,18 @@ export class GridController<Row> {
       };
       hydrated = {
         ...hydrated,
-        filters: repairPersistedFilters(hydrated.filters, options.schema),
+        filters: repairPersistedFilters(hydrated.filters, this.schema),
       };
       // Drop persisted page sizes that are no longer offered (e.g. legacy 50/100).
       // Only after hydration so intentional preset page sizes outside the dropdown
       // (SimpleGrid `pageSize={2}`) are left alone.
-      const pageSizeOptions = options.schema.pageSizeOptions ?? [...DEFAULT_PAGE_SIZE_OPTIONS];
+      const pageSizeOptions = this.schema.pageSizeOptions ?? [...DEFAULT_PAGE_SIZE_OPTIONS];
       if (!pageSizeOptions.includes(hydrated.pageSize)) {
-        hydrated = { ...hydrated, pageSize: options.defaultPageSize, page: 1 };
+        hydrated = { ...hydrated, pageSize: this.defaultPageSize, page: 1 };
       }
     }
 
-    this.store = new GridStateStore(hydrated);
-    this.instanceKey = instanceKey;
-    this.persistence = persistence;
-    this.connect();
+    return hydrated;
   }
 
   /**
@@ -171,10 +175,10 @@ export class GridController<Row> {
       });
       // A host kept mounted while hidden (Next.js Cache Components) reconnects with its old
       // store. A slice cleared meanwhile, as a breadcrumb clears the session slice, asks
-      // for a fresh listing.
+      // for what a fresh mount would show: reload from the slices still stored.
       const cleared = this.storedAtDispose.some((p) => p.load(instanceKey) === null);
       this.storedAtDispose = [];
-      if (cleared) this.resetState();
+      if (cleared) this.store.dispatch({ type: GridActionType.Reset, state: this.loadState() });
     }
     return () => this.dispose();
   }
