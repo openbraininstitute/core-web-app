@@ -101,6 +101,8 @@ export class GridController<Row> {
   private readonly instanceKey?: string;
   private readonly persistence?: IStatePersistence[];
   private unsubscribePersistence?: () => void;
+  /** slices that held a snapshot when the host last disconnected; see {@link connect} */
+  private storedAtDispose: IStatePersistence[] = [];
 
   constructor(options: IGridControllerOptions<Row>) {
     this.schema = options.schema;
@@ -167,6 +169,12 @@ export class GridController<Row> {
         const snapshot = this.store.getSnapshot();
         for (const p of persistence) p.save(instanceKey, snapshot);
       });
+      // A host kept mounted while hidden (Next.js Cache Components) reconnects with its old
+      // store. A slice cleared meanwhile, as a breadcrumb clears the session slice, asks
+      // for a fresh listing.
+      const cleared = this.storedAtDispose.some((p) => p.load(instanceKey) === null);
+      this.storedAtDispose = [];
+      if (cleared) this.resetState();
     }
     return () => this.dispose();
   }
@@ -215,6 +223,10 @@ export class GridController<Row> {
 
   /** Stop persisting. {@link connect} can be called again afterwards. */
   dispose(): void {
+    const instanceKey = this.instanceKey;
+    if (this.unsubscribePersistence && instanceKey) {
+      this.storedAtDispose = (this.persistence ?? []).filter((p) => p.load(instanceKey) !== null);
+    }
     this.unsubscribePersistence?.();
     this.unsubscribePersistence = undefined;
   }

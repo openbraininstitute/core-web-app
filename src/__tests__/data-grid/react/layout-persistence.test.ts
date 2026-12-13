@@ -357,3 +357,45 @@ describe('resetColumnLayout — the column chooser\'s "Reset to default"', () =>
     second.dispose();
   });
 });
+
+describe('a host kept mounted while hidden', () => {
+  /** What a breadcrumb does: clears the session slice while the listing is hidden. */
+  async function clearSessionSlice() {
+    const { createSessionStatePersistence } = await persistenceModule();
+    createSessionStatePersistence().clear?.(KEY);
+  }
+
+  it('starts fresh when its session slice was cleared while it was away', async () => {
+    const controller = await makeController();
+    controller.store.dispatch({ type: GridActionType.SetFreeTextSearch, text: 'Sst-IRES' });
+    controller.store.dispatch({ type: GridActionType.SetHiddenColumns, hidden: ['species'] });
+
+    controller.dispose();
+    await clearSessionSlice();
+    controller.connect();
+
+    expect(controller.store.getSnapshot().freeTextSearch).toBe('');
+    expect(controller.store.getSnapshot().hiddenColumns).toContain('species');
+  });
+
+  it('comes back as it was when nothing was cleared', async () => {
+    const controller = await makeController();
+    controller.store.dispatch({ type: GridActionType.SetFreeTextSearch, text: 'Sst-IRES' });
+
+    controller.dispose();
+    controller.connect();
+
+    expect(controller.store.getSnapshot().freeTextSearch).toBe('Sst-IRES');
+  });
+
+  it('ignores a clear before it ever saved anything', async () => {
+    const controller = await makeController();
+
+    controller.dispose();
+    await clearSessionSlice();
+    controller.connect();
+    controller.store.dispatch({ type: GridActionType.SetFreeTextSearch, text: 'Sst-IRES' });
+
+    expect(controller.store.getSnapshot().freeTextSearch).toBe('Sst-IRES');
+  });
+});
