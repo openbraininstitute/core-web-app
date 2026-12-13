@@ -388,13 +388,27 @@ describe('a host kept mounted while hidden', () => {
     expect(state.selection).toEqual(['a', 'b']);
   });
 
-  it('comes back as it was when nothing was cleared', async () => {
+  it('takes the layout another listing saved while it was away', async () => {
+    const away = await makeController();
+    away.dispose();
+
+    const other = await makeController('vlab/other-proj/data/test-entity');
+    other.store.dispatch({ type: GridActionType.SetHiddenColumns, hidden: ['species'] });
+    other.dispose();
+
+    away.connect();
+
+    expect(away.store.getSnapshot().hiddenColumns).toContain('species');
+  });
+
+  it('comes back as it was when nothing changed', async () => {
     const controller = await makeController();
     controller.store.dispatch({ type: GridActionType.SetFreeTextSearch, text: 'Sst-IRES' });
+    const before = controller.store.getSnapshot();
 
     controller.dispose();
     controller.connect();
 
-    expect(controller.store.getSnapshot().freeTextSearch).toBe('Sst-IRES');
+    expect(controller.store.getSnapshot()).toBe(before);
   });
 });

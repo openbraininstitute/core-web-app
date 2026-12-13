@@ -101,8 +101,8 @@ export class GridController<Row> {
   private readonly instanceKey?: string;
   private readonly persistence?: IStatePersistence[];
   private unsubscribePersistence?: () => void;
-  /** slices that held a snapshot when the host last disconnected; see {@link connect} */
-  private storedAtDispose: IStatePersistence[] = [];
+  /** each slice as stored when the host last disconnected; see {@link connect} */
+  private storedAtDispose?: string[];
 
   constructor(options: IGridControllerOptions<Row>) {
     this.schema = options.schema;
@@ -174,11 +174,13 @@ export class GridController<Row> {
         for (const p of persistence) p.save(instanceKey, snapshot);
       });
       // A host kept mounted while hidden (Next.js Cache Components) reconnects with its old
-      // store. A slice cleared meanwhile, as a breadcrumb clears the session slice, asks
-      // for what a fresh mount would show: reload from the slices still stored.
-      const cleared = this.storedAtDispose.some((p) => p.load(instanceKey) === null);
-      this.storedAtDispose = [];
-      if (cleared) this.store.dispatch({ type: GridActionType.Reset, state: this.loadState() });
+      // store. A slice changed meanwhile (a breadcrumb clears the session slice, another
+      // listing saves the shared layout) asks for what a fresh mount would show.
+      const away = this.storedAtDispose;
+      this.storedAtDispose = undefined;
+      if (away?.some((stored, i) => stored !== JSON.stringify(persistence[i]?.load(instanceKey)))) {
+        this.store.dispatch({ type: GridActionType.Reset, state: this.loadState() });
+      }
     }
     return () => this.dispose();
   }
@@ -229,7 +231,9 @@ export class GridController<Row> {
   dispose(): void {
     const instanceKey = this.instanceKey;
     if (this.unsubscribePersistence && instanceKey) {
-      this.storedAtDispose = (this.persistence ?? []).filter((p) => p.load(instanceKey) !== null);
+      this.storedAtDispose = (this.persistence ?? []).map((p) =>
+        JSON.stringify(p.load(instanceKey))
+      );
     }
     this.unsubscribePersistence?.();
     this.unsubscribePersistence = undefined;
