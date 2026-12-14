@@ -29,6 +29,7 @@ import { cn } from '@/utils/css-class';
 import { AccountFlow, Initials, readDummyAccount } from './account-flow';
 import { ChapterFrameBackground } from './chapter-frame-background';
 import { FeatureTileBackground } from './feature-tile-background';
+import { phoneChapterLayout } from './helpers';
 import { CHAPTER_SWITCH, LandingCubeBackdrop } from './landing-cube-backdrop';
 import {
   freshFlickOf,
@@ -1002,6 +1003,10 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     if (!ownLanding || !root) return;
     const phone = window.matchMedia('(max-width: 799px) and (orientation: portrait)');
     const place = () => {
+      const nav = root
+        .querySelector<HTMLElement>('[data-public-chapter-nav]')
+        ?.getBoundingClientRect();
+      const navTop = nav?.height ? nav.top - root.getBoundingClientRect().top : Infinity;
       for (const section of sections.current) {
         if (!section) continue;
         if (!phone.matches) {
@@ -1022,29 +1027,15 @@ export function Walkthrough<C extends IWalkthroughChapter>({
         const titleHeight = title.getBoundingClientRect().height;
         const ai = text.dataset.chapterText === 'agents';
         const closing = text.dataset.chapterText === 'join';
-        const compact = root.clientHeight < 650;
-        const mediaHeight = ai
-          ? 0
-          : closing
-            ? Math.min(
-                ((root.clientWidth - 32) * 1066 * 1.25) / 1633,
-                root.clientHeight * (compact ? 0.28 : 0.36)
-              )
-            : Math.min(
-                (root.clientWidth - 32) * 0.5625,
-                root.clientHeight * (compact ? 0.2 : 0.25)
-              );
-        const titleMediaGap = compact ? 16 : root.clientHeight >= 740 ? 60 : 40;
-        const mediaCopyGap = compact ? 20 : 32;
-        const groupHeight =
-          titleHeight + titleMediaGap + (ai ? 0 : mediaHeight + mediaCopyGap) + tailHeight;
-        // Keep titles higher and centered, with a distinct pause before the
-        // demonstration; compact phones retain a smaller, comfortable gap.
-        const titleTop = compact
-          ? Math.max(100, (root.clientHeight - 120 + 100 - groupHeight) / 2)
-          : Math.max(104, (root.clientHeight - groupHeight) / 2 + 6);
-        const mediaTop = titleTop + titleHeight + titleMediaGap;
-        const copyTop = mediaTop + (ai ? 0 : mediaHeight + mediaCopyGap);
+        const { titleTop, mediaTop, copyTop } = phoneChapterLayout({
+          width: root.clientWidth,
+          height: root.clientHeight,
+          titleHeight,
+          tailHeight,
+          ai,
+          closing,
+          navTop,
+        });
         section.style.setProperty('--mobile-title-top', `${titleTop}px`);
         section.style.setProperty('--mobile-media-top', `${mediaTop}px`);
         section.style.setProperty('--mobile-copy-top', `${copyTop}px`);
@@ -1052,6 +1043,8 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     };
     const observer = new ResizeObserver(place);
     observer.observe(root);
+    const chapterNav = root.querySelector('[data-public-chapter-nav]');
+    if (chapterNav) observer.observe(chapterNav);
     for (const section of sections.current) {
       const text = section?.querySelector('[data-chapter-text]');
       if (text) for (const child of text.children) observer.observe(child);
