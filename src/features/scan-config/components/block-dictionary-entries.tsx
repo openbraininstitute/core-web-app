@@ -70,9 +70,9 @@ function EntryTab({
       className={cn(
         'group/entry text-primary-8 flex h-12.5 min-h-12.5 min-w-37.5 items-center justify-between ',
         'rounded-full bg-gray-100 px-5 py-2 text-sm drop-shadow ',
-        'hover:bg-primary-1/40 hover:text-primary-9 gap-1',
+        'hover:bg-linear-to-r hover:from-[#003A8C] hover:to-primary-10 hover:text-white gap-1',
         {
-          'bg-primary-1/60 text-primary-9': isSelected,
+          'bg-linear-to-r from-[#003A8C] to-primary-10 text-white shadow-bnb': isSelected,
         },
         styles.entryButton,
         diffClass,
@@ -194,7 +194,7 @@ export default function BlockDictionaryEntries({
     setNewKey('');
   };
 
-  // folding the form mid-rename keeps the entry selected: the rename input sits in the selected pill
+  // folding the form mid-rename keeps the entry lit: the rename input's text is white
   const litEntry = (isSelected: boolean) => isSelected && (formShown || isEditingKey);
 
   function renderBlockTab(entry: string) {
@@ -275,7 +275,7 @@ export default function BlockDictionaryEntries({
                                     value={newKey}
                                     className="inline-block h-5 w-[70%] text-sm outline-none"
                                     classNames={{
-                                      input: 'border-none !bg-transparent text-primary-9',
+                                      input: 'border-none !bg-transparent text-white',
                                     }}
                                     ref={renameInputRef}
                                     onKeyDown={(e) => {

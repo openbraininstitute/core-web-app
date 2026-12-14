@@ -13,7 +13,6 @@ import {
   BOX_CLASS,
   PANE_INSET_CLASS,
 } from '@/features/scan-config/components/shared/box-class';
-import { showsSectionOverview } from '@/features/scan-config/components/ui-blocks/section-overview';
 import { Right } from '@/features/scan-config/components/ui-columns';
 import { ScanConfigActivity } from '@/features/scan-config/types';
 import { StackedPanes } from '@/features/spike-viewer/spike-statistics/stacked-panes';
@@ -57,9 +56,7 @@ export function DefaultConfigColumns({ props, state }: Props) {
     setSelectedRootElement: picking(state.setSelectedRootElement),
     setSelectedEntry: picking(state.setSelectedEntry),
   };
-  // The form column also shows a section's overview, with nothing being edited.
-  const alone =
-    shut === 'none' && (!state.formRevealed || (!state.editing && !showsSectionOverview(state)));
+  const alone = shut === 'none' && (!state.formRevealed || !state.editing);
   const dragged = template !== null && !alone;
   return (
     <div

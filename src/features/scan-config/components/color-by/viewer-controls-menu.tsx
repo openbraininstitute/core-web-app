@@ -24,7 +24,6 @@ import {
   ViewerSwitch,
 } from './chrome-menu';
 
-import type { ReactNode } from 'react';
 import type { MorphologyLocationSize } from './types';
 
 export interface ViewerControlsMenuProps {
@@ -119,19 +118,6 @@ export function ViewerControlsMenu({
   onResetConfig,
   className,
 }: ViewerControlsMenuProps) {
-  const hasView = !!(
-    onToggleMorphologies ||
-    morphologiesNote ||
-    onToggleAxons ||
-    onToggleElectrodes ||
-    onToggleSpin ||
-    onToggleScalebar ||
-    onToggleZoomSlider
-  );
-  const hasLocations = !!(
-    onToggleMorphologyLocationLabels ||
-    (onMorphologyLocationSizeChange && morphologyLocationSize !== undefined)
-  );
   return (
     <ChromeMenu
       label="Viewer settings"
@@ -142,194 +128,179 @@ export function ViewerControlsMenu({
     >
       {(close) => (
         <>
-          {/* an action, not a setting: apart from the groups by one faint rule */}
-          <div className="mb-0.5 border-b border-neutral-100 pb-1">
-            <MenuButton
-              icon={<RiCameraLine className="size-4 shrink-0" />}
-              label="Capture image"
-              testId="viewer-capture-image"
-              onClick={() => {
-                close();
-                onCaptureImage();
-              }}
-            />
-          </div>
-          <MenuSection label="View" visible={hasView}>
-            {(onToggleMorphologies || morphologiesNote) && (
-              <MenuRow
-                label={
-                  morphologiesNote ? (
-                    <span className="flex flex-col">
-                      Morphologies
-                      <span
-                        data-testid="viewer-morphologies-note"
-                        className="text-xs text-neutral-500"
-                      >
-                        {morphologiesNote}
-                      </span>
+          <MenuButton
+            icon={<RiCameraLine className="size-4 shrink-0" />}
+            label="Capture image"
+            testId="viewer-capture-image"
+            onClick={() => {
+              close();
+              onCaptureImage();
+            }}
+          />
+          {(onToggleMorphologies || morphologiesNote) && (
+            <MenuRow
+              label={
+                morphologiesNote ? (
+                  <span className="flex flex-col">
+                    Morphologies
+                    <span
+                      data-testid="viewer-morphologies-note"
+                      className="text-xs text-neutral-500"
+                    >
+                      {morphologiesNote}
                     </span>
-                  ) : (
-                    'Morphologies'
-                  )
-                }
-                icon={<RiNodeTree className="size-4 shrink-0" />}
-              >
-                <ViewerSwitch
-                  testId="viewer-toggle-morphologies"
-                  checked={!morphologiesNote && !!showMorphologies}
-                  disabled={!!morphologiesNote}
-                  onChange={onToggleMorphologies ?? (() => {})}
-                />
-              </MenuRow>
-            )}
-            {onToggleAxons && (
-              <MenuRow label="Axons" icon={<AxonIcon className="size-4 shrink-0" />}>
-                <ViewerSwitch
-                  testId="viewer-toggle-axons"
-                  checked={!!showAxons}
-                  onChange={onToggleAxons}
-                />
-              </MenuRow>
-            )}
-            {onToggleElectrodes && (
-              <MenuRow label="Electrodes" icon={<ElectrodesIcon className="size-4 shrink-0" />}>
-                <ViewerSwitch
-                  testId="viewer-toggle-electrodes"
-                  checked={!!showElectrodes}
-                  onChange={onToggleElectrodes}
-                />
-              </MenuRow>
-            )}
-            {onElectrodeRadiusChange &&
-              electrodeRadius !== undefined &&
-              showElectrodes !== false && (
-                <MenuSlider
-                  label="Electrode size"
-                  testId="viewer-slider-electrode-size"
-                  min={DEFAULT_ELECTRODE_RADIUS}
-                  max={80}
-                  step={5}
-                  value={electrodeRadius}
-                  onChange={onElectrodeRadiusChange}
-                />
-              )}
-            {onToggleSpin && (
-              <MenuRow label="Spin" icon={<RiLoopRightLine className="size-4 shrink-0" />}>
-                <ViewerSwitch
-                  testId="viewer-toggle-spin"
-                  checked={!!spin}
-                  onChange={onToggleSpin}
-                />
-              </MenuRow>
-            )}
-            {onToggleScalebar && (
-              <MenuRow label="Scale bar" icon={<RulerMeasure className="size-4 shrink-0" />}>
-                <ViewerSwitch
-                  testId="viewer-toggle-scale-bar"
-                  checked={!!showScalebar}
-                  onChange={onToggleScalebar}
-                />
-              </MenuRow>
-            )}
-            {onToggleZoomSlider && (
-              <MenuRow label="Zoom slider" icon={<ZoomInArea className="size-4 shrink-0" />}>
-                <ViewerSwitch
-                  testId="viewer-toggle-zoom-slider"
-                  checked={!!showZoomSlider}
-                  onChange={onToggleZoomSlider}
-                />
-              </MenuRow>
-            )}
-          </MenuSection>
-          <MenuSection label="Morphology locations" visible={hasLocations}>
-            {onToggleMorphologyLocationLabels && (
-              <MenuRow label="Location labels" icon={<TooltipIcon className="size-4 shrink-0" />}>
-                <ViewerSwitch
-                  testId="viewer-toggle-location-labels"
-                  checked={!!showMorphologyLocationLabels}
-                  onChange={onToggleMorphologyLocationLabels}
-                />
-              </MenuRow>
-            )}
-            {onMorphologyLocationSizeChange && morphologyLocationSize !== undefined && (
-              <div
-                data-testid="viewer-location-marker-size"
-                className="flex w-full flex-col gap-1 rounded-lg px-2 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100"
-              >
-                <span>Marker size</span>
-                <SegmentedToggle
-                  value={morphologyLocationSize}
-                  onChange={onMorphologyLocationSizeChange}
-                  options={[
-                    { value: 'small', label: 'Small marker size', text: 'Small' },
-                    { value: 'medium', label: 'Medium marker size', text: 'Medium' },
-                    { value: 'large', label: 'Large marker size', text: 'Large' },
-                  ]}
-                />
-              </div>
-            )}
-          </MenuSection>
-          <MenuSection label="Appearance" visible>
-            {onNeuronOpacityChange && neuronOpacity !== undefined && (
-              <MenuSlider
-                label="Neuron opacity"
-                testId="viewer-slider-neuron-opacity"
-                min={5}
-                max={100}
-                step={5}
-                value={Math.round(neuronOpacity * 100)}
-                format={(percent) => `${percent}%`}
-                onChange={(percent) => onNeuronOpacityChange(percent / 100)}
-              />
-            )}
-            {onSomaSizeScaleChange && somaSizeScale !== undefined && (
-              <MenuSlider
-                label="Soma size"
-                testId="viewer-slider-soma-size"
-                min={0.2}
-                max={2}
-                step={0.1}
-                value={somaSizeScale}
-                format={(scale) => `${scale.toFixed(1)}×`}
-                onChange={onSomaSizeScaleChange}
-              />
-            )}
-            {onSpikeAfterglowChange && spikeAfterglowInSeconds !== undefined && (
-              <MenuSlider
-                label={
-                  <span title="Measured in real time, so a flash looks the same at any playback speed">
-                    Spike afterglow
                   </span>
-                }
-                testId="viewer-slider-spike-afterglow"
-                min={0.05}
-                max={1}
-                step={0.05}
-                value={spikeAfterglowInSeconds}
-                format={(seconds) => `${seconds.toFixed(2)} s`}
-                onChange={onSpikeAfterglowChange}
+                ) : (
+                  'Morphologies'
+                )
+              }
+              icon={<RiNodeTree className="size-4 shrink-0" />}
+            >
+              <ViewerSwitch
+                testId="viewer-toggle-morphologies"
+                checked={!morphologiesNote && !!showMorphologies}
+                disabled={!!morphologiesNote}
+                onChange={onToggleMorphologies ?? (() => {})}
               />
-            )}
-            {onToggleSpikeGlow && (
-              <MenuRow
-                label={
-                  <span title="Spiking cells give off a soft light on a dark background, and a tint of their colour on a light one. Turn it off on a slow graphics card">
-                    Spike glow
-                  </span>
-                }
-                icon={<RiSunLine className="size-4 shrink-0" />}
-              >
-                <ViewerSwitch
-                  testId="viewer-toggle-spike-glow"
-                  checked={!!spikeGlow}
-                  onChange={onToggleSpikeGlow}
-                />
-              </MenuRow>
-            )}
-            <MenuRow label="Background" icon={<SelectionBackground className="size-4 shrink-0" />}>
-              <BackgroundToggle dark={backgroundDark} onChange={onBackgroundDarkChange} />
             </MenuRow>
-          </MenuSection>
+          )}
+          {onToggleAxons && (
+            <MenuRow label="Axons" icon={<AxonIcon className="size-4 shrink-0" />}>
+              <ViewerSwitch
+                testId="viewer-toggle-axons"
+                checked={!!showAxons}
+                onChange={onToggleAxons}
+              />
+            </MenuRow>
+          )}
+          {onToggleElectrodes && (
+            <MenuRow label="Electrodes" icon={<ElectrodesIcon className="size-4 shrink-0" />}>
+              <ViewerSwitch
+                testId="viewer-toggle-electrodes"
+                checked={!!showElectrodes}
+                onChange={onToggleElectrodes}
+              />
+            </MenuRow>
+          )}
+          {onElectrodeRadiusChange && electrodeRadius !== undefined && showElectrodes !== false && (
+            <MenuSlider
+              label="Electrode size"
+              testId="viewer-slider-electrode-size"
+              min={DEFAULT_ELECTRODE_RADIUS}
+              max={80}
+              step={5}
+              value={electrodeRadius}
+              onChange={onElectrodeRadiusChange}
+            />
+          )}
+          {onToggleSpin && (
+            <MenuRow label="Spin" icon={<RiLoopRightLine className="size-4 shrink-0" />}>
+              <ViewerSwitch testId="viewer-toggle-spin" checked={!!spin} onChange={onToggleSpin} />
+            </MenuRow>
+          )}
+          {onToggleScalebar && (
+            <MenuRow label="Scale bar" icon={<RulerMeasure className="size-4 shrink-0" />}>
+              <ViewerSwitch
+                testId="viewer-toggle-scale-bar"
+                checked={!!showScalebar}
+                onChange={onToggleScalebar}
+              />
+            </MenuRow>
+          )}
+          {onToggleZoomSlider && (
+            <MenuRow label="Zoom slider" icon={<ZoomInArea className="size-4 shrink-0" />}>
+              <ViewerSwitch
+                testId="viewer-toggle-zoom-slider"
+                checked={!!showZoomSlider}
+                onChange={onToggleZoomSlider}
+              />
+            </MenuRow>
+          )}
+          {onToggleMorphologyLocationLabels && (
+            <MenuRow label="Location labels" icon={<TooltipIcon className="size-4 shrink-0" />}>
+              <ViewerSwitch
+                testId="viewer-toggle-location-labels"
+                checked={!!showMorphologyLocationLabels}
+                onChange={onToggleMorphologyLocationLabels}
+              />
+            </MenuRow>
+          )}
+          {onMorphologyLocationSizeChange && morphologyLocationSize !== undefined && (
+            <div
+              data-testid="viewer-location-marker-size"
+              className="flex w-full flex-col gap-1 rounded-lg px-2 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100"
+            >
+              <span>Location marker size</span>
+              <SegmentedToggle
+                value={morphologyLocationSize}
+                onChange={onMorphologyLocationSizeChange}
+                options={[
+                  { value: 'small', label: 'Small marker size', text: 'Small' },
+                  { value: 'medium', label: 'Medium marker size', text: 'Medium' },
+                  { value: 'large', label: 'Large marker size', text: 'Large' },
+                ]}
+              />
+            </div>
+          )}
+          {onNeuronOpacityChange && neuronOpacity !== undefined && (
+            <MenuSlider
+              label="Neuron opacity"
+              testId="viewer-slider-neuron-opacity"
+              min={5}
+              max={100}
+              step={5}
+              value={Math.round(neuronOpacity * 100)}
+              format={(percent) => `${percent}%`}
+              onChange={(percent) => onNeuronOpacityChange(percent / 100)}
+            />
+          )}
+          {onSomaSizeScaleChange && somaSizeScale !== undefined && (
+            <MenuSlider
+              label="Soma size"
+              testId="viewer-slider-soma-size"
+              min={0.2}
+              max={2}
+              step={0.1}
+              value={somaSizeScale}
+              format={(scale) => `${scale.toFixed(1)}×`}
+              onChange={onSomaSizeScaleChange}
+            />
+          )}
+          {onSpikeAfterglowChange && spikeAfterglowInSeconds !== undefined && (
+            <MenuSlider
+              label={
+                <span title="Measured in real time, so a flash looks the same at any playback speed">
+                  Spike afterglow
+                </span>
+              }
+              testId="viewer-slider-spike-afterglow"
+              min={0.05}
+              max={1}
+              step={0.05}
+              value={spikeAfterglowInSeconds}
+              format={(seconds) => `${seconds.toFixed(2)} s`}
+              onChange={onSpikeAfterglowChange}
+            />
+          )}
+          {onToggleSpikeGlow && (
+            <MenuRow
+              label={
+                <span title="Spiking cells give off a soft light on a dark background, and a tint of their colour on a light one. Turn it off on a slow graphics card">
+                  Spike glow
+                </span>
+              }
+              icon={<RiSunLine className="size-4 shrink-0" />}
+            >
+              <ViewerSwitch
+                testId="viewer-toggle-spike-glow"
+                checked={!!spikeGlow}
+                onChange={onToggleSpikeGlow}
+              />
+            </MenuRow>
+          )}
+          <MenuRow label="Background" icon={<SelectionBackground className="size-4 shrink-0" />}>
+            <BackgroundToggle dark={backgroundDark} onChange={onBackgroundDarkChange} />
+          </MenuRow>
           {hasSavedConfig && (
             <MenuButton
               icon={<RiResetLeftLine className="size-4 shrink-0" />}
@@ -343,27 +314,6 @@ export function ViewerControlsMenu({
   );
 }
 
-/** A subtle label over a group of settings; the group is left out, label and all, when it has none. */
-function MenuSection({
-  label,
-  visible,
-  children,
-}: {
-  label: string;
-  visible: boolean;
-  children: ReactNode;
-}) {
-  if (!visible) return null;
-  return (
-    <section
-      aria-label={label}
-      data-testid={`viewer-menu-group-${label.toLowerCase().replace(/\s+/g, '-')}`}
-    >
-      <div className="px-2 pt-1.5 pb-0.5 text-xs text-neutral-500">{label}</div>
-      {children}
-    </section>
-  );
-}
 function ElectrodesIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 16 16" fill="currentColor" className={className} aria-hidden>

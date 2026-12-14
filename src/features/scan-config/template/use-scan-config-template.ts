@@ -1,7 +1,7 @@
 'use client';
 
 import { useSetAtom } from 'jotai';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { diffBarDataAtom } from '@/features/ai-assistant/chat/use-last-message-diff-bar';
 import { showRestoreAtom } from '@/features/ai-assistant/message-item/collapsible-message/collapsible-message';
@@ -38,10 +38,6 @@ import { clearDiffStateAtom, expandedRootElementsAtom } from '@/state/config-hig
 
 import { useFormRevealed } from './use-form-revealed';
 
-import type {
-  AddNewEntry,
-  TakeAddNewRequest,
-} from '@/features/scan-config/components/hooks/create-entry';
 import type { ConfigValue } from '@/features/scan-config/types';
 import type { ScanConfigTemplateProps } from './types';
 
@@ -173,47 +169,6 @@ export function useScanConfigTemplate({
     [configStore, schema, setConfig, setExpandedRootElements]
   );
 
-  // A reference field that asked to add the block it points to: the dictionary whose picker is
-  // open and what to do with the block once a variant is picked. Kept in a ref (nothing renders
-  // from it), taken by the picker when it creates the block, and dropped as soon as the form
-  // is no longer on that picker.
-  const addNewRequest = useRef<{
-    rootElement: string;
-    onCreated: (entry: string, block: Record<string, unknown>) => void;
-  } | null>(null);
-
-  // As the dictionary's "+": the variant picker opens in the form.
-  const addNewEntry = useCallback<AddNewEntry>(
-    (rootElement, onCreated) => {
-      addNewRequest.current = { rootElement, onCreated };
-      setExpandedRootElements((previous) => new Set(previous).add(rootElement));
-      setSelectedRootElement(rootElement);
-      setSelectedEntry('');
-      setEditing(true);
-      setIsEditingKey(false);
-      setNewKey('');
-      setFormRevealed(true);
-    },
-    [setExpandedRootElements, setFormRevealed]
-  );
-
-  // Handed to the picker, which calls it right after it creates a block.
-  const takeAddNewRequest = useCallback<TakeAddNewRequest>((rootElement) => {
-    const request = addNewRequest.current;
-    if (request?.rootElement !== rootElement) return null;
-    addNewRequest.current = null;
-    return request;
-  }, []);
-
-  useEffect(() => {
-    const request = addNewRequest.current;
-    if (
-      request &&
-      !(editing && selectedRootElement === request.rootElement && selectedEntry === '')
-    )
-      addNewRequest.current = null;
-  }, [editing, selectedEntry, selectedRootElement]);
-
   const selectedRoot = schema.properties[selectedRootElement];
   const selectedSchema =
     selectedRoot && isRootBlockElement(selectedRoot) ? selectedRoot : undefined;
@@ -330,8 +285,6 @@ export function useScanConfigTemplate({
     editingLocked,
     createEntry,
     openBlock,
-    addNewEntry,
-    takeAddNewRequest,
     selectedSchema,
     isCampaignIdChanged,
     isConfigurationTab,

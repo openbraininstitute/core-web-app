@@ -23,7 +23,7 @@ describe('ViewerControlsMenu location marker size', () => {
       />
     );
     fireEvent.click(screen.getByTestId('viewer-settings'));
-    expect(screen.getByText('Marker size')).toBeInTheDocument();
+    expect(screen.getByText('Location marker size')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Medium marker size' })).toHaveAttribute(
       'aria-pressed',
       'true'

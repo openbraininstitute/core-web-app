@@ -3,7 +3,6 @@ import { useAtomValue } from 'jotai';
 
 import { createEntry } from '@/features/scan-config/commands';
 import { buildBlockDefaults } from '@/features/scan-config/components/hooks/block-defaults';
-import { useTakeAddNewRequest } from '@/features/scan-config/components/hooks/create-entry';
 import {
   getBlockUsabilityConfig,
   type TSchemaMappingConfiguration,
@@ -89,7 +88,6 @@ export default function BlockDictionary({
   const hasEntry = useHasBlock(selectedRootElement, selectedEntry);
   const selectedBlockLocal = useBlockProperty(selectedRootElement, selectedEntry, 'type');
   const getConfig = useGetConfig();
-  const takeAddNewRequest = useTakeAddNewRequest();
   const setConfig = useSetConfig();
 
   const selectedBlockAI =
@@ -259,16 +257,8 @@ export default function BlockDictionary({
                     block: seededInitial,
                     variant: o,
                   });
-                  setConfig(created.config);
-                  // A reference field that asked for this block points at it now, though its
-                  // form has closed (the picker took its place).
-                  takeAddNewRequest?.(selectedRootElement)?.onCreated(
-                    created.name,
-                    (
-                      created.config[selectedRootElement] as Record<string, Record<string, unknown>>
-                    )[created.name]
-                  );
                   setSelectedEntry(created.name);
+                  setConfig(created.config);
                 }}
                 data-scan-config-block-element-item={`${blockDictionarySchema.ui_element}_item`}
               >

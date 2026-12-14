@@ -1,8 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { morphologyLocationsColor } from '@/features/scan-config/components/color-by/palette';
-import { OpenBlockProvider } from '@/features/scan-config/components/hooks/open-block';
 import { emphasizedLocationEntry } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 import { Reference } from '@/features/scan-config/components/ui-elements/reference';
 import { createScanConfigStore } from '@/features/scan-config/store';
@@ -29,41 +28,29 @@ const config = {
   morphology_locations: { apical_strategy: { type: 'x' }, basal_strategy: { type: 'x' } },
 } as unknown as Config;
 
-function renderReference(value: string | null, open?: (root: string, entry: string) => void) {
+function renderReference(value: string | null) {
   return render(
     <ScanConfigStoreProvider store={createScanConfigStore(config)}>
-      <OpenBlockProvider value={open}>
-        <Reference
-          schema={schema}
-          referenceSchema={referenceSchema}
-          value={value}
-          onChange={() => {}}
-          disabled={false}
-        />
-      </OpenBlockProvider>
+      <Reference
+        schema={schema}
+        referenceSchema={referenceSchema}
+        value={value}
+        onChange={() => {}}
+        disabled={false}
+      />
     </ScanConfigStoreProvider>
   );
 }
 
 describe('placement strategy reference in a synapse group', () => {
-  it('shows the strategy colour beside its name and opens its block', () => {
-    const open = vi.fn();
-    renderReference('apical_strategy', open);
+  it('shows the strategy colour beside its name', () => {
+    renderReference('apical_strategy');
     const dot = screen.getByTestId('scan-config-strategy-colour-apical_strategy');
     expect(dot).toHaveStyle({ backgroundColor: morphologyLocationsColor('apical_strategy') });
-    fireEvent.click(screen.getByTestId('scan-config-open-reference-apical_strategy'));
-    expect(open).toHaveBeenCalledWith('morphology_locations', 'apical_strategy');
   });
-
-  it('shows neither with the default selected', () => {
-    renderReference(null, vi.fn());
+  it('shows no colour with the default selected', () => {
+    renderReference(null);
     expect(screen.queryByTestId(/scan-config-strategy-colour-/)).toBeNull();
-    expect(screen.queryByTestId(/scan-config-open-reference-/)).toBeNull();
-  });
-
-  it('keeps the plain select where nothing can open a block', () => {
-    renderReference('apical_strategy');
-    expect(screen.queryByTestId(/scan-config-open-reference-/)).toBeNull();
   });
 });
 

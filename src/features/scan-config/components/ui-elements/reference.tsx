@@ -1,10 +1,7 @@
-import { ArrowRightOutlined } from '@ant-design/icons';
 import { Select } from 'antd';
 import { useId } from 'react';
 
 import { morphologyLocationsColor } from '@/features/scan-config/components/color-by/palette';
-import { useAddNewEntry } from '@/features/scan-config/components/hooks/create-entry';
-import { useOpenBlock } from '@/features/scan-config/components/hooks/open-block';
 import { MORPHOLOGY_LOCATIONS_CONFIG_KEY } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 import {
   type Reference as ReferenceSchema,
@@ -22,8 +19,6 @@ import { scanConfigHeldTestId } from '../utils';
 import type { ConfigSchema } from '@/features/scan-config/types';
 
 const DEFAULT_SENTINEL = '__default_as_null__';
-/** The last option: not a value, it starts adding the referenced block. */
-const ADD_NEW_SENTINEL = '__add_new__';
 
 /**
  * dropdown for picking another block as a reference (the `reference` ui_element)
@@ -137,8 +132,6 @@ export function Reference({
    * option in a field filled minutes ago. */
   const dropdownId = useId();
 
-  const openBlock = useOpenBlock();
-  const addNewEntry = useAddNewEntry();
   const referenceTypeDict = useReferenceTypeDict(schema);
   const allowedByReferenceType = useAllowedBlockTypesByReferenceType(schema);
   const blockTypeToConfigKey = useBlockTypeToConfigKey(schema);
@@ -209,16 +202,6 @@ export function Reference({
     });
   }
 
-  // "Add new…" is offered only when the field points at a single block dictionary (so which picker
-  // to open is unambiguous), the form is editable and the template can start an add.
-  const addNewRoot = matchingConfigKeys.size === 1 ? primaryConfigKey : undefined;
-  const canAddNew =
-    !!addNewEntry &&
-    !disabled &&
-    !!addNewRoot &&
-    schema.properties?.[addNewRoot]?.ui_element === ScanConfigUIElementDict.BlockDictionary;
-  if (canAddNew) options.push({ label: 'Add new…', value: ADD_NEW_SENTINEL });
-
   // when user selects a value, find which dictionary it belongs to
   const findConfigKeyForValue = (selectedValue: string): string => {
     for (const configKey of matchingConfigKeys) {
@@ -229,7 +212,7 @@ export function Reference({
     return primaryConfigKey;
   };
 
-  // A placement strategy reference shows the colour its locations are drawn in, and opens its block.
+  // A placement strategy reference shows the colour its locations are drawn in.
   const isStrategy = (name: unknown): name is string =>
     typeof name === 'string' &&
     name !== DEFAULT_SENTINEL &&
@@ -262,44 +245,18 @@ export function Reference({
           {option.label}
         </span>
       )}
-      onChange={(newV: string) => {
-        if (newV === ADD_NEW_SENTINEL) {
-          // the picker replaces this form; once a variant is picked, point this field at the new block
-          // (unless the variant is one this field does not accept) and stay on the new block
-          if (!addNewEntry || !addNewRoot) return;
-          addNewEntry(addNewRoot, (entry, block) => {
-            if (allowedBlockTypes.size > 0 && !allowedBlockTypes.has(block.type as string)) return;
-            onChange(entry, addNewRoot);
-          });
-          return;
-        }
+      onChange={(newV: string) =>
         onChange(
           newV === DEFAULT_SENTINEL ? null : newV,
           newV === DEFAULT_SENTINEL ? null : findConfigKeyForValue(newV)
-        );
-      }}
+        )
+      }
       value={value ?? DEFAULT_SENTINEL}
       options={options}
     />
   );
 
-  if (!openBlock || !isStrategy(value)) return select;
-
-  return (
-    <div className="flex w-full items-center gap-1">
-      <div className="min-w-0 flex-1">{select}</div>
-      <button
-        type="button"
-        title={`Open ${value}`}
-        aria-label={`Open ${value}`}
-        data-testid={`scan-config-open-reference-${value}`}
-        className="text-primary-8 hover:bg-primary-9/10 flex size-8 shrink-0 items-center justify-center rounded-full"
-        onClick={() => openBlock(MORPHOLOGY_LOCATIONS_CONFIG_KEY, value)}
-      >
-        <ArrowRightOutlined />
-      </button>
-    </div>
-  );
+  return select;
 }
 
 export default Reference;

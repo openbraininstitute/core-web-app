@@ -4,13 +4,11 @@ import { useSetAtom } from 'jotai';
 import { useCallback, useEffect, useRef } from 'react';
 import { match } from 'ts-pattern';
 
-import { canAddEntry } from '@/features/scan-config/components/add-entry';
 import BlockDictionaryEntries from '@/features/scan-config/components/block-dictionary-entries';
 import { Chevron, CountBadge, LeftMenuTab } from '@/features/scan-config/components/components';
 import { EModelOptimisationMechanismsTabList } from '@/features/scan-config/components/emodel-optimisation-mechanisms-tabs';
 import { DESCRIPTION_TOOLTIP_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { renderMathInText } from '@/features/scan-config/components/shared/render-math-in-text';
-import { hasSectionOverview } from '@/features/scan-config/components/ui-blocks/section-overview';
 import { isPlainObject } from '@/features/scan-config/components/utils';
 import { useRootElementDiff } from '@/features/scan-config/hooks/use-root-element-diff';
 import {
@@ -149,10 +147,6 @@ export function RootElement({
   // only a dictionary holds sub-entries; the count is what it currently holds
   const entryCount = isBlockDictionary ? entries.length : null;
   const hasEntries = !!entryCount || hasHighlights;
-  // A dictionary with a description shows it as an overview when its name is picked, and only its
-  // chevron opens or shuts it, so an open block's form is never replaced by a toggle.
-  const showsOverview = hasSectionOverview(rootElementSchema);
-  const splitHeader = isBlockDictionary && showsOverview;
   // The block picked is one of this dictionary's own.
   const holdsSelected =
     isSelected && !!selectedEntry && entries.some((entry) => entry.name === selectedEntry);
@@ -182,13 +176,11 @@ export function RootElement({
   const canAdd =
     isBlockDictionary &&
     hasSection &&
-    canAddEntry({
-      campaignId,
-      loading,
-      readOnly: !!readOnly,
-      isChatReady,
-      highlightCount: highlights.length,
-    });
+    !campaignId &&
+    !loading &&
+    !readOnly &&
+    isChatReady &&
+    highlights.length === 0;
 
   const expand = () => setExpandedRootElements((prev) => new Set(prev).add(rootElement));
   const collapse = () =>
@@ -248,12 +240,6 @@ export function RootElement({
                     rootElementSchema.ui_element !== ScanConfigUIElementDict.BlockUnion;
 
                   if (isDictionary) {
-                    if (splitHeader) {
-                      setSelectedRootElement(rootElement);
-                      setSelectedEntry('');
-                      setEditing(false);
-                      return;
-                    }
                     toggleDictionary();
                     return;
                   }
@@ -306,51 +292,23 @@ export function RootElement({
                     />
                   )}
 
-                  {/* room for the chevron and the + drawn over the row's right end */}
-                  {splitHeader && <span aria-hidden className="size-6 shrink-0" />}
+                  {/* room for the + drawn over the row's right end */}
                   {canAdd && <span aria-hidden className="size-6 shrink-0" />}
                 </div>
               </LeftMenuTab>
             </span>
           </TooltipTrigger>
-          {!showsOverview && (
-            <TooltipContent
-              avoidCollisions
-              hideWhenDetached
-              align="center"
-              side="right"
-              showArrow={false}
-              className={DESCRIPTION_TOOLTIP_CLASS}
-            >
-              <MarkdownDescription>{rootElementSchema.description}</MarkdownDescription>
-            </TooltipContent>
-          )}
-        </Tooltip>
-        {splitHeader && (
-          // A sibling of the tab: a button cannot sit inside another button.
-          <button
-            type="button"
-            data-testid={`scan-config-root-element-toggle-${rootElement}`}
-            aria-expanded={isExpanded}
-            aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${schema.properties?.[rootElement]?.title ?? rootElement}`}
-            className={cn(
-              'absolute inset-y-0 my-auto flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors',
-              canAdd ? 'right-[46px]' : 'right-[18px]',
-              lit
-                ? 'hover:text-primary-8 text-white hover:bg-white'
-                : 'text-primary-8 hover:bg-gray-500/20'
-            )}
-            onClick={() => {
-              if (isExpanded) collapse();
-              else {
-                revealOnOpen();
-                expand();
-              }
-            }}
+          <TooltipContent
+            avoidCollisions
+            hideWhenDetached
+            align="center"
+            side="right"
+            showArrow={false}
+            className={DESCRIPTION_TOOLTIP_CLASS}
           >
-            <Chevron rotate={isExpanded ? 90 : 0} />
-          </button>
-        )}
+            <MarkdownDescription>{rootElementSchema.description}</MarkdownDescription>
+          </TooltipContent>
+        </Tooltip>
 
         {canAdd && (
           <button

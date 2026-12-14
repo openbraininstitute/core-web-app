@@ -1,22 +1,12 @@
 'use client';
 
-import {
-  AddNewEntryProvider,
-  CreateEntryProvider,
-  TakeAddNewRequestProvider,
-} from '@/features/scan-config/components/hooks/create-entry';
-import { OpenBlockProvider } from '@/features/scan-config/components/hooks/open-block';
+import { CreateEntryProvider } from '@/features/scan-config/components/hooks/create-entry';
 import {
   checksMEModelCompatibility,
   MEMODEL_INPUTS_BLOCK,
   MEModelCompatibilityResult,
 } from '@/features/scan-config/components/memodel-compatibility';
 import { ScanConfigForm } from '@/features/scan-config/components/scan-config-form';
-import {
-  hasSectionOverview,
-  SectionOverview,
-  showsSectionOverview,
-} from '@/features/scan-config/components/ui-blocks/section-overview';
 import { Left, Middle } from '@/features/scan-config/components/ui-columns';
 import { cn } from '@/utils/css-class';
 
@@ -100,58 +90,37 @@ export function MiddleColumnContent({
   onClose,
 }: ColumnProps & { onClose?: () => void }) {
   const { selectedSchema } = state;
-  if (selectedSchema === undefined) return null;
-  // A section picked without one of its blocks: describe it, from the schema.
-  if (showsSectionOverview(state) && hasSectionOverview(selectedSchema)) {
-    return (
-      <SectionOverview
-        rootElement={state.selectedRootElement}
-        schema={selectedSchema}
-        campaignId={state.campaignId}
-        loading={state.loading}
-        readOnly={props.readOnly}
-        onAdd={() => state.setEditing(true)}
-        onClose={onClose}
-      />
-    );
-  }
-  if (!state.editing) return null;
+  if (!state.editing || selectedSchema === undefined) return null;
 
   const showsMEModelCompatibility =
     checksMEModelCompatibility(props) && state.selectedRootElement === MEMODEL_INPUTS_BLOCK;
 
   return (
-    <OpenBlockProvider value={state.openBlock}>
-      <CreateEntryProvider value={state.createEntry}>
-        <AddNewEntryProvider value={state.addNewEntry}>
-          <TakeAddNewRequestProvider value={state.takeAddNewRequest}>
-            <Middle
-              key={`${props.schemaName}_${state.selectedRootElement}_${state.selectedEntry}_${state.selectedMechanismsTab}`}
-              schema={props.schema}
-              selectedRootElement={state.selectedRootElement}
-              editing={state.editing}
-              selectedEntry={state.selectedEntry}
-              setSelectedEntry={state.setSelectedEntry}
-              campaignId={state.campaignId}
-              loading={state.loading}
-              entity={props.entity}
-              onNewBlockClick={() => {
-                state.setNewKey('');
-                state.setIsEditingKey(false);
-              }}
-              selectedSchema={selectedSchema}
-              schemaMappingConfig={props.schemaMappingConfig}
-              entityType={props.entityType}
-              selectedMechanismsTab={state.selectedMechanismsTab}
-              selectedRegionChoice={state.selectedRegionChoice}
-              setSelectedRegionChoice={state.setSelectedRegionChoice}
-              onClose={onClose}
-            />
-            {showsMEModelCompatibility && <MEModelCompatibilityResult />}
-          </TakeAddNewRequestProvider>
-        </AddNewEntryProvider>
-      </CreateEntryProvider>
-    </OpenBlockProvider>
+    <CreateEntryProvider value={state.createEntry}>
+      <Middle
+        key={`${props.schemaName}_${state.selectedRootElement}_${state.selectedEntry}_${state.selectedMechanismsTab}`}
+        schema={props.schema}
+        selectedRootElement={state.selectedRootElement}
+        editing={state.editing}
+        selectedEntry={state.selectedEntry}
+        setSelectedEntry={state.setSelectedEntry}
+        campaignId={state.campaignId}
+        loading={state.loading}
+        entity={props.entity}
+        onNewBlockClick={() => {
+          state.setNewKey('');
+          state.setIsEditingKey(false);
+        }}
+        selectedSchema={selectedSchema}
+        schemaMappingConfig={props.schemaMappingConfig}
+        entityType={props.entityType}
+        selectedMechanismsTab={state.selectedMechanismsTab}
+        selectedRegionChoice={state.selectedRegionChoice}
+        setSelectedRegionChoice={state.setSelectedRegionChoice}
+        onClose={onClose}
+      />
+      {showsMEModelCompatibility && <MEModelCompatibilityResult />}
+    </CreateEntryProvider>
   );
 }
 
