@@ -17,7 +17,7 @@ const SIMULATE_CIRCUIT_PREVIEW_TYPES = new Set<string>([
  * Whether the scan-config right column should render {@link ModelPreview}.
  *
  * - Simulate → Circuit / MemodelCircuit / WholeBrain / SingleNeuronCircuit
- * - Extract → Circuit
+ * - Extract / Process → Circuit
  * - Build → Circuit or Memodel (single neuron synaptome)
  * - Always requires a loaded `entity`
  */
@@ -37,7 +37,11 @@ export function shouldShowCircuitModelPreview(options: {
     )
     .with(
       {
-        activity: P.union(ScanConfigActivity.Extract, ScanConfigActivity.Build),
+        activity: P.union(
+          ScanConfigActivity.Extract,
+          ScanConfigActivity.Build,
+          ScanConfigActivity.Process
+        ),
         entityType: ExtendedEntitiesTypeDict.Circuit,
       },
       () => true
@@ -55,22 +59,13 @@ export function shouldShowCircuitModelPreview(options: {
 /**
  * Host-owned initial neuron opacity for the circuit viewer.
  *
- * Dim only when electrode overlays are enabled and the host is the
- * extracellular recording array campaign — not inferred inside the viewer.
+ * Dim only when the host is the extracellular recording array campaign — not
+ * inferred inside the viewer.
  */
-export function resolveHostNeuronOpacity(options: {
-  electrodeOverlaysEnabled: boolean;
-  generatedApiPath: string | undefined;
-}): number | undefined {
-  return match(options)
-    .with(
-      {
-        electrodeOverlaysEnabled: true,
-        generatedApiPath: ScanConfigGeneratedApiPath.CreateExtracellularRecordingArray,
-      },
-      () => ELECTRODE_FOCUSED_NEURON_OPACITY
-    )
-    .otherwise(() => undefined);
+export function resolveHostNeuronOpacity(generatedApiPath: string | undefined): number | undefined {
+  return generatedApiPath === ScanConfigGeneratedApiPath.CreateExtracellularRecordingArray
+    ? ELECTRODE_FOCUSED_NEURON_OPACITY
+    : undefined;
 }
 
 /** Exclusive right-column preview modes (entity picker vs model surface). */

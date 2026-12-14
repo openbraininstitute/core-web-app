@@ -2,6 +2,7 @@ import chroma from 'chroma-js';
 import { atom } from 'jotai';
 
 import { blockPaletteIndex } from '@/features/scan-config/components/color-by/palette';
+import { isSweepArray } from '@/features/scan-config/components/utils';
 
 import type {
   ElectrodeLocationPoint,
@@ -342,11 +343,6 @@ export function electrodeDictionaryToPlaceholderOverlays(
 /**
  * Narrow the drawn overlays to the ones the host wants visible.
  *
- * Why: read-only hosts (the data detail view) let the user tick electrodes on
- * and off, starting from an empty scene so a stored array does not dump every
- * probe into the viewer at once. Scan-config omits `visibleIds` and keeps
- * showing the whole array while it is built.
- *
  * @param overlays - Every overlay group for the array
  * @param visibleIds - Electrode ids to draw; omit to draw all, `[]` to draw none
  * @returns The groups to draw
@@ -515,17 +511,6 @@ export function resolveScanIndex(
   const raw = selection?.[block]?.[param];
   if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0) return 0;
   return raw < length ? raw : 0;
-}
-
-/** A sweep value: array entries may be null while the user is typing. */
-type SweepValue = (number | null)[];
-
-function isSweepArray(value: unknown): value is SweepValue {
-  return (
-    Array.isArray(value) &&
-    value.length > 0 &&
-    value.every((entry) => entry === null || typeof entry === 'number')
-  );
 }
 
 /**

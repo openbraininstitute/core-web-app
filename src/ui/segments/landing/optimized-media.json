@@ -13,14 +13,14 @@
   },
   "/static/landing-v1/microcircuits.mp4": {
     "preview": {
-      "src": "/static/website-optimized/microcircuits-preview-6f242986efa9.mp4",
-      "bytes": 144563,
-      "originalBytes": 14201478
+      "src": "/static/website-optimized/microcircuits-preview-4a9abd9bb31a.mp4",
+      "bytes": 210394,
+      "originalBytes": 8578238
     },
     "full": {
-      "src": "/static/website-optimized/microcircuits-full-646007e7189a.mp4",
-      "bytes": 2039205,
-      "originalBytes": 14201478
+      "src": "/static/website-optimized/microcircuits-full-dc5b07a6b449.mp4",
+      "bytes": 2583655,
+      "originalBytes": 8578238
     }
   },
   "/static/landing-v1/somatosensory.mp4": {
@@ -158,9 +158,9 @@
   },
   "/static/landing-v1/microcircuits.jpg": {
     "poster": {
-      "src": "/static/website-optimized/microcircuits-3da30894a032.webp",
-      "bytes": 38870,
-      "originalBytes": 59139
+      "src": "/static/website-optimized/microcircuits-8b2ed0a00b6c.webp",
+      "bytes": 80034,
+      "originalBytes": 97738
     }
   },
   "/static/landing-v1/somatosensory.jpg": {

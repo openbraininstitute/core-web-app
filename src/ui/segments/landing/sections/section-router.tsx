@@ -1,9 +1,4 @@
-import {
-  getCreditsPacks,
-  getPricingContent,
-  getShowcaseProjects,
-  getSinglePrices,
-} from '@/content/website/content';
+import { getCreditsPacks, getPricingContent, getSinglePrices } from '@/content/website/content';
 import { getNewsCount, getNewsList } from '@/services/sanity/api/get-news-list';
 import { logError } from '@/utils/logger';
 
@@ -12,7 +7,6 @@ import SectionFeatures from './section-features/section-features';
 import SectionGeneric from './section-generic';
 import SectionNews from './section-news/section-news';
 import SectionPricing from './section-pricing/section-pricing';
-import SectionShowcases from './section-showcases/section-showcases';
 import { EnumSection } from './sections';
 
 import type { ReactNode } from 'react';
@@ -25,16 +19,12 @@ export default async function SectionRouter({
   section: EnumSection;
 }): Promise<ReactNode> {
   switch (section) {
-    case EnumSection.Home:
     case EnumSection.About:
     case EnumSection.Mission:
     case EnumSection.Team:
-    case EnumSection.Resources:
-    case EnumSection.Notebooks:
     case EnumSection.TermsAndConditions:
     case EnumSection.Financing:
     case EnumSection.PrivacyPolicy:
-    case EnumSection.ComingSoon:
     case EnumSection.Story:
       return <SectionGeneric section={section} />;
     case EnumSection.Contact:
@@ -54,10 +44,6 @@ export default async function SectionRouter({
         getNewsCount(),
       ]);
       return <SectionNews initialNews={initialNews} totalCount={totalCount} />;
-    }
-    case EnumSection.Showcases: {
-      const projects = await getShowcaseProjects();
-      return <SectionShowcases projects={projects ?? null} />;
     }
     case EnumSection.Features:
       return <SectionFeatures />;

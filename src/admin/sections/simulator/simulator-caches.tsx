@@ -90,7 +90,6 @@ export function SimulatorCaches() {
           columns={COLUMNS}
           rows={ROWS}
           getRowId={({ cache }) => cache}
-          rowHeight={56}
           loadingLabel="caches"
         />
       </div>

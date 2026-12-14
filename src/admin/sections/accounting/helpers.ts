@@ -2,13 +2,15 @@ import dayjs from 'dayjs';
 import { match, P } from 'ts-pattern';
 
 import { ApiError } from '@/api/error';
-import { formatBytes, formatDurationFromSeconds } from '@/utils/format';
+import { formatBytes, formatDurationFromSeconds, formatNumber } from '@/utils/format';
 
 import { ADMIN_ROOT } from '../../routes';
 import { changedFields } from '../../shared/changed-fields';
 import { parseDay } from '../../shared/day';
 import { afterDate, REQUIRED } from '../../shared/form-modal';
 import { formatDateTime } from '../../shared/format';
+import { gridParams } from '../../shared/grid-params';
+import { MeterTone } from '../../shared/stacked-meter/types';
 import { Amount, Fraction, MAX_QUANTITY } from './schemas';
 import {
   AccountingErrorCode,
@@ -17,7 +19,11 @@ import {
   AccountingSubtype,
   AccountType,
   ChargeType,
+  CreditAccountKind,
+  CreditCall,
+  CreditMode,
   JobPhase,
+  JobStatusFilter,
   TransactionType,
   WindowStatus,
 } from './types';
@@ -25,6 +31,7 @@ import {
 import type { Rule } from 'antd/es/form';
 import type { ZodType } from 'zod';
 import type { FormModalField } from '../../shared/form-modal';
+import type { TMeterPart, TMeterTone } from '../../shared/stacked-meter/types';
 import type { TStatusTone } from '../../shared/status-pill';
 import type {
   TAccount,
@@ -34,11 +41,17 @@ import type {
   TAccountStatus,
   TAccountType,
   TChargeType,
+  TCreditAccount,
+  TCreditAccountKind,
+  TCreditCall,
+  TCreditValues,
   TDiscount,
   TDiscountPatchBody,
   TDiscountValues,
   TJobPhase,
   TJobReport,
+  TJobStatusFilter,
+  TJournalEntry,
   TLedgerEntry,
   TPrice,
   TPriceBody,
@@ -48,9 +61,12 @@ import type {
   TPriceTier,
   TPriceValues,
   TPricing,
+  TProjectAccount,
+  TProjectName,
   TTierValues,
   TTransactionType,
   TValidity,
+  TVlabAccount,
   TWindowStatus,
 } from './types';
 
@@ -78,6 +94,12 @@ export const JOB_PHASES: Record<TJobPhase, { label: string; tone: TStatusTone }>
   [JobPhase.Expired]: { label: 'Expired', tone: 'warn' },
   [JobPhase.Cancelled]: { label: 'Cancelled', tone: 'neutral' },
 };
+
+export const JOB_STATUS_OPTIONS: Array<{ value: TJobStatusFilter; label: string }> = [
+  { value: JobStatusFilter.Open, label: 'Open' },
+  { value: JobStatusFilter.Finished, label: 'Finished' },
+  { value: JobStatusFilter.Cancelled, label: 'Cancelled' },
+];
 
 export const jobPhase = (job: TAccountingJob): TJobPhase =>
   match(job)
@@ -108,6 +130,43 @@ export const TRANSACTION_LABELS: Record<TTransactionType, string> = {
   [TransactionType.OverchargeRefund]: 'Overcharge refund',
   [TransactionType.ManualRefund]: 'Manual refund',
   [TransactionType.Deplete]: 'Deplete',
+};
+
+/** Every transaction type, for a filter: each keeps its own name, unlike the three moves. */
+export const TRANSACTION_OPTIONS = Object.values(TransactionType).map((value) => ({
+  value,
+  label: TRANSACTION_LABELS[value],
+}));
+
+/** The query params a lab or project page's tabs own; switching tabs clears them. */
+export const TAB_PARAMS = [
+  ...gridParams(undefined, 'subscriptions', 'payments', 'discounts', 'prices'),
+  AccountingFilter.Project,
+  'subtype',
+  'status',
+  'from',
+  'to',
+  'job',
+  'account',
+  'side',
+  'type',
+  'entry',
+];
+
+/** What each movement is called on the lab and project pages. */
+export const MOVEMENT_NAMES: Record<TTransactionType, string> = {
+  [TransactionType.TopUp]: 'Top up',
+  [TransactionType.AssignBudget]: 'Move',
+  [TransactionType.ReverseBudget]: 'Move',
+  [TransactionType.MoveBudget]: 'Move',
+  [TransactionType.Reserve]: 'Reserve',
+  [TransactionType.Release]: 'Release',
+  [TransactionType.ChargeOneshot]: 'Charge, one shot',
+  [TransactionType.ChargeLongrun]: 'Charge, long run',
+  [TransactionType.ChargeStorage]: 'Charge, storage',
+  [TransactionType.OverchargeRefund]: 'Refund, overcharge',
+  [TransactionType.ManualRefund]: 'Refund',
+  [TransactionType.Deplete]: 'Take back',
 };
 
 /** Debited ledgers carry a negative amount. */
@@ -341,6 +400,19 @@ export const discountSummary = (discount: TDiscount) =>
     discount.valid_to ? ` to ${formatDateTime(discount.valid_to)}` : ', no end'
   }`;
 
+/** The discount that applies now: of those in their dates, the one that started last. */
+export const currentDiscount = (discounts: TDiscount[], now = new Date()) =>
+  discounts
+    .filter((discount) => windowStatus(discount, now) === WindowStatus.Active)
+    .sort((a, b) => Date.parse(b.valid_from) - Date.parse(a.valid_from))[0] ?? null;
+
+export const currentDiscountText = (discount: TDiscount | null) =>
+  discount
+    ? `${fractionToPercent(discount.discount)}%${
+        discount.valid_to ? ` until ${formatDateTime(discount.valid_to)}` : ', no end date'
+      }`
+    : 'None';
+
 export function discountUpdate(
   discount: TDiscount,
   values: Partial<TDiscountValues>
@@ -552,4 +624,276 @@ export function checkPriceEdit({ lists, truncated }: TPriceLists, price: TPrice,
     }
   }
   if (endMoved) checkPriceEnd(lists, price, next.valid_to);
+}
+
+const toCents = (amount: string) => Math.round(Number(amount) * 100);
+
+/** "12,550.5" for an amount of credits. */
+export const formatCredits = (amount: string) => formatNumber(Number(amount));
+
+export const holdsAny = (amount: string) => toCents(amount) > 0;
+
+/** Accounting's amounts have two decimals, so they add up in cents. */
+export const sumCredits = (amounts: string[]) =>
+  (amounts.reduce((sum, amount) => sum + toCents(amount), 0) / 100).toFixed(2);
+
+const holdsCredits = (account: TCreditAccount) =>
+  toCents(account.balance) + toCents(account.held) > 0;
+
+/** One account as the Credits cards list it; a plain account holds nothing for jobs. */
+export const creditAccountOf = (
+  account: TVlabAccount,
+  kind: TCreditAccountKind,
+  name: string
+): TCreditAccount => ({
+  id: account.id,
+  kind,
+  name,
+  balance: account.balance,
+  held: '0.00',
+  enabled: account.enabled,
+  deleted: false,
+});
+
+/** The Disable / Enable item: a project can't be enabled while its lab is disabled. */
+export const statusMenuAction = (enabled: boolean, labEnabled: boolean) => ({
+  label: match({ enabled, labEnabled })
+    .with({ enabled: true }, () => 'Disable account')
+    .with({ labEnabled: true }, () => 'Enable account')
+    .otherwise(() => 'Enable the lab first'),
+  disabled: !enabled && !labEnabled,
+});
+
+/** The lab account first, then its projects by balance. */
+export function creditAccounts(
+  lab: TVlabAccount,
+  projects: TProjectAccount[],
+  names: Map<string, TProjectName>
+): TCreditAccount[] {
+  const rows = projects
+    .map((project) => ({
+      id: project.id,
+      kind: CreditAccountKind.Project,
+      name: names.get(project.id)?.name ?? project.name,
+      balance: project.balance,
+      held: project.reservation,
+      enabled: project.enabled,
+      deleted: names.get(project.id)?.deleted ?? false,
+    }))
+    .sort(
+      (a, b) =>
+        toCents(b.balance) - toCents(a.balance) ||
+        toCents(b.held) - toCents(a.held) ||
+        a.name.localeCompare(b.name)
+    );
+
+  return [creditAccountOf(lab, CreditAccountKind.Lab, 'Lab account'), ...rows];
+}
+
+/** Deleted projects that hold nothing are counted, not listed. */
+export function foldDeletedEmpty(accounts: TCreditAccount[]) {
+  return {
+    listed: accounts.filter((account) => !account.deleted || holdsCredits(account)),
+    folded: accounts.filter((account) => account.deleted && !holdsCredits(account)),
+  };
+}
+
+const NAMED_PROJECT_TONES: TMeterTone[] = [MeterTone.Deep, MeterTone.Mid, MeterTone.Light];
+
+/** The meter names the three largest projects and sums the rest into Other projects. */
+export function creditTones(accounts: TCreditAccount[]) {
+  const named = accounts
+    .filter((account) => account.kind === CreditAccountKind.Project && toCents(account.balance) > 0)
+    .slice(0, NAMED_PROJECT_TONES.length);
+  return new Map<string, TMeterTone>(
+    accounts.map((account) => [
+      account.id,
+      account.kind === CreditAccountKind.Lab
+        ? MeterTone.Ink
+        : (NAMED_PROJECT_TONES[named.indexOf(account)] ?? MeterTone.Muted),
+    ])
+  );
+}
+
+export function creditParts(accounts: TCreditAccount[]): TMeterPart[] {
+  const tones = creditTones(accounts);
+  const value = (amounts: string[]) => Number(sumCredits(amounts));
+  const named = accounts.filter((account) => tones.get(account.id) !== MeterTone.Muted);
+  const others = accounts.filter((account) => tones.get(account.id) === MeterTone.Muted);
+
+  return [
+    ...named.map((account) => ({
+      key: account.id,
+      label: account.name,
+      value: value([account.balance]),
+      tone: tones.get(account.id) ?? MeterTone.Muted,
+    })),
+    {
+      key: 'others',
+      label: 'Other projects',
+      value: value(others.map((account) => account.balance)),
+      tone: MeterTone.Muted,
+    },
+    {
+      key: 'held',
+      label: 'Held for running jobs',
+      value: value(accounts.map((account) => account.held)),
+      tone: MeterTone.Hatched,
+    },
+  ];
+}
+
+export const creditTotal = (accounts: TCreditAccount[]) =>
+  sumCredits(accounts.flatMap((account) => [account.balance, account.held]));
+
+/** What taking back the whole lab moves: disabled projects and every reserve keep theirs. */
+export const takeBackTotal = (accounts: TCreditAccount[]) =>
+  sumCredits(
+    accounts
+      .filter((account) => account.kind === CreditAccountKind.Lab || account.enabled)
+      .map((account) => account.balance)
+  );
+
+/** A lab's projects as Select options. */
+export const projectOptions = (names: Map<string, TProjectName>) =>
+  [...names].map(([id, { name }]) => ({ value: id, label: name }));
+
+export const jobTitle = (job: { id: string; name: string | null }) =>
+  job.name || `Job ${job.id.slice(0, 8)}`;
+
+/** A left click with no modifier key, which opens a row's drawer instead of following its link. */
+export const isPlainClick = (event: {
+  button: number;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+}) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+
+export const movementName = (entry: TJournalEntry) =>
+  MOVEMENT_NAMES[entry.transaction_type] ?? entry.transaction_type;
+
+/** What an entry moves: the sum of its credited side. */
+export const creditedAmount = (entry: TJournalEntry) =>
+  sumCredits(splitLedgers(entry.ledgers).credited.map(({ amount }) => amount));
+
+/** A project's reserve account, read from one of its reserve entries. */
+export const reserveIdFrom = (entry: TJournalEntry | undefined) =>
+  entry?.ledgers.find((ledger) => ledger.account_type === AccountType.Reservation)?.account_id ??
+  null;
+
+/** `known` names the lab's own accounts; others keep accounting's name. */
+export const ledgerAccountName = (ledger: TLedgerEntry, known: Map<string, string>) =>
+  known.get(ledger.account_id) ??
+  (ledger.account_type === AccountType.System ? 'System' : ledger.account_name);
+
+/** What Manage credits offers in each mode: disabled accounts take no write, deleted ones give only. */
+export function offeredAccounts(
+  mode: TCreditValues['mode'],
+  accounts: TCreditAccount[],
+  from?: string
+) {
+  const open = accounts.filter((account) => account.enabled);
+  const receiving = open.filter((account) => !account.deleted);
+  const giving = open.filter((account) => holdsAny(account.balance));
+
+  return match(mode)
+    .with(CreditMode.Add, () => ({ from: [], to: receiving }))
+    .with(CreditMode.Move, () => ({
+      from: giving,
+      to: receiving.filter(
+        (account) =>
+          account.id !== from &&
+          // The lab moves only to its projects.
+          !(
+            account.kind === CreditAccountKind.Lab &&
+            accounts.find(({ id }) => id === from)?.kind === CreditAccountKind.Lab
+          )
+      ),
+    }))
+    .with(CreditMode.TakeBack, () => ({
+      from: open.filter(
+        (account) => account.kind === CreditAccountKind.Lab || holdsAny(account.balance)
+      ),
+      to: [],
+    }))
+    .exhaustive();
+}
+
+/** Take back empties what it takes from: a project, or the lab with its enabled projects. */
+export function takeBackAmount(accounts: TCreditAccount[], from?: string) {
+  const account = accounts.find(({ id }) => id === from);
+  if (!account) return '0.00';
+  return account.kind === CreditAccountKind.Lab ? takeBackTotal(accounts) : account.balance;
+}
+
+export const labAccountOf = (accounts: TCreditAccount[]) =>
+  accounts.find(({ kind }) => kind === CreditAccountKind.Lab);
+
+export function creditCall(
+  { mode, from, to, amount = '' }: TCreditValues,
+  accounts: TCreditAccount[]
+): TCreditCall | null {
+  const lab = labAccountOf(accounts);
+  const source = accounts.find(({ id }) => id === from);
+  const target = accounts.find(({ id }) => id === to);
+  if (!lab) return null;
+  const vlab_id = lab.id;
+
+  return match({ mode, source: source?.kind, target: target?.kind })
+    .with({ mode: CreditMode.Add, target: CreditAccountKind.Lab }, () => ({
+      call: CreditCall.TopUp,
+      body: { vlab_id, amount },
+    }))
+    .with({ mode: CreditMode.Add, target: CreditAccountKind.Project }, () => ({
+      call: CreditCall.Grant,
+      body: { proj_id: target?.id ?? '', amount },
+    }))
+    .with(
+      { mode: CreditMode.Move, source: CreditAccountKind.Lab, target: CreditAccountKind.Project },
+      () => ({ call: CreditCall.Assign, body: { vlab_id, proj_id: target?.id ?? '', amount } })
+    )
+    .with(
+      { mode: CreditMode.Move, source: CreditAccountKind.Project, target: CreditAccountKind.Lab },
+      () => ({ call: CreditCall.Reverse, body: { vlab_id, proj_id: source?.id ?? '', amount } })
+    )
+    .with(
+      {
+        mode: CreditMode.Move,
+        source: CreditAccountKind.Project,
+        target: CreditAccountKind.Project,
+      },
+      () => ({
+        call: CreditCall.Move,
+        body: { vlab_id, debited_from: source?.id ?? '', credited_to: target?.id ?? '', amount },
+      })
+    )
+    .with({ mode: CreditMode.TakeBack, source: CreditAccountKind.Lab }, () => ({
+      call: CreditCall.DepleteLab,
+      body: { vlab_id },
+    }))
+    .with({ mode: CreditMode.TakeBack, source: CreditAccountKind.Project }, () => ({
+      call: CreditCall.DepleteProject,
+      body: { proj_id: source?.id ?? '' },
+    }))
+    .otherwise(() => null) as TCreditCall | null;
+}
+
+/** The button names the action and its amount. */
+export function creditButtonLabel(values: TCreditValues, accounts: TCreditAccount[]) {
+  const amount = (value: string | undefined) => (value ? ` ${formatCredits(value)}` : '');
+  const target = accounts.find(({ id }) => id === values.to);
+
+  return match(values.mode)
+    .with(CreditMode.Add, () =>
+      target?.kind === CreditAccountKind.Project
+        ? `Add${amount(values.amount)} to ${target.name}`
+        : `Top up${amount(values.amount)}`
+    )
+    .with(CreditMode.Move, () => `Move${amount(values.amount)}`)
+    .with(
+      CreditMode.TakeBack,
+      () => `Take back${values.from ? amount(takeBackAmount(accounts, values.from)) : ''}`
+    )
+    .exhaustive();
 }

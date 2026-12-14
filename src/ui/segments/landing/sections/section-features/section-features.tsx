@@ -14,13 +14,13 @@ export default async function SectionFeatures() {
   }
 
   return (
-    <div className="relative w-screen">
+    <>
       {blocks.map((block) => (
         <FeatureBlock
           key={block.titleH1 ?? block.titleH2 ?? JSON.stringify(block)}
           content={block}
         />
       ))}
-    </div>
+    </>
   );
 }

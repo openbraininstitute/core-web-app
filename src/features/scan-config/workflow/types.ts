@@ -96,10 +96,15 @@ export function resolveWorkflowTaskTypeBindings(
 
 export type TScanConfigEditorOptions = {
   defaultTab?: TScanConfigTabs;
+  /** The results tab, when the activity's own one is another workflow's. */
+  resultsTab?: TScanConfigTabs;
   campaignOriginAction?: TScanConfigCampaignOriginActionDict;
   className?: string;
   readOnly?: boolean;
 };
+
+/** Per-workflow copy over the activity's `messages`, by the same keys. */
+export type TScanConfigWorkflowI18n = Record<string, string>;
 
 /** Declarative contract for a scan-config configure route. */
 export type TScanConfigWorkflowDefinition = {
@@ -114,6 +119,7 @@ export type TScanConfigWorkflowDefinition = {
    */
   seed?: TAnyWorkflowSeed;
   editor?: TScanConfigEditorOptions;
+  i18n?: TScanConfigWorkflowI18n;
   /** obi-one + entitycore task identifiers used by the workflow's results tab (launch + polling) */
   taskTypeBindings?: TWorkflowTaskTypeBindingsInput;
 };

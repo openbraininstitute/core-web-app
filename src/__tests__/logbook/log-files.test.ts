@@ -7,12 +7,10 @@ import {
   artifactTreeOf,
   documentsOf,
   findLogFile,
-  folderTrailOf,
   isTooLarge,
   kindOf,
   planFile,
   SYNCED_FOLDER,
-  searchArtifacts,
   shortPathOf,
   toLogFiles,
 } from '@/features/logbook/api/log-files';
@@ -122,9 +120,6 @@ test('artifacts: the published document first, then the files newest first, with
     ['inputs/run.0123456789ab.py', 'run.py', 'inputs', ArtifactKind.Code],
     ['plots/rate.3fa9c1d2e4b7.png', 'rate.png', 'plots', ArtifactKind.Image],
   ]);
-  expect(searchArtifacts(artifacts, ' RATE ').map((a) => a.name)).toEqual(['rate.png']);
-  expect(searchArtifacts(artifacts, 'plots')).toEqual([]);
-  expect(searchArtifacts(artifacts, '')).toHaveLength(3);
 });
 
 test('artifacts are laid out by folder: synced pages first, folders by name, files at the top last', () => {
@@ -161,34 +156,6 @@ test('artifacts are laid out by folder: synced pages first, folders by name, fil
     'v.csv',
   ]);
   expect(artifactTreeOf([])).toEqual({ key: '', name: '', folders: [], files: [], count: 0 });
-});
-
-test('the trail to a folder names every folder above it; a folder that is gone ends at its deepest parent', () => {
-  const tree = artifactTreeOf(
-    artifactsOf({
-      folderId: 'f1',
-      documents: [],
-      files: toLogFiles({
-        files: {
-          'results/control/v.0123456789ab.csv': {
-            name: 'x',
-            size: 1,
-            last_modified: '2026-11-14T10:00:00Z',
-          },
-          'plots/rate.3fa9c1d2e4b7.png': {
-            name: 'x',
-            size: 1,
-            last_modified: '2026-11-15T10:00:00Z',
-          },
-        },
-      }),
-    })
-  );
-  const keys = (key: string) => folderTrailOf(tree, key).map((f) => f.key);
-  expect(keys('')).toEqual(['']);
-  expect(keys('results/control')).toEqual(['', 'results', 'results/control']);
-  expect(keys('results/gone/deeper')).toEqual(['', 'results']);
-  expect(keys('plot')).toEqual(['']);
 });
 
 test('an artifact opens by its kind', () => {

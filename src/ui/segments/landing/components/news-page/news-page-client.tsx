@@ -2,7 +2,7 @@
 
 import { PortableText } from 'next-sanity';
 
-import { learnFonts } from '@/features/learn/fonts';
+import { geistFont } from '@/ui/segments/landing/geist-font';
 import Menu from '@/ui/segments/landing/layout/menu/menu';
 import { classNames } from '@/util/utils';
 
@@ -48,7 +48,7 @@ const portableTextComponents = {
 
 export default function NewsPageClient({ className, newsItem }: NewsPageProps) {
   return (
-    <div className={classNames(className, learnFonts, styles.pageContent)}>
+    <div className={classNames(className, geistFont, styles.pageContent)}>
       <Menu />
       <HeaderNews content={newsItem} />
       <div className={styles.content}>

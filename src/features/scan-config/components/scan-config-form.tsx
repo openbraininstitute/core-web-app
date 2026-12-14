@@ -1,4 +1,3 @@
-import { get } from 'es-toolkit/compat';
 import { useRef, useState } from 'react';
 
 import { ScanConfigGenerationError, ScanConfigGenerationStep } from '@/api/one/utils';
@@ -11,7 +10,7 @@ import {
   withCampaignInfo,
 } from '@/features/scan-config/components/campaign-info/info-block';
 import { useGenerateScanConfigCampaign } from '@/features/scan-config/components/hooks/use-generate-scan-config-campaign';
-import { ScanConfigResultsTab } from '@/features/scan-config/helpers';
+import { ScanConfigResultsTab, scanConfigMessages } from '@/features/scan-config/helpers';
 import {
   ScanConfigActivity,
   type TScanConfigActivity,
@@ -19,13 +18,13 @@ import {
   type TSupportedEntityTypesForScanConfiguration,
 } from '@/features/scan-config/types';
 import { useGetConfig, useHasIssues, useSetConfig } from '@/features/scan-config/use-config-store';
-import { messages } from '@/i18n/en/scan-config';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { assertErrorMessage } from '@/util/utils';
 
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { Config, ConfigSchema, ICampaignInfo } from '@/features/scan-config/types';
+import type { TScanConfigWorkflowI18n } from '@/features/scan-config/workflow/types';
 
 const LOW_CREDITS_SUBJECT: Record<TScanConfigActivity, string> = {
   [ScanConfigActivity.Simulate]: 'run the simulation',
@@ -74,6 +73,8 @@ export function ScanConfigForm({
   entityType,
   campaignEntityType,
   schema,
+  i18n,
+  resultsTab,
   className,
   children,
 }: {
@@ -87,6 +88,8 @@ export function ScanConfigForm({
   entityType: TSupportedEntityTypesForScanConfiguration;
   campaignEntityType?: TExtendedEntitiesTypeDict;
   schema: ConfigSchema;
+  i18n?: TScanConfigWorkflowI18n;
+  resultsTab?: TScanConfigTabs;
   className?: string;
   children: ReactNode;
 }) {
@@ -101,7 +104,7 @@ export function ScanConfigForm({
   // Generation doesn't consume credits (issue #250): don't gate on balance.
   const { reportError: reportLowCredits, creditsModal } = useLowCredits({
     context: { virtualLabId, projectId },
-    subject: LOW_CREDITS_SUBJECT[activity],
+    subject: scanConfigMessages(activity, i18n).LowCreditsSubject ?? LOW_CREDITS_SUBJECT[activity],
   });
 
   const generateCampaign = useGenerateScanConfigCampaign({
@@ -111,7 +114,7 @@ export function ScanConfigForm({
     campaignEntityType,
     onSuccess: (newCampaignId) => {
       setCampaignId(newCampaignId);
-      setTab(ScanConfigResultsTab[activity]);
+      setTab(resultsTab ?? ScanConfigResultsTab[activity]);
     },
     onError: (error) => {
       if (!(error instanceof ScanConfigGenerationError)) {
@@ -121,7 +124,7 @@ export function ScanConfigForm({
       if (reportLowCredits(error.body)) return;
 
       notification.error({
-        message: get(messages, `${activity}.${FAILURE_MESSAGE_KEY[error.step]}`),
+        message: scanConfigMessages(activity, i18n)[FAILURE_MESSAGE_KEY[error.step]],
         description:
           error.step === ScanConfigGenerationStep.EmptyCampaignId ? undefined : error.message,
       });
@@ -168,7 +171,7 @@ export function ScanConfigForm({
       {asking && infoKey && (
         <CampaignInfoDialog
           initial={asking}
-          submitLabel={get(messages, `${activity}.Generate`, 'Generate campaign')}
+          submitLabel={scanConfigMessages(activity, i18n).Generate ?? 'Generate campaign'}
           onCancel={(typed) => {
             setConfig((config) => withCampaignInfo(config, infoKey, typed));
             putAwayDialog();

@@ -158,6 +158,7 @@ const paths = {
   ),
   emodel: <path d="M3 13h4l2-7 3 13 2-9 2 3h5" />,
   simulation: <path d="M3 5h18v12H3zM8 21h8M10 8.5l5 2.5-5 2.5z" />,
+  simulation_result: <path d="M3 5h18v12H3zM8 21h8M10 8.5l5 2.5-5 2.5z" />,
   ion_channel_model: <path d="M7 4v16M17 4v16M7 9h10M7 15h10" />,
   trace: <path d="M3 12h3l2-5 3 10 2-7 2 4h6" />,
   brain_region: (

@@ -166,6 +166,6 @@ it('uses a measured desktop scale even when the browser accepts CSS trig syntax'
   const composition = container.querySelector('canvas')?.parentElement;
   expect(composition?.style.getPropertyValue('--stage-scale')).toBe('0.75');
   expect(composition?.style.left).toBe('0px');
-  expect(composition?.style.top).toBe('60px');
+  expect(composition?.style.top).toBe('45px');
   vi.restoreAllMocks();
 });

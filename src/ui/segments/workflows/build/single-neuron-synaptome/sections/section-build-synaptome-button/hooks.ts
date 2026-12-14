@@ -1,7 +1,7 @@
 import { useRouter } from '@bprogress/next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { kebabCase } from 'es-toolkit';
-import { delay } from 'framer-motion';
+import { delay } from 'motion/react';
 import { z } from 'zod';
 
 import {

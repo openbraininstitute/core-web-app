@@ -163,6 +163,20 @@ describe('CircuitViewerChrome population notices', () => {
     expect(screen.queryByRole('button', { name: 'Show' })).toBeNull();
   });
 
+  // The scene's "No positions to draw" notice already says it of every population.
+  it('leaves the warning to the scene when no population has positions', () => {
+    renderChrome({
+      menu: MENU,
+      populations: withHidden([], {
+        selected: 'cortex',
+        positionless: new Set(['cortex', 'thalamus', 'vpm']),
+      }).populations,
+    });
+
+    expect(screen.queryByText(/has no positions/)).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('does not call a population with no positions selected but hidden', () => {
     renderChrome({
       menu: MENU,

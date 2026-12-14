@@ -20,6 +20,12 @@ export async function getPersons({ filters }: { filters: Partial<IPersonFilter> 
   });
 }
 
+/** Returns the user's own person, which EntityCore creates if it is missing. */
+export async function getOrCreateOwnPerson() {
+  const api = await authApiClient(config.ENTITY_CORE_URL);
+  return await api.post<IPerson>(`${baseUri}/me`);
+}
+
 /**
  * Retrieves one person from the EntityCoreAPI.
 

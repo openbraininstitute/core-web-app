@@ -1,5 +1,5 @@
 /** Only these public pages remain managed in Sanity. All other website content is checked into this directory. */
-export const SANITY_PAGES = ['news', 'privacy', 'terms', 'financing', 'releasing-soon'] as const;
+export const SANITY_PAGES = ['news', 'privacy', 'terms', 'financing'] as const;
 
 export function websiteSlug(slug: string): string {
   return slug.split('/').filter(Boolean).join('/') || '/';
