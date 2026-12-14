@@ -32,7 +32,7 @@ const schema = {
   properties: { neuron_sets: dictionarySchema },
 } as unknown as ConfigSchema;
 
-function renderPicker() {
+function renderPicker(isEntryNameTaken?: (name: string) => boolean) {
   const store = createScanConfigStore({ neuron_sets: {} });
   const setSelectedEntry = vi.fn();
   render(
@@ -47,6 +47,7 @@ function renderPicker() {
         loading={false}
         entity={null}
         schemaMappingConfig={undefined}
+        isEntryNameTaken={isEntryNameTaken}
       />
     </ScanConfigStoreProvider>
   );
@@ -76,5 +77,13 @@ describe('BlockDictionary type picker', () => {
     });
 
     expect(Object.keys(store.getSnapshot().neuron_sets as object)).toHaveLength(2);
+  });
+
+  it('skips the names the form reserves', () => {
+    const { store } = renderPicker((name) => name === 'Neuron set 0');
+
+    fireEvent.click(screen.getByTestId('scan-config-variant-IDNeuronSet'));
+
+    expect(Object.keys(store.getSnapshot().neuron_sets as object)).toEqual(['Neuron set 1']);
   });
 });

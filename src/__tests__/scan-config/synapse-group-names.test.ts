@@ -54,6 +54,18 @@ describe('inputPopulations', () => {
     ]);
   });
 
+  it('reads a node population without a type as biophysical, as libsonata does', () => {
+    const untyped = {
+      ...synaptomeConfig,
+      nodes: [
+        { name: 'neuron', type: undefined as unknown as string, file: 'nodes.h5' },
+        synaptomeConfig.nodes[1],
+      ],
+    };
+
+    expect(inputPopulations(untyped)?.target).toBe('neuron');
+  });
+
   it('gives nothing when the circuit does not have exactly one biophysical population', () => {
     expect(
       inputPopulations({

@@ -424,9 +424,11 @@ export function synapseGroupPopulationNames(groupKey: string, targetPopulation: 
   return { source, edge: `${source}__${safePopulationName(targetPopulation)}__chemical` };
 }
 
-/** `undefined` when the circuit does not have exactly one biophysical population, as obi-one requires. */
+/** `undefined` unless exactly one node population is biophysical (untyped counts, as in libsonata). */
 export function inputPopulations(config: ParsedCircuitConfig): TInputPopulations | undefined {
-  const targets = config.nodes.filter((node) => node.type === NodePopulationType.Biophysical);
+  const targets = config.nodes.filter(
+    (node) => (node.type || NodePopulationType.Biophysical) === NodePopulationType.Biophysical
+  );
   if (targets.length !== 1) return undefined;
   return {
     target: targets[0].name,
