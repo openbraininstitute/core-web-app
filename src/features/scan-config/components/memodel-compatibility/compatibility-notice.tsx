@@ -69,7 +69,7 @@ type NoticeProps = {
   action?: React.ReactNode;
 };
 
-function Notice({ className, icon, message, detail, action }: NoticeProps) {
+export function Notice({ className, icon, message, detail, action }: NoticeProps) {
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       <div className="flex items-start gap-3 font-semibold">

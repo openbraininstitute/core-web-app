@@ -13,9 +13,11 @@ import {
   checksMEModelCompatibility,
   MEModelCompatibilityCheck,
 } from '@/features/scan-config/components/memodel-compatibility';
+import { SynapseGroupNamesCheck } from '@/features/scan-config/components/synapse-group-names';
 import { ScanConfigTabsPanel } from '@/features/scan-config/components/tabs';
 import { IonChannelModelPropertiesChecks } from '@/features/scan-config/components/ui-elements/ion-channel-model-properties';
 import { INVALID_CONFIGURATION_ERROR_CODE } from '@/features/scan-config/components/utils';
+import { checksSynapseGroupNames } from '@/features/scan-config/helpers';
 import { ScanConfigConfigEffects } from '@/features/scan-config/template/config-effects';
 import { DefaultConfigColumns } from '@/features/scan-config/template/default-columns';
 import {
@@ -165,6 +167,7 @@ function ConfigChecks({ props, locked }: { props: ScanConfigTemplateProps; locke
     <>
       {!props.readOnly && <IonChannelModelPropertiesChecks schema={props.schema} locked={locked} />}
       {checksMEModelCompatibility(props) && <MEModelCompatibilityCheck />}
+      {checksSynapseGroupNames(props) && <SynapseGroupNamesCheck entity={props.entity} />}
     </>
   );
 }

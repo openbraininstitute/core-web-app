@@ -59,6 +59,8 @@ type Props = {
   errorPathPrefix?: string;
   /** Folds the form column away. */
   onClose?: () => void;
+  /** Names a new entry must skip, besides the config's own entries. */
+  isEntryNameTaken?: (name: string) => boolean;
 };
 
 export default function BlockDictionary({
@@ -74,6 +76,7 @@ export default function BlockDictionary({
   schemaMappingConfig,
   errorPathPrefix,
   onClose,
+  isEntryNameTaken,
 }: Props) {
   const { aiConfig, isChatReady } = useAIConfig();
   const diffs = useAtomValue(configDiffsAtom);
@@ -225,6 +228,7 @@ export default function BlockDictionary({
                     dictionary: selectedRootElement,
                     block: seededInitial,
                     variant: o,
+                    isTaken: isEntryNameTaken,
                   });
                   setSelectedEntry(created.name);
                   setConfig(created.config);

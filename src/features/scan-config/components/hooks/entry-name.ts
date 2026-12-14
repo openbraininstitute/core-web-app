@@ -11,13 +11,14 @@ import type { ConfigSchema, TBlock } from '@/features/scan-config/types';
  * root element's `singular_name`.
  *
  * Checked against every entry in the config, not just this root element's, because a rename
- * rewrites references by name across all of them.
+ * rewrites references by name across all of them, and against `isTaken` when given.
  */
 export function nextEntryName(
   schema: ConfigSchema,
   rootElement: string,
   allEntries: Set<string>,
-  block?: TBlock
+  block?: TBlock,
+  isTaken?: (name: string) => boolean
 ): string {
   const element = schema.properties?.[rootElement];
   const singularName =
@@ -26,7 +27,8 @@ export function nextEntryName(
       : 'element';
   const baseName = block?.default_name ? capitalize(block.default_name) : singularName;
 
+  const taken = (name: string) => allEntries.has(name) || !!isTaken?.(name);
   let counter = 0;
-  while (allEntries.has(`${baseName} ${counter}`)) counter += 1;
+  while (taken(`${baseName} ${counter}`)) counter += 1;
   return `${baseName} ${counter}`;
 }

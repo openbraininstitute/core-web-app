@@ -1,4 +1,7 @@
-import { CircuitScaleDictionary } from '@/api/entitycore/types/entities/circuit';
+import {
+  CircuitScaleDictionary,
+  NodePopulationType,
+} from '@/api/entitycore/types/entities/circuit';
 import {
   ExtendedEntitiesTypeDict,
   type TExtendedEntitiesTypeDict,
@@ -14,11 +17,14 @@ import {
   type SchemaName,
   SchemaNameDict,
   SimulateScanConfigTabs,
+  type TInputPopulations,
   type TScanConfigActivity,
   type TScanConfigTabs,
+  type TSynapseGroupClash,
   ValidateScanConfigTabs,
 } from '@/features/scan-config/types';
 
+import type { ParsedCircuitConfig } from '@/features/circuit-nodes/types';
 import type { TSchemaMappingConfiguration } from '@/features/scan-config/components/hooks/schema';
 
 export {
@@ -37,6 +43,7 @@ import {
   LEGACY_SIMULATION_ERROR_CODE,
   type TScanConfigErrorCode,
 } from '@/features/scan-config/components/utils';
+import { SynapseGroupClashKind } from '@/features/scan-config/constants';
 import { messages } from '@/i18n/en/scan-config';
 import { EntityTypeCatalog } from '@/ui/segments/workflows/config/entity-types';
 
@@ -404,4 +411,58 @@ export function resolveNeuronFilterProperties(
     schemaMappingConfig?.properties?.NodePropertyUniqueValuesByPopulation?.[population] ?? {};
 
   return { population, properties };
+}
+
+/** obi-one's `_safe_name` (`build_synaptome.py`): how a group key becomes a SONATA population name. */
+function safePopulationName(value: string): string {
+  return value.replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || 'group';
+}
+
+/** The node and edge populations obi-one creates for a synapse group. */
+export function synapseGroupPopulationNames(groupKey: string, targetPopulation: string) {
+  const source = `${safePopulationName(groupKey)}_sources`;
+  return { source, edge: `${source}__${safePopulationName(targetPopulation)}__chemical` };
+}
+
+/** `undefined` when the circuit does not have exactly one biophysical population, as obi-one requires. */
+export function inputPopulations(config: ParsedCircuitConfig): TInputPopulations | undefined {
+  const targets = config.nodes.filter((node) => node.type === NodePopulationType.Biophysical);
+  if (targets.length !== 1) return undefined;
+  return {
+    target: targets[0].name,
+    existing: new Set([...config.nodes, ...config.edges].map((population) => population.name)),
+  };
+}
+
+/** Whether a synapse group named `groupKey` would reuse a population of the input. */
+export function isSynapseGroupNameReserved(
+  groupKey: string,
+  populations: TInputPopulations
+): boolean {
+  const { source, edge } = synapseGroupPopulationNames(groupKey, populations.target);
+  return populations.existing.has(source) || populations.existing.has(edge);
+}
+
+/** Synapse groups whose population names obi-one would reject, in config order. */
+export function findSynapseGroupClashes(
+  groupKeys: readonly string[],
+  populations: TInputPopulations | undefined
+): TSynapseGroupClash[] {
+  const usedSources = new Set<string>();
+  const clashes: TSynapseGroupClash[] = [];
+  for (const group of groupKeys) {
+    const { source } = synapseGroupPopulationNames(group, '');
+    if (populations && isSynapseGroupNameReserved(group, populations)) {
+      clashes.push({ group, kind: SynapseGroupClashKind.Existing });
+    } else if (usedSources.has(source)) {
+      clashes.push({ group, kind: SynapseGroupClashKind.Duplicate });
+    }
+    usedSources.add(source);
+  }
+  return clashes;
+}
+
+/** Whether the editor checks the names of new synapse groups (Build Synaptome, editable). */
+export function checksSynapseGroupNames(editor: { readOnly?: boolean; schemaName: SchemaName }) {
+  return !editor.readOnly && editor.schemaName === SchemaNameDict.BuildSynaptomeScanConfig;
 }

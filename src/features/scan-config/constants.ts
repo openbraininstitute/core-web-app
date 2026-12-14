@@ -8,3 +8,14 @@ export const ActivityStatusColorMap = {
   [ActivityStatus.CANCELLED]: '#f5222d',
   [ActivityStatus.DONE]: '#002766',
 };
+
+/** Root element of the Build Synaptome form that holds the new synapse groups. */
+export const SYNAPSE_GROUPS_BLOCK = 'synapse_groups';
+
+/** Why obi-one would reject a synapse group's name. */
+export const SynapseGroupClashKind = {
+  /** Its population already exists in the input synaptome. */
+  Existing: 'existing',
+  /** Another group gets the same population name. */
+  Duplicate: 'duplicate',
+} as const;

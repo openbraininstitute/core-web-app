@@ -96,14 +96,24 @@ export function deleteEntry(
 
 /**
  * Adds an entry to a dictionary under the next free name. `variant` is the block type picked for
- * it, when its schema gives the name to start from.
+ * it, when its schema gives the name to start from; `isTaken` marks more names as not free.
  */
 export function createEntry(
   config: Config,
   schema: ConfigSchema,
-  { dictionary, block, variant }: { dictionary: string; block: ConfigValue; variant?: TBlock }
+  {
+    dictionary,
+    block,
+    variant,
+    isTaken,
+  }: {
+    dictionary: string;
+    block: ConfigValue;
+    variant?: TBlock;
+    isTaken?: (name: string) => boolean;
+  }
 ): { config: Config; name: string } {
-  const name = nextEntryName(schema, dictionary, entryNames(config, schema), variant);
+  const name = nextEntryName(schema, dictionary, entryNames(config, schema), variant, isTaken);
   const section = config[dictionary];
 
   return {

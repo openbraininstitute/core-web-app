@@ -420,6 +420,19 @@ const cases: TCase[] = [
     href: `${base}/build/configure/build-synaptome-campaign/{session}?origin=${ENTITY_ID}`,
   },
   {
+    name: 'build synaptome task config with a synaptome input → build editor',
+    fixture: {
+      entity: { type: EntityTypeDict.TaskConfig },
+      input: { type: EntityTypeDict.Circuit },
+      taskConfigType: TaskConfigType.BuildSynaptomeCampaign,
+    },
+    covers: {
+      activity: build,
+      targetType: ExtendedEntitiesTypeDict.BuildSynaptomeCampaign,
+    },
+    href: `${base}/build/configure/build-synaptome-campaign/{session}?origin=${ENTITY_ID}`,
+  },
+  {
     name: 'ion channel build task config → build editor',
     fixture: {
       entity: { type: EntityTypeDict.TaskConfig },

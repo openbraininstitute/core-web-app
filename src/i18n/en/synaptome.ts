@@ -11,4 +11,8 @@ export const messages = {
     'Failed to create the synaptome configuration file. The issue might be in our side. Please try again or contact support.',
   CreateSynaptomeEntityFailed:
     'Failed to create the synaptome entity. The issue might be in our side. Please try again or contact support.',
+  SynapseGroupPopulationExists:
+    '$$ would create a population the synaptome already has. Rename the group.',
+  SynapseGroupPopulationDuplicate:
+    '$$ would create the same population as another synapse group. Rename the group.',
 };
