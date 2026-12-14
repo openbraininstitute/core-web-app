@@ -13,11 +13,12 @@ import {
   useInputPopulations,
   useReservedSynapseGroupName,
 } from '@/features/scan-config/hooks/use-input-populations';
-import { useConfigValue, useReportIssue } from '@/features/scan-config/use-config-store';
+import { IssueReporter, useConfigValue } from '@/features/scan-config/use-config-store';
 import { messages } from '@/i18n/en/synaptome';
 
 import type {
   Config,
+  TIsEntryNameTaken,
   TSupportedEntitiesForScanConfiguration,
   TSynapseGroupClash,
 } from '@/features/scan-config/types';
@@ -25,11 +26,9 @@ import type { Nullish } from '@/utils/type';
 
 type TEntityProps = { entity: TSupportedEntitiesForScanConfiguration | Nullish };
 
-const NO_GROUPS: readonly string[] = [];
-
 const selectGroupKeys = (config: Config) => {
   const groups = config[SYNAPSE_GROUPS_BLOCK];
-  return isPlainObject(groups) ? Object.keys(groups) : NO_GROUPS;
+  return isPlainObject(groups) ? Object.keys(groups) : [];
 };
 
 function clashMessage({ group, kind }: TSynapseGroupClash) {
@@ -44,11 +43,6 @@ function useSynapseGroupClashes(entity: TEntityProps['entity']) {
   const populations = useInputPopulations(entity);
   const groupKeys = useConfigValue(selectGroupKeys, isEqual);
   return useMemo(() => findSynapseGroupClashes(groupKeys, populations), [groupKeys, populations]);
-}
-
-function IssueReporter({ path, message }: { path: string; message: string }) {
-  useReportIssue(path, message);
-  return null;
 }
 
 /** Blocks Generate while a synapse group would create a population obi-one rejects. */
@@ -71,7 +65,7 @@ export function SynapseGroupNamesCheck({ entity }: TEntityProps) {
 export function WithReservedSynapseGroupNames({
   entity,
   children,
-}: TEntityProps & { children: (isTaken: ((name: string) => boolean) | undefined) => ReactNode }) {
+}: TEntityProps & { children: (isTaken: TIsEntryNameTaken | undefined) => ReactNode }) {
   const isTaken = useReservedSynapseGroupName(entity);
   return <>{children(isTaken)}</>;
 }

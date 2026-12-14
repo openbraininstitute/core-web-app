@@ -78,15 +78,16 @@ export function resolveScanConfigFromIdType(
   return binding.fromIdTypeByBrowseType[browseType];
 }
 
-/** Input type a FromID stands for, when the binding takes more than one input type. */
+/** Input type a FromID stands for, when it is one of the binding's secondary inputs. */
 export function resolveBrowseTypeForFromIdType(
   binding: TScanConfigConfigureBinding,
   fromIdType: string
 ): TExtendedEntitiesTypeDict | undefined {
-  const entries = Object.entries(binding.fromIdTypeByBrowseType);
-  if (entries.length < 2) return undefined;
-  const entry = entries.find(([, value]) => value === fromIdType);
-  return entry?.[0] as TExtendedEntitiesTypeDict | undefined;
+  const entry = Object.entries(binding.fromIdTypeByBrowseType).find(
+    ([, value]) => value === fromIdType
+  );
+  if (!entry || entry[0] === binding.browseType) return undefined;
+  return entry[0] as TExtendedEntitiesTypeDict;
 }
 
 export function buildGeneratedApiUrl(generatedApiPath: string): string {

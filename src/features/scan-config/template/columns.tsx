@@ -16,6 +16,7 @@ import { checksSynapseGroupNames } from '@/features/scan-config/helpers';
 import { cn } from '@/utils/css-class';
 
 import type { ReactNode } from 'react';
+import type { TIsEntryNameTaken } from '@/features/scan-config/types';
 import type { ScanConfigTemplateProps } from './types';
 import type { ScanConfigTemplateState } from './use-scan-config-template';
 
@@ -101,7 +102,7 @@ export function MiddleColumnContent({
   const showsSynapseGroupNames =
     checksSynapseGroupNames(props) && state.selectedRootElement === SYNAPSE_GROUPS_BLOCK;
 
-  const renderMiddle = (isEntryNameTaken?: (name: string) => boolean) => (
+  const renderMiddle = (isEntryNameTaken?: TIsEntryNameTaken) => (
     <Middle
       key={`${props.schemaName}_${state.selectedRootElement}_${state.selectedEntry}_${state.selectedMechanismsTab}`}
       schema={props.schema}

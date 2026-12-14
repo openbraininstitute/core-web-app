@@ -40,6 +40,7 @@ import type {
   ConfigValue,
   IBlockDictionary,
   TBlock,
+  TIsEntryNameTaken,
   TSupportedEntitiesForScanConfiguration,
 } from '@/features/scan-config/types';
 import type { Nullish } from '@/utils/type';
@@ -60,7 +61,7 @@ type Props = {
   /** Folds the form column away. */
   onClose?: () => void;
   /** Names a new entry must skip, besides the config's own entries. */
-  isEntryNameTaken?: (name: string) => boolean;
+  isEntryNameTaken?: TIsEntryNameTaken;
 };
 
 export default function BlockDictionary({

@@ -1095,3 +1095,5 @@ export type TSynapseGroupClash = { group: string; kind: TSynapseGroupClashKind }
 
 /** Population names of a synaptome input, and the biophysical population its synapses target. */
 export type TInputPopulations = { target: string; existing: ReadonlySet<string> };
+
+export type TIsEntryNameTaken = (name: string) => boolean;

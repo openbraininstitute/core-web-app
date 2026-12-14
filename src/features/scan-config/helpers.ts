@@ -1,7 +1,4 @@
-import {
-  CircuitScaleDictionary,
-  NodePopulationType,
-} from '@/api/entitycore/types/entities/circuit';
+import { CircuitScaleDictionary } from '@/api/entitycore/types/entities/circuit';
 import {
   ExtendedEntitiesTypeDict,
   type TExtendedEntitiesTypeDict,
@@ -37,6 +34,7 @@ import { match } from 'ts-pattern';
 import z from 'zod';
 
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
+import { isBiophysical } from '@/features/circuit-nodes/population-utils';
 import {
   INVALID_CONFIGURATION_ERROR_CODE,
   isPlainObject,
@@ -418,17 +416,19 @@ function safePopulationName(value: string): string {
   return value.replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || 'group';
 }
 
+function synapseSourcePopulation(groupKey: string): string {
+  return `${safePopulationName(groupKey)}_sources`;
+}
+
 /** The node and edge populations obi-one creates for a synapse group. */
 export function synapseGroupPopulationNames(groupKey: string, targetPopulation: string) {
-  const source = `${safePopulationName(groupKey)}_sources`;
+  const source = synapseSourcePopulation(groupKey);
   return { source, edge: `${source}__${safePopulationName(targetPopulation)}__chemical` };
 }
 
-/** `undefined` unless exactly one node population is biophysical (untyped counts, as in libsonata). */
+/** `undefined` unless exactly one node population is biophysical. */
 export function inputPopulations(config: ParsedCircuitConfig): TInputPopulations | undefined {
-  const targets = config.nodes.filter(
-    (node) => (node.type || NodePopulationType.Biophysical) === NodePopulationType.Biophysical
-  );
+  const targets = config.nodes.filter(isBiophysical);
   if (targets.length !== 1) return undefined;
   return {
     target: targets[0].name,
@@ -453,7 +453,7 @@ export function findSynapseGroupClashes(
   const usedSources = new Set<string>();
   const clashes: TSynapseGroupClash[] = [];
   for (const group of groupKeys) {
-    const { source } = synapseGroupPopulationNames(group, '');
+    const source = synapseSourcePopulation(group);
     if (populations && isSynapseGroupNameReserved(group, populations)) {
       clashes.push({ group, kind: SynapseGroupClashKind.Existing });
     } else if (usedSources.has(source)) {

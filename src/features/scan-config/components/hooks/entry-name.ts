@@ -2,7 +2,7 @@ import { capitalize } from 'es-toolkit';
 
 import { ScanConfigUIElementDict } from '@/features/scan-config/types';
 
-import type { ConfigSchema, TBlock } from '@/features/scan-config/types';
+import type { ConfigSchema, TBlock, TIsEntryNameTaken } from '@/features/scan-config/types';
 
 /**
  * Name for a new block: the first free number appended to a base name.
@@ -18,7 +18,7 @@ export function nextEntryName(
   rootElement: string,
   allEntries: Set<string>,
   block?: TBlock,
-  isTaken?: (name: string) => boolean
+  isTaken?: TIsEntryNameTaken
 ): string {
   const element = schema.properties?.[rootElement];
   const singularName =

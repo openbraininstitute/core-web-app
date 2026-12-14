@@ -123,9 +123,6 @@ describe('build synaptome from a synaptome', () => {
   });
 
   it('writes a browsed synaptome into initialize as an MEModelWithSynapsesCircuitFromID', () => {
-    expect(resolveScanConfigFromIdType(binding, ExtendedEntitiesTypeDict.SingleNeuronCircuit)).toBe(
-      ScanConfigFromIdType.MEModelWithSynapsesCircuitFromID
-    );
     expect(seedFrom(ExtendedEntitiesTypeDict.SingleNeuronCircuit).initialize).toEqual({
       me_model: { type: ScanConfigFromIdType.MEModelWithSynapsesCircuitFromID, id_str: INPUT_ID },
     });
@@ -141,9 +138,12 @@ describe('build synaptome from a synaptome', () => {
     expect(
       resolveBrowseTypeForFromIdType(binding, ScanConfigFromIdType.MEModelWithSynapsesCircuitFromID)
     ).toBe(ExtendedEntitiesTypeDict.SingleNeuronCircuit);
-    expect(resolveBrowseTypeForFromIdType(binding, ScanConfigFromIdType.MEModelFromID)).toBe(
-      ExtendedEntitiesTypeDict.Memodel
-    );
+  });
+
+  it('leaves the primary input to the binding', () => {
+    expect(
+      resolveBrowseTypeForFromIdType(binding, ScanConfigFromIdType.MEModelFromID)
+    ).toBeUndefined();
   });
 
   it('leaves the type of a single-input workflow to its binding', () => {

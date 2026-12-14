@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 
 import { EntityTypeDict } from '@/api/entitycore/types';
 import { useCircuitConfig } from '@/features/circuit-nodes/hooks/use-circuit-config';
@@ -7,6 +7,7 @@ import { inputPopulations, isSynapseGroupNameReserved } from '@/features/scan-co
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
 import type {
   TInputPopulations,
+  TIsEntryNameTaken,
   TSupportedEntitiesForScanConfiguration,
 } from '@/features/scan-config/types';
 import type { Nullish } from '@/utils/type';
@@ -23,11 +24,10 @@ export function useInputPopulations(
 /** Names a new synapse group must skip because their populations already exist in the input. */
 export function useReservedSynapseGroupName(
   entity: TSupportedEntitiesForScanConfiguration | Nullish
-): ((name: string) => boolean) | undefined {
+): TIsEntryNameTaken | undefined {
   const populations = useInputPopulations(entity);
-  const isReserved = useCallback(
-    (name: string) => !!populations && isSynapseGroupNameReserved(name, populations),
+  return useMemo(
+    () => populations && ((name: string) => isSynapseGroupNameReserved(name, populations)),
     [populations]
   );
-  return populations ? isReserved : undefined;
 }

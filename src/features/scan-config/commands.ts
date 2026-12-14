@@ -17,6 +17,7 @@ import type {
   ConfigValue,
   TBlock,
   TConfigSchemaProperties,
+  TIsEntryNameTaken,
 } from '@/features/scan-config/types';
 
 /** Its references are cleared to `null` by the schema-aware pass, and never by the generic walk. */
@@ -110,7 +111,7 @@ export function createEntry(
     dictionary: string;
     block: ConfigValue;
     variant?: TBlock;
-    isTaken?: (name: string) => boolean;
+    isTaken?: TIsEntryNameTaken;
   }
 ): { config: Config; name: string } {
   const name = nextEntryName(schema, dictionary, entryNames(config, schema), variant, isTaken);
