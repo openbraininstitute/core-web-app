@@ -21,6 +21,7 @@ import ObiLogo from '@/components/logo/obi-logo';
 import { useHydrated } from '@/ui/hooks/use-hydrated';
 import { firstPaintReady, firstPaintShown } from '@/ui/segments/landing/first-paint-handoff';
 import { geistFont } from '@/ui/segments/landing/geist-font';
+import { viewportRect } from '@/ui/segments/landing/helpers';
 import { informationFont } from '@/ui/segments/landing/information-font';
 import { LANDING_LAID_OUT, LANDING_WAY_IN } from '@/ui/segments/landing/landing-tile-stage';
 import { FindOutMore } from '@/ui/segments/landing/layout/find-out-more';
@@ -368,7 +369,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
       const at = document.querySelector<HTMLElement>('[data-landing-logo-at]');
       const landing = at?.closest<HTMLElement>('[data-walkthrough-intro]');
       if (!logo?.offsetParent || !at || !landing) return false;
-      const box = at.getBoundingClientRect();
+      const box = viewportRect(at);
       const style = getComputedStyle(logo);
       const logoHeight = Number.parseFloat(style.height);
       if (!box.height || !logoHeight) return false;
