@@ -4,36 +4,6 @@ import { config } from '@/config';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 
-export const DEFAULT_GET_STARTED_VIDEO_SLUG = 'how-to-explore-data';
-export const TutorialQuery = defineQuery(
-  `*[_type == "tutorial"][]{
-      _type,
-      title, 
-      "category": coalesce(
-        category,
-        category->title,
-        category.title,
-        categories[0],
-        categories[0]->title,
-        categories[0].title,
-        tutorialCategory,
-        tutorialCategory->title,
-        tutorialCategory.title
-      ),
-      "posterImage": coalesce(posterImage.asset->url, thumbnail.asset->url),
-      "slug": slug.current,
-      "url": videoUrl
-    }`
-);
-
-export type TTutorial = {
-  category: string | null;
-  posterImage: string | null;
-  slug: string;
-  title: string;
-  url: string;
-};
-
 export const getQuickAccessQuery = () => {
   const env = config.DEPLOYMENT_ENV;
   let _type = 'quickaccess';

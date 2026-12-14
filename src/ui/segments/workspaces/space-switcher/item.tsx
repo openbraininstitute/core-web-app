@@ -8,7 +8,7 @@ import {
   RiSettings3Line,
 } from '@remixicon/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { listAllProjects } from '@/api/virtual-lab-svc/queries/project';

@@ -1,6 +1,6 @@
 import { CheckCircleFilled } from '@ant-design/icons';
-import { domAnimation, LazyMotion, m } from 'framer-motion';
 import { useAtom } from 'jotai';
+import { domAnimation, LazyMotion, m } from 'motion/react';
 
 import { flowAtom, type Interval } from '@/features/payments/subscription/shared';
 import { classNames } from '@/util/utils';

@@ -8,7 +8,6 @@ import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity
 import { DetailViewSectionsDict } from '@/entity-configuration/definitions/types';
 import { EntityTypeGroup } from '@/entity-configuration/domain/group';
 import { EntitySlug } from '@/entity-configuration/domain/slug';
-import { extracellularRecordingArrayBuildFlag } from '@/features/feature-flags/flags';
 
 import type { ISimulatableExtracellularRecordingArray } from '@/api/entitycore/types/entities/simulatable-extracellular-recording-array';
 import type { EntityCoreTypeConfig } from '@/entity-configuration/domain/types';
@@ -20,7 +19,6 @@ export const ExtracellularRecordingArray: EntityCoreTypeConfig<ISimulatableExtra
     extendedType: ExtendedEntitiesTypeDict.SimulatableExtracellularRecordingArray,
     type: EntityTypeDict.SimulatableExtracellularRecordingArray,
     slug: EntitySlug.ExtracellularRecordingArray,
-    requiredFeatures: [extracellularRecordingArrayBuildFlag.key],
     api: {
       config: {
         allowedFacets: true,
@@ -43,10 +41,8 @@ export const ExtracellularRecordingArray: EntityCoreTypeConfig<ISimulatableExtra
     asset: {
       extension: 'application/json',
     },
-    detailViewSections: [DetailViewSectionsDict.Overview, DetailViewSectionsDict.ThreeDView],
-    // the 3D tab draws this array's parent circuit and overlays the electrode
-    // locations stored on the entity, so electrodes are on wherever the array
-    // itself is the subject — unlike `circuit`, which only opts in during build
+    detailViewSections: [DetailViewSectionsDict.Overview],
+    // the overview draws the parent circuit with this array's stored electrodes
     viewer: { electrodes: true },
     isBookmarkable: false,
     isDownloadable: true,

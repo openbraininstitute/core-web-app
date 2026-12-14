@@ -4,6 +4,11 @@ import { createLandingPlayback } from './landing-video-playback';
 import { mobileIconLayout } from './mobile-icon-layout';
 import { limitTileOverlap, TILE_AXES } from './tile-overlap';
 
+/** The canvas size the tiles stepped down to on this page, kept for the next time the landing is built. */
+let learnedDprCap = Number.POSITIVE_INFINITY;
+/** The most one draw of the tiles may take, ms: half the 33 ms frame the loop aims for, the rest left to the page. */
+const DRAW_BUDGET_MS = 16;
+
 /**
  * Canvas artwork adapted from LandingPage_V1; application UI stays in React.
  * @param {HTMLCanvasElement} canvas
@@ -126,6 +131,9 @@ export function createLandingTileRenderer(
   const BIG_W = heroAbove ? 960 : whiteField ? 760 : 720,
     BIG_H = heroAbove ? PHONE_HERO_H : whiteField ? 860 : 620,
     HERO_K = HERO_TILE.r / 330;
+  // on a phone, the band the small tiles keep clear round the chosen one, which stays inside it
+  const PHONE_MODEL_BAND = { x0: 720, x1: 1140 },
+    PHONE_MODEL_W = 0.85 * (PHONE_MODEL_BAND.x1 - PHONE_MODEL_BAND.x0);
   // ---- small white tiles round them, a new set on every pick, as on the first landing: each grown until its straight
   // edge almost touches a picture tile; a fade of lower, smaller ones round them; a few tiny ones for depth ----
   // (smaller in step with the picture tiles on a phone)
@@ -226,7 +234,8 @@ export function createLandingTileRenderer(
   let ctx = cv.getContext('2d');
   if (!ctx) throw new Error('Canvas rendering is unavailable');
   const defaultDPR = Math.min(whiteField && !heroAbove ? 2 : 1.5, window.devicePixelRatio || 1);
-  let DPR = defaultDPR;
+  let dprCap = Math.min(defaultDPR, learnedDprCap);
+  let DPR = dprCap;
   let artworkLayout = null;
   cv.width = 1920 * DPR;
   cv.height = STAGE_H * DPR;
@@ -1151,6 +1160,29 @@ export function createLandingTileRenderer(
     g.fillRect(0, 0, W, H);
     return featherLayer;
   }
+  const MAX_FRAME_LAYERS = 2;
+  const frameLayers = [];
+  function videoFrameCanvas(src) {
+    if (!(src instanceof HTMLVideoElement)) return src;
+    const layer =
+      frameLayers.find((l) => l.video === src) ??
+      (frameLayers.length < MAX_FRAME_LAYERS
+        ? { canvas: document.createElement('canvas') }
+        : frameLayers[0]);
+    layer.video = src;
+    const index = frameLayers.indexOf(layer);
+    if (index >= 0) frameLayers.splice(index, 1);
+    frameLayers.push(layer);
+    const { canvas } = layer;
+    if (canvas.width !== src.videoWidth || canvas.height !== src.videoHeight) {
+      canvas.width = src.videoWidth;
+      canvas.height = src.videoHeight;
+    }
+    const g = canvas.getContext('2d');
+    if (!g) return src;
+    g.drawImage(src, 0, 0);
+    return canvas;
+  }
   // the example itself, out of its cube: from the size it has in the cube, on its way, to its own beside the field
   function drawFree(c, at, x, y, t, alpha) {
     if (alpha <= 0.001) return;
@@ -1169,7 +1201,11 @@ export function createLandingTileRenderer(
     const sourceH = nh * (1 + ((bounds?.height ?? 1) - 1) * progress);
     const aspect = bounds ? (nw * bounds.width) / (nh * bounds.height) : nw / nh;
     const maximumWidth =
-      heroAbove && bounds ? BIG_W * bounds.width : bounds && !whiteField ? 600 : BIG_W;
+      heroAbove && bounds
+        ? Math.min(BIG_W * bounds.width, PHONE_MODEL_W)
+        : bounds && !whiteField
+          ? 600
+          : BIG_W;
     // On phones, fit the complete source rather than letting framing bounds crop its branches.
     const maximumHeight = BIG_H * (heroAbove && bounds ? bounds.height : 1);
     // (whiteField) as big as the right third lets it be, whatever the film's own size
@@ -1199,16 +1235,32 @@ export function createLandingTileRenderer(
       // so fine branches outside those bounds remain visible, including over the navigation.
       const pixels = w / sourceW;
       ctx.drawImage(
-        src,
+        videoFrameCanvas(src),
         x - (sourceX + sourceW / 2) * pixels,
         y - (sourceY + sourceH / 2) * pixels,
         nw * pixels,
         nh * pixels
       );
     } else if (bounds) {
-      ctx.drawImage(src, sourceX, sourceY, sourceW, sourceH, x - w / 2, y - h / 2, w, h);
+      ctx.drawImage(
+        videoFrameCanvas(src),
+        sourceX,
+        sourceY,
+        sourceW,
+        sourceH,
+        x - w / 2,
+        y - h / 2,
+        w,
+        h
+      );
     } else {
-      ctx.drawImage(f.feather ? feathered(src, w, h) : src, x - w / 2, y - h / 2, w, h);
+      ctx.drawImage(
+        f.feather ? feathered(src, w, h) : videoFrameCanvas(src),
+        x - w / 2,
+        y - h / 2,
+        w,
+        h
+      );
     }
     ctx.restore();
   }
@@ -1610,8 +1662,8 @@ export function createLandingTileRenderer(
           )
             continue;
           const behindModel =
-            p.x + p.r > 720 &&
-            p.x - p.r < 1140 &&
+            p.x + p.r > PHONE_MODEL_BAND.x0 &&
+            p.x - p.r < PHONE_MODEL_BAND.x1 &&
             p.y + p.r > modelY - PHONE_HERO_H / 2 - 12 &&
             p.y - p.r < modelY + PHONE_HERO_H / 2 + 12;
           if (behindModel || !fits(p, occupied, 6)) continue;
@@ -2224,12 +2276,49 @@ export function createLandingTileRenderer(
       requestFrame(loop);
       return;
     }
-    const active = render(now);
+    const active = drawTimed(now);
     if (active) requestFrame(loop);
     else {
       looping = false;
       lastNow = 0;
     }
+  }
+  function fitCanvas() {
+    // The enlarged logical stage still needs only the viewport's physical
+    // pixels, rather than allocating an oversized offscreen bitmap.
+    DPR = artworkLayout
+      ? Math.min(dprCap, artworkLayout.scale * (window.devicePixelRatio || 1))
+      : dprCap;
+    const width = Math.ceil((artworkLayout?.width ?? 1920) * DPR);
+    const height = Math.ceil(STAGE_H * DPR);
+    if (cv.width !== width || cv.height !== height) {
+      cv.width = width;
+      cv.height = height;
+      // a resize clears the canvas: the next tick draws at once instead of waiting for its 30 fps turn
+      lastNow = 0;
+    }
+    kick();
+  }
+  // Dynamic resolution: a 2D canvas this big draws slowly in some browsers (Firefox at 2x), so once the timed draws
+  // average over budget it steps down a size (2x, 1.5x, 1x; at once to 1x over twice the budget).
+  let drawMs = 0;
+  let drawsMeasured = 0;
+  const measureFrom = performance.now() + 2000;
+  function drawTimed(now) {
+    if (dprCap > 1 && drawsMeasured >= 30 && drawMs >= DRAW_BUDGET_MS) {
+      dprCap = dprCap > 1.5 && drawMs < 2 * DRAW_BUDGET_MS ? 1.5 : 1;
+      learnedDprCap = dprCap;
+      drawsMeasured = 0;
+      fitCanvas();
+    }
+    const start = performance.now();
+    const active = render(now);
+    if (dprCap > 1 && start > measureFrom) {
+      const ms = Math.min(100, performance.now() - start);
+      drawMs = drawsMeasured ? drawMs * 0.9 + ms * 0.1 : ms;
+      drawsMeasured += 1;
+    }
+    return active;
   }
   function kick() {
     if (!disposed && visible && !looping) {
@@ -2566,18 +2655,7 @@ export function createLandingTileRenderer(
   return {
     setArtworkLayout(layout) {
       artworkLayout = layout;
-      // The enlarged logical stage still needs only the viewport's physical
-      // pixels, rather than allocating an oversized offscreen bitmap.
-      DPR = layout
-        ? Math.min(defaultDPR, layout.scale * (window.devicePixelRatio || 1))
-        : defaultDPR;
-      const width = Math.ceil((layout?.width ?? 1920) * DPR);
-      const height = Math.ceil(STAGE_H * DPR);
-      if (cv.width !== width || cv.height !== height) {
-        cv.width = width;
-        cv.height = height;
-      }
-      kick();
+      fitCanvas();
     },
     selectFeature(index) {
       if (heroCell?.feature === index) return;

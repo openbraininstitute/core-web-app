@@ -6,7 +6,7 @@ import * as Y from 'yjs';
 import { contentExtensions } from '@/features/logbook/blocks/extensions';
 import { CollaborationNotices } from '@/features/logbook/collaboration/notices';
 import { FRAGMENT } from '@/features/logbook/constants';
-import { guardedSync, previewExtensions } from '@/features/logbook/editor/extensions';
+import { guardedSync, withViews } from '@/features/logbook/editor/extensions';
 
 let editor: Editor | null = null;
 afterEach(() => editor?.destroy());
@@ -28,7 +28,17 @@ const namesIn = (doc: Y.Doc): string[] =>
 
 test('a block this build does not know is skipped, never deleted from the shared page', () => {
   const doc = pageWithFutureBlock();
-  editor = new Editor({ extensions: previewExtensions(doc), editable: false });
+  editor = new Editor({
+    extensions: [
+      ...withViews(),
+      Collaboration.configure({
+        document: doc,
+        field: FRAGMENT,
+        ySyncOptions: guardedSync(vi.fn()),
+      }),
+    ],
+    editable: false,
+  });
   expect(editor.getText()).toContain('known');
   expect(namesIn(doc)).toEqual(['paragraph', 'futureBlock']);
 });

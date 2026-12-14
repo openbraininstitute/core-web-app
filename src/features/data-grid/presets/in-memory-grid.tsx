@@ -23,6 +23,7 @@ import {
   type IGridPage,
   type IGridQuery,
   type IGridSchema,
+  type IStatePersistence,
   type OperatorRegistry,
   reconcileColumnOrder,
   resolveFilterTargets,
@@ -208,6 +209,9 @@ export interface IInMemoryGridProps<Row> {
   /** per-row class hook (e.g. hierarchy filtered-in/out styling). */
   getRowClass?: (row: Row) => string | undefined;
   onRowClick?: (row: Row) => void;
+  cellTextSelection?: boolean;
+  instanceKey?: string;
+  persistence?: IStatePersistence[];
   /** Empty-state text, for rows that aren't entities. */
   noRowsText?: string;
   /** AG Grid `domLayout` (default: 'autoHeight' so it embeds in expanded rows). */
@@ -330,6 +334,9 @@ export function InMemoryGrid<Row>({
   expansion,
   getRowClass,
   onRowClick,
+  cellTextSelection,
+  instanceKey,
+  persistence,
   noRowsText,
   autoHeight = true,
   className,
@@ -399,6 +406,8 @@ export function InMemoryGrid<Row>({
         schema,
         context,
         defaultPageSize: pageSize,
+        instanceKey,
+        persistence,
       }),
     };
   }
@@ -870,6 +879,8 @@ export function InMemoryGrid<Row>({
           loadingOverlayComponent={GridLoaderOverlay}
           loadingOverlayComponentParams={{ label: loadingLabel ?? 'entities' }}
           suppressCellFocus
+          enableCellTextSelection={cellTextSelection}
+          ensureDomOrder={cellTextSelection}
           suppressDragLeaveHidesColumns
           // `maintainColumnOrder` is deliberately NOT set: this grid's column set
           // changes whenever the chooser is ticked, and AG Grid would append each

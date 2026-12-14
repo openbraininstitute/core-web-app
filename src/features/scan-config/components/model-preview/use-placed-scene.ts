@@ -75,15 +75,20 @@ export function usePlacedScene({
       : null;
   // A population that could not be placed is context that goes undrawn, the one on show included: an input population
   // carries no positions, and picking it out of the checklist should not take the circuit off the screen. Only a scene
-  // with nothing in it at all is worth covering the canvas for, and then the reason is whichever population failed.
-  const noPlacement =
-    !settled || placed.length > 0 ? null : (failures.values().next().value ?? null);
-  const error = configError ?? noPopulation ?? noPlacement;
+  // with nothing in it at all is worth covering the canvas for.
   // What could not be read, as a file that stopped arriving: unlike a want of positions, worth asking again.
   const unplaced = useMemo(
     () => [...failures.keys()].filter((name) => !positionless.has(name)),
     [failures, positionless]
   );
+  // Nothing to draw because no population carries x/y/z, as in point-neuron exports: a state of the circuit, not a failure.
+  const noPositions = settled && placed.length === 0 && failures.size > 0 && unplaced.length === 0;
+  // The reason given is a population that failed to load, when there is one, as that is what "Try again" retries.
+  const noPlacement =
+    !settled || placed.length > 0 || noPositions
+      ? null
+      : (failures.get(unplaced[0]) ?? failures.values().next().value ?? null);
+  const error = configError ?? noPopulation ?? noPlacement;
 
   // Built from the placement alone: other somas are another scene to the viewer, which frames it again, so this must
   // not change when the selection does.
@@ -140,6 +145,7 @@ export function usePlacedScene({
     hidden,
     hasContext,
     error,
+    noPositions,
     unplaced,
     retry,
     somas,

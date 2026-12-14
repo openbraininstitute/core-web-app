@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 import { Button } from '@/ui/molecules/button';
 
@@ -11,7 +10,7 @@ import { formatDateTime } from '../../../shared/format';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { Loaded } from '../../../shared/load-state';
 import { PageHeader } from '../../../shared/page-header';
-import { AdminLink, adminHref } from '../../../shell/admin-link';
+import { AdminLink } from '../../../shell/admin-link';
 import { CapabilityGate } from '../../../shell/capability-gate';
 import { listProjectAccounts } from '../api';
 import { ACCOUNT_TYPE_LABELS, accountingHref, accountLinks } from '../helpers';
@@ -34,7 +33,6 @@ const PROJECT_COLUMNS: Array<ISimpleColumn<TProjectAccount>> = [
 ];
 
 function AccountView({ account }: { account: TAccount }) {
-  const router = useRouter();
   const isLab = account.account_type === AccountType.VirtualLab;
   const isProject = account.account_type === AccountType.Project;
 
@@ -88,7 +86,6 @@ function AccountView({ account }: { account: TAccount }) {
             dataSource={PROJECTS_SOURCE}
             queryKey={adminQueryKeys.accountingProjects(account.id)}
             params={{ vlabId: account.id }}
-            onRowClick={(project) => router.push(adminHref('account', project.id))}
           />
         </>
       )}

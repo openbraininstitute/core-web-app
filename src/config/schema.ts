@@ -57,7 +57,11 @@ const configFields = {
   LAUNCH_SYSTEM_URL: { schema: z.url().optional(), public: true },
   LOGBOOK_URL: { schema: z.url().optional(), public: true },
   LOGBOOK_COLLABORATION_HIDDEN_PAUSE_S: {
-    schema: z.coerce.number().int().min(0).default(300),
+    schema: z.coerce.number().int().min(0).default(60),
+    public: true,
+  },
+  LOGBOOK_COLLABORATION_BLUR_PAUSE_S: {
+    schema: z.coerce.number().int().min(0).default(600),
     public: true,
   },
   LOGBOOK_UPLOAD_MAX_MB: { schema: z.coerce.number().int().min(1).default(100), public: true },

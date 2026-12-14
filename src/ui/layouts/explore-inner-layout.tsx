@@ -9,9 +9,11 @@ import type { ReactNode } from 'react';
 
 type Props = {
   children: ReactNode;
+  /** Merged last: replaces the frame where the layout is embedded. */
+  className?: string;
 };
 
-export function DataInnerLayout({ children }: Props) {
+export function DataInnerLayout({ children, className }: Props) {
   const { mdv, setMdv } = useMiniDetailView();
   useSelectEntityClickEvent((ev) => {
     setMdv(ev.detail.display);
@@ -22,7 +24,8 @@ export function DataInnerLayout({ children }: Props) {
       id="data-inner-layout"
       className={cn(
         'bg-background border-neutral-2 mx-2 mb-2 ml-3 grid h-full max-h-[calc(100vh-8rem)] w-[calc(100%-10px)]',
-        'gap-4 overflow-hidden rounded-2xl border p-2 [grid-area:main]'
+        'gap-4 overflow-hidden rounded-2xl border p-2 [grid-area:main]',
+        className
       )}
       initial={false}
       animate={{

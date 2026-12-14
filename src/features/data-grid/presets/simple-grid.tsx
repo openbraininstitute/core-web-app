@@ -30,6 +30,7 @@ import type {
   IColumnModel,
   IGridDataSource,
   IGridPage,
+  IStatePersistence,
   OperatorRegistry,
   TSelectionMode,
   TSortModel,
@@ -145,6 +146,12 @@ export interface ISimpleGridProps<Row> {
   /** Extra classes for the grid wrapper. */
   className?: string;
   onRowClick?: (row: Row) => void;
+  /** Lets the user select and copy cell text. */
+  cellTextSelection?: boolean;
+  /** Key the `persistence` adapters load and save the grid's state under. */
+  instanceKey?: string;
+  /** Activates the enhanced engine. */
+  persistence?: IStatePersistence[];
 
   /**
    * Enable per-column header filter popovers; only columns declaring a `filter` show
@@ -329,6 +336,7 @@ function SimpleGridBasic<Row>({
   pinnedColumnBorder = true,
   className,
   onRowClick,
+  cellTextSelection,
   noRowsText,
 }: ISimpleGridProps<Row>) {
   const [mounted, setMounted] = useState(false);
@@ -433,6 +441,8 @@ function SimpleGridBasic<Row>({
         paginationPageSize={pageSize}
         paginationPageSizeSelector={false}
         suppressCellFocus
+        enableCellTextSelection={cellTextSelection}
+        ensureDomOrder={cellTextSelection}
         animateRows={false}
         headerHeight={hideHeader ? 0 : 48}
         rowHeight={rowHeight}
@@ -461,7 +471,11 @@ export function SimpleGrid<Row>(props: ISimpleGridProps<Row>) {
   // Server mode and a `cellRenderers` registry both need the enhanced engine;
   // `SimpleGridBasic` ignores the registry and leaves keyed columns blank.
   const enhanced = Boolean(
-    props.filterable || props.showColumnChooser || props.serverSide || props.cellRenderers
+    props.filterable ||
+      props.showColumnChooser ||
+      props.serverSide ||
+      props.cellRenderers ||
+      props.persistence
   );
   if (!enhanced) return <SimpleGridBasic {...props} />;
 
@@ -495,6 +509,9 @@ export function SimpleGrid<Row>(props: ISimpleGridProps<Row>) {
       operators={props.operators}
       cellRenderers={props.cellRenderers}
       onRowClick={props.onRowClick}
+      cellTextSelection={props.cellTextSelection}
+      instanceKey={props.instanceKey}
+      persistence={props.persistence}
       className={cn(
         props.className,
         props.pinnedColumnBorder === false ? NO_PINNED_BORDER_CLASS : undefined

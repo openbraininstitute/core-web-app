@@ -1,9 +1,10 @@
 import { isNil, isNotNil } from 'es-toolkit';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { match } from 'ts-pattern';
 
 import { DROPDOWN_ITEM, POPOVER_PANEL } from '@/features/logbook/constants';
-import { tabKey } from '@/features/logbook/log/open-tabs';
+import { moveFocus } from '@/features/logbook/helpers';
+import { tabKey } from '@/features/logbook/log/page-stack';
+import { FocusAxis } from '@/features/logbook/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,32 +25,18 @@ const ICON_SLOT = 'grid size-6 flex-none place-items-center';
 
 function TitleField({
   title,
-  label,
-  focus,
   onRename,
-  onDone,
 }: {
   readonly title: string;
-  readonly label: string;
-  readonly focus: boolean;
   readonly onRename: (name: string) => Promise<unknown>;
-  readonly onDone: () => void;
 }) {
-  const field = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(title);
   const [seen, setSeen] = useState(title);
   if (seen !== title) {
     setSeen(title);
     setValue(title);
   }
-  // `focus` is fixed for the field's life, so this runs once, when the field opens.
-  useEffect(() => {
-    if (!focus) return;
-    field.current?.focus();
-    field.current?.select();
-  }, [focus]);
   const save = (): void => {
-    onDone();
     const name = value.trim();
     if (name.length === 0 || name === title) {
       setValue(title);
@@ -61,10 +48,9 @@ function TitleField({
     input.closest<HTMLElement>('[role="tab"]')?.focus();
   return (
     <input
-      ref={field}
       className="w-full min-w-0 truncate rounded-[6px] border-0 bg-transparent p-0 text-[13px] font-bold text-primary-9 outline-none focus:bg-soft"
-      aria-label={label}
-      title={label}
+      aria-label="Name of the log"
+      title="Name of the log"
       value={value}
       maxLength={300}
       onChange={(event) => setValue(event.target.value)}
@@ -151,7 +137,6 @@ export function EditorTabs(props: IEditorTabsProps) {
   const activeAt = tabs.findIndex((item) => tabKey(item.tab) === active);
   const strip = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState(false);
-  const [editing, setEditing] = useState<string | null>(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-run when tabs open or close
   useEffect(() => {
@@ -170,27 +155,11 @@ export function EditorTabs(props: IEditorTabsProps) {
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [active, tabs.length]);
 
-  const moveFocus = (from: HTMLElement, key: string): boolean => {
-    const all = [...(strip.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])];
-    const at = all.indexOf(from);
-    const to = match(key)
-      .with('ArrowRight', () => (at + 1) % all.length)
-      .with('ArrowLeft', () => (at - 1 + all.length) % all.length)
-      .with('Home', () => 0)
-      .with('End', () => all.length - 1)
-      .otherwise(() => null);
-    if (isNil(to) || at < 0) return false;
-    all[to]?.focus();
-    return true;
-  };
-
-  const startRename = (item: IEditorTab): void => {
-    if (!item.pinned && isNotNil(item.onRename)) setEditing(tabKey(item.tab));
-  };
-
   const keys = (item: IEditorTab) => (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
-    if (moveFocus(event.currentTarget, event.key)) {
+    const items = [...(strip.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])];
+    const from = event.currentTarget;
+    if (isNotNil(moveFocus({ items, from, key: event.key, axis: FocusAxis.Row }))) {
       event.preventDefault();
       return;
     }
@@ -198,7 +167,6 @@ export function EditorTabs(props: IEditorTabsProps) {
       event.preventDefault();
       props.onSelect(item.tab);
     }
-    if (event.key === 'F2') startRename(item);
     if ((event.key === 'Delete' || event.key === 'Backspace') && !item.pinned)
       props.onClose(item.tab);
   };
@@ -235,23 +203,12 @@ export function EditorTabs(props: IEditorTabsProps) {
                 title={item.hint}
                 data-testid="logbook-tab"
                 onClick={() => props.onSelect(item.tab)}
-                onDoubleClick={(event) => {
-                  if (event.target instanceof Element && isNotNil(event.target.closest('button')))
-                    return;
-                  startRename(item);
-                }}
                 onKeyDown={keys(item)}
               >
                 <span className="flex flex-none">{item.icon}</span>
                 <span className="flex min-w-0 flex-1">
-                  {isNotNil(item.onRename) && (item.pinned ? selected : editing === key) ? (
-                    <TitleField
-                      title={item.label}
-                      label={item.pinned ? 'Name of the log' : 'Name of the page'}
-                      focus={!item.pinned}
-                      onRename={item.onRename}
-                      onDone={() => setEditing(null)}
-                    />
+                  {isNotNil(item.onRename) && selected ? (
+                    <TitleField title={item.label} onRename={item.onRename} />
                   ) : (
                     <span className="truncate">{item.label}</span>
                   )}

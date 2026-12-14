@@ -158,8 +158,8 @@ export function LandingTileStage({
         engine.current?.setArtworkLayout(null);
         const scale = Math.max(0.01, Math.min(width / 1920, height / stageH));
         composition.style.setProperty('--stage-scale', String(scale));
-        composition.style.left = `${(width / scale - 1920) / 2}px`;
-        composition.style.top = `${(height / scale - stageH) / 2}px`;
+        composition.style.left = `${(width - 1920 * scale) / 2}px`;
+        composition.style.top = `${(height - stageH * scale) / 2}px`;
       }
       window.dispatchEvent(new Event(LANDING_LAID_OUT));
       placeLabel();

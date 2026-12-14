@@ -27,52 +27,35 @@ const renderTabs = (tabs: readonly IEditorTab[], onSelect = vi.fn()) =>
     />
   );
 
-test('a double click on a page tab opens its name field; Enter saves the new name', () => {
-  const onRename = vi.fn(async () => {});
-  renderTabs([tab('main', true), tab('a', false, onRename)]);
-  const [, a] = screen.getAllByTestId('logbook-tab');
-  fireEvent.doubleClick(screen.getByText('Page a'));
-  const field = screen.getByRole('textbox', { name: 'Name of the page' });
-  expect(document.activeElement).toBe(field);
-  fireEvent.change(field, { target: { value: 'Results' } });
-  fireEvent.keyDown(field, { key: 'Enter' });
-  expect(onRename).toHaveBeenCalledWith('Results');
-  expect(document.activeElement).toBe(a);
-  expect(screen.queryByRole('textbox', { name: 'Name of the page' })).toBeNull();
-});
-
-test('F2 opens the name field; a tab without rename (a file, read-only) never does', () => {
-  renderTabs([
-    tab('main', true),
-    tab(
-      'a',
-      false,
-      vi.fn(async () => {})
-    ),
-    tab('b'),
-  ]);
-  const [, a, b] = screen.getAllByTestId('logbook-tab');
-  fireEvent.doubleClick(b as HTMLElement);
-  expect(screen.queryByRole('textbox')).toBeNull();
-  fireEvent.keyDown(a as HTMLElement, { key: 'F2' });
-  expect(screen.getByRole('textbox', { name: 'Name of the page' })).toBeDefined();
-});
+const NAME = { name: 'Name of the log' };
 
 const openField = () => {
   const onRename = vi.fn(async () => {});
-  renderTabs([tab('main', true), tab('a', false, onRename)]);
-  const [, a] = screen.getAllByTestId('logbook-tab');
-  fireEvent.keyDown(a as HTMLElement, { key: 'F2' });
-  const field = screen.getByRole('textbox', { name: 'Name of the page' });
-  return { onRename, a, field };
+  renderTabs([tab('main', true, onRename), tab('a')]);
+  const [main] = screen.getAllByTestId('logbook-tab');
+  return { onRename, main, field: screen.getByRole('textbox', NAME) };
 };
 
-test('Escape drops the typed name, closes the field and puts focus back on the tab', async () => {
-  const { onRename, a, field } = openField();
+test('the open log tab shows its name field; a tab without rename (a file) shows none', () => {
+  openField();
+  expect(screen.getAllByRole('textbox')).toHaveLength(1);
+});
+
+test('Enter saves the new name and puts focus back on the tab', () => {
+  const { onRename, main, field } = openField();
+  fireEvent.change(field, { target: { value: 'Results' } });
+  fireEvent.keyDown(field, { key: 'Enter' });
+  expect(document.activeElement).toBe(main);
+  fireEvent.blur(field);
+  expect(onRename).toHaveBeenCalledWith('Results');
+});
+
+test('Escape drops the typed name and puts focus back on the tab', async () => {
+  const { onRename, main, field } = openField();
   fireEvent.change(field, { target: { value: 'Typo' } });
   fireEvent.keyDown(field, { key: 'Escape' });
-  await waitFor(() => expect(document.activeElement).toBe(a));
-  expect(screen.queryByRole('textbox', { name: 'Name of the page' })).toBeNull();
+  await waitFor(() => expect(document.activeElement).toBe(main));
+  expect((field as HTMLInputElement).value).toBe('Page main');
   expect(onRename).not.toHaveBeenCalled();
 });
 
@@ -85,11 +68,11 @@ test('leaving the field saves the new name', () => {
 
 test.each([
   ['an empty name', '   '],
-  ['the same name', 'Page a'],
+  ['the same name', 'Page main'],
 ])('%s saves nothing', (_case, value) => {
   const { onRename, field } = openField();
   fireEvent.change(field, { target: { value } });
-  fireEvent.keyDown(field, { key: 'Enter' });
+  fireEvent.blur(field);
   expect(onRename).not.toHaveBeenCalled();
 });
 

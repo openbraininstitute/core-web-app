@@ -5,8 +5,8 @@ import { motion } from 'motion/react';
 import Link from 'next/link';
 
 import { config } from '@/config';
+import { DEFAULT_GET_STARTED_VIDEO_SLUG } from '@/features/learn/tutorials/constants';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
-import { DEFAULT_GET_STARTED_VIDEO_SLUG } from '@/ui/segments/project/get-started/query';
 
 export function TutorialNotFound() {
   const { virtualLabId, projectId } = useWorkspace();

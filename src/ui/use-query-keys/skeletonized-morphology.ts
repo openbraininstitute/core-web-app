@@ -11,14 +11,4 @@ export const keyBuilderSkeletonizedMorphology = {
     `${prefix}/morphology`,
     { ...scope, sha256 },
   ],
-  /** The morphologies a skeletonization run generated. */
-  generated: ({
-    morphologyIds,
-    virtualLabId,
-    projectId,
-  }: {
-    morphologyIds: string[];
-    virtualLabId?: string;
-    projectId?: string;
-  }) => [`${prefix}/generated`, { morphologyIds, virtualLabId, projectId }],
 };

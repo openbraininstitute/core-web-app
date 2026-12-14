@@ -54,8 +54,8 @@ export function LandingCubeBackdrop({ active }: { active: boolean }) {
       const phone = width < 800 && height > width;
       const scale = phone ? Math.min(width / 1000, 0.39) : Math.min(width / 1920, height / 1080);
       composition.style.setProperty('--stage-scale', String(scale));
-      composition.style.left = phone ? '0px' : `${(width - 1920 * scale) / 2 / scale}px`;
-      composition.style.top = phone ? '0px' : `${(height - 1080 * scale) / 2 / scale}px`;
+      composition.style.left = phone ? '0px' : `${(width - 1920 * scale) / 2}px`;
+      composition.style.top = phone ? '0px' : `${(height - 1080 * scale) / 2}px`;
     });
     resize.observe(container);
     const opened = container.getBoundingClientRect();

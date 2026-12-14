@@ -1,3 +1,4 @@
+import { connection } from 'next/server';
 import { getServerSession, type NextAuthOptions, type Session, type TokenSet } from 'next-auth';
 
 import { AUTH_PROXY_REDIRECT_TARGET_COOKIE } from '@/auth/constants';
@@ -277,12 +278,15 @@ export const authOptions: NextAuthOptions = {
   },
 } satisfies NextAuthOptions;
 
-function auth(
+async function auth(
   ...args:
     | [GetServerSidePropsContext['req'], GetServerSidePropsContext['res']]
     | [NextApiRequest, NextApiResponse]
     | []
 ) {
+  // the session is request-time data: next-auth reads the clock to check it, which Cache
+  // Components allows only after `connection()`
+  if (args.length === 0) await connection();
   return getServerSession(...args, authOptions);
 }
 

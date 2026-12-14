@@ -10,7 +10,7 @@ import type { AnyExtension } from '@tiptap/core';
 
 // The server reads the same Yjs fragment name.
 
-// Top-level blocks carry a stable `id` so agents, history and preview can name them.
+// Top-level blocks carry a stable `id` so agents and history can name them.
 export const BLOCK_TYPES = [
   'paragraph',
   'heading',

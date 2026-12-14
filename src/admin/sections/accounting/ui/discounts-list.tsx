@@ -50,6 +50,24 @@ const COLUMNS: Array<ISimpleColumn<TDiscount>> = [
   },
 ];
 
+const discountRowId = (discount: TDiscount) =>
+  `${discount.id}:${windowStatus(discount)}:${discount.discount}:${discount.valid_from}:${discount.valid_to}`;
+
+/** A lab's discounts, newest first. */
+export function LabDiscountsGrid({ vlabId, urlKey }: { vlabId: string; urlKey: string }) {
+  return (
+    <AdminPagedGrid<TDiscount>
+      what="discounts"
+      urlKey={urlKey}
+      columns={COLUMNS.filter(({ id }) => id !== 'vlab_id')}
+      getRowId={discountRowId}
+      dataSource={DISCOUNTS_SOURCE}
+      queryKey={adminQueryKeys.accountingDiscounts()}
+      params={{ vlab_id: vlabId } satisfies TDiscountFilters}
+    />
+  );
+}
+
 export function DiscountsList() {
   const lab = useIdFilter(AccountingFilter.Vlab, 'Lab');
 
@@ -73,9 +91,7 @@ export function DiscountsList() {
         fill
         what="discounts"
         columns={COLUMNS}
-        getRowId={(discount) =>
-          `${discount.id}:${windowStatus(discount)}:${discount.discount}:${discount.valid_from}:${discount.valid_to}`
-        }
+        getRowId={discountRowId}
         dataSource={DISCOUNTS_SOURCE}
         queryKey={adminQueryKeys.accountingDiscounts()}
         params={{ vlab_id: lab.id } satisfies TDiscountFilters}

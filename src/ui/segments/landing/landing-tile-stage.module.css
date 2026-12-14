@@ -16,8 +16,8 @@
   --field-shift: 0px;
   /* Dimensionless fit available at first paint, before React/ResizeObserver. */
   --stage-scale: min(tan(atan2(100cqw, 1920px)), tan(atan2(100cqh, 1080px)));
-  left: calc((100cqw / var(--stage-scale) - 1920px) / 2);
-  top: calc((100cqh / var(--stage-scale) - 1080px) / 2);
+  left: calc((100cqw - 1920px * var(--stage-scale)) / 2);
+  top: calc((100cqh - 1080px * var(--stage-scale)) / 2);
   /* the logo over the words in the left third, the way in under them, all together (382 px tall) centred down the page */
   --words-left: 150px;
   /* the slogan, "Try it now" and "Start free" centred on one upright line, as a group level with the central tile
@@ -33,8 +33,8 @@
   position: absolute;
   width: 1920px;
   height: 1080px;
-  /* zoom, not a transform: a transform would cut the tiles and pictures off the background they multiply onto */
-  zoom: var(--stage-scale, 1);
+  transform: scale(var(--stage-scale, 1));
+  transform-origin: 0 0;
 }
 .tiles {
   position: absolute;
@@ -314,7 +314,7 @@
     position: relative;
     width: 100%;
     height: 100%;
-    zoom: 1;
+    transform: none;
   }
   .tiles,
   .picks {
@@ -539,7 +539,7 @@
     position: absolute;
     width: 100%;
     height: 100%;
-    zoom: 1;
+    transform: none;
   }
   .tiles,
   .picks {

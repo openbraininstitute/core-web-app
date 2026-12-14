@@ -4,6 +4,7 @@ import { getTaskResult } from '@/api/entitycore/queries/task';
 import { TaskResultType } from '@/api/entitycore/types/entities/task-result';
 import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import { retrieveEntity } from '@/entity-configuration/domain/requests';
 import { resolveOutputStrategy } from '@/features/scan-config/outputs/registry';
 import { ActivityCustomFileRenderer, isAssetBackedFile } from '@/features/scan-config/types';
 
@@ -12,6 +13,11 @@ import type { TOutputEntity, TResolvedOutput } from '@/features/scan-config/outp
 vi.mock('@/api/entitycore/queries/task', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/entitycore/queries/task')>()),
   getTaskResult: vi.fn(),
+}));
+
+vi.mock('@/entity-configuration/domain/requests', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/entity-configuration/domain/requests')>()),
+  retrieveEntity: vi.fn(),
 }));
 
 function makeResolved(entity: Partial<TOutputEntity>, strategyId = 'circuit'): TResolvedOutput {
@@ -144,6 +150,32 @@ describe('workflow output strategies', () => {
     expect(files).toHaveLength(1);
     expect(files?.[0].renderer).toBe(ActivityCustomFileRenderer.MiniDetailView);
     expect(files?.[0].name).toBe('Extracted circuit');
+  });
+
+  it('resolves a cell morphology ref to a mini-detail row of that morphology', async () => {
+    const morphology = {
+      id: 'morph-id',
+      name: 'L5 TPC morphology',
+      type: EntityTypeDict.CellMorphology,
+    };
+    vi.mocked(retrieveEntity).mockResolvedValue(morphology as never);
+    const ref = { id: 'morph-id', type: ExtendedEntitiesTypeDict.CellMorphology };
+    const strategy = resolveOutputStrategy(ref);
+
+    const resolved = await strategy?.resolve({ ref, context: {} as never });
+    const files = resolved ? strategy?.toFiles(resolved) : undefined;
+
+    expect(retrieveEntity).toHaveBeenCalledWith(
+      expect.objectContaining({ type: ExtendedEntitiesTypeDict.CellMorphology, id: 'morph-id' })
+    );
+    expect(files).toHaveLength(1);
+    const row = files?.[0];
+    expect(row?.renderer).toBe(ActivityCustomFileRenderer.MiniDetailView);
+    expect(row?.name).toBe('L5 TPC morphology');
+    expect(row && !isAssetBackedFile(row) ? row.dataType : undefined).toBe(
+      ExtendedEntitiesTypeDict.CellMorphology
+    );
+    expect(row && !isAssetBackedFile(row) ? row.entity : undefined).toBe(morphology);
   });
 
   it('shows a me-model (which carries no top-level asset) as a mini-detail entity row', () => {

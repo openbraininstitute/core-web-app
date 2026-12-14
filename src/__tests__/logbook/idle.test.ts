@@ -1,16 +1,20 @@
 import { WebSocketStatus } from '@hocuspocus/provider';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { coolWhenAcked, pauseWhenHidden } from '@/features/logbook/collaboration/idle';
+import { coolWhenAcked, pauseWhenAway } from '@/features/logbook/collaboration/idle';
 import { RECHECK_MS } from '@/features/logbook/constants';
 
-import type { IPausableSocket } from '@/features/logbook/types';
+import type { IPausableSocket, TWindowEvent } from '@/features/logbook/types';
 
 const MINUTE = 60_000;
 
 class FakePage {
   visibilityState: DocumentVisibilityState = 'visible';
+  focused = true;
   #listeners = new Set<() => void>();
+  hasFocus(): boolean {
+    return this.focused;
+  }
   addEventListener(_type: 'visibilitychange', listener: () => void): void {
     this.#listeners.add(listener);
   }
@@ -23,6 +27,24 @@ class FakePage {
   }
   get listeners(): number {
     return this.#listeners.size;
+  }
+}
+
+class FakeView {
+  #listeners = new Map<string, Set<() => void>>();
+  constructor(readonly page: FakePage) {}
+  addEventListener(type: TWindowEvent, listener: () => void): void {
+    this.#listeners.set(type, (this.#listeners.get(type) ?? new Set()).add(listener));
+  }
+  removeEventListener(type: TWindowEvent, listener: () => void): void {
+    this.#listeners.get(type)?.delete(listener);
+  }
+  fire(type: TWindowEvent): void {
+    if (type === 'focus' || type === 'blur') this.page.focused = type === 'focus';
+    for (const listener of this.#listeners.get(type) ?? []) listener();
+  }
+  get listeners(): number {
+    return [...this.#listeners.values()].reduce((sum, set) => sum + set.size, 0);
   }
 }
 
@@ -41,20 +63,32 @@ class FakeSocket implements IPausableSocket {
 }
 
 let page: FakePage;
+let view: FakeView;
 let socket: FakeSocket;
 let unsent = false;
 beforeEach(() => {
   vi.useFakeTimers();
   page = new FakePage();
+  view = new FakeView(page);
   socket = new FakeSocket();
   unsent = false;
 });
 afterEach(() => vi.useRealTimers());
 
+const away = (waits: { hiddenMs?: number; blurMs?: number } = {}) =>
+  pauseWhenAway({
+    socket,
+    unsent: () => unsent,
+    hiddenMs: waits.hiddenMs ?? MINUTE,
+    blurMs: waits.blurMs ?? 10 * MINUTE,
+    page,
+    view,
+  });
+
 test('a hidden tab lets go of its socket after the pause, and takes it again when shown', () => {
-  pauseWhenHidden(socket, () => unsent, 5 * MINUTE, page);
+  away();
   page.show('hidden');
-  vi.advanceTimersByTime(5 * MINUTE - 1);
+  vi.advanceTimersByTime(MINUTE - 1);
   expect(socket.calls).toEqual([]);
   vi.advanceTimersByTime(1);
   expect(socket.calls).toEqual(['disconnect']);
@@ -63,42 +97,112 @@ test('a hidden tab lets go of its socket after the pause, and takes it again whe
 });
 
 test('shown again before the pause: the socket is never touched', () => {
-  pauseWhenHidden(socket, () => unsent, 5 * MINUTE, page);
+  away();
   page.show('hidden');
-  vi.advanceTimersByTime(4 * MINUTE);
+  vi.advanceTimersByTime(MINUTE / 2);
   page.show('visible');
-  vi.advanceTimersByTime(10 * MINUTE);
+  vi.advanceTimersByTime(60 * MINUTE);
   expect(socket.calls).toEqual([]);
 });
 
-test('a visible tab is never paused, however long nobody types', () => {
-  pauseWhenHidden(socket, () => unsent, 5 * MINUTE, page);
+test('a shown, focused window is never paused, however long nobody types', () => {
+  away();
+  vi.advanceTimersByTime(60 * MINUTE);
+  expect(socket.calls).toEqual([]);
+});
+
+test('another app in front lets go after the blur pause, and focus takes it again', () => {
+  away();
+  view.fire('blur');
+  vi.advanceTimersByTime(10 * MINUTE - 1);
+  expect(socket.calls).toEqual([]);
+  vi.advanceTimersByTime(1);
+  expect(socket.calls).toEqual(['disconnect']);
+  view.fire('focus');
+  expect(socket.calls).toEqual(['disconnect', 'connect']);
+});
+
+test('back in front before the blur pause: the socket is never touched', () => {
+  away();
+  view.fire('blur');
+  vi.advanceTimersByTime(9 * MINUTE);
+  view.fire('focus');
+  vi.advanceTimersByTime(60 * MINUTE);
+  expect(socket.calls).toEqual([]);
+});
+
+test('a blurred window then hidden counts the shorter hidden pause from then', () => {
+  away();
+  view.fire('blur');
+  vi.advanceTimersByTime(5 * MINUTE);
+  page.show('hidden');
+  vi.advanceTimersByTime(MINUTE);
+  expect(socket.calls).toEqual(['disconnect']);
+});
+
+test('shown again behind another app: stays paused until the window has focus', () => {
+  away();
+  view.fire('blur');
+  page.show('hidden');
+  vi.advanceTimersByTime(MINUTE);
+  page.show('visible');
+  vi.advanceTimersByTime(60 * MINUTE);
+  expect(socket.calls).toEqual(['disconnect']);
+  view.fire('focus');
+  expect(socket.calls).toEqual(['disconnect', 'connect']);
+  view.fire('blur');
+  vi.advanceTimersByTime(10 * MINUTE);
+  expect(socket.calls).toEqual(['disconnect', 'connect', 'disconnect']);
+});
+
+test('a key or a click in a focused page takes the socket again, even with no focus event', () => {
+  away();
+  page.show('hidden');
+  vi.advanceTimersByTime(MINUTE);
+  page.focused = false;
+  page.show('visible');
+  view.fire('keydown');
+  expect(socket.calls).toEqual(['disconnect']);
+  page.focused = true;
+  view.fire('pointerdown');
+  expect(socket.calls).toEqual(['disconnect', 'connect']);
+  view.fire('keydown');
+  expect(socket.calls).toEqual(['disconnect', 'connect']);
+});
+
+test('focus inside an iframe of the page blurs the window but keeps the socket', () => {
+  away();
+  view.fire('blur');
+  page.focused = true;
   vi.advanceTimersByTime(60 * MINUTE);
   expect(socket.calls).toEqual([]);
 });
 
 test('unacknowledged changes hold the pause until the server has them', () => {
   unsent = true;
-  pauseWhenHidden(socket, () => unsent, 5 * MINUTE, page);
+  away();
   page.show('hidden');
-  vi.advanceTimersByTime(5 * MINUTE + RECHECK_MS);
+  vi.advanceTimersByTime(MINUTE + RECHECK_MS);
   expect(socket.calls).toEqual([]);
   unsent = false;
   vi.advanceTimersByTime(RECHECK_MS);
   expect(socket.calls).toEqual(['disconnect']);
 });
 
-test('a tab opened in the background counts from the start; 0 never pauses; stop cancels', () => {
+test('a tab opened in the background counts from the start; 0 turns a wait off; stop cancels', () => {
   page.visibilityState = 'hidden';
-  const stop = pauseWhenHidden(socket, () => unsent, 5 * MINUTE, page);
+  const stop = away();
   stop();
   vi.advanceTimersByTime(10 * MINUTE);
   expect(socket.calls).toEqual([]);
-  expect(page.listeners).toBe(0);
-  pauseWhenHidden(socket, () => unsent, 0, page);
-  expect(page.listeners).toBe(0);
-  pauseWhenHidden(socket, () => unsent, 5 * MINUTE, page);
-  vi.advanceTimersByTime(5 * MINUTE);
+  expect(page.listeners + view.listeners).toBe(0);
+  away({ hiddenMs: 0, blurMs: 0 });
+  expect(page.listeners + view.listeners).toBe(0);
+  away({ hiddenMs: 0 });
+  vi.advanceTimersByTime(60 * MINUTE);
+  expect(socket.calls).toEqual([]);
+  away();
+  vi.advanceTimersByTime(MINUTE);
   expect(socket.calls).toEqual(['disconnect']);
 });
 

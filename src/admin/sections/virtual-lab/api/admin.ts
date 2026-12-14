@@ -1,5 +1,8 @@
+import { ApiError } from '@/api/error';
 import { virtualLabRootApi } from '@/api/virtual-lab-svc/utils';
 import { compactRecord } from '@/utils/dictionary';
+
+import { allPages } from '../../../shared/all-pages';
 
 import type { TUserRole } from '@/api/virtual-lab-svc/validation';
 import type { VlmResponse } from '@/types/virtual-lab/common';
@@ -31,6 +34,7 @@ import type {
   PaymentFilters,
   PromotionFilters,
   SubscriptionFilters,
+  TIdMatches,
 } from './admin-types';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json', accept: 'application/json' };
@@ -98,7 +102,8 @@ export const listLabs = (
   signal?: AbortSignal
 ) => getJson<Paged<AdminLab>>('/labs', params, signal);
 
-export const getLab = (vlabId: string) => getJson<AdminLab>(at`/labs/${vlabId}`);
+export const getLab = (vlabId: string, signal?: AbortSignal) =>
+  getJson<AdminLab>(at`/labs/${vlabId}`, undefined, signal);
 
 export const updateLab = (vlabId: string, update: AdminLabUpdate) =>
   patchJson(at`/labs/${vlabId}`, update);
@@ -125,7 +130,59 @@ export const listProjects = (
   signal?: AbortSignal
 ) => getJson<Paged<AdminProject>>('/projects', params, signal);
 
-export const getProject = (projectId: string) => getJson<AdminProject>(at`/projects/${projectId}`);
+const PROJECTS_PAGE = 100;
+
+/** Every project of a lab, deleted ones included. */
+export const listAllLabProjects = (vlabId: string, signal?: AbortSignal) =>
+  allPages(PROJECTS_PAGE, (page) =>
+    listProjects(
+      { virtual_lab_id: vlabId, include_deleted: true, page, page_size: PROJECTS_PAGE },
+      signal
+    )
+  );
+
+export const getProject = (projectId: string, signal?: AbortSignal) =>
+  getJson<AdminProject>(at`/projects/${projectId}`, undefined, signal);
+
+const MISSING_STATUSES = [404, 422];
+
+async function orMissing<T>(request: Promise<T>) {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof ApiError && MISSING_STATUSES.includes(error.cause?.status ?? 0)) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+const settledValue = <T>(result: PromiseSettledResult<T | null>) =>
+  result.status === 'fulfilled' ? result.value : null;
+
+const settledError = (result: PromiseSettledResult<unknown>) =>
+  result.status === 'rejected' ? result.reason : undefined;
+
+/** Deleted labs and projects included. A failed half only fails the lookup if nothing was found. */
+export async function lookUpIds(
+  labId: string | null,
+  projectId: string | null,
+  signal?: AbortSignal
+): Promise<TIdMatches> {
+  const [labResult, projectResult] = await Promise.allSettled([
+    labId ? orMissing(getLab(labId, signal)) : null,
+    projectId ? orMissing(getProject(projectId, signal)) : null,
+  ]);
+  const matches = {
+    lab: settledValue(labResult),
+    project: settledValue(projectResult),
+    labError: settledError(labResult),
+    projectError: settledError(projectResult),
+  };
+  const error = matches.labError ?? matches.projectError;
+  if (error && !matches.lab && !matches.project) throw error;
+  return matches;
+}
 
 export const updateProject = (projectId: string, update: AdminProjectUpdate) =>
   patchJson(at`/projects/${projectId}`, update);

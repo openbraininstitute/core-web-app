@@ -339,6 +339,50 @@ export type TAction<Values, Result = null> = {
   failed: string;
 };
 
+/** Where a lab's credits sit, one row per account on its Credits card. */
+export const CreditAccountKind = { Lab: 'lab', Project: 'project' } as const;
+export type TCreditAccountKind = (typeof CreditAccountKind)[keyof typeof CreditAccountKind];
+
+export type TCreditAccount = {
+  id: string;
+  kind: TCreditAccountKind;
+  name: string;
+  balance: string;
+  /** Held in the project's reserve for its running jobs. */
+  held: string;
+  enabled: boolean;
+  deleted: boolean;
+};
+
+export const CreditMode = { Add: 'add', Move: 'move', TakeBack: 'take-back' } as const;
+export type TCreditMode = (typeof CreditMode)[keyof typeof CreditMode];
+
+/** Manage credits' form; `from` is the lab's id for the whole lab when taking back. */
+export type TCreditValues = { mode: TCreditMode; from?: string; to?: string; amount?: string };
+
+export const CreditCall = {
+  TopUp: 'top-up',
+  Grant: 'grant',
+  Assign: 'assign',
+  Reverse: 'reverse',
+  Move: 'move',
+  DepleteProject: 'deplete-project',
+  DepleteLab: 'deplete-lab',
+} as const;
+
+/** The one accounting write a Manage credits choice makes. */
+export type TCreditCall =
+  | { call: typeof CreditCall.TopUp; body: TTopUpBody }
+  | { call: typeof CreditCall.Grant; body: TGrantBody }
+  | { call: typeof CreditCall.Assign; body: TAssignBody }
+  | { call: typeof CreditCall.Reverse; body: TReverseBody }
+  | { call: typeof CreditCall.Move; body: TMoveBody }
+  | { call: typeof CreditCall.DepleteProject; body: TDepleteProjectBody }
+  | { call: typeof CreditCall.DepleteLab; body: TDepleteVlabBody };
+
+/** A project as virtual-lab-api names it. */
+export type TProjectName = { name: string; deleted: boolean };
+
 export type TPriceBody = z.infer<typeof PriceBody>;
 
 /** Price lists that bear on one scope; `truncated` when a list has more rows than it holds. */

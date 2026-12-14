@@ -11,7 +11,10 @@ import type {
   TSupportedEntityTypesForScanConfiguration,
 } from '@/features/scan-config/types';
 import type { TAnyWorkflowSeed } from '@/features/scan-config/workflow/seeding/workflow-seed';
-import type { TWorkflowTaskTypeBindings } from '@/features/scan-config/workflow/types';
+import type {
+  TScanConfigWorkflowI18n,
+  TWorkflowTaskTypeBindings,
+} from '@/features/scan-config/workflow/types';
 import type { TWorkflowSessionSelectionPayload } from '@/features/scan-config/workflow/workflow-session-selection';
 import type { Nullish } from '@/utils/type';
 
@@ -36,4 +39,6 @@ export type ScanConfigTemplateProps = {
   resolveSessionFromIdType?: (browseType: TExtendedEntitiesTypeDict) => string | undefined;
   seed?: TAnyWorkflowSeed;
   taskTypeBindings?: TWorkflowTaskTypeBindings;
+  i18n?: TScanConfigWorkflowI18n;
+  resultsTab?: TScanConfigTabs;
 };

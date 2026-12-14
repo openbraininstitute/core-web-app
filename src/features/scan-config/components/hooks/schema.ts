@@ -16,9 +16,11 @@ import { config } from '@/config';
 import { isPlainObject } from '@/features/scan-config/components/utils';
 import { createScanConfigStore } from '@/features/scan-config/store';
 import {
+  acceptsNull,
   type Config,
   type ConfigSchema,
   type ConfigValue,
+  isRootValueField,
   isSingleBlockElement,
   isType,
   ScanConfigUIElementDict,
@@ -247,6 +249,12 @@ function buildInitialConfigState(
   Object.entries(schema.properties).forEach(([k, v]) => {
     if (isType(v)) {
       state[k] = v.const;
+      return;
+    }
+
+    if (isRootValueField(v)) {
+      const value = safeInitialConfig[k] ?? v.default ?? (acceptsNull(v) ? null : undefined);
+      if (value !== undefined) state[k] = value;
       return;
     }
 
