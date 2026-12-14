@@ -1043,16 +1043,32 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     };
     const observer = new ResizeObserver(place);
     observer.observe(root);
-    const chapterNav = root.querySelector('[data-public-chapter-nav]');
-    if (chapterNav) observer.observe(chapterNav);
+    let chapterNav: Element | null = null;
+    const watchChapterNav = () => {
+      const found = root.querySelector('[data-public-chapter-nav]');
+      if (found === chapterNav) return;
+      if (chapterNav) observer.unobserve(chapterNav);
+      chapterNav = found;
+      if (chapterNav) observer.observe(chapterNav);
+      place();
+    };
+    const navMounts = new MutationObserver(watchChapterNav);
+    navMounts.observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-public-chapter-nav'],
+    });
     for (const section of sections.current) {
       const text = section?.querySelector('[data-chapter-text]');
       if (text) for (const child of text.children) observer.observe(child);
     }
     phone.addEventListener('change', place);
+    watchChapterNav();
     place();
     return () => {
       observer.disconnect();
+      navMounts.disconnect();
       phone.removeEventListener('change', place);
     };
   }, [ownLanding, rootVersion]);
