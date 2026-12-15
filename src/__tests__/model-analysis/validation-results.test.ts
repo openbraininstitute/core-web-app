@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { EntityTypeDict } from '@/api/entitycore/types';
-import { flattenValidationResults, isThumbnailResult } from '@/features/model-analysis/helpers';
+import {
+  EFEATURE_SCORE_RESULT_NAME,
+  flattenValidationResults,
+  isThumbnailResult,
+  latestResultPerName,
+  resolveValidationVerdict,
+  ValidationVerdict,
+} from '@/features/model-analysis/helpers';
 import { getDocumentation } from '@/features/model-analysis/viewer/container/hooks/dictionary';
 
 import type { TValidationResultNonUndefined } from '@/features/model-analysis/explorer/use-analysis';
@@ -105,5 +112,115 @@ describe('flattenValidationResults', () => {
 
     expect(card.documentation).toBeUndefined();
     expect(card.resultDescription).toBe(DESCRIPTION);
+  });
+});
+
+function run(id: string, name: string, creationDate: string, passed = true) {
+  return { id, name, creation_date: creationDate, passed };
+}
+
+describe('latestResultPerName', () => {
+  it('keeps the most recent result for each name', () => {
+    const results = [
+      run('old', EFEATURE_SCORE_RESULT_NAME, '2026-12-01T10:00:00Z', false),
+      run('figures', 'analysis_figures', '2026-12-01T10:00:00Z'),
+      run('new', EFEATURE_SCORE_RESULT_NAME, '2026-12-14T10:00:00Z'),
+    ];
+
+    expect(latestResultPerName(results).map(({ id }) => id)).toEqual(['new', 'figures']);
+  });
+
+  it('keeps the first result when dates are missing', () => {
+    const first = makeResult('a', 'Spiking', []);
+    const second = makeResult('b', 'Spiking', []);
+
+    expect(latestResultPerName([first, second])).toEqual([first]);
+  });
+
+  it('shows only the latest run in the cards', () => {
+    const older = {
+      ...makeResult('r1', 'Spiking', [{ id: 'a1', path: 'spiking.pdf', content_type: PDF }]),
+      creation_date: '2026-12-01T10:00:00Z',
+      passed: false,
+    };
+    const newer = {
+      ...makeResult('r2', 'Spiking', [{ id: 'a2', path: 'spiking.pdf', content_type: PDF }]),
+      creation_date: '2026-12-14T10:00:00Z',
+    };
+
+    const cards = flattenValidationResults([older, newer], undefined, EntityTypeDict.Memodel);
+
+    expect(cards.map(({ entityId, passed }) => [entityId, passed])).toEqual([['r2', true]]);
+  });
+});
+
+describe('resolveValidationVerdict', () => {
+  const score = run('s', EFEATURE_SCORE_RESULT_NAME, '2026-12-14T10:00:00Z');
+  const figures = run('f', 'analysis_figures', '2026-12-14T10:00:00Z');
+
+  it('is not validated for an e-model without an e-feature score result', () => {
+    expect(resolveValidationVerdict([figures], [{ passed: true }], EntityTypeDict.Emodel)).toBe(
+      ValidationVerdict.NotValidated
+    );
+  });
+
+  it('fails an e-model without an e-feature score result when a result failed', () => {
+    const failedFigures = { ...figures, passed: false };
+
+    expect(
+      resolveValidationVerdict([failedFigures], [{ passed: false }], EntityTypeDict.Emodel)
+    ).toBe(ValidationVerdict.Failed);
+  });
+
+  it.each([
+    [true, ValidationVerdict.Passed],
+    [false, ValidationVerdict.Failed],
+  ])('follows a text-only e-feature score result (passed=%s)', (scorePassed, expected) => {
+    const textOnlyScore = { ...score, passed: scorePassed };
+
+    expect(
+      resolveValidationVerdict([textOnlyScore, figures], [{ passed: true }], EntityTypeDict.Emodel)
+    ).toBe(expected);
+  });
+
+  it('ignores e-feature results from earlier runs', () => {
+    const staleProtocol = run(
+      'p',
+      'E-feature validation: IDrest_150',
+      '2026-12-01T10:00:01Z',
+      false
+    );
+    const currentProtocol = run(
+      'q',
+      'E-feature validation: APWaveform_200',
+      '2026-12-14T10:00:01Z'
+    );
+    const olderFigures = run('g', 'analysis_figures', '2026-12-01T09:00:00Z');
+
+    expect(
+      resolveValidationVerdict(
+        [score, currentProtocol, staleProtocol, olderFigures],
+        [{ passed: true }],
+        EntityTypeDict.Emodel
+      )
+    ).toBe(ValidationVerdict.Passed);
+    expect(
+      resolveValidationVerdict(
+        [score, { ...currentProtocol, passed: false }, staleProtocol],
+        [{ passed: true }],
+        EntityTypeDict.Emodel
+      )
+    ).toBe(ValidationVerdict.Failed);
+  });
+
+  it('keeps the AND of the cards for other entities', () => {
+    const textOnly = run('t', 'Memodel input resistance', '2026-12-14T10:00:00Z', false);
+
+    expect(
+      resolveValidationVerdict([textOnly, figures], [{ passed: true }], EntityTypeDict.Memodel)
+    ).toBe(ValidationVerdict.Passed);
+    expect(resolveValidationVerdict([figures], [{ passed: false }], EntityTypeDict.Memodel)).toBe(
+      ValidationVerdict.Failed
+    );
   });
 });

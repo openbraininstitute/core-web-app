@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown';
 import { Explanation } from '@/components/explanation';
 import { type TViewVariant, ViewVariant } from '@/constants';
 import { getEntityByCoreType } from '@/entity-configuration/domain/helpers';
+import { type TValidationVerdict, ValidationVerdict } from '@/features/model-analysis/helpers';
 import { detailViewLinkClass } from '@/ui/segments/detail-view/variant-styles';
 import { classNames } from '@/util/utils';
 import { cn } from '@/utils/css-class';
@@ -16,14 +17,20 @@ import styles from './validation-explanation.module.css';
 
 export interface ValidationExplanationProps {
   className?: string;
-  passed: boolean;
+  verdict: TValidationVerdict;
   entity: TRetrieveEntityOutput;
   variant?: TViewVariant;
 }
 
+const VERDICT_STYLES: Record<TValidationVerdict, string | undefined> = {
+  [ValidationVerdict.Passed]: styles.passed,
+  [ValidationVerdict.Failed]: styles.failed,
+  [ValidationVerdict.NotValidated]: styles.notValidated,
+};
+
 export function ValidationExplanation({
   className,
-  passed,
+  verdict,
   entity,
   variant = ViewVariant.Light,
 }: ValidationExplanationProps) {
@@ -41,9 +48,7 @@ export function ValidationExplanation({
           <div className={cn({ 'text-white': variant === ViewVariant.Default })}>
             {title} Validation
           </div>
-          <div className={passed ? styles.passed : styles.failed}>
-            {passed ? 'passed' : 'failed'}
-          </div>
+          <div className={VERDICT_STYLES[verdict]}>{verdict}</div>
         </>
       }
       className={classNames(styles.validationDescription, className)}

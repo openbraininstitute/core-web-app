@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { type TViewVariant, ViewVariant } from '@/constants';
+import { latestResultPerName, resolveValidationVerdict } from '@/features/model-analysis/helpers';
 import {
   useFlatValidationResults,
   useSelectedValidationResults,
@@ -34,14 +35,15 @@ export function ViewerContainer({
     return <div className={detailViewValueClass(variant)}>No validation results found</div>;
   }
 
-  const passed = flatValidationResults.reduce(
-    (accumulator, item) => accumulator && item.passed,
-    true
+  const verdict = resolveValidationVerdict(
+    latestResultPerName(validationResults),
+    flatValidationResults,
+    entity.type
   );
 
   return (
     <>
-      <ValidationExplanation passed={passed} entity={entity} variant={variant} />
+      <ValidationExplanation verdict={verdict} entity={entity} variant={variant} />
       <SelectAnalysis
         value={selectedId}
         onChange={setSelectedId}

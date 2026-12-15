@@ -27,11 +27,12 @@ export default function Analysis({
 }) {
   const workspace = useWorkspace();
   const { id } = useParams<{ id: string }>();
-  const { data, error, isLoading } = useAnalysis({ workspace, id });
+  // The verdict needs every result, so wait for all pages rather than judging the first one.
+  const { data, error, isLoading, hasNextPage } = useAnalysis({ workspace, id });
   const { data: rin, isLoading: loadingRin } = useInputResistance({ entity });
   const entityConfig = getEntityByCoreType({ type: entity.type });
 
-  if (isLoading || loadingRin) {
+  if (isLoading || (hasNextPage && !error) || loadingRin) {
     return (
       <div className="flex h-full min-h-64 w-full flex-col items-center justify-center gap-3">
         <Spin indicator={<LoadingOutlined />} size="large" />
