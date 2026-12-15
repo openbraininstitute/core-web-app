@@ -16,8 +16,8 @@ export function PackProgress({ wait }: { wait: TPackWait }) {
           className="m-0! w-64 max-w-full"
           percent={Math.round(wait.share * 100)}
           showInfo={false}
-          strokeColor="var(--color-primary-6)"
-          trailColor="var(--color-primary-1)"
+          strokeColor="var(--color-primary-9)"
+          trailColor="var(--color-neutral-2)"
         />
       )}
       {wait.detail && <div className="text-neutral-4 text-xs tabular-nums">{wait.detail}</div>}

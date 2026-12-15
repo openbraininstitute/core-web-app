@@ -80,11 +80,12 @@ describe('the wait for a pack', () => {
 
   it('shows the place in the queue, then the time left, then almost ready', () => {
     expect(packWait({ ...running, queue_position: 0 }, null, 30)).toMatchObject({
-      detail: 'Next in line',
+      title: 'Preparing the 3D morphology',
+      detail: 'Queued, starts next',
       share: 0,
     });
     expect(packWait({ ...running, queue_position: 2 }, null, 30).detail).toBe(
-      '2 morphologies ahead of it'
+      'Queued behind 2 other morphologies'
     );
     expect(packWait(running, 9, 30)).toMatchObject({ detail: 'about 30 s left' });
     expect(packWait(running, 31, 30)).toMatchObject({ detail: 'Almost ready' });

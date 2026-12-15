@@ -72,11 +72,11 @@ export const roughDuration = (seconds: number) =>
     ? `about ${Math.max(10, Math.ceil(seconds / 10) * 10)} s`
     : `about ${Math.ceil(seconds / 60)} min`;
 
-const ahead = (position: number) =>
+const queued = (position: number) =>
   match(position)
-    .with(0, () => 'Next in line')
-    .with(1, () => '1 morphology ahead of it')
-    .otherwise((n) => `${n} morphologies ahead of it`);
+    .with(0, () => 'Queued, starts next')
+    .with(1, () => 'Queued behind 1 other morphology')
+    .otherwise((n) => `Queued behind ${n} other morphologies`);
 
 /** What the wait for a building pack looks like: its place in the queue, then a bar towards the expected time. */
 export function packWait(
@@ -86,7 +86,7 @@ export function packWait(
 ): TPackWait {
   const title = 'Preparing the 3D morphology';
   if (typeof status.queue_position === 'number')
-    return { title: 'Waiting for its turn', detail: ahead(status.queue_position), share: 0 };
+    return { title, detail: queued(status.queue_position), share: 0 };
   if (elapsedSeconds === null || expectedSeconds === null)
     return { title, detail: null, share: null };
   return {
