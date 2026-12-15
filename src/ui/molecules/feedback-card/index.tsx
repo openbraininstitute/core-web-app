@@ -1,5 +1,7 @@
 import { cn } from '@/utils/css-class';
 
+export { EmptyInline } from './empty-inline';
+
 import type { SVGProps } from 'react';
 
 export type FeedbackCardClassNames = {

@@ -10,6 +10,7 @@ import { EntityTypeDict } from '@/api/entitycore/types';
 import { withErrorConfig } from '@/components/GenericErrorFallback';
 import { type TViewVariant, ViewVariant } from '@/constants';
 import { SimulationDetail } from '@/features/entities/neuron-simulation/simulation-results/simulation-details';
+import { EmptyInline } from '@/ui/molecules/feedback-card';
 import {
   detailViewHeadingClass,
   detailViewInsetPanelClass,
@@ -58,23 +59,12 @@ export default function Results({ modelId, context, variant = ViewVariant.Light 
 
   if (!simulations?.data.length) {
     return (
-      <div
-        className={cn(
-          'flex h-full flex-col items-center justify-center text-2xl font-bold',
-          detailViewValueClass(variant)
-        )}
-      >
-        <h2 className={detailViewHeadingClass(variant, '2xl')}>No simulations available</h2>
-        <p
-          className={cn(
-            'mt-4 max-w-2xl text-center text-sm font-light',
-            variant === ViewVariant.Default ? 'text-primary-3' : 'text-gray-500'
-          )}
-        >
-          It looks like you haven’t run any simulations yet. To view your simulations here, please
-          start a new simulation. Once completed, the results will appear on this page for further
-          review and analysis.
-        </p>
+      <div className="flex h-full items-center justify-center">
+        <EmptyInline
+          message="No simulations available"
+          detail="It looks like you haven’t run any simulations yet. To view your simulations here, please start a new simulation. Once completed, the results will appear on this page for further review and analysis."
+          variant={variant}
+        />
       </div>
     );
   }

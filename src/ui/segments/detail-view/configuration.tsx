@@ -24,6 +24,7 @@ import SynaptomeConfig from '@/features/entities/single-neuron-synaptome/detail-
 import SynapseGroupList from '@/features/entities/single-neuron-synaptome/detail-view/elements/list-synapses-configuration';
 import { ScanConfigConfigSearchParam } from '@/features/scan-config/helpers';
 import { WorkflowConfigView } from '@/features/scan-config/view/workflow-config-view';
+import { EmptyInline } from '@/ui/molecules/feedback-card';
 import { JsonView } from '@/ui/segments/detail-view/json-view';
 import { detailViewVariantFromGroup } from '@/ui/segments/detail-view/variant-styles';
 import { WorkflowLinks } from '@/ui/segments/detail-view/workflow-links';
@@ -127,9 +128,14 @@ export default async function Configuration({
     if (workflowError || !workflow) {
       return (
         <div className="flex h-full w-full items-center justify-center">
-          {workflowError
-            ? `Couldn't load the configuration of this ${title}.`
-            : `No configuration found for this ${title}.`}
+          {workflowError ? (
+            `Couldn't load the configuration of this ${title}.`
+          ) : (
+            <EmptyInline
+              message={`No configuration found for this ${title}`}
+              variant={fieldVariant}
+            />
+          )}
         </div>
       );
     }

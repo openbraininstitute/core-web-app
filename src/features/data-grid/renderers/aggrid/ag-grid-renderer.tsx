@@ -46,6 +46,7 @@ import type {
   RowStyle,
   SelectionChangedEvent,
 } from 'ag-grid-community';
+import type { ReactNode } from 'react';
 import type { IGridRendererProps } from '../../react';
 import type { IAgGridContext } from './ag-context';
 import type { TDisplayRow } from './detail-rows';
@@ -89,6 +90,7 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
     isRowSelectable,
     expandColumn,
     loadingLabel,
+    noRowsOverlay,
     rowHoverCard,
   } = props;
 
@@ -489,6 +491,8 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
         loading={loading}
         loadingOverlayComponent={GridLoaderOverlay}
         loadingOverlayComponentParams={{ label: loadingLabel ?? 'entities' }}
+        noRowsOverlayComponent={noRowsOverlay ? GridNoRowsOverlay : undefined}
+        noRowsOverlayComponentParams={{ content: noRowsOverlay }}
         suppressCellFocus
         suppressDragLeaveHidesColumns
         // NB: `maintainColumnOrder` is deliberately NOT set. The store owns column order.
@@ -532,6 +536,10 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
  * The AG Grid rendering strategy — the only module that imports `ag-grid-*`. Wraps the
  * hook-using impl so it mounts as a real component when `TGridRenderer` is invoked.
  */
+function GridNoRowsOverlay({ content }: { content: ReactNode }) {
+  return content;
+}
+
 export function AgGridRenderer<Row>(props: IGridRendererProps<Row>) {
   return <AgGridRendererImpl {...props} />;
 }

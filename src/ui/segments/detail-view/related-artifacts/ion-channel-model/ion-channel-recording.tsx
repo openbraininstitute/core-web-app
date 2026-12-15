@@ -14,6 +14,7 @@ import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { type TViewVariant, ViewVariant, WorkspaceScope } from '@/constants';
 import { usedTaskConfigId } from '@/entity-configuration/domain/task-functions';
 import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
+import { EmptyInline } from '@/ui/molecules/feedback-card';
 import { useListingAreaClass } from '@/ui/segments/detail-view/related-artifacts/use-listing-area-class';
 import { detailViewGridContainerClass } from '@/ui/segments/detail-view/variant-styles';
 import { cn } from '@/utils/css-class';
@@ -117,7 +118,7 @@ export function IonChannelRecordingRelatedArtifacts({
   }
 
   if (!data.length) {
-    return <Empty description="No recordings found for this model" />;
+    return <EmptyInline message="No recordings found for this model" variant={variant} />;
   }
 
   return (
