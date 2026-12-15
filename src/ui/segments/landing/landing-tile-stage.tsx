@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { firstPaintReady, firstPaintShown, wordsBegan } from './first-paint-handoff';
+import { viewportRect } from './helpers';
 import { LANDING_MODELS as FEATURES } from './landing-models';
 import { landscapeArtworkLayout } from './landscape-artwork-layout';
 
@@ -172,7 +173,7 @@ export function LandingTileStage({
         ?.querySelector('nav[aria-label="Platform sections"] [data-fly]');
       if (!word || phone) return;
       const at = word.getBoundingClientRect(),
-        stageAt = composition.getBoundingClientRect();
+        stageAt = viewportRect(composition);
       // (desktop) the stage's scale is in its CSS now, not set here: read off its drawn width, 1920 of its own px
       const scale = stageAt.width / 1920 || 1;
       if (!at.height) return;
