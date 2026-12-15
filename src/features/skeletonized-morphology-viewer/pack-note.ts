@@ -13,8 +13,7 @@ const FIXED_SECONDS = 5;
 const SHARE_AT_EXPECTED = 0.9;
 const SHARE_MAX = 0.97;
 
-export const LEAVE_HINT =
-  'You can leave this page: it keeps going, and is ready when you come back';
+export const LEAVE_HINT = 'You can leave this page. Preparation continues in the background.';
 
 type TBuildingStatus = Extract<
   TSpinyMorphologyPackStatus,
