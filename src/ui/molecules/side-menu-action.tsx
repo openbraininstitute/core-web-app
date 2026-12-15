@@ -93,7 +93,8 @@ export function Action(props: Props) {
           !prominent &&
           !disabled && {
             'border-white/40 group-hover:bg-white/10 group-hover:text-white':
-              variant === ViewVariant.Default,
+              variant === ViewVariant.Default && !compact,
+            'border-white bg-white text-primary-9': variant === ViewVariant.Default && compact,
             'group-hover:text-primary-7! group-hover:shadow-sm border-gray-100 group-active:text-white!':
               variant === ViewVariant.Light,
           },

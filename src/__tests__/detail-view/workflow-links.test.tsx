@@ -47,4 +47,12 @@ describe('WorkflowLinks', () => {
       expect(second).toHaveTextContent(/^Workflow (config|output)$/);
     }
   });
+
+  it('shows the icon in a white circle on the dark panel', () => {
+    render(<WorkflowLinks configHref="/config" outputHref={null} variant={ViewVariant.Default} />);
+
+    const badge = screen.getByTestId('workflow-link-config').firstElementChild;
+    expect(badge).toHaveClass('bg-white', 'border-white', 'text-primary-9');
+    expect(badge).not.toHaveClass('border-white/40');
+  });
 });
