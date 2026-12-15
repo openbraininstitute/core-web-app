@@ -369,7 +369,6 @@ async function resolveSimulationCampaignHref({
     row: {
       id: campaign.id,
       type: EntityTypeDict.SimulationCampaign,
-      entity_id: campaign.entity_id,
     },
   });
 }
@@ -434,7 +433,6 @@ async function resolveTaskConfigHref({
     row: {
       id: taskConfig.id,
       type: EntityTypeDict.TaskConfig,
-      inputs: taskConfig.inputs,
       task_config_type: taskConfig.task_config_type,
     },
   });
