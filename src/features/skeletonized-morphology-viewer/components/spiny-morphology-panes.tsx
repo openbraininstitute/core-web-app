@@ -27,6 +27,7 @@ import { expectedPackSeconds, packNote, packWait } from '../pack-note';
 import { useViewSettings } from '../use-view-settings';
 import { ArborsPane } from './arbors-pane';
 import { PackProgress } from './pack-progress';
+import { ArborsSkeleton, SelectionSkeleton } from './pack-skeletons';
 import { SelectionStatistics } from './selection-statistics';
 import { StatisticsPane } from './statistics-pane';
 
@@ -156,13 +157,11 @@ export function SpinyMorphologyPanes({
   const ready = status?.state === MorphologyPackState.Ready ? status : null;
   const panelOpen = Boolean(sidePanel?.open);
   const viewMounted = useViewMount(sidePanel);
-  // The wait shows once, in the 3D view where the panel is open, else over the arbors.
-  const pane = (show: (m: TSpinyMorphology) => ReactNode, showsWait = false) =>
+  const progress = wait && <PackProgress wait={wait} />;
+  const pane = (show: (m: TSpinyMorphology) => ReactNode, waiting: ReactNode = null) =>
     match({ note, wait, morphology })
       .with({ note: P.string }, ({ note: text }) => <Note>{text}</Note>)
-      .with({ wait: P.nonNullable }, ({ wait: w }) =>
-        showsWait ? <PackProgress wait={w} /> : null
-      )
+      .with({ wait: P.nonNullable }, () => waiting)
       .with({ morphology: P.nonNullable }, ({ morphology: m }) => show(m))
       .otherwise(() => <PaneSpinner />);
 
@@ -176,7 +175,8 @@ export function SpinyMorphologyPanes({
         onSelect={select}
       />
     ),
-    !panelOpen
+    // The wait shows once, in the 3D view where the panel is open, else over the arbors.
+    <ArborsSkeleton over={!panelOpen && progress} />
   );
 
   const view = pane(
@@ -209,22 +209,25 @@ export function SpinyMorphologyPanes({
           </ErrorBoundary>
         ))
         .otherwise(() => <PaneSpinner />),
-    true
+    progress
   );
 
   const selected = unshowable
     ? entityCard
-    : pane((m) => (
-        <SelectionStatistics
-          morphology={m}
-          selection={selection}
-          colourBy={colourBy}
-          palette={palette}
-          hint={SPINE_HINTS[panelOpen ? 'open' : 'shut']}
-          spin={panelOpen ? { value: spinning, onChange: (on) => setSpinChoice({ on }) } : null}
-          onCloseSpine={() => select({ ...selection, spine: null }, CameraMove.Stay)}
-        />
-      ));
+    : pane(
+        (m) => (
+          <SelectionStatistics
+            morphology={m}
+            selection={selection}
+            colourBy={colourBy}
+            palette={palette}
+            hint={SPINE_HINTS[panelOpen ? 'open' : 'shut']}
+            spin={panelOpen ? { value: spinning, onChange: (on) => setSpinChoice({ on }) } : null}
+            onCloseSpine={() => select({ ...selection, spine: null }, CameraMove.Stay)}
+          />
+        ),
+        <SelectionSkeleton />
+      );
 
   const statistics = pane((m) => (
     <StatisticsPane
