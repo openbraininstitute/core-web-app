@@ -22,10 +22,11 @@ import { StackedSplit } from '@/features/spike-viewer/types';
 import { logError } from '@/utils/logger';
 
 import { CameraMove, ColourBy } from '../helpers';
-import { usePalette, useSpinyMorphology, useSpinyPackStatus } from '../hooks';
-import { packNote } from '../pack-note';
+import { usePackBuildSeconds, usePalette, useSpinyMorphology, useSpinyPackStatus } from '../hooks';
+import { expectedPackSeconds, packNote, packWait } from '../pack-note';
 import { useViewSettings } from '../use-view-settings';
 import { ArborsPane } from './arbors-pane';
+import { PackProgress } from './pack-progress';
 import { SelectionStatistics } from './selection-statistics';
 import { StatisticsPane } from './statistics-pane';
 
@@ -115,10 +116,13 @@ function PanelPortals({
 /** A skeletonized morphology with spines: its arbors over the selection's statistics, and the 3D view in the side panel. */
 export function SpinyMorphologyPanes({
   morphologyId,
+  sourceBytes,
   meshId,
   entityCard,
 }: {
   morphologyId: string;
+  /** The size of its morphology-with-spines file, which the pack takes a time to build in proportion to. */
+  sourceBytes: number | null;
   /** The EM mesh it was skeletonized from, where the run says. */
   meshId: string | null;
   /** Stands in for the statistics where the morphology can't be shown. */
@@ -127,6 +131,7 @@ export function SpinyMorphologyPanes({
   const sidePanel = useResultsSidePanel();
   const status = useSpinyPackStatus(morphologyId);
   const { data: morphology, isError } = useSpinyMorphology(morphologyId, status);
+  const buildSeconds = usePackBuildSeconds(morphologyId);
   const [picked, setPicked] = useState<{ selection: TSelection; camera: TCameraMove }>({
     selection: NOTHING_SELECTED,
     camera: CameraMove.Fly,
@@ -143,55 +148,68 @@ export function SpinyMorphologyPanes({
   const { neurites, arbors: arborColours, spineTypes } = useDeferredValue(colours.palette);
   const palette = { neurites, arbors: arborColours, spineTypes };
   const note = isError ? "Couldn't read the morphology" : packNote(status);
-  const pane = (show: (m: TSpinyMorphology) => ReactNode) =>
-    match({ note, morphology })
-      .with({ note: P.string }, ({ note: text }) => <Note>{text}</Note>)
-      .with({ morphology: P.nonNullable }, ({ morphology: m }) => show(m))
-      .otherwise(() => <PaneSpinner />);
-  const unshowable = note !== null && status?.state !== MorphologyPackState.Building;
+  const wait =
+    status?.state === MorphologyPackState.Building
+      ? packWait(status, buildSeconds, expectedPackSeconds(sourceBytes))
+      : null;
+  const unshowable = note !== null;
   const ready = status?.state === MorphologyPackState.Ready ? status : null;
   const panelOpen = Boolean(sidePanel?.open);
   const viewMounted = useViewMount(sidePanel);
+  // The wait shows once, in the 3D view where the panel is open, else over the arbors.
+  const pane = (show: (m: TSpinyMorphology) => ReactNode, showsWait = false) =>
+    match({ note, wait, morphology })
+      .with({ note: P.string }, ({ note: text }) => <Note>{text}</Note>)
+      .with({ wait: P.nonNullable }, ({ wait: w }) =>
+        showsWait ? <PackProgress wait={w} /> : null
+      )
+      .with({ morphology: P.nonNullable }, ({ morphology: m }) => show(m))
+      .otherwise(() => <PaneSpinner />);
 
-  const arbors = pane((m) => (
-    <ArborsPane
-      morphology={m}
-      selection={selection}
-      colourBy={colourBy}
-      palette={palette}
-      onSelect={select}
-    />
-  ));
+  const arbors = pane(
+    (m) => (
+      <ArborsPane
+        morphology={m}
+        selection={selection}
+        colourBy={colourBy}
+        palette={palette}
+        onSelect={select}
+      />
+    ),
+    !panelOpen
+  );
 
-  const view = pane((m) =>
-    match({ ready, viewMounted })
-      .with({ ready: P.nonNullable, viewMounted: true }, ({ ready: pack }) => (
-        <ErrorBoundary
-          key={pack.sha256}
-          fallback={<Note>Couldn't show the 3D view</Note>}
-          onError={(e) => logError('The 3D view of the spiny morphology failed', e)}
-        >
-          <SpinyView
-            morphologyId={morphologyId}
-            morphology={m}
-            pack={pack}
-            meshId={meshId}
-            selection={selection}
-            camera={picked.camera}
-            onSelect={select}
-            colourBy={colourBy}
-            onColourBy={setColourBy}
-            colours={colours}
-            settings={settings}
-            update={update}
-            visibility={visibility}
-            onVisibility={setVisibility}
-            spineSpin={spinChoice}
-            onSpineSpin={setSpinning}
-          />
-        </ErrorBoundary>
-      ))
-      .otherwise(() => <PaneSpinner />)
+  const view = pane(
+    (m) =>
+      match({ ready, viewMounted })
+        .with({ ready: P.nonNullable, viewMounted: true }, ({ ready: pack }) => (
+          <ErrorBoundary
+            key={pack.sha256}
+            fallback={<Note>Couldn't show the 3D view</Note>}
+            onError={(e) => logError('The 3D view of the spiny morphology failed', e)}
+          >
+            <SpinyView
+              morphologyId={morphologyId}
+              morphology={m}
+              pack={pack}
+              meshId={meshId}
+              selection={selection}
+              camera={picked.camera}
+              onSelect={select}
+              colourBy={colourBy}
+              onColourBy={setColourBy}
+              colours={colours}
+              settings={settings}
+              update={update}
+              visibility={visibility}
+              onVisibility={setVisibility}
+              spineSpin={spinChoice}
+              onSpineSpin={setSpinning}
+            />
+          </ErrorBoundary>
+        ))
+        .otherwise(() => <PaneSpinner />),
+    true
   );
 
   const selected = unshowable

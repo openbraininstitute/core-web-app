@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { getEmCellMesh } from '@/api/entitycore/queries/experimental/em-cell-mesh';
 import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
@@ -18,15 +18,35 @@ import { keyBuilderSkeletonizedMorphology } from '@/ui/use-query-keys/skeletoniz
 
 import { DEFAULT_PALETTES, withColour } from './helpers';
 import { loadSpinyMorphology } from './load';
+import { isPackBuildRunning } from './pack-note';
 
 import type { TPaletteControl, TSpinyMorphology } from './types';
 
-const POLL_MS = 10_000;
+const POLL_MS = 2_000;
+const TICK_MS = 500;
 const FAILED: TSpinyMorphologyPackStatus = { state: MorphologyPackState.Failed };
+
+const buildStarts = new Map<string, number>();
+const buildStartListeners = new Set<() => void>();
+
+function noteBuild(morphologyId: string, status: TSpinyMorphologyPackStatus) {
+  const running = isPackBuildRunning(status);
+  if (running === buildStarts.has(morphologyId)) return;
+  if (running) buildStarts.set(morphologyId, Date.now());
+  else buildStarts.delete(morphologyId);
+  for (const listener of buildStartListeners) listener();
+}
+
+function subscribeBuildStarts(listener: () => void) {
+  buildStartListeners.add(listener);
+  return () => {
+    buildStartListeners.delete(listener);
+  };
+}
 
 /**
  * The morphology's spiny morphology pack as Bluenaas has it, its build queued the first time it is asked for, and
- * asked again every 10 s while it builds: `undefined` until Bluenaas answers.
+ * asked again every 2 s while it builds: `undefined` until Bluenaas answers.
  */
 export function useSpinyPackStatus(morphologyId: string): TSpinyMorphologyPackStatus | undefined {
   const ctx = useWorkspace();
@@ -36,7 +56,11 @@ export function useSpinyPackStatus(morphologyId: string): TSpinyMorphologyPackSt
       virtualLabId: ctx.virtualLabId,
       projectId: ctx.projectId,
     }),
-    queryFn: ({ signal }) => requestSpinyMorphologyPack({ ctx, morphologyId, signal }),
+    queryFn: async ({ signal }) => {
+      const status = await requestSpinyMorphologyPack({ ctx, morphologyId, signal });
+      noteBuild(morphologyId, status);
+      return status;
+    },
     enabled: !!ctx.virtualLabId && !!ctx.projectId,
     gcTime: 0,
     staleTime: 5_000,
@@ -48,6 +72,22 @@ export function useSpinyPackStatus(morphologyId: string): TSpinyMorphologyPackSt
   // A poll that fails while the pack builds keeps the last answer: the next poll may well succeed.
   if (isError && !data) return FAILED;
   return data;
+}
+
+/** Seconds since this tab first saw the morphology's pack build running, every half second; null while it isn't. */
+export function usePackBuildSeconds(morphologyId: string): number | null {
+  const start = useSyncExternalStore(
+    subscribeBuildStarts,
+    () => buildStarts.get(morphologyId) ?? null,
+    () => null
+  );
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (start === null) return;
+    const timer = setInterval(() => setNow(Date.now()), TICK_MS);
+    return () => clearInterval(timer);
+  }, [start]);
+  return start === null ? null : Math.max(0, (now - start) / 1000);
 }
 
 /** The pack's morphology part, read and measured, once the pack is ready. */

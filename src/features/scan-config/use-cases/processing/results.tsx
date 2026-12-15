@@ -44,8 +44,10 @@ import type {
   TWorkflowTaskTypeBindings,
 } from '@/features/scan-config/workflow/types';
 
-const hasSpines = (morphology: ICellMorphology) =>
-  morphology.assets.some((asset) => asset.label === AssetLabel.morphology_with_spines);
+const spinesAsset = (morphology: ICellMorphology) =>
+  morphology.assets.find((asset) => asset.label === AssetLabel.morphology_with_spines);
+
+const hasSpines = (morphology: ICellMorphology) => spinesAsset(morphology) !== undefined;
 
 const hasSidePanel = (file: TActivityCustomFile | undefined) =>
   file?.renderer === ActivityCustomFileRenderer.MiniDetailView &&
@@ -76,6 +78,7 @@ function MorphologyResult({
     <SpinyMorphologyPanes
       key={morphology.id}
       morphologyId={morphology.id}
+      sourceBytes={spinesAsset(morphology)?.size ?? null}
       meshId={meshId}
       entityCard={card}
     />
