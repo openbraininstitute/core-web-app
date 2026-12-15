@@ -10,7 +10,7 @@ import { dataBrowseListingUsesBrainRegionHierarchy } from '@/api/entitycore/type
 import { BrainRegionDirection } from '@/api/entitycore/types/shared/request';
 import { isNotAuthorizedError } from '@/api/error';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
-import { DEFAULT_PAGE_SIZE, FACETS_ONLY_PAGE, ViewVariant, WorkspaceSection } from '@/constants';
+import { DEFAULT_PAGE_SIZE, FACETS_ONLY_PAGE, WorkspaceSection } from '@/constants';
 import { mergeOrderByWithOverride } from '@/entity-configuration/definitions/types';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import {
@@ -49,8 +49,7 @@ import {
   selectionKeyFor,
   useGridStateSlice,
 } from '@/features/data-grid/react';
-import { AgGridRenderer } from '@/features/data-grid/renderers/aggrid';
-import { DATA_GRID_LOCALE_TEXT } from '@/features/data-grid/renderers/aggrid/theme';
+import { AgGridRenderer, DATA_GRID_LOCALE_TEXT } from '@/features/data-grid/renderers/aggrid';
 import { useScope } from '@/ui/hooks/use-scope';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { EmptyInline } from '@/ui/molecules/feedback-card';
@@ -504,12 +503,7 @@ export function EntityDataGrid({
           onRowClick={handleRowClick}
           getRowTestId={(row) => `data-grid-row-${row.name}`}
           noRowsOverlay={
-            detailVariant && (
-              <EmptyInline
-                message={DATA_GRID_LOCALE_TEXT.noRowsToShow}
-                variant={ViewVariant.Light}
-              />
-            )
+            detailVariant && <EmptyInline message={DATA_GRID_LOCALE_TEXT.noRowsToShow} />
           }
           activeRowId={activeRowId}
           selection={pickerSelection}

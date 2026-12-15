@@ -6,6 +6,7 @@ import {
 } from '@/api/entitycore/types/extended-entity-type';
 import { circuitTypes, getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import Analysis from '@/features/model-analysis/explorer/container';
+import { EmptyInline } from '@/ui/molecules/feedback-card';
 import IonChannelModelAnalysis from '@/ui/segments/detail-view/analysis/ion-channel-model';
 import { detailViewVariantFromGroup } from '@/ui/segments/detail-view/variant-styles';
 import Overview from '@/ui/segments/explore/circuit/elements/overview';
@@ -50,9 +51,10 @@ export default async function AnalysisSection({
   if (extendedType === ExtendedEntitiesTypeDict.SynthesizedCellMorphology) {
     // no analysis is produced for a morphology yet
     return (
-      <div className="flex h-full w-full items-center justify-center">
-        No analysis available for this {entityType.title.toLowerCase()}.
-      </div>
+      <EmptyInline
+        message={`No analysis available for this ${entityType.title.toLowerCase()}`}
+        variant={fieldVariant}
+      />
     );
   }
 

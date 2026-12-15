@@ -314,6 +314,7 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
         : undefined,
     [selectionEnabled, selectionSpec?.columnWidth]
   );
+  const noRowsOverlayParams = useMemo(() => ({ content: noRowsOverlay }), [noRowsOverlay]);
 
   // grid → store. Selection is cross-page, so this page's checkboxes must be merged with
   // ids selected on other pages, which the grid cannot see.
@@ -492,7 +493,7 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
         loadingOverlayComponent={GridLoaderOverlay}
         loadingOverlayComponentParams={{ label: loadingLabel ?? 'entities' }}
         noRowsOverlayComponent={noRowsOverlay ? GridNoRowsOverlay : undefined}
-        noRowsOverlayComponentParams={{ content: noRowsOverlay }}
+        noRowsOverlayComponentParams={noRowsOverlayParams}
         suppressCellFocus
         suppressDragLeaveHidesColumns
         // NB: `maintainColumnOrder` is deliberately NOT set. The store owns column order.
@@ -532,14 +533,14 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
   );
 }
 
-/**
- * The AG Grid rendering strategy — the only module that imports `ag-grid-*`. Wraps the
- * hook-using impl so it mounts as a real component when `TGridRenderer` is invoked.
- */
 function GridNoRowsOverlay({ content }: { content: ReactNode }) {
   return content;
 }
 
+/**
+ * The AG Grid rendering strategy — the only module that imports `ag-grid-*`. Wraps the
+ * hook-using impl so it mounts as a real component when `TGridRenderer` is invoked.
+ */
 export function AgGridRenderer<Row>(props: IGridRendererProps<Row>) {
   return <AgGridRendererImpl {...props} />;
 }

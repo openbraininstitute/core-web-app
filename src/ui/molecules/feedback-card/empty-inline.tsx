@@ -11,21 +11,14 @@ type TEmptyInlineProps = {
   message: string;
   detail?: ReactNode;
   variant?: TViewVariant;
-  className?: string;
 };
 
 /** A small inbox with a message, for a list or section with nothing to show */
-export function EmptyInline({
-  message,
-  detail,
-  variant = ViewVariant.Light,
-  className,
-}: TEmptyInlineProps) {
+export function EmptyInline({ message, detail, variant = ViewVariant.Light }: TEmptyInlineProps) {
   return (
     <Empty
       data-testid="empty-inline"
       image={Empty.PRESENTED_IMAGE_SIMPLE}
-      className={className}
       description={
         <span
           className={cn(

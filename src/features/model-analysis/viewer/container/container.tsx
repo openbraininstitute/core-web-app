@@ -8,7 +8,7 @@ import {
 import { SelectAnalysis } from '@/features/model-analysis/viewer/container/select-analysis/select-analysis';
 import { ValidationExplanation } from '@/features/model-analysis/viewer/container/validation-explanation';
 import { ValidationResultCard } from '@/features/model-analysis/viewer/container/validation-explanation/card';
-import { detailViewValueClass } from '@/ui/segments/detail-view/variant-styles';
+import { EmptyInline } from '@/ui/molecules/feedback-card';
 
 import type { TRetrieveEntityOutput } from '@/entity-configuration/domain/requests';
 import type { TValidationResultNonUndefined } from '@/features/model-analysis/explorer/use-analysis';
@@ -31,7 +31,7 @@ export function ViewerContainer({
   const selectedValidationResults = useSelectedValidationResults(flatValidationResults, selectedId);
 
   if (flatValidationResults.length === 0) {
-    return <div className={detailViewValueClass(variant)}>No validation results found</div>;
+    return <EmptyInline message="No validation results found" variant={variant} />;
   }
 
   const passed = flatValidationResults.reduce(
