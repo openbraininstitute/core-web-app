@@ -142,41 +142,43 @@ describe('workflow-activity schema — filter wire params', () => {
     }
   });
 
-  it('filters Type through workflow_type__in, from the workflow_type facet', () => {
+  it('filters one Type through workflow_type, picked from the workflow_type facet', () => {
+    expect(schema.columns.find((c) => c.id === 'type')?.filter?.operators).toEqual([OperatorId.Eq]);
     expect(
-      withFilter('type', OperatorId.In, {
-        kind: FilterValueKind.Set,
-        values: [WorkflowType.MEModelBuildCampaign],
+      withFilter('type', OperatorId.Eq, {
+        kind: FilterValueKind.Text,
+        text: WorkflowType.MEModelBuildCampaign,
       })
-    ).toMatchObject({ workflow_type__in: [WorkflowType.MEModelBuildCampaign] });
+    ).toMatchObject({ workflow_type: WorkflowType.MEModelBuildCampaign });
 
     const options = schema.columns.find((c) => c.id === 'type')?.filter?.options;
-    expect(options?.kind).toBe('facets');
+    expect(options?.kind === 'facets' && options.pickExact).toBe(true);
     expect(
       options?.kind === 'facets' ? options.formatLabel?.(WorkflowType.MEModelBuildCampaign) : null
     ).toBe('Build · Single neuron');
   });
 
-  it('offers the categories it is given, and sends them as workflow types', () => {
-    const options = schema.columns.find((c) => c.id === 'category')?.filter?.options;
-    expect(options?.kind === 'static' ? options.items : []).toEqual([
+  it('offers the categories it is given, one at a time, and sends them as workflow types', () => {
+    const category = schema.columns.find((c) => c.id === 'category')?.filter;
+    expect(category?.operators).toEqual([OperatorId.Eq]);
+    expect(category?.options?.kind === 'static' ? category.options.items : []).toEqual([
       { id: ActivityValues.Build, label: 'Build' },
       { id: ActivityValues.Simulate, label: 'Simulate' },
     ]);
 
-    const filter = { columnId: 'category', operator: OperatorId.In };
     const params = serializeWorkflowRunQuery(
       query({
         filters: {
           category: {
-            ...filter,
-            value: { kind: FilterValueKind.Set, values: [ActivityValues.Simulate] },
+            columnId: 'category',
+            operator: OperatorId.Eq,
+            value: { kind: FilterValueKind.Text, text: ActivityValues.Simulate },
           },
         },
       }),
       schema
     );
-    expect(params).not.toHaveProperty('workflow_category__in');
+    expect(params).not.toHaveProperty('workflow_category');
     expect(params.workflow_type__in).toContain(WorkflowType.SimulationCampaignCircuitSmall);
     expect(params.workflow_type__in).not.toContain(WorkflowType.MEModelBuildCampaign);
   });

@@ -102,6 +102,11 @@ export const WorkflowRunTargets: Record<TWorkflowType, TWorkflowRunTarget> = {
 
 const ALL_WORKFLOW_TYPES = Object.keys(WorkflowRunTargets) as TWorkflowType[];
 
+/** The serialized param of the Category filter, never sent to entitycore. */
+export const WORKFLOW_CATEGORY_FIELD = 'workflow_category';
+/** a run id that can't exist, to ask for an empty page */
+const NO_RUN_ID = '00000000-0000-0000-0000-000000000000';
+
 /** The Category and Type of a row; `null` for a type the web app doesn't know yet. */
 export function getWorkflowRunTarget(
   workflowType: string | null | undefined
@@ -109,16 +114,6 @@ export function getWorkflowRunTarget(
   if (!workflowType) return null;
   return (
     (WorkflowRunTargets as Record<string, TWorkflowRunTarget | undefined>)[workflowType] ?? null
-  );
-}
-
-/** The workflow type listing one Type of the web app, or `null` when it isn't listed. */
-export function getWorkflowType(target: TWorkflowRunTarget): TWorkflowType | null {
-  return (
-    ALL_WORKFLOW_TYPES.find((workflowType) => {
-      const each = WorkflowRunTargets[workflowType];
-      return each.activity === target.activity && each.targetType === target.targetType;
-    }) ?? null
   );
 }
 
@@ -151,28 +146,26 @@ export function getWorkflowTypeSortKey(workflowType: string): string {
   return `${pad(activity.order ?? 0)}-${pad(index)}`;
 }
 
+/** Whether a workflow type belongs to a Category. */
+export function isWorkflowTypeOfActivity(workflowType: string, activity: string): boolean {
+  return getWorkflowRunTarget(workflowType)?.activity === activity;
+}
+
 /**
  * Turns the Category filter, which entitycore doesn't know, into the workflow types it stands
- * for. With a Type filter too, only the types matching both are sent; when none do, the request
- * asks for a run that can't exist, so the table is empty rather than unfiltered.
+ * for. With a Type of the Category, the Type alone is sent; with a Type of another Category the
+ * request asks for a run that can't exist, so the table is empty rather than unfiltered.
  */
 export function withWorkflowCategoryFilter(
   params: Record<string, unknown>
 ): Record<string, unknown> {
-  const { [WORKFLOW_CATEGORY_PARAM]: categories, ...rest } = params;
-  if (!Array.isArray(categories) || categories.length === 0) return rest;
+  const { [WORKFLOW_CATEGORY_FIELD]: category, ...rest } = params;
+  if (typeof category !== 'string' || !category) return rest;
 
-  const ofCategories = categories.flatMap((c) => getWorkflowTypesOfActivity(c as TActivityValue));
-  const picked = rest.workflow_type__in;
-  const workflowTypes = Array.isArray(picked)
-    ? ofCategories.filter((t) => picked.includes(t))
-    : ofCategories;
-
-  if (workflowTypes.length === 0) return { ...rest, workflow_type__in: undefined, id: NO_RUN_ID };
-  return { ...rest, workflow_type__in: workflowTypes };
+  const picked = rest.workflow_type;
+  if (typeof picked !== 'string') {
+    return { ...rest, workflow_type__in: getWorkflowTypesOfActivity(category as TActivityValue) };
+  }
+  if (isWorkflowTypeOfActivity(picked, category)) return rest;
+  return { ...rest, workflow_type: undefined, id: NO_RUN_ID };
 }
-
-/** The serialized param of the Category filter, never sent to entitycore. */
-export const WORKFLOW_CATEGORY_FIELD = 'workflow_category';
-const WORKFLOW_CATEGORY_PARAM = `${WORKFLOW_CATEGORY_FIELD}__in`;
-const NO_RUN_ID = '00000000-0000-0000-0000-000000000000';

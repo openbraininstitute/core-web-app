@@ -1,20 +1,33 @@
+import { renderHook } from '@testing-library/react';
 import sortBy from 'es-toolkit/compat/sortBy';
 import { describe, expect, it } from 'vitest';
 
 import { WorkflowType } from '@/api/entitycore/types/entities/workflow-run';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import {
+  FilterValueKind,
+  GridActionType,
+  GridController,
+  OperatorId,
+} from '@/features/data-grid/core';
+import {
   ActivityRegistry,
   ActivityValues,
   getWorkflow,
   getWorkflowRunTarget,
-  getWorkflowType,
   getWorkflowTypeLabel,
   getWorkflowTypeSortKey,
   WorkflowRunTargets,
   withWorkflowCategoryFilter,
 } from '@/ui/segments/workflows/config';
+import {
+  mustClearWorkflowType,
+  useWorkflowCategoryCascade,
+} from '@/ui/segments/workflows/elements/use-workflow-category-cascade';
+import { buildWorkflowActivitySchema } from '@/ui/segments/workflows/elements/workflow-activity-schema';
 
+import type { IWorkflowRun } from '@/api/entitycore/types/entities/workflow-run';
+import type { IGridState } from '@/features/data-grid/core';
 import type { TActivityValue } from '@/ui/segments/workflows/config';
 
 /** Every Type a user can pick in the table, feature flags aside. */
@@ -23,6 +36,12 @@ const pickableWorkflows = Object.values(ActivityRegistry).flatMap((activity) =>
     .filter((workflow) => !workflow.disabled)
     .map((workflow) => ({ activity: activity.value as TActivityValue, workflow }))
 );
+
+/** The workflow type listing one Type of the web app, or `null` when it isn't listed. */
+const workflowTypeOf = (activity: TActivityValue, targetType: string) =>
+  Object.entries(WorkflowRunTargets).find(
+    ([, target]) => target.activity === activity && target.targetType === targetType
+  )?.[0] ?? null;
 
 describe('the workflow types of /entity/workflow-run', () => {
   it('lead each to a registered scan-config workflow', () => {
@@ -39,7 +58,7 @@ describe('the workflow types of /entity/workflow-run', () => {
     expect(scanConfig.length).toBe(Object.keys(WorkflowRunTargets).length);
     for (const { activity, workflow } of scanConfig) {
       expect(
-        getWorkflowType({ activity, targetType: workflow.targetType }),
+        workflowTypeOf(activity, workflow.targetType),
         `${activity} / ${workflow.targetType} has no workflow type`
       ).not.toBeNull();
     }
@@ -49,7 +68,7 @@ describe('the workflow types of /entity/workflow-run', () => {
     for (const { activity, workflow } of pickableWorkflows.filter(
       (w) => !w.workflow.isScanConfig
     )) {
-      expect(getWorkflowType({ activity, targetType: workflow.targetType })).toBeNull();
+      expect(workflowTypeOf(activity, workflow.targetType)).toBeNull();
     }
   });
 
@@ -98,12 +117,9 @@ describe('the Category filter', () => {
     expect(withWorkflowCategoryFilter({ page: 1 })).toEqual({ page: 1 });
   });
 
-  it('sends the types of the picked categories, never the category itself', () => {
+  it('sends the types of the picked Category, never the Category itself', () => {
     expect(
-      withWorkflowCategoryFilter({
-        page: 1,
-        workflow_category__in: [ActivityValues['Process Data']],
-      })
+      withWorkflowCategoryFilter({ page: 1, workflow_category: ActivityValues['Process Data'] })
     ).toEqual({
       page: 1,
       workflow_type__in: [
@@ -113,25 +129,108 @@ describe('the Category filter', () => {
     });
   });
 
-  it('keeps only the picked types of the picked categories', () => {
+  it('sends the picked Type alone when it is of the picked Category', () => {
     expect(
       withWorkflowCategoryFilter({
-        workflow_category__in: [ActivityValues.Extract],
-        workflow_type__in: [
-          WorkflowType.EFeatureExtractionCampaign,
-          WorkflowType.MEModelBuildCampaign,
-        ],
+        workflow_category: ActivityValues.Extract,
+        workflow_type: WorkflowType.EFeatureExtractionCampaign,
       })
-    ).toEqual({ workflow_type__in: [WorkflowType.EFeatureExtractionCampaign] });
+    ).toEqual({ workflow_type: WorkflowType.EFeatureExtractionCampaign });
   });
 
-  it('lists nothing when no picked type is in the picked categories', () => {
+  it('lists nothing when the picked Type is of another Category', () => {
     const params = withWorkflowCategoryFilter({
-      workflow_category__in: [ActivityValues.Extract],
-      workflow_type__in: [WorkflowType.MEModelBuildCampaign],
+      workflow_category: ActivityValues.Extract,
+      workflow_type: WorkflowType.MEModelBuildCampaign,
     });
 
+    expect(params.workflow_type).toBeUndefined();
     expect(params.workflow_type__in).toBeUndefined();
     expect(params.id).toBe('00000000-0000-0000-0000-000000000000');
+  });
+});
+
+describe('the Category cascade on the grid', () => {
+  const pick = (controller: GridController<IWorkflowRun>, columnId: string, text: string) =>
+    controller.store.dispatch({
+      type: GridActionType.SetFilter,
+      columnId,
+      entry: { columnId, operator: OperatorId.Eq, value: { kind: FilterValueKind.Text, text } },
+    });
+
+  it('drops the picked Type when a Category it is not in is picked', () => {
+    const controller = new GridController<IWorkflowRun>({
+      schema: buildWorkflowActivitySchema({
+        workspace: { virtualLabId: 'vlab', projectId: 'proj' },
+        categories: [],
+      }),
+      context: { dataType: 'workflow_run' },
+      defaultPageSize: 30,
+    });
+    renderHook(() => useWorkflowCategoryCascade(controller));
+
+    pick(controller, 'type', WorkflowType.MEModelBuildCampaign);
+    pick(controller, 'category', ActivityValues.Build);
+    expect(controller.store.getSnapshot().filters.type).toBeDefined();
+
+    pick(controller, 'category', ActivityValues.Simulate);
+    expect(controller.store.getSnapshot().filters.type).toBeUndefined();
+    expect(controller.store.getSnapshot().filters.category).toBeDefined();
+  });
+});
+
+describe('the Category cascade', () => {
+  const state = (category?: string, type?: string) =>
+    ({
+      filters: {
+        ...(category && {
+          category: {
+            columnId: 'category',
+            operator: OperatorId.Eq,
+            value: { kind: FilterValueKind.Text, text: category },
+          },
+        }),
+        ...(type && {
+          type: {
+            columnId: 'type',
+            operator: OperatorId.Eq,
+            value: { kind: FilterValueKind.Text, text: type },
+          },
+        }),
+      },
+    }) as unknown as IGridState;
+
+  it('clears a Type of another Category when a Category is picked', () => {
+    expect(
+      mustClearWorkflowType(null, state(ActivityValues.Simulate, WorkflowType.MEModelBuildCampaign))
+    ).toBe(true);
+    expect(
+      mustClearWorkflowType(
+        ActivityValues.Build,
+        state(ActivityValues.Simulate, WorkflowType.MEModelBuildCampaign)
+      )
+    ).toBe(true);
+  });
+
+  it('keeps a Type of the picked Category', () => {
+    expect(
+      mustClearWorkflowType(null, state(ActivityValues.Build, WorkflowType.MEModelBuildCampaign))
+    ).toBe(false);
+  });
+
+  it('leaves the Type alone when the Category did not change or was cleared', () => {
+    // a Type picked in another Category is the user's own choice, not a cascade
+    expect(
+      mustClearWorkflowType(
+        ActivityValues.Simulate,
+        state(ActivityValues.Simulate, WorkflowType.MEModelBuildCampaign)
+      )
+    ).toBe(false);
+    expect(
+      mustClearWorkflowType(
+        ActivityValues.Build,
+        state(undefined, WorkflowType.MEModelBuildCampaign)
+      )
+    ).toBe(false);
   });
 });

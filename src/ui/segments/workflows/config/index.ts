@@ -64,10 +64,10 @@ export {
 } from './types';
 export {
   getWorkflowRunTarget,
-  getWorkflowType,
   getWorkflowTypeLabel,
   getWorkflowTypeSortKey,
   getWorkflowTypesOfActivity,
+  isWorkflowTypeOfActivity,
   WORKFLOW_CATEGORY_FIELD,
   WorkflowRunTargets,
   withWorkflowCategoryFilter,
