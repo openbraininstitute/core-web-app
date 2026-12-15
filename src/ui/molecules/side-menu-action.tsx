@@ -23,7 +23,7 @@ type Props = {
   destructive?: boolean;
   /** renders the action with the prominent (green) color used to invite starting a workflow */
   prominent?: boolean;
-  /** a smaller pill sized to its label, for actions placed inline rather than in the side menu */
+  /** a smaller pill sized to its label, icon first, for actions placed inline rather than in the side menu */
   compact?: boolean;
   disabled?: boolean;
   /** shown in a tooltip when {@link disabled} is true */
@@ -63,7 +63,7 @@ export function Action(props: Props) {
     // `min-h-*`, so it doesn't get deduped away): override it so the pill can grow for a wrapped
     // two-line label instead of clipping it. Sized to match DetailMenu's Tab pills (40/48px).
     'h-auto min-h-10 gap-1.5 text-md py-3 px-4 has-[>svg]:px-3 xl:h-auto xl:min-h-12 xl:py-3 xl:px-6 xl:text-lg xl:has-[>svg]:px-4',
-    compact && 'w-auto min-h-7 gap-2 py-0.5! pl-3! pr-0.5! text-sm! whitespace-nowrap xl:min-h-8',
+    compact && 'w-auto min-h-7 gap-2 py-0.5! pl-0.5! pr-3! text-sm! whitespace-nowrap xl:min-h-8',
     !disabled && 'cursor-pointer',
     disabled &&
       'cursor-not-allowed bg-gray-100! text-gray-400! border-gray-200! shadow-none disabled:opacity-100 hover:bg-gray-100! hover:text-gray-400! hover:shadow-none hover:border-gray-200!',
@@ -84,31 +84,36 @@ export function Action(props: Props) {
       'bg-[linear-gradient(94.93deg,#389E0D_18.84%,#143805_116.7%)] border-white/20 text-white hover:text-white! hover:shadow-xs hover:brightness-110 active:brightness-90'
   );
 
+  const iconBadge = (
+    <div
+      className={cn(
+        'ml-auto flex size-7! min-h-7! min-w-7! shrink-0 p-0.5 items-center justify-center rounded-full border',
+        compact && 'ml-0 size-6! min-h-6! min-w-6! p-1 text-xs',
+        !destructive &&
+          !prominent &&
+          !disabled && {
+            'border-white/40 group-hover:bg-white/10 group-hover:text-white':
+              variant === ViewVariant.Default,
+            'group-hover:text-primary-7! group-hover:shadow-sm border-gray-100 group-active:text-white!':
+              variant === ViewVariant.Light,
+          },
+        !destructive && !prominent && disabled && 'border-gray-200! text-gray-400!',
+        destructive && 'border-white/40 group-hover:bg-white/10 group-hover:text-white',
+        prominent && !disabled && 'border-white/40 group-hover:bg-white/10 group-hover:text-white'
+      )}
+    >
+      {icon}
+    </div>
+  );
+
   const content = (
     <>
+      {compact && iconBadge}
       {/* its own py-1: without it, a wrapped label only gets the icon's extra height as
           breathing room, which a single-line label gets for free since the icon is taller than
           one line of text, but a wrapped label (taller than the icon) doesn't */}
       <div className="min-w-0 flex-1 wrap-break-word py-1">{children}</div>
-      <div
-        className={cn(
-          'ml-auto flex size-7! min-h-7! min-w-7! shrink-0 p-0.5 items-center justify-center rounded-full border',
-          compact && 'size-6! min-h-6! min-w-6! p-1 text-xs',
-          !destructive &&
-            !prominent &&
-            !disabled && {
-              'border-white/40 group-hover:bg-white/10 group-hover:text-white':
-                variant === ViewVariant.Default,
-              'group-hover:text-primary-7! group-hover:shadow-sm border-gray-100 group-active:text-white!':
-                variant === ViewVariant.Light,
-            },
-          !destructive && !prominent && disabled && 'border-gray-200! text-gray-400!',
-          destructive && 'border-white/40 group-hover:bg-white/10 group-hover:text-white',
-          prominent && !disabled && 'border-white/40 group-hover:bg-white/10 group-hover:text-white'
-        )}
-      >
-        {icon}
-      </div>
+      {!compact && iconBadge}
     </>
   );
 

@@ -1,9 +1,9 @@
 'use client';
 
-import { BarChartOutlined, SettingOutlined } from '@ant-design/icons';
 import { useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
+import { ConfigurationIcon, ResultsIcon } from '@/components/icons';
 import { Action, ActionKind } from '@/ui/molecules/side-menu-action';
 import { ENTITY_NAME_ACTIONS_SLOT_ID } from '@/ui/segments/explore/entity-name-display';
 import { cn } from '@/utils/css-class';
@@ -26,13 +26,13 @@ export function WorkflowLinks({ configHref, outputHref, variant }: Props) {
   const items = [
     {
       href: configHref,
-      icon: <SettingOutlined />,
+      icon: <ConfigurationIcon className="size-4" />,
       testId: 'workflow-link-config',
       label: 'Workflow config',
     },
     {
       href: outputHref,
-      icon: <BarChartOutlined />,
+      icon: <ResultsIcon className="size-4" />,
       testId: 'workflow-link-output',
       label: 'Workflow output',
     },
