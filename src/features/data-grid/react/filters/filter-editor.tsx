@@ -1,5 +1,6 @@
 'use client';
 
+import { RiCheckLine } from '@remixicon/react';
 import { useQuery } from '@tanstack/react-query';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
@@ -13,6 +14,7 @@ import {
   freeEntryKind,
   GridActionType,
   isEmptyFilterValue,
+  OperatorId,
   OperatorUiKind,
 } from '@/features/data-grid/core';
 import { dateRangeToFilterValue } from '@/features/data-grid/react/filters/date-range-value';
@@ -233,6 +235,23 @@ export function FilterEditor({
     commit(null);
   };
 
+  // One value from a list: a click applies it and closes, so there is nothing to Apply.
+  // `pickExact` facets pick from the list for `eq` only; other text operators keep the input.
+  const pickedFromList =
+    optionsSource?.kind === FilterOptionsKind.Static ||
+    (optionsSource?.kind === FilterOptionsKind.Facets &&
+      optionsSource.pickExact === true &&
+      operator === OperatorId.Eq);
+  const singleChoice =
+    uiKind === OperatorUiKind.Boolean || (uiKind === OperatorUiKind.Text && pickedFromList);
+
+  const pick = (v: TFilterValue) => {
+    debouncedCommit.cancel();
+    setPending(v);
+    commit(v);
+    onClose();
+  };
+
   const pendingDateRange: DateRange | undefined =
     pending.kind === FilterValueKind.DateRange
       ? { from: toDateOrUndefined(pending.from), to: toDateOrUndefined(pending.to) }
@@ -297,15 +316,13 @@ export function FilterEditor({
         still a plain text value.
       */}
       {uiKind === OperatorUiKind.Text &&
-        (optionsSource?.kind === FilterOptionsKind.Static ||
-        (optionsSource?.kind === FilterOptionsKind.Facets && optionsSource.pickExact) ? (
-          <OptionSelect
+        (pickedFromList && optionsSource ? (
+          <OptionList
             facetKey={facetKey}
             optionsSource={optionsSource}
             ctx={ctx}
-            placeholder={placeholder}
-            value={pending.kind === FilterValueKind.Text ? pending.text : ''}
-            onChange={(text) => change({ kind: FilterValueKind.Text, text })}
+            value={pending.kind === FilterValueKind.Text ? pending.text : null}
+            onPick={(text) => pick({ kind: FilterValueKind.Text, text })}
           />
         ) : (
           <Input
@@ -397,38 +414,17 @@ export function FilterEditor({
         />
       )}
 
-      {uiKind === OperatorUiKind.Boolean &&
-        (() => {
-          const boolValue =
+      {uiKind === OperatorUiKind.Boolean && (
+        <SingleChoiceList
+          options={BOOLEAN_CHOICES}
+          value={
             pending.kind === FilterValueKind.Boolean && pending.value != null
-              ? pending.value
-                ? 'yes'
-                : 'no'
-              : 'any';
-          return (
-            <Select
-              value={boolValue}
-              onValueChange={(v) =>
-                change({ kind: FilterValueKind.Boolean, value: v === 'any' ? null : v === 'yes' })
-              }
-            >
-              <SelectTrigger className={cn('h-9 w-full', GRID_SELECT_TRIGGER_CLASS)}>
-                <SelectValue>{{ any: 'Any', yes: 'Yes', no: 'No' }[boolValue]}</SelectValue>
-              </SelectTrigger>
-              <SelectContent className={GRID_SELECT_CONTENT_MATCH_TRIGGER_CLASS}>
-                <SelectItem value="any" className={GRID_SELECT_ITEM_CLASS}>
-                  Any
-                </SelectItem>
-                <SelectItem value="yes" className={GRID_SELECT_ITEM_CLASS}>
-                  Yes
-                </SelectItem>
-                <SelectItem value="no" className={GRID_SELECT_ITEM_CLASS}>
-                  No
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          );
-        })()}
+              ? String(pending.value)
+              : null
+          }
+          onPick={(v) => pick({ kind: FilterValueKind.Boolean, value: v === 'true' })}
+        />
+      )}
 
       {uiKind === OperatorUiKind.Set &&
         (freeEntry ? (
@@ -463,18 +459,20 @@ export function FilterEditor({
         >
           Reset
         </button>
-        <button
-          type="button"
-          data-testid="column-filter-apply"
-          disabled={applyBlocked}
-          className={cn(
-            'rounded-xl px-4 py-1.5 text-[13px] font-semibold text-white shadow-sm transition-colors',
-            applyBlocked ? 'cursor-not-allowed bg-gray-300' : 'bg-primary-8 hover:bg-primary-9'
-          )}
-          onClick={onApply}
-        >
-          Apply
-        </button>
+        {singleChoice ? null : (
+          <button
+            type="button"
+            data-testid="column-filter-apply"
+            disabled={applyBlocked}
+            className={cn(
+              'rounded-xl px-4 py-1.5 text-[13px] font-semibold text-white shadow-sm transition-colors',
+              applyBlocked ? 'cursor-not-allowed bg-gray-300' : 'bg-primary-8 hover:bg-primary-9'
+            )}
+            onClick={onApply}
+          >
+            Apply
+          </button>
+        )}
       </div>
     </div>
   );
@@ -554,41 +552,85 @@ function IdTokenEditor({
   );
 }
 
+const BOOLEAN_CHOICES = [
+  { id: 'true', value: 'true', label: 'Yes' },
+  { id: 'false', value: 'false', label: 'No' },
+];
+
 /** Picks exactly one option, from a static list or from the facet buckets. */
-function OptionSelect({
+function OptionList({
   facetKey,
   optionsSource,
   ctx,
-  placeholder,
   value,
-  onChange,
+  onPick,
 }: {
   facetKey: string;
   optionsSource: TFilterOptionsSource;
   ctx: IFilterEditorContext;
-  placeholder: string;
-  value: string;
-  onChange: (value: string) => void;
+  value: string | null;
+  onPick: (value: string) => void;
 }) {
-  const { options } = useSetOptions(optionsSource, facetKey, ctx);
-  return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger
-        data-testid="column-filter-pick"
-        className={cn('h-9 w-full', GRID_SELECT_TRIGGER_CLASS, !value && 'text-gray-300')}
+  const { options, loading } = useSetOptions(optionsSource, facetKey, ctx);
+  // facet buckets arrive with the first page; until then the list is not empty, just unknown
+  const facetsPending = optionsSource.kind === FilterOptionsKind.Facets && !ctx.facets;
+  if (loading || facetsPending)
+    return <div className="py-3 text-center text-xs text-gray-400">Loading…</div>;
+  return <SingleChoiceList options={options} value={value} onPick={onPick} />;
+}
+
+/** A list where one click picks a value; the picked one is ticked. */
+function SingleChoiceList({
+  options,
+  value,
+  onPick,
+}: {
+  options: ReadonlyArray<{ id: string; value: string; label: string; count?: number }>;
+  value: string | null;
+  onPick: (value: string) => void;
+}) {
+  if (options.length === 0) {
+    return (
+      <div
+        data-testid="column-filter-no-options"
+        className="py-3 text-center text-xs text-gray-400"
       >
-        <SelectValue placeholder={placeholder}>
-          {options.find((o) => o.value === value)?.label ?? placeholder}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent className={GRID_SELECT_CONTENT_MATCH_TRIGGER_CLASS}>
-        {options.map((o) => (
-          <SelectItem key={o.id} value={o.value} className={GRID_SELECT_ITEM_CLASS}>
-            {o.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+        No options
+      </div>
+    );
+  }
+  return (
+    <div className="-mx-1.5 flex max-h-72 flex-col overflow-auto">
+      {options.map((o) => {
+        const picked = o.value === value;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            aria-pressed={picked}
+            data-testid="column-filter-choice"
+            title={stripHtmlTags(o.label)}
+            className={cn(
+              'flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm hover:bg-gray-50',
+              picked && 'bg-gray-50 font-semibold'
+            )}
+            onClick={() => onPick(o.value)}
+          >
+            <RiCheckLine
+              aria-hidden
+              size={14}
+              className={cn('shrink-0 text-primary-8', !picked && 'invisible')}
+            />
+            <span className="flex-1 truncate text-primary-8">{o.label}</span>
+            {o.count != null && (
+              <span className="shrink-0 rounded-full bg-gray-100 px-1.5 text-[11px] text-gray-500">
+                {o.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
