@@ -1,3 +1,19 @@
+const BLANK_READS_LIMIT = 5;
+
+function frameHasPixels(playing: HTMLVideoElement) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1;
+  canvas.height = 1;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) return false;
+  try {
+    context.drawImage(playing, 0, 0, 1, 1);
+    return (context.getImageData(0, 0, 1, 1).data[3] ?? 0) > 0;
+  } catch {
+    return false;
+  }
+}
+
 /** A single decoder for the featured model. Thumbnails remain posters.
  * No media URL is assigned until idle; switching releases the preceding download. */
 export function createLandingPlayback(
@@ -11,19 +27,15 @@ export function createLandingPlayback(
   let video: HTMLVideoElement | null = null;
   let pending = false;
   let framesDrawable: boolean | undefined;
+  let blankReads = 0;
   const probe = (playing: HTMLVideoElement) => {
     if (framesDrawable !== undefined || playing.readyState < 2 || playing.currentTime <= 0) return;
-    const canvas = document.createElement('canvas');
-    canvas.width = 1;
-    canvas.height = 1;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    if (!context) return;
-    try {
-      context.drawImage(playing, 0, 0, 1, 1);
-      framesDrawable = (context.getImageData(0, 0, 1, 1).data[3] ?? 0) > 0;
-    } catch {
-      framesDrawable = false;
+    if (frameHasPixels(playing)) {
+      framesDrawable = true;
+      return;
     }
+    blankReads += 1;
+    if (blankReads >= BLANK_READS_LIMIT) framesDrawable = false;
   };
   const enable = () => {
     if (disposed) return;

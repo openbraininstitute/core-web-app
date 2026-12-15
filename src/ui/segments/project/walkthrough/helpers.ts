@@ -53,13 +53,12 @@ function layoutAt(
 /** Where a chapter's title, media and copy stand on a phone, all of them above the chapter menu. */
 export function phoneChapterLayout(input: TPhoneChapterInput): TPhoneChapterLayout {
   const lowest = input.navTop - NAV_CLEARANCE;
+  const lifted = (layout: ReturnType<typeof layoutAt>) =>
+    Math.max(HIGHEST_TITLE_TOP, Math.min(layout.titleTop, lowest - layout.groupHeight));
   const roomy = layoutAt(input, false);
-  const fits = roomy.titleTop + roomy.groupHeight <= lowest;
+  const fits = lifted(roomy) + roomy.groupHeight <= lowest;
   const chosen = fits ? roomy : layoutAt(input, true);
-  const titleTop = Math.max(
-    HIGHEST_TITLE_TOP,
-    Math.min(chosen.titleTop, lowest - chosen.groupHeight)
-  );
+  const titleTop = lifted(chosen);
   const mediaTop = titleTop + input.titleHeight + chosen.titleMediaGap;
   const copyTop = mediaTop + (input.ai ? 0 : chosen.mediaHeight + chosen.mediaCopyGap);
   return { titleTop, mediaTop, copyTop };

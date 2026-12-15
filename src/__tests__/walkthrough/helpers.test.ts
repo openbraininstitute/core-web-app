@@ -16,12 +16,15 @@ describe('phoneChapterLayout', () => {
     expect(layout).toEqual({ titleTop: 133, mediaTop: 209, copyTop: 415 });
   });
 
-  it('lifts the copy above the chapter menu on a shorter screen', () => {
-    const height = 678;
-    const navTop = 612;
-    const layout = phoneChapterLayout({ ...chapter, height, navTop });
-    expect(layout.copyTop + chapter.tailHeight).toBeLessThanOrEqual(navTop - 16);
-    expect(layout.titleTop).toBeGreaterThanOrEqual(84);
+  it('lifts the roomy layout above the chapter menu when that is enough', () => {
+    const layout = phoneChapterLayout({ ...chapter, tailHeight: 230, height: 678, navTop: 612 });
+    expect(layout).toEqual({ titleTop: 88.5, mediaTop: 164.5, copyTop: 366 });
+  });
+
+  it('uses the smaller gaps when lifting is not enough', () => {
+    const layout = phoneChapterLayout({ ...chapter, tailHeight: 230, height: 678, navTop: 600 });
+    expect(layout).toEqual({ titleTop: 109.25, mediaTop: 161.25, copyTop: 350.75 });
+    expect(layout.copyTop + 230).toBeLessThanOrEqual(600 - 16);
   });
 
   it('never lifts the title under the top arrow', () => {
