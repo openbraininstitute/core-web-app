@@ -62,6 +62,16 @@ export {
   WorkflowListSortDict,
   WorkflowStagePresets,
 } from './types';
+export {
+  getWorkflowRunTarget,
+  getWorkflowType,
+  getWorkflowTypeLabel,
+  getWorkflowTypeSortKey,
+  getWorkflowTypesOfActivity,
+  WORKFLOW_CATEGORY_FIELD,
+  WorkflowRunTargets,
+  withWorkflowCategoryFilter,
+} from './workflow-run-types';
 
 export type {
   TScanConfigConfigureBinding,
@@ -86,3 +96,4 @@ export type {
   TWorkflowInitialStagePolicy as WorkflowInitialStagePolicy,
   TWorkflowListContext as WorkflowListContext,
 } from './types';
+export type { TWorkflowRunTarget } from './workflow-run-types';

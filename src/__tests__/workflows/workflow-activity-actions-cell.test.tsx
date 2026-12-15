@@ -12,14 +12,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EntityTypeDict } from '@/api/entitycore/types';
 import { TaskConfigType } from '@/api/entitycore/types/entities/task-config';
-import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import { WorkflowType } from '@/api/entitycore/types/entities/workflow-run';
 import { EntityLifecycleStatus, LifecycleStatusBadge } from '@/ui/molecules/lifecycle-status-badge';
-import { ActivityValues } from '@/ui/segments/workflows/config';
 import { WorkflowActivityActionsCell } from '@/ui/segments/workflows/elements/workflow-activity-cells';
 import { WorkflowDetailsEditor } from '@/ui/segments/workflows/elements/workflow-details-editor';
 
 import type { ReactElement, ReactNode } from 'react';
-import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
+import type { IWorkflowRun } from '@/api/entitycore/types/entities/workflow-run';
 
 const navigate = vi.fn();
 const updateEntity = vi.fn();
@@ -63,17 +62,18 @@ const row = (over: Record<string, unknown> = {}) =>
   ({
     id: ROW_ID,
     name: 'A campaign',
-    type: EntityTypeDict.Memodel,
+    type: EntityTypeDict.TaskConfig,
+    workflow_type: WorkflowType.MEModelBuildCampaign,
+    task_config_type: TaskConfigType.MEModelBuildCampaign,
+    execution_status_counts: {},
     ...over,
-  }) as unknown as EntityCoreObjectTypes;
+  }) as unknown as IWorkflowRun;
 
-const BUILD_MEMODEL = {
-  activity: ActivityValues.Build,
-  entityType: ExtendedEntitiesTypeDict.Memodel,
-};
+/** A workflow type entitycore may list before the web app knows it. */
+const UNKNOWN_WORKFLOW = { workflow_type: 'aind_ephys_preprocessing__campaign' };
 
-function cell(params: Record<string, unknown> = BUILD_MEMODEL) {
-  return <WorkflowActivityActionsCell row={row()} value="" rowIndex={0} params={params} />;
+function cell(over: Record<string, unknown> = {}) {
+  return <WorkflowActivityActionsCell row={row(over)} value="" rowIndex={0} />;
 }
 
 /** Actions are icons: the accessible name is the only label, and it matches the tooltip. */
@@ -162,74 +162,48 @@ describe('WorkflowActivityActionsCell', () => {
     expect(action('View configuration')).toHaveAttribute('href');
   });
 
-  it('DISABLES rather than hides an action the row does not support', () => {
-    render(cell());
+  it('DISABLES rather than hides the actions of a type the web app does not know', () => {
+    render(cell(UNKNOWN_WORKFLOW));
 
-    // build activity → no results to view
-    expect(action('View results')).toBeTruthy();
-    expect(isDisabled('View results')).toBe(true);
+    for (const label of ['View configuration', 'View results', 'Duplicate']) {
+      expect(action(label)).toBeTruthy();
+      expect(isDisabled(label), `"${label}" should be disabled`).toBe(true);
+    }
+    expect(isDisabled('Copy ID')).toBe(false);
   });
 
-  it('keeps View results disabled for a row that resolves to no results view', () => {
+  it('opens a campaign from its stored form, whatever its inputs', () => {
+    // the row carries no inputs: the editor loads the campaign through `origin`
     render(
-      // a campaign row with no input entity: its scan-config editor URL cannot be built
-      <WorkflowActivityActionsCell
-        row={row({ type: EntityTypeDict.TaskConfig })}
-        value=""
-        rowIndex={0}
-        params={{
-          activity: ActivityValues.Extract,
-          entityType: ExtendedEntitiesTypeDict.CircuitExtractionCampaign,
-        }}
-      />
+      cell({
+        workflow_type: WorkflowType.CircuitExtractionCampaign,
+        task_config_type: TaskConfigType.CircuitExtractionCampaign,
+      })
     );
 
-    expect(isDisabled('View results')).toBe(true);
-  });
-
-  it('ENABLES View results for a scan-config campaign, on its own results tab', () => {
-    render(
-      <WorkflowActivityActionsCell
-        row={row({ type: EntityTypeDict.TaskConfig, inputs: [{ id: 'source-entity' }] })}
-        value=""
-        rowIndex={0}
-        params={{
-          activity: ActivityValues.Extract,
-          entityType: ExtendedEntitiesTypeDict.CircuitExtractionCampaign,
-        }}
-      />
-    );
-
+    expect(action('View configuration')?.getAttribute('href')).toContain(`origin=${ROW_ID}`);
     // the detail-view results route has nothing to open for this campaign; the editor does
     expect(action('View results')?.getAttribute('href')).toContain('tab=extractions');
+    expect(isDisabled('Duplicate')).toBe(false);
   });
 
-  it('ENABLES View results where the type does have one', () => {
+  it('reads the workflow of each row from its workflow type', () => {
     render(
-      <WorkflowActivityActionsCell
-        row={row({ type: EntityTypeDict.SingleNeuronSynaptomeSimulation })}
-        value=""
-        rowIndex={0}
-        params={{
-          activity: ActivityValues.Simulate,
-          entityType: ExtendedEntitiesTypeDict.SingleNeuronSynaptomeSimulation,
-        }}
-      />
+      cell({
+        type: EntityTypeDict.SimulationCampaign,
+        task_config_type: null,
+        workflow_type: WorkflowType.SimulationCampaignCircuitSmall,
+      })
     );
 
-    // proves the disabled check discriminates, not that it always reports disabled
-    expect(action('View results')?.tagName).toBe('A');
-  });
-
-  it('disables every action when the params carry no activity or type', () => {
-    render(cell({}));
-
-    expect(isDisabled('View configuration')).toBe(true);
-    expect(isDisabled('Duplicate')).toBe(true);
+    expect(action('View configuration')?.getAttribute('href')).toContain(
+      '/workflows/simulate/configure/'
+    );
+    expect(action('View results')?.getAttribute('href')).toContain('tab=simulations');
   });
 
   it('shows the title on hover — including for a DISABLED action', async () => {
-    render(cell());
+    render(cell(UNKNOWN_WORKFLOW));
     const tooltip = () => document.querySelector('[data-slot="tooltip-content"]');
 
     // a disabled button receives no pointer events; the wrapping span owns the hover
@@ -257,40 +231,16 @@ describe('WorkflowActivityActionsCell', () => {
 
   it('duplicates through the router when clicked', () => {
     render(
-      <WorkflowActivityActionsCell
-        row={row({
-          type: EntityTypeDict.TaskConfig,
-          task_config_type: TaskConfigType.IonChannelModelingCampaign,
-          inputs: [{ id: 'recording-id', type: EntityTypeDict.IonChannelRecording }],
-        })}
-        value=""
-        rowIndex={0}
-        params={{
-          activity: ActivityValues.Build,
-          entityType: ExtendedEntitiesTypeDict.IonChannelBuildCampaign,
-        }}
-      />
+      cell({
+        workflow_type: WorkflowType.IonChannelModelingCampaign,
+        task_config_type: TaskConfigType.IonChannelModelingCampaign,
+      })
     );
 
     expect(isDisabled('Duplicate')).toBe(false);
     fireEvent.click(action('Duplicate') as HTMLElement);
     expect(navigate).toHaveBeenCalledTimes(1);
-  });
-
-  it('cannot duplicate an ion channel campaign from before the scan-config editor', () => {
-    render(
-      <WorkflowActivityActionsCell
-        row={row({ type: EntityTypeDict.IonChannelModelingCampaign })}
-        value=""
-        rowIndex={0}
-        params={{
-          activity: ActivityValues.Build,
-          entityType: ExtendedEntitiesTypeDict.IonChannelModelingCampaign,
-        }}
-      />
-    );
-
-    expect(isDisabled('Duplicate')).toBe(true);
+    expect(navigate.mock.calls[0][0]).toContain('mode=duplicate');
   });
 });
 
@@ -331,7 +281,7 @@ describe('editing the name and description of a row', () => {
 
     await waitFor(() =>
       expect(updateEntity).toHaveBeenCalledWith({
-        type: EntityTypeDict.Memodel,
+        type: EntityTypeDict.TaskConfig,
         id: ROW_ID,
         data: { name: 'Renamed', description: 'What it is for' },
         context: { virtualLabId: 'vlab', projectId: 'proj' },
