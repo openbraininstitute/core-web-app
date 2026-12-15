@@ -53,7 +53,7 @@ export function createLandingPlayback(
     drawable(playing: HTMLVideoElement) {
       if (playing !== video) return false;
       probe(playing);
-      return framesDrawable === true;
+      return framesDrawable === true && playing.readyState >= 2;
     },
     update(index: number, visible: boolean, full = false) {
       const model = models[index];
