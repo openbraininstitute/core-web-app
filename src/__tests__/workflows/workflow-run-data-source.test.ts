@@ -27,8 +27,10 @@ beforeEach(() => {
     data: [],
     pagination: { page: 1, page_size: 0, total_items: 0 },
     facets: {
-      workflow_type: (filters.workflow_type__in ?? ['a', 'b', 'c']).map(bucket),
-      created_by: [{ id: 'u', label: filters.workflow_type__in ? 'filtered' : 'all', count: 1 }],
+      workflow_type: (filters.workflow_type ? [filters.workflow_type] : ['a', 'b', 'c']).map(
+        bucket
+      ),
+      created_by: [{ id: 'u', label: filters.workflow_type ? 'filtered' : 'all', count: 1 }],
     },
   }));
 });
@@ -43,8 +45,8 @@ const query = (filters: IGridQuery['filters'] = {}): IGridQuery => ({
 const typeFilter = {
   type: {
     columnId: 'type',
-    operator: OperatorId.In,
-    value: { kind: FilterValueKind.Set, values: [WorkflowType.MEModelBuildCampaign] },
+    operator: OperatorId.Eq,
+    value: { kind: FilterValueKind.Text, text: WorkflowType.MEModelBuildCampaign },
   },
 };
 
@@ -68,16 +70,16 @@ describe('the facets of the workflow-run listing', () => {
         ...typeFilter,
         category: {
           columnId: 'category',
-          operator: OperatorId.In,
-          value: { kind: FilterValueKind.Set, values: [ActivityValues.Build] },
+          operator: OperatorId.Eq,
+          value: { kind: FilterValueKind.Text, text: ActivityValues.Build },
         },
       })
     );
 
-    const sent = getWorkflowRuns.mock.calls.map(([args]) => args.filters.workflow_type__in);
-    // with the Type filter: Build ∩ the picked type; without it: every Build type
-    expect(sent).toContainEqual([WorkflowType.MEModelBuildCampaign]);
-    expect(sent.find((types) => types.length > 1)).toContain(
+    const sent = getWorkflowRuns.mock.calls.map(([args]) => args.filters);
+    // with the Type filter: the picked type; without it: every Build type
+    expect(sent.map((f) => f.workflow_type)).toContain(WorkflowType.MEModelBuildCampaign);
+    expect(sent.find((f) => f.workflow_type__in)?.workflow_type__in).toContain(
       WorkflowType.IonChannelModelingCampaign
     );
   });

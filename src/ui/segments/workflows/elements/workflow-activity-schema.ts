@@ -59,6 +59,8 @@ export interface IWorkflowActivitySchemaArgs {
   categories: ReadonlyArray<{ value: TActivityValue; label: string }>;
 }
 
+/** Id of the Category column, whose filter clears a Type of another Category. */
+export const WORKFLOW_RUN_CATEGORY_COLUMN = 'category';
 /** Id of the Type column, whose filter its own options ignore. */
 export const WORKFLOW_RUN_TYPE_COLUMN = 'type';
 
@@ -94,13 +96,13 @@ export function buildWorkflowActivitySchema({
     columns: [
       {
         // not sortable: entitycore has no category — see SORT SAFETY
-        id: 'category',
+        id: WORKFLOW_RUN_CATEGORY_COLUMN,
         header: 'Category',
         getValue: (row) => workflowRunLabels(row).category,
         width: { fitContent: true },
         filter: {
-          // `workflow_category__in`, turned into `workflow_type__in` by the data source
-          operators: [OperatorId.In],
+          // one Category, as `workflow_category`: the data source sends its workflow types
+          operators: [OperatorId.Eq],
           field: WORKFLOW_CATEGORY_FIELD,
           options: {
             kind: FilterOptionsKind.Static,
@@ -115,13 +117,14 @@ export function buildWorkflowActivitySchema({
         getValue: (row) => workflowRunLabels(row).type,
         width: { fitContent: true },
         filter: {
-          // `workflow_type__in`; only the types with runs, from the `workflow_type` facet
-          operators: [OperatorId.In],
+          // one type, as `workflow_type`; only the types with runs, from the `workflow_type` facet
+          operators: [OperatorId.Eq],
           field: 'workflow_type',
           options: {
             kind: FilterOptionsKind.Facets,
             formatLabel: getWorkflowTypeLabel,
             sortKey: getWorkflowTypeSortKey,
+            pickExact: true,
           },
         },
       },

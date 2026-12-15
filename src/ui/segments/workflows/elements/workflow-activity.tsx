@@ -20,6 +20,7 @@ import { AgGridRenderer } from '@/features/data-grid/renderers/aggrid';
 import { useFlags } from '@/features/feature-flags';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { listActivities } from '@/ui/segments/workflows/config';
+import { useWorkflowCategoryCascade } from '@/ui/segments/workflows/elements/use-workflow-category-cascade';
 import { useWorkflowRunStatusRefresh } from '@/ui/segments/workflows/elements/use-workflow-run-status-refresh';
 import {
   buildWorkflowActivityCellRenderers,
@@ -93,6 +94,7 @@ export function WorkflowActivity() {
     [schema, virtualLabId, projectId]
   );
   useConnectedController(controller);
+  useWorkflowCategoryCascade(controller);
 
   const handleSearch = useCallback(
     (text: string) => controller.store.dispatch({ type: GridActionType.SetFreeTextSearch, text }),
