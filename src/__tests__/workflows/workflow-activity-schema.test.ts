@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  ExtendedEntitiesTypeDict,
-  type TExtendedEntitiesTypeDict,
-} from '@/api/entitycore/types/extended-entity-type';
+import { WorkflowType } from '@/api/entitycore/types/entities/workflow-run';
 import { serializeQuery } from '@/features/data-grid/bindings/entitycore/query-serializer';
 import {
   ColumnPin,
@@ -17,24 +14,26 @@ import {
 import { ActivityValues } from '@/ui/segments/workflows/config';
 import { buildWorkflowActivityCellRenderers } from '@/ui/segments/workflows/elements/workflow-activity-cells';
 import { buildWorkflowActivitySchema } from '@/ui/segments/workflows/elements/workflow-activity-schema';
+import { serializeWorkflowRunQuery } from '@/ui/segments/workflows/elements/workflow-run-data-source';
 
+import type { IWorkflowRun } from '@/api/entitycore/types/entities/workflow-run';
 import type { IGridQuery, TFilterValue } from '@/features/data-grid/core';
 
 /**
- * The narrowest endpoint the activity table lists from is `/task-config`, whose
- * `ordering_model_fields` are exactly these. Entitycore 422s on anything else, so a
- * sortable column outside this set breaks every campaign listing.
- * Source: GET /task-config `order_by` enum in the entitycore OpenAPI spec.
+ * `/entity/workflow-run` orders on exactly these (`ordering_model_fields` of its filter).
+ * Entitycore 422s on anything else, so a sortable column outside this set breaks the listing.
  */
-const TASK_CONFIG_ORDERING_FIELDS = ['creation_date', 'update_date', 'name'];
+const WORKFLOW_RUN_ORDERING_FIELDS = ['creation_date', 'update_date', 'name'];
 
 const schema = buildWorkflowActivitySchema({
-  activity: ActivityValues.Build,
-  entityType: 'memodel' as TExtendedEntitiesTypeDict,
   workspace: { virtualLabId: 'vlab', projectId: 'proj' },
+  categories: [
+    { value: ActivityValues.Build, label: 'Build' },
+    { value: ActivityValues.Simulate, label: 'Simulate' },
+  ],
 });
 
-const CTX = { dataType: 'memodel' };
+const CTX = { dataType: 'workflow_run' };
 
 function query(over: Partial<IGridQuery> = {}): IGridQuery {
   return { page: 1, pageSize: 20, sort: [], filters: {}, ...over };
@@ -50,7 +49,7 @@ function withAdvancedFilter(filterId: string, operator: string, value: TFilterVa
 }
 
 describe('workflow-activity schema — sort safety', () => {
-  it('only sorts on fields /task-config accepts, so a campaign listing cannot 422', () => {
+  it('only sorts on fields /entity/workflow-run accepts, so the listing cannot 422', () => {
     const sortFields = schema.columns
       .filter((c) => c.sortable)
       .flatMap((c) => {
@@ -60,11 +59,11 @@ describe('workflow-activity schema — sort safety', () => {
 
     expect(sortFields).not.toHaveLength(0);
     for (const field of sortFields) {
-      expect(TASK_CONFIG_ORDERING_FIELDS).toContain(field);
+      expect(WORKFLOW_RUN_ORDERING_FIELDS).toContain(field);
     }
   });
 
-  it('leaves Created by unsortable — /task-config omits created_by__pref_label', () => {
+  it('leaves Created by unsortable — /entity/workflow-run does not order on it', () => {
     expect(schema.columns.find((c) => c.id === 'createdBy')?.sortable).toBeFalsy();
   });
 
@@ -138,8 +137,53 @@ describe('workflow-activity schema — filter wire params', () => {
   });
 
   it('leaves the display-only columns without a filter', () => {
-    for (const id of ['category', 'type', 'creationDate', 'status', 'actions']) {
+    for (const id of ['creationDate', 'status', 'actions']) {
       expect(schema.columns.find((c) => c.id === id)?.filter).toBeUndefined();
+    }
+  });
+
+  it('filters Type through workflow_type__in, from the workflow_type facet', () => {
+    expect(
+      withFilter('type', OperatorId.In, {
+        kind: FilterValueKind.Set,
+        values: [WorkflowType.MEModelBuildCampaign],
+      })
+    ).toMatchObject({ workflow_type__in: [WorkflowType.MEModelBuildCampaign] });
+
+    const options = schema.columns.find((c) => c.id === 'type')?.filter?.options;
+    expect(options?.kind).toBe('facets');
+    expect(
+      options?.kind === 'facets' ? options.formatLabel?.(WorkflowType.MEModelBuildCampaign) : null
+    ).toBe('Build · Single neuron');
+  });
+
+  it('offers the categories it is given, and sends them as workflow types', () => {
+    const options = schema.columns.find((c) => c.id === 'category')?.filter?.options;
+    expect(options?.kind === 'static' ? options.items : []).toEqual([
+      { id: ActivityValues.Build, label: 'Build' },
+      { id: ActivityValues.Simulate, label: 'Simulate' },
+    ]);
+
+    const filter = { columnId: 'category', operator: OperatorId.In };
+    const params = serializeWorkflowRunQuery(
+      query({
+        filters: {
+          category: {
+            ...filter,
+            value: { kind: FilterValueKind.Set, values: [ActivityValues.Simulate] },
+          },
+        },
+      }),
+      schema
+    );
+    expect(params).not.toHaveProperty('workflow_category__in');
+    expect(params.workflow_type__in).toContain(WorkflowType.SimulationCampaignCircuitSmall);
+    expect(params.workflow_type__in).not.toContain(WorkflowType.MEModelBuildCampaign);
+  });
+
+  it('cannot sort on Category or Type — entitycore does not order on them', () => {
+    for (const id of ['category', 'type']) {
+      expect(schema.columns.find((c) => c.id === id)?.sortable).toBeFalsy();
     }
   });
 });
@@ -196,11 +240,8 @@ describe('workflow-activity schema — the actions column', () => {
     expect(serializeQuery(query(), schema).order_by).toBeUndefined();
   });
 
-  it('passes the activity and entity type its menu needs to build hrefs', () => {
-    expect(actions()?.cellRendererParams).toMatchObject({
-      activity: ActivityValues.Build,
-      entityType: 'memodel',
-    });
+  it('needs no params: each row names its own workflow', () => {
+    expect(actions()?.cellRendererParams).toBeUndefined();
   });
 });
 
@@ -221,31 +262,35 @@ describe('workflow-activity schema — renderer coverage', () => {
 });
 
 describe('workflow-activity schema — the Category and Type cells', () => {
-  function labels(
-    activity: (typeof ActivityValues)[keyof typeof ActivityValues],
-    entityType: TExtendedEntitiesTypeDict
-  ) {
-    const { columns } = buildWorkflowActivitySchema({
-      activity,
-      entityType,
-      workspace: { virtualLabId: 'vlab', projectId: 'proj' },
-    });
-    const value = (id: string) => columns.find((c) => c.id === id)?.getValue?.({} as never);
+  function labels(workflowType: string) {
+    const row = { workflow_type: workflowType } as IWorkflowRun;
+    const value = (id: string) => schema.columns.find((c) => c.id === id)?.getValue?.(row);
     return { category: value('category'), type: value('type') };
   }
 
-  it("reads as the pickers do, not as the rows' entity type", () => {
-    expect(
-      labels(ActivityValues.Simulate, ExtendedEntitiesTypeDict.IonChannelModelSimulation)
-    ).toEqual({
+  it("reads each row's workflow type as the pickers name it", () => {
+    expect(labels(WorkflowType.SimulationCampaignIonChannelModel)).toEqual({
       category: 'Simulate',
       type: 'Ion channel',
     });
+    expect(labels(WorkflowType.SkeletonizationCampaign).category).toBe('Process data');
   });
 
-  it("keeps the picker's casing", () => {
-    expect(
-      labels(ActivityValues.Simulate, ExtendedEntitiesTypeDict.SingleNeuronSimulation).type
-    ).toBe('Single neuron (legacy)');
+  it('shows a placeholder for a type the web app does not know', () => {
+    expect(labels('aind_ephys_preprocessing__campaign')).toEqual({ category: '-', type: '-' });
+  });
+});
+
+describe('workflow-activity schema — the Status cell', () => {
+  const status = schema.columns.find((c) => c.id === 'status');
+  const value = (counts: Record<string, number>) =>
+    status?.getValue?.({ execution_status_counts: counts } as IWorkflowRun);
+
+  it('changes value whenever a count changes, so the badge re-renders', () => {
+    expect(value({ running: 1, done: 2 })).not.toBe(value({ running: 0, done: 3 }));
+  });
+
+  it('does not depend on the order of the keys', () => {
+    expect(value({ running: 1, done: 2 })).toBe(value({ done: 2, running: 1 }));
   });
 });
