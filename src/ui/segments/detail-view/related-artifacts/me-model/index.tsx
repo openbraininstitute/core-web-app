@@ -4,6 +4,7 @@ import { type TViewVariant, ViewVariant } from '@/constants';
 import EModelOverviewCard from '@/features/entities/me-model/detail-view/card-viewers/emodel-overview-card';
 import MorphologyOverviewCard from '@/features/entities/me-model/detail-view/card-viewers/morphology-overview-card';
 import SimulationResults from '@/features/entities/me-model/detail-view/simulation';
+import { EmptyInline } from '@/ui/molecules/feedback-card';
 import Tabs, { Tab } from '@/ui/molecules/tabbed-page';
 import {
   detailViewLabelClass,
@@ -23,11 +24,7 @@ type Props = {
 function CalibrationResult({ memodel, variant }: { memodel: IMEModel; variant: TViewVariant }) {
   const calibration = memodel.calibration_result;
   if (!calibration) {
-    return (
-      <div className={cn('flex h-full items-center justify-center', detailViewValueClass(variant))}>
-        No calibration result available
-      </div>
-    );
+    return <EmptyInline message="No calibration result available" variant={variant} />;
   }
 
   const details = [
