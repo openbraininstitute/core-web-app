@@ -40,6 +40,9 @@ describe('what the panes say about the pack', () => {
     expect(refused(SpinyMorphologyPackNoPackReason.TooLarge)).toMatch(/too large/);
     expect(refused(SpinyMorphologyPackNoPackReason.NoSpines)).toMatch(/no spines/);
     expect(refused(SpinyMorphologyPackNoPackReason.InvalidFile)).toMatch(/can't be read/);
+    expect(refused(SpinyMorphologyPackNoPackReason.UnsupportedFormat)).toMatch(
+      /legacy format that is no longer supported/
+    );
   });
 });
 

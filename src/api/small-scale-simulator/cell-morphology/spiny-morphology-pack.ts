@@ -17,6 +17,7 @@ export const SpinyMorphologyPackNoPackReason = {
   NoSpines: 'no_spines',
   TooLarge: 'too_large',
   InvalidFile: 'invalid_file',
+  UnsupportedFormat: 'unsupported_format',
 } as const;
 
 export type TSpinyMorphologyPackNoPackReason =

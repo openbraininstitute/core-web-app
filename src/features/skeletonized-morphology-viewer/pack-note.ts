@@ -39,6 +39,13 @@ export function packNote(status: TSpinyMorphologyPackStatus | undefined): string
       { state: MorphologyPackState.Refused, reason: SpinyMorphologyPackNoPackReason.NoSpines },
       () => 'This morphology has no spines to show'
     )
+    .with(
+      {
+        state: MorphologyPackState.Refused,
+        reason: SpinyMorphologyPackNoPackReason.UnsupportedFormat,
+      },
+      () => "This morphology's file uses a legacy format that is no longer supported"
+    )
     .with({ state: MorphologyPackState.Refused }, () => "This morphology's file can't be read")
     .with(
       P.union(
