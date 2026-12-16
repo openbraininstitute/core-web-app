@@ -80,8 +80,8 @@ export function StepSelect({
                 All {noun}s ({options.length})
               </SelectItem>
               {options.map((o) => (
-                <SelectItem key={o.value} value={String(o.value)}>
-                  {o.label}
+                <SelectItem key={o.value} value={String(o.value)} textValue={o.label}>
+                  {o.note && <span className="ml-auto pl-3 text-neutral-4">{o.note}</span>}
                 </SelectItem>
               ))}
             </>

@@ -282,7 +282,8 @@ export type TFullIndex = {
 /** "Rotate about the spine's axis" in the spine's card. */
 export type TSpinControl = { value: boolean; onChange(on: boolean): void };
 
-export type TStepOption = { value: number; label: string };
+/** A menu option; its `note` shows at the end of its line in the open list, not in the closed menu. */
+export type TStepOption = { value: number; label: string; note?: string };
 
 export type TDotKind = (typeof DotKind)[keyof typeof DotKind];
 

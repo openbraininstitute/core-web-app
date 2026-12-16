@@ -10,6 +10,7 @@ import {
   arborColour,
   CameraMove,
   formatFixed,
+  formatInt,
   MEASURES,
   selectedArbor,
   spineOptions,
@@ -94,10 +95,14 @@ export function ArborsPane({
   const selectSection = (row: number | null) =>
     onSelect({ arbor: selection.arbor, section: row, spine: null });
   const section = arbor && selection.section;
-  const sections = (arbor?.rows ?? []).map((r) => ({
-    value: r,
-    label: `${r} · order ${analysis.rows.order[r]} · ${formatFixed(analysis.rows.length[r], 1)} µm`,
-  }));
+  const sections = (arbor?.rows ?? []).map((r) => {
+    const count = analysis.rows.spines[r];
+    return {
+      value: r,
+      label: `${r} · order ${analysis.rows.order[r]} · ${formatFixed(analysis.rows.length[r], 1)} µm`,
+      note: `${formatInt(count)} ${count === 1 ? 'spine' : 'spines'}`,
+    };
+  });
   const spines = section === null ? [] : spineOptions(morphology, section);
   const noSpines = match({ section, spines })
     .with({ section: null }, () => 'Select a section first')

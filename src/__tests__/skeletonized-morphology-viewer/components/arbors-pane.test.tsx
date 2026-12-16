@@ -65,3 +65,19 @@ describe('the spine menu of the arbors pane', () => {
     expect(onSelect).toHaveBeenLastCalledWith({ arbor: 0, section: 4, spine: null });
   });
 });
+
+describe('the section menu of the arbors pane', () => {
+  it("gives each section's spine count in the open list, not in the closed menu", () => {
+    render(<Pane start={{ arbor: 0, section: 3, spine: null }} />);
+    const sections = screen.getByTestId('spiny-section-select');
+    expect(sections).toHaveTextContent('3 · order 1 · 5.0 µm');
+    expect(sections).not.toHaveTextContent('spine');
+    fireEvent.keyDown(sections, { key: 'Enter' });
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'All sections (3)',
+      '2 · order 0 · 10.0 µm0 spines',
+      '3 · order 1 · 5.0 µm1 spine',
+      '4 · order 1 · 5.0 µm0 spines',
+    ]);
+  });
+});
