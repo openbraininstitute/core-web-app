@@ -178,7 +178,7 @@ function ListToggle({
       ) : (
         <RightOutlined className="shrink-0 text-xs" />
       )}
-      <span className="shrink-0 font-semibold">
+      <span className="min-w-0 truncate font-semibold">
         {neuronIdListName(list) ?? `List ${index + 1}`}
       </span>
       {!open && (

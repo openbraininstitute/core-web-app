@@ -457,7 +457,7 @@ export function parseNeuronIdLists(value: unknown): TNeuronIdList[] {
 export function storeNeuronIdLists(lists: readonly TNeuronIdList[]): ConfigValue {
   const tuples = lists.map(({ name, elements }) => ({
     type: NAMED_TUPLE_TYPE,
-    name: name === '' ? DEFAULT_NEURON_ID_LIST_NAME : name,
+    name: name.trim() === '' ? DEFAULT_NEURON_ID_LIST_NAME : name,
     elements,
   }));
   return match(tuples)

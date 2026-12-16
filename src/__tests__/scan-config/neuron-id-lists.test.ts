@@ -60,10 +60,12 @@ describe('storeNeuronIdLists', () => {
       storeNeuronIdLists([
         { name: 'pair_1', elements: [5, 9] },
         { name: '', elements: [] },
+        { name: '  ', elements: [4] },
       ])
     ).toEqual([
       { type: 'NamedTuple', name: 'pair_1', elements: [5, 9] },
       { type: 'NamedTuple', name: 'Default name', elements: [] },
+      { type: 'NamedTuple', name: 'Default name', elements: [4] },
     ]);
   });
 
