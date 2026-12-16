@@ -8,6 +8,7 @@ import {
 } from '@ant-design/icons';
 import { Input } from 'antd';
 import { kebabCase } from 'es-toolkit/compat';
+import { useSetAtom } from 'jotai';
 import { AnimatePresence, motion } from 'motion/react';
 import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -15,7 +16,11 @@ import { deleteEntry, renameEntry } from '@/features/scan-config/commands';
 import { blockLabel, blocksReferencing } from '@/features/scan-config/components/block-references';
 import { DeleteBlockDialog } from '@/features/scan-config/components/delete-block-dialog';
 import { DESCRIPTION_TOOLTIP_CLASS } from '@/features/scan-config/components/shared/box-class';
-import { useBlocksReferencing } from '@/features/scan-config/hooks/use-block-references';
+import {
+  hoveredBlockAtom,
+  useBlocksReferencing,
+  useLinkedEntries,
+} from '@/features/scan-config/hooks/use-block-references';
 import { useEntryDiff } from '@/features/scan-config/hooks/use-entry-diff';
 import {
   useEntryNames,
@@ -200,8 +205,18 @@ export default function BlockDictionaryEntries({
     name: string;
     users: TBlockTarget[];
   } | null>(null);
+  const linked = useLinkedEntries(schema, rootElement);
+  const setHovered = useSetAtom(hoveredBlockAtom);
+  const unhover = (name: string) =>
+    setHovered((prev) => (prev?.dictionary === rootElement && prev.name === name ? null : prev));
+
+  useEffect(
+    () => () => setHovered((prev) => (prev?.dictionary === rootElement ? null : prev)),
+    [rootElement, setHovered]
+  );
 
   const deleteBlock = (name: string) => {
+    unhover(name);
     setEditing(false);
     setSelectedRootElement(rootElement);
 
@@ -334,6 +349,13 @@ export default function BlockDictionaryEntries({
                           <TooltipTrigger asChild>
                             <EntryTab
                               data-testid={`scan-config-entry-${rootElement}-${subkey}`}
+                              data-linked={linked.has(subkey) || undefined}
+                              onPointerEnter={() =>
+                                setHovered({ dictionary: rootElement, name: subkey })
+                              }
+                              onFocus={() => setHovered({ dictionary: rootElement, name: subkey })}
+                              onPointerLeave={() => unhover(subkey)}
+                              onBlur={() => unhover(subkey)}
                               entryKey={subkey}
                               isSelected={litEntry(isSelected)}
                               diffClass={entryDiffClass}

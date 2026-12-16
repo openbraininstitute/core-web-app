@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { Provider as JotaiProvider } from 'jotai';
 import { describe, expect, it, vi } from 'vitest';
 
 import BlockDictionaryEntries from '@/features/scan-config/components/block-dictionary-entries';
@@ -210,6 +211,99 @@ describe('BlockDictionaryEntries', () => {
     it('is absent on an entry nothing uses', () => {
       renderNeuronSets();
       expect(screen.queryByTestId('scan-config-entry-used-by-neuron_sets-Unused')).toBeNull();
+    });
+  });
+
+  describe('highlighting linked blocks', () => {
+    const dictionary = { ui_element: 'block_dictionary' };
+    const schema = {
+      properties: { neuron_sets: dictionary, stimuli: dictionary },
+    } as unknown as ConfigSchema;
+    const config: Config = {
+      neuron_sets: { All: { type: 'PredefinedNeuronSet' }, Other: { type: 'IDNeuronSet' } },
+      stimuli: {
+        s1: { neuron_set: { block_dict_name: 'neuron_sets', block_name: 'All' } },
+        s2: { type: 'block_type' },
+      },
+    };
+    const pill = (root: string, entry: string) =>
+      screen.getByTestId(`scan-config-entry-${root}-${entry}`);
+    const linkedPills = () =>
+      Array.from(document.querySelectorAll('[data-linked="true"]'), (el) =>
+        el.getAttribute('data-testid')
+      );
+
+    function renderBothLists() {
+      const list = (rootElement: string) => (
+        <BlockDictionaryEntries
+          {...({
+            schema,
+            rootElementSchema: ROOT_ELEMENT_SCHEMA,
+            rootElement,
+            selectedEntry: '',
+            selectedRootElement: '',
+            formShown: false,
+            handleEntryClick: vi.fn(),
+            campaignId: '',
+            loading: false,
+            readOnly: false,
+            isChatReady: true,
+            setEditing: vi.fn(),
+            setSelectedEntry: vi.fn(),
+            setSelectedRootElement: vi.fn(),
+            newKey: '',
+            setNewKey: vi.fn(),
+            isEditingKey: false,
+            setIsEditingKey: vi.fn(),
+            highlights: [],
+            visible: true,
+          } as React.ComponentProps<typeof BlockDictionaryEntries>)}
+        />
+      );
+      render(
+        <JotaiProvider>
+          <ScanConfigStoreProvider store={createScanConfigStore(config)}>
+            <ScanConfigErrorsProvider schema={SCHEMA}>
+              {list('neuron_sets')}
+              {list('stimuli')}
+            </ScanConfigErrorsProvider>
+          </ScanConfigStoreProvider>
+        </JotaiProvider>
+      );
+    }
+
+    it('marks the blocks a hovered block uses while the pointer is over it', () => {
+      renderBothLists();
+
+      fireEvent.pointerEnter(pill('stimuli', 's1'));
+      expect(linkedPills()).toEqual(['scan-config-entry-neuron_sets-All']);
+
+      fireEvent.pointerLeave(pill('stimuli', 's1'));
+      expect(linkedPills()).toEqual([]);
+    });
+
+    it('marks them while the block has keyboard focus', () => {
+      renderBothLists();
+
+      fireEvent.focus(pill('stimuli', 's1'));
+      expect(linkedPills()).toEqual(['scan-config-entry-neuron_sets-All']);
+
+      fireEvent.blur(pill('stimuli', 's1'));
+      expect(linkedPills()).toEqual([]);
+    });
+
+    it('marks the blocks that use a hovered block', () => {
+      renderBothLists();
+
+      fireEvent.pointerEnter(pill('neuron_sets', 'All'));
+      expect(linkedPills()).toEqual(['scan-config-entry-stimuli-s1']);
+    });
+
+    it('marks nothing for a block with no links', () => {
+      renderBothLists();
+
+      fireEvent.pointerEnter(pill('neuron_sets', 'Other'));
+      expect(linkedPills()).toEqual([]);
     });
   });
 
