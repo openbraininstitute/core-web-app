@@ -4,7 +4,6 @@ import {
   CheckCircleOutlined,
   CheckOutlined,
   CopyOutlined,
-  DeleteOutlined,
   DownloadOutlined,
   ExperimentOutlined,
   ExportOutlined,
@@ -13,14 +12,11 @@ import {
   ThunderboltOutlined,
   ToolOutlined,
 } from '@ant-design/icons';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Popconfirm } from 'antd';
-import { get } from 'es-toolkit/compat';
+import { useMutation } from '@tanstack/react-query';
 import { useAtom } from 'jotai';
 import { notFound, useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 
-import { deleteCellMorphology } from '@/api/entitycore/queries/experimental/cell-morphology';
 import {
   ExtendedEntitiesTypeDict,
   type TExtendedEntitiesTypeDict,
@@ -29,7 +25,7 @@ import { useAppNotification } from '@/components/notification';
 import { type TViewVariant, ViewVariant, WorkflowActivityDictValue } from '@/constants';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { getWorkflowLifecycleBlockReason } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
-import { invalidateEntityListings } from '@/features/data-grid/listing-queries';
+import { EntityDeleteMenu } from '@/features/entity-delete/entity-delete-menu';
 import { useFlags } from '@/features/feature-flags';
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { downloadArchive, downloadFailedNotification } from '@/services/entity-download';
@@ -69,8 +65,7 @@ export default function ActionMenu({
   isPublicEntity: boolean;
   variant?: TViewVariant;
 }) {
-  const { replace: navigate, push } = useRouter();
-  const queryClient = useQueryClient();
+  const { push } = useRouter();
   const [, setCircuit] = useAtom(downloadPanelCircuitAtom);
   const { error: notifyError, success: notifySuccess } = useAppNotification();
   const flags = useFlags();
@@ -95,36 +90,6 @@ export default function ActionMenu({
     },
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: async () => {
-      if (type !== ExtendedEntitiesTypeDict.CellMorphology) {
-        throw new Error(`Deletion not implemented for type ${type}`);
-      }
-      await deleteCellMorphology({ id: entity.id, context: ctx });
-    },
-    onSuccess: async () => {
-      await invalidateEntityListings(queryClient, type);
-      notifySuccess({
-        message: 'Deleted successfully',
-        description: 'The item has been successfully deleted.',
-        placement: 'topRight',
-      });
-      navigate(parentLink);
-    },
-    onError: (error: Error) => {
-      const errorMessage = get(error.cause, 'message') || 'Unknown error';
-      let description = errorMessage;
-      if (errorMessage.toLowerCase().includes('foreign keys integrity violation')) {
-        description = 'This entity is referenced by another record and cannot be deleted.';
-      }
-      notifyError({
-        message: 'Deletion failed',
-        description,
-        placement: 'topRight',
-        duration: 5,
-      });
-    },
-  });
   const downloadArchiveMutation = useMutation({
     mutationFn: async () => {
       if (entity.type === ExtendedEntitiesTypeDict.Circuit) setCircuit(entity as ICircuit);
@@ -227,45 +192,16 @@ export default function ActionMenu({
           </Action>
         )}
 
-        {entityType.isDeletable && !isPublicEntity && (
-          <Popconfirm
-            autoAdjustOverflow
-            destroyOnHidden
-            placement="bottomRight"
-            title={<div className="font-bold text-lg text-primary-8">Delete the entity</div>}
-            description={
-              <div>
-                <div className="font-bold text-sm text-primary-8">
-                  Are you sure you want to delete this item?
-                </div>
-                <small className="font-light text-primary-6">This action cannot be undone.</small>
-              </div>
-            }
-            okText="Yes"
-            cancelText="No"
-            arrow={{ pointAtCenter: false }}
-            onConfirm={() => deleteMutation.mutateAsync()}
-            classNames={{
-              body: cn(
-                'max-w-70',
-                '[&_.ant-popconfirm-buttons_button]:px-4',
-                '[&_.ant-popconfirm-buttons_button]:rounded-full [&_.ant-popconfirm-buttons_button]:px-5',
-                '[&_.ant-popconfirm-buttons_button:first-child]',
-                '[&_.ant-popconfirm-buttons_button:last-child]:bg-primary-8'
-              ),
-            }}
-          >
-            <span className="cursor-pointer">
-              <Action
-                variant={variant}
-                kind={ActionKind.Button}
-                testId="data-view-action-delete"
-                icon={deleteMutation.isPending ? <LoadingOutlined /> : <DeleteOutlined />}
-              >
-                {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
-              </Action>
-            </span>
-          </Popconfirm>
+        {entityType.isDeletable && (
+          <EntityDeleteMenu
+            extendedType={type}
+            entityId={entity.id}
+            typeLabel={entityType.title}
+            ctx={ctx}
+            parentLink={parentLink}
+            isPublic={isPublicEntity}
+            variant={variant}
+          />
         )}
       </div>
     </>

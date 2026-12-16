@@ -35,9 +35,9 @@ import { executionStatusColorMap } from '@/features/task-runner/activity-executi
 import {
   LEGACY_SIMULATION_STATUS_QUERY_KEY_HEAD,
   TASK_STATUS_POLL_INTERVAL_MS,
-  TASK_STATUS_QUERY_KEY_HEAD,
 } from '@/features/task-runner/constants';
 import { useBalanceRefreshOnTaskCompletion } from '@/features/task-runner/hooks/use-balance-refresh';
+import { keyBuilderWorkflowStatus } from '@/ui/use-query-keys/workflow-status';
 import { cn } from '@/utils/css-class';
 
 import type { CSSProperties, ReactNode } from 'react';
@@ -247,7 +247,7 @@ function SimulationListItem({
   useEffect(() => {
     if (execStatus) {
       queryClient.invalidateQueries({
-        queryKey: [TASK_STATUS_QUERY_KEY_HEAD, { campaignId, context }],
+        queryKey: keyBuilderWorkflowStatus.campaign(campaignId, context),
       });
       onStatusLoad(simulation.id, execStatus);
     }

@@ -75,8 +75,7 @@ const alertVariants = cva('flex items-stretch w-full gap-2 group-[.toaster]:w-(-
     {
       variant: 'mono',
       appearance: 'solid',
-      className:
-        'bg-zinc-950 text-white dark:bg-zinc-300 dark:text-black *:data-slot-[alert=close]:text-white',
+      className: 'bg-zinc-950 text-white *:data-slot-[alert=close]:text-white',
     },
 
     /* Outline */
@@ -124,9 +123,7 @@ const alertVariants = cva('flex items-stretch w-full gap-2 group-[.toaster]:w-(-
     },
 
     /* Light
-     * `text-foreground` isn't defined in our theme, so the text used to inherit the page color
-     * (dark navy) and vanished on the `dark:` backgrounds. Each tone sets its own text/icon
-     * colors for both schemes instead.
+     * `text-foreground` isn't defined in our theme, so each tone sets its own text/icon colors.
      */
     {
       variant: 'secondary',
@@ -137,31 +134,31 @@ const alertVariants = cva('flex items-stretch w-full gap-2 group-[.toaster]:w-(-
       variant: 'primary',
       appearance: 'light',
       className:
-        'text-blue-950 bg-[var(--color-primary-soft,var(--color-blue-50))] border border-[var(--color-primary-alpha,var(--color-blue-100))] [&_[data-slot=alert-icon]]:text-primary dark:text-blue-50 dark:bg-[var(--color-primary-soft,var(--color-blue-950))] dark:border-[var(--color-primary-alpha,var(--color-blue-900))] dark:[&_[data-slot=alert-icon]]:text-blue-300',
+        'text-blue-950 bg-[var(--color-primary-soft,var(--color-blue-50))] border border-[var(--color-primary-alpha,var(--color-blue-100))] [&_[data-slot=alert-icon]]:text-primary',
     },
     {
       variant: 'destructive',
       appearance: 'light',
       className:
-        'bg-[var(--color-destructive-soft,var(--color-red-50))] border border-[var(--color-destructive-alpha,var(--color-red-100))] text-red-950 [&_[data-slot=alert-icon]]:text-destructive dark:text-red-50 dark:bg-[var(--color-destructive-soft,var(--color-red-950))] dark:border-[var(--color-destructive-alpha,var(--color-red-900))] dark:[&_[data-slot=alert-icon]]:text-red-300',
+        'bg-[var(--color-destructive-soft,var(--color-red-50))] border border-[var(--color-destructive-alpha,var(--color-red-100))] text-red-950 [&_[data-slot=alert-icon]]:text-destructive',
     },
     {
       variant: 'success',
       appearance: 'light',
       className:
-        'bg-[var(--color-success-soft,var(--color-green-50))] border border-[var(--color-success-alpha,var(--color-green-200))] text-green-950 [&_[data-slot=alert-icon]]:text-[var(--color-success-foreground,var(--color-green-600))] dark:text-green-50 dark:bg-[var(--color-success-soft,var(--color-green-950))] dark:border-[var(--color-success-alpha,var(--color-green-900))] dark:[&_[data-slot=alert-icon]]:text-green-300',
+        'bg-[var(--color-success-soft,var(--color-green-50))] border border-[var(--color-success-alpha,var(--color-green-200))] text-green-950 [&_[data-slot=alert-icon]]:text-[var(--color-success-foreground,var(--color-green-600))]',
     },
     {
       variant: 'info',
       appearance: 'light',
       className:
-        'bg-[var(--color-info-soft,var(--color-violet-50))] border border-[var(--color-info-alpha,var(--color-violet-100))] text-violet-950 [&_[data-slot=alert-icon]]:text-[var(--color-info-foreground,var(--color-violet-600))] dark:text-violet-50 dark:bg-[var(--color-info-soft,var(--color-violet-950))] dark:border-[var(--color-info-alpha,var(--color-violet-900))] dark:[&_[data-slot=alert-icon]]:text-violet-300',
+        'bg-[var(--color-info-soft,var(--color-violet-50))] border border-[var(--color-info-alpha,var(--color-violet-100))] text-violet-950 [&_[data-slot=alert-icon]]:text-[var(--color-info-foreground,var(--color-violet-600))]',
     },
     {
       variant: 'warning',
       appearance: 'light',
       className:
-        'bg-[var(--color-warning-soft,var(--color-yellow-50))] border border-[var(--color-warning-alpha,var(--color-yellow-200))] text-yellow-950 [&_[data-slot=alert-icon]]:text-[var(--color-warning-foreground,var(--color-yellow-600))] dark:text-yellow-50 dark:bg-[var(--color-warning-soft,var(--color-yellow-950))] dark:border-[var(--color-warning-alpha,var(--color-yellow-900))] dark:[&_[data-slot=alert-icon]]:text-yellow-300',
+        'bg-[var(--color-warning-soft,var(--color-yellow-50))] border border-[var(--color-warning-alpha,var(--color-yellow-200))] text-yellow-950 [&_[data-slot=alert-icon]]:text-[var(--color-warning-foreground,var(--color-yellow-600))]',
     },
 
     /* Mono */

@@ -12,6 +12,7 @@ export const MEmodel: EntityCoreTypeConfig<IMEModel> = {
   group: EntityTypeGroup.Models,
   title: 'ME-model',
   extendedType: ExtendedEntitiesTypeDict.Memodel,
+  isDeletable: true,
   type: EntityTypeDict.Memodel,
   slug: EntitySlug.MeModel,
   api: {

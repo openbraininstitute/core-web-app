@@ -65,6 +65,7 @@ export const EModelValidationResult: EntityCoreTypeConfig<TEModelValidationResul
   group: EntityTypeGroup.Simulations,
   title: 'E-model validation',
   extendedType: ExtendedEntitiesTypeDict.EModelValidationResult,
+  isDeletable: true,
   requiredFeatures: [emodelValidationFlag.key],
   type: EntityTypeDict.TaskResult,
   slug: EntitySlug.EModelValidationResult,

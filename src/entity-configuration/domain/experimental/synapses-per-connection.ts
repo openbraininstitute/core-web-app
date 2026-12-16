@@ -15,6 +15,7 @@ export const SynapsesPerConnection: EntityCoreTypeConfig<IExperimentalSynapsesPe
   group: EntityTypeGroup.Experimental,
   title: 'Synapse per connection',
   extendedType: ExtendedEntitiesTypeDict.ExperimentalSynapsesPerConnection,
+  isDeletable: true,
   type: EntityTypeDict.ExperimentalSynapsesPerConnection,
   slug: EntitySlug.ExperimentalSynapsesPerConnection,
   api: {

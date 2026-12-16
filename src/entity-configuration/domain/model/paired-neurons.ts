@@ -49,5 +49,5 @@ export const PairedNeuronCircuit: EntityCoreTypeConfig<ICircuit> = {
   isDownloadable: true,
   isCopyable: true,
   isSimulatable: (entity: ICircuit) => entity.has_electrical_cell_models,
-  isDeletable: false,
+  isDeletable: true,
 } as const;

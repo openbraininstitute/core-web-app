@@ -124,7 +124,7 @@ export async function getEntitiesByRoute<T>({
   signal,
 }: {
   route: string;
-  queryParams: Record<string, string>;
+  queryParams: Record<string, string | number | boolean | ReadonlyArray<string>>;
   context?: WorkspaceContext | null;
   signal?: AbortSignal;
 }) {
@@ -134,4 +134,18 @@ export async function getEntitiesByRoute<T>({
     queryParams,
     signal,
   });
+}
+
+/** Deletes an entity or an activity through its own route (`/{route}/{id}`). */
+export async function deleteByRoute({
+  route,
+  id,
+  context,
+}: {
+  route: string;
+  id: string;
+  context?: WorkspaceContext | null;
+}): Promise<void> {
+  const api = await entityCoreApi();
+  await api.delete<void>(`/${route}/${id}`, { headers: getEntityCoreContext(context).headers });
 }

@@ -17,6 +17,7 @@ export const ExtracellularRecordingArray: EntityCoreTypeConfig<ISimulatableExtra
     group: EntityTypeGroup.Models,
     title: 'Extracellular recording array',
     extendedType: ExtendedEntitiesTypeDict.SimulatableExtracellularRecordingArray,
+    isDeletable: true,
     type: EntityTypeDict.SimulatableExtracellularRecordingArray,
     slug: EntitySlug.ExtracellularRecordingArray,
     api: {
