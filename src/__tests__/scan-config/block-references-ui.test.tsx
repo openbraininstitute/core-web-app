@@ -162,6 +162,33 @@ describe('Used by', () => {
   });
 });
 
+describe('Depends on', () => {
+  it('lists the blocks a stimulus references', () => {
+    renderBlock('stimuli', 'S1');
+    expect(screen.getByTestId('scan-config-depends-on')).toHaveTextContent('Depends on: All, T0');
+  });
+
+  it('leaves out a null reference', () => {
+    renderBlock('stimuli', 'S2');
+    expect(screen.getByTestId('scan-config-depends-on')).toHaveTextContent(
+      'Depends on: Excitatory'
+    );
+  });
+
+  it('is absent when the block references nothing', () => {
+    renderBlock('neuron_sets', 'Unused');
+    expect(screen.queryByTestId('scan-config-depends-on')).toBeNull();
+  });
+
+  it('shows on a single block, and opens the referenced block on click', () => {
+    const openBlock = renderBlock('initialize', '');
+    expect(screen.getByTestId('scan-config-depends-on')).toHaveTextContent('Depends on: All');
+    expect(screen.queryByTestId('scan-config-used-by')).toBeNull();
+    fireEvent.click(screen.getByTestId('scan-config-reference-link-neuron_sets-All'));
+    expect(openBlock).toHaveBeenCalledWith('neuron_sets', 'All');
+  });
+});
+
 describe('the template`s openBlock', () => {
   it('selects the block and shows its form, even when it was folded', () => {
     const hook = renderHook(() =>

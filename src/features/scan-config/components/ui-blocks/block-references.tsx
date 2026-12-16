@@ -4,7 +4,10 @@ import { Fragment, useState } from 'react';
 
 import { blockLabel } from '@/features/scan-config/components/block-references';
 import { useOpenBlock } from '@/features/scan-config/components/hooks/open-block';
-import { useBlocksReferencing } from '@/features/scan-config/hooks/use-block-references';
+import {
+  useBlocksReferencing,
+  useReferencedBlocks,
+} from '@/features/scan-config/hooks/use-block-references';
 
 import type { TBlockTarget } from '@/features/scan-config/components/rewrite-block-references';
 import type { ConfigSchema } from '@/features/scan-config/types';
@@ -68,7 +71,7 @@ function ReferenceLine({
   );
 }
 
-/** The blocks that use this block, each a link to its form inside the template. */
+/** The blocks that use this block and those it uses, each a link to its form inside the template. */
 export function BlockReferences({
   schema,
   rootElement,
@@ -78,8 +81,19 @@ export function BlockReferences({
   rootElement: string;
   entry: string;
 }) {
-  const usedBy = useBlocksReferencing(schema, { dictionary: rootElement, name: entry });
+  const block = { dictionary: rootElement, name: entry };
+  const usedBy = useBlocksReferencing(schema, block);
+  const dependsOn = useReferencedBlocks(schema, block);
+  if (usedBy.length === 0 && dependsOn.length === 0) return null;
   return (
-    <ReferenceLine label="Used by" blocks={usedBy} testId="scan-config-used-by" schema={schema} />
+    <div className="flex flex-col gap-0.5">
+      <ReferenceLine label="Used by" blocks={usedBy} testId="scan-config-used-by" schema={schema} />
+      <ReferenceLine
+        label="Depends on"
+        blocks={dependsOn}
+        testId="scan-config-depends-on"
+        schema={schema}
+      />
+    </div>
   );
 }
