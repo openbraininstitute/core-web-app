@@ -1,11 +1,12 @@
 import { CloseCircleTwoTone, LoadingOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Empty, List } from 'antd';
+import { List } from 'antd';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 
 import { getScientificArtifactPublicationLinks } from '@/api/entitycore/queries/general/scientific-artifact-publication-link';
 import { type TViewVariant, ViewVariant } from '@/constants';
+import { EmptyInline } from '@/ui/molecules/feedback-card';
 import { detailViewValueClass } from '@/ui/segments/detail-view/variant-styles';
 import { Card } from '@/ui/segments/explore/circuit/elements/publication-item/card';
 import { keyBuilder } from '@/ui/use-query-keys/data';
@@ -103,20 +104,7 @@ export function PerTypePublications({
         rowKey={(link) => link.id}
         dataSource={result?.data ?? []}
         locale={{
-          emptyText: (
-            <div className="flex flex-col items-center justify-center">
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={
-                  <p
-                    className={variant === ViewVariant.Default ? 'text-primary-3' : 'text-gray-500'}
-                  >
-                    No related publications found
-                  </p>
-                }
-              />
-            </div>
-          ),
+          emptyText: <EmptyInline message="No related publications found" variant={variant} />,
         }}
         renderItem={(publication) => (
           <List.Item key={publication.id} className="border-none! px-0! py-2!">

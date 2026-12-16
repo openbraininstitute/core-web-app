@@ -9,7 +9,6 @@ import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { PillTabs, PillTabsList, PillTabsTrigger } from '@/ui/molecules/tabs';
 import { EmodelRelatedArtifacts } from '@/ui/segments/detail-view/related-artifacts/ion-channel-model/e-model';
 import { IonChannelRecordingRelatedArtifacts } from '@/ui/segments/detail-view/related-artifacts/ion-channel-model/ion-channel-recording';
-import { RelatedArtifactEvents } from '@/ui/segments/detail-view/related-artifacts/ion-channel-model/table-click-events';
 import {
   detailViewPillTabsListClass,
   detailViewPillTabsTriggerClass,
@@ -48,7 +47,6 @@ export function ICMRelatedArtifacts({
 
   return (
     <div className="flex flex-col gap-6 h-full min-h-0">
-      <RelatedArtifactEvents />
       <PillTabs
         id="related-artifact-selector"
         data-testid="related-artifact-selector"
@@ -73,14 +71,10 @@ export function ICMRelatedArtifacts({
           ))}
         </PillTabsList>
       </PillTabs>
-      <div className="h-[calc(100vh-18rem)] min-h-96 overflow-hidden">
-        {currentTab === IonChannelRecording.extendedType && (
-          <IonChannelRecordingRelatedArtifacts context={context} icm={icm} variant={variant} />
-        )}
-        {currentTab === Emodel.extendedType && (
-          <EmodelRelatedArtifacts icm={icm} variant={variant} />
-        )}
-      </div>
+      {currentTab === IonChannelRecording.extendedType && (
+        <IonChannelRecordingRelatedArtifacts context={context} icm={icm} variant={variant} />
+      )}
+      {currentTab === Emodel.extendedType && <EmodelRelatedArtifacts icm={icm} variant={variant} />}
     </div>
   );
 }

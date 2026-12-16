@@ -30,10 +30,13 @@ import type { TScanConfigWorkflowI18n } from '@/features/scan-config/workflow/ty
  */
 export default function GenerateNewCampaignButton({
   campaignId,
+  singleScanId,
   activity,
   i18n,
 }: {
   campaignId: string;
+  /** a specific single-coordinate config to duplicate from instead of the campaign itself */
+  singleScanId?: string;
   activity: TScanConfigActivity;
   i18n?: TScanConfigWorkflowI18n;
 }) {
@@ -59,7 +62,7 @@ export default function GenerateNewCampaignButton({
 
     setLoading(true);
     void resolveWorkflowConfigureHrefForEntity({
-      entityId: campaignId,
+      entityId: singleScanId ?? campaignId,
       workspace: { virtualLabId, projectId },
       flags,
       mode: ScanConfigCampaignOriginActionDict.Duplicate,
@@ -93,7 +96,7 @@ export default function GenerateNewCampaignButton({
       disabled={loading}
     >
       <div className="flex items-center justify-between gap-5">
-        {scanConfigMessages(activity, i18n).GenerateNewCampaign ?? 'Generate new campaign'}
+        {scanConfigMessages(activity, i18n).New ?? 'New campaign'}
         {showLegacyMigrationWarning && (
           <Tooltip title="This e-model's campaign was reconstructed from its original optimisation export, not captured live, so the underlying e-feature data may be incomplete. A new optimisation run may not reproduce the original e-model's result.">
             <WarningFilled
