@@ -1,5 +1,6 @@
 'use client';
 
+import { getWorkflowLifecycleBlockReason } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
 import {
   checksMEModelCompatibility,
   MEMODEL_INPUTS_BLOCK,
@@ -74,6 +75,7 @@ export function LeftColumn({ props, state, formShown }: ColumnProps & { formShow
       setSelectedMechanismsTab={state.setSelectedMechanismsTab}
       formShown={formShown ?? state.editing}
       i18n={props.i18n}
+      blockReason={props.entity ? getWorkflowLifecycleBlockReason(props.entity) : undefined}
     />
   );
 }

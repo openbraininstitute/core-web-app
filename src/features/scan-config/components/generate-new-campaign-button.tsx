@@ -20,6 +20,8 @@ import {
   resolveWorkflowConfigureHrefForEntity,
   WorkflowConfigureOutcomeDict,
 } from '@/ui/segments/workflows/config/entity-entry';
+import { WorkflowBlockedActionTooltip } from '@/ui/segments/workflows/elements/workflow-blocked-action-tooltip';
+import { cn } from '@/utils/css-class';
 
 import type { TScanConfigActivity } from '@/features/scan-config/types';
 import type { TScanConfigWorkflowI18n } from '@/features/scan-config/workflow/types';
@@ -32,16 +34,19 @@ export default function GenerateNewCampaignButton({
   campaignId,
   activity,
   i18n,
+  blockReason,
 }: {
   campaignId: string;
   activity: TScanConfigActivity;
   i18n?: TScanConfigWorkflowI18n;
+  blockReason?: string;
 }) {
   const router = useRouter();
   const flags = useFlags();
   const { virtualLabId, projectId } = useWorkspace();
   const { error: notifyError } = useAppNotification();
   const [loading, setLoading] = useState(false);
+  const disabled = Boolean(blockReason) || loading;
   // The data-view route (`.../data/view/[type]/[id]/[section]`) puts the viewed entity's own id
   // here; reading it directly, rather than threading it down through scan-config's props, keeps
   // this one-off warning self-contained to this button. The near-identical workflows-view route
@@ -55,7 +60,7 @@ export default function GenerateNewCampaignButton({
     isLegacyMigratedEmodel(viewedEntityId);
 
   const onClick = () => {
-    if (loading) return;
+    if (disabled) return;
 
     setLoading(true);
     void resolveWorkflowConfigureHrefForEntity({
@@ -85,25 +90,27 @@ export default function GenerateNewCampaignButton({
   };
 
   return (
-    <button
-      type="button"
-      data-testid="scan-config-generate-new-campaign"
-      className={generateButtonClass(loading)}
-      onClick={onClick}
-      disabled={loading}
-    >
-      <div className="flex items-center justify-between gap-5">
-        {scanConfigMessages(activity, i18n).GenerateNewCampaign ?? 'Generate new campaign'}
-        {showLegacyMigrationWarning && (
-          <Tooltip title="This e-model's campaign was reconstructed from its original optimisation export, not captured live, so the underlying e-feature data may be incomplete. A new optimisation run may not reproduce the original e-model's result.">
-            <WarningFilled
-              className="text-yellow-400!"
-              data-testid="scan-config-generate-new-campaign-legacy-warning"
-            />
-          </Tooltip>
-        )}
-        {loading && <LoadingOutlined />}
-      </div>
-    </button>
+    <WorkflowBlockedActionTooltip reason={blockReason} fullWidth side="top" align="center">
+      <button
+        type="button"
+        data-testid="scan-config-generate-new-campaign"
+        className={cn(generateButtonClass(disabled), blockReason && 'pointer-events-none')}
+        onClick={onClick}
+        disabled={disabled}
+      >
+        <div className="flex items-center justify-between gap-5">
+          {scanConfigMessages(activity, i18n).GenerateNewCampaign ?? 'Generate new campaign'}
+          {showLegacyMigrationWarning && (
+            <Tooltip title="This e-model's campaign was reconstructed from its original optimisation export, not captured live, so the underlying e-feature data may be incomplete. A new optimisation run may not reproduce the original e-model's result.">
+              <WarningFilled
+                className="text-yellow-400!"
+                data-testid="scan-config-generate-new-campaign-legacy-warning"
+              />
+            </Tooltip>
+          )}
+          {loading && <LoadingOutlined />}
+        </div>
+      </button>
+    </WorkflowBlockedActionTooltip>
   );
 }
