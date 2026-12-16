@@ -46,6 +46,7 @@ import type {
   RowStyle,
   SelectionChangedEvent,
 } from 'ag-grid-community';
+import type { ReactNode } from 'react';
 import type { IGridRendererProps } from '../../react';
 import type { IAgGridContext } from './ag-context';
 import type { TDisplayRow } from './detail-rows';
@@ -89,6 +90,7 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
     isRowSelectable,
     expandColumn,
     loadingLabel,
+    noRowsOverlay,
     rowHoverCard,
   } = props;
 
@@ -312,6 +314,7 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
         : undefined,
     [selectionEnabled, selectionSpec?.columnWidth]
   );
+  const noRowsOverlayParams = useMemo(() => ({ content: noRowsOverlay }), [noRowsOverlay]);
 
   // grid → store. Selection is cross-page, so this page's checkboxes must be merged with
   // ids selected on other pages, which the grid cannot see.
@@ -489,6 +492,8 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
         loading={loading}
         loadingOverlayComponent={GridLoaderOverlay}
         loadingOverlayComponentParams={{ label: loadingLabel ?? 'entities' }}
+        noRowsOverlayComponent={noRowsOverlay ? GridNoRowsOverlay : undefined}
+        noRowsOverlayComponentParams={noRowsOverlayParams}
         suppressCellFocus
         suppressDragLeaveHidesColumns
         // NB: `maintainColumnOrder` is deliberately NOT set. The store owns column order.
@@ -526,6 +531,10 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
       {hoverCard.card}
     </div>
   );
+}
+
+function GridNoRowsOverlay({ content }: { content: ReactNode }) {
+  return content;
 }
 
 /**

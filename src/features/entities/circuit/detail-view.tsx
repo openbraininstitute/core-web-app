@@ -36,8 +36,9 @@ function hasImage(circuit: ICircuit): boolean {
 }
 
 /**
- * Interactive 3D circuit viewer at the top of a circuit's detail Overview, of any scale.
- * Feature flags come from the entity domain `viewer` policy.
+ * Top of a circuit's detail Overview: the interactive 3D viewer, whose own mode toggle already
+ * switches between the 3D scene, the circuit visualization image and the simulation designer
+ * image. Viewer feature flags come from the entity domain `viewer` policy.
  */
 export function CircuitDetailViewer({
   circuit,
