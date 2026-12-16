@@ -59,18 +59,6 @@ function legacyRightPreviewMode(options: {
   return RightPreviewModeDict.Empty;
 }
 
-/** Pre-refactor opacity expression from `Right`. */
-function legacyHostNeuronOpacity(options: {
-  electrodeOverlaysEnabled: boolean;
-  generatedApiPath: string | undefined;
-}): number | undefined {
-  const isElectrodeCampaign =
-    options.generatedApiPath === ScanConfigGeneratedApiPath.CreateExtracellularRecordingArray;
-  return options.electrodeOverlaysEnabled && isElectrodeCampaign
-    ? ELECTRODE_FOCUSED_NEURON_OPACITY
-    : undefined;
-}
-
 const ACTIVITIES = Object.values(ScanConfigActivity);
 const ENTITY_TYPES = [
   ExtendedEntitiesTypeDict.Circuit,
@@ -160,33 +148,12 @@ describe('shouldShowCircuitModelPreview', () => {
 });
 
 describe('resolveHostNeuronOpacity', () => {
-  it('matches the pre-refactor Right opacity expression', () => {
-    const cases = [
-      {
-        electrodeOverlaysEnabled: true,
-        generatedApiPath: ScanConfigGeneratedApiPath.CreateExtracellularRecordingArray,
-      },
-      {
-        electrodeOverlaysEnabled: false,
-        generatedApiPath: ScanConfigGeneratedApiPath.CreateExtracellularRecordingArray,
-      },
-      {
-        electrodeOverlaysEnabled: true,
-        generatedApiPath: undefined,
-      },
-      {
-        electrodeOverlaysEnabled: true,
-        generatedApiPath: 'some-other-path',
-      },
-      {
-        electrodeOverlaysEnabled: false,
-        generatedApiPath: undefined,
-      },
-    ] as const;
-
-    for (const options of cases) {
-      expect(resolveHostNeuronOpacity(options)).toBe(legacyHostNeuronOpacity(options));
-    }
+  it('dims neurons only in the extracellular recording array build', () => {
+    expect(
+      resolveHostNeuronOpacity(ScanConfigGeneratedApiPath.CreateExtracellularRecordingArray)
+    ).toBe(ELECTRODE_FOCUSED_NEURON_OPACITY);
+    expect(resolveHostNeuronOpacity('some-other-path')).toBeUndefined();
+    expect(resolveHostNeuronOpacity(undefined)).toBeUndefined();
   });
 });
 

@@ -14,10 +14,12 @@ export const adminQueryKeys = {
   labInvites: (vlabId: string) => [...TENANCY, 'lab', vlabId, 'invites'] as const,
   projects: () => [...TENANCY, 'projects'] as const,
   project: (projectId: string) => [...TENANCY, 'project', projectId] as const,
+  labProjectNames: (vlabId: string) => [...TENANCY, 'lab', vlabId, 'project-names'] as const,
   projectMembers: (projectId: string) => [...TENANCY, 'project', projectId, 'members'] as const,
   users: () => [...TENANCY, 'users'] as const,
   user: (userId: string) => [...TENANCY, 'user', userId] as const,
   subscriptions: () => [...TENANCY, 'subscriptions'] as const,
+  labPlan: (vlabId: string) => [...TENANCY, 'subscriptions', 'lab', vlabId] as const,
   payments: () => [...TENANCY, 'payments'] as const,
   search: (query: string) => [...TENANCY, 'search', query] as const,
   idLookup: (labId: string | null, projectId: string | null) =>
@@ -39,6 +41,15 @@ export const adminQueryKeys = {
   accountingLabs: () => [...ACCOUNTING, 'labs'] as const,
   accountingAccount: (accountId: string) => [...ACCOUNTING, 'account', accountId] as const,
   accountingProjects: (vlabId: string) => [...ACCOUNTING, 'account', vlabId, 'projects'] as const,
+  accountingAllProjects: (vlabId: string) =>
+    [...ACCOUNTING, 'account', vlabId, 'all-projects'] as const,
+  accountingReserveId: (projectId: string) => [...ACCOUNTING, 'reserve-id', projectId] as const,
+  accountingOpenJobs: (accountId: string) => [...ACCOUNTING, 'jobs', 'open', accountId] as const,
+  accountingLabJobs: (vlabId: string) => [...ACCOUNTING, 'jobs', 'lab', vlabId] as const,
+  accountingRecentJobs: (projectId: string) =>
+    [...ACCOUNTING, 'jobs', 'recent', projectId] as const,
+  accountingLabJournal: (vlabId: string) => [...ACCOUNTING, 'journal', 'lab', vlabId] as const,
+  accountingRecent: (accountId: string) => [...ACCOUNTING, 'journal', 'recent', accountId] as const,
   accountingProjectOptions: (vlabId: string) =>
     [...ACCOUNTING, 'account', vlabId, 'project-options'] as const,
   accountingJobs: () => [...ACCOUNTING, 'jobs'] as const,

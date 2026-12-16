@@ -1,3 +1,4 @@
+import { connection } from 'next/server';
 import { ErrorBoundary } from 'react-error-boundary';
 
 import SimpleErrorComponent from '@/components/GenericErrorFallback';
@@ -7,13 +8,12 @@ import NewsPageClient from '@/ui/segments/landing/components/news-page/news-page
 import FooterServer from '@/ui/segments/landing/layout/footer/footer-server';
 import { EnumSection } from '@/ui/segments/landing/sections/sections';
 
-export const dynamic = 'force-dynamic';
-
 export default async function MainPage({
   params: promisedParams,
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  await connection();
   const { slug } = await promisedParams;
   const newsItem = await getNewsItem(slug);
 

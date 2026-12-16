@@ -161,7 +161,6 @@ export function ServicesBoard() {
           columns={COLUMNS}
           rows={SERVICE_CATALOG}
           getRowId={(service) => service.key}
-          rowHeight={56}
           loadingLabel="services"
         />
       </div>

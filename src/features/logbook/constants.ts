@@ -113,9 +113,6 @@ export const ENTITY_PICKER_GRID_ID = 'logbook-picker';
 /** Height of the block menu's handle, in px. */
 export const BLOCK_MENU_HANDLE_PX = 28;
 
-/** How many of a folder's files show on the sheet that sticks out of its card. */
-export const FOLDER_PEEK = 3;
-
 /** Longest page name typed after `[[` that still keeps the page list open. */
 export const PAGE_QUERY_MAX = 60;
 

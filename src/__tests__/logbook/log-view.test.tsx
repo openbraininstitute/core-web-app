@@ -5,7 +5,6 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { PageKind } from '@/api/logbook/types';
 import { PageEdits } from '@/features/logbook/collaboration/page-edits';
 import { NEAR_MARGIN, READING_LINE, WARM_KEEP_MS } from '@/features/logbook/constants';
-import { Latest } from '@/features/logbook/helpers';
 import { LogRailContext } from '@/features/logbook/log/context';
 import { LogView } from '@/features/logbook/log/log-view';
 import { pathOf } from '@/features/logbook/router';
@@ -136,14 +135,13 @@ const render = (ui: ReactElement) =>
       <QueryClientProvider client={queries}>{children}</QueryClientProvider>
     ),
   });
-const railOf = (pageOpener = new Latest<((target: IPage) => void) | null>(null)): ILogRail => ({
-  tab: RailTab.Pages,
+const railOf = (): ILogRail => ({
+  tab: RailTab.Files,
   slot: null,
   shown: true,
   historyShown: false,
   show: () => undefined,
   close: () => undefined,
-  pageOpener,
   edits: new PageEdits(),
 });
 const view = (id: string): HTMLElement => screen.getByTestId(`view-${id}`);
@@ -353,24 +351,6 @@ test('a file opens as a tab over the pages; the log tab shows the pages again', 
   expect(data('main', 'file')).toBe('');
   act(() => propsOf('main').onCloseTab({ kind: TabKind.Artifact, id: 'fig.png' }));
   expect(data('main', 'artifacts')).toBe('');
-});
-
-test('a page row clicked while a file is shown shows the pages and jumps to that page', async () => {
-  const pageOpener = new Latest<((target: IPage) => void) | null>(null);
-  const shown = render(
-    <LogRailContext.Provider value={railOf(pageOpener)}>
-      <LogView {...props(null)} />
-    </LogRailContext.Provider>
-  );
-  near(['main', true]);
-  await screen.findByTestId('view-main');
-  act(() => propsOf('main').onOpenArtifact('file-1'));
-  act(() => pageOpener.get()?.(c));
-  expect(data('main', 'file')).toBe('');
-  expect(scrolled).toHaveBeenLastCalledWith('c');
-
-  shown.unmount();
-  expect(pageOpener.get()).toBeNull();
 });
 
 test('a page deleted while near keeps its place, marked deleted, until it is scrolled away', async () => {

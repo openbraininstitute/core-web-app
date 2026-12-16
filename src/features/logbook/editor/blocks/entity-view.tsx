@@ -5,8 +5,8 @@ import { Suspense, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { match } from 'ts-pattern';
 
-import { useFlags } from '@/features/feature-flags';
 import {
+  cardTypeOf,
   coreTypeOf,
   entityConfigOf,
   entityQuery,
@@ -15,7 +15,7 @@ import {
 import { lookOfType } from '@/features/logbook/editor/blocks/entity-look';
 import { EntityThumbnail } from '@/features/logbook/editor/blocks/entity-thumbnail';
 import { ViewerMessage } from '@/features/logbook/editor/blocks/viewer-3d/frame';
-import { has3dView, Viewer3d } from '@/features/logbook/editor/blocks/viewers-3d';
+import { useViewTarget, Viewer3d } from '@/features/logbook/editor/blocks/viewers-3d';
 import { Bone } from '@/features/logbook/elements/skeletons';
 import { dateOf } from '@/features/logbook/helpers';
 import { useEntityDetail, useEntityPicker, useLogContext } from '@/features/logbook/log/context';
@@ -33,12 +33,13 @@ export function EntityView({ node, selected, updateAttributes, deleteNode }: Nod
   const openPicker = useEntityPicker();
   // The picker is null wherever the page can't be edited; `editor.isEditable` would go stale here.
   const canEdit = isNotNil(openPicker);
-  const type = String(node.attrs['type']);
+  const savedType = String(node.attrs['type']);
   const entityId = String(node.attrs['entityId']);
   const label = String(node.attrs['label']);
+  const entity = useQuery(entityQuery(savedType, entityId, project));
+  const type = cardTypeOf(savedType, entity.data);
   const look = lookOfType(type);
   const known = isNotNil(entityConfigOf(type)) || isNotNil(routeOfType(type));
-  const entity = useQuery(entityQuery(type, entityId, project));
   const [open3d, setOpen3d] = useState(false);
 
   const region = entity.data?.brain_region?.name ?? (known ? null : 'Not in this catalogue');
@@ -47,7 +48,8 @@ export function EntityView({ node, selected, updateAttributes, deleteNode }: Nod
   const created = entity.data?.creation_date;
   const date = isNil(created) ? null : dateOf(created);
   const missing = entity.isError || !known;
-  const viewable = has3dView(type, useFlags());
+  const viewTarget = useViewTarget({ type, entityId, entity: entity.data, project });
+  const target = entity.isError ? null : viewTarget;
   const openDetail = useEntityDetail();
   const hasDetail = isNotNil(openDetail) && isNotNil(coreTypeOf(type)) && !entity.isError;
 
@@ -150,7 +152,7 @@ export function EntityView({ node, selected, updateAttributes, deleteNode }: Nod
                 ))
                 .otherwise(() => `Created by ${by ?? 'unknown'}${isNil(date) ? '' : ` · ${date}`}`)}
             </div>
-            {viewable && !entity.isError ? (
+            {isNotNil(target) ? (
               <button
                 type="button"
                 className="mt-2 inline-flex h-8 items-center gap-1.5 self-start rounded-full border-0 px-3 text-[12.5px] font-bold text-white transition-[filter] duration-150 hover:brightness-110"
@@ -166,10 +168,10 @@ export function EntityView({ node, selected, updateAttributes, deleteNode }: Nod
         </div>
         {entity.isSuccess ? <EntityThumbnail entity={entity.data} project={project} /> : null}
       </div>
-      {open3d && viewable ? (
+      {open3d && isNotNil(target) ? (
         <ErrorBoundary fallback={<ViewerMessage text="The 3D view can't be shown here." />}>
           <Suspense fallback={<ViewerMessage text="Loading the 3D view…" />}>
-            <Viewer3d type={type} entityId={entityId} project={project} />
+            <Viewer3d target={target} project={project} />
           </Suspense>
         </ErrorBoundary>
       ) : null}

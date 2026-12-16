@@ -6,10 +6,12 @@ import {
   assignBudget,
   depleteProject,
   depleteVlab,
+  findReserveId,
   getAccount,
   getJob,
   getSystemBalance,
   grantBudget,
+  listAllProjectAccounts,
   listJobs,
   listJournal,
   listProjectAccounts,
@@ -116,6 +118,54 @@ describe('accounting client', () => {
   });
 });
 
+describe('lab-wide reads', () => {
+  const page = (items: unknown[], total: number) =>
+    json({
+      message: 'ok',
+      data: { items, meta: { page: 1, page_size: 100, total_pages: 1, total_items: total } },
+    });
+
+  it('loads every project account of a lab, 100 at a time', async () => {
+    fetchMock
+      .mockResolvedValueOnce(page([{ id: 'p1' }], 150))
+      .mockResolvedValueOnce(page([{ id: 'p2' }], 150));
+
+    await expect(listAllProjectAccounts('v1')).resolves.toEqual([{ id: 'p1' }, { id: 'p2' }]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '/api/admin/accounting/admin/account/virtual-lab/v1/project?page=1&page_size=100',
+      '/api/admin/accounting/admin/account/virtual-lab/v1/project?page=2&page_size=100',
+    ]);
+  });
+
+  it("finds a project's reserve account from its latest reserve entry", async () => {
+    fetchMock.mockResolvedValue(
+      page(
+        [
+          {
+            id: 9,
+            transaction_type: TransactionType.Reserve,
+            ledgers: [
+              { id: 1, account_id: 'p1', account_type: 'proj', amount: '-5.00' },
+              { id: 2, account_id: 'rsv-1', account_type: 'rsv', amount: '5.00' },
+            ],
+          },
+        ],
+        1
+      )
+    );
+
+    await expect(findReserveId('p1')).resolves.toBe('rsv-1');
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      '/api/admin/accounting/admin/journal?account_id=p1&transaction_type=reserve&page=1&page_size=1'
+    );
+  });
+
+  it('has no reserve account for a project that never reserved', async () => {
+    fetchMock.mockResolvedValue(page([], 0));
+    await expect(findReserveId('p1')).resolves.toBeNull();
+  });
+});
+
 describe('client requests and the proxy allowlist', () => {
   const ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
   const PAGE = { page: 1, page_size: 20 };
@@ -142,6 +192,8 @@ describe('client requests and the proxy allowlist', () => {
   const calls: Array<[string, () => Promise<unknown>]> = [
     ['listVlabAccounts', () => listVlabAccounts({ ...vlabFilters, ...PAGE })],
     ['listProjectAccounts', () => listProjectAccounts({ vlabId: ID, ...PAGE })],
+    ['listAllProjectAccounts', () => listAllProjectAccounts(ID)],
+    ['findReserveId', () => findReserveId(ID)],
     ['getAccount', () => getAccount(ID)],
     ['listJobs', () => listJobs({ ...jobFilters, ...PAGE })],
     ['getJob', () => getJob(ID)],

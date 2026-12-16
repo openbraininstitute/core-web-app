@@ -197,6 +197,24 @@ describe('CircuitVisualization on an empty scene', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t load 2 populations');
   });
 
+  it('says there is nothing to draw, not an error, where no population has positions', () => {
+    draw({ noPositions: true });
+    waitOutTheQuietPeriod();
+
+    expect(screen.getByTestId('circuit-viz-no-positions')).toHaveTextContent(
+      'No positions to draw'
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByLabelText(LOADING)).toBeNull();
+  });
+
+  it('shows no stray count beside an error with nothing to read again', () => {
+    draw({ error: new Error('The config could not be read'), unplaced: [], retry: vi.fn() });
+    expect(screen.getByRole('alert').textContent).toBe(
+      "Couldn't load the visualizationThe config could not be read"
+    );
+  });
+
   it('says nothing where some could be read', () => {
     draw({ tree: TREE }, { morphologies: { loaded: 2, total: 2, failed: 1 } });
     expect(screen.queryByRole('alert')).toBeNull();

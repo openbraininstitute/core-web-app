@@ -18,6 +18,7 @@ import {
   MORPHOLOGY_LOCATIONS_CONFIG_KEY,
   readEntry,
 } from '@/features/scan-config/components/model-preview/morphology-locations-block';
+import { NoPositionsNotice } from '@/features/scan-config/components/shared/no-positions-notice';
 import { UnplacedPopulationsNotice } from '@/features/scan-config/components/shared/unplaced-populations-notice';
 import { VisualizationLoadingIndicator } from '@/features/scan-config/components/shared/visualization-loading-indicator';
 
@@ -242,6 +243,7 @@ function CircuitVizView({
     locationFirstCell,
     locationNodeCount,
     error,
+    noPositions,
     unplaced,
     retry,
     synapses,
@@ -356,7 +358,7 @@ function CircuitVizView({
 
   // A morphology that cannot be read leaves its cell a soma; only a scene where none could be read is worth covering.
   const unread = morphologies.total > 0 && morphologies.failed === morphologies.total;
-  const loading = !error && (!tree || morphologies.loaded < morphologies.total);
+  const loading = !error && !noPositions && (!tree || morphologies.loaded < morphologies.total);
 
   const legends = (
     <>
@@ -451,6 +453,7 @@ function CircuitVizView({
       {!error && (
         <UnplacedPopulationsNotice names={unplaced ?? NO_POPULATION_NAMES} onRetry={retry} />
       )}
+      {!error && noPositions && <NoPositionsNotice />}
       {(error || unread) && (
         <div
           role="alert"
@@ -463,7 +466,7 @@ function CircuitVizView({
             <div>{error?.message ?? 'The morphologies could not be read.'}</div>
           </details>
           {/* Of what the source failed at, only node files that could not be read are asked for again. */}
-          {(!error || (retry && unplaced?.length)) && (
+          {(!error || (retry !== undefined && (unplaced?.length ?? 0) > 0)) && (
             <button
               type="button"
               onClick={error ? retry : morphologies.retry}

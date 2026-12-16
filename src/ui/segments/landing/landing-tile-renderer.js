@@ -1189,7 +1189,7 @@ export function createLandingTileRenderer(
     const index = c.feature,
       f = FEATURES[index],
       v = playback.get(index),
-      src = v && v.readyState >= 2 ? v : images[index];
+      src = v && playback.drawable(v) ? v : images[index];
     if (!src) return;
     const nw = src.videoWidth || src.naturalWidth,
       nh = src.videoHeight || src.naturalHeight;
@@ -1302,7 +1302,7 @@ export function createLandingTileRenderer(
       paintedTime = -1;
     }
     paintedIndex = index;
-    if (video && slices[index] && video.readyState >= 2 && paintedTime !== video.currentTime) {
+    if (video && slices[index] && playback.drawable(video) && paintedTime !== video.currentTime) {
       paintSlice(slices[index], FEATURES[index], video);
       paintedTime = video.currentTime;
     }

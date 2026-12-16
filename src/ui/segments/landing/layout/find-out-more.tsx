@@ -4,7 +4,6 @@ import { RiArrowDownSLine, RiMenuLine } from '@remixicon/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-import { learnFonts } from '@/features/learn/fonts';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/ui/molecules/dropdown-menu';
 import { MENU_ITEMS, SECTIONS } from '@/ui/segments/landing/constants';
+import { geistFont } from '@/ui/segments/landing/geist-font';
 import { informationFont } from '@/ui/segments/landing/information-font';
 import { cn } from '@/utils/css-class';
 
@@ -99,7 +99,7 @@ export function FindOutMore({
           collisionPadding={12}
           className={cn(
             'border-neutral-1 z-[1000] w-44 rounded-xl bg-white p-1',
-            learnFonts,
+            geistFont,
             compact.menuContent
           )}
           style={{
