@@ -37,6 +37,7 @@ function Field({
 }
 
 const frames = () => screen.getAllByTestId('scan-config-neuron-ids-list');
+const body = (index: number) => frames()[index].querySelector('[data-open]');
 
 describe('neuron ids scan', () => {
   it('shows each list of a scan in its own frame', () => {
@@ -113,14 +114,27 @@ describe('neuron ids scan', () => {
     expect(toggles).toHaveLength(6);
     expect(toggles[2]).toHaveTextContent('pair_3');
     expect(toggles[2]).toHaveTextContent('2, 102');
-    expect(screen.queryByTestId('scan-config-neuron-ids-count')).toBeNull();
+    expect(body(2)).toHaveAttribute('data-open', 'false');
 
     fireEvent.click(toggles[2]);
     expect(toggles[2]).toHaveAttribute('aria-expanded', 'true');
-    expect(within(frames()[2]).getByTestId('scan-config-neuron-ids-count')).toHaveTextContent(
-      /^2 IDs$/
-    );
-    expect(screen.getAllByTestId('scan-config-neuron-ids-count')).toHaveLength(1);
+    expect(toggles[2]).not.toHaveTextContent('2, 102');
+    expect(body(2)).toHaveAttribute('data-open', 'true');
+    expect(body(3)).toHaveAttribute('data-open', 'false');
+  });
+
+  it('keeps an open edit and its draft when the row is shut and opened again', async () => {
+    const scan = Array.from({ length: 6 }, (_, i) => tuple(`pair_${i + 1}`, [i]));
+    render(<Field initial={scan} />);
+    const toggle = screen.getAllByTestId('scan-config-neuron-ids-toggle')[2];
+
+    fireEvent.click(toggle);
+    fireEvent.click(within(frames()[2]).getByTestId('scan-config-neuron-ids-edit'));
+    await within(frames()[2]).findByTestId('scan-config-neuron-ids-editor');
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+
+    expect(within(frames()[2]).getByTestId('scan-config-neuron-ids-apply')).toBeInTheDocument();
   });
 
   it('opens a list added past five', () => {
@@ -130,9 +144,8 @@ describe('neuron ids scan', () => {
     fireEvent.click(screen.getByTestId('scan-config-neuron-ids-add-list'));
 
     expect(screen.getAllByTestId('scan-config-neuron-ids-toggle')).toHaveLength(6);
-    expect(within(frames()[5]).getByTestId('scan-config-neuron-ids-count')).toHaveTextContent(
-      /^No IDs$/
-    );
+    expect(body(5)).toHaveAttribute('data-open', 'true');
+    expect(body(4)).toHaveAttribute('data-open', 'false');
   });
 
   it('shows the lists read only: names as text, nothing to add or remove', () => {

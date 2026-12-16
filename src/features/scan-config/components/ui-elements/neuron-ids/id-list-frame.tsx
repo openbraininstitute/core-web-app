@@ -11,6 +11,7 @@ import { Fragment, useRef, useState } from 'react';
 import NumberEditor from '@/features/scan-config/components/ui-elements/neuron-ids/number-editor';
 import { neuronIdsText, sortedIds } from '@/features/scan-config/helpers';
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
+import { Collapse } from '@/ui/molecules/collapse';
 import { Input } from '@/ui/molecules/input';
 import { cn } from '@/utils/css-class';
 
@@ -58,7 +59,7 @@ export default function IdListFrame({
     <div
       data-testid="scan-config-neuron-ids-list"
       className={cn(
-        'flex w-full min-w-0 flex-col gap-3 rounded-lg border border-neutral-2 p-3',
+        'flex w-full min-w-0 flex-col rounded-lg border border-neutral-2 p-3',
         empty && 'border-warning'
       )}
     >
@@ -87,16 +88,16 @@ export default function IdListFrame({
         </div>
       )}
 
-      {!collapsed && (
-        <>
+      <Collapse open={!collapsed}>
+        <div className={cn('flex min-w-0 flex-col gap-3', scanned && 'pt-3')}>
           {collapsible && !disabled && nameControl}
           <ListIds ids={ids} disabled={disabled} onIds={setIds} />
           {empty && <p className="text-xs text-warning-ink">Add at least one ID</p>}
           {duplicateName && (
             <p className="text-xs text-warning-ink">Another list has the same name</p>
           )}
-        </>
-      )}
+        </div>
+      </Collapse>
     </div>
   );
 }
