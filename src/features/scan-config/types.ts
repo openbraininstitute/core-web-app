@@ -20,6 +20,7 @@ import type { IEntity } from '@/api/entitycore/types/entities/entity';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { ActivityStatus } from '@/api/entitycore/types/shared/activity';
 import type { AssetContentType, IAsset } from '@/api/entitycore/types/shared/global';
+import type { TBlockTarget } from '@/features/scan-config/components/rewrite-block-references';
 import type { Prettify } from '@/utils/type';
 
 export type SetAtom<Args extends unknown[], Result> = (...args: Args) => Result;
@@ -1099,3 +1100,12 @@ export type TAddNewEntry = (
 export type TTakeAddNewRequest = (rootElement: string) => {
   onCreated: (entry: string, block: Record<string, unknown>) => void;
 } | null;
+
+/** Who references whom in one config, keyed by `${dictionary}\n${name}`; a single block has name ''. */
+export type TBlockReferenceIndex = {
+  usedBy: Map<string, TBlockTarget[]>;
+  dependsOn: Map<string, TBlockTarget[]>;
+};
+
+/** Selects a block and shows its form, as picking it in the list does. */
+export type TOpenBlock = (rootElement: string, entry: string) => void;

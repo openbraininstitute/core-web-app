@@ -38,7 +38,12 @@ import { clearDiffStateAtom, expandedRootElementsAtom } from '@/state/config-hig
 
 import { useFormRevealed } from './use-form-revealed';
 
-import type { ConfigValue, TAddNewEntry, TTakeAddNewRequest } from '@/features/scan-config/types';
+import type {
+  ConfigValue,
+  TAddNewEntry,
+  TOpenBlock,
+  TTakeAddNewRequest,
+} from '@/features/scan-config/types';
 import type { ScanConfigTemplateProps } from './types';
 
 /**
@@ -133,6 +138,19 @@ export function useScanConfigTemplate({
     readOnly,
   });
   const setExpandedRootElements = useSetAtom(expandedRootElementsAtom);
+
+  const openBlock = useCallback<TOpenBlock>(
+    (rootElement, entry) => {
+      setExpandedRootElements((previous) => new Set(previous).add(rootElement));
+      setSelectedRootElement(rootElement);
+      setSelectedEntry(entry);
+      setEditing(true);
+      setIsEditingKey(false);
+      setNewKey('');
+      setFormRevealed(true);
+    },
+    [setExpandedRootElements, setFormRevealed]
+  );
 
   const createEntry = useCallback(
     (rootElement: string, block: Record<string, unknown>) => {
@@ -303,6 +321,7 @@ export function useScanConfigTemplate({
     setConfig,
     configStore,
     editingLocked,
+    openBlock,
     createEntry,
     addNewEntry,
     takeAddNewRequest,

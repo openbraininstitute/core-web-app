@@ -21,6 +21,25 @@ export function referencesBlock(
   return typeof dictionary !== 'string' || dictionary === '' || dictionary === target.dictionary;
 }
 
+/** Every block reference in a config subtree, in walk order; a reference is not descended into. */
+export function collectBlockReferences(node: unknown): { block_name: string }[] {
+  const found: { block_name: string }[] = [];
+  const walk = (value: unknown) => {
+    if (isBlockReference(value)) {
+      found.push(value);
+      return;
+    }
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item);
+      return;
+    }
+    if (!isPlainObject(value)) return;
+    for (const item of Object.values(value)) walk(item);
+  };
+  walk(node);
+  return found;
+}
+
 export const RewriteBlockReferencesModeDict = {
   Clear: 'clear',
   Rename: 'rename',

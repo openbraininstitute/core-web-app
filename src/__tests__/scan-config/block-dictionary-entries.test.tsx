@@ -177,4 +177,39 @@ describe('BlockDictionaryEntries', () => {
       lit
     );
   });
+
+  describe('the used-by count', () => {
+    const dictionary = { ui_element: 'block_dictionary' };
+    const schema = {
+      properties: { neuron_sets: dictionary, stimuli: dictionary, recordings: dictionary },
+    } as unknown as ConfigSchema;
+    const ref = (name: string) => ({ block_dict_name: 'neuron_sets', block_name: name });
+    const config: Config = {
+      neuron_sets: { All: { type: 'PredefinedNeuronSet' }, Unused: { type: 'IDNeuronSet' } },
+      initialize: { node_set: ref('All') },
+      stimuli: { s1: { neuron_set: ref('All') } },
+      recordings: { r1: { neuron_set: ref('All') } },
+    };
+    const renderNeuronSets = () =>
+      renderEntries({
+        config,
+        schema,
+        rootElement: 'neuron_sets',
+        selectedRootElement: 'neuron_sets',
+        selectedEntry: 'All',
+        newKey: '',
+      });
+
+    it('shows how many blocks use an entry', () => {
+      renderNeuronSets();
+      const count = screen.getByTestId('scan-config-entry-used-by-neuron_sets-All');
+      expect(count).toHaveTextContent('3');
+      expect(count).toHaveAccessibleName('Used by 3 blocks');
+    });
+
+    it('is absent on an entry nothing uses', () => {
+      renderNeuronSets();
+      expect(screen.queryByTestId('scan-config-entry-used-by-neuron_sets-Unused')).toBeNull();
+    });
+  });
 });

@@ -3,6 +3,7 @@ import {
   CloseOutlined,
   DeleteOutlined,
   EditOutlined,
+  LinkOutlined,
   WarningFilled,
 } from '@ant-design/icons';
 import { Input } from 'antd';
@@ -11,7 +12,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Fragment, memo, useEffect, useMemo, useRef } from 'react';
 
 import { deleteEntry, renameEntry } from '@/features/scan-config/commands';
+import { blockLabel } from '@/features/scan-config/components/block-references';
 import { DESCRIPTION_TOOLTIP_CLASS } from '@/features/scan-config/components/shared/box-class';
+import { useBlocksReferencing } from '@/features/scan-config/hooks/use-block-references';
 import { useEntryDiff } from '@/features/scan-config/hooks/use-entry-diff';
 import {
   useEntryNames,
@@ -102,6 +105,44 @@ function EntryWarning({ rootElement, entry }: { rootElement: string; entry: stri
   const hasIssues = useHasIssues(`/${rootElement}/${entry}`);
 
   return hasIssues ? <WarningFilled className="text-yellow-400!" /> : null;
+}
+
+type TEntryProps = { schema: ConfigSchema; rootElement: string; entry: string };
+
+/** How many blocks use this entry: shown only when some do. */
+function EntryUsedByCount({ schema, rootElement, entry }: TEntryProps) {
+  const count = useBlocksReferencing(schema, { dictionary: rootElement, name: entry }).length;
+  if (count === 0) return null;
+  return (
+    <span
+      data-testid={`scan-config-entry-used-by-${rootElement}-${entry}`}
+      role="img"
+      aria-label={`Used by ${count} block${count === 1 ? '' : 's'}`}
+      className="flex items-center gap-0.5 text-xs tabular-nums opacity-70"
+    >
+      <LinkOutlined />
+      {count}
+    </span>
+  );
+}
+
+const TOOLTIP_NAMES = 3;
+
+/** The blocks that use this entry, for its tooltip. */
+function EntryUsedByLine({ schema, rootElement, entry }: TEntryProps) {
+  const usedBy = useBlocksReferencing(schema, { dictionary: rootElement, name: entry });
+  if (usedBy.length === 0) return null;
+  const names = usedBy.slice(0, TOOLTIP_NAMES).map((block) => blockLabel(schema, block));
+  const hidden = usedBy.length - names.length;
+  return (
+    <div
+      className="mt-2 text-sm"
+      data-testid={`scan-config-entry-used-by-line-${rootElement}-${entry}`}
+    >
+      Used by: {names.join(', ')}
+      {hidden > 0 && ` +${hidden} more`}
+    </div>
+  );
 }
 
 export default function BlockDictionaryEntries({
@@ -363,6 +404,11 @@ export default function BlockDictionaryEntries({
                                   />
                                 )}
 
+                              <EntryUsedByCount
+                                schema={schema}
+                                rootElement={rootElement}
+                                entry={subkey}
+                              />
                               <EntryWarning rootElement={rootElement} entry={subkey} />
                             </div>
                           </EntryTab>
@@ -381,6 +427,11 @@ export default function BlockDictionaryEntries({
                                 (v) =>
                                   blockType !== undefined && v.properties.type.const === blockType
                               )}
+                            />
+                            <EntryUsedByLine
+                              schema={schema}
+                              rootElement={rootElement}
+                              entry={subkey}
                             />
                           </div>
                         </TooltipContent>
