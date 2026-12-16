@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import ApiError from '@/api/error';
 import { GET } from '@/app/api/entity-delete/plan/route';
 
 const mocks = vi.hoisted(() => ({ auth: vi.fn(), resolveDeletePlan: vi.fn() }));
@@ -37,6 +38,18 @@ describe('GET /api/entity-delete/plan', () => {
   it('answers 400 for a query it cannot read', async () => {
     expect((await GET(requestOf('extendedType=memodel&id=nope'))).status).toBe(400);
     expect(mocks.resolveDeletePlan).not.toHaveBeenCalled();
+  });
+
+  it('answers 401 when entitycore no longer accepts the login', async () => {
+    mocks.resolveDeletePlan.mockRejectedValue(new ApiError('expired', { status: 401 }));
+
+    expect((await GET(requestOf(query.toString()))).status).toBe(401);
+  });
+
+  it('answers 500 when reading what would be deleted fails', async () => {
+    mocks.resolveDeletePlan.mockRejectedValue(new ApiError('unavailable', { status: 503 }));
+
+    expect((await GET(requestOf(query.toString()))).status).toBe(500);
   });
 
   it('answers the plan for a valid query', async () => {

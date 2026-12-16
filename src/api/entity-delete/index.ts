@@ -1,4 +1,8 @@
-import type { TDeletePlanInput, TDeletePlanResult } from '@/features/entity-delete/types';
+import {
+  DeleteFailure,
+  type TDeletePlanInput,
+  type TDeletePlanResult,
+} from '@/features/entity-delete/types';
 
 /** What deleting the entity would take, and whether it is allowed; throws the route's message. */
 export async function getDeletePlan(
@@ -12,6 +16,7 @@ export async function getDeletePlan(
   });
 
   if (response.ok) return response.json();
+  if (response.status === 401) return { ok: false, reason: DeleteFailure.SignedOut };
 
   const failure = await response.json().catch(() => null);
   const reason = typeof failure?.error === 'string' ? failure.error : '';

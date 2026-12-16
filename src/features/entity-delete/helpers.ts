@@ -74,6 +74,14 @@ export function publicReason(noun: string): string {
   return `This ${noun} cannot be deleted because it is public.`;
 }
 
+export function checkFailedReason(noun: string): string {
+  return `Couldn't check whether this ${noun} can be deleted.`;
+}
+
+export function signedOutReason(noun: string): string {
+  return `Your session has expired. Sign in again to delete this ${noun}.`;
+}
+
 function isDeletableType(type: string): boolean {
   return Object.values(EntityCoreConfiguration).some(
     (config) => config.type === type && config.isDeletable

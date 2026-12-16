@@ -244,6 +244,42 @@ describe('EntityDeleteMenu', () => {
     expect(screen.queryByText('Delete L5 TPC?')).not.toBeInTheDocument();
   });
 
+  it('says the check failed and reads the plan again on Try again', async () => {
+    mocks.getDeletePlan
+      .mockRejectedValueOnce(new Error('Could not check what would be deleted'))
+      .mockResolvedValue({ ok: true, plan } satisfies TDeletePlanResult);
+    renderMenu();
+    openMenu();
+
+    const retry = await screen.findByTestId('data-view-action-delete-retry');
+    expect(deleteButton()).toBeDisabled();
+    expect(
+      await tooltipOf("Couldn't check whether this ME-model can be deleted.")
+    ).toBeInTheDocument();
+
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(deleteButton()).toBeEnabled());
+    expect(screen.queryByTestId('data-view-action-delete-retry')).not.toBeInTheDocument();
+    expect(mocks.getDeletePlan).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks to sign in again, without Try again, when the session expired', async () => {
+    mocks.getDeletePlan.mockResolvedValue({
+      ok: false,
+      reason: DeleteFailure.SignedOut,
+    } satisfies TDeletePlanResult);
+    renderMenu();
+    openMenu();
+    await waitFor(() => expect(mocks.getDeletePlan).toHaveBeenCalled());
+
+    expect(
+      await tooltipOf('Your session has expired. Sign in again to delete this ME-model.')
+    ).toBeInTheDocument();
+    expect(deleteButton()).toBeDisabled();
+    expect(screen.queryByTestId('data-view-action-delete-retry')).not.toBeInTheDocument();
+  });
+
   it('disables Delete for a public entity without asking the server', async () => {
     renderMenu(true);
     openMenu();

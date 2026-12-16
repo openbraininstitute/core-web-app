@@ -155,7 +155,10 @@ export type TDeleteRejected = {
   readonly reason: typeof DeleteFailure.NotFound | typeof DeleteFailure.NotDeletable;
 };
 
-export type TDeletePlanResult = { readonly ok: true; readonly plan: TDeletePlan } | TDeleteRejected;
+export type TDeletePlanResult =
+  | { readonly ok: true; readonly plan: TDeletePlan }
+  | TDeleteRejected
+  | { readonly ok: false; readonly reason: typeof DeleteFailure.SignedOut };
 
 export type TDeleteResult =
   | { readonly ok: true; readonly deleted: readonly TDeleteItem[] }

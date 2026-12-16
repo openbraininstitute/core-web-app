@@ -1,6 +1,12 @@
 'use client';
 
-import { DeleteOutlined, EllipsisOutlined, LoadingOutlined, UpOutlined } from '@ant-design/icons';
+import {
+  DeleteOutlined,
+  EllipsisOutlined,
+  LoadingOutlined,
+  ReloadOutlined,
+  UpOutlined,
+} from '@ant-design/icons';
 import { useId, useState } from 'react';
 import { match, P } from 'ts-pattern';
 
@@ -9,11 +15,13 @@ import { Action, ActionKind } from '@/ui/molecules/side-menu-action';
 import { EntityDeleteDialog } from './entity-delete-dialog';
 import {
   blockerReason,
+  checkFailedReason,
   GONE_TEXT,
   NOT_DELETABLE_TEXT,
   nounOf,
   publicReason,
   refusalOf,
+  signedOutReason,
 } from './helpers';
 import {
   DeleteFailure,
@@ -29,8 +37,6 @@ import type { TViewVariant } from '@/constants';
 import type { WorkspaceContext } from '@/types/common';
 
 const CHECKING_TEXT = 'Checking linked items…';
-const CHECK_FAILED_TEXT =
-  'The linked items could not be checked. Close More actions and open it again to retry.';
 
 function deleteStateOf({
   isPublic,
@@ -47,11 +53,15 @@ function deleteStateOf({
 }): TDeleteState {
   return match({ isPublic, isError, result })
     .with({ isPublic: true }, () => ({ checking: false, reason: publicReason(noun) }))
-    .with({ isError: true }, () => ({ checking: false, reason: CHECK_FAILED_TEXT }))
+    .with({ isError: true }, () => ({ checking: false, reason: checkFailedReason(noun) }))
     .with({ result: P.nullish }, () => ({ checking: true, reason: CHECKING_TEXT }))
     .with({ result: { ok: false, reason: DeleteFailure.NotFound } }, () => ({
       checking: false,
       reason: GONE_TEXT,
+    }))
+    .with({ result: { ok: false, reason: DeleteFailure.SignedOut } }, () => ({
+      checking: false,
+      reason: signedOutReason(noun),
     }))
     .with({ result: { ok: false } }, () => ({ checking: false, reason: NOT_DELETABLE_TEXT }))
     .with({ result: { ok: true, plan: { blocker: P.nonNullable.select() } } }, (blocker) => ({
@@ -93,9 +103,10 @@ export function EntityDeleteMenu({
   const plan = query.data?.ok ? query.data.plan : null;
   const remove = useDeleteEntity({ input, plan, parentLink });
   const noun = nounOf(typeLabel);
+  const checkFailed = !isPublic && query.isError && !query.isFetching;
   const state = deleteStateOf({
     isPublic,
-    isError: query.isError,
+    isError: checkFailed,
     result: query.data,
     entityId,
     noun,
@@ -132,6 +143,17 @@ export function EntityDeleteMenu({
           >
             Delete
           </Action>
+          {checkFailed && (
+            <Action
+              variant={variant}
+              kind={ActionKind.Button}
+              testId="data-view-action-delete-retry"
+              icon={<ReloadOutlined />}
+              onClick={() => query.refetch()}
+            >
+              Try again
+            </Action>
+          )}
         </div>
       )}
 
