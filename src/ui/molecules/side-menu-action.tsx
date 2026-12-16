@@ -15,6 +15,8 @@ export const ActionKind = {
   Link: 'link',
 } as const;
 
+const DARK_BADGE_CLASS = 'border-white/40 group-hover:bg-white/10 group-hover:text-white';
+
 type Props = {
   children: ReactNode;
   icon: ReactNode;
@@ -56,12 +58,9 @@ export function Action(props: Props) {
     testId,
   } = props;
   const className = cn(
-    // overrides the Button base class's `whitespace-nowrap`, so a long label wraps instead of
-    // overflowing past the pill's edge
+    // whitespace-normal overrides the Button's whitespace-nowrap, so a long label wraps
     'group border flex w-full items-center justify-between gap-3 pl-4 pr-2! py-1! rounded-full whitespace-normal',
-    // the Button size variant's `h-10`/`xl:h-12` is a fixed height (a different property than
-    // `min-h-*`, so it doesn't get deduped away): override it so the pill can grow for a wrapped
-    // two-line label instead of clipping it. Sized to match DetailMenu's Tab pills (40/48px).
+    // h-auto overrides the Button size's fixed h-10/xl:h-12, so a wrapped label can grow the pill
     'h-auto min-h-10 gap-1.5 text-md py-3 px-4 has-[>svg]:px-3 xl:h-auto xl:min-h-12 xl:py-3 xl:px-6 xl:text-lg xl:has-[>svg]:px-4',
     compact && 'w-auto min-h-7 gap-2 py-0.5! pl-0.5! pr-3! text-sm! whitespace-nowrap xl:min-h-8',
     !disabled && 'cursor-pointer',
@@ -80,7 +79,7 @@ export function Action(props: Props) {
       'from-destructive via-destructive/80 to-destructive border-white/20 bg-linear-to-r bg-size-[200%_100%] text-white hover:text-white! hover:shadow-xs',
     prominent &&
       !disabled &&
-      // Same green gradient as the campaign generate button (task-launch-button.tsx's LAUNCH_GREEN).
+      // same gradient as LAUNCH_GREEN in scan-config/components/shared/box-class.ts
       'bg-[linear-gradient(94.93deg,#389E0D_18.84%,#143805_116.7%)] border-white/20 text-white hover:text-white! hover:shadow-xs hover:brightness-110 active:brightness-90'
   );
 
@@ -92,15 +91,14 @@ export function Action(props: Props) {
         !destructive &&
           !prominent &&
           !disabled && {
-            'border-white/40 group-hover:bg-white/10 group-hover:text-white':
-              variant === ViewVariant.Default && !compact,
+            [DARK_BADGE_CLASS]: variant === ViewVariant.Default && !compact,
             'border-white bg-white text-primary-9': variant === ViewVariant.Default && compact,
             'group-hover:text-primary-7! group-hover:shadow-sm border-gray-100 group-active:text-white!':
               variant === ViewVariant.Light,
           },
         !destructive && !prominent && disabled && 'border-gray-200! text-gray-400!',
-        destructive && 'border-white/40 group-hover:bg-white/10 group-hover:text-white',
-        prominent && !disabled && 'border-white/40 group-hover:bg-white/10 group-hover:text-white'
+        destructive && DARK_BADGE_CLASS,
+        prominent && !disabled && DARK_BADGE_CLASS
       )}
     >
       {icon}
@@ -110,9 +108,7 @@ export function Action(props: Props) {
   const content = (
     <>
       {compact && iconBadge}
-      {/* its own py-1: without it, a wrapped label only gets the icon's extra height as
-          breathing room, which a single-line label gets for free since the icon is taller than
-          one line of text, but a wrapped label (taller than the icon) doesn't */}
+      {/* py-1 gives a wrapped label the room a one-line label gets from the taller icon */}
       <div className="min-w-0 flex-1 wrap-break-word py-1">{children}</div>
       {!compact && iconBadge}
     </>

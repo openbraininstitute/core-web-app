@@ -27,11 +27,6 @@ import type { TScanConfigWorkflowI18n } from '@/features/scan-config/workflow/ty
 /**
  * Reopens a read-only campaign as a new, editable duplicate in the workflows editor — the same
  * `?origin=<id>&mode=duplicate` flow the workflow activities table's "Duplicate" row action uses.
- *
- * Duplicates from `singleScanId` (a specific single-coordinate `TaskConfig`/result, e.g. the one
- * that generated the model data entity this is rendered under) when given, rather than the
- * campaign itself — opening the duplicate without the campaign's parameter sweep. A single
- * coordinate's own config is a strict subset of the campaign's, so the same schema validates it.
  */
 export default function GenerateNewCampaignButton({
   campaignId,

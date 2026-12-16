@@ -1,5 +1,6 @@
 import { isNil } from 'es-toolkit/compat';
 import { notFound } from 'next/navigation';
+import { match, P } from 'ts-pattern';
 
 import { downloadAsset } from '@/api/entitycore/queries/assets';
 import { getSingleNeuronSynaptome } from '@/api/entitycore/queries/model/single-neuron-synaptome';
@@ -10,8 +11,8 @@ import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { tryCatch } from '@/api/utils';
 import SimulationConfigurationTab from '@/components/simulate/SimulationDetails/configuration-tab';
 import {
+  allCircuitTypes,
   applyEntityExpansions,
-  circuitTypes,
   getEntityByExtendedType,
 } from '@/entity-configuration/domain/helpers';
 import { SingleNeuronSynaptome as singleNeuronSynaptomeEntity } from '@/entity-configuration/domain/model/single-neuron-synaptome';
@@ -54,10 +55,9 @@ const workflowConfigTypes: TExtendedEntitiesTypeDict[] = [
   ExtendedEntitiesTypeDict.Emodel,
   ExtendedEntitiesTypeDict.Memodel,
   ExtendedEntitiesTypeDict.IonChannelModel,
-  ExtendedEntitiesTypeDict.SingleNeuronCircuit,
   ExtendedEntitiesTypeDict.EFeatureExtractionResult,
   ExtendedEntitiesTypeDict.SynthesizedCellMorphology,
-  ...circuitTypes,
+  ...allCircuitTypes,
 ];
 
 type ExpandType = Prettify<{
@@ -176,30 +176,36 @@ export default async function Configuration({
           })}
           variant={fieldVariant}
         />
-        {config && scanConfig ? (
-          <WorkflowConfigView
-            scanConfig={{
-              configureBinding: scanConfig.configureBinding,
-              schemaName: scanConfig.schemaName,
-              targetType: workflow.workflow.targetType,
-            }}
-            activity={scanConfig.definition.activity}
-            config={config}
-            campaignId={workflow.campaign.id}
-            singleScanId={workflow.coordinateConfig.id}
-            virtualLabId={context.virtualLabId}
-            projectId={context.projectId}
-            variant={fieldVariant}
-          />
-        ) : config ? (
-          <JsonView value={config} variant={fieldVariant} />
-        ) : (
-          <div className="flex items-center justify-center py-20">
-            {configError
-              ? `Couldn't load the configuration file of this ${title}.`
-              : `The configuration file of this ${title} is missing.`}
-          </div>
-        )}
+        {match({ config, scanConfig })
+          .with(
+            { config: P.nonNullable, scanConfig: P.nonNullable },
+            ({ config: loaded, scanConfig: registered }) => (
+              <WorkflowConfigView
+                scanConfig={{
+                  configureBinding: registered.configureBinding,
+                  schemaName: registered.schemaName,
+                  targetType: workflow.workflow.targetType,
+                }}
+                activity={registered.definition.activity}
+                config={loaded}
+                campaignId={workflow.campaign.id}
+                singleScanId={workflow.coordinateConfig.id}
+                virtualLabId={context.virtualLabId}
+                projectId={context.projectId}
+                variant={fieldVariant}
+              />
+            )
+          )
+          .with({ config: P.nonNullable }, ({ config: loaded }) => (
+            <JsonView value={loaded} variant={fieldVariant} />
+          ))
+          .otherwise(() => (
+            <div className="flex items-center justify-center py-20">
+              {configError
+                ? `Couldn't load the configuration file of this ${title}.`
+                : `The configuration file of this ${title} is missing.`}
+            </div>
+          ))}
       </div>
     );
   }

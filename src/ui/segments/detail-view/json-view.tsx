@@ -57,11 +57,8 @@ export function JsonView({ value, variant }: { value: Json; variant: TViewVarian
 }
 
 function Node({ value, variant, depth }: { value: Json; variant: TViewVariant; depth: number }) {
-  const entries: Array<[string, Json]> = isObject(value)
-    ? Object.entries(value)
-    : Array.isArray(value)
-      ? value.map((item, index) => [String(index), item])
-      : [];
+  const entries: Array<[string, Json]> =
+    typeof value === 'object' && value !== null ? Object.entries(value) : [];
   const leaves = entries.filter(([, item]) => !isNested(item));
   const nested = entries.filter(([, item]) => isNested(item));
 

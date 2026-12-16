@@ -26,17 +26,6 @@ type CampaignWithFormConfig = {
 };
 
 /**
- * The form a campaign's own stored config holds, as the editor's form: `{ form: ... }` for a
- * campaign's submitted config, but a single coordinate's own `task_config`/`simulation_generation_config`
- * asset has no `form` wrapper at all; it already *is* the form (a strict subset of the schema).
- */
-function formOf(config: unknown): Config | undefined {
-  if (!isPlainObject(config)) return undefined;
-  const { form } = config;
-  return (isPlainObject(form) ? form : config) as Config;
-}
-
-/**
  * The stored config, with its campaign's name and description as the entity has them now:
  * a rename changes the entity, not the config it was generated from.
  */
@@ -53,11 +42,15 @@ export function withCurrentCampaignInfo(form: Config | undefined, campaign: unkn
   return Object.keys(current).length > 0 ? { ...form, info: { ...info, ...current } } : form;
 }
 
-/** The editor's form, renamed like its campaign only when it is the campaign's own `{ form }` config. */
-export function originCampaignForm(config: unknown, campaign: unknown) {
-  const form = formOf(config);
-  const isCampaignConfig = isPlainObject(config) && isPlainObject(config.form);
-  return isCampaignConfig ? withCurrentCampaignInfo(form, campaign) : form;
+/**
+ * The editor's form: a campaign's `{ form }` config, renamed like its campaign, or a single
+ * coordinate's config, which has no `form` wrapper and is kept as saved.
+ */
+export function originCampaignForm(config: unknown, campaign: unknown): Config | undefined {
+  if (!isPlainObject(config)) return undefined;
+  return isPlainObject(config.form)
+    ? withCurrentCampaignInfo(config.form as Config, campaign)
+    : (config as Config);
 }
 
 export type UseScanConfigOriginCampaignParams<T extends CampaignWithFormConfig> = {
@@ -99,8 +92,7 @@ export function useScanConfigOriginCampaign<T extends CampaignWithFormConfig>({
     () => originCampaignForm(data?.config, campaign),
     [data?.config, campaign]
   );
-  const shouldRenderScanConfig =
-    !origin || (Boolean(origin) && !isLoading && Boolean(initialConfig));
+  const shouldRenderScanConfig = !origin || (!isLoading && Boolean(initialConfig));
 
   return {
     campaignData: data,

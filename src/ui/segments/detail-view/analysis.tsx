@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { match, P } from 'ts-pattern';
 
 import {
   ExtendedEntitiesTypeDict,
@@ -30,33 +31,29 @@ export default async function AnalysisSection({
 
   const fieldVariant = detailViewVariantFromGroup(entityType.group);
 
-  if (circuitTypes.includes(extendedType)) {
-    return <Overview circuit={entity as ICircuit} variant={fieldVariant} />;
-  }
-  if (
-    extendedType === ExtendedEntitiesTypeDict.Memodel ||
-    extendedType === ExtendedEntitiesTypeDict.Emodel
-  ) {
-    return <Analysis entity={entity} variant={fieldVariant} />;
-  }
-  if (extendedType === ExtendedEntitiesTypeDict.IonChannelModel) {
-    return (
-      <IonChannelModelAnalysis
-        icm={entity as IonChannelModel}
-        ctx={context}
-        variant={fieldVariant}
-      />
-    );
-  }
-  if (extendedType === ExtendedEntitiesTypeDict.SynthesizedCellMorphology) {
-    // no analysis is produced for a morphology yet
-    return (
-      <EmptyInline
-        message={`No analysis available for this ${entityType.title.toLowerCase()}`}
-        variant={fieldVariant}
-      />
-    );
-  }
-
-  return notFound();
+  return (
+    match(extendedType)
+      .when(
+        (type) => circuitTypes.includes(type),
+        () => <Overview circuit={entity as ICircuit} variant={fieldVariant} />
+      )
+      .with(P.union(ExtendedEntitiesTypeDict.Memodel, ExtendedEntitiesTypeDict.Emodel), () => (
+        <Analysis entity={entity} variant={fieldVariant} />
+      ))
+      .with(ExtendedEntitiesTypeDict.IonChannelModel, () => (
+        <IonChannelModelAnalysis
+          icm={entity as IonChannelModel}
+          ctx={context}
+          variant={fieldVariant}
+        />
+      ))
+      // no analysis is produced for a morphology yet
+      .with(ExtendedEntitiesTypeDict.SynthesizedCellMorphology, () => (
+        <EmptyInline
+          message={`No analysis available for this ${entityType.title.toLowerCase()}`}
+          variant={fieldVariant}
+        />
+      ))
+      .otherwise(() => notFound())
+  );
 }
