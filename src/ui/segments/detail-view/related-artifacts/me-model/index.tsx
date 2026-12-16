@@ -1,5 +1,7 @@
 'use client';
 
+import { ErrorBoundary } from '@sentry/nextjs';
+
 import { type TViewVariant, ViewVariant } from '@/constants';
 import EModelOverviewCard from '@/features/entities/me-model/detail-view/card-viewers/emodel-overview-card';
 import MorphologyOverviewCard from '@/features/entities/me-model/detail-view/card-viewers/morphology-overview-card';
@@ -53,10 +55,25 @@ export function RelatedEntities({ memodel, context, variant = ViewVariant.Light 
           <SimulationResults modelId={memodel.id} context={context} variant={variant} />
         </Tab>
         <Tab label="E-model">
-          <EModelOverviewCard mode="summary" data={memodel.emodel} variant={variant} />
+          <ErrorBoundary
+            fallback={
+              <EmptyInline message="Couldn't load the e-model of this ME-model" variant={variant} />
+            }
+          >
+            <EModelOverviewCard mode="summary" data={memodel.emodel} variant={variant} />
+          </ErrorBoundary>
         </Tab>
         <Tab label="Morphology">
-          <MorphologyOverviewCard mode="summary" data={memodel.morphology} variant={variant} />
+          <ErrorBoundary
+            fallback={
+              <EmptyInline
+                message="Couldn't load the morphology of this ME-model"
+                variant={variant}
+              />
+            }
+          >
+            <MorphologyOverviewCard mode="summary" data={memodel.morphology} variant={variant} />
+          </ErrorBoundary>
         </Tab>
         <Tab label="Calibration result">
           <CalibrationResult memodel={memodel} variant={variant} />
