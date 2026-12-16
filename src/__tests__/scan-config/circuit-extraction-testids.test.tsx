@@ -60,17 +60,17 @@ describe('cost confirmation modal test ids', () => {
 });
 
 describe('neuron ids test ids', () => {
-  const value = [{ type: 'NamedTuple', elements: [3, 1, 2] }];
+  const lists = [{ name: 'Default name', elements: [3, 1, 2] }];
 
   it('counts the ids on the count id', () => {
-    render(<NeuronIds value={value} disabled={false} onAddIds={vi.fn()} />);
+    render(<NeuronIds lists={lists} disabled={false} onChange={vi.fn()} />);
 
     expect(screen.getByTestId('scan-config-neuron-ids-count')).toHaveTextContent(/^3 IDs$/);
   });
 
   it('keeps the edit id off the view-all button and the count in step with the ids', () => {
-    const many = [{ type: 'NamedTuple', elements: Array.from({ length: 30 }, (_, i) => i) }];
-    render(<NeuronIds value={many} disabled={false} onAddIds={vi.fn()} />);
+    const many = [{ name: 'Default name', elements: Array.from({ length: 30 }, (_, i) => i) }];
+    render(<NeuronIds lists={many} disabled={false} onChange={vi.fn()} />);
 
     expect(screen.getByTestId('scan-config-neuron-ids-edit')).toHaveTextContent(/^Edit$/);
     expect(screen.getByRole('button', { name: 'View/Edit all IDs' })).not.toHaveAttribute(
@@ -80,15 +80,15 @@ describe('neuron ids test ids', () => {
   });
 
   it('offers no edit id where the field is read only', () => {
-    render(<NeuronIds value={value} disabled onAddIds={vi.fn()} />);
+    render(<NeuronIds lists={lists} disabled onChange={vi.fn()} />);
 
     expect(screen.queryByTestId('scan-config-neuron-ids-edit')).toBeNull();
     expect(screen.getByTestId('scan-config-neuron-ids-count')).toBeInTheDocument();
   });
 
   it('marks the editor and the apply button once the edit is open', async () => {
-    const onAddIds = vi.fn();
-    render(<NeuronIds value={value} disabled={false} onAddIds={onAddIds} />);
+    const onChange = vi.fn();
+    render(<NeuronIds lists={lists} disabled={false} onChange={onChange} />);
 
     fireEvent.click(screen.getByTestId('scan-config-neuron-ids-edit'));
 
@@ -98,7 +98,7 @@ describe('neuron ids test ids', () => {
     const apply = screen.getByTestId('scan-config-neuron-ids-apply');
     expect(apply).toHaveTextContent(/^Apply$/);
     fireEvent.click(apply);
-    expect(onAddIds).toHaveBeenCalledWith([1, 2, 3]);
+    expect(onChange).toHaveBeenCalledWith([{ name: 'Default name', elements: [1, 2, 3] }]);
   });
 });
 

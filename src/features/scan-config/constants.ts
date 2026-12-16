@@ -8,3 +8,11 @@ export const ActivityStatusColorMap = {
   [ActivityStatus.CANCELLED]: '#f5222d',
   [ActivityStatus.DONE]: '#002766',
 };
+
+export const NAMED_TUPLE_TYPE = 'NamedTuple';
+
+/** obi-one's `NamedTuple.name` default, read as no name. */
+export const DEFAULT_NEURON_ID_LIST_NAME = 'Default name';
+
+/** Past this many ID lists, each list shows as one line that opens on click. */
+export const NEURON_ID_LISTS_COLLAPSE_AFTER = 5;

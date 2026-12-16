@@ -4,7 +4,12 @@ import { useMemo } from 'react';
 
 import { useResolvedModelIdentifierEntities } from '@/features/scan-config/components/ui-elements/model-identifier-multiple/use-resolved-entities';
 import { isPlainObject } from '@/features/scan-config/components/utils';
-import { isFromIdRef, type TFromIdRef } from '@/features/scan-config/helpers';
+import {
+  isFromIdRef,
+  neuronIdListText,
+  neuronIdListTitle,
+  type TFromIdRef,
+} from '@/features/scan-config/helpers';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Badge } from '@/ui/molecules/badge';
 import { cn } from '@/utils/css-class';
@@ -61,7 +66,8 @@ export function refsFromValue(value: unknown): TFromIdRef[] {
 
 /**
  * A scan param value as the badges below read it, in one line: model refs by
- * name, a property filter as `property: values`, anything else as its text.
+ * name, a property filter as `property: values`, neuron IDs as a short list,
+ * anything else as its text.
  */
 export function scanParamValueText(value: unknown, nameById: ReadonlyMap<string, string>): string {
   const refs = refsFromValue(value);
@@ -71,7 +77,7 @@ export function scanParamValueText(value: unknown, nameById: ReadonlyMap<string,
       .map(([property, values]) => `${property}: ${values.join(', ')}`)
       .join('; ');
   }
-  return String(value);
+  return neuronIdListText(value) ?? String(value);
 }
 
 export function ScanParams({
@@ -176,11 +182,13 @@ export function ScanParams({
                 <Badge
                   id={`${paramKey}-value`}
                   variant="outline"
-                  title={String(paramValue)}
+                  title={neuronIdListTitle(paramValue) ?? String(paramValue)}
                   className="max-w-full px-3 font-bold bg-white"
                   style={{ color }}
                 >
-                  <span className="truncate select-none">{String(paramValue)}</span>
+                  <span className="truncate select-none">
+                    {neuronIdListText(paramValue) ?? String(paramValue)}
+                  </span>
                 </Badge>
               </div>
             )}

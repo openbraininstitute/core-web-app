@@ -16,6 +16,7 @@ import {
   type SchemaName,
   SchemaNameDict,
   SimulateScanConfigTabs,
+  type TNeuronIdList,
   type TScanConfigActivity,
   type TScanConfigTabs,
   ValidateScanConfigTabs,
@@ -30,7 +31,7 @@ export {
 
 import { omit } from 'es-toolkit';
 import { get } from 'es-toolkit/compat';
-import { match } from 'ts-pattern';
+import { match, P } from 'ts-pattern';
 import z from 'zod';
 
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
@@ -40,6 +41,7 @@ import {
   LEGACY_SIMULATION_ERROR_CODE,
   type TScanConfigErrorCode,
 } from '@/features/scan-config/components/utils';
+import { DEFAULT_NEURON_ID_LIST_NAME, NAMED_TUPLE_TYPE } from '@/features/scan-config/constants';
 import { messages } from '@/i18n/en/scan-config';
 import { EntityTypeCatalog } from '@/ui/segments/workflows/config/entity-types';
 
@@ -428,4 +430,78 @@ export function resolveNeuronFilterProperties(
     schemaMappingConfig?.properties?.NodePropertyUniqueValuesByPopulation?.[population] ?? {};
 
   return { population, properties };
+}
+
+const NEURON_IDS_LISTED = 4;
+const NEURON_IDS_IN_TITLE = 200;
+
+function isNeuronId(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+/** A stored neuron-ID `NamedTuple`: integer `elements`, so FromID tuples are not one. */
+export function isNeuronIdList(value: unknown): value is { name?: unknown; elements: number[] } {
+  return isPlainObject(value) && Array.isArray(value.elements) && value.elements.every(isNeuronId);
+}
+
+/** The `neuron_ids` field as ID lists: one tuple, or the tuples of a scan. */
+export function parseNeuronIdLists(value: unknown): TNeuronIdList[] {
+  const lists = (Array.isArray(value) ? value : [value]).filter(isNeuronIdList).map((list) => ({
+    name: typeof list.name === 'string' ? list.name : DEFAULT_NEURON_ID_LIST_NAME,
+    elements: [...list.elements],
+  }));
+  return lists.length > 0 ? lists : [{ name: DEFAULT_NEURON_ID_LIST_NAME, elements: [] }];
+}
+
+/** The `neuron_ids` field value: one list as a tuple, `null` when it is empty, several as a scan. */
+export function storeNeuronIdLists(lists: readonly TNeuronIdList[]): ConfigValue {
+  const tuples = lists.map(({ name, elements }) => ({
+    type: NAMED_TUPLE_TYPE,
+    name: name === '' ? DEFAULT_NEURON_ID_LIST_NAME : name,
+    elements,
+  }));
+  return match(tuples)
+    .with([], [{ elements: [] }], () => null)
+    .with([P._], ([only]) => only)
+    .otherwise(() => tuples);
+}
+
+/** A list's own name; `null` for obi-one's default or a blank one. */
+export function neuronIdListName(list: { name?: unknown }): string | null {
+  const { name } = list;
+  return typeof name === 'string' && name.trim() !== '' && name !== DEFAULT_NEURON_ID_LIST_NAME
+    ? name
+    : null;
+}
+
+const sortedIds = (ids: readonly number[]) => [...new Set(ids)].sort((a, b) => a - b);
+
+/** IDs on one line: all of a few, else the first and the last with the count. */
+export function neuronIdsText(ids: readonly number[]): string {
+  const sorted = sortedIds(ids);
+  return match(sorted.length)
+    .with(0, () => 'No IDs')
+    .when(
+      (count) => count <= NEURON_IDS_LISTED,
+      () => sorted.join(', ')
+    )
+    .otherwise((count) => `${sorted[0]} … ${sorted.at(-1)} · ${count} IDs`);
+}
+
+/** A neuron-ID tuple on one line (`pair_3: 12, 45`); `null` for any other value. */
+export function neuronIdListText(value: unknown): string | null {
+  if (!isNeuronIdList(value)) return null;
+  const name = neuronIdListName(value);
+  const ids = neuronIdsText(value.elements);
+  return name ? `${name}: ${ids}` : ids;
+}
+
+/** A neuron-ID tuple with its IDs spelled out, capped, for a hover title; `null` for any other value. */
+export function neuronIdListTitle(value: unknown): string | null {
+  if (!isNeuronIdList(value)) return null;
+  const sorted = sortedIds(value.elements);
+  const shown = sorted.slice(0, NEURON_IDS_IN_TITLE).join(', ');
+  const ids = sorted.length > NEURON_IDS_IN_TITLE ? `${shown}, … (${sorted.length} IDs)` : shown;
+  const name = neuronIdListName(value);
+  return name ? `${name}: ${ids}` : ids;
 }
