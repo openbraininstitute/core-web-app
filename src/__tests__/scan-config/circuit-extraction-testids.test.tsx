@@ -60,7 +60,7 @@ describe('cost confirmation modal test ids', () => {
 });
 
 describe('neuron ids test ids', () => {
-  const lists = [{ name: 'Default name', elements: [3, 1, 2] }];
+  const lists = [{ name: '', elements: [3, 1, 2] }];
 
   it('counts the ids on the count id', () => {
     render(<NeuronIds lists={lists} disabled={false} onChange={vi.fn()} />);
@@ -69,7 +69,7 @@ describe('neuron ids test ids', () => {
   });
 
   it('keeps the edit id off the view-all button and the count in step with the ids', () => {
-    const many = [{ name: 'Default name', elements: Array.from({ length: 30 }, (_, i) => i) }];
+    const many = [{ name: '', elements: Array.from({ length: 30 }, (_, i) => i) }];
     render(<NeuronIds lists={many} disabled={false} onChange={vi.fn()} />);
 
     expect(screen.getByTestId('scan-config-neuron-ids-edit')).toHaveTextContent(/^Edit$/);
@@ -98,7 +98,7 @@ describe('neuron ids test ids', () => {
     const apply = screen.getByTestId('scan-config-neuron-ids-apply');
     expect(apply).toHaveTextContent(/^Apply$/);
     fireEvent.click(apply);
-    expect(onChange).toHaveBeenCalledWith([{ name: 'Default name', elements: [1, 2, 3] }]);
+    expect(onChange).toHaveBeenCalledWith([{ name: '', elements: [1, 2, 3] }]);
   });
 });
 

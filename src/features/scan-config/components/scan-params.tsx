@@ -128,6 +128,7 @@ export function ScanParams({
         const filterEntries = isPropertyFilterParam(paramValue)
           ? Object.entries(paramValue.filter_dict)
           : [];
+        const valueText = neuronIdListText(paramValue) ?? String(paramValue);
 
         return (
           <div
@@ -182,13 +183,11 @@ export function ScanParams({
                 <Badge
                   id={`${paramKey}-value`}
                   variant="outline"
-                  title={neuronIdListTitle(paramValue) ?? String(paramValue)}
+                  title={neuronIdListTitle(paramValue) ?? valueText}
                   className="max-w-full px-3 font-bold bg-white"
                   style={{ color }}
                 >
-                  <span className="truncate select-none">
-                    {neuronIdListText(paramValue) ?? String(paramValue)}
-                  </span>
+                  <span className="truncate select-none">{valueText}</span>
                 </Badge>
               </div>
             )}

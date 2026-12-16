@@ -9,21 +9,21 @@ import { Button } from 'antd';
 import { Fragment, useRef, useState } from 'react';
 
 import NumberEditor from '@/features/scan-config/components/ui-elements/neuron-ids/number-editor';
-import { neuronIdListName, neuronIdsText } from '@/features/scan-config/helpers';
+import { neuronIdsText, sortedIds } from '@/features/scan-config/helpers';
+import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { Input } from '@/ui/molecules/input';
 import { cn } from '@/utils/css-class';
 
 import type React from 'react';
 import type { TNeuronIdList } from '@/features/scan-config/types';
 
-/** One ID list of a `neuron_ids` field; with `onToggle` it shows as a row that opens on click. */
+/** One ID list of a `neuron_ids` field; `collapsible` shows it as a row that opens on click. */
 export default function IdListFrame({
   list,
   index,
   disabled,
   scanned,
-  open,
-  onToggle,
+  collapsible,
   duplicateName,
   onChange,
   onRemove,
@@ -33,22 +33,22 @@ export default function IdListFrame({
   disabled: boolean;
   /** one of several lists, so it is named and can be removed */
   scanned: boolean;
-  open: boolean;
-  onToggle?: () => void;
+  collapsible: boolean;
   duplicateName: boolean;
   onChange: (list: TNeuronIdList) => void;
   onRemove: () => void;
 }) {
-  const [edit, setEdit] = useState(false);
+  const [open, setOpen] = useState(list.elements.length === 0);
 
-  const ids = [...new Set(list.elements)].sort((a, b) => a - b);
-  const setIds = (elements: number[]) => onChange({ ...list, elements });
-  const collapsed = onToggle !== undefined && !open;
+  const ids = sortedIds(list.elements);
+  const setIds = (elements: number[]) => onChange({ ...list, elements: sortedIds(elements) });
+  const fallbackName = `List ${index + 1}`;
+  const collapsed = collapsible && !open;
   const empty = scanned && ids.length === 0;
   const nameControl = (
     <ListName
-      list={list}
-      index={index}
+      name={list.name}
+      fallback={fallbackName}
       disabled={disabled}
       onRename={(name) => onChange({ ...list, name })}
     />
@@ -64,8 +64,12 @@ export default function IdListFrame({
     >
       {scanned && (
         <div className="flex min-w-0 items-center gap-2">
-          {onToggle ? (
-            <ListToggle list={list} index={index} open={open} onToggle={onToggle} />
+          {collapsible ? (
+            <ListToggle
+              label={list.name || fallbackName}
+              summary={collapsed ? neuronIdsText(ids) : null}
+              onToggle={() => setOpen(!open)}
+            />
           ) : (
             nameControl
           )}
@@ -85,34 +89,8 @@ export default function IdListFrame({
 
       {!collapsed && (
         <>
-          {onToggle && !disabled && nameControl}
-          {edit ? (
-            <IdsEditor
-              initial={ids.join(', ')}
-              disabled={disabled}
-              onCancel={() => setEdit(false)}
-              onApply={(next) => {
-                setIds(next);
-                setEdit(false);
-              }}
-            />
-          ) : (
-            <Ids
-              ids={ids}
-              onEditClick={() => setEdit(true)}
-              disabled={disabled}
-              onDeleteItem={(deleteId: number) => setIds(ids.filter((id) => id !== deleteId))}
-              onClear={() => setIds([])}
-            />
-          )}
-          {!edit && !disabled && (
-            <HighlightedInput
-              maxLength={1000}
-              handleAddIdsClick={(added) =>
-                setIds([...new Set([...ids, ...added])].sort((a, b) => a - b))
-              }
-            />
-          )}
+          {collapsible && !disabled && nameControl}
+          <ListIds ids={ids} disabled={disabled} onIds={setIds} />
           {empty && <p className="text-xs text-warning-ink">Add at least one ID</p>}
           {duplicateName && (
             <p className="text-xs text-warning-ink">Another list has the same name</p>
@@ -123,48 +101,90 @@ export default function IdListFrame({
   );
 }
 
+function ListIds({
+  ids,
+  disabled,
+  onIds,
+}: {
+  ids: number[];
+  disabled: boolean;
+  onIds: (ids: number[]) => void;
+}) {
+  const [edit, setEdit] = useState(false);
+
+  if (edit) {
+    return (
+      <IdsEditor
+        initial={ids.join(', ')}
+        disabled={disabled}
+        onCancel={() => setEdit(false)}
+        onApply={(next) => {
+          onIds(next);
+          setEdit(false);
+        }}
+      />
+    );
+  }
+  return (
+    <>
+      <Ids
+        ids={ids}
+        onEditClick={() => setEdit(true)}
+        disabled={disabled}
+        onDeleteItem={(deleteId: number) => onIds(ids.filter((id) => id !== deleteId))}
+        onClear={() => onIds([])}
+      />
+      {!disabled && (
+        <HighlightedInput
+          maxLength={1000}
+          handleAddIdsClick={(added) => onIds([...ids, ...added])}
+        />
+      )}
+    </>
+  );
+}
+
 function ListName({
-  list,
-  index,
+  name,
+  fallback,
   disabled,
   onRename,
 }: {
-  list: TNeuronIdList;
-  index: number;
+  name: string;
+  fallback: string;
   disabled: boolean;
   onRename: (name: string) => void;
 }) {
-  const name = neuronIdListName(list);
   if (disabled) {
     return (
       <span className="min-w-0 flex-1 truncate font-semibold text-primary-8">
-        {name ?? `List ${index + 1}`}
+        {name || fallback}
       </span>
     );
   }
   return (
     <Input
       data-testid="scan-config-neuron-ids-name"
-      aria-label={`Name of list ${index + 1}`}
-      placeholder={`List ${index + 1}`}
-      value={name ?? ''}
+      aria-label={`${fallback} name`}
+      placeholder={fallback}
+      value={name}
       onChange={(e) => onRename(e.currentTarget.value)}
       className="h-8 flex-1 border-neutral-2 text-primary-9 placeholder:text-neutral-3"
     />
   );
 }
 
+/** `summary` is shown while the list is shut, `null` while it is open. */
 function ListToggle({
-  list,
-  index,
-  open,
+  label,
+  summary,
   onToggle,
 }: {
-  list: TNeuronIdList;
-  index: number;
-  open: boolean;
+  label: string;
+  summary: string | null;
   onToggle: () => void;
 }) {
+  const open = summary === null;
   return (
     <button
       type="button"
@@ -178,14 +198,8 @@ function ListToggle({
       ) : (
         <RightOutlined className="shrink-0 text-xs" />
       )}
-      <span className="min-w-0 truncate font-semibold">
-        {neuronIdListName(list) ?? `List ${index + 1}`}
-      </span>
-      {!open && (
-        <span className="min-w-0 truncate text-sm text-neutral-4">
-          {neuronIdsText(list.elements)}
-        </span>
-      )}
+      <span className="min-w-0 truncate font-semibold">{label}</span>
+      {!open && <span className="min-w-0 truncate text-sm text-neutral-4">{summary}</span>}
     </button>
   );
 }
@@ -219,7 +233,7 @@ function IdsEditor({
         <Button
           data-testid="scan-config-neuron-ids-apply"
           className="text-primary-8 rounded-full font-bold"
-          onClick={() => (isTextValid ? onApply(parseCsvIntegers(draft)) : onCancel())}
+          onClick={() => onApply(parseCsvIntegers(draft))}
           disabled={!isTextValid || disabled}
         >
           Apply
@@ -284,8 +298,8 @@ const Ids = ({
   const elementClass =
     'border border-gray-200 rounded-full py-1 px-0 text-primary-8 font-bold flex items-center justify-center gap-1 text-xs';
   const LIMIT = 12;
-  const head = ids.length <= LIMIT * 2 ? ids : ids.slice(0, LIMIT);
-  const tail = ids.length <= LIMIT * 2 ? [] : ids.slice(-LIMIT);
+  const [head, tail] =
+    ids.length <= LIMIT * 2 ? [ids, []] : [ids.slice(0, LIMIT), ids.slice(-LIMIT)];
 
   const getTotalIdsText = () => {
     if (ids.length === 0) return 'No IDs';
@@ -319,7 +333,7 @@ const Ids = ({
               </button>
             </>
           )}
-          <CopyButton textToCopy={ids.join(', ')} />
+          <CopyButton ids={ids} />
         </div>
       </div>
       <div className={containerClass}>
@@ -357,25 +371,14 @@ const Ids = ({
   );
 };
 
-const CopyButton = ({ textToCopy }: { textToCopy: string }) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(textToCopy);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      // biome-ignore lint/suspicious/noConsole: Error logging required
-      console.error('Clipboard write failed:', err);
-    }
-  };
+const CopyButton = ({ ids }: { ids: number[] }) => {
+  const [, copy, , copied] = useCopyToClipboard();
 
   return (
     <button
       type="button"
       className="text-gray-500 flex justify-center items-center border border-gray-200 px-2 py-1 rounded-full text-primary-9 text-sm gap-2"
-      onClick={handleCopy}
+      onClick={() => copy(ids.join(', '))}
     >
       {copied ? 'Copied!' : 'Copy'} <CopyOutlined className="text-xs" />
     </button>

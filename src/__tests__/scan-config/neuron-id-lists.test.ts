@@ -6,6 +6,7 @@ import {
   neuronIdListText,
   neuronIdListTitle,
   parseNeuronIdLists,
+  sortedIds,
   storeNeuronIdLists,
 } from '@/features/scan-config/helpers';
 
@@ -30,15 +31,19 @@ describe('parseNeuronIdLists', () => {
     ]);
   });
 
-  it("gives a tuple stored without a name obi-one's default name", () => {
-    expect(parseNeuronIdLists({ elements: [3] })).toEqual([
-      { name: 'Default name', elements: [3] },
-    ]);
+  it("reads a missing, blank or obi-one's default name as no name", () => {
+    expect(
+      parseNeuronIdLists([
+        { elements: [3] },
+        { name: '  ', elements: [4] },
+        { name: 'Default name', elements: [5] },
+      ]).map((list) => list.name)
+    ).toEqual(['', '', '']);
   });
 
   it('starts from one empty list when there is no value', () => {
-    expect(parseNeuronIdLists(null)).toEqual([{ name: 'Default name', elements: [] }]);
-    expect(parseNeuronIdLists(undefined)).toEqual([{ name: 'Default name', elements: [] }]);
+    expect(parseNeuronIdLists(null)).toEqual([{ name: '', elements: [] }]);
+    expect(parseNeuronIdLists(undefined)).toEqual([{ name: '', elements: [] }]);
   });
 });
 
@@ -75,6 +80,17 @@ describe('storeNeuronIdLists', () => {
       { type: 'NamedTuple', name: 'Default name', elements: [5, 7] },
     ];
     expect(storeNeuronIdLists(parseNeuronIdLists(scan))).toEqual(scan);
+  });
+});
+
+describe('sortedIds', () => {
+  it('returns ids already in order as they are', () => {
+    const ids = [1, 5, 9];
+    expect(sortedIds(ids)).toBe(ids);
+  });
+
+  it('sorts and drops repeats otherwise', () => {
+    expect(sortedIds([9, 1, 5, 1])).toEqual([1, 5, 9]);
   });
 });
 
