@@ -1,7 +1,7 @@
 'use client';
 
 import { useSetAtom } from 'jotai';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { diffBarDataAtom } from '@/features/ai-assistant/chat/use-last-message-diff-bar';
 import { showRestoreAtom } from '@/features/ai-assistant/message-item/collapsible-message/collapsible-message';
@@ -38,7 +38,7 @@ import { clearDiffStateAtom, expandedRootElementsAtom } from '@/state/config-hig
 
 import { useFormRevealed } from './use-form-revealed';
 
-import type { ConfigValue } from '@/features/scan-config/types';
+import type { ConfigValue, TAddNewEntry, TTakeAddNewRequest } from '@/features/scan-config/types';
 import type { ScanConfigTemplateProps } from './types';
 
 /**
@@ -153,6 +153,41 @@ export function useScanConfigTemplate({
     },
     [configStore, schema, setConfig, setExpandedRootElements]
   );
+
+  const addNewRequest = useRef<{
+    rootElement: string;
+    onCreated: (entry: string, block: Record<string, unknown>) => void;
+  } | null>(null);
+
+  const addNewEntry = useCallback<TAddNewEntry>(
+    (rootElement, onCreated) => {
+      addNewRequest.current = { rootElement, onCreated };
+      setExpandedRootElements((previous) => new Set(previous).add(rootElement));
+      setSelectedRootElement(rootElement);
+      setSelectedEntry('');
+      setEditing(true);
+      setIsEditingKey(false);
+      setNewKey('');
+      setFormRevealed(true);
+    },
+    [setExpandedRootElements, setFormRevealed]
+  );
+
+  const takeAddNewRequest = useCallback<TTakeAddNewRequest>((rootElement) => {
+    const request = addNewRequest.current;
+    if (request?.rootElement !== rootElement) return null;
+    addNewRequest.current = null;
+    return request;
+  }, []);
+
+  useEffect(() => {
+    const request = addNewRequest.current;
+    if (
+      request &&
+      !(editing && selectedRootElement === request.rootElement && selectedEntry === '')
+    )
+      addNewRequest.current = null;
+  }, [editing, selectedEntry, selectedRootElement]);
 
   const selectedRoot = schema.properties[selectedRootElement];
   const selectedSchema =
@@ -269,6 +304,8 @@ export function useScanConfigTemplate({
     configStore,
     editingLocked,
     createEntry,
+    addNewEntry,
+    takeAddNewRequest,
     selectedSchema,
     isCampaignIdChanged,
     isConfigurationTab,

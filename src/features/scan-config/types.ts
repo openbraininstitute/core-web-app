@@ -1088,3 +1088,14 @@ export type TSupportedEntityTypesForScanConfiguration =
   | typeof ExtendedEntitiesTypeDict.Emodel
   | typeof ExtendedEntitiesTypeDict.IonChannelRecording
   | typeof ExtendedEntitiesTypeDict.WholeBrain;
+
+/** Opens a dictionary's variant picker; `onCreated` runs once a variant is picked there. */
+export type TAddNewEntry = (
+  rootElement: string,
+  onCreated: (entry: string, block: Record<string, unknown>) => void
+) => void;
+
+/** Hands the pending add-new request for `rootElement` to its picker, once. */
+export type TTakeAddNewRequest = (rootElement: string) => {
+  onCreated: (entry: string, block: Record<string, unknown>) => void;
+} | null;

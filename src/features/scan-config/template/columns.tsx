@@ -1,6 +1,10 @@
 'use client';
 
 import {
+  AddNewEntryProvider,
+  TakeAddNewRequestProvider,
+} from '@/features/scan-config/components/hooks/create-entry';
+import {
   checksMEModelCompatibility,
   MEMODEL_INPUTS_BLOCK,
   MEModelCompatibilityResult,
@@ -95,31 +99,33 @@ export function MiddleColumnContent({
     checksMEModelCompatibility(props) && state.selectedRootElement === MEMODEL_INPUTS_BLOCK;
 
   return (
-    <>
-      <Middle
-        key={`${props.schemaName}_${state.selectedRootElement}_${state.selectedEntry}_${state.selectedMechanismsTab}`}
-        schema={props.schema}
-        selectedRootElement={state.selectedRootElement}
-        editing={state.editing}
-        selectedEntry={state.selectedEntry}
-        setSelectedEntry={state.setSelectedEntry}
-        campaignId={state.campaignId}
-        loading={state.loading}
-        entity={props.entity}
-        onNewBlockClick={() => {
-          state.setNewKey('');
-          state.setIsEditingKey(false);
-        }}
-        selectedSchema={selectedSchema}
-        schemaMappingConfig={props.schemaMappingConfig}
-        entityType={props.entityType}
-        selectedMechanismsTab={state.selectedMechanismsTab}
-        selectedRegionChoice={state.selectedRegionChoice}
-        setSelectedRegionChoice={state.setSelectedRegionChoice}
-        onClose={onClose}
-      />
-      {showsMEModelCompatibility && <MEModelCompatibilityResult />}
-    </>
+    <AddNewEntryProvider value={state.addNewEntry}>
+      <TakeAddNewRequestProvider value={state.takeAddNewRequest}>
+        <Middle
+          key={`${props.schemaName}_${state.selectedRootElement}_${state.selectedEntry}_${state.selectedMechanismsTab}`}
+          schema={props.schema}
+          selectedRootElement={state.selectedRootElement}
+          editing={state.editing}
+          selectedEntry={state.selectedEntry}
+          setSelectedEntry={state.setSelectedEntry}
+          campaignId={state.campaignId}
+          loading={state.loading}
+          entity={props.entity}
+          onNewBlockClick={() => {
+            state.setNewKey('');
+            state.setIsEditingKey(false);
+          }}
+          selectedSchema={selectedSchema}
+          schemaMappingConfig={props.schemaMappingConfig}
+          entityType={props.entityType}
+          selectedMechanismsTab={state.selectedMechanismsTab}
+          selectedRegionChoice={state.selectedRegionChoice}
+          setSelectedRegionChoice={state.setSelectedRegionChoice}
+          onClose={onClose}
+        />
+        {showsMEModelCompatibility && <MEModelCompatibilityResult />}
+      </TakeAddNewRequestProvider>
+    </AddNewEntryProvider>
   );
 }
 
