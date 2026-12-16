@@ -42,26 +42,26 @@ describe('the spine menu of the arbors pane', () => {
   });
 
   it('says where a section has none', () => {
-    render(<Pane start={{ arbor: 1, section: 4, spine: null }} />);
+    render(<Pane start={{ arbor: 0, section: 4, spine: null }} />);
     expect(menu()).toHaveTextContent('No spines');
     expect(next()).toBeDisabled();
   });
 
   it("steps through the section's spines and keeps the section", () => {
-    render(<Pane start={{ arbor: 0, section: 1, spine: null }} />);
+    render(<Pane start={{ arbor: 1, section: 1, spine: null }} />);
     expect(menu()).toHaveTextContent('All spines (2)');
     for (const spine of [0, 1, 0]) {
       fireEvent.click(next());
-      expect(onSelect).toHaveBeenLastCalledWith({ arbor: 0, section: 1, spine });
+      expect(onSelect).toHaveBeenLastCalledWith({ arbor: 1, section: 1, spine });
     }
     fireEvent.click(screen.getByRole('button', { name: 'Previous spine' }));
-    expect(onSelect).toHaveBeenLastCalledWith({ arbor: 0, section: 1, spine: 1 });
+    expect(onSelect).toHaveBeenLastCalledWith({ arbor: 1, section: 1, spine: 1 });
     expect(menu()).toHaveTextContent('#1 · thin');
   });
 
   it('lets go of the spine when the section changes', () => {
-    render(<Pane start={{ arbor: 1, section: 3, spine: 2 }} />);
+    render(<Pane start={{ arbor: 0, section: 3, spine: 2 }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Next section' }));
-    expect(onSelect).toHaveBeenLastCalledWith({ arbor: 1, section: 4, spine: null });
+    expect(onSelect).toHaveBeenLastCalledWith({ arbor: 0, section: 4, spine: null });
   });
 });

@@ -183,7 +183,7 @@ describe("the selection's statistics", () => {
   });
 
   it("gives the arbor's share of the neuron, and leaves its spines to their own column", () => {
-    const rows = arborRows(analysis, analysis.arbors[0]);
+    const rows = arborRows(analysis, analysis.arbors[1]);
     expect(shown(rows, 'Type')).toBe('Basal dendrite');
     expect(shown(rows, 'Of the neuron')).toBe('60.0');
     expect(shown(rows, 'Spines')).toBeUndefined();

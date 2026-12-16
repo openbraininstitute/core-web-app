@@ -59,7 +59,7 @@ export type TMeasures = {
 export type TMeasure = Exclude<keyof TMeasures, 'spineTypes'>;
 
 export interface IArbor extends TMeasures {
-  /** Place in the list, longest first: it fixes the name and the colour. */
+  /** Place in the list (apical, basal, axon, then the rest; longest first within a type): it fixes the name and the colour. */
   index: number;
   root: number;
   type: number;

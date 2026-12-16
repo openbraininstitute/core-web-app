@@ -56,7 +56,7 @@ describe('the pack', () => {
 
   it('measures the morphology part as it reads it', () => {
     const morphology = readMorphology(samplePack().bytes);
-    expect(morphology.analysis.arbors.map((a) => a.name)).toEqual(['Basal 1', 'Apical 1']);
+    expect(morphology.analysis.arbors.map((a) => a.name)).toEqual(['Apical 1', 'Basal 1']);
     expect(morphology.analysis.totals.spines).toBe(3);
     expect(morphology.analysis.totals.spineTypes).toEqual([2, 1]);
   });

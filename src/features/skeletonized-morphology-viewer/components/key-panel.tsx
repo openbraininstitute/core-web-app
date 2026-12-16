@@ -216,7 +216,7 @@ function NeuriteEntries({
       />
     ));
   }
-  const types = [...new Set(analysis.arbors.map((a) => a.type))].sort();
+  const types = [...new Set(analysis.arbors.map((a) => a.type))];
   return types.map((type) => (
     <Entry
       key={type}

@@ -46,7 +46,7 @@ export const SECTION_HIGHLIGHT = '#ffd400';
 export const DotKind = { Centre: 'centre', Surface: 'surface' } as const;
 /** The dots at each spine's centre and surface positions. */
 export const DOT_COLORS = { [DotKind.Centre]: '#ffffff', [DotKind.Surface]: '#ffc400' } as const;
-/** One colour per arbor, longest first. */
+/** One colour per arbor, in the arbor list's order. */
 export const ARBOR_COLORS = [
   '#3f77c9',
   '#e8842c',

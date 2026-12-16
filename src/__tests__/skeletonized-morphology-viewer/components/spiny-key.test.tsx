@@ -62,6 +62,13 @@ const swatch = (name: string) =>
 const resetButton = () => screen.getByRole('button', { name: 'Reset colours' });
 
 describe('the key of the spiny morphology', () => {
+  it('lists the neurite types in the order of the arbor list', () => {
+    render(<Key />);
+    const key = screen.getByTestId('spiny-key').textContent ?? '';
+    expect(key.indexOf('Apical dendrite')).toBeGreaterThanOrEqual(0);
+    expect(key.indexOf('Apical dendrite')).toBeLessThan(key.indexOf('Basal dendrite'));
+  });
+
   it('is hidden and shown by the button beside "Colour by"', () => {
     render(<Key />);
     fireEvent.click(screen.getByRole('button', { name: 'Hide what is drawn' }));

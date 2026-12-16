@@ -29,8 +29,8 @@ const traces = (kind: Parameters<typeof chartFigure>[0], over?: Partial<TChartIn
 describe('the Statistics charts', () => {
   it('compares the arbors on the chosen measure, each bar naming its arbor', () => {
     const [bars] = traces(ChartKind.Arbors, { measure: 'spines' });
-    expect(bars.x).toEqual(['Basal 1', 'Apical 1']);
-    expect(bars.y).toEqual([2, 1]);
+    expect(bars.x).toEqual(['Apical 1', 'Basal 1']);
+    expect(bars.y).toEqual([1, 2]);
     expect(bars.customdata).toEqual([0, 1]);
   });
 
@@ -48,7 +48,7 @@ describe('the Statistics charts', () => {
   it("stacks each arbor's spine types up to its spine count", () => {
     const stacks = traces(ChartKind.SpineTypes);
     const perArbor = [0, 1].map((a) => stacks.reduce((n, t) => n + t.y[a], 0));
-    expect(perArbor).toEqual([2, 1]);
+    expect(perArbor).toEqual([1, 2]);
   });
 
   it("bins the spine lengths of the neuron, or of the selected arbor's spines", () => {
@@ -58,7 +58,7 @@ describe('the Statistics charts', () => {
     expect(all.counts[0][11]).toBe(1);
     expect(all.counts[0][14]).toBe(1);
     expect(all.counts[1][9]).toBe(1);
-    const basal = spineLengthBins(input({ selected: 0 }));
+    const basal = spineLengthBins(input({ selected: 1 }));
     expect(basal.counts.flat().reduce((n, v) => n + v, 0)).toBe(2);
   });
 

@@ -24,6 +24,8 @@ export const NEURITE_NAMES: Record<number, string> = {
   [SWC_BASAL]: 'Basal',
   [SWC_APICAL]: 'Apical',
 };
+/** Neurite types listed first, in this order; the others follow by type number. */
+const ARBOR_TYPE_ORDER = [SWC_APICAL, SWC_BASAL, SWC_AXON];
 export const SHOLL_STEP_UM = 10;
 /** A spine further than this from every point of its section is given to the nearest section instead. */
 const SPINE_REACH_UM = 3;
@@ -297,7 +299,13 @@ export function analyse(
     }
   }
 
-  const sorted = [...found.keys()].sort((x, y) => found[y].length - found[x].length);
+  const typeRank = (t: number) => {
+    const at = ARBOR_TYPE_ORDER.indexOf(t);
+    return at < 0 ? ARBOR_TYPE_ORDER.length + t : at;
+  };
+  const sorted = [...found.keys()].sort(
+    (x, y) => typeRank(found[x].type) - typeRank(found[y].type) || found[y].length - found[x].length
+  );
   const displayOf = new Int32Array(found.length);
   const rank: Record<number, number> = {};
   const arbors: IArbor[] = sorted.map((a, index) => {

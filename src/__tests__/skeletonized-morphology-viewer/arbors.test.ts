@@ -21,15 +21,15 @@ describe('the arbors of a neuron', () => {
     spines([10, 0, 1, 30, 0, 1, 0, 10, 4], [1, 1, 3], [0, 1, 0])
   );
 
-  it('lists one arbor per root, longest first, named by neurite type', () => {
+  it('lists one arbor per root, apical before a longer basal, named by neurite type', () => {
     expect(a.arbors.map((x) => [x.name, x.index, x.root, x.rows])).toEqual([
-      ['Basal 1', 0, 1, [1]],
-      ['Apical 1', 1, 2, [2, 3, 4]],
+      ['Apical 1', 0, 2, [2, 3, 4]],
+      ['Basal 1', 1, 1, [1]],
     ]);
   });
 
   it("measures each arbor from the file's points", () => {
-    const [basal, apical] = a.arbors;
+    const [apical, basal] = a.arbors;
     expect(basal).toMatchObject({ sections: 1, branchPoints: 0, terminals: 1, maxOrder: 0 });
     expect(basal.length).toBeCloseTo(30);
     expect(basal.maxPath).toBeCloseTo(30);
@@ -61,7 +61,7 @@ describe('the arbors of a neuron', () => {
   });
 
   it('keeps per section its arbor, order, path from the soma and spines', () => {
-    expect([...a.rows.arbor]).toEqual([-1, 0, 1, 1, 1]);
+    expect([...a.rows.arbor]).toEqual([-1, 1, 0, 0, 0]);
     expect([...a.rows.order]).toEqual([0, 0, 0, 1, 1]);
     expect([...a.rows.pathStart]).toEqual([0, 0, 0, 10, 10]);
     expect([...a.rows.spines]).toEqual([0, 2, 0, 1, 0]);
@@ -69,10 +69,10 @@ describe('the arbors of a neuron', () => {
 
   it('counts spines per arbor and type, each on the section the file gives', () => {
     expect(a.arbors.map((x) => [x.spines, x.spineTypes])).toEqual([
-      [2, [1, 1]],
       [1, [1, 0]],
+      [2, [1, 1]],
     ]);
-    expect([...a.spineArbor]).toEqual([0, 0, 1]);
+    expect([...a.spineArbor]).toEqual([1, 1, 0]);
     expect([...a.spineRow]).toEqual([1, 1, 3]);
     expect(a.reassigned).toBe(0);
   });
@@ -80,8 +80,44 @@ describe('the arbors of a neuron', () => {
   it('counts Sholl crossings per arbor every 10 µm', () => {
     expect(a.sholl.radii).toEqual([10, 20, 30, 40]);
     expect(a.sholl.counts.map((c) => [...c])).toEqual([
-      [1, 1, 1, 0],
       [1, 0, 0, 0],
+      [1, 1, 1, 0],
+    ]);
+  });
+});
+
+describe('the order of the arbors', () => {
+  it('lists apical, basal and axon arbors first, then the others by type, each longest first', () => {
+    // type and length of each root section, along +x from the soma
+    const roots = [
+      [7, 40],
+      [2, 30],
+      [5, 50],
+      [3, 10],
+      [3, 20],
+      [4, 5],
+    ];
+    const points = new Float32Array([
+      0,
+      0,
+      0,
+      4,
+      ...roots.flatMap(([, length]) => [0, 0, 0, 2, length, 0, 0, 2]),
+    ]);
+    const structure = new Int32Array([
+      0,
+      1,
+      -1,
+      ...roots.flatMap(([type], i) => [1 + 2 * i, type, 0]),
+    ]);
+    const a = analyse(points, structure, spines([], [], []));
+    expect(a.arbors.map((x) => [x.type, x.length])).toEqual([
+      [4, 5],
+      [3, 20],
+      [3, 10],
+      [2, 30],
+      [5, 50],
+      [7, 40],
     ]);
   });
 });
