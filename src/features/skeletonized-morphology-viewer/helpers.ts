@@ -323,6 +323,25 @@ export function sectionSpines(
   return { spines: analysis.rows.spines[section], density, spineTypes };
 }
 
+/** A spine in focus: half the view's height as a share of the spine's radius, and at least (µm). */
+const SPINE_FRAME = { share: 1.25, least: 0.4 } as const;
+/** The cut around a spine in focus: its share of the spine's radius, and at least (µm), so that it is never empty. */
+const SPINE_KEEP = { share: 1.02, least: 0.05 } as const;
+
+/** Half the height of a view `aspect` wide per unit of height that holds a spine of `radius` at any turn. */
+export function spineFrameHalf(radius: number, aspect: number): number {
+  return Math.max(radius * SPINE_FRAME.share, SPINE_FRAME.least) / Math.min(1, aspect);
+}
+
+/**
+ * µm the cut keeps in front of and behind a spine of `radius` landed on at `frame` half height, now seen at `half`:
+ * the spine's sphere, wider as the square of the zoom out.
+ */
+export function spineCutKeep(radius: number, frame: number, half: number): number {
+  const sphere = Math.max(radius * SPINE_KEEP.share, SPINE_KEEP.least);
+  return sphere * Math.max(1, (half / frame) ** 2);
+}
+
 /** The middle of the box of the morphology's points (x, y, z, diameter): the view's origin, which it orbits. */
 export function viewOrigin(points: Float32Array): [number, number, number] {
   const lo = [Infinity, Infinity, Infinity];

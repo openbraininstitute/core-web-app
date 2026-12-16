@@ -13,6 +13,8 @@ import {
   PaintedKind,
   sectionRows,
   sectionSpines,
+  spineCutKeep,
+  spineFrameHalf,
   spineOptions,
   spineRows,
   spineTypeColour,
@@ -232,5 +234,37 @@ describe("the selection's statistics", () => {
     ]);
     expect(spineOptions(spines, 2)).toEqual([]);
     expect(spineOptions({ index, table, analysis }, 1).map((o) => o.value)).toEqual([0, 1]);
+  });
+});
+
+describe('the view of a spine in focus', () => {
+  const radii = [0, 0.1, 0.31, 0.77, 1.87];
+
+  it('frames a spine at 80% of the view height, small spines at the least', () => {
+    expect(spineFrameHalf(0.8, 1.5)).toBeCloseTo(1);
+    expect(spineFrameHalf(0.1, 1.5)).toBeCloseTo(0.4);
+  });
+
+  it('keeps a turning spine inside a view taller than wide', () => {
+    expect(spineFrameHalf(0.8, 0.5)).toBeCloseTo(2);
+  });
+
+  it('keeps the whole spine, landed on or zoomed in, and no more', () => {
+    for (const r of radii) {
+      const frame = spineFrameHalf(r, 1.5);
+      for (const half of [frame, frame / 4]) {
+        const keep = spineCutKeep(r, frame, half);
+        expect(keep).toBeGreaterThanOrEqual(r);
+        expect(keep).toBeLessThanOrEqual(Math.max(r * 1.02, 0.05));
+      }
+    }
+  });
+
+  it('never cuts to nothing, for a spine without triangles', () => {
+    expect(spineCutKeep(0, spineFrameHalf(0, 1), 0.4)).toBeGreaterThan(0);
+  });
+
+  it('cuts deeper as the square of the zoom out', () => {
+    expect(spineCutKeep(1, 1.25, 2.5)).toBeCloseTo(4 * spineCutKeep(1, 1.25, 1.25));
   });
 });

@@ -37,6 +37,8 @@ import {
   MorphologyMode,
   markedSection,
   SECTION_HIGHLIGHT,
+  spineCutKeep,
+  spineFrameHalf,
 } from '../helpers';
 import { tableColumn } from '../pack/format';
 import { packNormals } from '../pack/view';
@@ -99,20 +101,14 @@ const DOT_RADIUS_UM = 0.09;
 /** A section's point dots: their share of the gap between points, their largest size and the least gap that shows them (CSS pixels), and their colour. */
 const POINT_DOT = { share: 0.25, max: 8, minGap: 4, color: '#141414' } as const;
 const SPIN_RAD_PER_S = 0.47;
-/** µm a spine view keeps in front of and behind the spine: shares of its radius and of the view, and the fade (ms). */
-const SPINE_CUT = {
-  front: { share: 1.25, least: 0.6, view: 0.65 },
-  back: { share: 2.5, least: 1.5, view: 1.3 },
-  ms: { in: 500, out: 1000 },
-} as const;
+/** How long the cut around a spine in focus takes to close in and to open out, ms. */
+const SPINE_CUT_MS = { in: 500, out: 1000 } as const;
 /** Around an arbor, a section and the whole neuron: the share of the view they take, and the least half width, µm. */
 const FRAMES = {
   arbor: { margin: 1.12, least: 5 },
   section: { margin: 1.6, least: 2 },
   all: { margin: 1.08, least: 5 },
 } as const;
-/** A spine in focus: µm from the middle of the view to its top, as a share of the spine's radius, and at least. */
-const SPINE_FRAME = { share: 1.9, least: 0.9 };
 /** A swapped spine stays at full detail until it is this share of the size that swapped it. */
 const DETAIL_KEEP = 0.75;
 /** Most full-detail triangles drawn at once, and kept decoded for when the camera comes back. */
@@ -923,7 +919,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   private stepCut(dt: number): void {
     const { on, share } = this.cut;
     if (share === (on ? 1 : 0)) return;
-    const step = (dt * 1000) / SPINE_CUT.ms[on ? 'in' : 'out'];
+    const step = (dt * 1000) / SPINE_CUT_MS[on ? 'in' : 'out'];
     this.cut.share = THREE.MathUtils.clamp(share + (on ? step : -step), 0, 1);
     this.invalidate();
   }
@@ -935,15 +931,13 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   ): { near: number; far: number } {
     const { radius, frame, share } = this.cut;
     if (share === 0) return range;
-    const half = halfHeightAt(reach, FOV);
-    const keep = (side: (typeof SPINE_CUT)['front' | 'back']) =>
-      Math.max(radius * side.share, side.least, (side.view * half * half) / frame);
+    const keep = spineCutKeep(radius, frame, halfHeightAt(reach, FOV));
     const t = THREE.MathUtils.smoothstep(share, 0, 1);
     const toward = (whole: number, kept: number) =>
       whole <= kept ? whole : whole * (kept / whole) ** t;
     return {
-      near: distance - toward(distance - range.near, keep(SPINE_CUT.front)),
-      far: distance + toward(range.far - distance, keep(SPINE_CUT.back)),
+      near: distance - toward(distance - range.near, keep),
+      far: distance + toward(range.far - distance, keep),
     };
   }
 
@@ -1300,7 +1294,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
       this.controls.target.distanceTo(centre) < 1e-3;
     if (there) return;
     this.landed = false;
-    const half = Math.max(spines.radii[spine] * SPINE_FRAME.share, SPINE_FRAME.least);
+    const half = spineFrameHalf(spines.radii[spine], this.width / Math.max(this.height, 1));
     this.cut.radius = spines.radii[spine];
     this.cut.frame = half;
     const distance = keepDistance ? undefined : distanceFor(half, FOV);
