@@ -1,9 +1,9 @@
 import { LoadingOutlined } from '@ant-design/icons';
 
+import { BlockedGenerateTooltip } from '@/features/scan-config/components/shared/blocked-generate-tooltip';
 import { generateButtonClass } from '@/features/scan-config/components/shared/box-class';
 import { scanConfigMessages } from '@/features/scan-config/helpers';
 import { useHasIssues } from '@/features/scan-config/use-config-store';
-import { WorkflowBlockedActionTooltip } from '@/ui/segments/workflows/elements/workflow-blocked-action-tooltip';
 import { cn } from '@/utils/css-class';
 
 import type { TScanConfigActivity } from '@/features/scan-config/types';
@@ -27,7 +27,7 @@ export default function GenerateConfigButton({
   const disabled = Boolean(blockReason) || hasBlockingErrors || loading;
 
   return (
-    <WorkflowBlockedActionTooltip reason={blockReason} fullWidth side="top" align="center">
+    <BlockedGenerateTooltip reason={blockReason}>
       <button
         type="submit"
         data-testid="scan-config-submit"
@@ -41,6 +41,6 @@ export default function GenerateConfigButton({
           {loading && <LoadingOutlined />}
         </div>
       </button>
-    </WorkflowBlockedActionTooltip>
+    </BlockedGenerateTooltip>
   );
 }

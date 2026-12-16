@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useAppNotification } from '@/components/notification';
 import { isLegacyMigratedEmodel } from '@/entity-configuration/domain/optimization/legacy-migrated-emodels';
 import { useFlags } from '@/features/feature-flags';
+import { BlockedGenerateTooltip } from '@/features/scan-config/components/shared/blocked-generate-tooltip';
 import { generateButtonClass } from '@/features/scan-config/components/shared/box-class';
 import {
   ScanConfigCampaignOriginActionDict,
@@ -20,7 +21,6 @@ import {
   resolveWorkflowConfigureHrefForEntity,
   WorkflowConfigureOutcomeDict,
 } from '@/ui/segments/workflows/config/entity-entry';
-import { WorkflowBlockedActionTooltip } from '@/ui/segments/workflows/elements/workflow-blocked-action-tooltip';
 import { cn } from '@/utils/css-class';
 
 import type { TScanConfigActivity } from '@/features/scan-config/types';
@@ -93,7 +93,7 @@ export default function GenerateNewCampaignButton({
   };
 
   return (
-    <WorkflowBlockedActionTooltip reason={blockReason} fullWidth side="top" align="center">
+    <BlockedGenerateTooltip reason={blockReason}>
       <button
         type="button"
         data-testid="scan-config-generate-new-campaign"
@@ -114,6 +114,6 @@ export default function GenerateNewCampaignButton({
           {loading && <LoadingOutlined />}
         </div>
       </button>
-    </WorkflowBlockedActionTooltip>
+    </BlockedGenerateTooltip>
   );
 }
