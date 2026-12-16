@@ -60,8 +60,8 @@ describe('the wait for a pack', () => {
   it('expects a time in proportion to the source file', () => {
     expect(expectedPackSeconds(null)).toBeNull();
     expect(expectedPackSeconds(0)).toBeNull();
-    expect(expectedPackSeconds(282e6)).toBeCloseTo(27.56);
-    expect(expectedPackSeconds(2e9)).toBeCloseTo(165);
+    expect(expectedPackSeconds(282e6)).toBeCloseTo(65.04);
+    expect(expectedPackSeconds(2e9)).toBeCloseTo(443);
   });
 
   it('fills the bar fast first, to 90% at the expected time, and never to the end', () => {

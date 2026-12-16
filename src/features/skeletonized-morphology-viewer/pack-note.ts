@@ -6,10 +6,10 @@ import {
 } from '@/api/small-scale-simulator/cell-morphology/spiny-morphology-pack';
 import { MorphologyPackState } from '@/api/small-scale-simulator/circuit/morphology-pack';
 
-/** Measured 0.05 s per MB of the source file on one fast core; a cloud worker is slower. */
-const SECONDS_PER_MB = 0.08;
+/** Per MB of the source file, on a staging worker building several morphologies at once. */
+const SECONDS_PER_MB = 0.22;
 /** The download of the source, the queue pick-up and the browser's read of the pack. */
-const FIXED_SECONDS = 5;
+const FIXED_SECONDS = 3;
 const SHARE_AT_EXPECTED = 0.9;
 const SHARE_MAX = 0.97;
 
