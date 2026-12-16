@@ -9,10 +9,11 @@ import {
 import { Input } from 'antd';
 import { kebabCase } from 'es-toolkit/compat';
 import { AnimatePresence, motion } from 'motion/react';
-import { Fragment, memo, useEffect, useMemo, useRef } from 'react';
+import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react';
 
 import { deleteEntry, renameEntry } from '@/features/scan-config/commands';
-import { blockLabel } from '@/features/scan-config/components/block-references';
+import { blockLabel, blocksReferencing } from '@/features/scan-config/components/block-references';
+import { DeleteBlockDialog } from '@/features/scan-config/components/delete-block-dialog';
 import { DESCRIPTION_TOOLTIP_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { useBlocksReferencing } from '@/features/scan-config/hooks/use-block-references';
 import { useEntryDiff } from '@/features/scan-config/hooks/use-entry-diff';
@@ -29,6 +30,7 @@ import { cn } from '@/utils/css-class';
 
 import type { InputRef } from 'antd';
 import type React from 'react';
+import type { TBlockTarget } from '@/features/scan-config/components/rewrite-block-references';
 import type { ConfigSchema, IBlockDictionary, TBlock } from '@/features/scan-config/types';
 import type { ConfigHighlight } from '@/state/config-highlights';
 
@@ -194,6 +196,22 @@ export default function BlockDictionaryEntries({
   const getConfig = useGetConfig();
   const setConfig = useSetConfig();
   const newKeyError = allEntries.has(newKey) || !newKey || newKey === selectedEntry;
+  const [pendingDelete, setPendingDelete] = useState<{
+    name: string;
+    users: TBlockTarget[];
+  } | null>(null);
+
+  const deleteBlock = (name: string) => {
+    setEditing(false);
+    setSelectedRootElement(rootElement);
+
+    const config = getConfig();
+    const next = deleteEntry(config, schema, { dictionary: rootElement, name });
+    if (next === config) return;
+
+    setConfig(next);
+    setSelectedEntry('');
+  };
 
   const renameInputRef = useRef<InputRef>(null);
   // Keying the focus effect off the renamed entry (not `isEditingKey`) refocuses only
@@ -261,189 +279,203 @@ export default function BlockDictionaryEntries({
   const deletedConfigKeys = new Set(deletedEntriesFromHighlights);
 
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          data-scan-config-menu={`${rootElement}-menu-block-dictionary-sub-entry`}
-          data-active={visible}
-          key={rootElement}
-          initial={{ y: -10, opacity: 0, height: 0, marginBottom: -12 }}
-          animate={{ y: 0, opacity: 1, height: 'auto', marginBottom: 0 }}
-          exit={{
-            y: -10,
-            height: 0,
-            marginBottom: -12,
-            opacity: 0,
+    <>
+      {pendingDelete && (
+        <DeleteBlockDialog
+          schema={schema}
+          name={pendingDelete.name}
+          users={pendingDelete.users}
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={() => {
+            deleteBlock(pendingDelete.name);
+            setPendingDelete(null);
           }}
-          transition={{ duration: 0.3, ease: 'linear' }}
-          className={cn('flex flex-col w-full z-0 mb-4!')}
-        >
-          {/* Hung off a rule under the open dictionary, as an open file group's files are. */}
-          <div className="border-neutral-2 mt-1.5 ml-4 flex flex-col gap-1.5 border-l pl-3">
-            <div
-              id={`${rootElement}-menu-block-dictionary-sub-entry__container`}
-              className="flex flex-col w-full gap-1.5"
-            >
-              {/* Render deleted entries first with red border */}
-              {deletedEntriesFromHighlights.map((entry) => renderBlockTab(entry))}
+        />
+      )}
+      <AnimatePresence>
+        {visible && (
+          <motion.div
+            data-scan-config-menu={`${rootElement}-menu-block-dictionary-sub-entry`}
+            data-active={visible}
+            key={rootElement}
+            initial={{ y: -10, opacity: 0, height: 0, marginBottom: -12 }}
+            animate={{ y: 0, opacity: 1, height: 'auto', marginBottom: 0 }}
+            exit={{
+              y: -10,
+              height: 0,
+              marginBottom: -12,
+              opacity: 0,
+            }}
+            transition={{ duration: 0.3, ease: 'linear' }}
+            className={cn('flex flex-col w-full z-0 mb-4!')}
+          >
+            {/* Hung off a rule under the open dictionary, as an open file group's files are. */}
+            <div className="border-neutral-2 mt-1.5 ml-4 flex flex-col gap-1.5 border-l pl-3">
+              <div
+                id={`${rootElement}-menu-block-dictionary-sub-entry__container`}
+                className="flex flex-col w-full gap-1.5"
+              >
+                {/* Render deleted entries first with red border */}
+                {deletedEntriesFromHighlights.map((entry) => renderBlockTab(entry))}
 
-              {/* Render added entries from highlights (restore flow, aiConfig may be null) */}
-              {addedEntriesFromHighlights.map((entry) => renderBlockTab(entry))}
+                {/* Render added entries from highlights (restore flow, aiConfig may be null) */}
+                {addedEntriesFromHighlights.map((entry) => renderBlockTab(entry))}
 
-              {entries
-                .filter((entry) => !deletedConfigKeys.has(entry.name))
-                .map(({ name: subkey, type: blockType }) => {
-                  const isSelected =
-                    selectedRootElement === rootElement && subkey === selectedEntry;
-                  const entryDiffClass = getEntryDiffClass(subkey, litEntry(isSelected));
+                {entries
+                  .filter((entry) => !deletedConfigKeys.has(entry.name))
+                  .map(({ name: subkey, type: blockType }) => {
+                    const isSelected =
+                      selectedRootElement === rootElement && subkey === selectedEntry;
+                    const entryDiffClass = getEntryDiffClass(subkey, litEntry(isSelected));
 
-                  return (
-                    <Fragment key={subkey}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <EntryTab
-                            data-testid={`scan-config-entry-${rootElement}-${subkey}`}
-                            entryKey={subkey}
-                            isSelected={litEntry(isSelected)}
-                            diffClass={entryDiffClass}
-                            displayName={subkey}
-                            onClick={() => handleEntryClick(subkey)}
-                          >
-                            <div className="flex-1 min-w-0 text-left">
-                              {isSelected && isEditingKey && !readOnly && (
-                                <>
-                                  <Input
-                                    value={newKey}
-                                    className="inline-block h-5 w-[70%] text-sm outline-none"
-                                    classNames={{
-                                      input: 'border-none !bg-transparent text-white',
-                                    }}
-                                    ref={renameInputRef}
-                                    onKeyDown={(e) => {
-                                      e.stopPropagation();
-                                      if (e.key === 'Enter') {
-                                        onNameChangeConfirm(e);
-                                      }
-                                    }}
-                                    maxLength={24}
-                                    onClick={(e) => e.stopPropagation()}
-                                    onChange={(v) => {
-                                      v.stopPropagation();
-                                      setNewKey(v.currentTarget.value);
-                                    }}
-                                    status={newKeyError ? 'error' : undefined}
-                                    size="small"
-                                  />
-                                  <div className="ml-3 inline-block">
-                                    <CheckOutlined
-                                      className={cn('mr-2', newKeyError && 'opacity-30')}
-                                      disabled={newKeyError}
-                                      onClick={onNameChangeConfirm}
+                    return (
+                      <Fragment key={subkey}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <EntryTab
+                              data-testid={`scan-config-entry-${rootElement}-${subkey}`}
+                              entryKey={subkey}
+                              isSelected={litEntry(isSelected)}
+                              diffClass={entryDiffClass}
+                              displayName={subkey}
+                              onClick={() => handleEntryClick(subkey)}
+                            >
+                              <div className="flex-1 min-w-0 text-left">
+                                {isSelected && isEditingKey && !readOnly && (
+                                  <>
+                                    <Input
+                                      value={newKey}
+                                      className="inline-block h-5 w-[70%] text-sm outline-none"
+                                      classNames={{
+                                        input: 'border-none !bg-transparent text-white',
+                                      }}
+                                      ref={renameInputRef}
+                                      onKeyDown={(e) => {
+                                        e.stopPropagation();
+                                        if (e.key === 'Enter') {
+                                          onNameChangeConfirm(e);
+                                        }
+                                      }}
+                                      maxLength={24}
+                                      onClick={(e) => e.stopPropagation()}
+                                      onChange={(v) => {
+                                        v.stopPropagation();
+                                        setNewKey(v.currentTarget.value);
+                                      }}
+                                      status={newKeyError ? 'error' : undefined}
+                                      size="small"
                                     />
+                                    <div className="ml-3 inline-block">
+                                      <CheckOutlined
+                                        className={cn('mr-2', newKeyError && 'opacity-30')}
+                                        disabled={newKeyError}
+                                        onClick={onNameChangeConfirm}
+                                      />
 
-                                    <CloseOutlined
-                                      onClick={() => {
-                                        setIsEditingKey(false);
-                                        setNewKey('');
+                                      <CloseOutlined
+                                        onClick={() => {
+                                          setIsEditingKey(false);
+                                          setNewKey('');
+                                        }}
+                                      />
+                                    </div>
+                                  </>
+                                )}
+
+                                {(!isSelected || (isSelected && !isEditingKey)) && (
+                                  <div className="flex items-center">
+                                    <div className="inline-block truncate max-w-[24ch]">
+                                      {subkey}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Rename and delete at the pill's end, left of a warning where the entry
+                                has one: an entry that is fine needs no tick. */}
+                              <div className="flex items-center gap-2 text-[14px]">
+                                {!readOnly &&
+                                  !campaignId &&
+                                  isChatReady &&
+                                  highlights.length === 0 &&
+                                  !(isSelected && isEditingKey) && (
+                                    <EditOutlined
+                                      className={ENTRY_ACTION_CLASS}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setSelectedRootElement(rootElement);
+                                        setSelectedEntry(subkey);
+                                        setIsEditingKey(true);
+                                        setNewKey(subkey);
                                       }}
                                     />
-                                  </div>
-                                </>
-                              )}
+                                  )}
 
-                              {(!isSelected || (isSelected && !isEditingKey)) && (
-                                <div className="flex items-center">
-                                  <div className="inline-block truncate max-w-[24ch]">{subkey}</div>
-                                </div>
-                              )}
-                            </div>
+                                {!campaignId &&
+                                  !loading &&
+                                  !readOnly &&
+                                  isChatReady &&
+                                  highlights.length === 0 && (
+                                    <DeleteOutlined
+                                      data-testid={`scan-config-entry-delete-${rootElement}-${subkey}`}
+                                      className={cn('cursor-pointer', ENTRY_ACTION_CLASS)}
+                                      onClick={(e: React.MouseEvent) => {
+                                        e.stopPropagation();
 
-                            {/* Rename and delete at the pill's end, left of a warning where the entry
-                                has one: an entry that is fine needs no tick. */}
-                            <div className="flex items-center gap-2 text-[14px]">
-                              {!readOnly &&
-                                !campaignId &&
-                                isChatReady &&
-                                highlights.length === 0 &&
-                                !(isSelected && isEditingKey) && (
-                                  <EditOutlined
-                                    className={ENTRY_ACTION_CLASS}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setSelectedRootElement(rootElement);
-                                      setSelectedEntry(subkey);
-                                      setIsEditingKey(true);
-                                      setNewKey(subkey);
-                                    }}
-                                  />
+                                        const users = blocksReferencing(getConfig(), schema, {
+                                          dictionary: rootElement,
+                                          name: subkey,
+                                        });
+                                        if (users.length === 0) {
+                                          deleteBlock(subkey);
+                                          return;
+                                        }
+                                        setPendingDelete({ name: subkey, users });
+                                      }}
+                                    />
+                                  )}
+
+                                <EntryUsedByCount
+                                  schema={schema}
+                                  rootElement={rootElement}
+                                  entry={subkey}
+                                />
+                                <EntryWarning rootElement={rootElement} entry={subkey} />
+                              </div>
+                            </EntryTab>
+                          </TooltipTrigger>
+                          <TooltipContent
+                            avoidCollisions
+                            hideWhenDetached
+                            align="end"
+                            side="right"
+                            showArrow={false}
+                            className={DESCRIPTION_TOOLTIP_CLASS}
+                          >
+                            <div className="text-base">
+                              <BlockDictionaryEntryTooltip
+                                blockType={rootElementSchema.additionalProperties.oneOf.find(
+                                  (v) =>
+                                    blockType !== undefined && v.properties.type.const === blockType
                                 )}
-
-                              {!campaignId &&
-                                !loading &&
-                                !readOnly &&
-                                isChatReady &&
-                                highlights.length === 0 && (
-                                  <DeleteOutlined
-                                    className={cn('cursor-pointer', ENTRY_ACTION_CLASS)}
-                                    onClick={(e: React.MouseEvent) => {
-                                      e.stopPropagation();
-
-                                      setEditing(false);
-                                      setSelectedRootElement(rootElement);
-
-                                      const config = getConfig();
-                                      const next = deleteEntry(config, schema, {
-                                        dictionary: rootElement,
-                                        name: subkey,
-                                      });
-                                      if (next === config) return;
-
-                                      setConfig(next);
-                                      setSelectedEntry('');
-                                    }}
-                                  />
-                                )}
-
-                              <EntryUsedByCount
+                              />
+                              <EntryUsedByLine
                                 schema={schema}
                                 rootElement={rootElement}
                                 entry={subkey}
                               />
-                              <EntryWarning rootElement={rootElement} entry={subkey} />
                             </div>
-                          </EntryTab>
-                        </TooltipTrigger>
-                        <TooltipContent
-                          avoidCollisions
-                          hideWhenDetached
-                          align="end"
-                          side="right"
-                          showArrow={false}
-                          className={DESCRIPTION_TOOLTIP_CLASS}
-                        >
-                          <div className="text-base">
-                            <BlockDictionaryEntryTooltip
-                              blockType={rootElementSchema.additionalProperties.oneOf.find(
-                                (v) =>
-                                  blockType !== undefined && v.properties.type.const === blockType
-                              )}
-                            />
-                            <EntryUsedByLine
-                              schema={schema}
-                              rootElement={rootElement}
-                              entry={subkey}
-                            />
-                          </div>
-                        </TooltipContent>
-                      </Tooltip>
-                    </Fragment>
-                  );
-                })}
+                          </TooltipContent>
+                        </Tooltip>
+                      </Fragment>
+                    );
+                  })}
+              </div>
             </div>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
 
