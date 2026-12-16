@@ -2,8 +2,6 @@ import { NextResponse } from 'next/server';
 
 import { getVersionInfo } from '@/utils/version-info';
 
-export const dynamic = 'force-dynamic';
-
 export function GET(req: Request) {
   const accept = req.headers.get('accept') || '';
 

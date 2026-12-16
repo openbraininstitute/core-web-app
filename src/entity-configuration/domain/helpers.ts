@@ -1,5 +1,6 @@
 import { filter, find, intersection, set } from 'es-toolkit/compat';
 
+import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { EntityCoreConfiguration } from '@/entity-configuration/domain';
 import {
   type IEntityViewerFeatures,
@@ -23,6 +24,12 @@ export const circuitTypes: TExtendedEntitiesTypeDict[] = [
   'paired_neuron_circuit',
   'micro_circuit',
   'whole_brain',
+];
+
+/** `circuitTypes` and the single-neuron circuit */
+export const allCircuitTypes: TExtendedEntitiesTypeDict[] = [
+  ...circuitTypes,
+  ExtendedEntitiesTypeDict.SingleNeuronCircuit,
 ];
 
 export const getEntityByExtendedType = ({ type }: { type?: TExtendedEntitiesTypeDict }) =>

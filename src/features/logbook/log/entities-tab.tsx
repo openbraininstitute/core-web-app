@@ -4,6 +4,7 @@ import { isNotNil } from 'es-toolkit';
 import { useDeferredValue, useMemo, useState } from 'react';
 
 import {
+  cardTypeOf,
   coreTypeOf,
   entityConfigOf,
   entityQuery,
@@ -34,10 +35,11 @@ function EntityCard({
 }) {
   const { project } = useLogContext();
   const openDetail = useEntityDetail();
-  const { type, entityId, label } = entity;
+  const { type: savedType, entityId, label } = entity;
+  const record = useQuery({ ...entityQuery(savedType, entityId, project), retryOnMount: false });
+  const type = cardTypeOf(savedType, record.data);
   const look = lookOfType(type);
   const known = isNotNil(entityConfigOf(type)) || isNotNil(routeOfType(type));
-  const record = useQuery({ ...entityQuery(type, entityId, project), retryOnMount: false });
   const name = record.data?.name ?? label;
   const hasDetail = isNotNil(openDetail) && isNotNil(coreTypeOf(type)) && !record.isError;
   return (

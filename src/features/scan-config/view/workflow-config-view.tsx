@@ -33,6 +33,8 @@ type Props = {
   variant: TViewVariant;
 };
 
+const LOADING_CLASS = 'h-96 w-full animate-pulse rounded-2xl bg-white/10';
+
 /**
  * Read-only view of the config a model was made with, drawn with the workflow's own editor: a
  * single-coordinate config is a strict subset of its scan config, so the same schema validates
@@ -50,7 +52,7 @@ export function WorkflowConfigView(props: Props) {
     [schema, form]
   );
 
-  if (isLoading) return <div className="h-96 w-full animate-pulse rounded-2xl bg-white/10" />;
+  if (isLoading) return <div className={LOADING_CLASS} />;
   if (!form) {
     return (
       <RawConfig
@@ -101,7 +103,7 @@ function LoadedView({ form, ...props }: Props & { form: Config }) {
     campaignOriginAction: ScanConfigCampaignOriginActionDict.View,
   });
 
-  if (isLoading) return <div className="h-96 w-full animate-pulse rounded-2xl bg-white/10" />;
+  if (isLoading) return <div className={LOADING_CLASS} />;
   if (error || unresolvedMessage || !ready) {
     return (
       <RawConfig
@@ -113,10 +115,7 @@ function LoadedView({ form, ...props }: Props & { form: Config }) {
   }
 
   return (
-    // the editor's own columns are h-full/flex-1 down to their roots, so this view needs to give
-    // them a real height to resolve against: the live route gets one from its viewport-high grid.
-    // The white backing is its own too: the live route sits on a light page, so on a dark detail
-    // page variant the editor's panels would otherwise float over whatever colour is behind them.
+    // the editor's h-full columns need a real height, and a white backing on a dark page
     <div
       className={cn(
         styles.view,

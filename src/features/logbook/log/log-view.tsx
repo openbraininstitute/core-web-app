@@ -190,11 +190,6 @@ export function LogView(props: ILogViewProps) {
     setFocused(null);
     watch.scrollTo(target.id);
   };
-  const opener = rail?.pageOpener;
-  useLayoutEffect(() => {
-    opener?.set(openPage);
-    return () => opener?.set(null);
-  });
   const edits = rail?.edits;
   useEffect(() => {
     edits?.show(activeId);

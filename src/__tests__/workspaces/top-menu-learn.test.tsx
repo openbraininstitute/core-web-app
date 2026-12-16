@@ -30,8 +30,8 @@ function renderMenu(flags: Record<string, boolean> = {}) {
 }
 
 describe('TopMenuNavigation / Learn', () => {
-  it('shows Learn, after Home, while its flag is on', () => {
-    renderMenu({ learn: true });
+  it('shows Learn, after Home, for everyone: no flag', () => {
+    renderMenu();
     const learn = screen.getByTestId('workspace-learn');
     expect(learn).toHaveAttribute('href', `${base}/learn`);
     expect(learn).toHaveClass('bg-primary-9');
@@ -39,26 +39,8 @@ describe('TopMenuNavigation / Learn', () => {
     expect(ids.indexOf('workspace-learn')).toBe(ids.indexOf('workspace-home') + 1);
   });
 
-  it('leaves Learn out by default: its flag is off unless switched on', () => {
-    renderMenu();
-    expect(screen.queryByTestId('workspace-learn')).toBeNull();
-    expect(screen.getByTestId('workspace-explore-data')).toBeInTheDocument();
-  });
-});
-
-describe('TopMenuNavigation / hide-help', () => {
-  it('keeps Help by default, with Learn on or off', () => {
-    renderMenu();
-    expect(screen.getByTestId('workspace-help')).toBeInTheDocument();
-  });
-
-  it('keeps Help with Learn on', () => {
+  it('has no Help link: Help is in Learn now', () => {
     renderMenu({ learn: true });
-    expect(screen.getByTestId('workspace-help')).toBeInTheDocument();
-  });
-
-  it('hides Help with its flag on', () => {
-    renderMenu({ 'hide-help': true });
     expect(screen.queryByTestId('workspace-help')).toBeNull();
   });
 });
@@ -80,16 +62,16 @@ describe('TopMenuNavigation / logbook', () => {
 
 describe('TopMenuNavigation / grey-menu-pills', () => {
   it('keeps the links white, as on main, while its flag is off', () => {
-    renderMenu({ learn: true });
-    for (const id of ['workspace-explore-data', 'workspace-help']) {
+    renderMenu();
+    for (const id of ['workspace-explore-data', 'workspace-reports']) {
       expect(screen.getByTestId(id)).toHaveClass('bg-white');
       expect(screen.getByTestId(id)).not.toHaveClass('bg-background');
     }
   });
 
   it("puts them on the page's grey with its flag on", () => {
-    renderMenu({ learn: true, 'grey-menu-pills': true });
-    for (const id of ['workspace-explore-data', 'workspace-help']) {
+    renderMenu({ 'grey-menu-pills': true });
+    for (const id of ['workspace-explore-data', 'workspace-reports']) {
       expect(screen.getByTestId(id)).toHaveClass('bg-background');
       expect(screen.getByTestId(id)).not.toHaveClass('bg-white');
     }

@@ -9,8 +9,6 @@ import { match } from 'ts-pattern';
 
 import { ViewVariant, WorkspaceSection } from '@/constants';
 import { resolveViewerFeaturesForEntityType } from '@/entity-configuration/domain/helpers';
-import { useFlag } from '@/features/feature-flags';
-import { electrodeOverlaysFlag } from '@/features/feature-flags/flags';
 import { useScanConfigWorkflowEditorField } from '@/features/scan-config/bridge/editor-context';
 import {
   ScanConfigEntityPreviewOrigin,
@@ -115,12 +113,7 @@ function useClearEntityPreviewOnNavigation(entityId: string | undefined) {
 
 function useHostNeuronOpacity(): number | undefined {
   const workflowField = useScanConfigWorkflowEditorField();
-  const electrodeOverlaysEnabled = !!useFlag(electrodeOverlaysFlag.key);
-
-  return resolveHostNeuronOpacity({
-    electrodeOverlaysEnabled,
-    generatedApiPath: workflowField?.configureBinding?.generatedApiPath,
-  });
+  return resolveHostNeuronOpacity(workflowField?.configureBinding?.generatedApiPath);
 }
 
 /** Browse-selection overlay: loaded mini-detail or loading skeleton. */

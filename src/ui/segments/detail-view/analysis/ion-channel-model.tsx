@@ -6,6 +6,7 @@ import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { tryCatch } from '@/api/utils';
 import { type TViewVariant, ViewVariant } from '@/constants';
 import { PDFViewer } from '@/features/model-analysis/viewer/asset-viewers/pdf-viewer';
+import { EmptyInline } from '@/ui/molecules/feedback-card';
 import {
   detailViewLabelClass,
   detailViewSectionHeadingClass,
@@ -86,9 +87,7 @@ export default async function IonChannelModelAnalysis({
 
   if (orderedGroups.length === 0) {
     return (
-      <div className="flex h-full w-full items-center justify-center">
-        No analysis available for this ion channel model.
-      </div>
+      <EmptyInline message="No analysis available for this ion channel model" variant={variant} />
     );
   }
 

@@ -35,4 +35,24 @@ describe('WorkflowLinks', () => {
     expect(within(links).getByTestId('workflow-link-config')).toBeInTheDocument();
     expect(within(links).queryByTestId('workflow-link-output')).toBeNull();
   });
+
+  it('puts the icon before the label', () => {
+    render(
+      <WorkflowLinks configHref="/config" outputHref="/output" variant={ViewVariant.Default} />
+    );
+
+    for (const testId of ['workflow-link-config', 'workflow-link-output']) {
+      const [first, second] = Array.from(screen.getByTestId(testId).children);
+      expect(first?.querySelector('svg')).not.toBeNull();
+      expect(second).toHaveTextContent(/^Workflow (config|output)$/);
+    }
+  });
+
+  it('shows the icon in a white circle on the dark panel', () => {
+    render(<WorkflowLinks configHref="/config" outputHref={null} variant={ViewVariant.Default} />);
+
+    const badge = screen.getByTestId('workflow-link-config').firstElementChild;
+    expect(badge).toHaveClass('bg-white', 'border-white', 'text-primary-9');
+    expect(badge).not.toHaveClass('border-white/40');
+  });
 });

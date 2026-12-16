@@ -1,23 +1,21 @@
 'use client';
 
-import { useQueries } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { filter, sumBy } from 'es-toolkit/compat';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ComponentProps, Suspense } from 'react';
 
 import { config } from '@/config';
+import { DEFAULT_GET_STARTED_VIDEO_SLUG } from '@/features/learn/tutorials/constants';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
 import { getClient } from '@/services/sanity';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import {
-  DEFAULT_GET_STARTED_VIDEO_SLUG,
   getQuickAccessQuery,
   type IQuickAccessList,
-  type TTutorial,
-  TutorialQuery,
 } from '@/ui/segments/project/get-started/query';
 import { keyBuilder as keyBuilderExternal } from '@/ui/use-query-keys/third-parties';
 import { cn } from '@/utils/css-class';
@@ -28,6 +26,8 @@ import { ProjectCardSkeletonShimmer } from './banner/banner-skeleton';
 
 type Props = {
   className?: ComponentProps<'div'>['className'];
+  /** How many tutorials there are, shown beside Tutorials. */
+  tutorialCount: number;
 };
 
 const links = [
@@ -57,7 +57,7 @@ const links = [
   },
 ];
 
-export function LeftMenu({ className }: Props) {
+export function LeftMenu({ className, tutorialCount }: Props) {
   const breakpoint = useDefaultBreakpoint();
   const { virtualLabId, projectId } = useWorkspace();
   const { isVirtualLabAdmin: isAdmin, isProjectAdmin } = useWorkspaceMembership({
@@ -76,28 +76,10 @@ export function LeftMenu({ className }: Props) {
     (link) => !link.requireRole || (link.requireRole && (isAdmin || isProjectAdmin))
   );
 
-  const {
-    qaListCount,
-    ttListCount,
-    isLoading: loadingCounts,
-  } = useQueries({
-    queries: [
-      {
-        queryKey: keyBuilderExternal.quickAccessList(),
-        queryFn: () => client.fetch<Array<IQuickAccessList>>(getQuickAccessQuery()),
-      },
-      {
-        queryKey: keyBuilderExternal.discoverTutorialsList(),
-        queryFn: () => client.fetch<Array<TTutorial>>(TutorialQuery),
-      },
-    ],
-    combine: ([quickAccessList, tutorials]) => {
-      return {
-        qaListCount: sumBy(quickAccessList.data, (item) => (item.list ?? []).length),
-        ttListCount: tutorials?.data?.length ?? 0,
-        isLoading: quickAccessList.isLoading || tutorials.isLoading,
-      };
-    },
+  const { data: qaListCount, isLoading: loadingQuickAccess } = useQuery({
+    queryKey: keyBuilderExternal.quickAccessList(),
+    queryFn: () => client.fetch<Array<IQuickAccessList>>(getQuickAccessQuery()),
+    select: (list) => sumBy(list, (item) => (item.list ?? []).length),
   });
 
   return (
@@ -111,9 +93,9 @@ export function LeftMenu({ className }: Props) {
 
           let count: number | null = null;
           let href = url;
-          if (key === 'quick-access') count = loadingCounts ? null : qaListCount;
+          if (key === 'quick-access') count = loadingQuickAccess ? null : (qaListCount ?? 0);
           if (key === 'tutorials') {
-            count = loadingCounts ? null : ttListCount;
+            count = tutorialCount;
             href = `${url}/${DEFAULT_GET_STARTED_VIDEO_SLUG}`;
           }
 

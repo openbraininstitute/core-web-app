@@ -330,6 +330,44 @@ describe('LargeCircuitPreview colours', () => {
     expect(container.textContent).toContain('nodes.h5 could not be opened');
   });
 
+  it('says there is nothing to draw, not an error, when no population has positions', () => {
+    fixtures.placement = {
+      placed: [],
+      failures: new Map([
+        ['cortex', new PopulationWithoutPositionsError('cortex')],
+        ['vpm', new PopulationWithoutPositionsError('vpm')],
+      ]),
+      positionless: new Set(['cortex', 'vpm']),
+      settled: true,
+      download: null,
+    };
+    const { container, getByTestId } = draw({ population: CORTEX });
+
+    expect(getByTestId('circuit-viz-no-positions')).toHaveTextContent('No positions to draw');
+    expect(container.textContent).not.toContain('Unable to load');
+    expect(fixtures.rendered).toHaveLength(0);
+  });
+
+  // "Try again" reads the failed file again, so the reason beside it is that file's, not the
+  // positions another population lacks, whichever failed first.
+  it('gives the reason of the population that failed to load, beside "Try again"', () => {
+    fixtures.placement = {
+      placed: [],
+      failures: new Map([
+        ['vpm', new PopulationWithoutPositionsError('vpm')],
+        ['cortex', new Error('nodes.h5 could not be opened')],
+      ]),
+      positionless: new Set(['vpm']),
+      settled: true,
+      download: null,
+      retry: vi.fn(),
+    };
+    const { container } = draw({ population: CORTEX });
+
+    expect(container.textContent).toContain('nodes.h5 could not be opened');
+    expect(container.textContent).not.toContain(new PopulationWithoutPositionsError('vpm').message);
+  });
+
   // With nothing left on screen that a click could select, there is no click to
   // listen for.
   it('withdraws the click handler once the only other population is hidden', () => {

@@ -13,7 +13,6 @@ import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import {
   CourseIcon,
   ExploreIcon,
-  HelpIcon,
   Home,
   LearnIcon,
   LogbookIcon,
@@ -24,13 +23,7 @@ import {
 import { FeedbackStarIcon } from '@/components/icons/FeedbackStarIcon';
 import { config } from '@/config';
 import { WorkspaceMainPages } from '@/constants';
-import {
-  greyMenuPillsFlag,
-  hideHelpFlag,
-  learnFlag,
-  logbookFlag,
-  useFlag,
-} from '@/features/feature-flags';
+import { greyMenuPillsFlag, logbookFlag, useFlag } from '@/features/feature-flags';
 import { createBreakpoint, useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Badge } from '@/ui/molecules/badge';
@@ -168,16 +161,6 @@ const links: LinkItem[] = [
     hasAction: false,
   },
   {
-    id: 'workspace-help',
-    key: 'help',
-    title: 'Help',
-    url: 'help',
-    icon: <HelpIcon className="group-hover:text-primary-3 size-[17px]! shrink-0" />,
-    allowText: false,
-    className: '',
-    hasAction: false,
-  },
-  {
     id: 'workspace-feedbacks',
     key: 'feedbacks',
     title: 'Feedback',
@@ -212,8 +195,6 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
     staleTime: 1000 * 60 * 5,
   });
 
-  const learn = useFlag(learnFlag.key);
-  const help = useFlag(hideHelpFlag.key) !== true;
   const logbook = useFlag(logbookFlag.key) === true;
   // the links, all but the active one, on the page's grey rather than white: behind its flag
   const grey = useFlag(greyMenuPillsFlag.key) === true;
@@ -230,8 +211,6 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
   const filteredLinks = useMemo(
     () =>
       links.filter((link) => {
-        if (link.id === 'workspace-learn') return learn;
-        if (link.id === 'workspace-help') return help;
         if (link.id === 'workspace-logbook') return logbook;
         if (link.id === 'workspace-course') {
           return (
@@ -240,15 +219,7 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
         }
         return true;
       }),
-    [
-      learn,
-      help,
-      logbook,
-      hasCourse,
-      isVlabAdmin,
-      projectId,
-      virtualLabData?.course?.template_project_id,
-    ]
+    [logbook, hasCourse, isVlabAdmin, projectId, virtualLabData?.course?.template_project_id]
   );
 
   const hashedLinks = filteredLinks.map((link) => ({
@@ -395,57 +366,6 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
                   </Badge>
                   <span className="text-primary-9 absolute top-full right-0 text-sm whitespace-nowrap opacity-0 transition-opacity duration-300 group-hover:opacity-100">
                     Feedback
-                  </span>
-                </div>
-              </div>
-            );
-          }
-
-          if (id === 'workspace-help') {
-            const isActiveHelp = activeSection === baseUrl || isActive?.(pathname);
-            return (
-              <div key={key} className="group flex w-max items-center justify-center gap-0">
-                <div className="relative flex items-center">
-                  <Badge
-                    asChild
-                    rounded
-                    id={id}
-                    data-testid={id}
-                    variant="outline"
-                    size={breakpoint === 'xl' ? 'lg' : 'md'}
-                    className={cn(
-                      {
-                        'w-12 !justify-center !px-0': !allowText && breakpoint === 'xl',
-                      },
-                      {
-                        '!w-10 !justify-center !px-0': breakpoint === 'l' && !allowText,
-                      },
-                      'group relative flex items-center justify-center',
-                      `!overflow-visible !py-0 ${fill} select-none hover:shadow-sm hover:bg-background`,
-                      plain && PLAIN,
-                      {
-                        'bg-primary-9 text-white': isActiveHelp && !plain,
-                        [PLAIN_ACTIVE]: isActiveHelp && plain,
-                      },
-                      {
-                        'group-hover:rounded-r-none': hasAction,
-                      },
-                      'transition-all duration-400 ease-out',
-                      clx
-                    )}
-                  >
-                    <Link
-                      prefetch
-                      href={{
-                        pathname: url,
-                      }}
-                    >
-                      {allowText && <span className="group-hover:text-primary-3">{title}</span>}
-                      {icon}
-                    </Link>
-                  </Badge>
-                  <span className="text-primary-9 absolute top-full left-1/2 -translate-x-1/2 text-sm whitespace-nowrap opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                    Help
                   </span>
                 </div>
               </div>

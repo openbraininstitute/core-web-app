@@ -13,21 +13,15 @@ import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
 import { AdminLink, adminHref } from '../../../shell/admin-link';
 import { listJobs } from '../api';
-import { dayBounds, SERVICE_TYPE_OPTIONS, SUBTYPE_OPTIONS } from '../helpers';
-import { AccountingFilter, JobStatusFilter } from '../types';
+import { dayBounds, JOB_STATUS_OPTIONS, SERVICE_TYPE_OPTIONS, SUBTYPE_OPTIONS } from '../helpers';
+import { AccountingFilter } from '../types';
 import { JobPhasePill } from './cells';
 import { useIdFilter, useOptionFilter } from './filters';
 
 import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
-import type { TAccountingJob, TJobFilters, TJobStatusFilter } from '../types';
+import type { TAccountingJob, TJobFilters } from '../types';
 
 const JOBS_SOURCE = pagedSource(listJobs);
-
-const STATUS_OPTIONS: Array<{ value: TJobStatusFilter; label: string }> = [
-  { value: JobStatusFilter.Open, label: 'Open' },
-  { value: JobStatusFilter.Finished, label: 'Finished' },
-  { value: JobStatusFilter.Cancelled, label: 'Cancelled' },
-];
 
 const COLUMNS: Array<ISimpleColumn<TAccountingJob>> = [
   {
@@ -35,8 +29,13 @@ const COLUMNS: Array<ISimpleColumn<TAccountingJob>> = [
     header: 'Job',
     width: { flex: 2, minWidth: 220 },
     renderCell: (job) => (
-      <span className="flex min-w-0 flex-col">
-        <span className="text-primary-9 truncate font-semibold">{job.name ?? job.id}</span>
+      <span className="flex min-w-0 flex-col leading-tight">
+        <AdminLink
+          kind="accountingJob"
+          id={job.id}
+          label={job.name || job.id}
+          className="max-w-full self-start truncate font-semibold"
+        />
         <span className="text-neutral-4 truncate text-sm">{job.service_subtype}</span>
       </span>
     ),
@@ -86,7 +85,7 @@ export function JobsList() {
   const status = useOptionFilter({
     key: 'status',
     placeholder: 'Any status',
-    options: STATUS_OPTIONS,
+    options: JOB_STATUS_OPTIONS,
     width: 'w-40!',
   });
   const range = useDayRange();
@@ -140,7 +139,6 @@ export function JobsList() {
             started_before: bounds.before,
           } satisfies TJobFilters
         }
-        onRowClick={(job) => router.push(adminHref('accountingJob', job.id))}
       />
     </div>
   );

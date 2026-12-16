@@ -2,11 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { CircuitScaleDictionary } from '@/api/entitycore/types/entities/circuit';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import {
-  circuitSimplificationFlag,
-  emodelValidationFlag,
-  extracellularRecordingArrayBuildFlag,
-} from '@/features/feature-flags/flags';
+import { circuitSimplificationFlag, emodelValidationFlag } from '@/features/feature-flags/flags';
 import {
   readWorkflowSessionSelection,
   WorkflowSessionSelectionMode,
@@ -145,9 +141,6 @@ describe('listLaunchActionsFromDataViewEntity', () => {
     expect(labels(ExtendedEntitiesTypeDict.SynthesizedCellMorphology)).toEqual(['Build ME-model']);
   });
 
-  const flagsOn = {
-    [extracellularRecordingArrayBuildFlag.key]: true,
-  } as never;
   const all = ['Simulate circuit', 'Recording array', 'Parameterize synapses', 'Extract circuit'];
   it.each([
     [ExtendedEntitiesTypeDict.Circuit, CircuitScaleDictionary.Microcircuit, all.toSpliced(2, 1)],
@@ -164,24 +157,25 @@ describe('listLaunchActionsFromDataViewEntity', () => {
       ['Simulate circuit', 'Extract circuit'],
     ],
     [ExtendedEntitiesTypeDict.SingleNeuronCircuit, CircuitScaleDictionary.Single, all],
-  ])('lists the circuit workflows for %s (%s) with their flags on', (type, scale, expected) => {
+  ])('lists the circuit workflows for %s (%s)', (type, scale, expected) => {
     expect(
-      labels(type, { scale, number_neurons: 1000, has_electrical_cell_models: true }, flagsOn)
+      labels(type, { scale, number_neurons: 1000, has_electrical_cell_models: true }, {} as never)
     ).toEqual(expected);
   });
 
-  it('hides flagged circuit workflows while their flags are off', () => {
+  it('hides a flagged circuit workflow while its flag is off', () => {
+    const circuit = {
+      scale: CircuitScaleDictionary.Microcircuit,
+      has_electrical_cell_models: true,
+    };
+    expect(labels(ExtendedEntitiesTypeDict.Circuit, circuit, {} as never)).not.toContain(
+      'Simplify circuit'
+    );
     expect(
-      labels(
-        ExtendedEntitiesTypeDict.SmallMicrocircuit,
-        {
-          scale: CircuitScaleDictionary.SmallMicrocircuit,
-          number_neurons: 1000,
-          has_electrical_cell_models: true,
-        },
-        {} as never
-      )
-    ).toEqual(['Simulate circuit', 'Parameterize synapses', 'Extract circuit']);
+      labels(ExtendedEntitiesTypeDict.Circuit, circuit, {
+        [circuitSimplificationFlag.key]: true,
+      } as never)
+    ).toContain('Simplify circuit');
   });
 
   it('omits the recording array for circuits over its neuron limit', () => {
@@ -193,7 +187,7 @@ describe('listLaunchActionsFromDataViewEntity', () => {
           number_neurons: 500_000,
           has_electrical_cell_models: true,
         },
-        flagsOn
+        {} as never
       )
     ).not.toContain('Recording array');
   });

@@ -2,6 +2,8 @@ import { ApiError } from '@/api/error';
 import { virtualLabRootApi } from '@/api/virtual-lab-svc/utils';
 import { compactRecord } from '@/utils/dictionary';
 
+import { allPages } from '../../../shared/all-pages';
+
 import type { TUserRole } from '@/api/virtual-lab-svc/validation';
 import type { VlmResponse } from '@/types/virtual-lab/common';
 import type {
@@ -127,6 +129,17 @@ export const listProjects = (
   params: PageParams & DeletedScope & { query?: string; virtual_lab_id?: string },
   signal?: AbortSignal
 ) => getJson<Paged<AdminProject>>('/projects', params, signal);
+
+const PROJECTS_PAGE = 100;
+
+/** Every project of a lab, deleted ones included. */
+export const listAllLabProjects = (vlabId: string, signal?: AbortSignal) =>
+  allPages(PROJECTS_PAGE, (page) =>
+    listProjects(
+      { virtual_lab_id: vlabId, include_deleted: true, page, page_size: PROJECTS_PAGE },
+      signal
+    )
+  );
 
 export const getProject = (projectId: string, signal?: AbortSignal) =>
   getJson<AdminProject>(at`/projects/${projectId}`, undefined, signal);

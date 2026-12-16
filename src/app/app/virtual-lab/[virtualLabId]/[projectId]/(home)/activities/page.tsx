@@ -14,8 +14,7 @@ import type { ServerSideComponentProp } from '@/types/common';
 export async function generateMetadata({
   params,
 }: ServerSideComponentProp<{ virtualLabId: string; projectId: string }, null>): Promise<Metadata> {
-  const { virtualLabId, projectId } = await params;
-  const queryClient = getQueryClient();
+  const [{ virtualLabId, projectId }, queryClient] = await Promise.all([params, getQueryClient()]);
 
   const { data: res } = await tryCatch(
     queryClient.fetchQuery({
@@ -42,8 +41,10 @@ export async function generateMetadata({
 export default async function Home({
   params: promisedParams,
 }: ServerSideComponentProp<{ virtualLabId: string; projectId: string }, null>) {
-  const { virtualLabId, projectId } = await promisedParams;
-  const queryClient = getQueryClient();
+  const [{ virtualLabId, projectId }, queryClient] = await Promise.all([
+    promisedParams,
+    getQueryClient(),
+  ]);
 
   const { data, error } = await tryCatch(
     queryClient.fetchQuery({

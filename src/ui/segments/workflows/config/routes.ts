@@ -3,7 +3,7 @@ import sortBy from 'es-toolkit/compat/sortBy';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { config } from '@/config';
 import { WorkflowActivityDictValue } from '@/constants';
-import { circuitTypes, getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
+import { allCircuitTypes, getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { createWorkflowSessionId } from '@/features/scan-config/workflow/session';
 import { getSimulateCircuitSourceTypeByScale } from '@/features/scan-config/workflow/simulate-circuit-workflows';
 import { ScanConfigEntitySourceMode } from '@/features/scan-config/workflow/types';
@@ -414,9 +414,7 @@ export function listLaunchActionsFromDataViewEntity({
   entity: object;
   flags?: FeatureFlags;
 }): TDataViewLaunchAction[] {
-  const isCircuit =
-    circuitTypes.includes(extendedType) ||
-    extendedType === ExtendedEntitiesTypeDict.SingleNeuronCircuit;
+  const isCircuit = allCircuitTypes.includes(extendedType);
   const inputType = isCircuit ? ExtendedEntitiesTypeDict.Circuit : extendedType;
   const simulatableConfig = getEntityByExtendedType({ type: extendedType })?.isSimulatable;
   const isSimulatable =

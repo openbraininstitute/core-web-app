@@ -1,3 +1,19 @@
+const BLANK_READS_LIMIT = 5;
+
+function frameHasPixels(playing: HTMLVideoElement) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1;
+  canvas.height = 1;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) return false;
+  try {
+    context.drawImage(playing, 0, 0, 1, 1);
+    return (context.getImageData(0, 0, 1, 1).data[3] ?? 0) > 0;
+  } catch {
+    return false;
+  }
+}
+
 /** A single decoder for the featured model. Thumbnails remain posters.
  * No media URL is assigned until idle; switching releases the preceding download. */
 export function createLandingPlayback(
@@ -10,6 +26,17 @@ export function createLandingPlayback(
   let source: string | undefined;
   let video: HTMLVideoElement | null = null;
   let pending = false;
+  let framesDrawable: boolean | undefined;
+  let blankReads = 0;
+  const probe = (playing: HTMLVideoElement) => {
+    if (framesDrawable !== undefined || playing.readyState < 2 || playing.currentTime <= 0) return;
+    if (frameHasPixels(playing)) {
+      framesDrawable = true;
+      return;
+    }
+    blankReads += 1;
+    if (blankReads >= BLANK_READS_LIMIT) framesDrawable = false;
+  };
   const enable = () => {
     if (disposed) return;
     enabled = true;
@@ -34,10 +61,16 @@ export function createLandingPlayback(
     get(index: number) {
       return index === currentIndex ? video : null;
     },
+    /** True once a frame of `playing` has been drawn onto a canvas with its pixels. */
+    drawable(playing: HTMLVideoElement) {
+      if (playing !== video) return false;
+      probe(playing);
+      return framesDrawable === true && playing.readyState >= 2;
+    },
     update(index: number, visible: boolean, full = false) {
       const model = models[index];
       const url = full ? model?.video : (model?.preview ?? model?.video);
-      if (!enabled || disposed || !visible || !url) {
+      if (!enabled || disposed || !visible || !url || framesDrawable === false) {
         release();
         return null;
       }

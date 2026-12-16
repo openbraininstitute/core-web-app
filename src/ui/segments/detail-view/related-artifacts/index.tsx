@@ -6,7 +6,7 @@ import {
   type TExtendedEntitiesTypeDict,
 } from '@/api/entitycore/types/extended-entity-type';
 import { ViewVariant } from '@/constants';
-import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
+import { allCircuitTypes, getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { RelatedEntities as EmodelRelatedEntities } from '@/ui/segments/detail-view/related-artifacts/e-model';
 import { ICMRelatedArtifacts } from '@/ui/segments/detail-view/related-artifacts/ion-channel-model/index';
 import { RelatedEntities as MEModelRelatedEntities } from '@/ui/segments/detail-view/related-artifacts/me-model';
@@ -59,14 +59,7 @@ export default async function RelatedArtifacts({
     .with(
       {
         entityConfig: {
-          extendedType: P.union(
-            ExtendedEntitiesTypeDict.Circuit,
-            ExtendedEntitiesTypeDict.SingleNeuronCircuit,
-            ExtendedEntitiesTypeDict.Microcircuit,
-            ExtendedEntitiesTypeDict.SmallMicrocircuit,
-            ExtendedEntitiesTypeDict.PairedNeuronCircuit,
-            ExtendedEntitiesTypeDict.WholeBrain
-          ),
+          extendedType: P.when((type) => allCircuitTypes.includes(type)),
         },
       },
       () => <RelatedCircuits circuit={entity as ICircuit} variant={fieldVariant} />

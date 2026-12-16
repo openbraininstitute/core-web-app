@@ -162,6 +162,7 @@ export function ProcessingTab({
                 selectedFile={selectedFile}
                 context={context}
                 campaignOrigin={campaignOriginAction}
+                outputName={text.OutputName}
                 onSelect={act.onSelectedFileChange}
               />
             </div>

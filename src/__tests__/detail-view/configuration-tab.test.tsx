@@ -68,7 +68,7 @@ describe('Configuration tab of a model made by a workflow', () => {
   it('says so when no workflow made the model', async () => {
     mocks.resolveGeneratingWorkflow.mockResolvedValue(null);
     await renderTab();
-    expect(screen.getByText('No configuration found for this e-model.')).toBeInTheDocument();
+    expect(screen.getByText('No configuration found for this e-model')).toBeInTheDocument();
   });
 
   it('tells a failed workflow lookup apart from an untraceable model', async () => {

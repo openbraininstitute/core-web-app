@@ -20,6 +20,11 @@ describe('AdminLink', () => {
     expect(link.getAttribute('title')).toBe('0123456789abcdef');
   });
 
+  it('shows no id tooltip on a named link', () => {
+    render(<AdminLink kind="vlab" id="0123456789abcdef" label="CA1 lab" />);
+    expect(screen.getByRole('link', { name: 'CA1 lab' }).hasAttribute('title')).toBe(false);
+  });
+
   it('renders a dash rather than a dead link when there is no id', () => {
     render(<AdminLink kind="vlab" id={null} />);
     expect(screen.queryByRole('link')).toBeNull();
