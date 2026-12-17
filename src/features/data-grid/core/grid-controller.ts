@@ -92,6 +92,15 @@ export function createInitialState<Row>(
  * the abstract {@link IGridQuery}, and wires persistence. No data fetching, no
  * rendering.
  */
+/** The reducer collapses expanded rows when any of these change; a reload does the same. */
+const KEYS_THAT_COLLAPSE_EXPANDED: ReadonlyArray<keyof IGridState> = [
+  'filters',
+  'sort',
+  'page',
+  'pageSize',
+  'freeTextSearch',
+];
+
 export class GridController<Row> {
   readonly store: GridStateStore;
   readonly schema: IGridSchema<Row>;
@@ -194,10 +203,13 @@ export class GridController<Row> {
       })
     );
     if (changedKeys.size === 0) return;
-    const fresh = this.loadState();
+    const reloaded: Partial<IGridState> = Object.fromEntries(
+      Object.entries(this.loadState()).filter(([key]) => changedKeys.has(key))
+    );
+    const collapses = KEYS_THAT_COLLAPSE_EXPANDED.some((key) => changedKeys.has(key));
     this.store.dispatch({
       type: GridActionType.Hydrate,
-      state: Object.fromEntries(Object.entries(fresh).filter(([key]) => changedKeys.has(key))),
+      state: collapses ? { ...reloaded, expanded: [] } : reloaded,
     });
   }
 

@@ -380,6 +380,7 @@ describe('a host kept mounted while hidden', () => {
     controller.store.dispatch({ type: GridActionType.SetFreeTextSearch, text: 'Sst-IRES' });
     controller.store.dispatch({ type: GridActionType.SetHiddenColumns, hidden: ['species'] });
     controller.store.dispatch({ type: GridActionType.SetSelection, ids: ['a', 'b'] });
+    controller.store.dispatch({ type: GridActionType.SetExpanded, ids: ['a'] });
 
     controller.dispose();
     await clearSessionSlice();
@@ -387,6 +388,7 @@ describe('a host kept mounted while hidden', () => {
 
     const state = controller.store.getSnapshot();
     expect(state.freeTextSearch).toBe('');
+    expect(state.expanded).toEqual([]);
     expect(state.hiddenColumns).toContain('species');
     expect(state.selection).toEqual(['a', 'b']);
   });
