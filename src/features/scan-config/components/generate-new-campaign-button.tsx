@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useAppNotification } from '@/components/notification';
 import { isLegacyMigratedEmodel } from '@/entity-configuration/domain/optimization/legacy-migrated-emodels';
 import { useFlags } from '@/features/feature-flags';
+import { BlockedGenerateTooltip } from '@/features/scan-config/components/shared/blocked-generate-tooltip';
 import { generateButtonClass } from '@/features/scan-config/components/shared/box-class';
 import {
   ScanConfigCampaignOriginActionDict,
@@ -20,6 +21,7 @@ import {
   resolveWorkflowConfigureHrefForEntity,
   WorkflowConfigureOutcomeDict,
 } from '@/ui/segments/workflows/config/entity-entry';
+import { cn } from '@/utils/css-class';
 
 import type { TScanConfigActivity } from '@/features/scan-config/types';
 import type { TScanConfigWorkflowI18n } from '@/features/scan-config/workflow/types';
@@ -33,18 +35,21 @@ export default function GenerateNewCampaignButton({
   singleScanId,
   activity,
   i18n,
+  blockReason,
 }: {
   campaignId: string;
   /** a specific single-coordinate config to duplicate from instead of the campaign itself */
   singleScanId?: string;
   activity: TScanConfigActivity;
   i18n?: TScanConfigWorkflowI18n;
+  blockReason?: string;
 }) {
   const router = useRouter();
   const flags = useFlags();
   const { virtualLabId, projectId } = useWorkspace();
   const { error: notifyError } = useAppNotification();
   const [loading, setLoading] = useState(false);
+  const disabled = Boolean(blockReason) || loading;
   // The data-view route (`.../data/view/[type]/[id]/[section]`) puts the viewed entity's own id
   // here; reading it directly, rather than threading it down through scan-config's props, keeps
   // this one-off warning self-contained to this button. The near-identical workflows-view route
@@ -58,7 +63,7 @@ export default function GenerateNewCampaignButton({
     isLegacyMigratedEmodel(viewedEntityId);
 
   const onClick = () => {
-    if (loading) return;
+    if (disabled) return;
 
     setLoading(true);
     void resolveWorkflowConfigureHrefForEntity({
@@ -88,25 +93,27 @@ export default function GenerateNewCampaignButton({
   };
 
   return (
-    <button
-      type="button"
-      data-testid="scan-config-generate-new-campaign"
-      className={generateButtonClass(loading)}
-      onClick={onClick}
-      disabled={loading}
-    >
-      <div className="flex items-center justify-between gap-5">
-        {scanConfigMessages(activity, i18n).New ?? 'New campaign'}
-        {showLegacyMigrationWarning && (
-          <Tooltip title="This e-model's campaign was reconstructed from its original optimisation export, not captured live, so the underlying e-feature data may be incomplete. A new optimisation run may not reproduce the original e-model's result.">
-            <WarningFilled
-              className="text-yellow-400!"
-              data-testid="scan-config-generate-new-campaign-legacy-warning"
-            />
-          </Tooltip>
-        )}
-        {loading && <LoadingOutlined />}
-      </div>
-    </button>
+    <BlockedGenerateTooltip reason={blockReason}>
+      <button
+        type="button"
+        data-testid="scan-config-generate-new-campaign"
+        className={cn(generateButtonClass(disabled), blockReason && 'pointer-events-none')}
+        onClick={onClick}
+        disabled={disabled}
+      >
+        <div className="flex items-center justify-between gap-5">
+          {scanConfigMessages(activity, i18n).New ?? 'New campaign'}
+          {showLegacyMigrationWarning && (
+            <Tooltip title="This e-model's campaign was reconstructed from its original optimisation export, not captured live, so the underlying e-feature data may be incomplete. A new optimisation run may not reproduce the original e-model's result.">
+              <WarningFilled
+                className="text-yellow-400!"
+                data-testid="scan-config-generate-new-campaign-legacy-warning"
+              />
+            </Tooltip>
+          )}
+          {loading && <LoadingOutlined />}
+        </div>
+      </button>
+    </BlockedGenerateTooltip>
   );
 }
