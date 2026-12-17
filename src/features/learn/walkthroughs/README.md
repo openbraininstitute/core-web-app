@@ -1,0 +1,145 @@
+# Walkthroughs
+
+A walkthrough shows how to do one task in the platform, a screenshot at a time, with the place to look at
+marked on each one. You write what to do in one small file; a command opens the app in a browser, does
+it, and takes the screenshots. Learn shows them as steps, as a PDF, or pinned to the side of the
+platform while you work.
+
+You need the app running on your computer (`pnpm dev`) and an account that can sign in to it.
+
+## The commands
+
+| Command | What it does |
+| --- | --- |
+| `pnpm walkthroughs new <name>` | Starts a file, `specs/<name>.yaml`, from an example. |
+| `pnpm walkthroughs login` | Opens a browser window: sign in, then open the project to take screenshots in. Once per computer. |
+| `pnpm walkthroughs pick --page data` | Opens the app. Click **Pick an element**, point at something: its `target:` line is copied for you. |
+| `pnpm walkthroughs check` | Checks every file and says what is wrong, with its line. Changed words go in without a browser. |
+| `pnpm walkthroughs generate <name>` | Takes the screenshots. Without a name, does every walkthrough. Add `--show` to watch. |
+| `pnpm walkthroughs help` | Lists all this. |
+
+Every command uses `http://localhost:3000`. To use another address, add `--url <address>`; each
+address keeps its own sign-in.
+
+A first walkthrough:
+
+```sh
+pnpm walkthroughs login
+pnpm walkthroughs new upload-a-morphology
+# write the steps in src/features/learn/walkthroughs/specs/upload-a-morphology.yaml
+pnpm walkthroughs check
+pnpm walkthroughs generate upload-a-morphology --show
+```
+
+Then commit the YAML file, `generated/<name>.json` and `public/images/learn/walkthroughs/<name>/`.
+
+## The file
+
+```yaml
+title: Browse data
+description: Find a neuron morphology and open it.
+page: data                 # where it starts, in the project: data, workflows, ...
+sections: [data]           # optional: where the toolbar recommends it (default: the page's first part)
+steps:
+  - title: Choose a species
+    actions:
+      - action: click
+        target: Mouse
+        title: Click Mouse
+        description: Each species has **its own** atlas and data.
+```
+
+- A walkthrough has **steps**; a step has **actions**. Each action is one screenshot.
+- `title` and `description` of an action are the words in the callout beside the mark. Both are
+  optional: give one, both or none (then the callout says what the action does, such as "Click Mouse.").
+- `description` is Markdown: **bold**, *italic*, `code`, [links](https://www.openbraininstitute.org),
+  lists. It looks the same in Learn and in the PDF. Use `|` for several lines:
+
+  ```yaml
+  description: |
+    Two things to check:
+    - the **region**
+    - the **species**
+  ```
+
+### The actions
+
+| `action` | What it does | Needs `value` |
+| --- | --- | --- |
+| `click` | Clicks the target. | no |
+| `type` | Types `value` in the target (a text field). | yes |
+| `choose` | Picks `value` in the target (a drop-down). | yes |
+| `point` | Marks the target, does nothing. | no |
+| `highlight` | Covers a large part (a table, a panel) in a light tint and dims the rest. | no |
+
+### The target: what to mark
+
+Write the words you see on the screen. That is enough most of the time:
+
+```yaml
+target: Mouse
+```
+
+The app looks for a button, link, tab, field label, placeholder or text with exactly those words.
+When that is not enough, use one of these forms (only one in each target):
+
+| Form | Use it for | Example |
+| --- | --- | --- |
+| words | anything with its own words | `target: Download` |
+| `area` | a panel or section, by its title | `target: { area: Filters }` |
+| `kind` | the only table, list, dialog, menu, form, image or canvas on the screen | `target: { kind: table }` |
+| `id` | an element with a test id or id | `target: { id: metadata-grid }` |
+| `selector` | anything else (CSS); `pick` writes it for you | `target: { selector: '.ag-row' }` |
+
+And to make it more exact:
+
+- `inside: Filters` looks only inside the area with that title.
+- `number: 2` takes the second match when there are several.
+- `at: { x: 0.45, y: 0.5 }` clicks at that point of the target (0 to 1 across, 0 to 1 down), for a 3D
+  view or a chart.
+
+Not sure? Run `pnpm walkthroughs pick` and point at it. A target must find exactly one thing on the
+screen; if it finds none or several, `generate` stops, says which, suggests close names, and saves a
+screenshot of what it saw.
+
+## When something goes wrong
+
+| Message | What to do |
+| --- | --- |
+| `line 7, step 2 › action 1 › target: ...` | The file has a mistake at that line. `check` says what is wrong and suggests the right word. |
+| `The sign-in to ... has run out` | Run `pnpm walkthroughs login` again. |
+| `The walkthrough browser is already open` | Close the other walkthroughs window, then run again. |
+| `No browser found` | Install Google Chrome, or run `pnpm exec playwright install chromium`. |
+| `3 things match "Save"` | Make the target exact: `inside`, `number`, or another form from the table. |
+| `nothing on the page matches "Sav"` | Look at the screenshot it saved and the `Closest:` names it suggests. |
+| `not generated yet` / `its steps changed` | Run the `generate` command it shows. |
+| `Blocked, as a walkthrough never changes data: POST ...` | The page tried to save something. Point at that button (`action: point`) instead of clicking it. |
+
+Changing only words (a `title`, a `description`) needs no new screenshots: `check` copies them in.
+
+## What a run does to your account
+
+`generate` blocks every request that could change your data (POST, PUT, PATCH, DELETE) and lists what
+it blocked; only the app's own sign-in refresh gets through. A workflow walkthrough can still show the
+**Generate** button: it points at it and does not click it.
+
+Each run also starts the same way, so the screenshots stay the same: the browser's saved page state is
+cleared and the OBI Assistant is closed.
+
+## Your sign-in
+
+`login` keeps the browser's sign-in in `~/.cache/obi-walkthroughs/<address>/profile`, on your
+computer only, outside the repository. It works with any sign-in (GitHub, Google, Microsoft, ...)
+because you sign in yourself, in a real browser window. Treat that folder like a password: never share,
+zip or commit it. Delete it to sign out.
+
+## How it works
+
+- `specs/*.yaml`: the walkthroughs, as written. `specs/schema.json` lets an editor complete and check them.
+- `generator/`: the commands. Playwright drives Chrome; screenshots are saved as AVIF, and one that
+  looks the same as before keeps its old file, so a new run only changes what changed.
+- `generated/*.json`: each walkthrough's file plus its screenshots and the boxes of its marks. Read by
+  `content.ts`; a broken one is left out, not shown broken.
+- `components/`: the Learn section, the toolbar menu and the pinned window. The mark and callout are
+  drawn over the screenshot in HTML.
+- `pdf.ts`: the PDF, made in the browser when asked for. It needs no library.
