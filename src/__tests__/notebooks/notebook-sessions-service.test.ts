@@ -89,26 +89,36 @@ describe('notebook sessions client', () => {
     expect(init.method).toBe('GET');
   });
 
-  it('starts a session with a profile and a template', async () => {
+  it('starts a session with a profile and a notebook', async () => {
     authFetchMock.mockResolvedValue(
       jsonResponse(200, { session_number: 1, url: 'u', message: 'm' })
     );
     await startNotebookSession({
       ...SCOPE,
       profile: 'large',
-      template: { id: 'tpl', filename: 'a.ipynb' },
+      notebookId: 'tpl',
     });
     const [url, init] = authFetchMock.mock.calls[0];
     expect(url).toBe('http://svc/api/notebook_service/sessions');
     expect(JSON.parse(init.body)).toEqual({
       ...SCOPE,
       profile: 'large',
-      analysis_notebook_template_id: 'tpl',
-      analysis_notebook_template_filename: 'a.ipynb',
+      notebook_entity_id: 'tpl',
     });
   });
 
-  it('omits profile and template when not given', async () => {
+  it('opens a notebook in an existing session', async () => {
+    authFetchMock.mockResolvedValue(
+      jsonResponse(200, { session_number: 2, url: 'u', message: 'm' })
+    );
+    await openNotebookSession(2, { ...SCOPE, notebookId: 'res' });
+    expect(JSON.parse(authFetchMock.mock.calls[0][1].body)).toEqual({
+      ...SCOPE,
+      notebook_entity_id: 'res',
+    });
+  });
+
+  it('omits profile and notebook when not given', async () => {
     authFetchMock.mockResolvedValue(
       jsonResponse(200, { session_number: 0, url: 'u', message: 'm' })
     );
