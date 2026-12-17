@@ -21,7 +21,7 @@ import type {
 import type { TFacets } from '@/features/data-grid/core/domain/query';
 import type { IGridSchema } from '@/features/data-grid/core/domain/schema';
 
-// as `stripHtmlTags` (@/utils/safe-html-markup) does for the wire value; core imports no app code
+// `stripHtmlTags`, which core cannot import
 const TAG = /<\/?[^>]+>/g;
 
 /**
@@ -53,19 +53,13 @@ export function filterOptionLabeler(
   const formatLabel = source?.kind === FilterOptionsKind.Facets ? source.formatLabel : undefined;
   const buckets = facets?.[target.facetKey ?? target.field];
   if (!buckets?.length) {
-    // before the facets arrive, a stored value is taken as the bucket label it was picked as
     return formatLabel ? (raw) => formatLabel(raw).replace(TAG, '') : undefined;
   }
-  // a stored value is the bucket label (tag-stripped on the wire) or, in old state, its id;
-  // a value that is no bucket, such as typed text, keeps its raw form. A chip is plain text,
-  // so a formatted name drops the markup, and reads the same before and after facets load.
   const byValue = new Map<string, string>();
   for (const b of buckets) {
     const label = formatLabel ? formatLabel(b.label).replace(TAG, '') : b.label;
     byValue.set(b.label, label);
     byValue.set(b.id, label);
-    // without formatLabel a tag-stripped value already reads as itself; mapping it to the
-    // raw label would print the markup (`K<SUB>v</SUB>10.1`) in a plain-text chip
     if (formatLabel) byValue.set(b.label.replace(TAG, ''), label);
   }
   return (raw) => byValue.get(raw);
