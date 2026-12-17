@@ -1,14 +1,15 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { useSelectEntityClickEvent } from '@/ui/segments/mini-detail-view/event';
 import { resolveExploreDetailsPageUrl } from '@/utils/url-builder';
 
 import type { IEModel } from '@/api/entitycore/types';
 
 export default function ICMRelatedArtifactEvents() {
-  const ctx = useParams<{ virtualLabId?: string; projectId?: string }>();
+  const ctx = useWorkspace();
   const router = useRouter();
 
   useSelectEntityClickEvent<IEModel>((event) => {

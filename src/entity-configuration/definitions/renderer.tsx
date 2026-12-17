@@ -3,7 +3,6 @@
 import { Button, Empty, Modal } from 'antd';
 import { format, formatDistanceToNow, isValid, parseISO } from 'date-fns';
 import { filter, find, isEmpty, isNil, isString, reject } from 'es-toolkit/compat';
-import { useParams } from 'next/navigation';
 import { isValidElement, type JSX, type ReactNode, useEffect, useState } from 'react';
 
 import { AgentType, MeasurementStatistic } from '@/api/entitycore/types/shared/global';
@@ -12,6 +11,7 @@ import { type TViewVariant, ViewVariant } from '@/constants';
 import { EmptyValue } from '@/entity-configuration/definitions/empty-value';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { PreviewThumbnail } from '@/features/thumbnail/preview';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { cn } from '@/utils/css-class';
 
 import type { EntityCoreDensityObjectTypes, ICellMorphology } from '@/api/entitycore/types';
@@ -25,7 +25,6 @@ import type {
   ILicense,
   MeasurementBase,
 } from '@/api/entitycore/types/shared/global';
-import type { WorkspaceContext } from '@/types/common';
 
 export { EmptyValue };
 
@@ -134,7 +133,7 @@ export function RenderCustomField<R extends EntityCoreIdentifiable>({
     error: string | null;
     loading: boolean;
   } | null>(null);
-  const { virtualLabId, projectId } = useParams<WorkspaceContext>();
+  const { virtualLabId, projectId } = useWorkspace();
   const entityConfig = getEntityByExtendedType({ type: entityType });
 
   useEffect(() => {

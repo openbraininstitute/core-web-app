@@ -1,6 +1,5 @@
 import { Button } from 'antd';
 import { get } from 'es-toolkit/compat';
-import { useParams } from 'next/navigation';
 
 import { EntityTypeDict } from '@/api/entitycore/types';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
@@ -9,18 +8,18 @@ import { tryCatch } from '@/api/utils';
 import { DownloadIcon } from '@/components/icons';
 import { useAppNotification } from '@/components/notification';
 import { getEntityCorePresignedUrl } from '@/services/entity-download/pre-singed-url';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { formatBytes } from '@/utils/format';
 import { log } from '@/utils/logger';
 
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
-import type { WorkspaceContext } from '@/types/common';
 
 type Props = {
   circuit: ICircuit;
 };
 
 export default function EntireCircuitExport({ circuit }: Props) {
-  const { virtualLabId, projectId } = useParams<WorkspaceContext>();
+  const { virtualLabId, projectId } = useWorkspace();
   const notify = useAppNotification();
   const assets = circuit?.assets;
   const configAsset = getAssetElement({

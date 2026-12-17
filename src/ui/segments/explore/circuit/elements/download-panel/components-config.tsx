@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import isString from 'es-toolkit/compat/isString';
 import { useSetAtom } from 'jotai';
-import { useParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { match, P } from 'ts-pattern';
 
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { getAssetElement } from '@/api/entitycore/utils';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { NetworkConfigItem } from '@/ui/segments/explore/circuit/elements/download-panel/config-item';
 import {
   configurationFileContentConfiguration,
@@ -32,7 +32,6 @@ import type {
   ICircuit,
   ICircuitSonataConfiguration,
 } from '@/api/entitycore/types/entities/circuit';
-import type { WorkspaceContext } from '@/types/common';
 import type {
   ConfigItemProps,
   TConfigChild,
@@ -40,7 +39,7 @@ import type {
 import type { ConfigurationFileItem } from '@/ui/segments/explore/circuit/elements/download-panel/helpers';
 
 export default function ComponentsConfig({ circuit }: { circuit: ICircuit }) {
-  const { virtualLabId, projectId } = useParams<WorkspaceContext>();
+  const { virtualLabId, projectId } = useWorkspace();
 
   const updateFileCounter = useSetAtom(updateFileCounterAtom(circuit.id));
   const configAsset = getAssetElement({

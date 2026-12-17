@@ -1,13 +1,14 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { redirect, useParams } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { useState } from 'react';
 
 import { fetchEnrolments, fetchSeats } from '@/api/virtual-lab-svc/queries/course';
 import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { makeRoles } from '@/hooks/use-user-membership';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
@@ -75,8 +76,7 @@ function SortableHeader({
 }
 
 export default function CoursePage() {
-  const params = useParams();
-  const virtualLabId = params.virtualLabId as string;
+  const { virtualLabId } = useWorkspace();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [sortField, setSortField] = useState<SortField>('email');
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');

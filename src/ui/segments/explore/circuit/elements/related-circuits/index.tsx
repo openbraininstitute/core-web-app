@@ -1,9 +1,9 @@
 'use client';
 
 import { LoadingOutlined } from '@ant-design/icons';
-import { useParams } from 'next/navigation';
 
 import { type TViewVariant, ViewVariant } from '@/constants';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import Tabs, { Tab } from '@/ui/molecules/tabbed-page';
 import { Derived } from '@/ui/segments/explore/circuit/elements/related-circuits/derived';
 import { DerivedFrom } from '@/ui/segments/explore/circuit/elements/related-circuits/derived-from';
@@ -15,7 +15,6 @@ import { useHierarchyAllLevels } from '@/ui/segments/explore/circuit/use-hierarc
 import { cn } from '@/utils/css-class';
 
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
-import type { WorkspaceContext } from '@/types/common';
 
 type Props = {
   circuit: ICircuit;
@@ -23,7 +22,7 @@ type Props = {
 };
 
 export function RelatedCircuits({ circuit, variant = ViewVariant.Light }: Props) {
-  const { virtualLabId, projectId } = useParams<WorkspaceContext>();
+  const { virtualLabId, projectId } = useWorkspace();
 
   const { isLoading, derived, derivedFrom, parent, subCircuits } = useHierarchyAllLevels({
     entityId: circuit.id,
