@@ -73,6 +73,11 @@ import { useTransmitter } from '@/features/learn/sources/transmitter';
 import { TeachCard, TeachIndex } from '@/features/learn/teach/components/teach';
 import { TEACH_TOPICS, teachTopic } from '@/features/learn/teach/topics';
 import { TutorialCard, TutorialsIndex } from '@/features/learn/tutorials/components/tutorials';
+import {
+  WalkthroughCard,
+  WalkthroughsIndex,
+} from '@/features/learn/walkthroughs/components/walkthroughs';
+import { walkthroughOf } from '@/features/learn/walkthroughs/content';
 import { WorkflowCard, WorkflowsIndex } from '@/features/learn/workflows/components/workflows';
 import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -106,7 +111,7 @@ const GUTTER = 12;
  * wider, never narrower, and the card gives way down to its floor; dragged on to under half of
  * that, the card shuts, and the courses fill the page in rows and columns.
  */
-const LEFT = { most: 514, share: 0.42 };
+const LEFT = { most: 514, walkthroughs: 320, share: 0.42 };
 const CARD_FLOOR = 480;
 /** The courses' cards in the list: none narrower than this, this far apart. */
 const COURSE = { least: 340, gap: 9 };
@@ -372,6 +377,8 @@ export function LearnPage({
   const reversed = tutorialsAsFetched.toReversed();
   const tutorials = reversed.length > 2 ? [reversed[2], ...reversed.toSpliced(2, 1)] : reversed;
   const tutorial = tutorials.find((t) => t.slug === tutorialSlug) ?? tutorials[0];
+  const [walkthroughId, setWalkthroughId] = useQueryState('walkthrough');
+  const walkthrough = walkthroughOf(walkthroughId);
   // the boxes' grab bars, as the workflows' columns and panes have them: the courses' list dragged
   // wider (null: its own width), or over the whole page, its card shut into a bar; and the
   // section tiles over the list shut into one. Neither the card nor the tiles ever grow
@@ -400,7 +407,10 @@ export function LearnPage({
     void setSection(next);
   };
   const sectionLabel = CATEGORIES.find((c) => c.key === section)?.label ?? 'Learn';
-  const own = `min(${LEFT.most}px, ${LEFT.share * 100}%)`;
+  const own =
+    section === 'walkthroughs'
+      ? `min(${LEFT.walkthroughs}px, ${LEFT.share * 100}%)`
+      : `min(${LEFT.most}px, ${LEFT.share * 100}%)`;
   const listTrack =
     onCourses && wider !== null
       ? `max(${own}, min(${wider}px, calc(100% - ${2 * GUTTER + CARD_FLOOR}px)))`
@@ -678,6 +688,8 @@ export function LearnPage({
                 selected={tutorial}
                 onSelect={setTutorialSlug}
               />
+            ) : section === 'walkthroughs' ? (
+              <WalkthroughsIndex selected={walkthrough} onSelect={setWalkthroughId} />
             ) : section === 'glossary' ? (
               <GlossaryIndex>{glossaryResults}</GlossaryIndex>
             ) : (
@@ -960,6 +972,8 @@ export function LearnPage({
                 onSelect={setTutorialSlug}
                 className={panel}
               />
+            ) : section === 'walkthroughs' && walkthrough ? (
+              <WalkthroughCard key={walkthrough.id} walkthrough={walkthrough} className={panel} />
             ) : section === 'glossary' ? (
               <section
                 key={termId}

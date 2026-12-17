@@ -12,6 +12,7 @@ import {
   StandardIcon,
   TeachIcon,
   TutorialsIcon,
+  WalkthroughsIcon,
 } from '@/features/learn/components/icons';
 
 /** Every tile, in order: those with a section, and those still to come. */
@@ -20,6 +21,7 @@ export const CATEGORIES = [
   { key: 'glossary', label: 'Glossary', Icon: GlossaryIcon },
   { key: 'teach', label: 'Teach', Icon: TeachIcon },
   { key: 'tutorials', label: 'Tutorials', Icon: TutorialsIcon },
+  { key: 'walkthroughs', label: 'Walk\u00ADthroughs', Icon: WalkthroughsIcon },
   { key: 'standard', label: 'Data & Workflows Standard', Icon: StandardIcon },
   { key: 'features', label: 'Features', Icon: FeaturesIcon },
   { key: 'lectures', label: 'Lectures', Icon: LecturesIcon },
@@ -35,6 +37,7 @@ export const LEARN_SECTIONS = [
   'teach',
   'glossary',
   'tutorials',
+  'walkthroughs',
   'lectures',
   'literature',
   'articles',
@@ -43,7 +46,7 @@ export const LEARN_SECTIONS = [
 ] as const;
 
 /** The sections everyone sees; the rest only with the `learn` flag on (the courses, and those still being tried). */
-export const OPEN_SECTIONS: readonly string[] = ['glossary', 'tutorials'];
+export const OPEN_SECTIONS: readonly string[] = ['glossary', 'tutorials', 'walkthroughs'];
 
 /** Short names for a phone's small hexagons; the full one is each one's title. */
 export const SECTION_SHORT_NAMES: Record<string, string> = {
