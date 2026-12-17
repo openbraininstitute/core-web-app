@@ -292,36 +292,21 @@ export function FilterEditor({
       )}
 
       {/*
-        A text operator with a STATIC option list is an exact-match enum, not free text,
-        so it picks from the list. The committed value is still a plain text value.
+        A text operator with a STATIC option list, or facets marked `pickExact`, is an
+        exact-match enum, not free text, so it picks from the list. The committed value is
+        still a plain text value.
       */}
       {uiKind === OperatorUiKind.Text &&
-        (optionsSource?.kind === FilterOptionsKind.Static ? (
-          <Select
+        (optionsSource?.kind === FilterOptionsKind.Static ||
+        (optionsSource?.kind === FilterOptionsKind.Facets && optionsSource.pickExact) ? (
+          <OptionSelect
+            facetKey={facetKey}
+            optionsSource={optionsSource}
+            ctx={ctx}
+            placeholder={placeholder}
             value={pending.kind === FilterValueKind.Text ? pending.text : ''}
-            onValueChange={(v) => change({ kind: FilterValueKind.Text, text: v })}
-          >
-            <SelectTrigger
-              className={cn(
-                'h-9 w-full',
-                GRID_SELECT_TRIGGER_CLASS,
-                !(pending.kind === FilterValueKind.Text && pending.text) && 'text-gray-300'
-              )}
-            >
-              <SelectValue placeholder={placeholder}>
-                {optionsSource.items.find(
-                  (i) => pending.kind === FilterValueKind.Text && i.id === pending.text
-                )?.label ?? placeholder}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent className={GRID_SELECT_CONTENT_MATCH_TRIGGER_CLASS}>
-              {optionsSource.items.map((item) => (
-                <SelectItem key={item.id} value={item.id} className={GRID_SELECT_ITEM_CLASS}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            onChange={(text) => change({ kind: FilterValueKind.Text, text })}
+          />
         ) : (
           <Input
             autoFocus
@@ -566,6 +551,44 @@ function IdTokenEditor({
         </span>
       )}
     </div>
+  );
+}
+
+/** Picks exactly one option, from a static list or from the facet buckets. */
+function OptionSelect({
+  facetKey,
+  optionsSource,
+  ctx,
+  placeholder,
+  value,
+  onChange,
+}: {
+  facetKey: string;
+  optionsSource: TFilterOptionsSource;
+  ctx: IFilterEditorContext;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { options } = useSetOptions(optionsSource, facetKey, ctx);
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger
+        data-testid="column-filter-pick"
+        className={cn('h-9 w-full', GRID_SELECT_TRIGGER_CLASS, !value && 'text-gray-300')}
+      >
+        <SelectValue placeholder={placeholder}>
+          {options.find((o) => o.value === value)?.label ?? placeholder}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent className={GRID_SELECT_CONTENT_MATCH_TRIGGER_CLASS}>
+        {options.map((o) => (
+          <SelectItem key={o.id} value={o.value} className={GRID_SELECT_ITEM_CLASS}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

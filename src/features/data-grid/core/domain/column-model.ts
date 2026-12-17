@@ -36,7 +36,15 @@ export type TFilterOptionsKind = (typeof FilterOptionsKind)[keyof typeof FilterO
 
 /** Where a set/facet filter sources its selectable options. */
 export type TFilterOptionsSource =
-  | { kind: typeof FilterOptionsKind.Facets }
+  | {
+      kind: typeof FilterOptionsKind.Facets;
+      /** display label of a bucket; the value sent to the API stays the bucket label */
+      formatLabel?: (label: string) => string;
+      /** order of the buckets in the picker, by bucket label; default: as the API returns them */
+      sortKey?: (label: string) => string | number;
+      /** the `eq` operator picks one bucket from a list instead of typing a value */
+      pickExact?: boolean;
+    }
   | {
       kind: typeof FilterOptionsKind.Static;
       items: ReadonlyArray<{ id: string; label: string }>;
