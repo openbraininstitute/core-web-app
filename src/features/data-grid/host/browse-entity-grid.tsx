@@ -184,7 +184,6 @@ export function EntityDataGrid({
   });
   useEffect(() => {
     setMdv(false);
-    setActiveRowId(undefined);
     return () => {
       makeSelectEntityClickEvent({ display: false, data: null });
       setMdv(false);
@@ -502,7 +501,7 @@ export function EntityDataGrid({
           gridClassName={classNames?.tableClassNames?.container}
           onRowClick={handleRowClick}
           getRowTestId={(row) => `data-grid-row-${row.name}`}
-          activeRowId={activeRowId}
+          activeRowId={mdv ? activeRowId : undefined}
           selection={pickerSelection}
           toolbarSlots={{
             scope: toolbarScope,

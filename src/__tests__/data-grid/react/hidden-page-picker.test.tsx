@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render } from '@testing-library/react';
-import { Activity, useMemo, useState } from 'react';
+import { Activity, useEffect, useMemo, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -31,7 +31,9 @@ const forms: Record<string, Row[]> = {};
 
 function Picker({ name, initial }: { name: string; initial: Row[] }) {
   const [selected, setSelected] = useState(initial);
-  forms[name] = selected;
+  useEffect(() => {
+    forms[name] = selected;
+  }, [name, selected]);
   const controller = useMemo(
     () =>
       new GridController<Row>({
