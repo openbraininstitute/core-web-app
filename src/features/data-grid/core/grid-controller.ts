@@ -87,11 +87,6 @@ export function createInitialState<Row>(
   };
 }
 
-/**
- * Headless owner of the state store: resolves the schema against the context, builds
- * the abstract {@link IGridQuery}, and wires persistence. No data fetching, no
- * rendering.
- */
 /** The reducer collapses expanded rows when any of these change; a reload does the same. */
 const KEYS_THAT_COLLAPSE_EXPANDED: ReadonlyArray<keyof IGridState> = [
   'filters',
@@ -101,6 +96,11 @@ const KEYS_THAT_COLLAPSE_EXPANDED: ReadonlyArray<keyof IGridState> = [
   'freeTextSearch',
 ];
 
+/**
+ * Headless owner of the state store: resolves the schema against the context, builds
+ * the abstract {@link IGridQuery}, and wires persistence. No data fetching, no
+ * rendering.
+ */
 export class GridController<Row> {
   readonly store: GridStateStore;
   readonly schema: IGridSchema<Row>;
