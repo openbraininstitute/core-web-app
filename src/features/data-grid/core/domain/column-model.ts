@@ -143,6 +143,8 @@ export interface IColumnFilter {
   targets?: ReadonlyArray<IFilterTarget>;
   /** Turns the filter's value into request params itself, for a filter no single field expresses. */
   toParams?: (value: TFilterValue, workspace: IGridWorkspace) => Record<string, unknown>;
+  /** Changing this filter keeps the selection: it only changes which rows are in view. */
+  keepsSelection?: boolean;
 }
 
 /**

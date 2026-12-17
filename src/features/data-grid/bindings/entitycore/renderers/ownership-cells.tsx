@@ -201,6 +201,7 @@ export function VisibilityHeader({ columnId, ctx }: IHeaderRendererProps) {
                   type: GridActionType.SetFilter,
                   columnId,
                   entry: visibilityFilterEntry(columnId, next),
+                  keepSelection: true,
                 })
               }
               className={cn(

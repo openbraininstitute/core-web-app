@@ -11,6 +11,7 @@ import {
   FilterCommitMode,
   FilterOptionsKind,
   FilterValueKind,
+  filterKeepsSelection,
   freeEntryKind,
   GridActionType,
   isEmptyFilterValue,
@@ -176,18 +177,21 @@ export function FilterEditor({
     [idDraft, freeKind]
   );
   const placeholder = resolveFilterPlaceholder(target, operatorDef);
+  const keepSelection = filterKeepsSelection(ctx.controller.schema, filterKey);
 
   const commit = (v: TFilterValue | null) => {
     if (v === null || isEmptyFilterValue(v)) {
       ctx.controller.store.dispatch({
         type: GridActionType.SetFilter,
         columnId: filterKey,
+        keepSelection,
         entry: null,
       });
     } else {
       ctx.controller.store.dispatch({
         type: GridActionType.SetFilter,
         columnId: filterKey,
+        keepSelection,
         entry: { columnId: filterKey, operator, targetId: target.id, value: v },
       });
     }
@@ -216,6 +220,7 @@ export function FilterEditor({
       type: GridActionType.SetFilter,
       columnId: filterKey,
       entry: null,
+      keepSelection,
     });
   };
 
@@ -233,6 +238,7 @@ export function FilterEditor({
       type: GridActionType.SetFilter,
       columnId: filterKey,
       entry: null,
+      keepSelection,
     });
   };
 

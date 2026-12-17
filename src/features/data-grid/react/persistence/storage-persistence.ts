@@ -124,8 +124,8 @@ export function createSessionStatePersistence(): IStatePersistence {
  * `makeListingStateKey`): filters, sort and search follow it into any vlab/project, and
  * the page goes back to 1 in another workspace, whose rows are not the ones paged through.
  * The workspace that saved the slice sits in a key of its own, so the slice format and its
- * readers (the sidebar counts) are unchanged. The reset is written back at load, so the
- * stored page is always the one on screen.
+ * readers (the sidebar counts) are unchanged. `load` runs during render, so it only reads;
+ * the next `save` writes the reset page and the new owner.
  */
 export function createWorkspaceSessionPersistence(workspace: string): IStatePersistence {
   const base = createSessionStatePersistence();
@@ -149,10 +149,7 @@ export function createWorkspaceSessionPersistence(workspace: string): IStatePers
       const slice = base.load(key);
       const owner = ownerOf(key);
       if (!slice || owner === null || owner === workspace) return slice;
-      const reset = { ...slice, page: 1 };
-      base.save(key, reset as IGridState);
-      own(key);
-      return reset;
+      return { ...slice, page: 1 };
     },
     save(key, state) {
       base.save(key, state);

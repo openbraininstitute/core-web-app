@@ -8,7 +8,7 @@ type TAtlasViewerModule = typeof import('@/features/brain-atlas-viewer');
 let atlasViewer: TAtlasViewerModule | Error | null = null;
 const listeners = new Set<() => void>();
 
-function settle(result: TAtlasViewerModule | Error) {
+function settle(result: TAtlasViewerModule | Error | null) {
   atlasViewer = result;
   for (const listener of listeners) listener();
 }
@@ -22,6 +22,12 @@ function load() {
 
 // tgd reads `document` as it loads, so only the browser loads the viewer, and from the start
 if (typeof window !== 'undefined') load();
+
+/** Loads the viewer again after its import failed. */
+export function retryAtlasViewer() {
+  settle(null);
+  load();
+}
 
 function subscribe(listener: () => void) {
   // a failed import (a chunk gone in a deploy rollover) is tried again by the next view to

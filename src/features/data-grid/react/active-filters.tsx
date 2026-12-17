@@ -4,6 +4,7 @@ import { RiCloseLine, RiFilter3Line, RiRestartLine } from '@remixicon/react';
 import { useMemo, useState } from 'react';
 
 import {
+  filterKeepsSelection,
   GridActionType,
   resolveFilterPanelGroups,
   summarizeFilterEntry,
@@ -94,7 +95,12 @@ export function ActiveFiltersButton<Row>({
   const twoPane = hasAdvanced && active.length > 0;
 
   const clearOne = (columnId: string) =>
-    controller.store.dispatch({ type: GridActionType.SetFilter, columnId, entry: null });
+    controller.store.dispatch({
+      type: GridActionType.SetFilter,
+      columnId,
+      entry: null,
+      keepSelection: filterKeepsSelection(controller.schema, columnId),
+    });
   const clearAll = () => controller.store.dispatch({ type: GridActionType.ClearFilters });
 
   return (

@@ -175,6 +175,7 @@ export function projectOwnershipColumn<Row>(): IColumnModel<Row> {
       ],
       options: exhaustiveOptions(ProjectOwnershipLabel, ProjectOwnershipBadge),
       toParams: ownershipParams,
+      keepsSelection: true,
     },
   };
 }
@@ -199,6 +200,7 @@ export function visibilityColumn<Row>(): IColumnModel<Row> {
       field: 'authorized_public',
       options: exhaustiveOptions(VisibilityLabel, VisibilityBadge, VisibilityHint),
       toParams: visibilityParams,
+      keepsSelection: true,
     },
   };
 }

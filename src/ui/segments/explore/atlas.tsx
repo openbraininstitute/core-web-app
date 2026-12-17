@@ -1,14 +1,16 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { ViewTransition } from 'react';
+import { useEffect, ViewTransition } from 'react';
+import { match, P } from 'ts-pattern';
 
 import { Loader } from '@/components/loader';
-import { useAtlasViewer } from '@/features/brain-atlas-viewer/use-atlas-viewer';
+import { retryAtlasViewer, useAtlasViewer } from '@/features/brain-atlas-viewer/use-atlas-viewer';
 import { speciesSelectionModeAtom } from '@/features/brain-region-hierarchy/context';
 import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
 import { ATLAS_ZOOM, morphAtlasOnCompositor } from '@/ui/segments/explore/atlas-morph';
 import { cn } from '@/utils/css-class';
+import { logError } from '@/utils/logger';
 
 import type { ReactNode } from 'react';
 
@@ -36,11 +38,31 @@ type Props = {
   children: ReactNode;
 };
 
+function AtlasLoadFailed({ error, onDark }: { error: Error; onDark: boolean }) {
+  useEffect(() => logError('Failed to load the 3D brain atlas viewer', error), [error]);
+  return (
+    <div
+      role="alert"
+      className={cn(
+        'flex h-full w-full flex-col items-center justify-center gap-3 text-sm',
+        onDark ? 'text-white' : 'text-primary-9'
+      )}
+    >
+      <span>The 3D atlas could not load.</span>
+      <button
+        type="button"
+        onClick={retryAtlasViewer}
+        className="bg-white text-primary-9 hover:bg-primary-1 rounded-full px-3 py-1 font-semibold transition-colors"
+      >
+        Try again
+      </button>
+    </div>
+  );
+}
+
 export function Atlas({ children }: Props) {
   const isAllSpeciesMode = useAtomValue(speciesSelectionModeAtom) === SpeciesSelectionMode.All;
-  const { viewer, error } = useAtlasViewer();
-  // the Data page has nothing to show without its atlas: the route's error page offers a retry
-  if (error) throw error;
+  const atlas = useAtlasViewer();
 
   return (
     <AtlasMorph view="full">
@@ -60,13 +82,18 @@ export function Atlas({ children }: Props) {
               : 'overflow-hidden'
           )}
         >
-          {viewer ? (
-            <viewer.AtlasViewer>{children}</viewer.AtlasViewer>
-          ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <Loader />
-            </div>
-          )}
+          {match(atlas)
+            .with({ error: P.nonNullable }, ({ error }) => (
+              <AtlasLoadFailed error={error} onDark={!isAllSpeciesMode} />
+            ))
+            .with({ viewer: P.nonNullable }, ({ viewer }) => (
+              <viewer.AtlasViewer>{children}</viewer.AtlasViewer>
+            ))
+            .otherwise(() => (
+              <div className="flex h-full w-full items-center justify-center">
+                <Loader />
+              </div>
+            ))}
         </div>
       </div>
     </AtlasMorph>

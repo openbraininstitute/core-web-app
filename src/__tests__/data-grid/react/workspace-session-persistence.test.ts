@@ -97,12 +97,28 @@ describe('Data listing state across workspaces', () => {
     expect(filters.mtype).toMatchObject({ value: MTYPE.value });
     expect(filters.scope).toMatchObject({ value: PROJECT_SCOPE.value });
     expect(page).toBe(1);
-    // storage holds the reset before any interaction, not the other workspace's page
-    const stored = window.sessionStorage.getItem(
-      `data-grid:202611091:state:${keyIn('vlab-2', 'proj-2')}`
-    );
-    expect(JSON.parse(stored as string).page).toBe(1);
     other.dispose();
+  });
+
+  it('writes nothing while loading, and the next save takes the slice over', () => {
+    const storedPage = () =>
+      JSON.parse(
+        window.sessionStorage.getItem(`data-grid:202611091:state:${keyIn('vlab-2', 'proj-2')}`) ??
+          'null'
+      )?.page;
+    const first = open('vlab-1', 'proj-1');
+    filterAndPage(first);
+    first.dispose();
+
+    const other = open('vlab-2', 'proj-2');
+    expect(storedPage()).toBe(7);
+    other.store.dispatch({ type: GridActionType.SetPage, page: 3 });
+    expect(storedPage()).toBe(3);
+    other.dispose();
+
+    const again = open('vlab-2', 'proj-2');
+    expect(again.store.getSnapshot().page).toBe(3);
+    again.dispose();
   });
 
   it('keeps the page in the same workspace', () => {

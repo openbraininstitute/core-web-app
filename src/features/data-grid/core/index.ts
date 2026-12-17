@@ -47,6 +47,7 @@ export {
   activeFilterTarget,
   availableFilterTargets,
   DEFAULT_FILTER_TARGET_ID,
+  filterKeepsSelection,
   freeEntryKind,
   hydrateFilterTargetIds,
   isFreeEntryTarget,

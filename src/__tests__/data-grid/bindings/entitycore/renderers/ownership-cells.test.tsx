@@ -10,7 +10,11 @@ import {
   VisibilityCell,
   VisibilityHeader,
 } from '@/features/data-grid/bindings/entitycore/renderers/ownership-cells';
-import { createDefaultOperatorRegistry, GridController } from '@/features/data-grid/core';
+import {
+  createDefaultOperatorRegistry,
+  GridActionType,
+  GridController,
+} from '@/features/data-grid/core';
 import { TooltipProvider } from '@/ui/molecules/tooltip';
 
 import type { EntityAuthorization } from '@/api/entitycore/types/shared/global';
@@ -123,5 +127,13 @@ describe('VisibilityHeader', () => {
 
     fireEvent.click(privateToggle);
     expect(controller.store.getSnapshot().filters.visibility).toBeUndefined();
+  });
+
+  it('keeps the selection when a toggle changes the rows in view', () => {
+    const controller = renderHeader();
+    controller.store.dispatch({ type: GridActionType.SetSelection, ids: ['a', 'b'] });
+
+    fireEvent.click(screen.getByTestId('visibility-toggle-private'));
+    expect(controller.store.getSnapshot().selection).toEqual(['a', 'b']);
   });
 });
