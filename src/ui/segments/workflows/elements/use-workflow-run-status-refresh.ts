@@ -1,8 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { isEqual } from 'es-toolkit';
 
 import { getWorkflowRuns } from '@/api/entitycore/queries/workflow/workflow-run';
 import { ActivityStatus } from '@/api/entitycore/types/shared/activity';
 import { TASK_STATUS_POLL_INTERVAL_MS } from '@/features/task-runner/constants';
+import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { IWorkflowRun } from '@/api/entitycore/types/entities/workflow-run';
 import type { IGridPage } from '@/features/data-grid/core';
@@ -29,13 +31,16 @@ export function activeWorkflowRunIds(pages: ReadonlyArray<unknown>): string[] {
   return Array.from(ids);
 }
 
-/** The page with the fresh counts of the runs in `fresh`; the other rows are kept as they are. */
+/** The page with the fresh counts of the runs in `fresh`, or the same page when none changed. */
 export function withFreshStatusCounts(
   page: unknown,
   fresh: ReadonlyMap<string, IWorkflowRun['execution_status_counts']>
 ): unknown {
   if (!isRowsPage(page)) return page;
-  if (!page.rows.some((row) => fresh.has(row.id))) return page;
+  const changed = page.rows.some(
+    (row) => fresh.has(row.id) && !isEqual(fresh.get(row.id), row.execution_status_counts)
+  );
+  if (!changed) return page;
   return {
     ...page,
     rows: page.rows.map((row) => {
@@ -45,11 +50,7 @@ export function withFreshStatusCounts(
   };
 }
 
-/**
- * Refreshes the status counts of the listed runs that are pending or running, with one
- * `id__in` request every {@link TASK_STATUS_POLL_INTERVAL_MS}, and writes them into the
- * cached pages under `queryKey`. Nothing is requested while no listed run is active.
- */
+/** Refreshes the counts of the pending or running runs on screen, in one `id__in` request. */
 export function useWorkflowRunStatusRefresh({
   queryKey,
   context,
@@ -60,9 +61,8 @@ export function useWorkflowRunStatusRefresh({
   const queryClient = useQueryClient();
 
   useQuery({
-    queryKey: ['workflow-run-status-refresh', ...queryKey],
+    queryKey: keyBuilder.workflowRunStatusRefresh(queryKey),
     queryFn: async () => {
-      // only the pages on screen: cached pages of other filters are kept for a while
       const pages = queryClient
         .getQueriesData({ queryKey, type: 'active' })
         .map(([, data]) => data);
@@ -74,9 +74,10 @@ export function useWorkflowRunStatusRefresh({
         context,
       });
       const fresh = new Map((res?.data ?? []).map((row) => [row.id, row.execution_status_counts]));
-      queryClient.setQueriesData({ queryKey }, (page: unknown) =>
-        withFreshStatusCounts(page, fresh)
-      );
+      queryClient.setQueriesData({ queryKey }, (page: unknown) => {
+        const next = withFreshStatusCounts(page, fresh);
+        return next === page ? undefined : next;
+      });
       return ids.length;
     },
     refetchInterval: TASK_STATUS_POLL_INTERVAL_MS,

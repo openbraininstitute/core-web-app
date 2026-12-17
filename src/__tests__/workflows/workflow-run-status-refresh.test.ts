@@ -88,4 +88,40 @@ describe('useWorkflowRunStatusRefresh', () => {
       id__in: ['shown'],
     });
   });
+
+  it('leaves a cached page untouched when its counts did not change', async () => {
+    const queryKey = ['workflow-runs-unchanged'];
+    const client = new QueryClient();
+    const unchanged = { rows: [run('same', { running: 1 })], total: 1 };
+    const changed = { rows: [run('moved', { running: 1 })], total: 1 };
+    // an old timestamp, so any write shows
+    client.setQueryData([...queryKey, 'unchanged'], unchanged, { updatedAt: 1 });
+    client.setQueryData([...queryKey, 'changed'], changed);
+    vi.mocked(getWorkflowRuns).mockResolvedValue({
+      data: [run('same', { running: 1 }), run('moved', { done: 1 })],
+    } as never);
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client }, children);
+
+    renderHook(
+      () => {
+        const onScreen = {
+          queryFn: () => new Promise(() => {}),
+          staleTime: Number.POSITIVE_INFINITY,
+        };
+        useQuery({ queryKey: [...queryKey, 'unchanged'], ...onScreen });
+        useQuery({ queryKey: [...queryKey, 'changed'], ...onScreen });
+        useWorkflowRunStatusRefresh({ queryKey, context: { virtualLabId: 'v', projectId: 'p' } });
+      },
+      { wrapper }
+    );
+
+    await waitFor(() =>
+      expect(client.getQueryData<typeof changed>([...queryKey, 'changed'])?.rows[0]).toMatchObject({
+        execution_status_counts: { done: 1 },
+      })
+    );
+    expect(client.getQueryData([...queryKey, 'unchanged'])).toBe(unchanged);
+    expect(client.getQueryState([...queryKey, 'unchanged'])?.dataUpdatedAt).toBe(1);
+  });
 });
