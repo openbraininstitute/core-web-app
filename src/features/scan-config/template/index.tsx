@@ -137,23 +137,27 @@ function ScanConfigTemplateContent(props: ScanConfigTemplateProps) {
       <ScanConfigErrorsProvider schema={props.schema}>
         {!invalidConfig && <ScanConfigConfigEffects props={props} />}
         <div className={cn('flex h-full min-h-0 flex-col', props.className)}>
-          <ScanConfigTabsPanel
-            className="min-h-0 flex-1"
-            activity={props.activity}
-            tab={state.tab}
-            setTab={state.setTab}
-            disableResultsTab={!state.campaignId || state.loading || Boolean(props.hideTabs)}
-            disableConfigurationTab={state.configurationUnavailableReason !== null}
-            configurationErrorCode={state.configurationUnavailableReason ?? undefined}
-            // an invalid config never reaches the editor, even hidden
-            configuration={invalidConfig ? null : configurationContent}
-            results={resultsContent}
-            resultsTab={props.resultsTab}
-            // the centre copy button exists only once a campaign has been generated (its id is known)
-            railCenter={
-              state.campaignId ? <CampaignCopyChip campaignId={state.campaignId} /> : undefined
-            }
-          />
+          {props.hideTabs && !invalidConfig ? (
+            configurationContent
+          ) : (
+            <ScanConfigTabsPanel
+              className="min-h-0 flex-1"
+              activity={props.activity}
+              tab={state.tab}
+              setTab={state.setTab}
+              disableResultsTab={!state.campaignId || state.loading || Boolean(props.hideTabs)}
+              disableConfigurationTab={state.configurationUnavailableReason !== null}
+              configurationErrorCode={state.configurationUnavailableReason ?? undefined}
+              // an invalid config never reaches the editor, even hidden
+              configuration={invalidConfig ? null : configurationContent}
+              results={resultsContent}
+              resultsTab={props.resultsTab}
+              // the centre copy button exists only once a campaign has been generated (its id is known)
+              railCenter={
+                state.campaignId ? <CampaignCopyChip campaignId={state.campaignId} /> : undefined
+              }
+            />
+          )}
         </div>
       </ScanConfigErrorsProvider>
     </ScanConfigStoreProvider>

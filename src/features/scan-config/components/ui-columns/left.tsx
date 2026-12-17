@@ -29,6 +29,7 @@ export default function Left({
   setSelectedRootElement,
   setConfig,
   campaignId,
+  singleScanId,
   loading,
   selectedEntry,
   setSelectedEntry,
@@ -50,6 +51,8 @@ export default function Left({
   setSelectedRootElement: (rootElement: string) => void;
   setConfig: (newConfig: Config) => void;
   campaignId: string;
+  /** a specific single-coordinate config to duplicate from instead of the campaign itself */
+  singleScanId?: string;
   loading: boolean;
   selectedEntry: string;
   setSelectedEntry: (selectedEntry: string) => void;
@@ -176,7 +179,12 @@ export default function Left({
       {readOnly && !!campaignId && (
         <div className="mt-auto w-full border-t border-gray-200 px-2 pt-3 pb-3">
           <ScanTypePanel schema={schema} disabled onPick={showDimension} />
-          <GenerateNewCampaignButton campaignId={campaignId} activity={activity} i18n={i18n} />
+          <GenerateNewCampaignButton
+            campaignId={campaignId}
+            singleScanId={singleScanId}
+            activity={activity}
+            i18n={i18n}
+          />
         </div>
       )}
     </div>

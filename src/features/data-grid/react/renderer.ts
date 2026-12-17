@@ -90,6 +90,8 @@ export interface IGridRendererProps<Row> {
   expandColumn?: IExpandColumnConfig;
   /** noun shown in the loading overlay as `loading {label}` (default: `entities`) */
   loadingLabel?: string;
+  /** shown in place of the grid's "no rows" text */
+  noRowsOverlay?: ReactNode;
   /**
    * A card shown under the row the pointer rests on. Not over pinned columns, whose controls
    * carry tooltips of their own, nor over a column with `ownHoverCard`.
