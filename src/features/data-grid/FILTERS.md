@@ -63,6 +63,8 @@ Two behaviours worth internalising:
   invalid and Apply stays disabled (`core/domain/filter-targets.ts#freeEntryKind`).
 - for **facet** options the value sent to the API is the bucket's *label*, not its id
   (`react/filters/use-set-options.ts`); for static/async options it is the item's `id`.
+  A facet source can show a bucket under another name with `formatLabel`, and order the
+  buckets with `sortKey`; both take the bucket label, which stays the value sent.
 
 ## State keys, and why `adv:` cannot collide
 
@@ -217,7 +219,8 @@ shown to a user resolves that back to the label it was picked by, via
 `core/domain/filter-labels.ts`:
 
 - `filterOptionLabeler(target, facets)` — static items by id, facet buckets by label
-  and by id. Async sources and free-entry (paste-a-list) targets have no labeler; a
+  and by id; with `formatLabel`, also by tag-stripped label, named by `formatLabel`
+  (before the facets arrive, every stored value is named by it). Async sources and free-entry (paste-a-list) targets have no labeler; a
   set with no labeler summarizes as `"3 selected"`, which is the right answer for
   UUIDs.
 - `summarizeFilterEntry(entry, schema, facets)` — the same thing keyed off a state

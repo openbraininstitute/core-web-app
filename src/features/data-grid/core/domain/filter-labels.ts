@@ -21,6 +21,9 @@ import type {
 import type { TFacets } from '@/features/data-grid/core/domain/query';
 import type { IGridSchema } from '@/features/data-grid/core/domain/schema';
 
+// as `stripHtmlTags` (@/utils/safe-html-markup) does for the wire value; core imports no app code
+const TAG = /<\/?[^>]+>/g;
+
 /**
  * Wire value → display label for one target, or `undefined` when the target has no
  * synchronously resolvable options (free-entry ids, async option lists — their
@@ -47,12 +50,22 @@ export function filterOptionLabeler(
   // No source means the grid's facets for a picker, but free-entry has no labels.
   if (!source && isFreeEntryTarget(target)) return undefined;
 
+  const formatLabel = source?.kind === FilterOptionsKind.Facets ? source.formatLabel : undefined;
   const buckets = facets?.[target.facetKey ?? target.field];
-  if (!buckets?.length) return undefined;
+  if (!buckets?.length) {
+    // before the facets arrive, a stored value is taken as the bucket label it was picked as
+    return formatLabel ? (raw) => formatLabel(raw) : undefined;
+  }
+  // a stored value is the bucket label (tag-stripped on the wire) or, in old state, its id;
+  // a value that is no bucket, such as typed text, keeps its raw form
   const byValue = new Map<string, string>();
   for (const b of buckets) {
-    byValue.set(b.label, b.label);
-    byValue.set(b.id, b.label);
+    const label = formatLabel ? formatLabel(b.label) : b.label;
+    byValue.set(b.label, label);
+    byValue.set(b.id, label);
+    // without formatLabel a tag-stripped value already reads as itself; mapping it to the
+    // raw label would print the markup (`K<SUB>v</SUB>10.1`) in a plain-text chip
+    if (formatLabel) byValue.set(b.label.replace(TAG, ''), label);
   }
   return (raw) => byValue.get(raw);
 }
