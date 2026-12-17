@@ -1,5 +1,4 @@
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import { brainRegionSimulationFlag } from '@/features/feature-flags/flags';
 import { SchemaNameDict } from '@/features/scan-config/types';
 import { simulateIonChannelWorkflow } from '@/features/scan-config/workflow/definitions/simulate-ion-channel';
 import { simulateMEModelWithSynapsesCircuitWorkflow } from '@/features/scan-config/workflow/definitions/simulate-me-model-with-synapses-circuit';
@@ -182,7 +181,6 @@ export const SimulateWorkflows: readonly IWorkflowDescriptor[] = [
         filters: simulatableCircuitFilters,
       },
     ],
-    requiredFeatures: [brainRegionSimulationFlag.key],
     order: 7,
     disabled: false,
   },

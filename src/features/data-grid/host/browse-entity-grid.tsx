@@ -14,10 +14,10 @@ import { DEFAULT_PAGE_SIZE, FACETS_ONLY_PAGE, WorkspaceSection } from '@/constan
 import { mergeOrderByWithOverride } from '@/entity-configuration/definitions/types';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import {
-  isEntitySelectableForWorkflow,
-  isWorkflowPickerSection,
-  workflowLifecycleRowClass,
-} from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
+  isEntitySelectableForActivity,
+  workflowBlockedRowClass,
+} from '@/entity-configuration/domain/workflow-eligibility';
+import { isWorkflowPickerSection } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
 import { PortalRegionBanner } from '@/features/brain-region-hierarchy/components/region-banner';
 import {
   speciesSelectionModeAtom,
@@ -247,10 +247,11 @@ export function EntityDataGrid({
     IDataGridSelection<EntityCoreIdentifiableNamed> | undefined
   >(() => {
     if (!selectionType || !onRowsSelected) return undefined;
-    // a row is selectable only if every active gate allows it: the workflow lifecycle gate
-    // (picker sections) and the caller's cap predicate (capped fields). Rows here always carry
-    // `lifecycle_status`, so the lifecycle gate reads it directly off the row.
-    const lifecycleGate = applyLifecycleGating ? isEntitySelectableForWorkflow : undefined;
+    // a row is selectable only if every active gate allows it: the workflow gate (picker
+    // sections: lifecycle, and on Simulate the circuit size) and the caller's cap predicate.
+    const lifecycleGate = applyLifecycleGating
+      ? (row: EntityCoreIdentifiableNamed) => isEntitySelectableForActivity(row, section)
+      : undefined;
     const composedIsRowSelectable =
       lifecycleGate && pickerIsRowSelectable
         ? (row: EntityCoreIdentifiableNamed) => lifecycleGate(row) && pickerIsRowSelectable(row)
@@ -267,6 +268,7 @@ export function EntityDataGrid({
     onRowsSelected,
     controlledSelectedRows,
     applyLifecycleGating,
+    section,
     pickerIsRowSelectable,
     pickerHideSelectAll,
   ]);
@@ -274,10 +276,12 @@ export function EntityDataGrid({
   const composedGetRowClass = useCallback(
     (row: EntityCoreIdentifiableNamed) => {
       const pluginClass = getRowClass?.(row);
-      const lifecycleClass = applyLifecycleGating ? workflowLifecycleRowClass(row) : undefined;
+      const lifecycleClass = applyLifecycleGating
+        ? workflowBlockedRowClass(row, section)
+        : undefined;
       return cn(pluginClass, lifecycleClass) || undefined;
     },
-    [getRowClass, applyLifecycleGating]
+    [getRowClass, applyLifecycleGating, section]
   );
   const resolvedGetRowClass = getRowClass || applyLifecycleGating ? composedGetRowClass : undefined;
 

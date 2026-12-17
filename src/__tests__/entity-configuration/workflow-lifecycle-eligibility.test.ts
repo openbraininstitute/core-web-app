@@ -3,11 +3,19 @@ import { describe, expect, it } from 'vitest';
 import { EntityLifecycleStatus } from '@/api/entitycore/types/shared/global';
 import { WorkspaceSection } from '@/constants';
 import {
+  isEntitySelectableForActivity,
+  workflowBlockedRowClass,
+} from '@/entity-configuration/domain/workflow-eligibility';
+import {
   getWorkflowLifecycleBlockReason,
-  isEntitySelectableForWorkflow,
   isWorkflowPickerSection,
-  workflowLifecycleRowClass,
+  type TLifecycleStatusCarrier,
 } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
+
+const isEntitySelectableForWorkflow = (entity: TLifecycleStatusCarrier) =>
+  isEntitySelectableForActivity(entity, undefined);
+const workflowLifecycleRowClass = (entity: TLifecycleStatusCarrier) =>
+  workflowBlockedRowClass(entity, undefined);
 
 describe('isEntitySelectableForWorkflow', () => {
   it('allows active entities', () => {
