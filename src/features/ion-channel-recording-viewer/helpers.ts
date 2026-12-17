@@ -8,8 +8,8 @@ import type { IonChannelRecordingPlot } from './ion-channel-recording-parser';
 export function plotLayout(plot: IonChannelRecordingPlot | undefined): Partial<Layout> {
   return {
     showlegend: false,
-    margin: { b: 32, t: 4, l: 64, r: 4 },
-    xaxis: { title: axisTitle(plot?.xAxisLabel) },
+    margin: { b: 35, t: 4, l: 64, r: 4 },
+    xaxis: { title: { ...axisTitle(plot?.xAxisLabel), standoff: 6 } },
     yaxis: { title: axisTitle(plot?.yAxisLabel) },
   };
 }
