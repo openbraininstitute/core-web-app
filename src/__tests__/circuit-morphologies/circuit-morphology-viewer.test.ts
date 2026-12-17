@@ -2586,6 +2586,19 @@ describe("the circuit viewer's dendrogram", () => {
     );
   });
 
+  it('gives the somas their dendrogram in an attribute of its own, charted or not', () => {
+    const { viewer, inner } = make();
+    for (const data of [neuron(), charted()]) {
+      viewer.setData(data);
+      const { geometry } = somasOf(inner);
+      expect(geometry.getAttribute('aSomaChart')).not.toBe(geometry.getAttribute('aSoma'));
+    }
+    const { geometry } = somasOf(inner);
+    expect(Array.from(geometry.getAttribute('aSomaChart').array)).not.toEqual(
+      Array.from(geometry.getAttribute('aSoma').array)
+    );
+  });
+
   it('morphs into it over 0.6 s, eased in and out, the camera moving with it to face the chart, and back', () => {
     const { viewer, inner, data } = opened();
     viewer.viewAlong(0, 1);

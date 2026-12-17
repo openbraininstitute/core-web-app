@@ -575,7 +575,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
       this.electrodeUniforms.uRingColour.value.fromArray(chroma(FOREGROUND[theme]).gl());
       this.electrodeUniforms.uHaloColour.value.fromArray(chroma(HALO[theme]).gl());
     };
-    // A gesture takes over the view, but faces an unturnable dendrogram first: a nudge would stop its glide each frame.
+    // A gesture takes over the view: otherwise the nudge's zoom would stop the gesture's glide every frame.
     this.controls.addEventListener('start', () => {
       this.nudging = null;
       if (this.morph.target === 1) {
@@ -808,14 +808,10 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     this.uniforms.uSomas.value = somaTexture(data.somas);
     const { spheres, charts, cells } = placedSomas(data.somas, data.chart?.somas);
     const somas = quadGeometry(cells.length);
-    const sphereAttribute = new THREE.InstancedBufferAttribute(spheres, 4);
-    // Without a dendrogram the same attribute stands for it, one buffer on the GPU.
+    // Never one attribute under both names: WebGPU's cached pipeline would keep its one-buffer layout for later somas.
     somas
-      .setAttribute('aSoma', sphereAttribute)
-      .setAttribute(
-        'aSomaChart',
-        charts === spheres ? sphereAttribute : new THREE.InstancedBufferAttribute(charts, 4)
-      )
+      .setAttribute('aSoma', new THREE.InstancedBufferAttribute(spheres, 4))
+      .setAttribute('aSomaChart', new THREE.InstancedBufferAttribute(charts, 4))
       .setAttribute('aCell', new THREE.InstancedBufferAttribute(cells, 1));
     const onSomas = (soma: THREE.Material[]) => soma.map((material) => quads(somas, material));
     const somaMeshes = onSomas(materials.soma);
