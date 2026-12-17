@@ -65,7 +65,9 @@ Two behaviours worth internalising:
   (`react/filters/use-set-options.ts`); for static/async options it is the item's `id`.
   A facet source can show a bucket under another name with `formatLabel`, and order the
   buckets with `sortKey`; both take the bucket label as the API returns it. The value
-  sent is that label with any markup stripped (`K<SUB>v</SUB>10.1` → `Kv10.1`).
+  sent is that label with any markup stripped (`K<SUB>v</SUB>10.1` → `Kv10.1`), so a
+  filter chip shown before the facets load passes that stripped value to `formatLabel`.
+  A chip never shows markup.
   With `pickExact`, the `eq` operator picks one bucket from the list instead of typing
   a value; other text operators on the same target keep the text input. The list is
   the grid's facets, so the host must request them (`with_facets`): until they arrive

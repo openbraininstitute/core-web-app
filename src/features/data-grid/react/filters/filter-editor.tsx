@@ -421,7 +421,7 @@ export function FilterEditor({
               ? String(pending.value)
               : null
           }
-          onPick={(v) => pick({ kind: FilterValueKind.Boolean, value: v === 'true' })}
+          onPick={(v) => pick({ kind: FilterValueKind.Boolean, value: v === BooleanChoice.Yes })}
         />
       )}
 
@@ -551,9 +551,11 @@ function IdTokenEditor({
   );
 }
 
+const BooleanChoice = { Yes: 'true', No: 'false' } as const;
+
 const BOOLEAN_CHOICES = [
-  { id: 'true', value: 'true', label: 'Yes' },
-  { id: 'false', value: 'false', label: 'No' },
+  { id: BooleanChoice.Yes, value: BooleanChoice.Yes, label: 'Yes' },
+  { id: BooleanChoice.No, value: BooleanChoice.No, label: 'No' },
 ];
 
 function OptionList({

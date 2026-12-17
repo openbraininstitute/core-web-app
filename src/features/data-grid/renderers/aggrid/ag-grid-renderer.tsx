@@ -531,6 +531,7 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
         onGridReady={(e: GridReadyEvent<TDisplayRow<Row>>) => {
           apiRef.current = e.api;
           applySelection();
+          e.api.refreshHeader();
         }}
         onFirstDataRendered={fitColumns}
         onGridSizeChanged={fitColumns}
