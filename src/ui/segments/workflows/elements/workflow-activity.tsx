@@ -40,10 +40,7 @@ import type { IGridState } from '@/features/data-grid/core';
 
 /** Grid section id — namespaces the persisted column layout away from the browse pages. */
 const WORKFLOW_ACTIVITY_SECTION = 'workflow-activity';
-/**
- * Where the column layout is saved. Versioned because a saved order or width outranks the
- * declared one: v4 lists the runs of every type in one table.
- */
+/** Where the column layout is saved; a new version drops layouts saved for other columns. */
 const WORKFLOW_ACTIVITY_LAYOUT = `${WORKFLOW_ACTIVITY_SECTION}-v4`;
 
 const WORKFLOW_RUN_DATA_TYPE = 'workflow_run';
@@ -106,7 +103,6 @@ export function WorkflowActivity() {
     [schema, workspace]
   );
 
-  // the workspace scope
   const params = useMemo(
     () => ({ authorized_project_id: projectId, authorized_public: false }),
     [projectId]
