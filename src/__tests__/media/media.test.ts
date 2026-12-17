@@ -1,0 +1,70 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { toMediaUrl } from '@/features/media/helpers';
+import manifest from '@/features/media/manifest.json';
+
+import { buildManifest, MEDIA_DIR } from '../../../scripts/media/sync.mjs';
+
+function folderWith(files: Record<string, string>) {
+  const folder = mkdtempSync(join(tmpdir(), 'media-'));
+  for (const [name, content] of Object.entries(files)) {
+    mkdirSync(join(folder, name, '..'), { recursive: true });
+    writeFileSync(join(folder, name), content);
+  }
+  return folder;
+}
+
+describe('buildManifest', () => {
+  it('maps each file path to the first 16 hex characters of its sha256', () => {
+    const folder = folderWith({ 'learn/b.png': 'b', 'a.avif': 'a' });
+
+    expect(buildManifest(folder)).toEqual({
+      'a.avif': 'ca978112ca1bbdca',
+      'learn/b.png': '3e23e8160039594a',
+    });
+  });
+
+  it('lists the files in the same order on every machine', () => {
+    const folder = folderWith({ 'b.png': 'b', 'a/z.png': 'z', 'a.avif': 'a' });
+
+    expect(Object.keys(buildManifest(folder))).toEqual(['a.avif', 'a/z.png', 'b.png']);
+  });
+
+  it('skips dot files', () => {
+    expect(buildManifest(folderWith({ '.DS_Store': 'x' }))).toEqual({});
+  });
+
+  it('returns nothing for a folder that does not exist', () => {
+    expect(buildManifest(join(tmpdir(), 'media-missing'))).toEqual({});
+  });
+
+  it('refuses a name with capitals or spaces', () => {
+    expect(() => buildManifest(folderWith({ 'Hero Image.png': 'x' }))).toThrow(/lowercase/);
+  });
+
+  it('refuses an extension that has no content type', () => {
+    expect(() => buildManifest(folderWith({ 'tool.exe': 'x' }))).toThrow(/ContentType/);
+  });
+});
+
+describe('the committed manifest', () => {
+  it('matches public/media: run `pnpm media:manifest` after you add or change a file', () => {
+    expect(manifest).toEqual(buildManifest(MEDIA_DIR));
+  });
+});
+
+describe('toMediaUrl', () => {
+  it('points to the local file in development', () => {
+    expect(toMediaUrl('learn/b.png', '3e23e8160039594a', true)).toBe('/media/learn/b.png');
+  });
+
+  it('points to the CDN copy named by its hash elsewhere', () => {
+    expect(toMediaUrl('learn/b.png', '3e23e8160039594a', false)).toBe(
+      'https://media.openbraininstitute.org/3e23e8160039594a/learn/b.png'
+    );
+  });
+});

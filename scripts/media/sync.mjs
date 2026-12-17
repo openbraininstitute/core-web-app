@@ -1,0 +1,143 @@
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { extname, join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(fileURLToPath(import.meta.url), '../../..');
+const MANIFEST_PATH = join(ROOT, 'src/features/media/manifest.json');
+const NAME = /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/;
+const HASH_LENGTH = 16;
+const CACHE_CONTROL = 'public, max-age=31536000, immutable';
+const LIST_BUFFER_BYTES = 256 * 1024 * 1024;
+
+const ContentType = {
+  '.avif': 'image/avif',
+  '.gif': 'image/gif',
+  '.jpeg': 'image/jpeg',
+  '.jpg': 'image/jpeg',
+  '.json': 'application/json',
+  '.mp4': 'video/mp4',
+  '.pdf': 'application/pdf',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.vtt': 'text/vtt',
+  '.webm': 'video/webm',
+  '.webp': 'image/webp',
+};
+
+export const MEDIA_DIR = join(ROOT, 'public/media');
+
+function contentTypeOf(name) {
+  const extension = extname(name);
+  if (!Object.hasOwn(ContentType, extension)) {
+    throw new Error(`${name}: add "${extension}" to ContentType in scripts/media/sync.mjs`);
+  }
+  return ContentType[extension];
+}
+
+function hashOf(path) {
+  return createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, HASH_LENGTH);
+}
+
+export function buildManifest(directory) {
+  if (!existsSync(directory)) return {};
+
+  const names = readdirSync(directory, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
+    .map((entry) => relative(directory, join(entry.parentPath, entry.name)).split(sep).join('/'))
+    .sort();
+
+  return Object.fromEntries(
+    names.map((name) => {
+      if (!NAME.test(name)) {
+        throw new Error(`${name}: use lowercase letters, digits, dots and dashes`);
+      }
+      contentTypeOf(name);
+      return [name, hashOf(join(directory, name))];
+    })
+  );
+}
+
+function writeManifest() {
+  writeFileSync(MANIFEST_PATH, `${JSON.stringify(buildManifest(MEDIA_DIR), null, 2)}\n`);
+}
+
+function requireEnv(key) {
+  const value = process.env[key];
+  if (!value) throw new Error(`${key} is not set`);
+  return value;
+}
+
+function az(args) {
+  return execFileSync('az', args, {
+    encoding: 'utf8',
+    maxBuffer: LIST_BUFFER_BYTES,
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+}
+
+function upload() {
+  const blobs = Object.entries(buildManifest(MEDIA_DIR)).map(([name, hash]) => ({
+    name,
+    blob: `${hash}/${name}`,
+  }));
+  if (blobs.length === 0) return;
+
+  const target = [
+    '--account-name',
+    requireEnv('MEDIA_STORAGE_ACCOUNT'),
+    '--container-name',
+    requireEnv('MEDIA_CONTAINER'),
+    '--auth-mode',
+    'login',
+  ];
+  const listed = az([
+    'storage',
+    'blob',
+    'list',
+    ...target,
+    '--num-results',
+    '*',
+    '--query',
+    '[].name',
+    '--output',
+    'tsv',
+  ]);
+  const existing = new Set(listed.split('\n'));
+  const missing = blobs.filter(({ blob }) => !existing.has(blob));
+
+  for (const { name, blob } of missing) {
+    az([
+      'storage',
+      'blob',
+      'upload',
+      ...target,
+      '--file',
+      join(MEDIA_DIR, name),
+      '--name',
+      blob,
+      '--content-type',
+      contentTypeOf(name),
+      '--content-cache-control',
+      CACHE_CONTROL,
+      '--overwrite',
+      'false',
+      '--only-show-errors',
+    ]);
+    process.stdout.write(`uploaded ${blob}\n`);
+  }
+  process.stdout.write(
+    `${missing.length} uploaded, ${blobs.length - missing.length} already there\n`
+  );
+}
+
+const Command = { manifest: writeManifest, upload };
+
+if (import.meta.main) {
+  const name = process.argv[2];
+  if (!Object.hasOwn(Command, name ?? '')) {
+    throw new Error(`usage: node scripts/media/sync.mjs ${Object.keys(Command).join('|')}`);
+  }
+  Command[name]();
+}

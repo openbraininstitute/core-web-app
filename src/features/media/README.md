@@ -1,0 +1,42 @@
+# Media
+
+Images, videos and documents the app shows. `media.openbraininstitute.org` serves them, and the Docker image does not carry them.
+
+## Add a file
+
+1. Put it in `public/media/`, for example `public/media/learn/neuron.avif`. A name uses lowercase letters, digits, dots and dashes.
+2. Run `pnpm media:manifest`. It writes the hash of the file to `manifest.json`.
+3. Use it:
+
+   ```tsx
+   import { mediaUrl } from '@/features/media/helpers';
+
+   <img src={mediaUrl('learn/neuron.avif')} alt="A neuron" />;
+   ```
+
+4. Commit the file and `manifest.json` together.
+
+TypeScript refuses a name that `manifest.json` does not list, and a unit test fails when `manifest.json` and `public/media/` differ.
+
+## Change a file
+
+Replace it, run `pnpm media:manifest`, commit. The hash changes, so the URL changes and no cache keeps the old file.
+
+## Where a file comes from
+
+| Where                        | URL                                                             |
+| ---------------------------- | --------------------------------------------------------------- |
+| `pnpm dev`                   | `/media/learn/neuron.avif`, read from `public/media/`           |
+| Preview, staging, production | `https://media.openbraininstitute.org/<hash>/learn/neuron.avif` |
+
+The `Media` workflow uploads the new files when a pull request or `main` changes `public/media/`. It does not overwrite a file.
+
+A production build on your machine (`pnpm build && pnpm start`) asks the CDN, so it shows a new file only after the pull request uploaded it.
+
+## Add a file type
+
+Add the extension and its content type to `ContentType` in `scripts/media/sync.mjs`.
+
+## Setup
+
+The storage account, the domain and the upload identity live in `media.tf` of `azure-terraform-network`. The workflow reads two repository variables: `MEDIA_UPLOAD_CLIENT_ID` (the `media_upload.client_id` Terraform output) and `AZURE_TENANT_ID`.
