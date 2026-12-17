@@ -523,9 +523,10 @@ export function InMemoryGrid<Row>({
 
   // AG Grid doesn't re-render headers when `context` changes; refresh so the filter
   // popovers read live facet options.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refresh when either one changes
   useEffect(() => {
     const api = apiRef.current;
-    if ((facets || facetsUnavailable) && api && !api.isDestroyed()) api.refreshHeader();
+    if (api && !api.isDestroyed()) api.refreshHeader();
   }, [facets, facetsUnavailable]);
 
   // Guard on the serialized set so we don't re-notify (or loop) on unrelated renders.

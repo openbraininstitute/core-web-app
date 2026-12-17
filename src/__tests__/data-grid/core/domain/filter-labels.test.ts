@@ -157,6 +157,12 @@ describe('filterOptionLabeler — facet options with formatLabel', () => {
     expect(labelOf?.('Kv10.1')).toBe('M-type Kv10.1');
   });
 
+  it('keeps typed text as typed when the facets came back with no bucket for it', () => {
+    expect(summarizeFilter(textEntry('foo'), filterOptionLabeler(FORMATTED, { mtype: [] }))).toBe(
+      'foo'
+    );
+  });
+
   it('drops the markup a formatLabel adds, before the facets load', () => {
     const MARKED: IFilterTarget = {
       ...MTYPE,
