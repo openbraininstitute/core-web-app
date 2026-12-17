@@ -5,6 +5,7 @@ import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity
 import { WorkflowActivityDictValue } from '@/constants';
 
 import { ActivityRegistry } from './activities';
+import { NO_RUN_ID, WORKFLOW_CATEGORY_FIELD } from './constants';
 import { getWorkflowListingLabels } from './helpers';
 
 import type { TWorkflowType } from '@/api/entitycore/types/entities/workflow-run';
@@ -96,10 +97,6 @@ export const WorkflowRunTargets: Record<TWorkflowType, TWorkflowRunTarget> = {
 };
 
 const ALL_WORKFLOW_TYPES = Object.keys(WorkflowRunTargets) as TWorkflowType[];
-
-/** The serialized param of the Category filter, never sent to entitycore. */
-export const WORKFLOW_CATEGORY_FIELD = 'workflow_category';
-const NO_RUN_ID = '00000000-0000-0000-0000-000000000000';
 
 /** The Category and Type of a row; `null` for a type the web app doesn't know yet. */
 export function getWorkflowRunTarget(

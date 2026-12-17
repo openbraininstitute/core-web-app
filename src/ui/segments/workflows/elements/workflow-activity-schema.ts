@@ -30,10 +30,7 @@ import type { IAdvancedFilterGroup, IGridSchema } from '@/features/data-grid/cor
 import type { WorkspaceContext } from '@/types/common';
 import type { TActivityValue } from '@/ui/segments/workflows/config';
 
-/**
- * SORT SAFETY — `/entity/workflow-run` orders only on `name`, `creation_date` and
- * `update_date`; entitycore 422s on anything else. Only those three may carry `sortable: true`.
- */
+// SORT SAFETY: `/entity/workflow-run` orders only on name, creation_date and update_date
 
 /** `/entity/workflow-run` params with no column here. */
 const workflowActivityAdvancedFilters: ReadonlyArray<IAdvancedFilterGroup> = [
@@ -91,7 +88,6 @@ export function buildWorkflowActivitySchema({
     advancedFilters: workflowActivityAdvancedFilters,
     columns: [
       {
-        // not sortable: entitycore has no category — see SORT SAFETY
         id: WORKFLOW_RUN_CATEGORY_COLUMN,
         header: 'Category',
         getValue: (row) => workflowRunLabels(row).category,
@@ -106,7 +102,6 @@ export function buildWorkflowActivitySchema({
         },
       },
       {
-        // not sortable: `workflow_type` is computed by entitycore — see SORT SAFETY
         id: WORKFLOW_RUN_TYPE_COLUMN,
         header: 'Type',
         getValue: (row) => workflowRunLabels(row).type,
@@ -157,7 +152,6 @@ export function buildWorkflowActivitySchema({
       {
         id: 'createdBy',
         header: 'Created by',
-        // not sortable — see SORT SAFETY
         getValue: (row) => row.created_by?.pref_label ?? '',
         width: { fitContent: true },
         filter: {
@@ -172,8 +166,7 @@ export function buildWorkflowActivitySchema({
         id: 'status',
         header: 'Status',
         align: Align.Center,
-        // never shown: a refetched row re-renders only the cells whose value changed, so the
-        // counts must count as one for its badge to follow them
+        // never shown: one string, so a changed count re-renders the badge
         getValue: joinedStatusCounts,
         cellRenderer: WORKFLOW_ACTIVITY_STATUS_RENDERER,
         cellRendererParams: { workspace },

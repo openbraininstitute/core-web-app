@@ -1,4 +1,5 @@
 export { ActivityRegistry, ActivityValues } from './activities';
+export { WORKFLOW_CATEGORY_FIELD } from './constants';
 export { resolveWorkflowConfigureHrefForEntity } from './entity-entry';
 export { EntityTypeCatalog } from './entity-types';
 export {
@@ -68,7 +69,6 @@ export {
   getWorkflowTypeSortKey,
   getWorkflowTypesOfActivity,
   isWorkflowTypeOfActivity,
-  WORKFLOW_CATEGORY_FIELD,
   WorkflowRunTargets,
   withWorkflowCategoryFilter,
 } from './workflow-run-types';

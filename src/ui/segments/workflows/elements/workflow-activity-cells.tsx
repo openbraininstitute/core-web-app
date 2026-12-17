@@ -144,7 +144,8 @@ export function WorkflowActivityStatusCell({
 }
 
 /**
- * The row's actions, from its `workflow_type`; one it does not support is disabled, not dropped.
+ * The row's actions. An action the row does not support is disabled rather than
+ * dropped, so every row of a type offers the same set.
  *
  * Routing, workspace and notifications come from context rather than
  * `cellRendererParams`: a callback passed through params changes identity on every

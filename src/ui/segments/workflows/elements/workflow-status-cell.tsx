@@ -146,7 +146,7 @@ export function WorkflowRunStatusCell({
 }
 
 /**
- * Status cell for the project Activities tab. Resolves each row's aggregated `status → count` map
+ * Status cell for the activity listings. Resolves each row's aggregated `status → count` map
  * by `record.type`; campaign types also get a scan-rows fetcher so the badge's popover shows
  * scan-parameter cards.
  */
