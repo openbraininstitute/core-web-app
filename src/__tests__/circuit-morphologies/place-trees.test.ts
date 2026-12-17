@@ -104,8 +104,9 @@ describe('a small circuit placed', () => {
       ...[200, 0, 0, 5],
       ...[300, 50, 0, 8],
     ]);
-    // Bounded round both, which the view goes between.
-    expect(data.bounds.max[1]).toBe(100.5);
+    // Each bounded on its own, as the view frames the one it shows.
+    expect(data.chart?.bounds.max[1]).toBe(100.5);
+    expect(data.bounds.max[1]).toBe(58);
     expect(placeTrees(cells(), [plain], [0, 0, 0]).chart).toBeUndefined();
   });
 

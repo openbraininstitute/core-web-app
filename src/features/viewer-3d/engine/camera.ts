@@ -4,8 +4,26 @@
  * what hangs on the camera's distance (fog, the depth colours) works the same, and `reach`, the
  * distance a perspective camera would need for the same view, stands in for the zoom.
  */
+import type { TCameraPose } from '../types';
 
 const halfTan = (fov: number): number => Math.tan((fov * Math.PI) / 360);
+
+const between = (from: number, to: number, t: number): number =>
+  from > 0 && to > 0 ? from * (to / from) ** t : from + (to - from) * t;
+
+/**
+ * The pose `t` of the way from `from` to `to`: the target along a straight line, the turn along the shortest arc, and
+ * the distance, the half height and the zoom by equal ratios, so that the view grows or shrinks at an even pace.
+ */
+export function poseBetween(from: TCameraPose, to: TCameraPose, t: number): TCameraPose {
+  return {
+    target: from.target.clone().lerp(to.target, t),
+    quaternion: from.quaternion.clone().slerp(to.quaternion, t),
+    distance: between(from.distance, to.distance, t),
+    half: between(from.half, to.half, t),
+    zoom: between(from.zoom, to.zoom, t),
+  };
+}
 
 /** Half the height, µm, that a perspective camera `distance` from its target sees there, for a vertical `fov` in degrees. */
 export function halfHeightAt(distance: number, fov: number): number {

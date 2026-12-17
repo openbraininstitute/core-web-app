@@ -48,9 +48,9 @@ export interface CircuitMorphologyData {
   trees?: { morphologies: readonly (TreeMorphology | null)[]; firstSegments: Uint32Array };
   /**
    * Where the morphologies' dendrograms were charted: their segments and somas laid out as those, in the same order
-   * and frame as `segments` and `somas`, a cell with none as it is.
+   * and frame as `segments` and `somas`, a cell with none as it is, and the box around them.
    */
-  chart?: { segments: Float32Array; somas: Float32Array };
+  chart?: { segments: Float32Array; somas: Float32Array; bounds: Box };
   /**
    * Where the segments are read from a box at a time, at the level the view wants of each, in place of `segments`,
    * which are then none, and never with `trees`.

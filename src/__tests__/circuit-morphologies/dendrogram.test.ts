@@ -122,7 +122,7 @@ describe('a morphology charted as its dendrogram', () => {
     const { chart } = charted();
     // The basal dendrite's stem from the baseline, then its own segments up to 15 µm along.
     expect(segment(chart.segments, 1).filter((_, k) => k !== 3 && k !== 7)).toEqual(
-      [COLUMN.basal, y(0), 0, COLUMN.basal, y(6), 0].map((v) => Math.round(v * 1000) / 1000 + 0)
+      [COLUMN.basal, y(0), 10, COLUMN.basal, y(6), 10].map((v) => Math.round(v * 1000) / 1000 + 0)
     );
     expect(chart.segments[8 * 3 + 5]).toBeCloseTo(y(15), 3);
     // Its first child's segment, from 15 µm to 25 on a column of its own.
@@ -152,14 +152,14 @@ describe('a morphology charted as its dendrogram', () => {
     expect(at).toBeCloseTo(y(15), 3);
   });
 
-  it('puts the soma at the foot of the chart, wider than any stroke, every stroke in the plane z = 0', () => {
+  it("puts the soma at the foot of the chart, wider than any stroke, every stroke in the plane of the soma's z", () => {
     const { chart } = charted();
     if (!chart.soma) throw new Error('no soma');
     const [sx, sy, sz, ball] = chart.soma;
-    expect([sx, sz]).toEqual([0, 0]);
+    expect([sx, sz]).toEqual([0, 10]);
     expect(sy).toBeCloseTo(y(0), 3);
     for (let s = 0; s < 13; s++) {
-      expect(chart.segments[8 * s + 2]).toBe(0);
+      expect(chart.segments[8 * s + 2]).toBe(10);
       expect(chart.segments[8 * s + 3]).toBeLessThan(ball);
       // A stroke is as wide at both ends.
       expect(chart.segments[8 * s + 7]).toBe(chart.segments[8 * s + 3]);
@@ -168,4 +168,47 @@ describe('a morphology charted as its dendrogram', () => {
     const widths = Array.from({ length: 13 }, (_, s) => chart.segments[8 * s + 3]);
     expect(chart.segments[3]).toBe(Math.min(...widths));
   });
+
+  it('stands where the file puts the soma, the same chart moved with it', () => {
+    const by = [924, 197, -744];
+    const moved = treeOf(shifted(NEURON, by), { axons: true, chart: true }).chart;
+    const { chart } = charted();
+    if (!moved?.soma || !chart.soma) throw new Error('no soma');
+    expect(moved.segments).toHaveLength(chart.segments.length);
+    moved.segments.forEach((v, i) => {
+      expect(v - (i % 4 < 3 ? by[i % 4] : 0)).toBeCloseTo(chart.segments[i], 3);
+    });
+    const [sx, sy, sz] = moved.soma;
+    expect([sx, sz]).toEqual([924, -734]);
+    expect(sy).toBeCloseTo(197 + y(0), 3);
+  });
+
+  it('stands over the cell without a soma', () => {
+    const sections = shifted(
+      NEURON.filter((section) => section.type !== SectionType.Soma),
+      [924, 197, -744]
+    );
+    const chart = treeOf(sections, { axons: true, chart: true }).chart;
+    if (!chart) throw new Error('no chart');
+    expect(chart.soma).toBeNull();
+    const ys = Array.from(
+      { length: chart.segments.length / 4 },
+      (_, k) => chart.segments[4 * k + 1]
+    );
+    // The far ends span 197 - 30 to 197 + 14, as the cell does.
+    expect(Math.min(...ys)).toBeCloseTo(167, 3);
+    expect(Math.max(...ys)).toBeCloseTo(211, 3);
+    for (let k = 0; 4 * k < chart.segments.length; k++)
+      expect(chart.segments[4 * k + 2]).toBe(-734);
+  });
 });
+
+/** `sections` moved by `by`. */
+function shifted(sections: Sections, by: number[]): Sections {
+  return sections.map((section) => ({
+    ...section,
+    points: section.points.map(
+      (point) => point.map((v, k) => v + by[k]) as [number, number, number]
+    ),
+  }));
+}

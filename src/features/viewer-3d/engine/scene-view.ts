@@ -7,6 +7,8 @@ import { boxCorners, clipRange, fitDistance, orbitRadius } from './framing';
 import { type Axis, axisView, type Sign } from './gizmo';
 import { followScreenUp, glideLeft, stopGlide, turnCamera } from './rotation';
 
+import type { TCameraPose } from '../types';
+
 /** Fraction of the way from the centre to the edge of the view that the farthest-reaching side of a cell comes to on reset. */
 const FIT_FILL = 0.92;
 /** Vertical field of view of the perspective camera, degrees. */
@@ -356,7 +358,7 @@ export abstract class SceneView implements ViewControls {
   };
 
   /** Drop what is left of a turn to an axis and of OrbitControls' easing, so that a view set now stays put. */
-  private stopCamera(): void {
+  protected stopCamera(): void {
     this.turn = null;
     stopGlide(this.controls);
   }
@@ -542,32 +544,59 @@ export abstract class SceneView implements ViewControls {
   }
 
   resetView(): void {
-    // Orbit the origin (a morphology's soma, an EM mesh's centre), as close as lets the whole cell in: the side that
-    // reaches farthest on screen comes to within a margin of the edge.
+    const pose = this.framedPose();
+    this.stopCamera();
+    this.viewSet();
+    this.setPose(pose);
+  }
+
+  /**
+   * Where `resetView` sets the camera: unturned, orbiting the origin (a morphology's soma, an EM mesh's centre), as
+   * close as lets the whole cell in, the side that reaches farthest on screen within a margin of the edge.
+   */
+  protected framedPose(): TCameraPose {
     const aspect = this.width / this.height;
     const tanY = Math.tan((FOV * Math.PI) / 360);
     const points = this.fitPoints ?? boxCorners(this.bounds);
     const r = orbitRadius(this.bounds) || 50;
-    const camera = this.camera;
+    const o = this.orthographic;
+    const unturned = { target: new THREE.Vector3(), quaternion: new THREE.Quaternion() };
     if (this.projection === 'perspective') {
-      const dist = fitDistance(points, tanY * aspect, tanY, FIT_FILL, r * 0.02) || r / tanY;
-      camera.position.set(0, 0, dist);
-    } else {
-      const o = this.orthographic;
-      const half = fitHalfHeight(points, aspect, FIT_FILL) || r;
-      o.top = half;
-      o.bottom = -half;
-      o.left = -half * aspect;
-      o.right = half * aspect;
-      o.zoom = 1;
-      o.updateProjectionMatrix();
-      // Where the perspective camera would stand for this view, outside the cell.
-      camera.position.set(0, 0, Math.max(distanceFor(half, FOV), r * 1.05));
+      const distance = fitDistance(points, tanY * aspect, tanY, FIT_FILL, r * 0.02) || r / tanY;
+      return { ...unturned, distance, half: o.top, zoom: o.zoom };
     }
-    camera.up.set(0, 1, 0);
-    this.stopCamera();
-    this.viewSet();
-    this.controls.target.set(0, 0, 0);
+    const half = fitHalfHeight(points, aspect, FIT_FILL) || r;
+    // Where the perspective camera would stand for this view, outside the cell.
+    return { ...unturned, distance: Math.max(distanceFor(half, FOV), r * 1.05), half, zoom: 1 };
+  }
+
+  /** Where the camera stands now. */
+  protected pose(): TCameraPose {
+    const { camera, controls, orthographic } = this;
+    return {
+      target: controls.target.clone(),
+      quaternion: camera.quaternion.clone(),
+      distance: camera.position.distanceTo(controls.target),
+      half: orthographic.top,
+      zoom: orthographic.zoom,
+    };
+  }
+
+  /** Sets the camera at `pose`, the orthographic view's frustum and zoom with it. */
+  protected setPose({ target, quaternion, distance, half, zoom }: TCameraPose): void {
+    const aspect = this.width / this.height;
+    const o = this.orthographic;
+    o.top = half;
+    o.bottom = -half;
+    o.left = -half * aspect;
+    o.right = half * aspect;
+    o.zoom = zoom;
+    o.updateProjectionMatrix();
+    const camera = this.camera;
+    camera.quaternion.copy(quaternion);
+    camera.position.set(0, 0, distance).applyQuaternion(quaternion).add(target);
+    followScreenUp(this.controls);
+    this.controls.target.copy(target);
     this.controls.update();
     this.invalidate();
     this.updatePixelScale();

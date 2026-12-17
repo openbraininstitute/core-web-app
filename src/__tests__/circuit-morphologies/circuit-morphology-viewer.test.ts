@@ -2537,19 +2537,31 @@ describe("the circuit viewer's dendrogram", () => {
     now = 1000 + ms;
     return frames(inner);
   };
+  const cells = () => ({
+    positions: Float32Array.of(0, 50, 0, 100, 0, 0),
+    populations: [{ name: 'A', cells: 2 }],
+  });
   /** That neuron, its dendrogram charted, beside a cell drawn as its soma. */
   const charted = () =>
     placeTrees(
-      {
-        somas: {
-          positions: Float32Array.of(0, 50, 0, 100, 0, 0),
-          populations: [{ name: 'A', cells: 2 }],
-        },
-        orientations: null,
-      },
+      { somas: cells(), orientations: null },
       [null, treeOf(NEURON, { axons: true, chart: true })],
       [0, 0, 0]
     );
+  /** A view of them as the page opens one: the somas, then the morphologies in their place, framed on them. */
+  const opened = () => {
+    const made = make();
+    const data = charted();
+    made.viewer.setSomas(cells());
+    made.viewer.setData(data, true);
+    return { ...made, data };
+  };
+  /** The middle of `box`, where the view draws it. */
+  const middleOf = (inner: Internals, { min, max }: { min: number[]; max: number[] }) =>
+    new THREE.Vector3(...min)
+      .add(new THREE.Vector3(...max))
+      .multiplyScalar(0.5)
+      .add(inner.uniforms.uShift.value);
   const mixOf = (inner: Internals) => inner.uniforms.uMix.value;
 
   it('draws the dendrogram beside the morphology, and the morphology itself again where none was charted', () => {
@@ -2574,29 +2586,83 @@ describe("the circuit viewer's dendrogram", () => {
     );
   });
 
-  it('morphs into it over 0.6 s, eased in and out, framed facing the eye and turned no more, and back', () => {
-    const { viewer, inner } = make();
-    viewer.setData(charted());
-    const reset = vi.spyOn(viewer, 'resetView');
+  it('morphs into it over 0.6 s, eased in and out, the camera moving with it to face the chart, and back', () => {
+    const { viewer, inner, data } = opened();
+    viewer.viewAlong(0, 1);
+    turnAt(inner, 400);
+    const side = { turn: inner.camera.quaternion.clone(), target: inner.controls.target.clone() };
+    const facing = new THREE.Quaternion();
+    expect(side.turn.angleTo(facing)).toBeCloseTo(Math.PI / 2, 6);
     const controls = inner.controls as unknown as { enableRotate: boolean };
+
+    now = 1000;
     viewer.setDendrogram(true);
-    expect(reset).toHaveBeenCalledTimes(1);
     expect(controls.enableRotate).toBe(false);
     turnAt(inner, 150);
     expect(mixOf(inner)).toBeCloseTo(4 * 0.25 ** 3, 6);
     turnAt(inner, 300);
     expect(mixOf(inner)).toBeCloseTo(0.5, 6);
+    expect(inner.camera.quaternion.angleTo(facing)).toBeCloseTo(Math.PI / 4, 4);
     turnAt(inner, 600);
     expect(mixOf(inner)).toBe(1);
-    expect(turnAt(inner, 700)).toBe(0);
+    expect(inner.camera.quaternion.angleTo(facing)).toBeLessThan(1e-6);
+    const bounds = data.chart?.bounds;
+    if (!bounds) throw new Error('no chart');
+    expect(inner.controls.target.distanceTo(middleOf(inner, bounds))).toBeLessThan(1e-6);
+    turnAt(inner, 700);
+    expect(turnAt(inner, 800)).toBe(0);
 
     viewer.setDendrogram(false);
     expect(controls.enableRotate).toBe(true);
-    expect(reset).toHaveBeenCalledTimes(1);
-    turnAt(inner, 1000);
+    turnAt(inner, 1100);
     expect(mixOf(inner)).toBeCloseTo(0.5, 6);
-    turnAt(inner, 1300);
+    turnAt(inner, 1400);
     expect(mixOf(inner)).toBe(0);
+    expect(inner.camera.quaternion.angleTo(side.turn)).toBeLessThan(1e-6);
+    expect(inner.controls.target.distanceTo(side.target)).toBeLessThan(1e-6);
+  });
+
+  it('frames the cells alone, not the dendrogram it does not show', () => {
+    const { inner, data } = opened();
+    const chart = data.chart?.bounds;
+    if (!chart) throw new Error('no chart');
+    expect(middleOf(inner, chart).distanceTo(middleOf(inner, data.bounds))).toBeGreaterThan(1);
+    expect(inner.controls.target.distanceTo(middleOf(inner, data.bounds))).toBeLessThan(1e-6);
+  });
+
+  it('stops moving the camera where a gesture takes it over', () => {
+    const { viewer, inner } = opened();
+    viewer.viewAlong(0, 1);
+    turnAt(inner, 400);
+    now = 1000;
+    viewer.setDendrogram(true);
+    turnAt(inner, 300);
+    const halfway = inner.camera.quaternion.clone();
+    const controls = inner.controls as unknown as THREE.EventDispatcher<{
+      start: object;
+      end: object;
+    }>;
+    controls.dispatchEvent({ type: 'start' });
+    controls.dispatchEvent({ type: 'end' });
+    turnAt(inner, 600);
+    expect(mixOf(inner)).toBe(1);
+    expect(inner.camera.quaternion.angleTo(halfway)).toBeLessThan(1e-6);
+  });
+
+  it('opened on the dendrogram, frames it, and frames the cells on the way back', () => {
+    const { viewer, inner } = make();
+    const data = charted();
+    viewer.setSomas(cells());
+    viewer.setDendrogram(true);
+    viewer.setData(data, true);
+    const chart = data.chart?.bounds;
+    if (!chart) throw new Error('no chart');
+    expect(inner.controls.target.distanceTo(middleOf(inner, chart))).toBeLessThan(1e-6);
+    turnAt(inner, 600);
+    viewer.setDendrogram(false);
+    turnAt(inner, 1200);
+    expect(mixOf(inner)).toBe(0);
+    expect(inner.controls.target.distanceTo(middleOf(inner, data.bounds))).toBeLessThan(1e-6);
   });
 
   it('takes the markers along, on the same share of the same segment', () => {
