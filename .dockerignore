@@ -32,6 +32,8 @@ tarball
 .env.development*
 .env.test*
 
-# Documentation; the download README templates are read by the app at runtime, so they stay
+# Documentation; Markdown the app reads (download README templates, Learn glossary and tutorials) stays
 **/*.md
 !src/features/entity-download/readme-templates/*.md
+!src/features/learn/glossary/terms/*.md
+!src/features/learn/tutorials/videos/*.md
