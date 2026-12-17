@@ -14,4 +14,9 @@ export interface IFilterEditorContext<Row = unknown> {
   controller: GridController<Row>;
   operators: OperatorRegistry;
   facets?: TFacets;
+  /**
+   * No facets will come: their request failed, or the source answered without them. A
+   * list sourced from facets says so instead of loading forever.
+   */
+  facetsUnavailable?: boolean;
 }

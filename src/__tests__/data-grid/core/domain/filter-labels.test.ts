@@ -122,6 +122,51 @@ describe('filterOptionLabeler — static options', () => {
   });
 });
 
+describe('filterOptionLabeler — facet options with formatLabel', () => {
+  const FORMATTED: IFilterTarget = {
+    ...MTYPE,
+    options: { kind: FilterOptionsKind.Facets, formatLabel: (label) => `M-type ${label}` },
+  };
+
+  it('summarizes a stored bucket label under its display name', () => {
+    expect(summarizeFilter(setEntry(['L23_MC']), filterOptionLabeler(FORMATTED, facets))).toBe(
+      'M-type L23_MC'
+    );
+  });
+
+  it('names a selection even before the facets have loaded', () => {
+    expect(filterOptionLabeler(FORMATTED)?.('L5_TPC:A')).toBe('M-type L5_TPC:A');
+  });
+
+  it('keeps typed text that is no bucket as it was typed', () => {
+    expect(summarizeFilter(textEntry('foo'), filterOptionLabeler(FORMATTED, facets))).toBe('foo');
+  });
+
+  it('keeps a tag-stripped value as it is when there is no formatLabel', () => {
+    const labelOf = filterOptionLabeler(MTYPE, {
+      mtype: [{ id: 'uuid-k', label: 'K<SUB>v</SUB>10.1', count: 1 }],
+    });
+    expect(summarizeFilter(setEntry(['Kv10.1']), labelOf)).toBe('Kv10.1');
+  });
+
+  it('names a bucket stored by its id, or by its tag-stripped label, without the markup', () => {
+    const labelOf = filterOptionLabeler(FORMATTED, {
+      mtype: [{ id: 'uuid-k', label: 'K<SUB>v</SUB>10.1', count: 1 }],
+    });
+    expect(labelOf?.('uuid-k')).toBe('M-type Kv10.1');
+    expect(labelOf?.('Kv10.1')).toBe('M-type Kv10.1');
+  });
+
+  it('names a markup bucket the same before and after the facets load', () => {
+    const before = filterOptionLabeler(FORMATTED)?.('Kv10.1');
+    const after = filterOptionLabeler(FORMATTED, {
+      mtype: [{ id: 'uuid-k', label: 'K<SUB>v</SUB>10.1', count: 1 }],
+    })?.('Kv10.1');
+    expect(before).toBe('M-type Kv10.1');
+    expect(after).toBe(before);
+  });
+});
+
 describe('filterOptionLabeler — facet options', () => {
   it('resolves by bucket label (what a facet filter stores) and by bucket id', () => {
     const labelOf = filterOptionLabeler(MTYPE, facets);

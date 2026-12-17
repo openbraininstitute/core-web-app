@@ -171,11 +171,13 @@ describe('ActiveFiltersButton — two-pane popover', () => {
     expect(screen.getByRole('menuitem', { name: 'Record' })).toBeInTheDocument();
   });
 
-  it('keeps the editor and its Reset/Apply in the LEFT pane, applied list untouched', () => {
+  it('keeps the editor and its Reset in the LEFT pane, applied list untouched', () => {
     openPopover(oneGroup, true);
     fireEvent.click(screen.getByRole('menuitem', { name: /Generation type/ }));
     expect(screen.getByRole('button', { name: /back to Filters/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument();
+    // one value from a list: a click applies it, so there is no Apply
+    expect(screen.getAllByTestId('column-filter-choice').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Reset' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Clear Name filter' })).toBeInTheDocument();
   });

@@ -11,7 +11,13 @@ import {
   OperatorId,
   SortDirection,
 } from '@/features/data-grid/core';
-import { getWorkflowListingLabels } from '@/ui/segments/workflows/config';
+import {
+  getWorkflowListingLabels,
+  getWorkflowRunTarget,
+  getWorkflowTypeLabel,
+  getWorkflowTypeSortKey,
+  WORKFLOW_CATEGORY_FIELD,
+} from '@/ui/segments/workflows/config';
 import {
   WORKFLOW_ACTIVITY_ACTIONS_COLUMN_WIDTH,
   WORKFLOW_ACTIVITY_ACTIONS_RENDERER,
@@ -19,20 +25,17 @@ import {
   WORKFLOW_ACTIVITY_STATUS_RENDERER,
 } from '@/ui/segments/workflows/elements/workflow-activity-cells';
 
-import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
-import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import type { IWorkflowRun } from '@/api/entitycore/types/entities/workflow-run';
 import type { IAdvancedFilterGroup, IGridSchema } from '@/features/data-grid/core';
 import type { WorkspaceContext } from '@/types/common';
 import type { TActivityValue } from '@/ui/segments/workflows/config';
 
 /**
- * SORT SAFETY — campaign rows list from `/task-config`, whose `ordering_model_fields`
- * are exactly `name`, `creation_date` and `update_date`; entitycore 422s on anything
- * else. Only those three may carry `sortable: true`, which is why Created by does not
- * even though `/memodel` would order on it.
+ * SORT SAFETY — `/entity/workflow-run` orders only on `name`, `creation_date` and
+ * `update_date`; entitycore 422s on anything else. Only those three may carry `sortable: true`.
  */
 
-/** `/task-config` params with no column here. Auxiliary columns join the panel when hidden. */
+/** `/entity/workflow-run` params with no column here. Auxiliary columns join the panel when hidden. */
 const workflowActivityAdvancedFilters: ReadonlyArray<IAdvancedFilterGroup> = [
   {
     id: 'record',
@@ -50,35 +53,41 @@ const workflowActivityAdvancedFilters: ReadonlyArray<IAdvancedFilterGroup> = [
 ];
 
 export interface IWorkflowActivitySchemaArgs {
-  /** the selected activity, forwarded to the actions cell to build its hrefs */
-  activity: TActivityValue;
-  /** the listing's selected entity type */
-  entityType: TExtendedEntitiesTypeDict | undefined;
-  /** workspace the Status cell runs its per-campaign status queries against */
+  /** workspace the Status cell fetches a campaign's runs against */
   workspace: WorkspaceContext;
+  /** the categories the Category filter offers, as the user's feature flags allow */
+  categories: ReadonlyArray<{ value: TActivityValue; label: string }>;
 }
 
-const joinedStatuses = (row: EntityCoreObjectTypes): string => {
-  const rows = (row as { rows?: unknown }).rows;
-  if (!Array.isArray(rows)) return '';
-  return rows
-    .map((each: { id?: string; execution?: { status?: string } | null }) =>
-      [each.id, each.execution?.status].join(':')
-    )
+/** Id of the Category column, whose filter clears a Type of another Category. */
+export const WORKFLOW_RUN_CATEGORY_COLUMN = 'category';
+/** Id of the Type column, whose filter its own options ignore. */
+export const WORKFLOW_RUN_TYPE_COLUMN = 'type';
+
+/** The Category and Type of a row, as the pickers name them. */
+export function workflowRunLabels(row: IWorkflowRun): { category: string; type: string } {
+  const target = getWorkflowRunTarget(row.workflow_type);
+  return getWorkflowListingLabels({
+    activity: target?.activity,
+    targetType: target?.targetType,
+  });
+}
+
+/** One string per counts object, so a refreshed count re-renders the badge. */
+const joinedStatusCounts = (row: IWorkflowRun): string =>
+  Object.entries(row.execution_status_counts ?? {})
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([status, count]) => `${status}:${count}`)
     .join(',');
-};
 
 /**
- * The workflow-activity listing schema. Built per (activity, type, workspace) rather than
- * declared statically: `cellRendererParams` is the only channel into a keyed renderer,
- * and Status and Actions need host-owned values.
+ * The workflow-activity listing schema, on the rows of `/entity/workflow-run`. Built per
+ * workspace: `cellRendererParams` is the only channel into a keyed renderer.
  */
 export function buildWorkflowActivitySchema({
-  activity,
-  entityType,
   workspace,
-}: IWorkflowActivitySchemaArgs): IGridSchema<EntityCoreObjectTypes> {
-  const labels = getWorkflowListingLabels({ activity, targetType: entityType });
+  categories,
+}: IWorkflowActivitySchemaArgs): IGridSchema<IWorkflowRun> {
   return {
     id: 'workflow-activity',
     getRowId: (row) => row.id,
@@ -86,18 +95,38 @@ export function buildWorkflowActivitySchema({
     advancedFilters: workflowActivityAdvancedFilters,
     columns: [
       {
-        // display-only: the activity is chosen in the toolbar
-        id: 'category',
+        // not sortable: entitycore has no category — see SORT SAFETY
+        id: WORKFLOW_RUN_CATEGORY_COLUMN,
         header: 'Category',
-        getValue: () => labels.category,
+        getValue: (row) => workflowRunLabels(row).category,
         width: { fitContent: true },
+        filter: {
+          // one Category, as `workflow_category`: the data source sends its workflow types
+          operators: [OperatorId.Eq],
+          field: WORKFLOW_CATEGORY_FIELD,
+          options: {
+            kind: FilterOptionsKind.Static,
+            items: categories.map(({ value, label }) => ({ id: value, label })),
+          },
+        },
       },
       {
-        // display-only: the entity type is pinned by the toolbar's Type selector
-        id: 'type',
+        // not sortable: `workflow_type` is computed by entitycore — see SORT SAFETY
+        id: WORKFLOW_RUN_TYPE_COLUMN,
         header: 'Type',
-        getValue: () => labels.type,
+        getValue: (row) => workflowRunLabels(row).type,
         width: { fitContent: true },
+        filter: {
+          // one type, as `workflow_type`; only the types with runs, from the `workflow_type` facet
+          operators: [OperatorId.Eq],
+          field: 'workflow_type',
+          options: {
+            kind: FilterOptionsKind.Facets,
+            formatLabel: getWorkflowTypeLabel,
+            sortKey: getWorkflowTypeSortKey,
+            pickExact: true,
+          },
+        },
       },
       {
         id: 'name',
@@ -134,8 +163,8 @@ export function buildWorkflowActivitySchema({
       {
         id: 'createdBy',
         header: 'Created by',
-        // not sortable: `/task-config` omits `created_by__pref_label` — see SORT SAFETY
-        getValue: (row) => ('created_by' in row ? (row.created_by?.pref_label ?? '') : ''),
+        // not sortable — see SORT SAFETY
+        getValue: (row) => row.created_by?.pref_label ?? '',
         width: { fitContent: true },
         filter: {
           // `created_by__pref_label__in` / `…__ilike`; options from the `created_by` facet
@@ -146,18 +175,17 @@ export function buildWorkflowActivitySchema({
         },
       },
       {
-        // aggregated execution status, resolved client-side; no wire filter, no ordering
+        // the row's `execution_status_counts`; no wire filter, no ordering
         id: 'status',
         header: 'Status',
         align: Align.Center,
         // never shown: a refetched row re-renders only the cells whose value changed, so the
-        // executions joined into a row must count as one for its badge to follow them
-        getValue: joinedStatuses,
+        // counts must count as one for its badge to follow them
+        getValue: joinedStatusCounts,
         cellRenderer: WORKFLOW_ACTIVITY_STATUS_RENDERER,
-        cellRendererParams: { workspace, activity, entityType },
+        cellRendererParams: { workspace },
         // the badge opens its own card of executions on hover
         ownHoverCard: true,
-        // refitted as the badges arrive, each from a request of its own after its row
         width: { fitContent: true },
       },
       {
@@ -173,8 +201,7 @@ export function buildWorkflowActivitySchema({
         auxiliary: true,
         // `lifecycle_status` is in no endpoint's ordering fields
         sortable: false,
-        getValue: (row) =>
-          'lifecycle_status' in row ? ((row.lifecycle_status as string) ?? '') : '',
+        getValue: (row) => row.lifecycle_status ?? '',
         cellRenderer: LIFECYCLE_STATUS_RENDERER,
         width: { fitContent: true },
         filter: {
@@ -198,9 +225,8 @@ export function buildWorkflowActivitySchema({
         // never shown: a refetched row re-renders only the cells whose value changed, and the
         // actions work on the row as it now is, so an edit (a new `update_date`) must count
         // as a change here
-        getValue: (row) => ('update_date' in row ? (row.update_date ?? '') : ''),
+        getValue: (row) => row.update_date ?? '',
         cellRenderer: WORKFLOW_ACTIVITY_ACTIONS_RENDERER,
-        cellRendererParams: { activity, entityType },
         pinned: ColumnPin.Right,
         movable: false,
         // `essential`, not `alwaysVisible`: a bulk deselect keeps it, but its own

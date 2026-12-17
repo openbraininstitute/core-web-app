@@ -496,6 +496,7 @@ export function EntityDataGrid({
           params={params}
           enabled={enabled}
           facets={externalFacets}
+          facetsUnavailable={facetsQueryFn ? facetsQuery.isError && !facetsQuery.data : undefined}
           detail={detail}
           getRowClass={resolvedGetRowClass}
           expandColumn={expandColumn}
