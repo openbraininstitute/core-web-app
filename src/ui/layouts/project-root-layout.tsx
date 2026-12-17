@@ -15,14 +15,8 @@ type Props = {
   children: ReactNode;
 };
 
-export function ProjectRootLayout({ children }: Props) {
+export function ProjectAccess({ children }: Props) {
   const { virtualLabId, projectId } = useWorkspace();
-  useNextStepOnboarding({ condition: true, tour: projectTour });
-  // no rail for the AI assistant while it is closed and the top menu has its button: no column for it
-  const aiButton = useFlag(aiButtonFlag.key);
-  const { isCollapsed } = usePanelState();
-  const noRail = aiButton && isCollapsed;
-
   const { hasWorkspaceAccess, error } = useSuspenseWorkspaceAccessControl({
     virtualLabId,
     projectId,
@@ -31,6 +25,16 @@ export function ProjectRootLayout({ children }: Props) {
   if (!error && !hasWorkspaceAccess) {
     redirect('/app/virtual-lab/forbidden');
   }
+
+  return <>{children}</>;
+}
+
+export function ProjectRootLayout({ children }: Props) {
+  useNextStepOnboarding({ condition: true, tour: projectTour });
+  // no rail for the AI assistant while it is closed and the top menu has its button: no column for it
+  const aiButton = useFlag(aiButtonFlag.key);
+  const { isCollapsed } = usePanelState();
+  const noRail = aiButton && isCollapsed;
 
   return (
     <div
