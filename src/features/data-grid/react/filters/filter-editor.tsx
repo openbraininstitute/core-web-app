@@ -3,6 +3,7 @@
 import { RiCheckLine } from '@remixicon/react';
 import { useQuery } from '@tanstack/react-query';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { match } from 'ts-pattern';
 
 import { getEtypes } from '@/api/entitycore/queries/annotations/etype';
 import { getMtypes } from '@/api/entitycore/queries/annotations/mtype';
@@ -235,8 +236,6 @@ export function FilterEditor({
     commit(null);
   };
 
-  // One value from a list: a click applies it and closes, so there is nothing to Apply.
-  // `pickExact` facets pick from the list for `eq` only; other text operators keep the input.
   const pickedFromList =
     optionsSource?.kind === FilterOptionsKind.Static ||
     (optionsSource?.kind === FilterOptionsKind.Facets &&
@@ -557,7 +556,6 @@ const BOOLEAN_CHOICES = [
   { id: 'false', value: 'false', label: 'No' },
 ];
 
-/** Picks exactly one option, from a static list or from the facet buckets. */
 function OptionList({
   facetKey,
   optionsSource,
@@ -572,25 +570,22 @@ function OptionList({
   onPick: (value: string) => void;
 }) {
   const { options, loading } = useSetOptions(optionsSource, facetKey, ctx);
-  // facet buckets arrive with the first page; until then the list is not empty, just unknown
   const noFacets = optionsSource.kind === FilterOptionsKind.Facets && !ctx.facets;
-  if (noFacets && ctx.facetsUnavailable) {
-    return (
+  return match({ failed: noFacets && ctx.facetsUnavailable === true, pending: loading || noFacets })
+    .with({ failed: true }, () => (
       <div
         data-testid="column-filter-options-error"
         className="py-3 text-center text-xs text-gray-400"
       >
         Couldn't load the options
       </div>
-    );
-  }
-  if (loading || noFacets) {
-    return <div className="py-3 text-center text-xs text-gray-400">Loading…</div>;
-  }
-  return <SingleChoiceList options={options} value={value} onPick={onPick} />;
+    ))
+    .with({ pending: true }, () => (
+      <div className="py-3 text-center text-xs text-gray-400">Loading…</div>
+    ))
+    .otherwise(() => <SingleChoiceList options={options} value={value} onPick={onPick} />);
 }
 
-/** A list where one click picks a value; the picked one is ticked. */
 function SingleChoiceList({
   options,
   value,
