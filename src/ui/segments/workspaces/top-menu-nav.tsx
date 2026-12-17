@@ -296,7 +296,6 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
                   asChild
                 >
                   <Link
-                    prefetch
                     href={{
                       pathname: link.url,
                     }}
@@ -405,7 +404,6 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
                   )}
                 >
                   <Link
-                    prefetch
                     href={{
                       pathname: url,
                     }}
