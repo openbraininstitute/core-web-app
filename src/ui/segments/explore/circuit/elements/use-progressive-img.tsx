@@ -3,19 +3,18 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image as AntdImage, Empty, Progress } from 'antd';
 import { isNumber } from 'es-toolkit/compat';
 import NextImage from 'next/image';
-import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { match, P } from 'ts-pattern';
 
 import { downloadAsset } from '@/api/entitycore/queries/assets';
 import { EntityTypeDict } from '@/api/entitycore/types';
 import { type TViewVariant, ViewVariant } from '@/constants';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 import { cn } from '@/utils/css-class';
 import { trackDownloadProgress } from '@/utils/track-download-progress';
 
 import type { IAsset } from '@/api/entitycore/types/shared/global';
-import type { WorkspaceContext } from '@/types/common';
 
 interface Props {
   bordered?: boolean;
@@ -65,7 +64,7 @@ export function ProgressiveEntityImage({
   variant = ViewVariant.Light,
 }: Props) {
   const isPrimary = variant === ViewVariant.Default;
-  const context = useParams<WorkspaceContext>();
+  const context = useWorkspace();
   const queryClient = useQueryClient();
   const [downloadProgress, setDownloadProgress] = useState(0);
   const containerRef = useRef<HTMLDivElement | null>(null);

@@ -10,6 +10,7 @@ import { shouldRehome } from '@/features/shared-links/helpers';
 import { resolveSharedLinkRedirect } from '@/features/shared-links/server';
 import { makeRoles } from '@/hooks/use-user-membership';
 import { getQueryClient } from '@/query-provider/server';
+import { WorkspaceProvider } from '@/ui/hooks/workspace-provider';
 import { ProjectRootLayout } from '@/ui/layouts/project-root-layout';
 import { Container as AiContainer } from '@/ui/segments/ai/container';
 import { SpaceManagerContainer } from '@/ui/segments/workspaces/space-manager';
@@ -77,20 +78,22 @@ export default async function Layout({ children, params: promisedParams }: Props
   // Prefetch here only together with `HydrateClient` (`@/query-provider/server`).
 
   return (
-    <div className="h-screen w-full">
-      <ProjectRootLayout>
-        <div className="w-full p-3 pb-0 [grid-area:header]">
-          <WorkspaceTopMenu />
-        </div>
-        <div
-          id="workspace-body"
-          className="secondary-scrollbar w-full overflow-x-hidden overflow-y-auto pb-2 [grid-area:main]"
-        >
-          {children}
-        </div>
-        <SpaceManagerContainer />
-        <AiContainer />
-      </ProjectRootLayout>
-    </div>
+    <WorkspaceProvider virtualLabId={virtualLabId} projectId={projectId}>
+      <div className="h-screen w-full">
+        <ProjectRootLayout>
+          <div className="w-full p-3 pb-0 [grid-area:header]">
+            <WorkspaceTopMenu />
+          </div>
+          <div
+            id="workspace-body"
+            className="secondary-scrollbar w-full overflow-x-hidden overflow-y-auto pb-2 [grid-area:main]"
+          >
+            {children}
+          </div>
+          <SpaceManagerContainer />
+          <AiContainer />
+        </ProjectRootLayout>
+      </div>
+    </WorkspaceProvider>
   );
 }

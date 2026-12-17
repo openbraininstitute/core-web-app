@@ -1,4 +1,3 @@
-import { useParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
 import { match, P } from 'ts-pattern';
 
@@ -13,15 +12,15 @@ import { CellCompositionSkeleton } from '@/features/cell-composition/elements/ce
 import { DensityOrCountToggle } from '@/features/cell-composition/elements/composition-type-toggle';
 import Node from '@/features/cell-composition/elements/default-node';
 import { getMetric, metricToUnit } from '@/features/cell-composition/elements/helpers';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { classNames } from '@/util/utils';
 import { cn } from '@/utils/css-class';
 
 import type { RenderNodeProps } from '@/components/tree/types';
 import type { DensityOrCount, TreeNode } from '@/features/cell-composition/types';
-import type { WorkspaceContext } from '@/types/common';
 
 export function CellCompositionMETypeTree() {
-  const { virtualLabId, projectId } = useParams<WorkspaceContext>();
+  const { virtualLabId, projectId } = useWorkspace();
   const { selectedBrainRegion } = useWorkspaceHierarchyRegistry();
 
   const [densityOrCount, setDensityOrCount] = useState<DensityOrCount>('count');

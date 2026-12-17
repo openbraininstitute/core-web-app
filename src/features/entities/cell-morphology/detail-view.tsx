@@ -2,15 +2,14 @@
 
 import { LoadingOutlined } from '@ant-design/icons';
 import { Spin } from 'antd';
-import { useParams } from 'next/navigation';
 
 import { ViewerCard } from '@/features/viewer-3d/viewer-card';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 
 import { MorphoViewer } from './morpho-viewer/morpho-viewer';
 import { useCellMorphologySwc } from './morpho-viewer/use-cell-morphology-swc';
 
 import type { ICellMorphology } from '@/api/entitycore/types/entities/cell-morphology';
-import type { WorkspaceContext } from '@/types/common';
 
 export function CellMorphologyViewer({ entity }: { entity: ICellMorphology }) {
   if (!entity) return null;
@@ -23,7 +22,7 @@ export function CellMorphologyViewer({ entity }: { entity: ICellMorphology }) {
 }
 
 function MorphoViewerLoader({ morphology }: { morphology: ICellMorphology }) {
-  const ctx = useParams<WorkspaceContext>();
+  const ctx = useWorkspace();
 
   const { isLoading, result, error } = useCellMorphologySwc({ morphology, ctx });
   if (isLoading) {

@@ -1,12 +1,12 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 import { config } from '@/config';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 
 import type { TWorkspaceMainPages } from '@/constants';
-import type { WorkspaceContext } from '@/types/common';
 
 type Props = {
   section: TWorkspaceMainPages;
@@ -20,7 +20,7 @@ type Props = {
  * link). Shows a short notice and replaces the URL with the section listing.
  */
 export function WorkspaceNotFoundRedirect({ section, label }: Props) {
-  const { virtualLabId, projectId } = useParams<WorkspaceContext>();
+  const { virtualLabId, projectId } = useWorkspace();
   const router = useRouter();
   const target = `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/${section}`;
 

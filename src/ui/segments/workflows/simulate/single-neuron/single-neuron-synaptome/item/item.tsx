@@ -9,7 +9,6 @@ import {
 import { Form, Select } from 'antd';
 import find from 'es-toolkit/compat/find';
 import { useAtom } from 'jotai';
-import { useParams } from 'next/navigation';
 import React, { useEffect, useRef, useState } from 'react';
 import { Color } from 'three';
 
@@ -23,6 +22,7 @@ import {
 import { useAppNotification } from '@/components/notification';
 import { createBubblesInstanced } from '@/services/bluenaas-single-cell/renderer-utils';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { DefaultColor } from '@/ui/segments/workflows/build/single-neuron-synaptome/helpers';
@@ -50,7 +50,6 @@ import { cn } from '@/utils/css-class';
 import { SynapticInputDeletionConfirmationDialog } from './synaptic-input-deletion-confirmation-dialog';
 
 import type { TSingleNeuronSynaptomeConfiguration } from '@/api/entitycore/types/entities/single-neuron-synaptome';
-import type { WorkspaceContext } from '@/types/common';
 import type { UpdateSynapseSimulationProperty } from '@/types/small-scale-simulator/single-neuron';
 import type { SynapsesConfiguration } from '@/types/synaptome';
 
@@ -80,7 +79,7 @@ export function SynapticInputItem({
   const [deleteConfirmDialogOpen, setDeleteConfirmDialogOpen] = React.useState(false);
   const breakpoint = useDefaultBreakpoint();
   const { error: notifyError } = useAppNotification();
-  const { virtualLabId, projectId } = useParams<WorkspaceContext>();
+  const { virtualLabId, projectId } = useWorkspace();
   const [visualizeLoading, setLoadingVisualize] = useState(false);
   const [synapsesPlacement, setSynapsesPlacement] = useAtom(SynapsesPlacementAtomFamily(sessionId));
   const key = getSessionKey(SYNAPTIC_INPUTS_CONFIGURATION_SESSION_KEY, sessionId);
