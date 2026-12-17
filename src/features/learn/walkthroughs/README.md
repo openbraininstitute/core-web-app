@@ -142,4 +142,7 @@ zip or commit it. Delete it to sign out.
   `content.ts`; a broken one is left out, not shown broken.
 - `components/`: the Learn section, the toolbar menu and the pinned window. The mark and callout are
   drawn over the screenshot in HTML.
+- `hooks/use-autoplay.ts`: Play. One clock moves the frame, the progress bar, the steps and the
+  pinned window together. It waits while the PDF is open or the pinned window is folded, and pauses
+  when you leave the tab.
 - `pdf.ts`: the PDF, made in the browser when asked for. It needs no library.
