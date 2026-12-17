@@ -5,7 +5,7 @@ import { WHEEL_ZOOMS } from '../wheel-zooms';
 import { distanceFor, fitHalfHeight, halfHeightAt, orthoClip, orthoPixelScale } from './camera';
 import { boxCorners, clipRange, fitDistance, orbitRadius } from './framing';
 import { type Axis, axisView, type Sign } from './gizmo';
-import { followScreenUp, glideLeft, stopGlide, turnCamera } from './rotation';
+import { followScreenUp, glideLeft, orbitAt, stopGlide, turnCamera } from './rotation';
 
 import type { TCameraPose } from '../types';
 
@@ -358,13 +358,19 @@ export abstract class SceneView implements ViewControls {
   };
 
   /** Drop what is left of a turn to an axis and of OrbitControls' easing, so that a view set now stays put. */
-  protected stopCamera(): void {
+  private stopCamera(): void {
     this.turn = null;
     stopGlide(this.controls);
   }
 
   /** The camera is set at once by the view, not moved a little by a gesture or a zoom: framed, or turned to an axis. */
   protected viewSet(): void {}
+
+  /** Stop the camera, and tell the content that the view sets it at once. */
+  protected settleCamera(): void {
+    this.stopCamera();
+    this.viewSet();
+  }
 
   // A gesture takes the camera over from a turn to an axis, keeping OrbitControls' easing.
   private onControlsStart = (): void => {
@@ -545,8 +551,7 @@ export abstract class SceneView implements ViewControls {
 
   resetView(): void {
     const pose = this.framedPose();
-    this.stopCamera();
-    this.viewSet();
+    this.settleCamera();
     this.setPose(pose);
   }
 
@@ -592,11 +597,8 @@ export abstract class SceneView implements ViewControls {
     o.right = half * aspect;
     o.zoom = zoom;
     o.updateProjectionMatrix();
-    const camera = this.camera;
-    camera.quaternion.copy(quaternion);
-    camera.position.set(0, 0, distance).applyQuaternion(quaternion).add(target);
-    followScreenUp(this.controls);
     this.controls.target.copy(target);
+    orbitAt(this.controls, quaternion, distance);
     this.controls.update();
     this.invalidate();
     this.updatePixelScale();
@@ -604,8 +606,7 @@ export abstract class SceneView implements ViewControls {
 
   /** Turn the camera about the target to view the cell from the tip of an axis, or from the opposite tip when it already does. */
   viewAlong(axis: Axis, sign: Sign): void {
-    this.stopCamera();
-    this.viewSet();
+    this.settleCamera();
     const from = this.camera.quaternion.clone();
     this.turn = { from, to: axisView(axis, sign, from), start: performance.now() };
     this.invalidate();

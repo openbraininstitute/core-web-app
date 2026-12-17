@@ -35,6 +35,7 @@ import { pointAtOffset } from '@/features/circuit-viewer/morphologies/sections';
 import { SectionType } from '@/features/circuit-viewer/section-type';
 import { DEFAULT_NEURON_COLOR } from '@/features/scan-config/components/color-by/palette';
 
+import { expectClose } from '../viewer-3d/orientation-utils';
 import { arrivalOf } from './arrival';
 import { PACKING } from './packed';
 
@@ -2518,9 +2519,7 @@ describe("the circuit viewer's nudge", () => {
     viewer.nudge();
     turnAt(inner, 300);
     const zoom = viewer.zoom;
-    (inner.controls as unknown as THREE.EventDispatcher<{ start: object }>).dispatchEvent({
-      type: 'start',
-    });
+    gesture(inner);
     turnAt(inner, 400);
     expect(viewer.zoom).toBe(zoom);
   });
@@ -2537,24 +2536,25 @@ describe("the circuit viewer's dendrogram", () => {
     now = 1000 + ms;
     return frames(inner);
   };
-  const cells = () => ({
-    positions: Float32Array.of(0, 50, 0, 100, 0, 0),
-    populations: [{ name: 'A', cells: 2 }],
-  });
-  /** That neuron, its dendrogram charted, beside a cell drawn as its soma. */
-  const charted = () =>
-    placeTrees(
-      { somas: cells(), orientations: null },
-      [null, treeOf(NEURON, { axons: true, chart: true })],
-      [0, 0, 0]
-    );
+  const charted = () => neuron(true);
   /** A view of them as the page opens one: the somas, then the morphologies in their place, framed on them. */
   const opened = () => {
     const made = make();
     const data = charted();
-    made.viewer.setSomas(cells());
+    made.viewer.setSomas(twoCells());
     made.viewer.setData(data, true);
     return { ...made, data };
+  };
+  const facing = new THREE.Quaternion();
+  /** The view turned to look along x, a quarter turn from facing the chart. */
+  const sideways = (viewer: CircuitMorphologyViewer, inner: Internals) => {
+    viewer.viewAlong(0, 1);
+    turnAt(inner, 400);
+  };
+  const chartOf = (data: CircuitMorphologyData) => {
+    const bounds = data.chart?.bounds;
+    if (!bounds) throw new Error('no chart');
+    return bounds;
   };
   /** The middle of `box`, where the view draws it. */
   const middleOf = (inner: Internals, { min, max }: { min: number[]; max: number[] }) =>
@@ -2563,6 +2563,8 @@ describe("the circuit viewer's dendrogram", () => {
       .multiplyScalar(0.5)
       .add(inner.uniforms.uShift.value);
   const mixOf = (inner: Internals) => inner.uniforms.uMix.value;
+  const framesOn = (inner: Internals, box: { min: number[]; max: number[] }) =>
+    expectClose(inner.controls.target, middleOf(inner, box));
 
   it('draws the dendrogram beside the morphology, and the morphology itself again where none was charted', () => {
     const { viewer, inner } = make();
@@ -2601,10 +2603,8 @@ describe("the circuit viewer's dendrogram", () => {
 
   it('morphs into it over 0.6 s, eased in and out, the camera moving with it to face the chart, and back', () => {
     const { viewer, inner, data } = opened();
-    viewer.viewAlong(0, 1);
-    turnAt(inner, 400);
+    sideways(viewer, inner);
     const side = { turn: inner.camera.quaternion.clone(), target: inner.controls.target.clone() };
-    const facing = new THREE.Quaternion();
     expect(side.turn.angleTo(facing)).toBeCloseTo(Math.PI / 2, 6);
     const controls = inner.controls as unknown as { enableRotate: boolean };
 
@@ -2619,9 +2619,7 @@ describe("the circuit viewer's dendrogram", () => {
     turnAt(inner, 600);
     expect(mixOf(inner)).toBe(1);
     expect(inner.camera.quaternion.angleTo(facing)).toBeLessThan(1e-6);
-    const bounds = data.chart?.bounds;
-    if (!bounds) throw new Error('no chart');
-    expect(inner.controls.target.distanceTo(middleOf(inner, bounds))).toBeLessThan(1e-6);
+    framesOn(inner, chartOf(data));
     turnAt(inner, 700);
     expect(turnAt(inner, 800)).toBe(0);
 
@@ -2632,34 +2630,24 @@ describe("the circuit viewer's dendrogram", () => {
     turnAt(inner, 1400);
     expect(mixOf(inner)).toBe(0);
     expect(inner.camera.quaternion.angleTo(side.turn)).toBeLessThan(1e-6);
-    expect(inner.controls.target.distanceTo(side.target)).toBeLessThan(1e-6);
+    expectClose(inner.controls.target, side.target);
   });
 
   it('frames the cells alone, not the dendrogram it does not show', () => {
     const { inner, data } = opened();
-    const chart = data.chart?.bounds;
-    if (!chart) throw new Error('no chart');
-    expect(middleOf(inner, chart).distanceTo(middleOf(inner, data.bounds))).toBeGreaterThan(1);
-    expect(inner.controls.target.distanceTo(middleOf(inner, data.bounds))).toBeLessThan(1e-6);
+    expect(middleOf(inner, chartOf(data)).distanceTo(middleOf(inner, data.bounds))).toBeGreaterThan(
+      1
+    );
+    framesOn(inner, data.bounds);
   });
 
   it('faces the chart at once where a gesture comes on the way in, and stops where it comes on the way out', () => {
     const { viewer, inner } = opened();
-    viewer.viewAlong(0, 1);
-    turnAt(inner, 400);
-    const facing = new THREE.Quaternion();
-    const controls = inner.controls as unknown as THREE.EventDispatcher<{
-      start: object;
-      end: object;
-    }>;
-    const gesture = () => {
-      controls.dispatchEvent({ type: 'start' });
-      controls.dispatchEvent({ type: 'end' });
-    };
+    sideways(viewer, inner);
     now = 1000;
     viewer.setDendrogram(true);
     turnAt(inner, 300);
-    gesture();
+    gesture(inner);
     expect(inner.camera.quaternion.angleTo(facing)).toBeLessThan(1e-6);
     turnAt(inner, 600);
     expect(mixOf(inner)).toBe(1);
@@ -2669,7 +2657,7 @@ describe("the circuit viewer's dendrogram", () => {
     turnAt(inner, 900);
     const halfway = inner.camera.quaternion.clone();
     expect(halfway.angleTo(facing)).toBeCloseTo(Math.PI / 4, 4);
-    gesture();
+    gesture(inner);
     turnAt(inner, 1200);
     expect(mixOf(inner)).toBe(0);
     expect(inner.camera.quaternion.angleTo(halfway)).toBeLessThan(1e-6);
@@ -2678,32 +2666,27 @@ describe("the circuit viewer's dendrogram", () => {
   it('opened on the dendrogram before it is charted, faces the eye, then frames the chart', () => {
     const { viewer, inner } = make();
     const data = charted();
-    viewer.setSomas(cells());
-    viewer.viewAlong(0, 1);
-    turnAt(inner, 400);
-    expect(inner.camera.quaternion.angleTo(new THREE.Quaternion())).toBeCloseTo(Math.PI / 2, 6);
+    viewer.setSomas(twoCells());
+    sideways(viewer, inner);
+    expect(inner.camera.quaternion.angleTo(facing)).toBeCloseTo(Math.PI / 2, 6);
     viewer.setDendrogram(true);
-    expect(inner.camera.quaternion.angleTo(new THREE.Quaternion())).toBeLessThan(1e-6);
+    expect(inner.camera.quaternion.angleTo(facing)).toBeLessThan(1e-6);
     viewer.setData(data, true);
-    const chart = data.chart?.bounds;
-    if (!chart) throw new Error('no chart');
-    expect(inner.controls.target.distanceTo(middleOf(inner, chart))).toBeLessThan(1e-6);
+    framesOn(inner, chartOf(data));
   });
 
   it('opened on the dendrogram, frames it, and frames the cells on the way back', () => {
     const { viewer, inner } = make();
     const data = charted();
-    viewer.setSomas(cells());
+    viewer.setSomas(twoCells());
     viewer.setDendrogram(true);
     viewer.setData(data, true);
-    const chart = data.chart?.bounds;
-    if (!chart) throw new Error('no chart');
-    expect(inner.controls.target.distanceTo(middleOf(inner, chart))).toBeLessThan(1e-6);
+    framesOn(inner, chartOf(data));
     turnAt(inner, 600);
     viewer.setDendrogram(false);
     turnAt(inner, 1200);
     expect(mixOf(inner)).toBe(0);
-    expect(inner.controls.target.distanceTo(middleOf(inner, data.bounds))).toBeLessThan(1e-6);
+    framesOn(inner, data.bounds);
   });
 
   it('takes the markers along, on the same share of the same segment', () => {
@@ -2778,19 +2761,29 @@ const NEURON: Sections = [
   },
 ];
 
-/** A cell with no morphology, then that neuron, unturned, 100 µm along x, around the origin. */
-const neuron = () =>
+/** The somas of a cell with no morphology and of that neuron, 100 µm along x. */
+const twoCells = () => ({
+  positions: Float32Array.of(0, 50, 0, 100, 0, 0),
+  populations: [{ name: 'A', cells: 2 }],
+});
+
+/** A cell with no morphology, then that neuron, unturned, 100 µm along x, around the origin; with `chart`, charted. */
+const neuron = (chart = false) =>
   placeTrees(
-    {
-      somas: {
-        positions: Float32Array.of(0, 50, 0, 100, 0, 0),
-        populations: [{ name: 'A', cells: 2 }],
-      },
-      orientations: null,
-    },
-    [null, treeOf(NEURON, { axons: true })],
+    { somas: twoCells(), orientations: null },
+    [null, treeOf(NEURON, { axons: true, chart })],
     [0, 0, 0]
   );
+
+/** A gesture on the view, begun and ended. */
+function gesture(inner: Internals): void {
+  const controls = inner.controls as unknown as THREE.EventDispatcher<{
+    start: object;
+    end: object;
+  }>;
+  controls.dispatchEvent({ type: 'start' });
+  controls.dispatchEvent({ type: 'end' });
+}
 
 /** Where the view draws a point of its frame, in CSS pixels. */
 function onScreen(inner: Internals, at: [number, number, number]): [number, number] {

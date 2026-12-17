@@ -47,9 +47,22 @@ export function turnCamera(
   t: number
 ): void {
   const camera = controls.object;
-  const target = controls.target;
-  const d = camera.position.distanceTo(target);
-  camera.quaternion.slerpQuaternions(from, to, THREE.MathUtils.smoothstep(t, 0, 1));
-  camera.position.set(0, 0, d).applyQuaternion(camera.quaternion).add(target);
+  const d = camera.position.distanceTo(controls.target);
+  orbitAt(
+    controls,
+    camera.quaternion.slerpQuaternions(from, to, THREE.MathUtils.smoothstep(t, 0, 1)),
+    d
+  );
+}
+
+/** Stand the camera `distance` from the target, turned by `quaternion`, its up the screen's. */
+export function orbitAt(
+  controls: OrbitControls,
+  quaternion: THREE.Quaternion,
+  distance: number
+): void {
+  const camera = controls.object;
+  camera.quaternion.copy(quaternion);
+  camera.position.set(0, 0, distance).applyQuaternion(quaternion).add(controls.target);
   followScreenUp(controls);
 }

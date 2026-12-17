@@ -173,7 +173,8 @@ function quads(geometry: THREE.InstancedBufferGeometry, material: THREE.Material
 /** The segments' quads of morphologies read whole. */
 function segmentGeometry(data: CircuitMorphologyData): THREE.InstancedBufferGeometry {
   const ends = new THREE.InstancedInterleavedBuffer(data.segments, 8);
-  // Without a dendrogram the same buffer stands for it, and the morph moves nothing.
+  // Without a dendrogram the same buffer stands for it, and the morph moves nothing. On WebGPU no material may draw
+  // this and a charted geometry: its pipeline cache keeps the buffer layout it first met.
   const charted = data.chart ? new THREE.InstancedInterleavedBuffer(data.chart.segments, 8) : ends;
   return segmentAttributes(
     quadGeometry(data.segmentCells.length),
@@ -263,10 +264,9 @@ function placedSomas(
     }
     cells[placed++] = cell;
   }
-  const placedSpheres = spheres.subarray(0, 4 * placed);
   return {
-    spheres: placedSpheres,
-    charts: charts === spheres ? placedSpheres : charts.subarray(0, 4 * placed),
+    spheres: spheres.subarray(0, 4 * placed),
+    charts: charts.subarray(0, 4 * placed),
     cells: cells.subarray(0, placed),
   };
 }
@@ -520,15 +520,8 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   private nudging: { start: number; rest: number; set: number } | null = null;
   /** Where the last framing left the camera. */
   private framedAt: TCameraPose | null = null;
-  /**
-   * The camera moving with the morph: the pose it set off from and the one it goes to; going back to the cell, the
-   * framing to keep once there.
-   */
-  private glide: {
-    from: TCameraPose;
-    to: TCameraPose;
-    back: { framedAt: TCameraPose | null } | null;
-  } | null = null;
+  /** The camera moving with the morph: the pose it set off from and the one it goes to. */
+  private glide: { from: TCameraPose; to: TCameraPose } | null = null;
   /** The view of the cell the dendrogram was opened from, and its framing: closing the dendrogram goes back to it. */
   private away: { pose: TCameraPose; framedAt: TCameraPose | null } | null = null;
   protected readonly spiking = new SpikeClock();
@@ -1299,17 +1292,19 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     if (!cloud || !table) return super.framedPose();
     if (layer) {
       const { data } = layer;
-      if (data.chart && this.morph.target === 1)
-        return this.poseOnBox(this.shifted(data.chart.bounds));
+      const laid =
+        data.chart && this.morph.target === 1
+          ? { ...data.chart, segmentCells: data.segmentCells }
+          : data;
       const shown = table.hides ? (cell: number) => table.shown(cell) : undefined;
       // A pack's segments are in its chunks, out of the extent's reach: the boxes of its populations stand in for them,
       // or its bounds where it has no boxes.
       const drawn = data.chunks
         ? packExtent(data, (type) => type !== this.uniforms.uHidden.value, shown)
         : shown
-          ? morphologiesExtent(data, shown)
+          ? morphologiesExtent(laid, shown)
           : null;
-      return this.poseOnBox(this.shifted(drawn ?? data.bounds));
+      return this.poseOnBox(this.shifted(drawn ?? laid.bounds));
     }
     const shown = table.hides ? somasBox(cloud.somas.positions, (cell) => table.shown(cell)) : null;
     const drawn = shown ?? cloud.box;
@@ -1696,9 +1691,8 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   }
 
   /**
-   * Sets the camera off with the morph: into the dendrogram, to frame it, keeping the view of the cell it leaves; out
-   * of it, back to that view, or to frame the cell where there is none. Without a dendrogram yet, opening it frames
-   * the view at once, facing the eye.
+   * Sets the camera off with the morph: to frame the dendrogram, or back to the view of the cell it was opened from.
+   * Without a dendrogram yet, frames at once.
    */
   private glideWithMorph(shown: boolean): void {
     this.glide = null;
@@ -1708,13 +1702,8 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     }
     if (shown) this.away ??= { pose: this.pose(), framedAt: this.framedAt };
     const back = shown ? null : this.away;
-    this.stopCamera();
-    this.viewSet();
-    this.glide = {
-      from: this.pose(),
-      to: back?.pose ?? this.framedPose(),
-      back: back && { framedAt: back.framedAt },
-    };
+    this.settleCamera();
+    this.glide = { from: this.pose(), to: back?.pose ?? this.framedPose() };
   }
 
   /**
@@ -1743,8 +1732,9 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     this.setPose(poseBetween(glide.from, glide.to, t));
     if (t < 1) return;
     this.glide = null;
-    this.framedAt = glide.back ? glide.back.framedAt : this.pose();
-    if (glide.back) this.away = null;
+    const back = this.morph.target === 0 ? this.away : null;
+    this.framedAt = back ? back.framedAt : this.pose();
+    if (back) this.away = null;
   }
 
   nudge(): void {
@@ -2071,9 +2061,9 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     const all = new THREE.Box3();
     const box = this.cloud?.box;
     if (box) all.copy(this.somaBox(box, this.cloudUniforms.uRadius.value * (1 + GLOW_SWELL)));
-    if (this.layer) all.union(this.shifted(this.layer.data.bounds));
-    const chart = this.layer?.data.chart;
-    if (chart) all.union(this.shifted(chart.bounds));
+    const data = this.layer?.data;
+    if (data) all.union(this.shifted(data.bounds));
+    if (data?.chart) all.union(this.shifted(data.chart.bounds));
     if (!all.isEmpty()) this.bounds.copy(all);
     growRoundDots(all, this.electrodeGroups, this.centre, this.electrodeUniforms.uRadius.value);
     if (this.voxelSet) growRoundVoxels(all, this.voxelSet.layer, this.centre);
