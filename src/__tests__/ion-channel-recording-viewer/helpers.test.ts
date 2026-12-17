@@ -15,27 +15,26 @@ const PLOT: IonChannelRecordingPlot = {
 
 describe('plotLayout', () => {
   it('gives both axes a title object with the plot labels', () => {
-    const layout = plotLayout(PLOT);
-
-    expect(layout.xaxis?.title).toMatchObject({ text: 'Time (ms)' });
-    expect(layout.yaxis?.title).toMatchObject({ text: 'Current (nA)' });
+    expect(plotLayout(PLOT)).toMatchObject({
+      xaxis: { title: { text: 'Time (ms)' } },
+      yaxis: { title: { text: 'Current (nA)' } },
+    });
   });
 
   it('gives empty titles when there is no plot yet', () => {
-    const layout = plotLayout(undefined);
-
-    expect(layout.xaxis?.title).toMatchObject({ text: '' });
-    expect(layout.yaxis?.title).toMatchObject({ text: '' });
+    expect(plotLayout(undefined)).toMatchObject({
+      xaxis: { title: { text: '' } },
+      yaxis: { title: { text: '' } },
+    });
   });
 });
 
 describe('apWaveformInMillivolts', () => {
   it('returns the AP waveform voltage in mV', () => {
-    const waveform = apWaveformInMillivolts();
+    const { x, y } = apWaveformInMillivolts();
 
-    expect(waveform).not.toBeNull();
-    expect(waveform?.x).toHaveLength(waveform?.y.length ?? 0);
-    expect(Math.min(...(waveform?.y ?? []))).toBeCloseTo(-68.14, 1);
-    expect(Math.max(...(waveform?.y ?? []))).toBeCloseTo(33.66, 1);
+    expect(x).toHaveLength(y.length);
+    expect(Math.min(...y)).toBeCloseTo(-68.14, 1);
+    expect(Math.max(...y)).toBeCloseTo(33.66, 1);
   });
 });

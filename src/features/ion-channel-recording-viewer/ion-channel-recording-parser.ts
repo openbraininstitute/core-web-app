@@ -135,11 +135,10 @@ export class IonChannelRecordingParser extends H5Parser {
     if (!command) return plot;
 
     const palette = createPalette(linesPerPlot);
-    const apWaveform = command === 'APWaveform_50KHz' ? apWaveformInMillivolts() : null;
-    if (apWaveform) {
+    if (command === 'APWaveform_50KHz') {
       // Special case. We have a constant plot for that.
       plot.lines.push({
-        ...apWaveform,
+        ...apWaveformInMillivolts(),
         id: 'Single line',
         color: '#000',
       });

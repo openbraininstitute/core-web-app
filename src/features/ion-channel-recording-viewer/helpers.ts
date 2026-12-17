@@ -1,4 +1,4 @@
-import { isType } from '@/util/type-guards';
+import { convertVoltageSeries } from '@/util/explore-section/plotHelpers';
 
 import APWaveform_50KHz from './APWaveform_50KHz.json';
 
@@ -18,13 +18,6 @@ function axisTitle(text = '') {
   return { text, font: { size: 12 } };
 }
 
-/** The AP waveform stimulus with its voltage in mV, like the command-based stimuli. */
-export function apWaveformInMillivolts(): { x: number[]; y: number[] } | null {
-  if (!isCoordinates(APWaveform_50KHz)) return null;
-
-  return { x: APWaveform_50KHz.x, y: APWaveform_50KHz.y.map((volts) => volts * 1e3) };
-}
-
-function isCoordinates(data: unknown): data is { x: number[]; y: number[] } {
-  return isType(data, { x: ['array', 'number'], y: ['array', 'number'] });
+export function apWaveformInMillivolts() {
+  return { x: APWaveform_50KHz.x, y: convertVoltageSeries(APWaveform_50KHz.y, 'mV') };
 }
