@@ -149,12 +149,21 @@ describe('filterOptionLabeler — facet options with formatLabel', () => {
     expect(summarizeFilter(setEntry(['Kv10.1']), labelOf)).toBe('Kv10.1');
   });
 
-  it('names a bucket stored by its id, or by its tag-stripped label, as the picker does', () => {
+  it('names a bucket stored by its id, or by its tag-stripped label, without the markup', () => {
     const labelOf = filterOptionLabeler(FORMATTED, {
       mtype: [{ id: 'uuid-k', label: 'K<SUB>v</SUB>10.1', count: 1 }],
     });
-    expect(labelOf?.('uuid-k')).toBe('M-type K<SUB>v</SUB>10.1');
-    expect(labelOf?.('Kv10.1')).toBe('M-type K<SUB>v</SUB>10.1');
+    expect(labelOf?.('uuid-k')).toBe('M-type Kv10.1');
+    expect(labelOf?.('Kv10.1')).toBe('M-type Kv10.1');
+  });
+
+  it('names a markup bucket the same before and after the facets load', () => {
+    const before = filterOptionLabeler(FORMATTED)?.('Kv10.1');
+    const after = filterOptionLabeler(FORMATTED, {
+      mtype: [{ id: 'uuid-k', label: 'K<SUB>v</SUB>10.1', count: 1 }],
+    })?.('Kv10.1');
+    expect(before).toBe('M-type Kv10.1');
+    expect(after).toBe(before);
   });
 });
 

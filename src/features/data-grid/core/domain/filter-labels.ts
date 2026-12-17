@@ -51,13 +51,14 @@ export function filterOptionLabeler(
   const buckets = facets?.[target.facetKey ?? target.field];
   if (!buckets?.length) {
     // before the facets arrive, a stored value is taken as the bucket label it was picked as
-    return formatLabel ? (raw) => formatLabel(raw) : undefined;
+    return formatLabel ? (raw) => formatLabel(raw).replace(TAG, '') : undefined;
   }
   // a stored value is the bucket label (tag-stripped on the wire) or, in old state, its id;
-  // a value that is no bucket, such as typed text, keeps its raw form
+  // a value that is no bucket, such as typed text, keeps its raw form. A chip is plain text,
+  // so a formatted name drops the markup, and reads the same before and after facets load.
   const byValue = new Map<string, string>();
   for (const b of buckets) {
-    const label = formatLabel ? formatLabel(b.label) : b.label;
+    const label = formatLabel ? formatLabel(b.label).replace(TAG, '') : b.label;
     byValue.set(b.label, label);
     byValue.set(b.id, label);
     // without formatLabel a tag-stripped value already reads as itself; mapping it to the

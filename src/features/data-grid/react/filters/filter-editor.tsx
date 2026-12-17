@@ -621,7 +621,11 @@ function SingleChoiceList({
               size={14}
               className={cn('shrink-0 text-primary-8', !picked && 'invisible')}
             />
-            <span className="flex-1 truncate text-primary-8">{o.label}</span>
+            {hasSubSupMarkup(o.label) ? (
+              <SafeSubSupHtml html={o.label} className="flex-1 truncate text-primary-8" />
+            ) : (
+              <span className="flex-1 truncate text-primary-8">{o.label}</span>
+            )}
             {o.count != null && (
               <span className="shrink-0 rounded-full bg-gray-100 px-1.5 text-[11px] text-gray-500">
                 {o.count}
