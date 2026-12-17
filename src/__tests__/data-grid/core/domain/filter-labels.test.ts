@@ -157,6 +157,14 @@ describe('filterOptionLabeler — facet options with formatLabel', () => {
     expect(labelOf?.('Kv10.1')).toBe('M-type Kv10.1');
   });
 
+  it('drops the markup a formatLabel adds, before the facets load', () => {
+    const MARKED: IFilterTarget = {
+      ...MTYPE,
+      options: { kind: FilterOptionsKind.Facets, formatLabel: (label) => `<b>${label}</b>` },
+    };
+    expect(filterOptionLabeler(MARKED)?.('Kv10.1')).toBe('Kv10.1');
+  });
+
   it('names a markup bucket the same before and after the facets load', () => {
     const before = filterOptionLabeler(FORMATTED)?.('Kv10.1');
     const after = filterOptionLabeler(FORMATTED, {
