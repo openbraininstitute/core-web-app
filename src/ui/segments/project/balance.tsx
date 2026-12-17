@@ -61,7 +61,6 @@ export function Wallet() {
           aria-disabled={isLoading || isError}
         >
           <Link
-            prefetch
             href={`${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/credits`}
             className="inline-block"
           >

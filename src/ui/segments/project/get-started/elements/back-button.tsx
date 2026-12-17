@@ -29,7 +29,7 @@ export function BackButton({ list, toBack, className }: Props) {
       )}
     >
       <Button asChild rounded className="shadow-md size-10! border border-neutral-2" variant="icon">
-        <Link prefetch href={toBack} className="text-primary-8">
+        <Link href={toBack} className="text-primary-8">
           <RiArrowLeftLongLine className="text-primary-8 " />
         </Link>
       </Button>
