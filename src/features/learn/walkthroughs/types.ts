@@ -49,6 +49,17 @@ export interface IPinnedWalkthrough {
   open: boolean;
   /** The window's width, px, once it has been dragged to another. */
   width?: number;
+  playing?: boolean;
+}
+
+export interface IAutoplayOptions {
+  at: number;
+  frames: TWalkthroughFrame[];
+  playing: boolean;
+  /** False keeps the play state but stops the clock, while its frames are out of sight. */
+  visible?: boolean;
+  goTo: (at: number) => void;
+  setPlaying: (playing: boolean) => void;
 }
 
 export type TResizeSide = (typeof ResizeSide)[keyof typeof ResizeSide];

@@ -1,6 +1,6 @@
 'use client';
 
-import { RiCursorFill } from '@remixicon/react';
+import { RiCursorFill, RiPauseFill, RiPlayFill } from '@remixicon/react';
 import { useEffect, useRef } from 'react';
 import { match } from 'ts-pattern';
 
@@ -259,5 +259,35 @@ export function WalkthroughStage({
       )}
       <FrameProgress at={at} count={frames.length} time={playing} />
     </div>
+  );
+}
+
+export function PlayButton({
+  playing,
+  onClick,
+  testId,
+  className,
+}: {
+  playing: boolean;
+  onClick: () => void;
+  testId: string;
+  className?: string;
+}) {
+  const Icon = playing ? RiPauseFill : RiPlayFill;
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      aria-label={playing ? 'Pause' : 'Play'}
+      aria-pressed={playing}
+      title={playing ? 'Pause' : 'Play it through'}
+      onClick={onClick}
+      className={cn(
+        'border-neutral-2 text-primary-8 hover:bg-primary-0 flex shrink-0 items-center justify-center rounded-full border',
+        className
+      )}
+    >
+      <Icon className="size-[1.1em]" />
+    </button>
   );
 }

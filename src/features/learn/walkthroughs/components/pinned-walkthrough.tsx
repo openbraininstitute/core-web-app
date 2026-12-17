@@ -8,7 +8,7 @@ import {
   RiSubtractLine,
   RiUnpinLine,
 } from '@remixicon/react';
-import { useAtom } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { AnimatePresence, motion, useDragControls, useMotionValue } from 'motion/react';
 import Link from 'next/link';
 import { Fragment, type PointerEvent, type ReactNode, useRef, useState } from 'react';
@@ -16,18 +16,24 @@ import { Fragment, type PointerEvent, type ReactNode, useRef, useState } from 'r
 import { config } from '@/config';
 import { learnPagePath } from '@/features/learn/courses/catalogue';
 import {
+  PlayButton,
   WalkthroughCallout,
   WalkthroughStage,
 } from '@/features/learn/walkthroughs/components/walkthrough-stage';
 import { ResizeSide } from '@/features/learn/walkthroughs/constants';
 import { WALKTHROUGHS } from '@/features/learn/walkthroughs/content';
 import { stepTitle, walkthroughFrames } from '@/features/learn/walkthroughs/helpers';
+import { useAutoplay } from '@/features/learn/walkthroughs/hooks/use-autoplay';
 import { pinnedWalkthroughAtom } from '@/features/learn/walkthroughs/pinned';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { usePanelState } from '@/ui/segments/ai/hooks';
 import { cn } from '@/utils/css-class';
 
-import type { TResizeSide } from '@/features/learn/walkthroughs/types';
+import type {
+  IPinnedWalkthrough,
+  TResizeSide,
+  TWalkthrough,
+} from '@/features/learn/walkthroughs/types';
 
 const WIDTH = { start: 540, least: 320 };
 
@@ -60,8 +66,14 @@ function HeaderButton({
   );
 }
 
-export function PinnedWalkthrough() {
-  const [pinned, setPinned] = useAtom(pinnedWalkthroughAtom);
+function PinnedPanel({
+  pinned,
+  walkthrough,
+}: {
+  pinned: IPinnedWalkthrough;
+  walkthrough: TWalkthrough;
+}) {
+  const setPinned = useSetAtom(pinnedWalkthroughAtom);
   const { virtualLabId, projectId } = useWorkspace();
   const { isFullscreen } = usePanelState();
   const bounds = useRef<HTMLDivElement>(null);
@@ -72,17 +84,25 @@ export function PinnedWalkthrough() {
   const box = useRef<HTMLElement>(null);
   const [dragged, setDragged] = useState<number | null>(null);
 
-  const walkthrough = WALKTHROUGHS.find((w) => w.id === pinned?.id);
-  if (!pinned || !walkthrough) return null;
-
   const frames = walkthroughFrames(walkthrough);
-  const at = Math.min(Math.max(Math.trunc(pinned.at) || 0, 0), frames.length - 1);
+  const end = frames.length - 1;
+  const at = Math.min(Math.max(Math.trunc(pinned.at) || 0, 0), end);
+  const playing = pinned.playing === true;
+  const goTo = (next: number) =>
+    setPinned((current) => current && { ...current, at: Math.min(Math.max(next, 0), end) });
+  const { time, toggle: play } = useAutoplay({
+    at,
+    frames,
+    playing,
+    visible: pinned.open && !isFullscreen,
+    goTo,
+    setPlaying: (on) => setPinned((current) => current && { ...current, playing: on }),
+  });
+
   const now = frames[at];
-  const last = at === frames.length - 1;
+  const last = at === end;
   const { spec } = walkthrough;
   const step = `Step ${now.step + 1} of ${spec.steps.length}`;
-  const goTo = (next: number) =>
-    setPinned({ ...pinned, at: Math.min(Math.max(next, 0), frames.length - 1) });
   const width = dragged ?? pinned.width ?? WIDTH.start;
 
   const resize = (side: TResizeSide) => (e: PointerEvent<HTMLDivElement>) => {
@@ -188,6 +208,7 @@ export function PinnedWalkthrough() {
                 walkthrough={walkthrough}
                 at={at}
                 onNext={() => goTo(at + 1)}
+                playing={time}
                 small
                 className="w-full rounded-[10px]"
               />
@@ -213,6 +234,12 @@ export function PinnedWalkthrough() {
                   <RiArrowLeftLine className="size-[15px]" />
                   Back
                 </button>
+                <PlayButton
+                  playing={playing}
+                  onClick={play}
+                  testId="pinned-walkthrough-play"
+                  className="size-[34px] text-[14.5px]"
+                />
                 <span className="flex-1 text-center text-[12px] text-neutral-4 tabular-nums">
                   {at + 1} / {frames.length}
                 </span>
@@ -284,4 +311,11 @@ export function PinnedWalkthrough() {
       </AnimatePresence>
     </div>
   );
+}
+
+export function PinnedWalkthrough() {
+  const pinned = useAtomValue(pinnedWalkthroughAtom);
+  const walkthrough = WALKTHROUGHS.find((w) => w.id === pinned?.id);
+  if (!pinned || !walkthrough) return null;
+  return <PinnedPanel pinned={pinned} walkthrough={walkthrough} />;
 }

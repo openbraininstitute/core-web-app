@@ -6,8 +6,6 @@ import {
   RiArrowRightLine,
   RiArrowRightSLine,
   RiDownloadLine,
-  RiPauseFill,
-  RiPlayFill,
   RiPushpinLine,
   RiUnpinLine,
 } from '@remixicon/react';
@@ -19,16 +17,19 @@ import { useEffect, useState } from 'react';
 
 import { config } from '@/config';
 import { listBox } from '@/features/learn/helpers';
-import { WalkthroughStage } from '@/features/learn/walkthroughs/components/walkthrough-stage';
+import {
+  PlayButton,
+  WalkthroughStage,
+} from '@/features/learn/walkthroughs/components/walkthrough-stage';
 import { WalkthroughView } from '@/features/learn/walkthroughs/constants';
 import { WALKTHROUGHS } from '@/features/learn/walkthroughs/content';
 import {
-  frameTime,
   pageHref,
   plainFirstLine,
   stepTitle,
   walkthroughFrames,
 } from '@/features/learn/walkthroughs/helpers';
+import { useAutoplay } from '@/features/learn/walkthroughs/hooks/use-autoplay';
 import { pinnedWalkthroughAtom } from '@/features/learn/walkthroughs/pinned';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
@@ -229,20 +230,15 @@ export function WalkthroughCard({
   const last = at === frames.length - 1;
   const next = () => setAt((i) => Math.min(i + 1, frames.length - 1));
   const [playing, setPlaying] = useState(false);
-  const time = playing ? frameTime(now) : null;
-  useEffect(() => {
-    if (time === null) return;
-    const timer = setTimeout(() => {
-      if (last) setPlaying(false);
-      else setAt((i) => i + 1);
-    }, time);
-    return () => clearTimeout(timer);
-  }, [time, last]);
-  const play = () => {
-    if (last) setAt(0);
-    setPlaying((on) => !on || last);
-  };
   const [view, setView] = useState<TWalkthroughView>(WalkthroughView.Steps);
+  const { time, toggle: play } = useAutoplay({
+    at,
+    frames,
+    playing,
+    visible: view === WalkthroughView.Steps,
+    goTo: setAt,
+    setPlaying,
+  });
   const pdf = useWalkthroughPdf(walkthrough, view === WalkthroughView.Pdf);
   const tryIt = pageHref(spec.page, `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}`);
 
@@ -291,6 +287,7 @@ export function WalkthroughCard({
           data-testid="learn-walkthrough-unpin"
           onClick={() => {
             setAt(Math.min(Math.max(pinned.at, 0), frames.length - 1));
+            setPlaying(pinned.playing ?? false);
             setView(WalkthroughView.Steps);
             setPinned(null);
           }}
@@ -355,21 +352,12 @@ export function WalkthroughCard({
           )}
           {view === WalkthroughView.Steps && (
             <>
-              <button
-                type="button"
-                data-testid="learn-walkthrough-play"
-                aria-label={playing ? 'Pause' : 'Play'}
-                aria-pressed={playing}
-                title={playing ? 'Pause' : 'Play it through'}
+              <PlayButton
+                playing={playing}
                 onClick={play}
-                className="border-neutral-2 text-primary-8 hover:bg-primary-0 flex size-[38px] items-center justify-center rounded-full border"
-              >
-                {playing ? (
-                  <RiPauseFill className="size-[18px]" />
-                ) : (
-                  <RiPlayFill className="size-[18px]" />
-                )}
-              </button>
+                testId="learn-walkthrough-play"
+                className="size-[38px] text-[16px]"
+              />
               <button
                 type="button"
                 data-testid="learn-walkthrough-back"
@@ -403,7 +391,7 @@ export function WalkthroughCard({
             aria-label="Pin to the side"
             title="Pin to the side, to follow it over any page"
             data-testid="learn-walkthrough-pin"
-            onClick={() => setPinned({ id: walkthrough.id, at, open: false })}
+            onClick={() => setPinned({ id: walkthrough.id, at, open: false, playing })}
             className="border-neutral-2 text-primary-8 hover:bg-primary-0 flex size-[38px] items-center justify-center rounded-full border"
           >
             <RiPushpinLine className="size-[18px]" />
