@@ -8,6 +8,7 @@ import { Loader } from '@/components/loader';
 import { retryAtlasViewer, useAtlasViewer } from '@/features/brain-atlas-viewer/use-atlas-viewer';
 import { speciesSelectionModeAtom } from '@/features/brain-region-hierarchy/context';
 import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
+import { Button } from '@/ui/molecules/button';
 import { ATLAS_ZOOM, morphAtlasOnCompositor } from '@/ui/segments/explore/atlas-morph';
 import { cn } from '@/utils/css-class';
 import { logError } from '@/utils/logger';
@@ -49,13 +50,9 @@ function AtlasLoadFailed({ error, onDark }: { error: Error; onDark: boolean }) {
       )}
     >
       <span>The 3D atlas could not load.</span>
-      <button
-        type="button"
-        onClick={retryAtlasViewer}
-        className="bg-white text-primary-9 hover:bg-primary-1 rounded-full px-3 py-1 font-semibold transition-colors"
-      >
+      <Button type="button" rounded variant="outline" size="sm" onClick={retryAtlasViewer}>
         Try again
-      </button>
+      </Button>
     </div>
   );
 }
