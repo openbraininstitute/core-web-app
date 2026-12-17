@@ -49,8 +49,8 @@ export const VisibilityBadge: Record<TVisibility, TBadgeSpec> = {
   [Visibility.Private]: { icon: 'people', tone: IconBadgeTone.Project },
 };
 export const VisibilityHint = {
-  [Visibility.Public]: 'Anyone on the platform can see and use it.',
-  [Visibility.Private]: 'Only members of its project can see it.',
+  [Visibility.Public]: 'Anyone on the platform can view and use it (read-only).',
+  [Visibility.Private]: 'Only project members can view, use, and edit it.',
 } as const;
 const VISIBILITIES: ReadonlyArray<TVisibility> = Object.values(Visibility);
 
@@ -60,15 +60,15 @@ export function shownVisibilities(value: TFilterValue | undefined): TVisibility[
   return VISIBILITIES.filter((v) => value.values.includes(v));
 }
 
-/** `shown` with `visibility` turned on or off, or null when that would hide every row. */
+/** Clicking `visibility`: with all shown, only it stays; a hidden one brings all back; null when it is the only one shown. */
 export function toggledVisibility(
   shown: ReadonlyArray<TVisibility>,
   visibility: TVisibility
 ): TVisibility[] | null {
-  const next = shown.includes(visibility)
-    ? shown.filter((v) => v !== visibility)
+  if (shown.length === VISIBILITIES.length) return [visibility];
+  return shown.includes(visibility)
+    ? null
     : VISIBILITIES.filter((v) => v === visibility || shown.includes(v));
-  return next.length > 0 ? next : null;
 }
 
 /** The Visibility filter entry that shows `shown`; null clears it when every one is shown. */

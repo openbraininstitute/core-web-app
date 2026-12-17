@@ -101,7 +101,7 @@ describe('VisibilityHeader', () => {
     return controller;
   }
 
-  it('hides public rows in one click, shows them again, and keeps one shown', () => {
+  it('shows only public rows in one click, shows both again, and keeps one shown', () => {
     const controller = renderHeader();
     const publicToggle = screen.getByTestId('visibility-toggle-public');
     const privateToggle = screen.getByTestId('visibility-toggle-private');
@@ -110,18 +110,18 @@ describe('VisibilityHeader', () => {
     fireEvent.click(publicToggle);
     expect(controller.store.getSnapshot().filters.visibility?.value).toEqual({
       kind: 'set',
-      values: ['private'],
+      values: ['public'],
     });
-    expect(publicToggle.getAttribute('aria-pressed')).toBe('false');
-    expect(privateToggle.getAttribute('aria-disabled')).toBe('true');
-
-    fireEvent.click(privateToggle);
-    expect(controller.store.getSnapshot().filters.visibility?.value).toEqual({
-      kind: 'set',
-      values: ['private'],
-    });
+    expect(privateToggle.getAttribute('aria-pressed')).toBe('false');
+    expect(publicToggle.getAttribute('aria-disabled')).toBe('true');
 
     fireEvent.click(publicToggle);
+    expect(controller.store.getSnapshot().filters.visibility?.value).toEqual({
+      kind: 'set',
+      values: ['public'],
+    });
+
+    fireEvent.click(privateToggle);
     expect(controller.store.getSnapshot().filters.visibility).toBeUndefined();
   });
 });

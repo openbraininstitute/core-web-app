@@ -168,8 +168,9 @@ describe('Visibility header toggles', () => {
     expect(shownVisibilities(set(['private']))).toEqual(['private']);
   });
 
-  it('turns one off, turns it back on, and never hides both', () => {
-    expect(toggledVisibility(['public', 'private'], 'public')).toEqual(['private']);
+  it('keeps only the clicked one, brings the other back, and never hides both', () => {
+    expect(toggledVisibility(['public', 'private'], 'public')).toEqual(['public']);
+    expect(toggledVisibility(['public', 'private'], 'private')).toEqual(['private']);
     expect(toggledVisibility(['private'], 'public')).toEqual(['public', 'private']);
     expect(toggledVisibility(['private'], 'private')).toBeNull();
   });
