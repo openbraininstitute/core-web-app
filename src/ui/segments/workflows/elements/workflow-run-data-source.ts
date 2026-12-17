@@ -10,10 +10,7 @@ import type { TEntitycoreParams } from '@/features/data-grid/bindings/entitycore
 import type { IGridDataSource, IGridQuery, IGridSchema, TFacets } from '@/features/data-grid/core';
 import type { WorkspaceContext } from '@/types/common';
 
-/**
- * The `/entity/workflow-run` params of a grid query: a pasted UUID searches by id, and the
- * Category filter becomes the workflow types it stands for.
- */
+/** The `/entity/workflow-run` params of a grid query. */
 export function serializeWorkflowRunQuery(
   query: IGridQuery,
   schema: IGridSchema<IWorkflowRun>
@@ -23,10 +20,7 @@ export function serializeWorkflowRunQuery(
   );
 }
 
-/**
- * One `/entity/workflow-run` page per request, with the facets in a request of their own,
- * and one more while a Type is picked: the Type options are counted without it.
- */
+/** Rows and facets in separate requests; the Type facet is counted without the Type filter. */
 export function createWorkflowRunDataSource({
   schema,
   context,
@@ -56,7 +50,6 @@ export function createWorkflowRunDataSource({
       const { [WORKFLOW_RUN_TYPE_COLUMN]: typeFilter, ...otherFilters } = query.filters;
       if (!typeFilter) return facetsOf(query);
 
-      // the Type options ignore the Type filter, so another type is one tick away
       const [facets, withoutType] = await Promise.all([
         facetsOf(query),
         facetsOf({ ...query, filters: otherFilters }),

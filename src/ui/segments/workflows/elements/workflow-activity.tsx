@@ -27,11 +27,9 @@ import {
   WorkflowHoverCard,
 } from '@/ui/segments/workflows/elements/workflow-activity-cells';
 import { buildWorkflowActivitySchema } from '@/ui/segments/workflows/elements/workflow-activity-schema';
-import {
-  WORKFLOW_ACTIVITY_QUERY_KEY,
-  WorkflowDetailsEditor,
-} from '@/ui/segments/workflows/elements/workflow-details-editor';
+import { WorkflowDetailsEditor } from '@/ui/segments/workflows/elements/workflow-details-editor';
 import { createWorkflowRunDataSource } from '@/ui/segments/workflows/elements/workflow-run-data-source';
+import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
 import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
@@ -46,7 +44,6 @@ const WORKFLOW_ACTIVITY_SECTION = 'workflow-activity';
  */
 const WORKFLOW_ACTIVITY_LAYOUT = `${WORKFLOW_ACTIVITY_SECTION}-v4`;
 
-/** The grid's data type: the rows of `/entity/workflow-run`. */
 const WORKFLOW_RUN_DATA_TYPE = 'workflow_run';
 
 const selectFreeTextSearch = (state: IGridState): string => state.freeTextSearch;
@@ -114,7 +111,7 @@ export function WorkflowActivity() {
   );
 
   const queryKey = useMemo(
-    () => [WORKFLOW_ACTIVITY_QUERY_KEY, virtualLabId, projectId],
+    () => keyBuilder.workflowActivity({ virtualLabId, projectId }),
     [virtualLabId, projectId]
   );
   useWorkflowRunStatusRefresh({ queryKey, context: workspace });

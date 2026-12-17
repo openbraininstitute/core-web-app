@@ -30,6 +30,12 @@ export type TEntityGroupValue = (typeof EntityGroupDict)[keyof typeof EntityGrou
 export type TActivityValue =
   (typeof WorkflowActivityDictValue)[keyof typeof WorkflowActivityDictValue];
 
+/** The workflow of the web app (Category and Type) each listed workflow type belongs to. */
+export type TWorkflowRunTarget = {
+  activity: TActivityValue;
+  targetType: TExtendedEntitiesTypeDict;
+};
+
 /**
  * How the workflow picks the first route segment (`new` vs `configure`).
  *
