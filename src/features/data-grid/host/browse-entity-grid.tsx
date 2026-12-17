@@ -47,6 +47,7 @@ import {
   FACETS_STALE_MS,
   layoutKeyFor,
   selectionKeyFor,
+  useConnectedController,
   useGridStateSlice,
 } from '@/features/data-grid/react';
 import { AgGridRenderer, DATA_GRID_LOCALE_TEXT } from '@/features/data-grid/renderers/aggrid';
@@ -321,7 +322,7 @@ export function EntityDataGrid({
       id,
     ]
   );
-  useEffect(() => controller.connect(), [controller]);
+  useConnectedController(controller);
 
   const handleSearch = useCallback(
     (text: string) =>
@@ -505,7 +506,7 @@ export function EntityDataGrid({
           noRowsOverlay={
             detailVariant && <EmptyInline message={DATA_GRID_LOCALE_TEXT.noRowsToShow} />
           }
-          activeRowId={activeRowId}
+          activeRowId={mdv ? activeRowId : undefined}
           selection={pickerSelection}
           toolbarSlots={{
             scope: toolbarScope,

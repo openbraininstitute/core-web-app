@@ -87,6 +87,15 @@ export function createInitialState<Row>(
   };
 }
 
+/** The reducer collapses expanded rows when any of these change; a reload does the same. */
+const KEYS_THAT_COLLAPSE_EXPANDED: ReadonlyArray<keyof IGridState> = [
+  'filters',
+  'sort',
+  'page',
+  'pageSize',
+  'freeTextSearch',
+];
+
 /**
  * Headless owner of the state store: resolves the schema against the context, builds
  * the abstract {@link IGridQuery}, and wires persistence. No data fetching, no
@@ -101,14 +110,21 @@ export class GridController<Row> {
   private readonly instanceKey?: string;
   private readonly persistence?: IStatePersistence[];
   private unsubscribePersistence?: () => void;
+  private storedAtDispose?: Array<Partial<IGridState> | null>;
 
   constructor(options: IGridControllerOptions<Row>) {
     this.schema = options.schema;
     this.context = options.context;
     this.defaultPageSize = options.defaultPageSize;
+    this.instanceKey = options.instanceKey;
+    this.persistence = options.persistence;
+    this.store = new GridStateStore(this.loadState());
+    this.connect();
+  }
 
-    const initial = createInitialState(options.schema, options.context, options.defaultPageSize);
-    const { instanceKey, persistence } = options;
+  private loadState(): IGridState {
+    const initial = createInitialState(this.schema, this.context, this.defaultPageSize);
+    const { instanceKey, persistence } = this;
 
     let hydrated = initial;
     if (instanceKey && persistence?.length) {
@@ -126,7 +142,7 @@ export class GridController<Row> {
       // Both read the RAW `storedLayout`: its `columnOrder` is what says which columns
       // the snapshot knew about, so it must not be widened before `hiddenColumns` is
       // derived from it.
-      const declared = resolveColumns(options.schema, options.context);
+      const declared = resolveColumns(this.schema, this.context);
       hydrated = {
         ...hydrated,
         hiddenColumns: reconcileHiddenColumns(declared, storedLayout),
@@ -137,21 +153,18 @@ export class GridController<Row> {
       };
       hydrated = {
         ...hydrated,
-        filters: repairPersistedFilters(hydrated.filters, options.schema),
+        filters: repairPersistedFilters(hydrated.filters, this.schema),
       };
       // Drop persisted page sizes that are no longer offered (e.g. legacy 50/100).
       // Only after hydration so intentional preset page sizes outside the dropdown
       // (SimpleGrid `pageSize={2}`) are left alone.
-      const pageSizeOptions = options.schema.pageSizeOptions ?? [...DEFAULT_PAGE_SIZE_OPTIONS];
+      const pageSizeOptions = this.schema.pageSizeOptions ?? [...DEFAULT_PAGE_SIZE_OPTIONS];
       if (!pageSizeOptions.includes(hydrated.pageSize)) {
-        hydrated = { ...hydrated, pageSize: options.defaultPageSize, page: 1 };
+        hydrated = { ...hydrated, pageSize: this.defaultPageSize, page: 1 };
       }
     }
 
-    this.store = new GridStateStore(hydrated);
-    this.instanceKey = instanceKey;
-    this.persistence = persistence;
-    this.connect();
+    return hydrated;
   }
 
   /**
@@ -167,8 +180,37 @@ export class GridController<Row> {
         const snapshot = this.store.getSnapshot();
         for (const p of persistence) p.save(instanceKey, snapshot);
       });
+      // A host kept mounted while hidden (Next.js Cache Components) reconnects with its old store.
+      this.reloadIfStoredChangedWhileHidden(instanceKey, persistence);
     }
     return () => this.dispose();
+  }
+
+  private reloadIfStoredChangedWhileHidden(
+    instanceKey: string,
+    persistence: IStatePersistence[]
+  ): void {
+    const storedAtDispose = this.storedAtDispose;
+    this.storedAtDispose = undefined;
+    if (!storedAtDispose) return;
+    const changedKeys = new Set(
+      persistence.flatMap((p, i) => {
+        const before = storedAtDispose[i] ?? null;
+        const now = p.load(instanceKey);
+        return JSON.stringify(before) === JSON.stringify(now)
+          ? []
+          : Object.keys({ ...before, ...now });
+      })
+    );
+    if (changedKeys.size === 0) return;
+    const reloaded: Partial<IGridState> = Object.fromEntries(
+      Object.entries(this.loadState()).filter(([key]) => changedKeys.has(key))
+    );
+    const collapses = KEYS_THAT_COLLAPSE_EXPANDED.some((key) => changedKeys.has(key));
+    this.store.dispatch({
+      type: GridActionType.Hydrate,
+      state: collapses ? { ...reloaded, expanded: [] } : reloaded,
+    });
   }
 
   /** Columns visible/filterable in the current context, in canonical order. */
@@ -215,6 +257,10 @@ export class GridController<Row> {
 
   /** Stop persisting. {@link connect} can be called again afterwards. */
   dispose(): void {
+    const instanceKey = this.instanceKey;
+    if (this.unsubscribePersistence && instanceKey) {
+      this.storedAtDispose = (this.persistence ?? []).map((p) => p.load(instanceKey));
+    }
     this.unsubscribePersistence?.();
     this.unsubscribePersistence = undefined;
   }

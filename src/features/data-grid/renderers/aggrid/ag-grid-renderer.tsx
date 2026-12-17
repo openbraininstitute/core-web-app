@@ -1,7 +1,7 @@
 'use client';
 
 import { AgGridReact } from 'ag-grid-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { dropPinnedColumns, GridActionType, reconcileColumnOrder } from '@/features/data-grid/core';
 import { GridLoaderOverlay } from '@/features/data-grid/react/grid-loader';
@@ -99,6 +99,16 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
   // AG Grid is client-only: render a sized placeholder until mounted, or hydration breaks.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+
+  // ag-grid-react builds its grid in a ref callback that keeps the first render's props. A page
+  // Next.js Cache Components kept hidden re-attaches that ref when shown and gets a grid built
+  // from them, so a column hidden since then shows again: remount it with the current props.
+  const [gridKey, setGridKey] = useState(0);
+  const shownBefore = useRef(false);
+  useLayoutEffect(() => {
+    if (shownBefore.current) setGridKey((key) => key + 1);
+    shownBefore.current = true;
+  }, []);
 
   const apiRef = useRef<GridApi<TDisplayRow<Row>> | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -482,6 +492,7 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
       }`}
     >
       <AgGridReact<TDisplayRow<Row>>
+        key={gridKey}
         theme={dataGridTheme}
         localeText={DATA_GRID_LOCALE_TEXT}
         defaultColDef={DEFAULT_COL_DEF}
