@@ -171,6 +171,19 @@ describe('FilterEditor — one value from a list', () => {
     expect(screen.getByTestId('column-filter-apply')).toBeTruthy();
   });
 
+  it('renders the sub/sup markup of a label, as the multi-pick list does', () => {
+    editor({
+      ...staticTarget,
+      options: {
+        kind: FilterOptionsKind.Static,
+        items: [{ id: 'kv10_1', label: 'K<SUB>v</SUB>10.1' }],
+      },
+    });
+
+    expect(choices()[0].textContent).toBe('Kv10.1');
+    expect(choices()[0].querySelector('sub')?.textContent).toBe('v');
+  });
+
   it('shows Loading, not No options, until the facets arrive', () => {
     editor(facetTarget(true), undefined, false);
 
