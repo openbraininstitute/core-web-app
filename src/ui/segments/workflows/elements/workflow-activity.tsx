@@ -46,7 +46,6 @@ const WORKFLOW_ACTIVITY_SECTION = 'workflow-activity';
  */
 const WORKFLOW_ACTIVITY_LAYOUT = `${WORKFLOW_ACTIVITY_SECTION}-v4`;
 
-/** The grid's data type: the rows of `/entity/workflow-run`. */
 const WORKFLOW_RUN_DATA_TYPE = 'workflow_run';
 
 const selectFreeTextSearch = (state: IGridState): string => state.freeTextSearch;
