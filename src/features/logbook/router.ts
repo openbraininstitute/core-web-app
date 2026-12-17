@@ -2,6 +2,8 @@ import { isNil, isNotNil } from 'es-toolkit';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
+import { useWorkspace } from '@/ui/hooks/use-workspace';
+
 import type { IRoute } from '@/features/logbook/types';
 import type { WorkspaceContext } from '@/types/common';
 
@@ -32,16 +34,16 @@ export function navigate(path: string, replace = false): void {
   else history.pushState(null, '', path);
 }
 
-// Cache Components keeps a logbook you left mounted and hidden under another page's path:
-// it keeps the last logbook route instead of reading that path as a missing project.
+/** The route of its own project's logbook; kept while another page holds the URL. */
 export function useRoute(): IRoute {
+  const { projectId } = useWorkspace();
   const pathname = usePathname();
   const [route, setRoute] = useState(() => routeOf(pathname));
   const [readPath, setReadPath] = useState(pathname);
   if (pathname !== readPath) {
     setReadPath(pathname);
     const next = routeOf(pathname);
-    if (isNotNil(next.project)) setRoute(next);
+    if (isNotNil(next.project) && next.project.projectId === projectId) setRoute(next);
   }
   return route;
 }

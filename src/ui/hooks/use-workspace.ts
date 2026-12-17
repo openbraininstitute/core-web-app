@@ -5,8 +5,7 @@ import { createContext, useContext, useMemo } from 'react';
 
 import type { WorkspaceContext } from '@/types/common';
 
-// Cache Components keeps a project you left mounted and hidden, and `useParams()` there
-// returns the visible page's params. The project layout pins its own ids instead.
+/** The project layout's own ids, which a hidden project keeps while `useParams()` follows the visible page. */
 export const PinnedWorkspace = createContext<WorkspaceContext | null>(null);
 
 export function useWorkspace(): WorkspaceContext {
