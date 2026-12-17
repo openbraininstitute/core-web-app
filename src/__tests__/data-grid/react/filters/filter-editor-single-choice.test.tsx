@@ -35,7 +35,8 @@ const facets = {
 function editor(
   target: IFilterTarget,
   picked?: { operator: string; value: unknown },
-  withFacets = true
+  withFacets = true,
+  facetsUnavailable = false
 ) {
   const controller = new GridController<Row>({
     schema: SCHEMA,
@@ -62,6 +63,7 @@ function editor(
           controller: controller as unknown as IFilterEditorContext['controller'],
           operators: createDefaultOperatorRegistry(),
           facets: withFacets ? facets : undefined,
+          facetsUnavailable,
         }}
         filterKey="x"
         label="X"
@@ -189,5 +191,21 @@ describe('FilterEditor — one value from a list', () => {
 
     expect(screen.getByText('Loading…')).toBeTruthy();
     expect(screen.queryByTestId('column-filter-no-options')).toBeNull();
+  });
+
+  it('says the options could not load when no facets will come', () => {
+    editor(facetTarget(true), undefined, false, true);
+
+    expect(screen.getByTestId('column-filter-options-error').textContent).toBe(
+      "Couldn't load the options"
+    );
+    expect(screen.queryByText('Loading…')).toBeNull();
+    expect(screen.getByTestId('column-filter-reset')).toBeTruthy();
+  });
+
+  it('lists the buckets it has, even when a later facets request failed', () => {
+    editor(facetTarget(true), undefined, true, true);
+
+    expect(choices().map((c) => c.textContent)).toEqual(['B_TYPE2', 'A_TYPE5']);
   });
 });

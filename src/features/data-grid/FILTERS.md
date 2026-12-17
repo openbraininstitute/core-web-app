@@ -69,7 +69,10 @@ Two behaviours worth internalising:
   With `pickExact`, the `eq` operator picks one bucket from the list instead of typing
   a value; other text operators on the same target keep the text input. The list is
   the grid's facets, so the host must request them (`with_facets`): until they arrive
-  the list shows Loading.
+  the list shows Loading. When none will come (the facets request failed, or the rows
+  answered without facets and there is no facets request) it says it couldn't load the
+  options. A host passing its own `facets` to `DataGrid` also passes
+  `facetsUnavailable` when its request fails.
 - a filter that takes **one value from a list** (a static option list, a `pickExact`
   facet with `eq`, or a boolean) applies on the click that picks it and closes: it has
   no Apply button, and Reset clears it. A boolean offers Yes and No; "any" is Reset.

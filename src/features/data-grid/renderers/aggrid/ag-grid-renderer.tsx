@@ -79,6 +79,7 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
     state,
     loading,
     facets,
+    facetsUnavailable,
     operators,
     cellRenderers,
     detail,
@@ -230,16 +231,24 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
   );
 
   const context = useMemo<IAgGridContext<Row>>(
-    () => ({ controller, operators, facets, cellRenderers, detail, watchFittedCell }),
-    [controller, operators, facets, cellRenderers, detail, watchFittedCell]
+    () => ({
+      controller,
+      operators,
+      facets,
+      facetsUnavailable,
+      cellRenderers,
+      detail,
+      watchFittedCell,
+    }),
+    [controller, operators, facets, facetsUnavailable, cellRenderers, detail, watchFittedCell]
   );
 
   // AG Grid does not re-render header components when `context` changes, so headers would
-  // read a stale, facet-less context. Refresh them whenever facets arrive.
+  // read a stale, facet-less context. Refresh them whenever facets arrive or won't come.
   useEffect(() => {
     const api = apiRef.current;
-    if (facets && api && !api.isDestroyed()) api.refreshHeader();
-  }, [facets]);
+    if ((facets || facetsUnavailable) && api && !api.isDestroyed()) api.refreshHeader();
+  }, [facets, facetsUnavailable]);
 
   // `getRowStyle` is only re-evaluated on redraw, so force one when the active row changes.
   // biome-ignore lint/correctness/useExhaustiveDependencies: activeRowId is the trigger, not read in the body
