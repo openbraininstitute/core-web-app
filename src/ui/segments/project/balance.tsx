@@ -9,6 +9,7 @@ import { getProjectAccountBalance } from '@/services/virtual-lab/projects';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Badge } from '@/ui/molecules/badge';
+import { LinkPending } from '@/ui/molecules/link-pending';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
@@ -55,7 +56,7 @@ export function Wallet() {
           asChild
           rounded
           id="workspace-project-credits"
-          className="min-w-16 font-bold bg-background select-none hover:shadow-sm hover:bg-background"
+          className="min-w-16 font-bold bg-background select-none hover:shadow-sm hover:bg-background has-[[data-pending]]:animate-pulse"
           variant="outline"
           size={breakpoint === 'xl' ? 'lg' : 'md'}
           aria-disabled={isLoading || isError}
@@ -64,6 +65,7 @@ export function Wallet() {
             href={`${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/credits`}
             className="inline-block"
           >
+            <LinkPending />
             <CoinsIcon />
             <div className="ml-2">{content}</div>
           </Link>

@@ -34,6 +34,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/ui/molecules/dropdown-menu';
+import { LinkPending } from '@/ui/molecules/link-pending';
 import { keyBuilder as userKeyBuilder } from '@/ui/use-query-keys/user';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
@@ -399,7 +400,7 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
                     {
                       'group-hover:rounded-r-none': hasAction,
                     },
-                    'transition-all duration-400 ease-out',
+                    'transition-all duration-400 ease-out has-[[data-pending]]:animate-pulse',
                     clx
                   )}
                 >
@@ -408,6 +409,7 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
                       pathname: url,
                     }}
                   >
+                    <LinkPending />
                     {allowText && <span className="group-hover:text-primary-3">{title}</span>}
                     {icon}
                   </Link>
