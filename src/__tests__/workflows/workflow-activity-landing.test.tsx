@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ActivityValues } from '@/ui/segments/workflows/config';
 import { WorkflowActivity } from '@/ui/segments/workflows/elements/workflow-activity';
+import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { ReactNode } from 'react';
 import type { IWorkflowActivitySchemaArgs } from '@/ui/segments/workflows/elements/workflow-activity-schema';
@@ -13,7 +14,6 @@ const schemaArgs = vi.hoisted(() => vi.fn());
 
 vi.mock('@/features/feature-flags', () => ({ useFlags: () => ({}) }));
 vi.mock('@/ui/segments/workflows/elements/workflow-details-editor', () => ({
-  WORKFLOW_ACTIVITY_QUERY_KEY: 'workflow-activity',
   WorkflowDetailsEditor: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock('@/ui/hooks/use-workspace', () => ({
@@ -25,11 +25,13 @@ vi.mock('@/features/data-grid/react', async (importOriginal) => ({
   DataGrid: ({
     toolbarSlots,
     params,
+    queryKey,
   }: {
     toolbarSlots: Record<string, ReactNode>;
     params: Record<string, unknown>;
+    queryKey: ReadonlyArray<unknown>;
   }) => {
-    listed(params, Object.keys(toolbarSlots));
+    listed(params, Object.keys(toolbarSlots), queryKey);
     return <div data-testid="grid" />;
   },
 }));
@@ -64,7 +66,8 @@ describe('the workflows table’s listing', () => {
 
     expect(listed).toHaveBeenLastCalledWith(
       { authorized_project_id: 'proj', authorized_public: false },
-      ['search']
+      ['search'],
+      keyBuilder.workflowActivity({ virtualLabId: 'vlab', projectId: 'proj' })
     );
     expect(screen.queryByTestId('workflow-category-filter')).toBeNull();
   });

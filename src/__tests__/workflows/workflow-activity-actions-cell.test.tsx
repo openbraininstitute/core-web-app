@@ -16,6 +16,7 @@ import { WorkflowType } from '@/api/entitycore/types/entities/workflow-run';
 import { EntityLifecycleStatus, LifecycleStatusBadge } from '@/ui/molecules/lifecycle-status-badge';
 import { WorkflowActivityActionsCell } from '@/ui/segments/workflows/elements/workflow-activity-cells';
 import { WorkflowDetailsEditor } from '@/ui/segments/workflows/elements/workflow-details-editor';
+import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { ReactElement, ReactNode } from 'react';
 import type { IWorkflowRun } from '@/api/entitycore/types/entities/workflow-run';
@@ -37,8 +38,10 @@ vi.mock('@/api/entitycore/queries/general/entity', async (importOriginal) => ({
 }));
 
 /** Every render inside a query client and the editor a row's Edit opens, as in the table. */
-function render(ui: ReactElement) {
-  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+function render(
+  ui: ReactElement,
+  client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+) {
   return renderUi(ui, {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>
@@ -288,6 +291,20 @@ describe('editing the name and description of a row', () => {
       })
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('refreshes the workflows table once saved', async () => {
+    updateEntity.mockResolvedValue({});
+    const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const listing = keyBuilder.workflowActivity({ virtualLabId: 'vlab', projectId: 'proj' });
+    client.setQueryData(listing, { rows: [] });
+    render(cell(), client);
+    fireEvent.click(action('Edit name and description') as HTMLElement);
+
+    fireEvent.change(field('Name'), { target: { value: 'Renamed' } });
+    fireEvent.click(save());
+
+    await waitFor(() => expect(client.getQueryState(listing)?.isInvalidated).toBe(true));
   });
 
   it('saves only the field that was edited, leaving the other as the entity has it', async () => {

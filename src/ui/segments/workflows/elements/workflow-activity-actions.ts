@@ -56,14 +56,7 @@ type TWorkflowActivityConfigureRequest = {
   entityId: string;
 };
 
-/**
- * maps an activities-table row to scan-config configure params via the workflow registry
- *
- * the editor loads the row's stored campaign form through {@link ScanConfigOriginSearchParam},
- * so only the workflow decides whether a row can be opened: every scan-config row can
- *
- * @returns the configure request, or `null` when the workflow is not scan-config
- */
+/** The scan-config configure request of a row, or `null` when its workflow is not scan-config. */
 export function resolveWorkflowActivityConfigureRequest(opts: {
   activity: TActivityValue;
   listEntityType: TExtendedEntitiesTypeDict;

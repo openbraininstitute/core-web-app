@@ -1,3 +1,5 @@
+import { match, P } from 'ts-pattern';
+
 import { WorkflowType } from '@/api/entitycore/types/entities/workflow-run';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { WorkflowActivityDictValue } from '@/constants';
@@ -6,14 +8,7 @@ import { ActivityRegistry } from './activities';
 import { getWorkflowListingLabels } from './helpers';
 
 import type { TWorkflowType } from '@/api/entitycore/types/entities/workflow-run';
-import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import type { TActivityValue } from './types';
-
-/** The workflow of the web app (Category and Type) each listed workflow type belongs to. */
-export type TWorkflowRunTarget = {
-  activity: TActivityValue;
-  targetType: TExtendedEntitiesTypeDict;
-};
+import type { TActivityValue, TWorkflowRunTarget } from './types';
 
 const Activity = WorkflowActivityDictValue;
 
@@ -104,7 +99,6 @@ const ALL_WORKFLOW_TYPES = Object.keys(WorkflowRunTargets) as TWorkflowType[];
 
 /** The serialized param of the Category filter, never sent to entitycore. */
 export const WORKFLOW_CATEGORY_FIELD = 'workflow_category';
-/** a run id that can't exist, to ask for an empty page */
 const NO_RUN_ID = '00000000-0000-0000-0000-000000000000';
 
 /** The Category and Type of a row; `null` for a type the web app doesn't know yet. */
@@ -151,21 +145,22 @@ export function isWorkflowTypeOfActivity(workflowType: string, activity: string)
   return getWorkflowRunTarget(workflowType)?.activity === activity;
 }
 
-/**
- * Turns the Category filter, which entitycore doesn't know, into the workflow types it stands
- * for. With a Type of the Category, the Type alone is sent; with a Type of another Category the
- * request asks for a run that can't exist, so the table is empty rather than unfiltered.
- */
+/** The Category filter, which entitycore doesn't know, as the workflow types it stands for. */
 export function withWorkflowCategoryFilter(
   params: Record<string, unknown>
 ): Record<string, unknown> {
   const { [WORKFLOW_CATEGORY_FIELD]: category, ...rest } = params;
   if (typeof category !== 'string' || !category) return rest;
 
-  const picked = rest.workflow_type;
-  if (typeof picked !== 'string') {
-    return { ...rest, workflow_type__in: getWorkflowTypesOfActivity(category as TActivityValue) };
-  }
-  if (isWorkflowTypeOfActivity(picked, category)) return rest;
-  return { ...rest, workflow_type: undefined, id: NO_RUN_ID };
+  const noRun = { ...rest, workflow_type: undefined, id: NO_RUN_ID };
+  const isTypeOfCategory = (t: unknown) =>
+    typeof t === 'string' && isWorkflowTypeOfActivity(t, category);
+  return match({
+    picked: rest.workflow_type,
+    types: getWorkflowTypesOfActivity(category as TActivityValue),
+  })
+    .with({ picked: P.when(isTypeOfCategory) }, () => rest)
+    .with({ picked: P.string }, () => noRun)
+    .with({ types: [] }, () => noRun)
+    .otherwise(({ types }) => ({ ...rest, workflow_type__in: types }));
 }

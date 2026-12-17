@@ -95,5 +95,5 @@ export type {
   TWorkflowInitialStage as WorkflowInitialStage,
   TWorkflowInitialStagePolicy as WorkflowInitialStagePolicy,
   TWorkflowListContext as WorkflowListContext,
+  TWorkflowRunTarget,
 } from './types';
-export type { TWorkflowRunTarget } from './workflow-run-types';

@@ -35,7 +35,7 @@ import type { TActivityValue } from '@/ui/segments/workflows/config';
  * `update_date`; entitycore 422s on anything else. Only those three may carry `sortable: true`.
  */
 
-/** `/entity/workflow-run` params with no column here. Auxiliary columns join the panel when hidden. */
+/** `/entity/workflow-run` params with no column here. */
 const workflowActivityAdvancedFilters: ReadonlyArray<IAdvancedFilterGroup> = [
   {
     id: 'record',
@@ -73,17 +73,13 @@ export function workflowRunLabels(row: IWorkflowRun): { category: string; type: 
   });
 }
 
-/** One string per counts object, so a refreshed count re-renders the badge. */
 const joinedStatusCounts = (row: IWorkflowRun): string =>
   Object.entries(row.execution_status_counts ?? {})
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([status, count]) => `${status}:${count}`)
     .join(',');
 
-/**
- * The workflow-activity listing schema, on the rows of `/entity/workflow-run`. Built per
- * workspace: `cellRendererParams` is the only channel into a keyed renderer.
- */
+/** The listing schema; built per workspace, as `cellRendererParams` carries it to the cells. */
 export function buildWorkflowActivitySchema({
   workspace,
   categories,
@@ -101,7 +97,6 @@ export function buildWorkflowActivitySchema({
         getValue: (row) => workflowRunLabels(row).category,
         width: { fitContent: true },
         filter: {
-          // one Category, as `workflow_category`: the data source sends its workflow types
           operators: [OperatorId.Eq],
           field: WORKFLOW_CATEGORY_FIELD,
           options: {
@@ -117,7 +112,6 @@ export function buildWorkflowActivitySchema({
         getValue: (row) => workflowRunLabels(row).type,
         width: { fitContent: true },
         filter: {
-          // one type, as `workflow_type`; only the types with runs, from the `workflow_type` facet
           operators: [OperatorId.Eq],
           field: 'workflow_type',
           options: {
@@ -175,7 +169,6 @@ export function buildWorkflowActivitySchema({
         },
       },
       {
-        // the row's `execution_status_counts`; no wire filter, no ordering
         id: 'status',
         header: 'Status',
         align: Align.Center,

@@ -7,13 +7,11 @@ import { invalidateEntityListings } from '@/features/data-grid/listing-queries';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { WorkflowDetailsDialog } from '@/ui/segments/workflows/elements/workflow-details-dialog';
 import { keyBuilder } from '@/ui/use-query-keys/data';
+import { keyBuilder as workspaceKeys } from '@/ui/use-query-keys/workspace';
 
 import type { ReactNode } from 'react';
 import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-
-/** Head of every workflow-activity listing's query key, so a row edit can refresh them all. */
-export const WORKFLOW_ACTIVITY_QUERY_KEY = 'workflow-activity';
 
 type TEdited = { row: EntityCoreObjectTypes; listedAs?: TExtendedEntitiesTypeDict };
 type TEdit = (row: EntityCoreObjectTypes, listedAs?: TExtendedEntitiesTypeDict) => void;
@@ -54,7 +52,7 @@ export function WorkflowDetailsEditor({ children }: { children: ReactNode }) {
             });
             // the listings elsewhere follow in their own time
             if (edited.listedAs) void invalidateEntityListings(queryClient, edited.listedAs);
-            return queryClient.invalidateQueries({ queryKey: [WORKFLOW_ACTIVITY_QUERY_KEY] });
+            return queryClient.invalidateQueries({ queryKey: workspaceKeys.workflowActivities() });
           }}
         />
       )}

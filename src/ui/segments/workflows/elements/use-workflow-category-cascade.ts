@@ -10,16 +10,12 @@ import {
 import type { IWorkflowRun } from '@/api/entitycore/types/entities/workflow-run';
 import type { GridController, IGridState } from '@/features/data-grid/core';
 
-/** The one value picked in a column's filter, if any. */
 function pickedIn(state: IGridState, columnId: string): string | null {
   const value = state.filters[columnId]?.value;
   return value?.kind === FilterValueKind.Text && value.text ? value.text : null;
 }
 
-/**
- * Whether the Type filter must be cleared after the Category changed from `previous`: only
- * when a new Category is picked and the picked Type is not one of its types.
- */
+/** Whether a new Category must clear the picked Type, which is not one of its types. */
 export function mustClearWorkflowType(previous: string | null, state: IGridState): boolean {
   const category = pickedIn(state, WORKFLOW_RUN_CATEGORY_COLUMN);
   const type = pickedIn(state, WORKFLOW_RUN_TYPE_COLUMN);

@@ -31,6 +31,7 @@ import {
   buildWorkflowActivityResultsHref,
   type TWorkflowActivityTableRow,
 } from '@/ui/segments/workflows/elements/workflow-activity-actions';
+import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
 import type { IWorkflowRun } from '@/api/entitycore/types/entities/workflow-run';
@@ -109,10 +110,7 @@ const scanRowsFetcherOf = (
     })
     .otherwise(() => undefined);
 
-/**
- * Status cell for the workflow-run listing: the badge of the row's `execution_status_counts`,
- * with the popover of its runs for the campaigns that have one.
- */
+/** The Status cell of the workflow-run listing, from the row's `execution_status_counts`. */
 export function WorkflowRunStatusCell({
   row,
   workspace,
@@ -140,7 +138,7 @@ export function WorkflowRunStatusCell({
     <CampaignStatusBadgePopover
       statusCountMap={statusCountMap}
       fetchScanRows={fetchScanRows}
-      scanQueryKey={['campaign-scan-rows', { campaignId: row.id, context: workspace }]}
+      scanQueryKey={keyBuilder.campaignScanRows({ campaignId: row.id, context: workspace })}
       title={`${row.name ?? 'Campaign'} execution status`}
       cardHref={fetchScanRows ? cardHref : undefined}
     />
@@ -164,7 +162,7 @@ export function WorkflowStatusCell({
     TASK_STATUS_QUERY_KEY_HEAD,
     { campaignId: record.id, context: workspace },
   ];
-  const scanQueryKey = ['campaign-scan-rows', { campaignId: record.id, context: workspace }];
+  const scanQueryKey = keyBuilder.campaignScanRows({ campaignId: record.id, context: workspace });
   return match({ type: record.type })
     .with({ type: EntityTypeDict.SimulationCampaign }, () => (
       <CampaignStatusBadgePopover

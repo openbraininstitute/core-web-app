@@ -148,6 +148,14 @@ describe('the Category filter', () => {
     expect(params.workflow_type__in).toBeUndefined();
     expect(params.id).toBe('00000000-0000-0000-0000-000000000000');
   });
+
+  it('lists nothing for a Category with no workflow types, such as a stale stored one', () => {
+    const params = withWorkflowCategoryFilter({ page: 1, workflow_category: 'retired-activity' });
+
+    expect(params.workflow_type__in).toBeUndefined();
+    expect(params.id).toBe('00000000-0000-0000-0000-000000000000');
+    expect(params.page).toBe(1);
+  });
 });
 
 describe('the Category cascade on the grid', () => {
