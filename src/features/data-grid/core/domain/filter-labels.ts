@@ -48,10 +48,9 @@ export function filterOptionLabeler(
   if (!source && isFreeEntryTarget(target)) return undefined;
 
   const formatLabel = source?.kind === FilterOptionsKind.Facets ? source.formatLabel : undefined;
-  const buckets = facets?.[target.facetKey ?? target.field];
-  if (!buckets?.length) {
-    return formatLabel ? (raw) => formatLabel(raw).replace(TAG, '') : undefined;
-  }
+  if (!facets) return formatLabel ? (raw) => formatLabel(raw).replace(TAG, '') : undefined;
+  const buckets = facets[target.facetKey ?? target.field];
+  if (!buckets?.length) return undefined;
   const byValue = new Map<string, string>();
   for (const b of buckets) {
     const label = formatLabel ? formatLabel(b.label).replace(TAG, '') : b.label;

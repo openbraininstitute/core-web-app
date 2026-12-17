@@ -243,10 +243,11 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
   );
 
   // AG Grid does not re-render header components when `context` changes, so headers would
-  // read a stale, facet-less context. Refresh them whenever facets arrive or won't come.
+  // read a stale, facet-less context. Refresh them whenever the facets or their state change.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refresh when either one changes
   useEffect(() => {
     const api = apiRef.current;
-    if ((facets || facetsUnavailable) && api && !api.isDestroyed()) api.refreshHeader();
+    if (api && !api.isDestroyed()) api.refreshHeader();
   }, [facets, facetsUnavailable]);
 
   // `getRowStyle` is only re-evaluated on redraw, so force one when the active row changes.
