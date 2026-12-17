@@ -12,6 +12,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { isPlainObject } from '@/features/scan-config/components/utils';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 
 import type { Config } from '@/features/scan-config/types';
@@ -39,6 +40,17 @@ export function withCurrentCampaignInfo(form: Config | undefined, campaign: unkn
     current.campaign_description = description;
   }
   return Object.keys(current).length > 0 ? { ...form, info: { ...info, ...current } } : form;
+}
+
+/**
+ * The editor's form: a campaign's `{ form }` config, renamed like its campaign, or a single
+ * coordinate's config, which has no `form` wrapper and is kept as saved.
+ */
+export function originCampaignForm(config: unknown, campaign: unknown): Config | undefined {
+  if (!isPlainObject(config)) return undefined;
+  return isPlainObject(config.form)
+    ? withCurrentCampaignInfo(config.form as Config, campaign)
+    : (config as Config);
 }
 
 export type UseScanConfigOriginCampaignParams<T extends CampaignWithFormConfig> = {
@@ -75,13 +87,12 @@ export function useScanConfigOriginCampaign<T extends CampaignWithFormConfig>({
     enabled: enabled && !!origin,
   });
 
-  const shouldRenderScanConfig =
-    !origin || (Boolean(origin) && !isLoading && Boolean(data?.config?.form));
   const campaign = data && 'campaign' in data ? data.campaign : undefined;
   const initialConfig = useMemo(
-    () => withCurrentCampaignInfo(data?.config?.form, campaign),
-    [data?.config?.form, campaign]
+    () => originCampaignForm(data?.config, campaign),
+    [data?.config, campaign]
   );
+  const shouldRenderScanConfig = !origin || (!isLoading && Boolean(initialConfig));
 
   return {
     campaignData: data,

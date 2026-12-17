@@ -73,6 +73,7 @@ import { buildMEModelWorkflow } from '@/features/scan-config/workflow/definition
 import { extractEFeaturesWorkflow } from '@/features/scan-config/workflow/definitions/extract-efeatures';
 import { optimizeEModelWorkflow } from '@/features/scan-config/workflow/definitions/optimize-emodel';
 import { processCircuitSimplificationWorkflow } from '@/features/scan-config/workflow/definitions/process-circuit-simplification';
+import { processEmCellMeshWorkflow } from '@/features/scan-config/workflow/definitions/process-em-cell-mesh';
 import { validateEModelWorkflow } from '@/features/scan-config/workflow/definitions/validate-emodel';
 import EModelOverview from '@/ui/segments/detail-view/overview/e-model';
 import { Field } from '@/ui/segments/detail-view/overview/field';
@@ -639,6 +640,8 @@ export default async function Overview({
           id: ProcessScanConfigTabs.configuration,
         }}
         activity={ScanConfigActivity.Process}
+        taskTypeBindings={processEmCellMeshWorkflow.taskTypeBindings}
+        i18n={processEmCellMeshWorkflow.i18n}
       />
     );
   }
@@ -666,8 +669,7 @@ export default async function Overview({
     Boolean(meshGlb) ||
     Boolean(electrodeArray) ||
     extendedType === ExtendedEntitiesTypeDict.ElectricalCellRecording ||
-    extendedType === ExtendedEntitiesTypeDict.IonChannelRecording ||
-    extendedType === ExtendedEntitiesTypeDict.IonChannelModel;
+    extendedType === ExtendedEntitiesTypeDict.IonChannelRecording;
 
   const isSimulationPage =
     getEntityByExtendedType({ type: extendedType })?.group === EntityTypeGroup.Simulations;
@@ -727,13 +729,6 @@ export default async function Overview({
       {extendedType === ExtendedEntitiesTypeDict.IonChannelRecording && (
         <IonChannelRecordingViewer
           resource={entity as IIonChannelRecording}
-          ctx={context}
-          variant={fieldVariant}
-        />
-      )}
-      {extendedType === ExtendedEntitiesTypeDict.IonChannelModel && (
-        <IonChannelModelOverview
-          icm={entity as IonChannelModel}
           ctx={context}
           variant={fieldVariant}
         />
@@ -798,6 +793,15 @@ export default async function Overview({
       <EModelOverview emodel={entity as IEModel} ctx={context} variant={fieldVariant} />
     ) : null;
 
+  const ionChannelModelFilePreviewSection =
+    extendedType === ExtendedEntitiesTypeDict.IonChannelModel ? (
+      <IonChannelModelOverview
+        icm={entity as IonChannelModel}
+        ctx={context}
+        variant={fieldVariant}
+      />
+    ) : null;
+
   // a result's own extracted e-features/protocols; its originating campaign's input config
   // lives on the Workflow tab (detail-view/configuration.tsx) instead
   const efeaturePreviewSection =
@@ -830,6 +834,7 @@ export default async function Overview({
       {emCellMeshSection}
       {morphometricsSection}
       {emodelFilePreviewSection}
+      {ionChannelModelFilePreviewSection}
       {efeaturePreviewSection}
     </>
   );

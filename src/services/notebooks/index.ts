@@ -227,11 +227,6 @@ export interface INotebookSessionResponse {
   url: string;
 }
 
-export interface INotebookTemplateRef {
-  id: string;
-  filename: string;
-}
-
 export type TNotebookSessionScope = { vlabId: string; projectId: string; cloud: string };
 
 const sessionsUrl = (path = '') => `${config.NOTEBOOK_API_URL}/sessions${path}`;
@@ -239,13 +234,8 @@ const sessionsUrl = (path = '') => `${config.NOTEBOOK_API_URL}/sessions${path}`;
 const scopeQuery = ({ vlabId, projectId, cloud }: TNotebookSessionScope) =>
   new URLSearchParams({ vlabId, projectId, cloud }).toString();
 
-const templateFields = (template?: INotebookTemplateRef) =>
-  template
-    ? {
-        analysis_notebook_template_id: template.id,
-        analysis_notebook_template_filename: template.filename,
-      }
-    : {};
+const notebookFields = (notebookId?: string) =>
+  notebookId ? { notebook_entity_id: notebookId } : {};
 
 async function sessionRequest<T>(
   url: string,
@@ -273,9 +263,9 @@ export async function listNotebookSessions(
  * Not retried: every request starts another session.
  */
 export function startNotebookSession(
-  scope: TNotebookSessionScope & { profile?: string; template?: INotebookTemplateRef }
+  scope: TNotebookSessionScope & { profile?: string; notebookId?: string }
 ): Promise<INotebookSessionResponse> {
-  const { vlabId, projectId, cloud, profile, template } = scope;
+  const { vlabId, projectId, cloud, profile, notebookId } = scope;
   return sessionRequest(
     sessionsUrl(),
     {
@@ -285,7 +275,7 @@ export function startNotebookSession(
         projectId,
         cloud,
         ...(profile ? { profile } : {}),
-        ...templateFields(template),
+        ...notebookFields(notebookId),
       }),
     },
     authFetchWithoutRetry
@@ -295,16 +285,16 @@ export function startNotebookSession(
 /** Open a running session without starting a pod or a new accounting session. */
 export function openNotebookSession(
   sessionNumber: number,
-  scope: TNotebookSessionScope & { template?: INotebookTemplateRef }
+  scope: TNotebookSessionScope & { notebookId?: string }
 ): Promise<INotebookSessionResponse> {
-  const { vlabId, projectId, cloud, template } = scope;
+  const { vlabId, projectId, cloud, notebookId } = scope;
   return sessionRequest(sessionsUrl(`/${sessionNumber}/open`), {
     method: 'POST',
     body: JSON.stringify({
       vlabId,
       projectId,
       cloud,
-      ...templateFields(template),
+      ...notebookFields(notebookId),
     }),
   });
 }

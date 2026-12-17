@@ -78,6 +78,8 @@ export interface IDataGridProps<Row> {
   expandColumn?: IExpandColumnConfig;
   /** noun shown in the loading overlay as `loading {label}` (default: `entities`) */
   loadingLabel?: string;
+  /** shown in place of the grid's "no rows" text */
+  noRowsOverlay?: ReactNode;
   /** a card shown under the row the pointer rests on (see `IGridRendererProps.rowHoverCard`) */
   rowHoverCard?: (row: Row) => ReactNode;
   toolbarSlots?: IDataGridToolbarSlots;
@@ -120,6 +122,7 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
     getRowTestId,
     expandColumn,
     loadingLabel,
+    noRowsOverlay,
     rowHoverCard,
     toolbarSlots,
     renderBulkActions,
@@ -236,6 +239,7 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
     headerCheckbox: selection?.headerCheckbox,
     expandColumn,
     loadingLabel,
+    noRowsOverlay,
     rowHoverCard,
   };
 

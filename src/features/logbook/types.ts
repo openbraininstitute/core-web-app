@@ -31,7 +31,6 @@ import type { ChangeFeed } from '@/features/logbook/collaboration/changes';
 import type { LocalCopy } from '@/features/logbook/collaboration/local-copy';
 import type { CollaborationNotices } from '@/features/logbook/collaboration/notices';
 import type { PageEdits } from '@/features/logbook/collaboration/page-edits';
-import type { Latest } from '@/features/logbook/helpers';
 import type { WorkspaceContext } from '@/types/common';
 import type { TIconName } from '@/ui/molecules/icon';
 
@@ -159,11 +158,6 @@ export interface IPlannedFile {
   readonly sha256: string;
 }
 
-export interface INewSection {
-  readonly title: string;
-  readonly key: string;
-}
-
 export const LogOrderField = {
   Name: 'name',
   Created: 'creation_date',
@@ -273,20 +267,6 @@ export const Layout = { Wide: 'wide', Compact: 'compact', Narrow: 'narrow' } as 
 
 export type TLayout = TValueOf<typeof Layout>;
 
-export interface IPageOutlineProps {
-  readonly project: WorkspaceContext;
-  readonly logId: string;
-  readonly logName: string;
-  readonly pageId: string | null;
-  readonly edits: PageEdits;
-  readonly onOpen: (page: IPage, how?: IOpenPageHow) => void;
-}
-
-export interface IOpenPageHow {
-  readonly edit?: boolean;
-  readonly replace?: boolean;
-}
-
 /** Which arrow keys move focus in a roving list: Left/Right in a row, Up/Down in a column. */
 export const FocusAxis = { Row: 'row', Column: 'column' } as const;
 
@@ -316,10 +296,9 @@ export interface IUnfoldTitleProps {
   readonly className: string;
 }
 
-/** The tabs of the open log's rail. Entities are those of the open page, not of the whole log. */
+/** The tabs of the open log's rail. Files holds the log's files and the open page's outline; the outline and Entities are those of the open page, not of the whole log. */
 export const RailTab = {
-  Pages: 'pages',
-  Artifacts: 'artifacts',
+  Files: 'files',
   Entities: 'entities',
   History: 'history',
 } as const;
@@ -327,8 +306,7 @@ export const RailTab = {
 export type TRailTab = TValueOf<typeof RailTab>;
 
 export const RAIL_TAB_NAMES: Readonly<Record<TRailTab, string>> = {
-  [RailTab.Pages]: 'Pages',
-  [RailTab.Artifacts]: 'Artifacts',
+  [RailTab.Files]: 'Files',
   [RailTab.Entities]: 'Entities',
   [RailTab.History]: 'History',
 };
@@ -344,12 +322,6 @@ export interface ILogRail {
   readonly show: (tab: TRailTab) => void;
   /** Closes the phone's drawer; nothing elsewhere. */
   readonly close: () => void;
-  /**
-   * The open log's own "show this page", set by the log view while it is mounted: it scrolls to the
-   * page and clears an artifact shown over the pages, which a change of address alone cannot do
-   * (the address may not change).
-   */
-  readonly pageOpener: Latest<((page: IPage) => void) | null>;
   /** The edits of the log's other pages that the reader has not looked at yet. */
   readonly edits: PageEdits;
 }
@@ -362,7 +334,6 @@ export interface ILogRailProps {
   readonly onSlot: (slot: HTMLElement | null) => void;
   readonly onBack: () => void;
   readonly onClose: () => void;
-  readonly children: ReactNode;
 }
 
 export interface IScope {
@@ -759,16 +730,37 @@ export interface IEntitiesTabProps {
   readonly onShow: (at: number) => void;
 }
 
+export interface IOutlineHeading {
+  /** The heading's block id, or its place among the headings when it has none: folding and selection follow it. */
+  readonly key: string;
+  readonly level: number;
+  readonly text: string;
+  readonly at: number;
+}
+
+export interface IOutlineNode {
+  readonly heading: IOutlineHeading;
+  readonly children: IOutlineNode[];
+}
+
+/** What the Files tab shows of a log: its open folders, its folded headings and its shut parts. */
+export interface IFilesView {
+  readonly folders: ReadonlySet<string>;
+  readonly folded: ReadonlySet<string>;
+  readonly shut: ReadonlySet<string>;
+}
+
+export interface IFilesTabProps {
+  readonly editor: Editor;
+  /** The artifact on screen, or null when the document is. */
+  readonly active: string | null;
+  readonly onShow: (at: number) => void;
+  readonly onOpenArtifact: (id: string) => void;
+}
+
 export interface IDeleteLogDialogProps {
   readonly log: IResearchLog;
   readonly project: WorkspaceContext;
-  readonly onDelete: () => Promise<unknown>;
-  readonly onClose: () => void;
-}
-
-export interface IDeletePageDialogProps {
-  readonly page: IPage;
-  readonly logName: string;
   readonly onDelete: () => Promise<unknown>;
   readonly onClose: () => void;
 }

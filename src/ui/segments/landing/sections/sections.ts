@@ -1,5 +1,4 @@
 export enum EnumSection {
-  ComingSoon = -9,
   Financing = -8,
   PrivacyPolicy = -3,
   TermsAndConditions = -2,
@@ -10,11 +9,6 @@ export enum EnumSection {
   Features,
   Pricing,
   Team,
-  Resources,
-  Showcases,
-  Notebooks,
-  Sfn2025,
-  Gallery,
   Contact,
   Story,
 }

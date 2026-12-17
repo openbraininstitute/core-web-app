@@ -115,15 +115,15 @@ export function detailViewTabbedTabButtonClass(variant: TViewVariant, active: bo
   return cn('rounded-none', { 'bg-primary-9 text-white': active });
 }
 
-export function detailViewTabbedEmptyClass(variant: TViewVariant) {
-  return cn(
-    'flex w-full items-center justify-center rounded-2xl border p-5 select-none',
-    variant === ViewVariant.Default
-      ? 'border-white/20 text-white'
-      : 'border-neutral-2 text-primary-8'
-  );
-}
-
 export function detailViewTabbedContentClass(variant: TViewVariant) {
   return cn('mt-5 min-h-0', variant === ViewVariant.Default && detailViewInsetPanelClass(variant));
+}
+
+/** Pill-shaped section heading (e.g. "File preview", "Model traces") on overview/analysis tabs */
+export function detailViewSectionHeadingClass(variant: TViewVariant) {
+  return cn(
+    'mb-5 mt-5 rounded-full border px-4 py-3 text-xl font-bold capitalize',
+    detailViewHeadingClass(variant, 'xl'),
+    detailViewPanelBorderClass(variant)
+  );
 }

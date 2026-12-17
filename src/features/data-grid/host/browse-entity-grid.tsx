@@ -54,8 +54,9 @@ import {
   selectionKeyFor,
   useGridStateSlice,
 } from '@/features/data-grid/react';
-import { AgGridRenderer } from '@/features/data-grid/renderers/aggrid';
+import { AgGridRenderer, DATA_GRID_LOCALE_TEXT } from '@/features/data-grid/renderers/aggrid';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
+import { EmptyInline } from '@/ui/molecules/feedback-card';
 import { GenericError } from '@/ui/molecules/generic-error';
 import { EntityDeleteButton } from '@/ui/segments/data-table/elements/delete-button';
 import { EntityDownloadButton } from '@/ui/segments/data-table/elements/download-button';
@@ -177,6 +178,7 @@ export function EntityDataGrid({
   extraEnabled,
   extraFactors,
   onDownloadSelection,
+  detailVariant,
 }: TEntityDataGridProps) {
   const { virtualLabId, projectId } = useWorkspace();
   const pathname = usePathname();
@@ -508,6 +510,9 @@ export function EntityDataGrid({
           gridClassName={classNames?.tableClassNames?.container}
           onRowClick={handleRowClick}
           getRowTestId={(row) => `data-grid-row-${row.name}`}
+          noRowsOverlay={
+            detailVariant && <EmptyInline message={DATA_GRID_LOCALE_TEXT.noRowsToShow} />
+          }
           activeRowId={activeRowId}
           selection={pickerSelection}
           framed={framed}

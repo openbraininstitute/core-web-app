@@ -29,8 +29,3 @@ function getSectionFromSlug(slug: string): Section {
 function getSectionFromIndex(index: EnumSection): Section {
   return SECTIONS.find((section) => section.index === index) ?? DEFAULT_SECTION;
 }
-
-export function gotoSection(slugOrIndex: string | EnumSection) {
-  const section = getSection(slugOrIndex);
-  window.location.href = section.slug;
-}

@@ -4,7 +4,6 @@ import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity
 import { EntityCoreFields } from '@/entity-configuration/definitions/fields-defs/enums';
 import { circuitGridDefinition } from '@/features/data-grid/bindings/entitycore/schemas/circuit';
 import { FilterOptionsKind } from '@/features/data-grid/core';
-import { extracellularRecordingArrayBuildFlag } from '@/features/feature-flags/flags';
 import { SchemaNameDict } from '@/features/scan-config/types';
 import { buildCircuitSynapticPhysiologyWorkflow } from '@/features/scan-config/workflow/definitions/build-circuit-synaptic-physiology';
 import { buildEmSynapseMappingWorkflow } from '@/features/scan-config/workflow/definitions/build-em-synapse-mapping';
@@ -33,7 +32,7 @@ import {
   WorkflowStagePresets,
 } from '../types';
 
-import type { TCircuitScaleDictionary } from '@/api/entitycore/types/entities/circuit';
+import type { ICircuit, TCircuitScaleDictionary } from '@/api/entitycore/types/entities/circuit';
 import type {
   TBrowsePrerequisite,
   TWorkflowBrowseConfig,
@@ -169,14 +168,29 @@ function circuitBuildBrowseConfig(limits: TCircuitBuildLimits) {
   } satisfies TWorkflowBrowseConfig;
 }
 
-const smallScaleCircuitBrowseConfig = circuitBuildBrowseConfig({
-  scales: SMALL_SCALE_CIRCUIT_BUILD_SCALES,
-});
+/** The same limits as {@link circuitBuildBrowseConfig}, for one circuit. */
+function acceptsCircuit({ scales, maxNeurons }: TCircuitBuildLimits) {
+  return (entity: object) => {
+    const circuit = entity as Pick<ICircuit, 'scale' | 'number_neurons'>;
+    return (
+      scales.includes(circuit.scale) &&
+      (maxNeurons === undefined || circuit.number_neurons <= maxNeurons)
+    );
+  };
+}
 
-const extracellularRecordingArrayBrowseConfig = circuitBuildBrowseConfig({
+const smallScaleCircuitLimits: TCircuitBuildLimits = { scales: SMALL_SCALE_CIRCUIT_BUILD_SCALES };
+
+const extracellularRecordingArrayLimits: TCircuitBuildLimits = {
   scales: EXTRACELLULAR_RECORDING_ARRAY_BUILD_SCALES,
   maxNeurons: EXTRACELLULAR_RECORDING_ARRAY_MAX_NEURONS,
-});
+};
+
+const smallScaleCircuitBrowseConfig = circuitBuildBrowseConfig(smallScaleCircuitLimits);
+
+const extracellularRecordingArrayBrowseConfig = circuitBuildBrowseConfig(
+  extracellularRecordingArrayLimits
+);
 
 export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
   {
@@ -185,6 +199,7 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     sourceType: ExtendedEntitiesTypeDict.IonChannelRecording,
     targetType: ExtendedEntitiesTypeDict.IonChannelBuildCampaign,
     label: 'Ion channel',
+    launchActionLabel: 'Build ion channel model',
     breadcrumb: {
       root: 'Ion channel build',
     },
@@ -204,6 +219,7 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     sourceType: ExtendedEntitiesTypeDict.MEModelBuildCampaign,
     targetType: ExtendedEntitiesTypeDict.MEModelBuildCampaign,
     label: 'Single neuron',
+    launchActionLabel: 'Build ME-model',
     breadcrumb: {
       root: 'Single neuron build',
     },
@@ -213,6 +229,11 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
       schemaName: SchemaNameDict.MEModelBuildScanConfig,
       configureBinding: buildMEModelConfigureBinding(),
     },
+    // the e-model/morphology is picked in the editor, listed so their detail pages can offer this build
+    configurationInputs: [
+      { type: ExtendedEntitiesTypeDict.Emodel },
+      { type: ExtendedEntitiesTypeDict.SynthesizedCellMorphology },
+    ],
     order: 2,
     disabled: false,
   },
@@ -224,6 +245,7 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     sourceType: ExtendedEntitiesTypeDict.Memodel,
     targetType: ExtendedEntitiesTypeDict.BuildSynaptomeCampaign,
     label: 'Synaptome',
+    launchActionLabel: 'Build synaptome',
     breadcrumb: {
       root: 'Synaptome build',
       steps: {
@@ -247,6 +269,8 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     targetType: ExtendedEntitiesTypeDict.EmSynapseMappingCampaign,
     hasMultipleSources: true,
     label: 'Electron microscopy circuit',
+    // a detail page can't launch it: the inputs are listed from an EM dataset picked on /new first
+    acceptsInput: () => false,
     breadcrumb: {
       root: 'Electron microscopy circuit build',
       steps: {
@@ -301,6 +325,7 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     sourceType: ExtendedEntitiesTypeDict.Circuit,
     targetType: ExtendedEntitiesTypeDict.ExtracellularRecordingArrayCampaign,
     label: 'Extracellular recording array',
+    launchActionLabel: 'Recording array',
     breadcrumb: {
       root: 'Extracellular recording array build',
       steps: {
@@ -315,9 +340,9 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     configurationInputs: [{ type: ExtendedEntitiesTypeDict.Circuit }],
     requireFilters: true,
     browseConfig: extracellularRecordingArrayBrowseConfig,
+    acceptsInput: acceptsCircuit(extracellularRecordingArrayLimits),
     order: 5,
     disabled: false,
-    requiredFeatures: [extracellularRecordingArrayBuildFlag.key],
   },
   {
     ...WorkflowBrowseDefaults,
@@ -325,6 +350,7 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     sourceType: ExtendedEntitiesTypeDict.Circuit,
     targetType: ExtendedEntitiesTypeDict.CircuitSynapticPhysiologyCampaign,
     label: 'Circuit synaptic physiology',
+    launchActionLabel: 'Parameterize synapses',
     breadcrumb: {
       root: 'Circuit synaptic physiology build',
       steps: {
@@ -339,6 +365,7 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     configurationInputs: [{ type: ExtendedEntitiesTypeDict.Circuit }],
     requireFilters: true,
     browseConfig: smallScaleCircuitBrowseConfig,
+    acceptsInput: acceptsCircuit(smallScaleCircuitLimits),
     order: 6,
     disabled: false,
   },

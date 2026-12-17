@@ -1,17 +1,13 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
-
 import { getCircuitDerivationLabel } from '@/api/entitycore/types/entities/derivation';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { ArrowReturnRight } from '@/components/icons/ArrowReturnRight';
 import { EntityCoreFields } from '@/entity-configuration/definitions/fields-defs/enums';
 import { CircuitRecursiveGrid } from '@/ui/segments/explore/circuit/elements/circuit-recursive-grid';
 import { RELATED_CIRCUIT_COLUMNS } from '@/ui/segments/explore/circuit/elements/related-circuits/columns';
-import { resolveExploreDetailsPageUrl } from '@/utils/url-builder';
+import { selectRelatedCircuit } from '@/ui/segments/explore/circuit/elements/related-circuits/select-circuit';
 
-import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
-import type { WorkspaceContext } from '@/types/common';
 import type { DerivedFromGroup } from '@/ui/segments/explore/circuit/use-hierarchy';
 
 type Props = {
@@ -23,19 +19,6 @@ type Props = {
  * are never enriched with a subtree, so there is no expander here to carry the label.
  */
 export function DerivedFrom({ groups }: Props) {
-  const { push: navigate } = useRouter();
-  const { virtualLabId, projectId } = useParams<WorkspaceContext>();
-
-  const onCellClick = (_basePath: string, record: ICircuit) => {
-    navigate(
-      resolveExploreDetailsPageUrl({
-        ctx: { virtualLabId, projectId },
-        dataType: ExtendedEntitiesTypeDict.Circuit,
-        entityId: record.id,
-      })
-    );
-  };
-
   return (
     <div className="flex flex-col gap-5">
       {groups.map(({ derivationType, circuit }) => (
@@ -52,7 +35,7 @@ export function DerivedFrom({ groups }: Props) {
             expandColumnId={EntityCoreFields.CircuitSubCircuit}
             dataType={ExtendedEntitiesTypeDict.Circuit}
             circuits={[circuit]}
-            onCellClick={onCellClick}
+            onCellClick={selectRelatedCircuit}
           />
         </div>
       ))}

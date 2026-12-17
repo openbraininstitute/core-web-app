@@ -1,58 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
-const isBrowser = typeof window !== 'undefined';
-
-type UseMediaQuery = (query: string, defaultState?: boolean) => boolean;
-
-function getInitialState(query: string, defaultState?: boolean) {
-  if (defaultState !== undefined) {
-    return defaultState;
-  }
-
-  if (isBrowser) {
-    return window.matchMedia(query).matches;
-  }
-
-  if (process.env.NODE_ENV !== 'production') {
-    // eslint-disable-next-line no-console
-    console.warn(
-      '`useMediaQuery` When server side rendering, defaultState should be defined to prevent a hydration mismatches.'
-    );
-  }
-
-  return false;
-}
-
-export const useMediaQuery: UseMediaQuery = (query: string, defaultState?: boolean) => {
-  const [state, setState] = useState(getInitialState(query, defaultState));
-
-  useEffect(() => {
-    let mounted = true;
-    const mql = window.matchMedia(query);
-    const onChange = () => {
-      if (!mounted) {
-        return;
-      }
-      setState(!!mql.matches);
-    };
-
-    if ('addEventListener' in mql) {
+/** Whether `query` matches; `defaultState` on the server and during hydration, the real value after. */
+export function useMediaQuery(query: string, defaultState = false) {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const mql = window.matchMedia(query);
       mql.addEventListener('change', onChange);
-    } else {
-      (mql as any).addListener?.(onChange);
-    }
-
-    setState(mql.matches);
-
-    return () => {
-      mounted = false;
-      if ('removeEventListener' in mql) {
-        mql.removeEventListener('change', onChange);
-      } else {
-        (mql as any).removeListener?.(onChange);
-      }
-    };
-  }, [query]);
-
-  return state;
-};
+      return () => mql.removeEventListener('change', onChange);
+    },
+    [query]
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(query).matches,
+    () => defaultState
+  );
+}

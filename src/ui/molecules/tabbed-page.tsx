@@ -3,9 +3,9 @@
 import React, { type ReactElement, type ReactNode, useState } from 'react';
 
 import { type TViewVariant, ViewVariant } from '@/constants';
+import { EmptyInline } from '@/ui/molecules/feedback-card';
 import {
   detailViewTabbedContentClass,
-  detailViewTabbedEmptyClass,
   detailViewTabbedTabButtonClass,
 } from '@/ui/segments/detail-view/variant-styles';
 import { cn } from '@/utils/css-class';
@@ -45,7 +45,7 @@ export default function Tabs({
   const [activeIndex, setActiveIndex] = useState(defaultIndex);
 
   if (tabs.length === 0) {
-    return <div className={detailViewTabbedEmptyClass(variant)}>{defaultMessage}</div>;
+    return <EmptyInline message={defaultMessage} variant={variant} />;
   }
 
   function rounded(index: number) {

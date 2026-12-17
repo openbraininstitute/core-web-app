@@ -13,21 +13,15 @@ import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
 import { AdminLink, adminHref } from '../../../shell/admin-link';
 import { listJobs } from '../api';
-import { dayBounds, SERVICE_TYPE_OPTIONS, SUBTYPE_OPTIONS } from '../helpers';
-import { AccountingFilter, JobStatusFilter } from '../types';
+import { dayBounds, JOB_STATUS_OPTIONS, SERVICE_TYPE_OPTIONS, SUBTYPE_OPTIONS } from '../helpers';
+import { AccountingFilter } from '../types';
 import { JobPhasePill } from './cells';
 import { useIdFilter, useOptionFilter } from './filters';
 
 import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
-import type { TAccountingJob, TJobFilters, TJobStatusFilter } from '../types';
+import type { TAccountingJob, TJobFilters } from '../types';
 
 const JOBS_SOURCE = pagedSource(listJobs);
-
-const STATUS_OPTIONS: Array<{ value: TJobStatusFilter; label: string }> = [
-  { value: JobStatusFilter.Open, label: 'Open' },
-  { value: JobStatusFilter.Finished, label: 'Finished' },
-  { value: JobStatusFilter.Cancelled, label: 'Cancelled' },
-];
 
 const COLUMNS: Array<ISimpleColumn<TAccountingJob>> = [
   {
@@ -91,7 +85,7 @@ export function JobsList() {
   const status = useOptionFilter({
     key: 'status',
     placeholder: 'Any status',
-    options: STATUS_OPTIONS,
+    options: JOB_STATUS_OPTIONS,
     width: 'w-40!',
   });
   const range = useDayRange();
