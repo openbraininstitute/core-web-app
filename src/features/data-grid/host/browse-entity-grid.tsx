@@ -47,6 +47,7 @@ import {
   FACETS_STALE_MS,
   layoutKeyFor,
   selectionKeyFor,
+  useConnectedController,
   useGridStateSlice,
 } from '@/features/data-grid/react';
 import { AgGridRenderer } from '@/features/data-grid/renderers/aggrid';
@@ -183,6 +184,7 @@ export function EntityDataGrid({
   });
   useEffect(() => {
     setMdv(false);
+    setActiveRowId(undefined);
     return () => {
       makeSelectEntityClickEvent({ display: false, data: null });
       setMdv(false);
@@ -319,7 +321,7 @@ export function EntityDataGrid({
       id,
     ]
   );
-  useEffect(() => controller.connect(), [controller]);
+  useConnectedController(controller);
 
   const handleSearch = useCallback(
     (text: string) =>
