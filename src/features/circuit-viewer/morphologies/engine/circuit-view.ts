@@ -575,11 +575,15 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
       this.electrodeUniforms.uRingColour.value.fromArray(chroma(FOREGROUND[theme]).gl());
       this.electrodeUniforms.uHaloColour.value.fromArray(chroma(HALO[theme]).gl());
     };
-    // A gesture takes over the view: otherwise the nudge's zoom would stop the gesture's glide every frame.
+    // A gesture takes over the view, but faces an unturnable dendrogram first: a nudge would stop its glide each frame.
     this.controls.addEventListener('start', () => {
       this.nudging = null;
-      this.glide = null;
-      if (this.morph.target === 0) this.away = null;
+      if (this.morph.target === 1) {
+        this.glideFrame(1);
+      } else {
+        this.glide = null;
+        this.away = null;
+      }
     });
   }
 
@@ -1697,11 +1701,15 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
 
   /**
    * Sets the camera off with the morph: into the dendrogram, to frame it, keeping the view of the cell it leaves; out
-   * of it, back to that view, or to frame the cell where there is none. Without a dendrogram, nothing moves.
+   * of it, back to that view, or to frame the cell where there is none. Without a dendrogram yet, opening it frames
+   * the view at once, facing the eye.
    */
   private glideWithMorph(shown: boolean): void {
     this.glide = null;
-    if (!this.layer?.data.chart) return;
+    if (!this.layer?.data.chart) {
+      if (shown) this.resetView();
+      return;
+    }
     if (shown) this.away ??= { pose: this.pose(), framedAt: this.framedAt };
     const back = shown ? null : this.away;
     this.stopCamera();

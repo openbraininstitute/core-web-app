@@ -2630,23 +2630,51 @@ describe("the circuit viewer's dendrogram", () => {
     expect(inner.controls.target.distanceTo(middleOf(inner, data.bounds))).toBeLessThan(1e-6);
   });
 
-  it('stops moving the camera where a gesture takes it over', () => {
+  it('faces the chart at once where a gesture comes on the way in, and stops where it comes on the way out', () => {
     const { viewer, inner } = opened();
     viewer.viewAlong(0, 1);
     turnAt(inner, 400);
-    now = 1000;
-    viewer.setDendrogram(true);
-    turnAt(inner, 300);
-    const halfway = inner.camera.quaternion.clone();
+    const facing = new THREE.Quaternion();
     const controls = inner.controls as unknown as THREE.EventDispatcher<{
       start: object;
       end: object;
     }>;
-    controls.dispatchEvent({ type: 'start' });
-    controls.dispatchEvent({ type: 'end' });
+    const gesture = () => {
+      controls.dispatchEvent({ type: 'start' });
+      controls.dispatchEvent({ type: 'end' });
+    };
+    now = 1000;
+    viewer.setDendrogram(true);
+    turnAt(inner, 300);
+    gesture();
+    expect(inner.camera.quaternion.angleTo(facing)).toBeLessThan(1e-6);
     turnAt(inner, 600);
     expect(mixOf(inner)).toBe(1);
+    expect(inner.camera.quaternion.angleTo(facing)).toBeLessThan(1e-6);
+
+    viewer.setDendrogram(false);
+    turnAt(inner, 900);
+    const halfway = inner.camera.quaternion.clone();
+    expect(halfway.angleTo(facing)).toBeCloseTo(Math.PI / 4, 4);
+    gesture();
+    turnAt(inner, 1200);
+    expect(mixOf(inner)).toBe(0);
     expect(inner.camera.quaternion.angleTo(halfway)).toBeLessThan(1e-6);
+  });
+
+  it('opened on the dendrogram before it is charted, faces the eye, then frames the chart', () => {
+    const { viewer, inner } = make();
+    const data = charted();
+    viewer.setSomas(cells());
+    viewer.viewAlong(0, 1);
+    turnAt(inner, 400);
+    expect(inner.camera.quaternion.angleTo(new THREE.Quaternion())).toBeCloseTo(Math.PI / 2, 6);
+    viewer.setDendrogram(true);
+    expect(inner.camera.quaternion.angleTo(new THREE.Quaternion())).toBeLessThan(1e-6);
+    viewer.setData(data, true);
+    const chart = data.chart?.bounds;
+    if (!chart) throw new Error('no chart');
+    expect(inner.controls.target.distanceTo(middleOf(inner, chart))).toBeLessThan(1e-6);
   });
 
   it('opened on the dendrogram, frames it, and frames the cells on the way back', () => {
