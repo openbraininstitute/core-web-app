@@ -166,6 +166,8 @@ export interface IColumnModel<Row = unknown> {
   getValue?: (row: Row) => TCellValue;
   /** cell renderer key resolved by the rendering adapter's cell-renderer registry */
   cellRenderer?: string;
+  /** header renderer key, for a header that replaces the label, sort and filter icon */
+  headerRenderer?: string;
   cellRendererParams?: Record<string, unknown>;
   /** the cells show a hover card of their own, so the grid's row hover card leaves them alone */
   ownHoverCard?: boolean;

@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { WorkspaceScope, WorkspaceSection } from '@/constants';
 import {
   isRowInOwnershipFilters,
+  shownVisibilities,
+  toggledVisibility,
   VisibilityHint,
+  visibilityFilterEntry,
   withoutOwnershipColumns,
 } from '@/features/data-grid/bindings/entitycore/columns/ownership';
 import { serializeQuery } from '@/features/data-grid/bindings/entitycore/query-serializer';
@@ -31,6 +34,7 @@ describe('ownership columns', () => {
     expect(first).toMatchObject({
       id: 'visibility',
       header: 'Visibility',
+      headerRenderer: 'visibilityHeader',
       filterAvailable: true,
       hiddenByDefaultResolved: false,
       filter: { operators: [OperatorId.In] },
@@ -49,7 +53,7 @@ describe('ownership columns', () => {
         {
           id: 'private',
           label: 'Private',
-          badge: { icon: 'lock', tone: 'neutral' },
+          badge: { icon: 'people', tone: 'project' },
           hint: VisibilityHint.private,
         },
       ],
@@ -153,5 +157,29 @@ describe('ownership filters', () => {
     [{ authorized_project_id: 'p', authorized_public: true }, ['current', 'other'], [], true],
   ])('tell whether %j is in view of %j and %j', (row, ownership, visibility, shown) => {
     expect(isRowInOwnershipFilters(row, filtersOf(ownership, visibility), 'p')).toBe(shown);
+  });
+});
+
+describe('Visibility header toggles', () => {
+  const set = (values: string[]) => ({ kind: FilterValueKind.Set, values }) as const;
+
+  it('shows both visibilities with no filter, or the ticked ones', () => {
+    expect(shownVisibilities(undefined)).toEqual(['public', 'private']);
+    expect(shownVisibilities(set(['private']))).toEqual(['private']);
+  });
+
+  it('turns one off, turns it back on, and never hides both', () => {
+    expect(toggledVisibility(['public', 'private'], 'public')).toEqual(['private']);
+    expect(toggledVisibility(['private'], 'public')).toEqual(['public', 'private']);
+    expect(toggledVisibility(['private'], 'private')).toBeNull();
+  });
+
+  it('clears the filter when both are shown, and sets the one shown otherwise', () => {
+    expect(visibilityFilterEntry('visibility', ['public', 'private'])).toBeNull();
+    expect(visibilityFilterEntry('visibility', ['public'])).toEqual({
+      columnId: 'visibility',
+      operator: OperatorId.In,
+      value: set(['public']),
+    });
   });
 });

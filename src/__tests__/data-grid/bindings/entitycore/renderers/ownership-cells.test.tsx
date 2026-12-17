@@ -1,10 +1,16 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  VisibilityHint,
+  visibilityColumn,
+} from '@/features/data-grid/bindings/entitycore/columns/ownership';
+import {
   ProjectOwnershipCell,
   VisibilityCell,
+  VisibilityHeader,
 } from '@/features/data-grid/bindings/entitycore/renderers/ownership-cells';
+import { createDefaultOperatorRegistry, GridController } from '@/features/data-grid/core';
 import { TooltipProvider } from '@/ui/molecules/tooltip';
 
 import type { EntityAuthorization } from '@/api/entitycore/types/shared/global';
@@ -55,17 +61,67 @@ describe('VisibilityCell', () => {
   it.each([
     [true, 'public', 'Public'],
     [false, 'private', 'Private'],
-  ])('authorized_public %s shows the %s badge', (isPublic, visibility, label) => {
+  ])('authorized_public %s shows the %s icon with no text', (isPublic, visibility, label) => {
     renderCell({ authorized_public: isPublic }, VisibilityCell);
     const mark = screen.getByTestId('visibility-mark');
     expect(mark.dataset.visibility).toBe(visibility);
-    expect(mark.querySelector('[data-slot="badge"] svg')).toBeTruthy();
-    expect(mark.textContent).toBe(label);
+    expect(screen.getByRole('img', { name: label }).querySelector('svg')).toBeTruthy();
+    expect(mark.textContent).toBe('');
+  });
+
+  it('explains public data in a tooltip while its icon is hovered', async () => {
+    renderCell({ authorized_public: true }, VisibilityCell);
+    fireEvent.pointerMove(screen.getByRole('img', { name: 'Public' }), { pointerType: 'mouse' });
+    expect((await screen.findByRole('tooltip')).textContent).toContain(VisibilityHint.public);
   });
 
   it('shows the empty placeholder without a visibility', () => {
     renderCell({ authorized_public: null }, VisibilityCell);
     expect(screen.queryByTestId('visibility-mark')).toBeNull();
     expect(screen.getByText('—')).toBeTruthy();
+  });
+});
+
+describe('VisibilityHeader', () => {
+  function renderHeader() {
+    const controller = new GridController({
+      schema: { id: 't', getRowId: () => 'r', columns: [visibilityColumn()] },
+      context: { dataType: 't' },
+      defaultPageSize: 30,
+    });
+    render(
+      <TooltipProvider>
+        <VisibilityHeader
+          columnId="visibility"
+          label="Visibility"
+          ctx={{ controller, operators: createDefaultOperatorRegistry() }}
+        />
+      </TooltipProvider>
+    );
+    return controller;
+  }
+
+  it('hides public rows in one click, shows them again, and keeps one shown', () => {
+    const controller = renderHeader();
+    const publicToggle = screen.getByTestId('visibility-toggle-public');
+    const privateToggle = screen.getByTestId('visibility-toggle-private');
+    expect(publicToggle.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(publicToggle);
+    expect(controller.store.getSnapshot().filters.visibility?.value).toEqual({
+      kind: 'set',
+      values: ['private'],
+    });
+    expect(publicToggle.getAttribute('aria-pressed')).toBe('false');
+    expect(privateToggle.getAttribute('aria-disabled')).toBe('true');
+
+    fireEvent.click(privateToggle);
+    expect(controller.store.getSnapshot().filters.visibility?.value).toEqual({
+      kind: 'set',
+      values: ['private'],
+    });
+
+    fireEvent.click(publicToggle);
+    expect(controller.store.getSnapshot().filters.visibility).toBeUndefined();
   });
 });

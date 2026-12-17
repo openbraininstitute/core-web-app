@@ -1,6 +1,6 @@
 import { match } from 'ts-pattern';
 
-import { FilterOptionsKind, FilterValueKind, OperatorId } from '@/features/data-grid/core';
+import { Align, FilterOptionsKind, FilterValueKind, OperatorId } from '@/features/data-grid/core';
 import { IconBadgeTone } from '@/ui/molecules/icon-badge/helpers';
 
 import type { TAnyEntityGridDefinition } from '@/features/data-grid/bindings/entitycore/registry';
@@ -16,6 +16,7 @@ import type { TIconBadgeTone } from '@/ui/molecules/icon-badge/helpers';
 
 export const PROJECT_OWNERSHIP_RENDERER = 'projectOwnership';
 export const VISIBILITY_RENDERER = 'visibility';
+export const VISIBILITY_HEADER_RENDERER = 'visibilityHeader';
 
 export const OWNERSHIP_COLUMN_ID = 'projectOwnership';
 export const VISIBILITY_COLUMN_ID = 'visibility';
@@ -45,12 +46,41 @@ export const VisibilityLabel = {
 } as const;
 export const VisibilityBadge: Record<TVisibility, TBadgeSpec> = {
   [Visibility.Public]: { icon: 'globe', tone: IconBadgeTone.Public },
-  [Visibility.Private]: { icon: 'lock', tone: IconBadgeTone.Neutral },
+  [Visibility.Private]: { icon: 'people', tone: IconBadgeTone.Project },
 };
 export const VisibilityHint = {
   [Visibility.Public]: 'Anyone on the platform can see and use it.',
   [Visibility.Private]: 'Only members of its project can see it.',
 } as const;
+const VISIBILITIES: ReadonlyArray<TVisibility> = Object.values(Visibility);
+
+/** The visibilities the filter `value` shows: every one when no filter is set. */
+export function shownVisibilities(value: TFilterValue | undefined): TVisibility[] {
+  if (value?.kind !== FilterValueKind.Set) return [...VISIBILITIES];
+  return VISIBILITIES.filter((v) => value.values.includes(v));
+}
+
+/** `shown` with `visibility` turned on or off, or null when that would hide every row. */
+export function toggledVisibility(
+  shown: ReadonlyArray<TVisibility>,
+  visibility: TVisibility
+): TVisibility[] | null {
+  const next = shown.includes(visibility)
+    ? shown.filter((v) => v !== visibility)
+    : VISIBILITIES.filter((v) => v === visibility || shown.includes(v));
+  return next.length > 0 ? next : null;
+}
+
+/** The Visibility filter entry that shows `shown`; null clears it when every one is shown. */
+export function visibilityFilterEntry(columnId: string, shown: ReadonlyArray<TVisibility>) {
+  return shown.length === VISIBILITIES.length
+    ? null
+    : {
+        columnId,
+        operator: OperatorId.In,
+        value: { kind: FilterValueKind.Set, values: [...shown] },
+      };
+}
 
 /** Order weights that put both columns ahead of every column declaring none. */
 const VISIBILITY_COLUMN_ORDER = -10_000;
@@ -155,8 +185,11 @@ export function visibilityColumn<Row>(): IColumnModel<Row> {
     header: 'Visibility',
     order: VISIBILITY_COLUMN_ORDER,
     sortable: false,
-    width: { width: 128, minWidth: 116 },
+    align: Align.Center,
+    width: { width: 76, minWidth: 68 },
+    ownHoverCard: true,
     cellRenderer: VISIBILITY_RENDERER,
+    headerRenderer: VISIBILITY_HEADER_RENDERER,
     getValue: (row) => {
       const visibility = visibilityOf(row as IOwnershipRow);
       return visibility ? VisibilityLabel[visibility] : null;
