@@ -63,6 +63,8 @@ export interface IDataGridProps<Row> {
   queryOptions?: TDataGridQueryOptions<Row>;
   /** external facets override (when the host computes facets separately) */
   facets?: TFacets;
+  /** with external `facets`: their request failed, so a facet-sourced list stops loading */
+  facetsUnavailable?: boolean;
   detail?: IDetailRuntime<Row>;
   onRowClick?: (row: Row) => void;
   /** id of the row whose mini-detail view is open — highlighted in the grid */
@@ -110,6 +112,7 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
     enabled,
     queryOptions,
     facets: externalFacets,
+    facetsUnavailable: externalFacetsUnavailable,
     detail,
     onRowClick,
     activeRowId,
@@ -130,7 +133,16 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
     selection,
   } = props;
 
-  const { state, rows, total, singlePage, facets, loading, error } = useDataGrid<Row>({
+  const {
+    state,
+    rows,
+    total,
+    singlePage,
+    facets,
+    facetsUnavailable: ownFacetsUnavailable,
+    loading,
+    error,
+  } = useDataGrid<Row>({
     controller,
     dataSource,
     params,
@@ -138,6 +150,9 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
     queryKey,
     queryOptions,
   });
+  // a host computing the facets itself knows whether they failed; buckets in hand never are
+  const facetsUnavailable =
+    !(facets ?? externalFacets) && (externalFacetsUnavailable ?? ownFacetsUnavailable);
 
   const columns = useMemo(() => controller.resolvedColumns(), [controller]);
 
@@ -220,6 +235,7 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
     loading,
     state,
     facets: facets ?? externalFacets,
+    facetsUnavailable,
     operators,
     cellRenderers,
     detail,
@@ -272,6 +288,7 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
             state={state}
             operators={operators}
             facets={facets ?? externalFacets}
+            facetsUnavailable={facetsUnavailable}
           />
         }
         columnChooser={

@@ -573,9 +573,20 @@ function OptionList({
 }) {
   const { options, loading } = useSetOptions(optionsSource, facetKey, ctx);
   // facet buckets arrive with the first page; until then the list is not empty, just unknown
-  const facetsPending = optionsSource.kind === FilterOptionsKind.Facets && !ctx.facets;
-  if (loading || facetsPending)
+  const noFacets = optionsSource.kind === FilterOptionsKind.Facets && !ctx.facets;
+  if (noFacets && ctx.facetsUnavailable) {
+    return (
+      <div
+        data-testid="column-filter-options-error"
+        className="py-3 text-center text-xs text-gray-400"
+      >
+        Couldn't load the options
+      </div>
+    );
+  }
+  if (loading || noFacets) {
     return <div className="py-3 text-center text-xs text-gray-400">Loading…</div>;
+  }
   return <SingleChoiceList options={options} value={value} onPick={onPick} />;
 }
 
