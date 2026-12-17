@@ -5,6 +5,7 @@ import {
   type TLifecycleStatusCarrier,
   WORKFLOW_LIFECYCLE_BLOCKED_ROW_CLASS,
 } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
+import { formatNumber } from '@/utils/format';
 
 import type { ICircuit, TCircuitTargetSimulator } from '@/api/entitycore/types/entities/circuit';
 import type { TWorkspaceSection } from '@/constants';
@@ -25,12 +26,12 @@ export type TCircuitSizeCarrier = Partial<
 
 export type TWorkflowEligibilityCarrier = TLifecycleStatusCarrier & TCircuitSizeCarrier;
 
-const formatCount = (count: number) => count.toLocaleString('en-US');
-
-/** Circuits without a target simulator run on NEURON. */
-export function getCircuitSimulationLimitBlockReason(
-  entity: TCircuitSizeCarrier
+/** Only Simulate has a size limit; circuits without a target simulator run on NEURON. */
+export function getWorkflowLimitBlockReason(
+  entity: TCircuitSizeCarrier,
+  activity: TWorkspaceSection | null | undefined
 ): string | undefined {
+  if (activity !== WorkflowActivityDictValue.simulate) return undefined;
   if (entity.has_electrical_cell_models !== true) return undefined;
   if (typeof entity.number_neurons !== 'number') return undefined;
 
@@ -39,9 +40,7 @@ export function getCircuitSimulationLimitBlockReason(
   const limit = CircuitSimulationNeuronLimit[simulator];
   if (limit === undefined || entity.number_neurons <= limit) return undefined;
 
-  const label =
-    Object.values(CircuitTargetSimulator).find(({ key }) => key === simulator)?.label ?? simulator;
-  return `The current simulation limit is ${formatCount(limit)} neurons with the ${label} simulator. This circuit has ${formatCount(entity.number_neurons)}.`;
+  return `The current simulation limit is ${formatNumber(limit)} neurons with the ${simulator} simulator. This circuit has ${formatNumber(entity.number_neurons)}.`;
 }
 
 /** Why an entity cannot start a workflow of this activity: its lifecycle, or for Simulate, the circuit size. */
@@ -49,9 +48,7 @@ export function getWorkflowBlockReason(
   entity: TWorkflowEligibilityCarrier,
   activity: TWorkspaceSection | null | undefined
 ): string | undefined {
-  const lifecycleReason = getWorkflowLifecycleBlockReason(entity);
-  if (lifecycleReason || activity !== WorkflowActivityDictValue.simulate) return lifecycleReason;
-  return getCircuitSimulationLimitBlockReason(entity);
+  return getWorkflowLifecycleBlockReason(entity) ?? getWorkflowLimitBlockReason(entity, activity);
 }
 
 export function isEntitySelectableForActivity(

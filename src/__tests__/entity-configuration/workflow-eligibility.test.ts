@@ -5,9 +5,10 @@ import { EntityLifecycleStatus } from '@/api/entitycore/types/shared/global';
 import { WorkflowActivityDictValue, WorkspaceSection } from '@/constants';
 import {
   CircuitSimulationNeuronLimit,
-  getCircuitSimulationLimitBlockReason,
   getWorkflowBlockReason,
+  getWorkflowLimitBlockReason,
   isEntitySelectableForActivity,
+  type TCircuitSizeCarrier,
   workflowBlockedRowClass,
 } from '@/entity-configuration/domain/workflow-eligibility';
 import {
@@ -23,21 +24,24 @@ const biophysical = (number_neurons: number, target_simulator: string | null = '
   target_simulator,
 });
 
-describe('getCircuitSimulationLimitBlockReason', () => {
+const simulateLimitReason = (entity: TCircuitSizeCarrier) =>
+  getWorkflowLimitBlockReason(entity, WorkspaceSection.SimulateWorkflow);
+
+describe('getWorkflowLimitBlockReason', () => {
   it('limits NEURON circuits to 300,000 neurons', () => {
     expect(NEURON_LIMIT).toBe(300_000);
-    expect(getCircuitSimulationLimitBlockReason(biophysical(300_000))).toBeUndefined();
-    expect(getCircuitSimulationLimitBlockReason(biophysical(300_001))).toBe(
+    expect(simulateLimitReason(biophysical(300_000))).toBeUndefined();
+    expect(simulateLimitReason(biophysical(300_001))).toBe(
       'The current simulation limit is 300,000 neurons with the NEURON simulator. This circuit has 300,001.'
     );
   });
 
   it('reads a circuit without a target simulator as NEURON', () => {
-    expect(getCircuitSimulationLimitBlockReason(biophysical(425_000, null))).toBe(
+    expect(simulateLimitReason(biophysical(425_000, null))).toBe(
       'The current simulation limit is 300,000 neurons with the NEURON simulator. This circuit has 425,000.'
     );
     expect(
-      getCircuitSimulationLimitBlockReason({
+      simulateLimitReason({
         has_electrical_cell_models: true,
         number_neurons: 425_000,
       })
@@ -49,12 +53,12 @@ describe('getCircuitSimulationLimitBlockReason', () => {
     CircuitTargetSimulator.Nest.key,
     CircuitTargetSimulator.LearningEngine.key,
   ])('leaves %s circuits unlimited', (simulator) => {
-    expect(getCircuitSimulationLimitBlockReason(biophysical(5_000_000, simulator))).toBeUndefined();
+    expect(simulateLimitReason(biophysical(5_000_000, simulator))).toBeUndefined();
   });
 
   it('leaves circuits without electrical models to the existing filters', () => {
     expect(
-      getCircuitSimulationLimitBlockReason({
+      simulateLimitReason({
         has_electrical_cell_models: false,
         number_neurons: 5_000_000,
         target_simulator: null,
@@ -63,10 +67,8 @@ describe('getCircuitSimulationLimitBlockReason', () => {
   });
 
   it('allows an entity that carries no circuit size', () => {
-    expect(getCircuitSimulationLimitBlockReason({})).toBeUndefined();
-    expect(
-      getCircuitSimulationLimitBlockReason({ has_electrical_cell_models: true })
-    ).toBeUndefined();
+    expect(simulateLimitReason({})).toBeUndefined();
+    expect(simulateLimitReason({ has_electrical_cell_models: true })).toBeUndefined();
   });
 });
 
@@ -75,7 +77,7 @@ describe('getWorkflowBlockReason', () => {
 
   it('applies the circuit limit to Simulate only', () => {
     expect(getWorkflowBlockReason(overLimit, WorkflowActivityDictValue.simulate)).toBe(
-      getCircuitSimulationLimitBlockReason(overLimit)
+      simulateLimitReason(overLimit)
     );
     expect(getWorkflowBlockReason(overLimit, WorkspaceSection.SimulateWorkflow)).toBeDefined();
     expect(getWorkflowBlockReason(overLimit, WorkflowActivityDictValue.build)).toBeUndefined();

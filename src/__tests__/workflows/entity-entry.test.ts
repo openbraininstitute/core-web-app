@@ -6,7 +6,7 @@ import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { EntityLifecycleStatus } from '@/api/entitycore/types/shared/global';
 import { WorkflowActivityDictValue } from '@/constants';
-import { getCircuitSimulationLimitBlockReason } from '@/entity-configuration/domain/workflow-eligibility';
+import { getWorkflowLimitBlockReason } from '@/entity-configuration/domain/workflow-eligibility';
 import { getWorkflowLifecycleBlockReason } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
 import { circuitSimplificationFlag, flags } from '@/features/feature-flags/flags';
 import { ScanConfigCampaignOriginActionDict } from '@/features/scan-config/helpers';
@@ -632,7 +632,7 @@ describe('resolveWorkflowConfigureHrefForEntity circuit simulation limit', () =>
   const blocked = {
     outcome: WorkflowConfigureOutcomeDict.Blocked,
     href: null,
-    reason: getCircuitSimulationLimitBlockReason(largeCircuit),
+    reason: getWorkflowLimitBlockReason(largeCircuit, WorkflowActivityDictValue.simulate),
   };
 
   function applyLargeCircuit(fixture: TFixture) {
@@ -674,6 +674,7 @@ describe('resolveWorkflowConfigureHrefForEntity circuit simulation limit', () =>
     applyLargeCircuit(fixture);
 
     await expect(resolve(ScanConfigCampaignOriginActionDict.Duplicate)).resolves.toEqual(blocked);
+    expect(getCircuit).toHaveBeenCalledTimes(1);
     expect((await resolve()).outcome).toBe(WorkflowConfigureOutcomeDict.Resolved);
   });
 });

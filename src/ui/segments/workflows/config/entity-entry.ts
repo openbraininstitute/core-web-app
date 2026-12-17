@@ -6,8 +6,8 @@ import { EntityTypeDict } from '@/api/entitycore/types';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { WorkflowActivityDictValue } from '@/constants';
 import {
-  getCircuitSimulationLimitBlockReason,
   getWorkflowBlockReason,
+  getWorkflowLimitBlockReason,
   type TWorkflowEligibilityCarrier,
 } from '@/entity-configuration/domain/workflow-eligibility';
 import {
@@ -84,8 +84,6 @@ export type TWorkflowConfigureHrefResult =
   | { outcome: typeof WorkflowConfigureOutcomeDict.NoWorkflow; href: null }
   | { outcome: typeof WorkflowConfigureOutcomeDict.Blocked; href: null; reason: string };
 
-type TSourceEntity = IEntity & TWorkflowEligibilityCarrier;
-
 const NO_WORKFLOW_RESULT: TWorkflowConfigureHrefResult = {
   outcome: WorkflowConfigureOutcomeDict.NoWorkflow,
   href: null,
@@ -104,8 +102,8 @@ function duplicateBlockedResult(
   match: TWorkflowMatch,
   circuit: TWorkflowEligibilityCarrier | undefined
 ): TWorkflowConfigureHrefResult | null {
-  if (!mode || !circuit || match.activity !== WorkflowActivityDictValue.simulate) return null;
-  return blockedResult(getCircuitSimulationLimitBlockReason(circuit));
+  if (!mode || !circuit) return null;
+  return blockedResult(getWorkflowLimitBlockReason(circuit, match.activity));
 }
 
 /**
@@ -235,7 +233,7 @@ function findWorkflowsByTaskConfigType(
 async function resolveSourceEntity(
   entity: IEntity,
   context: WorkspaceContext
-): Promise<{ candidates: TExtendedEntitiesTypeDict[]; source: TSourceEntity }> {
+): Promise<{ candidates: TExtendedEntitiesTypeDict[]; source: TWorkflowEligibilityCarrier }> {
   const extendedType = entity.type as TExtendedEntitiesTypeDict;
   const circuit =
     extendedType === ExtendedEntitiesTypeDict.Circuit
@@ -246,14 +244,7 @@ async function resolveSourceEntity(
 
   return {
     candidates: specific && specific !== extendedType ? [specific, extendedType] : [extendedType],
-    source: circuit
-      ? {
-          ...entity,
-          number_neurons: circuit.number_neurons,
-          has_electrical_cell_models: circuit.has_electrical_cell_models,
-          target_simulator: circuit.target_simulator,
-        }
-      : entity,
+    source: circuit ?? entity,
   };
 }
 
@@ -417,7 +408,8 @@ async function resolveSimulationCampaignHref({
  *
  * @param matches: workflows sharing the task family, in match order
  * @param inputId: the campaign's first input, fetched only when the family is ambiguous
- * @returns the workflow whose source type the input matches, falling back to the first match
+ * @returns the workflow whose source type the input matches, falling back to the first match, and
+ *   the input when it was fetched
  */
 async function pickWorkflowForTaskConfig({
   matches,
@@ -427,13 +419,16 @@ async function pickWorkflowForTaskConfig({
   matches: TWorkflowMatch[];
   inputId?: string;
   workspace: WorkspaceContext;
-}): Promise<TWorkflowMatch | null> {
-  if (matches.length <= 1 || !inputId) return matches.at(0) ?? null;
+}): Promise<{ match: TWorkflowMatch | null; source?: TWorkflowEligibilityCarrier }> {
+  if (matches.length <= 1 || !inputId) return { match: matches.at(0) ?? null };
 
   const input = await getEntity({ id: inputId, context: workspace });
-  const { candidates } = await resolveSourceEntity(input, workspace);
+  const { candidates, source } = await resolveSourceEntity(input, workspace);
 
-  return matches.find(({ workflow }) => candidates.includes(workflow.sourceType)) ?? matches[0];
+  return {
+    match: matches.find(({ workflow }) => candidates.includes(workflow.sourceType)) ?? matches[0],
+    source,
+  };
 }
 
 /**
@@ -456,7 +451,7 @@ async function resolveTaskConfigHref({
 }): Promise<TWorkflowConfigureHrefResult> {
   const taskConfig = await getTaskConfig({ id: taskConfigId, context: workspace });
   const input = taskConfig.inputs?.at(0);
-  const match = await pickWorkflowForTaskConfig({
+  const { match, source } = await pickWorkflowForTaskConfig({
     matches: findWorkflowsByTaskConfigType(taskConfig.task_config_type, flags),
     inputId: input?.id,
     workspace,
@@ -467,7 +462,7 @@ async function resolveTaskConfigHref({
     mode &&
     match.activity === WorkflowActivityDictValue.simulate &&
     input?.type === EntityTypeDict.Circuit
-      ? await getCircuit({ id: input.id, context: workspace })
+      ? (source ?? (await getCircuit({ id: input.id, context: workspace })))
       : undefined;
 
   return (

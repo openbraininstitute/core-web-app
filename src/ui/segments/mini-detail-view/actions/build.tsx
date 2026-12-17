@@ -7,9 +7,9 @@ import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity
 import { config } from '@/config';
 import { WorkflowActivityDictValue } from '@/constants';
 import {
-  getWorkflowLifecycleBlockReason,
-  type TLifecycleStatusCarrier,
-} from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
+  getWorkflowBlockReason,
+  type TWorkflowEligibilityCarrier,
+} from '@/entity-configuration/domain/workflow-eligibility';
 import { createWorkflowSessionId } from '@/features/scan-config/workflow/session';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
@@ -62,7 +62,10 @@ export function WorkflowBuildActions<T extends EntityCoreObjectTypes>({
     dataType: effectiveDataType,
   });
 
-  const useModelBlockReason = getWorkflowLifecycleBlockReason(record as TLifecycleStatusCarrier);
+  const useModelBlockReason = getWorkflowBlockReason(
+    record as TWorkflowEligibilityCarrier,
+    WorkflowActivityDictValue.build
+  );
   const useModelClassName =
     'hover:bg-primary-7/40 h-12 border border-white/16 px-10 font-bold shadow-[8px_8px_20px_0px_#0000005C,-12px_-8px_32px_0px_#FFFFFF1F]';
 
@@ -87,7 +90,7 @@ export function WorkflowBuildActions<T extends EntityCoreObjectTypes>({
             targetType={workflowTargetType}
             entityId={record.id}
             entityType={sourceType}
-            entity={record as TLifecycleStatusCarrier}
+            entity={record as TWorkflowEligibilityCarrier}
             query={{ [PanelQueryParam]: WorkflowSimulatePanels.Configuration }}
             title="Start build"
             rounded

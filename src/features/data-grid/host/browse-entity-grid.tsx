@@ -242,20 +242,22 @@ export function EntityDataGrid({
   const pickerIsRowSelectable = mainTableProps?.isRowSelectable;
   const pickerHideSelectAll = mainTableProps?.hideSelectAll;
   const selectionScope = mainTableProps?.selectionScope ?? SelectionScope.Shared;
-  const applyLifecycleGating = isWorkflowPickerSection(section);
+  const applyWorkflowGating = isWorkflowPickerSection(section);
+  const workflowGate = useCallback(
+    (row: EntityCoreIdentifiableNamed) => isEntitySelectableForActivity(row, section),
+    [section]
+  );
   const pickerSelection = useMemo<
     IDataGridSelection<EntityCoreIdentifiableNamed> | undefined
   >(() => {
     if (!selectionType || !onRowsSelected) return undefined;
     // a row is selectable only if every active gate allows it: the workflow gate (picker
     // sections: lifecycle, and on Simulate the circuit size) and the caller's cap predicate.
-    const lifecycleGate = applyLifecycleGating
-      ? (row: EntityCoreIdentifiableNamed) => isEntitySelectableForActivity(row, section)
-      : undefined;
+    const gate = applyWorkflowGating ? workflowGate : undefined;
     const composedIsRowSelectable =
-      lifecycleGate && pickerIsRowSelectable
-        ? (row: EntityCoreIdentifiableNamed) => lifecycleGate(row) && pickerIsRowSelectable(row)
-        : (lifecycleGate ?? pickerIsRowSelectable);
+      gate && pickerIsRowSelectable
+        ? (row: EntityCoreIdentifiableNamed) => gate(row) && pickerIsRowSelectable(row)
+        : (gate ?? pickerIsRowSelectable);
     return {
       mode: selectionType === 'radio' ? SelectionMode.Single : SelectionMode.Multi,
       selectedRows: controlledSelectedRows,
@@ -267,8 +269,8 @@ export function EntityDataGrid({
     selectionType,
     onRowsSelected,
     controlledSelectedRows,
-    applyLifecycleGating,
-    section,
+    applyWorkflowGating,
+    workflowGate,
     pickerIsRowSelectable,
     pickerHideSelectAll,
   ]);
@@ -276,14 +278,12 @@ export function EntityDataGrid({
   const composedGetRowClass = useCallback(
     (row: EntityCoreIdentifiableNamed) => {
       const pluginClass = getRowClass?.(row);
-      const lifecycleClass = applyLifecycleGating
-        ? workflowBlockedRowClass(row, section)
-        : undefined;
-      return cn(pluginClass, lifecycleClass) || undefined;
+      const workflowClass = applyWorkflowGating ? workflowBlockedRowClass(row, section) : undefined;
+      return cn(pluginClass, workflowClass) || undefined;
     },
-    [getRowClass, applyLifecycleGating, section]
+    [getRowClass, applyWorkflowGating, section]
   );
-  const resolvedGetRowClass = getRowClass || applyLifecycleGating ? composedGetRowClass : undefined;
+  const resolvedGetRowClass = getRowClass || applyWorkflowGating ? composedGetRowClass : undefined;
 
   const speciesKey = isAllSpeciesMode ? 'all' : workspaceSpecies?.hierarchId;
   const controller = useMemo(
