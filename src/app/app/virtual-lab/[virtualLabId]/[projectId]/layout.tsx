@@ -6,6 +6,7 @@ import { getProject } from '@/api/virtual-lab-svc/queries/project';
 import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { config } from '@/config';
+import { PinnedWalkthrough } from '@/features/learn/walkthroughs/components/pinned-walkthrough';
 import { shouldRehome } from '@/features/shared-links/helpers';
 import { resolveSharedLinkRedirect } from '@/features/shared-links/server';
 import { makeRoles } from '@/hooks/use-user-membership';
@@ -92,6 +93,7 @@ export default async function Layout({ children, params: promisedParams }: Props
           </div>
           <SpaceManagerContainer />
           <AiContainer />
+          <PinnedWalkthrough />
         </ProjectRootLayout>
       </div>
     </WorkspaceProvider>
