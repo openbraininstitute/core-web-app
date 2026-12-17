@@ -101,7 +101,6 @@ export class GridController<Row> {
   private readonly instanceKey?: string;
   private readonly persistence?: IStatePersistence[];
   private unsubscribePersistence?: () => void;
-  /** each slice as stored when the host last disconnected; see {@link connect} */
   private storedAtDispose?: string[];
 
   constructor(options: IGridControllerOptions<Row>) {
@@ -114,7 +113,6 @@ export class GridController<Row> {
     this.connect();
   }
 
-  /** The state a fresh mount starts from: the schema defaults, then every stored slice. */
   private loadState(): IGridState {
     const initial = createInitialState(this.schema, this.context, this.defaultPageSize);
     const { instanceKey, persistence } = this;
@@ -173,16 +171,22 @@ export class GridController<Row> {
         const snapshot = this.store.getSnapshot();
         for (const p of persistence) p.save(instanceKey, snapshot);
       });
-      // A host kept mounted while hidden (Next.js Cache Components) reconnects with its old
-      // store. A slice changed meanwhile (a breadcrumb clears the session slice, another
-      // listing saves the shared layout) asks for what a fresh mount would show.
-      const away = this.storedAtDispose;
-      this.storedAtDispose = undefined;
-      if (away?.some((stored, i) => stored !== JSON.stringify(persistence[i]?.load(instanceKey)))) {
-        this.store.dispatch({ type: GridActionType.Reset, state: this.loadState() });
-      }
+      // A host kept mounted while hidden (Next.js Cache Components) reconnects with its old store.
+      this.reloadIfStoredChangedWhileHidden(instanceKey, persistence);
     }
     return () => this.dispose();
+  }
+
+  private reloadIfStoredChangedWhileHidden(
+    instanceKey: string,
+    persistence: IStatePersistence[]
+  ): void {
+    const storedAtDispose = this.storedAtDispose;
+    this.storedAtDispose = undefined;
+    const changed = storedAtDispose?.some(
+      (stored, i) => stored !== JSON.stringify(persistence[i]?.load(instanceKey))
+    );
+    if (changed) this.store.dispatch({ type: GridActionType.Reset, state: this.loadState() });
   }
 
   /** Columns visible/filterable in the current context, in canonical order. */

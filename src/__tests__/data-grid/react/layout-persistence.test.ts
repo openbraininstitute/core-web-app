@@ -359,7 +359,6 @@ describe('resetColumnLayout — the column chooser\'s "Reset to default"', () =>
 });
 
 describe('a host kept mounted while hidden', () => {
-  /** What a breadcrumb does: clears the session slice while the listing is hidden. */
   async function clearSessionSlice() {
     const { createSessionStatePersistence } = await persistenceModule();
     createSessionStatePersistence().clear?.(KEY);
