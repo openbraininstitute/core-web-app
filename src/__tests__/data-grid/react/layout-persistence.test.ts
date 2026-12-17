@@ -77,10 +77,12 @@ afterEach(() => {
   vi.doUnmock('@/features/data-grid/config');
 });
 
+function persistColumnLayout(on: boolean) {
+  vi.doMock('@/features/data-grid/config', () => ({ PERSIST_COLUMN_LAYOUT: on }));
+}
+
 describe('column layout persistence (flag ON)', () => {
-  beforeEach(() => {
-    vi.doMock('@/features/data-grid/config', () => ({ PERSIST_COLUMN_LAYOUT: true }));
-  });
+  beforeEach(() => persistColumnLayout(true));
 
   it('restores hidden columns in a later session', async () => {
     const first = await makeController();
@@ -272,9 +274,7 @@ describe('column layout persistence (flag ON)', () => {
 });
 
 describe('column layout persistence (flag OFF)', () => {
-  beforeEach(() => {
-    vi.doMock('@/features/data-grid/config', () => ({ PERSIST_COLUMN_LAYOUT: false }));
-  });
+  beforeEach(() => persistColumnLayout(false));
 
   it('writes nothing to localStorage', async () => {
     const controller = await makeController();
@@ -310,6 +310,8 @@ describe('column layout persistence (flag OFF)', () => {
 });
 
 describe('resetColumnLayout — the column chooser\'s "Reset to default"', () => {
+  beforeEach(() => persistColumnLayout(true));
+
   it('restores the schema defaults for order, visibility and widths', async () => {
     const controller = await makeController();
     controller.store.dispatch({
@@ -359,6 +361,8 @@ describe('resetColumnLayout — the column chooser\'s "Reset to default"', () =>
 });
 
 describe('a host kept mounted while hidden', () => {
+  beforeEach(() => persistColumnLayout(true));
+
   async function clearSessionSlice() {
     const { createSessionStatePersistence } = await persistenceModule();
     createSessionStatePersistence().clear?.(KEY);
@@ -398,6 +402,24 @@ describe('a host kept mounted while hidden', () => {
     away.connect();
 
     expect(away.store.getSnapshot().hiddenColumns).toContain('species');
+  });
+
+  it('keeps what no changed slice stores, such as expanded rows', async () => {
+    const away = await makeController();
+    away.store.dispatch({ type: GridActionType.SetFreeTextSearch, text: 'Sst-IRES' });
+    away.store.dispatch({ type: GridActionType.SetExpanded, ids: ['a'] });
+    away.dispose();
+
+    const other = await makeController('vlab/other-proj/data/test-entity');
+    other.store.dispatch({ type: GridActionType.SetHiddenColumns, hidden: ['species'] });
+    other.dispose();
+
+    away.connect();
+
+    const state = away.store.getSnapshot();
+    expect(state.hiddenColumns).toContain('species');
+    expect(state.expanded).toEqual(['a']);
+    expect(state.freeTextSearch).toBe('Sst-IRES');
   });
 
   it('comes back as it was when nothing changed', async () => {

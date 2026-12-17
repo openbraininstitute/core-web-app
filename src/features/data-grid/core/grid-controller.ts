@@ -101,7 +101,7 @@ export class GridController<Row> {
   private readonly instanceKey?: string;
   private readonly persistence?: IStatePersistence[];
   private unsubscribePersistence?: () => void;
-  private storedAtDispose?: string[];
+  private storedAtDispose?: Array<Partial<IGridState> | null>;
 
   constructor(options: IGridControllerOptions<Row>) {
     this.schema = options.schema;
@@ -183,10 +183,22 @@ export class GridController<Row> {
   ): void {
     const storedAtDispose = this.storedAtDispose;
     this.storedAtDispose = undefined;
-    const changed = storedAtDispose?.some(
-      (stored, i) => stored !== JSON.stringify(persistence[i]?.load(instanceKey))
+    if (!storedAtDispose) return;
+    const changedKeys = new Set(
+      persistence.flatMap((p, i) => {
+        const before = storedAtDispose[i] ?? null;
+        const now = p.load(instanceKey);
+        return JSON.stringify(before) === JSON.stringify(now)
+          ? []
+          : Object.keys({ ...before, ...now });
+      })
     );
-    if (changed) this.store.dispatch({ type: GridActionType.Reset, state: this.loadState() });
+    if (changedKeys.size === 0) return;
+    const fresh = this.loadState();
+    this.store.dispatch({
+      type: GridActionType.Hydrate,
+      state: Object.fromEntries(Object.entries(fresh).filter(([key]) => changedKeys.has(key))),
+    });
   }
 
   /** Columns visible/filterable in the current context, in canonical order. */
@@ -235,9 +247,7 @@ export class GridController<Row> {
   dispose(): void {
     const instanceKey = this.instanceKey;
     if (this.unsubscribePersistence && instanceKey) {
-      this.storedAtDispose = (this.persistence ?? []).map((p) =>
-        JSON.stringify(p.load(instanceKey))
-      );
+      this.storedAtDispose = (this.persistence ?? []).map((p) => p.load(instanceKey));
     }
     this.unsubscribePersistence?.();
     this.unsubscribePersistence = undefined;
