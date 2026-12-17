@@ -1,11 +1,9 @@
 import { TgdColor } from '@tolokoban/tgd';
 import { Dataset, File, ready } from 'h5wasm';
 
-import { isType } from '@/util/type-guards';
-
-import APWaveform_50KHz from './APWaveform_50KHz.json';
 import { createPalette } from './colors';
 import { H5Parser } from './h5-parser';
+import { apWaveformInMillivolts } from './helpers';
 
 export interface IonChannelRecordingProtocol {
   name: string;
@@ -137,10 +135,11 @@ export class IonChannelRecordingParser extends H5Parser {
     if (!command) return plot;
 
     const palette = createPalette(linesPerPlot);
-    if (command === 'APWaveform_50KHz' && isCoordinates(APWaveform_50KHz)) {
+    const apWaveform = command === 'APWaveform_50KHz' ? apWaveformInMillivolts() : null;
+    if (apWaveform) {
       // Special case. We have a constant plot for that.
       plot.lines.push({
-        ...APWaveform_50KHz,
+        ...apWaveform,
         id: 'Single line',
         color: '#000',
       });
@@ -275,10 +274,6 @@ function parseStimuli(command: string): Stimulus[] {
     stimuli.push(stimulus);
   }
   return stimuli;
-}
-
-function isCoordinates(data: unknown): data is { x: number[]; y: number[] } {
-  return isType(data, { x: ['array', 'number'], y: ['array', 'number'] });
 }
 
 function countStimuliLines(stimuli: Stimulus[]) {
