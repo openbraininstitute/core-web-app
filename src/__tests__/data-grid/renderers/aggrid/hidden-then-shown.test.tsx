@@ -1,7 +1,9 @@
 /**
  * Regression for Cache Components: a page left stays mounted inside a hidden `<Activity>`.
  * AG Grid destroys its grid when hidden and, when shown, rebuilds it from the props of its
- * first render, which for every listing is an empty page still loading.
+ * first render, which for every listing is an empty page still loading. Unlike the columns
+ * (hidden-page-columns.test.tsx), jsdom shows this one: no prop changes while the page is
+ * hidden, so nothing sends the rows again, and the grid stays empty behind its spinner.
  */
 import { act, render, waitFor } from '@testing-library/react';
 import { Activity } from 'react';
@@ -64,6 +66,7 @@ describe('AgGridRenderer — hidden by the router, then shown again', () => {
     await act(async () => rerender(view('visible', ROWS)));
 
     await waitFor(() => expect(shownRow(container)).not.toBeNull());
-    expect(container.textContent).not.toContain('No entities to show');
+    // the stale first-render props are a loading page: it must not come back spinning
+    expect(container.querySelector('[data-testid="data-grid-loading"]')).toBeNull();
   });
 });

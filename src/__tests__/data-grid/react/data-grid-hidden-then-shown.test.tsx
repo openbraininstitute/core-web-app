@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, waitFor } from '@testing-library/react';
-import { Activity, useEffect, useMemo } from 'react';
+import { Activity, useMemo } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { createDefaultOperatorRegistry, GridController } from '@/features/data-grid/core';
-import { DataGrid } from '@/features/data-grid/react';
+import { DataGrid, useConnectedController } from '@/features/data-grid/react';
 import { CellRendererRegistry } from '@/features/data-grid/react/cell-renderer-registry';
 import { AgGridRenderer } from '@/features/data-grid/renderers/aggrid';
 
@@ -35,7 +35,7 @@ function Listing() {
       }),
     []
   );
-  useEffect(() => controller.connect(), [controller]);
+  useConnectedController(controller);
   return (
     <DataGrid<Row>
       controller={controller}
