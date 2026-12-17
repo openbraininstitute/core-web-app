@@ -4,7 +4,6 @@ import { useElements, useStripe } from '@stripe/react-stripe-js';
 import { useQueryClient } from '@tanstack/react-query';
 import { NotificationPlacements } from 'antd/es/notification/interface';
 import { get } from 'es-toolkit/compat';
-import { useSession } from 'next-auth/react';
 import {
   useCallback,
   useDeferredValue,
@@ -32,6 +31,7 @@ import {
 } from '@/features/stripe/errors';
 import { resolvePaymentMethodId } from '@/features/stripe/hooks';
 import { formatMinorCurrency } from '@/features/stripe/utils';
+import { useAuthSession } from '@/hooks/auth-session';
 import { messages } from '@/i18n/en/payment';
 import { keyBuilder as userKeyBuilder } from '@/ui/use-query-keys/user';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
@@ -58,7 +58,7 @@ export function StandalonePaymentForm({
   const queryClient = useQueryClient();
   const elements = useElements();
   const stripe = useStripe();
-  const { data: session } = useSession();
+  const { data: session } = useAuthSession();
   const { success: successNotify, error: errorNotify } = useAppNotification();
   const createStandalonePayment = useCreateStandalonePaymentMutation();
   const [billingAddress, setBillingAddress] = useState<TBillingAddress | null>(null);

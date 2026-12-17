@@ -5,7 +5,6 @@ import { Spin } from 'antd';
 import { NotificationPlacements } from 'antd/es/notification/interface';
 import { get } from 'es-toolkit/compat';
 import { useAtomValue } from 'jotai';
-import { useSession } from 'next-auth/react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import {
@@ -32,6 +31,7 @@ import {
   BillingCardElement,
   buildStripeFormOptions,
 } from '@/features/stripe/payment-elements';
+import { useAuthSession } from '@/hooks/auth-session';
 import { messages } from '@/i18n/en/payment';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
@@ -62,7 +62,7 @@ function Form({ onPrevious, onSetupIntentRefreshNeeded }: Props) {
   const queryClient = useQueryClient();
   const elements = useElements();
   const stripe = useStripe();
-  const { data: session } = useSession();
+  const { data: session } = useAuthSession();
   const { interval, tier } = useAtomValue(flowAtom);
   const [billingAddress, setBillingAddress] = useState<TBillingAddress | null>(null);
   const [stripeElementsReady, setElementsReady] = useState(false);

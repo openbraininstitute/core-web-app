@@ -9,11 +9,9 @@ type RootLayoutProps = {
   children: ReactNode;
 };
 
-export default async function AppLayout({ children }: RootLayoutProps) {
-  const [session, flags] = await Promise.all([auth(), getAllFlags()]);
-
+export default function AppLayout({ children }: RootLayoutProps) {
   return (
-    <Providers session={session} flags={flags}>
+    <Providers session={auth()} flags={getAllFlags()}>
       <AppOnboardingProvider>
         <Suspense fallback={null}>{children}</Suspense>
       </AppOnboardingProvider>

@@ -6,10 +6,12 @@ import {
   NextStep as OnboardingSteps,
   useNextStep,
 } from 'nextstepjs';
+import { useNextAdapter } from 'nextstepjs/adapters/next';
 import { type ReactNode, useLayoutEffect, useMemo } from 'react';
 
 import { OnboardingFeature } from '@/api/virtual-lab-svc/queries/types';
-import { aiButtonFlag, useFlag } from '@/features/feature-flags';
+import { isServer } from '@/config';
+import { aiButtonFlag, useClientFlag } from '@/features/feature-flags';
 import { useOnboardingStatus, useUpdateOnboardingStatus } from '@/hooks/use-onboarding';
 import { Button } from '@/ui/molecules/button';
 import { Card } from '@/ui/molecules/card';
@@ -59,9 +61,13 @@ function QuitOnboardingOnClickOutside({
   return null;
 }
 
+/** nextstepjs's own server answer ('/'), without the `usePathname()` that holds the page out of the static shell. */
+const useServerAdapter = () => ({ push: () => {}, getCurrentPath: () => '/' });
+const useNavigationAdapter = isServer ? useServerAdapter : useNextAdapter;
+
 export function AppOnboardingProvider({ children }: { children: ReactNode }) {
   const { mutate: updateBackend } = useUpdateOnboardingStatus();
-  const aiButton = useFlag(aiButtonFlag.key) === true;
+  const aiButton = useClientFlag(aiButtonFlag.key) === true;
   const tours = useMemo(() => discoverTours({ aiButton }), [aiButton]);
 
   const onSkipOrComplete = (tour: string | null, step?: number, action?: TTourAction) => {
@@ -88,6 +94,7 @@ export function AppOnboardingProvider({ children }: { children: ReactNode }) {
     <OnboardingProvider>
       <OnboardingSteps
         showNextStep
+        navigationAdapter={useNavigationAdapter}
         disableConsoleLogs
         steps={tours}
         shadowRgb="63, 92, 139"

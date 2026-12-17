@@ -6,6 +6,9 @@ declare global {
   }
 }
 
+/** Fired by `/env.js` once `window.__ENV__` is set. */
+export const RUNTIME_ENV_EVENT = 'runtime-env';
+
 const isBuildTime =
   typeof window === 'undefined' && process.env.NEXT_PHASE === 'phase-production-build';
 

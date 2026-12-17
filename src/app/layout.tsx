@@ -3,11 +3,10 @@ import 'server-only';
 import '@ant-design/v5-patch-for-react-19';
 
 import { DM_Serif_Text, Gabarito, Titillium_Web } from 'next/font/google';
-import { connection } from 'next/server';
+import Script from 'next/script';
 import { type ReactNode, Suspense } from 'react';
 
 import MatomoAnalyticsConsent from '@/components/Matomo';
-import { ConfigProvider, getClientEnvInjectionConfig } from '@/config';
 import { APP_ROOT_ATTRIBUTE } from '@/hooks/app-root-attribute';
 
 import '@/styles/globals.css';
@@ -34,33 +33,21 @@ type RootLayoutProps = {
   children: ReactNode;
 };
 
-/** Allowed to block: the config script needs the request-time environment (one image runs in every deployment). */
-export const instant = false;
-
-export default async function RootLayout({ children }: RootLayoutProps) {
-  await connection();
-  const config = getClientEnvInjectionConfig();
-
+export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html
       lang="en"
       className={`${titilliumWeb.variable} ${gabarito.variable} ${DMSerifText.variable}`}
     >
       <head>
-        <script
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: <false positive>
-          dangerouslySetInnerHTML={{
-            __html: `window.__ENV__=${JSON.stringify(config)};`,
-          }}
-        />
+        {/* Next loads beforeInteractive scripts before it requires any app module or hydrates */}
+        <Script id="runtime-env" src="/env.js" strategy="beforeInteractive" />
       </head>
       <body>
-        <ConfigProvider config={config}>
-          <div {...{ [APP_ROOT_ATTRIBUTE]: '' }} className="contents">
-            <Suspense fallback={null}>{children}</Suspense>
-          </div>
-          <MatomoAnalyticsConsent />
-        </ConfigProvider>
+        <div {...{ [APP_ROOT_ATTRIBUTE]: '' }} className="contents">
+          <Suspense fallback={null}>{children}</Suspense>
+        </div>
+        <MatomoAnalyticsConsent />
       </body>
     </html>
   );

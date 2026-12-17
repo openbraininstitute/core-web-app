@@ -1,11 +1,12 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { signIn, useSession } from 'next-auth/react';
+import { signIn } from 'next-auth/react';
 import { useEffect, useRef } from 'react';
 
 import { AUTH_PROXY_REDIRECT_TARGET_COOKIE, PREVIEW_DOMAIN_SUFFIX } from '@/auth/constants';
 import { config } from '@/config';
+import { useAuthSession } from '@/hooks/auth-session';
 
 const SYNC_PATH = `${config.ROOT_ROUTE}/sync`;
 
@@ -45,7 +46,7 @@ function resolveCallbackUrl(redirectURL: string | null, onboarding: string): str
 
 export default function Page() {
   const searchParams = useSearchParams();
-  const session = useSession();
+  const session = useAuthSession();
   const hasInitiated = useRef(false);
 
   const redirectURL = searchParams.get('callbackUrl');
