@@ -25,6 +25,7 @@ import {
 import { BLOCK, roomFor } from '@/features/circuit-viewer/morphologies/engine/segment-arena';
 import { NEON } from '@/features/circuit-viewer/morphologies/engine/spike-light';
 import { HIDDEN_SHARE } from '@/features/circuit-viewer/morphologies/engine/voxels';
+import { morphologiesExtent } from '@/features/circuit-viewer/morphologies/extent';
 import {
   type MortonSorted,
   mortonSorted,
@@ -2661,6 +2662,121 @@ describe("the circuit viewer's dendrogram", () => {
     turnAt(inner, 1200);
     expect(mixOf(inner)).toBe(0);
     expect(inner.camera.quaternion.angleTo(halfway)).toBeLessThan(1e-6);
+  });
+
+  it('hands the view to a zoom or a turn to an axis asked on the way, as to a gesture', () => {
+    const { viewer, inner } = opened();
+    sideways(viewer, inner);
+    now = 1000;
+    viewer.setDendrogram(true);
+    turnAt(inner, 300);
+    viewer.setZoom(2);
+    expect(inner.camera.quaternion.angleTo(facing)).toBeLessThan(1e-6);
+    turnAt(inner, 600);
+    expect(viewer.zoom).toBe(2);
+
+    viewer.setDendrogram(false);
+    turnAt(inner, 900);
+    viewer.viewAlong(1, 1);
+    turnAt(inner, 1300);
+    turnAt(inner, 1600);
+    expect(mixOf(inner)).toBe(0);
+    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(inner.camera.quaternion);
+    expect(Math.abs(forward.y)).toBeCloseTo(1, 6);
+  });
+
+  it('glides in perspective too, framing the chart as a reset would, and back to the side view', () => {
+    const { viewer, inner, data } = opened();
+    viewer.setProjection('perspective');
+    sideways(viewer, inner);
+    const side = { turn: inner.camera.quaternion.clone(), at: inner.camera.position.clone() };
+    now = 1000;
+    viewer.setDendrogram(true);
+    turnAt(inner, 600);
+    expect(inner.camera.quaternion.angleTo(facing)).toBeLessThan(1e-6);
+    framesOn(inner, chartOf(data));
+    const at = inner.camera.position.clone();
+    viewer.resetView();
+    expectClose(inner.camera.position, at);
+
+    viewer.setDendrogram(false);
+    turnAt(inner, 1200);
+    expect(inner.camera.quaternion.angleTo(side.turn)).toBeLessThan(1e-6);
+    expectClose(inner.camera.position, side.at);
+  });
+
+  it('frames the cells on the way back where the projection changed while the dendrogram was open', () => {
+    const { viewer, inner, data } = opened();
+    sideways(viewer, inner);
+    now = 1000;
+    viewer.setDendrogram(true);
+    turnAt(inner, 600);
+    viewer.setProjection('perspective');
+    viewer.setDendrogram(false);
+    turnAt(inner, 1200);
+    expect(inner.camera.quaternion.angleTo(facing)).toBeLessThan(1e-6);
+    framesOn(inner, data.bounds);
+    const at = inner.camera.position.clone();
+    viewer.resetView();
+    expectClose(inner.camera.position, at);
+  });
+
+  it('frames the cells as they are on the way back, where the view had not moved from its framing', () => {
+    const { viewer, inner, data } = opened();
+    now = 1000;
+    viewer.setDendrogram(true);
+    turnAt(inner, 600);
+    const larger = NEURON.map((section) => ({
+      ...section,
+      points: section.points.map(([x, y, z]) => [2 * x, 2 * y, z]),
+    })) as Sections;
+    const grown = placeTrees(
+      { somas: twoCells(), orientations: null },
+      [null, treeOf(larger, { axons: true, chart: true })],
+      [0, 0, 0]
+    );
+    expect(middleOf(inner, grown.bounds).distanceTo(middleOf(inner, data.bounds))).toBeGreaterThan(
+      1
+    );
+    viewer.setData(grown, true);
+    viewer.setDendrogram(false);
+    turnAt(inner, 1200);
+    framesOn(inner, grown.bounds);
+  });
+
+  it('forgets the view it was opened from once it closes without a chart', () => {
+    const { viewer, inner } = opened();
+    sideways(viewer, inner);
+    now = 1000;
+    viewer.setDendrogram(true);
+    turnAt(inner, 600);
+    viewer.setData(neuron());
+    viewer.setDendrogram(false);
+    turnAt(inner, 1200);
+    viewer.setData(charted());
+    const turn = inner.camera.quaternion.clone();
+    viewer.setDendrogram(true);
+    turnAt(inner, 1800);
+    viewer.setDendrogram(false);
+    turnAt(inner, 2400);
+    expect(inner.camera.quaternion.angleTo(turn)).toBeLessThan(1e-6);
+  });
+
+  it('frames the dendrograms of the cells shown alone', () => {
+    const { viewer, inner, data } = opened();
+    const { chart } = data;
+    if (!chart) throw new Error('no chart');
+    viewer.setCellColors({ palette: [null, false], columnByCell: Uint16Array.of(1, 0) });
+    now = 1000;
+    viewer.setDendrogram(true);
+    turnAt(inner, 600);
+    const drawn = morphologiesExtent(
+      { ...chart, segmentCells: data.segmentCells },
+      (cell) => cell === 1
+    );
+    if (!drawn) throw new Error('nothing drawn');
+    expect(middleOf(inner, drawn).distanceTo(middleOf(inner, chart.bounds))).toBeGreaterThan(1);
+    framesOn(inner, drawn);
   });
 
   it('opened on the dendrogram before it is charted, faces the eye, then frames the chart', () => {

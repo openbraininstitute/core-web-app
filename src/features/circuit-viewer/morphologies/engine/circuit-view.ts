@@ -72,7 +72,9 @@ import {
 
 import type { SectionType } from '@/features/circuit-viewer/section-type';
 import type { CircuitSpikes } from '@/features/circuit-viewer/types';
+import type { Axis, Sign } from '@/features/viewer-3d/engine/gizmo';
 import type { Look, ThemeColors } from '@/features/viewer-3d/engine/looks';
+import type { Projection } from '@/features/viewer-3d/engine/scene-view';
 import type { MovingFrame } from '@/features/viewer-3d/engine/scene-viewer';
 import type { TCameraPose } from '@/features/viewer-3d/types';
 import type { MortonSorted } from '../load/morton';
@@ -522,7 +524,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   private framedAt: TCameraPose | null = null;
   /** The camera moving with the morph: the pose it set off from and the one it goes to. */
   private glide: { from: TCameraPose; to: TCameraPose } | null = null;
-  /** The view of the cell the dendrogram was opened from, and its framing: closing the dendrogram goes back to it. */
+  /** The view the user had moved the cell to when the dendrogram opened, and its framing: closing it goes back there. */
   private away: { pose: TCameraPose; framedAt: TCameraPose | null } | null = null;
   protected readonly spiking = new SpikeClock();
   private glowAsked = DEFAULT_SPIKE_GLOW;
@@ -571,12 +573,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     // A gesture takes over the view: otherwise the nudge's zoom would stop the gesture's glide every frame.
     this.controls.addEventListener('start', () => {
       this.nudging = null;
-      if (this.morph.target === 1) {
-        this.glideFrame(1);
-      } else {
-        this.glide = null;
-        this.away = null;
-      }
+      this.takeCamera();
     });
   }
 
@@ -856,9 +853,9 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     }
     this.drawMarkers();
     this.bound();
-    if (unmoved || framesAgain(under?.somas.populations ?? null, data.populations)) {
-      this.resetView();
-    }
+    const others = framesAgain(under?.somas.populations ?? null, data.populations);
+    if (others) this.away = null;
+    if (unmoved || others) this.resetView();
     this.tellDetail();
   }
 
@@ -1090,7 +1087,10 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     this.drawElectrodes();
     this.drawVoxels();
     this.drawSynapses();
-    if (reframe) this.resetView();
+    if (reframe) {
+      this.away = null;
+      this.resetView();
+    }
     if (!ordered) return;
     // Cut the cloud once the order arrives, and draw it whole until then; ignore an order asked for another cloud.
     ordered.then(
@@ -1691,16 +1691,19 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   }
 
   /**
-   * Sets the camera off with the morph: to frame the dendrogram, or back to the view of the cell it was opened from.
-   * Without a dendrogram yet, frames at once.
+   * Sets the camera off with the morph: to frame the dendrogram, or back to the view the user had moved the cell to,
+   * else to frame the cells. Without a dendrogram yet, frames at once.
    */
   private glideWithMorph(shown: boolean): void {
+    if (shown && !this.glide) {
+      this.away = this.unmoved() ? null : { pose: this.pose(), framedAt: this.framedAt };
+    }
     this.glide = null;
     if (!this.layer?.data.chart) {
       if (shown) this.resetView();
+      else this.away = null;
       return;
     }
-    if (shown) this.away ??= { pose: this.pose(), framedAt: this.framedAt };
     const back = shown ? null : this.away;
     this.settleCamera();
     this.glide = { from: this.pose(), to: back?.pose ?? this.framedPose() };
@@ -1737,6 +1740,35 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     if (back) this.away = null;
   }
 
+  /** Hands the camera over: into the dendrogram, facing it at once, since it is not turned; out of it, where it is. */
+  private takeCamera(): void {
+    if (this.morph.target === 1) {
+      this.glideFrame(1);
+    } else {
+      this.glide = null;
+      this.away = null;
+    }
+  }
+
+  override viewAlong(axis: Axis, sign: Sign): void {
+    this.takeCamera();
+    super.viewAlong(axis, sign);
+  }
+
+  override setZoom(zoom: number): void {
+    if (zoom !== this.zoom) this.takeCamera();
+    super.setZoom(zoom);
+  }
+
+  /** A pose of one projection does not fit the other: a dendrogram open then closes on the cells framed. */
+  override setProjection(projection: Projection): void {
+    if (projection !== this.projection) {
+      this.takeCamera();
+      this.away = null;
+    }
+    super.setProjection(projection);
+  }
+
   nudge(): void {
     if (this.nudging) return;
     this.nudging = { start: performance.now(), rest: this.zoom, set: this.zoom };
@@ -1755,7 +1787,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     const done = Math.min(1, (performance.now() - nudging.start) / NUDGE_MS);
     nudging.set =
       done < 1 ? nudging.rest * (1 + NUDGE_GROWTH * Math.sin(done * Math.PI)) : nudging.rest;
-    this.setZoom(nudging.set);
+    super.setZoom(nudging.set);
     if (done < 1) return true;
     this.nudging = null;
     return false;
