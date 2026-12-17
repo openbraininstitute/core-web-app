@@ -83,7 +83,10 @@ export function buildColDefs<Row>(
         sortable: !!c.sortable,
         filter: filterParams,
         fitted: !!c.width?.fitContent,
+        headerRenderer: c.headerRenderer,
       },
+      // a registered header lays itself out, edge to edge
+      headerClass: c.headerRenderer ? 'px-0!' : undefined,
       width:
         userWidth ??
         (c.width?.fitContent ? fittedStartWidths?.get(c.id) : undefined) ??

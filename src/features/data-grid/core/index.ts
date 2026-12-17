@@ -28,6 +28,7 @@ export {
   whenMatches,
 } from './domain/contextual';
 export {
+  filterDescriptionText,
   filterOptionLabeler,
   filterTargetForEntry,
   summarizeFilterEntry,
@@ -46,6 +47,7 @@ export {
   activeFilterTarget,
   availableFilterTargets,
   DEFAULT_FILTER_TARGET_ID,
+  filterKeepsSelection,
   freeEntryKind,
   hydrateFilterTargetIds,
   isFreeEntryTarget,
@@ -94,11 +96,16 @@ export type {
 export type {
   IColumnFilter,
   IColumnModel,
+  IFilterOptionBadge,
   IFilterTarget,
+  IFilterTerm,
+  IGridWorkspace,
+  IStaticFilterOption,
   IWidthSpec,
   TAlign,
   TCellValue,
   TColumnPin,
+  TFilterDescription,
   TFilterOptionsKind,
   TFilterOptionsSource,
   TFreeEntryKind,

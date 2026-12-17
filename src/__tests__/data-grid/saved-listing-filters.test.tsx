@@ -71,7 +71,7 @@ describe('saved listing filters', () => {
     controller.dispose();
     expect(result.current?.filters[columnId]).toBeDefined();
 
-    await expect(savedListingParams(CIRCUIT, result.current)).resolves.toEqual({
+    await expect(savedListingParams(CIRCUIT, result.current, undefined, 'proj')).resolves.toEqual({
       number_neurons__gte: 100,
     });
 
@@ -87,7 +87,7 @@ describe('saved listing filters', () => {
     controller.dispose();
 
     // circuit searches with ilike, as its grid does
-    await expect(savedListingParams(CIRCUIT, result.current)).resolves.toEqual({
+    await expect(savedListingParams(CIRCUIT, result.current, undefined, 'proj')).resolves.toEqual({
       ilike_search: '*hippo*',
     });
   });
@@ -107,11 +107,58 @@ describe('saved listing filters', () => {
       )
     ).toBeNull();
     expect(parseSavedListingFilters('not json')).toBeNull();
-    await expect(savedListingParams(CIRCUIT, undefined)).resolves.toEqual({});
+    await expect(savedListingParams(CIRCUIT, undefined, undefined, 'proj')).resolves.toEqual({});
   });
 });
 
 describe('the sidebar count and the grid send the same filters', () => {
+  it.each([
+    [['current'], [], { authorized_project_id: 'current' }],
+    [['other'], [], { authorized_project_id__neq: 'current' }],
+    [['current', 'other'], ['public', 'private'], {}],
+    [[], [], {}],
+    [[], ['public'], { authorized_public: true }],
+    [['current'], ['public'], { authorized_project_id: 'current', authorized_public: true }],
+    [['current'], ['private'], { authorized_project_id: 'current', authorized_public: false }],
+    [['other'], ['private'], { authorized_project_id__neq: 'current', authorized_public: false }],
+  ] as const)('applies ownership %j and visibility %j to rows, facets and the sidebar count', async (ownership, visibility, expected) => {
+    const dataType = ExtendedEntitiesTypeDict.CellMorphology;
+    const definition = getEntityGridDefinition(dataType);
+    if (!definition) throw new Error('morphology grid definition missing');
+    const filters = {
+      visibility: {
+        columnId: 'visibility',
+        operator: OperatorId.In,
+        value: { kind: FilterValueKind.Set, values: [...visibility] },
+      },
+      projectOwnership: {
+        columnId: 'projectOwnership',
+        operator: OperatorId.In,
+        value: { kind: FilterValueKind.Set, values: [...ownership] },
+      },
+    };
+    const requests: Array<Record<string, unknown>> = [];
+    const source = createEntitycorePagedDataSource({
+      dataType,
+      schema: definition.schema,
+      context: { virtualLabId: 'lab', projectId: 'current' },
+      listQueryFn: async ({ filters: params }) => {
+        requests.push(params);
+        return undefined;
+      },
+    });
+    const query = { page: 1, pageSize: 20, sort: [], filters };
+    await source.fetch(query);
+    await source.fetchFacets?.(query);
+    expect(requests).toEqual([
+      { page: 1, page_size: 20, ...expected },
+      { page: 1, page_size: 0, ...expected },
+    ]);
+    await expect(
+      savedListingParams(dataType, { filters, freeTextSearch: '' }, undefined, 'current')
+    ).resolves.toEqual(expected);
+  });
+
   it('for a variant listing, after the load-time filter repair', async () => {
     const definition = getEntityGridDefinition(CIRCUIT);
     const variant = resolveListingVariant(CIRCUIT, 'small');
@@ -164,7 +211,7 @@ describe('the sidebar count and the grid send the same filters', () => {
     const { page: _page, page_size: _pageSize, ...gridFilters } = sent;
 
     const sidebarFilters = {
-      ...(await savedListingParams(CIRCUIT, saved, variant)),
+      ...(await savedListingParams(CIRCUIT, saved, variant, 'proj')),
       ...variant.params,
     };
     expect(sidebarFilters).toEqual(gridFilters);
