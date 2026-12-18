@@ -139,7 +139,9 @@ zip or commit it. Delete it to sign out.
 - `generator/`: the commands. Playwright drives Chrome; screenshots are saved as AVIF, and one that
   looks the same as before keeps its old file, so a new run only changes what changed. Two
   screenshots look the same when, both scaled to 728 px wide, fewer than 0.2 % of their pixels
-  differ by more than 28 in a colour channel.
+  differ by more than 28 in a colour channel. In one run, an action that comes right after a `point`
+  or `highlight` shares that action's screenshot when the two look the same; after a `click`, `type`
+  or `choose` it always gets its own.
 - `generated/*.json`: each walkthrough's file plus its screenshots and the boxes of its marks. Read by
   `content.ts`; a broken one is left out, not shown broken.
 - `components/`: the Learn section, the toolbar menu and the pinned window. The mark and callout are

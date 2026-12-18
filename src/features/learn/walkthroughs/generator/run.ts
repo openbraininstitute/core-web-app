@@ -28,6 +28,7 @@ import type {
 } from '../types.ts';
 
 const SPOT = 44;
+const LEAVES_PAGE_AS_IS = new Set<string>([WalkthroughAction.Point, WalkthroughAction.Highlight]);
 
 function clip(box: TWalkthroughBox): TWalkthroughBox | null {
   const x = Math.max(0, Math.round(box.x));
@@ -112,6 +113,7 @@ export async function runWalkthrough(
       sessionStorage.clear();
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
+    let unchanged = false;
     for (const [s, step] of spec.steps.entries()) {
       run.marks.push([]);
       for (const [a, action] of step.actions.entries()) {
@@ -140,7 +142,7 @@ export async function runWalkthrough(
             style: SHOT_STYLE,
           });
           const last = run.shots.at(-1);
-          if (!last || !(await nearlySame(last, png))) {
+          if (!last || !unchanged || !(await nearlySame(last, png))) {
             run.shots.push(png);
             run.files.push(`${s + 1}-${a + 1}.avif`);
           }
@@ -150,6 +152,7 @@ export async function runWalkthrough(
             radius: Math.min(corner, box.w / 2, box.h / 2),
           });
           await act(page, target, action, whole);
+          unchanged = LEAVES_PAGE_AS_IS.has(action.action);
         } catch (error) {
           await mkdir(FAILURES_DIR, { recursive: true });
           const shot = join(FAILURES_DIR, `${id}-step${s + 1}-action${a + 1}.png`);
