@@ -8,13 +8,13 @@ import {
   SceneTablePaneProvider,
   useSceneTablePaneHost,
 } from '@/features/circuit-viewer/scene-table-pane';
+import { hasTablePane } from '@/features/scan-config/components/model-preview/helpers';
 import {
   BLOCKS_AND_FORM_COLUMNS_CLASS,
   BOX_CLASS,
   PANE_INSET_CLASS,
 } from '@/features/scan-config/components/shared/box-class';
 import { Right } from '@/features/scan-config/components/ui-columns';
-import { ScanConfigActivity } from '@/features/scan-config/types';
 import { StackedPanes } from '@/features/spike-viewer/spike-statistics/stacked-panes';
 import { StackedSplit } from '@/features/spike-viewer/types';
 import { cn } from '@/utils/css-class';
@@ -34,7 +34,7 @@ type Props = {
 
 /** Default scan-config layout: list, form and preview in a `1fr 1fr 2fr` grid, the form foldable. */
 export function DefaultConfigColumns({ props, state }: Props) {
-  const boxed = props.activity === ScanConfigActivity.Simulate;
+  const boxed = hasTablePane({ activity: props.activity, entityType: props.entityType });
   const { gridRef, template, shut, onEdgeDrag, reset } = useCollapsingColumns();
   // Opening a block, from the list or the table's Neuron Set, shows its form again.
   const opened = `${state.selectedRootElement}/${state.selectedEntry}`;
@@ -116,10 +116,10 @@ export function DefaultConfigColumns({ props, state }: Props) {
 }
 
 /**
- * The right column. A simulation's is boxed as its results' views are, so its
- * Configuration and Simulations tabs read as one: the preview in a box, and the
- * 3D view's nodes table in one of its own under it, either side of the same
- * grab bar, which shuts either one into a bar.
+ * The right column. A simulation's, and any circuit's, is boxed as a simulation's
+ * results' views are: the preview in a box, and the 3D view's nodes table in one
+ * of its own under it, either side of the same grab bar, which shuts either one
+ * into a bar.
  */
 export function PreviewColumn({
   boxed,

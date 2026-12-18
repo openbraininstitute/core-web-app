@@ -1,3 +1,5 @@
+import { match } from 'ts-pattern';
+
 import { NodePopulationType } from '@/api/entitycore/types/entities/circuit';
 
 import { canShow } from './property-filter';
@@ -21,15 +23,40 @@ export type NeuronSetBlock = Record<string, unknown>;
 export const MAX_ID_SET_CELLS = 250_000;
 
 /** obi-one's neuron set types come by the kind of population they select from. */
-function typePrefix(population: NodePopulation): string {
-  if (population.type === NodePopulationType.Biophysical) return 'BiophysicalPopulation';
-  if (population.type === NodePopulationType.Virtual) return 'VirtualPopulation';
-  return 'PointPopulation';
+function populationKind(population: NodePopulation): 'Biophysical' | 'Virtual' | 'Point' {
+  return match(population.type)
+    .with(NodePopulationType.Biophysical, () => 'Biophysical' as const)
+    .with(NodePopulationType.Virtual, () => 'Virtual' as const)
+    .otherwise(() => 'Point' as const);
+}
+
+/** The neuron set types a population's cells make: by their property values, else by id. */
+export function neuronSetTypesOf(population: NodePopulation) {
+  const prefix = `${populationKind(population)}Population`;
+  return { property: `${prefix}PropertyNeuronSet`, id: `${prefix}IDNeuronSet` };
+}
+
+/**
+ * What a form whose neuron sets take `accepted` types allows of a population's cells: a set, by
+ * property values only where it takes those, or none, with why. Any set while the types are unknown.
+ */
+export function neuronSetSupport(
+  population: NodePopulation,
+  accepted: readonly string[] | undefined
+): { refusal: string | null; byProperties: boolean } {
+  if (!accepted?.length) return { refusal: null, byProperties: true };
+  const types = neuronSetTypesOf(population);
+  return {
+    refusal: accepted.includes(types.id)
+      ? null
+      : `This workflow takes no sets of ${populationKind(population).toLowerCase()} neurons`,
+    byProperties: accepted.includes(types.property),
+  };
 }
 
 function propertyBlock(population: NodePopulation, filterDict: Record<string, string[]>) {
   return {
-    type: `${typePrefix(population)}PropertyNeuronSet`,
+    type: neuronSetTypesOf(population).property,
     population: population.name,
     sample_percentage: 100,
     sample_seed: 1,
@@ -39,7 +66,7 @@ function propertyBlock(population: NodePopulation, filterDict: Record<string, st
 
 function idBlock(population: NodePopulation, cells: Uint32Array) {
   return {
-    type: `${typePrefix(population)}IDNeuronSet`,
+    type: neuronSetTypesOf(population).id,
     population: population.name,
     sample_percentage: 100,
     sample_seed: 1,

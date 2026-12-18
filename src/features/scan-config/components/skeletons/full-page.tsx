@@ -1,5 +1,6 @@
 'use client';
 
+import { hasTablePane } from '@/features/scan-config/components/model-preview/helpers';
 import {
   BLOCKS_AND_FORM_COLUMNS_CLASS,
   BOX_CLASS,
@@ -89,10 +90,12 @@ function BoxedPreviewSkeleton() {
 export function ScanConfigSkeleton({
   className,
   activity = ScanConfigActivity.Simulate,
+  entityType = '',
   resultsTab,
 }: {
   className?: string;
   activity?: TScanConfigActivity;
+  entityType?: string;
   resultsTab?: TScanConfigTabs;
 }) {
   return (
@@ -120,7 +123,7 @@ export function ScanConfigSkeleton({
               >
                 <LeftColumnSkeleton />
               </div>
-              {activity === ScanConfigActivity.Simulate ? (
+              {hasTablePane({ activity, entityType }) ? (
                 <BoxedPreviewSkeleton />
               ) : (
                 <div

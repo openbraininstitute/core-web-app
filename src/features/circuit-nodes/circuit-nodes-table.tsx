@@ -18,10 +18,15 @@ import { NodesClosedError } from '@/features/circuit-nodes/hooks/nodes-worker-ma
 import { useCircuitConfig } from '@/features/circuit-nodes/hooks/use-circuit-config';
 import { useNodesWorker } from '@/features/circuit-nodes/hooks/use-nodes-worker';
 import { useTableTicks } from '@/features/circuit-nodes/hooks/use-table-ticks';
-import { MAX_ID_SET_CELLS, neuronSetBlock } from '@/features/circuit-nodes/neuron-set-block';
+import {
+  MAX_ID_SET_CELLS,
+  neuronSetBlock,
+  neuronSetSupport,
+} from '@/features/circuit-nodes/neuron-set-block';
 import { resolvePopulation } from '@/features/circuit-nodes/population-utils';
 import { GenericError } from '@/ui/molecules/generic-error';
 import { PILL_CLASS } from '@/ui/molecules/select/pill-select';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { cn } from '@/utils/css-class';
 import { logError } from '@/utils/logger';
 
@@ -31,6 +36,11 @@ import type { NeuronSetBlock } from '@/features/circuit-nodes/neuron-set-block';
 import type { TOfferedProperties, ViewMode } from '@/features/circuit-nodes/types';
 
 import styles from '@/features/circuit-nodes/circuit-nodes-table.module.css';
+
+const CREATE_SET_CLASS = cn(
+  PILL_CLASS,
+  'absolute right-6 bottom-6 z-20 shrink-0 bg-purple-600 text-white shadow-lg'
+);
 
 /** The cells a 3D view beside the table shows, as the table narrows them, and what it points out. */
 export type TableCells = {
@@ -61,6 +71,8 @@ export type TableCells = {
   onCreateNeuronSet?: (block: NeuronSetBlock) => void;
   /** What the form's property neuron sets can show, by population; only those go in a property set. */
   neuronSetProperties?: Readonly<Record<string, TOfferedProperties>>;
+  /** The neuron set types the form takes; a population whose sets are not among them makes none. */
+  neuronSetTypes?: readonly string[];
   /** Told the connectivity matrix's pathway under the pointer, and null once it leaves. */
   onPathwayChange?: (pathway: TablePathway | null) => void;
   /** Told what the table shows, its nodes or the connectivity matrix: nodes once it is gone. */
@@ -196,8 +208,9 @@ export default function CircuitNodesTable({
     shown.length > 0 &&
     shown.length < rowCount
   );
+  const setSupport = population ? neuronSetSupport(population, cells?.neuronSetTypes) : null;
   const setOfShown = () => {
-    if (!onCreateNeuronSet || !population || !columns || !shown) return;
+    if (!onCreateNeuronSet || !population || !columns || !shown || setSupport?.refusal) return;
     setMakingSet(true);
     neuronSetBlock({
       population,
@@ -205,7 +218,9 @@ export default function CircuitNodesTable({
       ticked: ticks.ticked.size > 0,
       filterModel: ticks.filterModel,
       columns,
-      offered: cells?.neuronSetProperties?.[population.name] ?? {},
+      offered: setSupport?.byProperties
+        ? (cells?.neuronSetProperties?.[population.name] ?? {})
+        : {},
       propertyFilter: neuronSetFilter,
     })
       .then(({ block }) => {
@@ -356,23 +371,64 @@ export default function CircuitNodesTable({
         )}
         {/* Over the rows' bottom right, while the neurons on show can be made a set. */}
         {canMakeSet && view === 'nodes' && (
-          <button
-            type="button"
-            onClick={setOfShown}
-            disabled={makingSet}
-            title={`Add the ${shown?.length.toLocaleString()} neurons on show as a neuron set`}
-            className={cn(
-              PILL_CLASS,
-              'absolute right-6 bottom-6 z-20 shrink-0 bg-purple-600 text-white shadow-lg',
-              'hover:bg-purple-700 disabled:opacity-60'
-            )}
-          >
-            Create neuron set
-            <RiAddLine className="size-4" />
-          </button>
+          <CreateNeuronSetButton
+            count={shown?.length ?? 0}
+            refusal={setSupport?.refusal ?? null}
+            busy={makingSet}
+            onCreate={setOfShown}
+          />
         )}
       </div>
     </div>
+  );
+}
+
+/** Greyed out, with why on hover, where the form takes no set of the neurons on show. */
+function CreateNeuronSetButton({
+  count,
+  refusal,
+  busy,
+  onCreate,
+}: {
+  count: number;
+  refusal: string | null;
+  busy: boolean;
+  onCreate: () => void;
+}) {
+  const label = (
+    <>
+      Create neuron set
+      <RiAddLine className="size-4" />
+    </>
+  );
+  if (refusal) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-disabled
+            data-testid="create-neuron-set"
+            className={cn(CREATE_SET_CLASS, 'cursor-not-allowed opacity-60 hover:bg-purple-600')}
+          >
+            {label}
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top">{refusal}</TooltipContent>
+      </Tooltip>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onCreate}
+      disabled={busy}
+      data-testid="create-neuron-set"
+      title={`Add the ${count.toLocaleString()} neurons on show as a neuron set`}
+      className={cn(CREATE_SET_CLASS, 'hover:bg-purple-700 disabled:opacity-60')}
+    >
+      {label}
+    </button>
   );
 }
 

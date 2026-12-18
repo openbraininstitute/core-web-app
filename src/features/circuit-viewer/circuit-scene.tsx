@@ -302,6 +302,7 @@ export function CircuitScene({
     explicitLocationsBlockTypes,
     singleMorphology,
     neuronSetProperties,
+    neuronSetTypes,
   } = form ?? {};
   const {
     arrayEntity,
@@ -957,6 +958,7 @@ export function CircuitScene({
               resetRequest: tableResetRequest,
               onCreateNeuronSet: createNeuronSet,
               neuronSetProperties,
+              neuronSetTypes,
               onPathwayChange: setTablePathway,
               onViewChange: setTableView,
             }}

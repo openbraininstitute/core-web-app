@@ -278,7 +278,8 @@ describe('CircuitNodesTable creating a neuron set', () => {
   function setTable(
     circuit: ICircuit,
     populationName: string,
-    onCreateNeuronSet: TableCells['onCreateNeuronSet']
+    onCreateNeuronSet: TableCells['onCreateNeuronSet'],
+    neuronSetTypes?: readonly string[]
   ) {
     return (
       <CircuitNodesTable
@@ -290,6 +291,7 @@ describe('CircuitNodesTable creating a neuron set', () => {
           onHoveredCellChange,
           onCreateNeuronSet,
           neuronSetProperties: { cortex: { mtype: ['L5_TPC'] } },
+          neuronSetTypes,
         }}
       />
     );
@@ -352,5 +354,46 @@ describe('CircuitNodesTable creating a neuron set', () => {
 
     rerender(setTable(CIRCUIT, 'cortex', onCreateNeuronSet));
     expect(await screen.findByRole('button', { name: /create neuron set/i })).toBeEnabled();
+  });
+
+  describe('for a form that takes only some neuron set types', () => {
+    it('offers no set of a population whose sets it does not take, and says why', async () => {
+      const onCreateNeuronSet = vi.fn();
+      render(
+        setTable(CIRCUIT, 'cortex', onCreateNeuronSet, [
+          'VirtualPopulationPropertyNeuronSet',
+          'VirtualPopulationIDNeuronSet',
+        ])
+      );
+      act(() => grid().onRowClick?.(1));
+      const button = await screen.findByRole('button', { name: /create neuron set/i });
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+
+      fireEvent.click(button);
+      fireEvent.focus(button);
+      expect(fixtures.neuronSetFilter).not.toHaveBeenCalled();
+      expect(onCreateNeuronSet).not.toHaveBeenCalled();
+      expect(
+        (await screen.findAllByText('This workflow takes no sets of biophysical neurons')).length
+      ).toBeGreaterThan(0);
+    });
+
+    it('says the cells by id where it takes no property set of them', async () => {
+      const onCreateNeuronSet = vi.fn();
+      render(setTable(CIRCUIT, 'cortex', onCreateNeuronSet, ['BiophysicalPopulationIDNeuronSet']));
+      act(() => grid().onRowClick?.(1));
+      act(() => grid().onRowClick?.(3));
+      fireEvent.click(await screen.findByRole('button', { name: /create neuron set/i }));
+
+      await waitFor(() =>
+        expect(onCreateNeuronSet).toHaveBeenCalledWith(
+          expect.objectContaining({
+            type: 'BiophysicalPopulationIDNeuronSet',
+            neuron_ids: expect.objectContaining({ elements: [1, 3] }),
+          })
+        )
+      );
+      expect(fixtures.neuronSetFilter).not.toHaveBeenCalled();
+    });
   });
 });

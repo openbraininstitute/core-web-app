@@ -150,6 +150,8 @@ export interface IFormBindingOptions {
   singleMorphology?: boolean;
   /** What the form's property neuron sets can show, by population, with each property's values. */
   neuronSetProperties?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+  /** The block types the form's neuron sets dictionary accepts, from its schema. */
+  neuronSetTypes?: readonly string[];
 }
 
 /** Whether the form has a block of stored locations open. */

@@ -56,6 +56,24 @@ export function shouldShowCircuitModelPreview(options: {
     .otherwise(() => false);
 }
 
+/** Whether the right column lays the preview and its nodes table out in panes, as a simulation's does. */
+export function hasTablePane(options: { activity: TScanConfigActivity; entityType: string }) {
+  return match(options)
+    .with({ activity: ScanConfigActivity.Simulate }, () => true)
+    .with(
+      {
+        activity: P.union(
+          ScanConfigActivity.Extract,
+          ScanConfigActivity.Build,
+          ScanConfigActivity.Process
+        ),
+        entityType: ExtendedEntitiesTypeDict.Circuit,
+      },
+      () => true
+    )
+    .otherwise(() => false);
+}
+
 /**
  * Host-owned initial neuron opacity for the circuit viewer.
  *

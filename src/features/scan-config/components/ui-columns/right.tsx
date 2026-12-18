@@ -226,6 +226,13 @@ function CircuitModelPreviewPane({
       ),
     [blockTypeToConfigKey]
   );
+  const neuronSetTypes = useMemo(
+    () =>
+      Object.keys(blockTypeToConfigKey).filter(
+        (type) => blockTypeToConfigKey[type] === NEURON_SETS_SECTION
+      ),
+    [blockTypeToConfigKey]
+  );
   const neuronSetProperties = schemaMappingConfig?.properties?.NodePropertyUniqueValuesByPopulation;
   const form = useMemo(
     () => ({
@@ -237,6 +244,7 @@ function CircuitModelPreviewPane({
       onCreateEntry: locked ? undefined : onCreateEntry,
       locationBlockTypes,
       neuronSetProperties,
+      neuronSetTypes,
     }),
     [
       config,
@@ -248,6 +256,7 @@ function CircuitModelPreviewPane({
       locked,
       locationBlockTypes,
       neuronSetProperties,
+      neuronSetTypes,
     ]
   );
 
