@@ -7,14 +7,17 @@ import { useSceneTablePane } from '@/features/circuit-viewer/scene-table-pane';
 import { PreviewColumn } from '@/features/scan-config/template/preview-column';
 import { StackedSplit } from '@/features/spike-viewer/types';
 
-const fixtures = vi.hoisted(() => ({ fullscreenRoot: null as HTMLElement | null }));
-
 // The scene as the real one takes the host's pane: it claims it, then draws its table there.
-function SceneWithTable() {
+function SceneWithTable({
+  onFullscreenRoot,
+}: {
+  onFullscreenRoot: (root: HTMLElement | null) => void;
+}) {
   const pane = useSceneTablePane();
   const claim = pane?.claim;
   useEffect(() => claim?.(), [claim]);
-  fixtures.fullscreenRoot = pane?.fullscreenRoot ?? null;
+  const fullscreenRoot = pane?.fullscreenRoot ?? null;
+  useEffect(() => onFullscreenRoot(fullscreenRoot), [fullscreenRoot, onFullscreenRoot]);
   return (
     <>
       <p>3D scene</p>
@@ -24,20 +27,20 @@ function SceneWithTable() {
 }
 
 test('a boxed column goes full screen with the scene and its table pane, not its resize handle', async () => {
-  const gridRef = { current: null };
+  const onFullscreenRoot = vi.fn();
   render(
     <PreviewColumn
       boxed
       split={StackedSplit.Isolated}
-      edge={{ gridRef, onDrag: vi.fn(), onReset: vi.fn() }}
+      edge={{ gridRef: { current: null }, onDrag: vi.fn(), onReset: vi.fn() }}
     >
-      <SceneWithTable />
+      <SceneWithTable onFullscreenRoot={onFullscreenRoot} />
     </PreviewColumn>
   );
 
   const table = await screen.findByText('nodes table');
-  await waitFor(() => expect(fixtures.fullscreenRoot).not.toBeNull());
-  const root = fixtures.fullscreenRoot as HTMLElement;
+  await waitFor(() => expect(onFullscreenRoot).toHaveBeenLastCalledWith(expect.any(HTMLElement)));
+  const root: HTMLElement = onFullscreenRoot.mock.lastCall?.[0];
   expect(root.contains(screen.getByText('3D scene'))).toBe(true);
   expect(root.contains(table)).toBe(true);
   // The resize handle sits beside the panes, outside what goes full screen.
@@ -48,12 +51,13 @@ test('a boxed column goes full screen with the scene and its table pane, not its
 });
 
 test('an unboxed column hands the scene no pane, so the scene keeps its own full screen', () => {
+  const onFullscreenRoot = vi.fn();
   render(
     <PreviewColumn boxed={false}>
-      <SceneWithTable />
+      <SceneWithTable onFullscreenRoot={onFullscreenRoot} />
     </PreviewColumn>
   );
 
   expect(screen.getByText('3D scene')).toBeTruthy();
-  expect(fixtures.fullscreenRoot).toBeNull();
+  expect(onFullscreenRoot).toHaveBeenLastCalledWith(null);
 });
