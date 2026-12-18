@@ -15,6 +15,7 @@ import {
   stepTitle,
   walkthroughFrames,
 } from '@/features/learn/walkthroughs/helpers';
+import { Button } from '@/ui/molecules/button';
 import { MarkdownDescription } from '@/ui/molecules/markdown-description';
 import { cn } from '@/utils/css-class';
 
@@ -206,7 +207,7 @@ export function WalkthroughStage({
           aria-hidden
           data-testid="learn-walkthrough-glass"
           className={cn(
-            'pointer-events-none absolute inset-0 bg-[rgb(63_92_139/0.24)] backdrop-blur-[0.5px] backdrop-grayscale-[0.6] transition-[mask-position,mask-size]',
+            'pointer-events-none absolute inset-0 bg-primary-8/24 backdrop-blur-[0.5px] backdrop-grayscale-[0.6] transition-[mask-position,mask-size]',
             GLIDE
           )}
           style={glassMask(box, shot, corner)}
@@ -218,7 +219,7 @@ export function WalkthroughStage({
           aria-label={now.label}
           onClick={onNext}
           className={cn(
-            'absolute bg-transparent shadow-[0_0_0_1.5px_rgb(255_255_255/0.95),0_0_0_6px_rgb(255_255_255/0.28),0_10px_28px_-6px_rgb(0_39_102/0.5)] transition-[left,top,width,height,border-radius]',
+            'absolute bg-transparent shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--color-white)_95%,transparent),0_0_0_6px_color-mix(in_srgb,var(--color-white)_28%,transparent),0_10px_28px_-6px_color-mix(in_srgb,var(--color-primary-9)_50%,transparent)] transition-[left,top,width,height,border-radius]',
             GLIDE,
             at === frames.length - 1 ? 'cursor-default' : 'cursor-pointer'
           )}
@@ -236,7 +237,7 @@ export function WalkthroughStage({
             <RiCursorFill
               aria-hidden
               className={cn(
-                'text-primary-9 pointer-events-none absolute size-[2cqw] min-h-[14px] min-w-[14px] -translate-x-[23%] -translate-y-[12%] drop-shadow-[0_1px_2px_rgb(255_255_255/0.9)] transition-[left,top] delay-100',
+                'text-primary-9 pointer-events-none absolute size-[2cqw] min-h-[14px] min-w-[14px] -translate-x-[23%] -translate-y-[12%] drop-shadow-[0_1px_2px_color-mix(in_srgb,var(--color-white)_90%,transparent)] transition-[left,top] delay-100',
                 GLIDE
               )}
               style={middle}
@@ -248,7 +249,7 @@ export function WalkthroughStage({
         <div
           key={at}
           data-testid="learn-walkthrough-callout"
-          className="animate-fade-in absolute min-w-[240px] overflow-y-auto rounded-[14px] bg-white px-[20px] py-[16px] [scrollbar-width:none] shadow-[0_18px_40px_-12px_rgb(0_39_102/0.45)] [animation-delay:350ms] [animation-duration:400ms] motion-reduce:animate-none"
+          className="animate-fade-in absolute min-w-[240px] overflow-y-auto rounded-[14px] bg-white px-[20px] py-[16px] [scrollbar-width:none] shadow-[0_18px_40px_-12px_color-mix(in_srgb,var(--color-primary-9)_45%,transparent)] [animation-delay:350ms] [animation-duration:400ms] motion-reduce:animate-none"
           style={calloutPlace(box, shot)}
         >
           <p className="text-neutral-4 mb-[4px] text-[11px] leading-[14px] font-semibold">
@@ -275,19 +276,19 @@ export function PlayButton({
 }) {
   const Icon = playing ? RiPauseFill : RiPlayFill;
   return (
-    <button
-      type="button"
+    <Button
+      variant="outline"
       data-testid={testId}
       aria-label={playing ? 'Pause' : 'Play'}
       aria-pressed={playing}
       title={playing ? 'Pause' : 'Play it through'}
       onClick={onClick}
       className={cn(
-        'border-neutral-2 text-primary-8 hover:bg-primary-0 flex shrink-0 items-center justify-center rounded-full border',
+        'text-primary-8 hover:bg-primary-0 hover:text-primary-8 active:bg-primary-0 rounded-full p-0 shadow-none has-[>svg]:p-0',
         className
       )}
     >
       <Icon className="size-[1.1em]" />
-    </button>
+    </Button>
   );
 }

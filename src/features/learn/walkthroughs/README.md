@@ -145,4 +145,10 @@ zip or commit it. Delete it to sign out.
 - `hooks/use-autoplay.ts`: Play. One clock moves the frame, the progress bar, the steps and the
   pinned window together. It waits while the PDF is open or the pinned window is folded, and pauses
   when you leave the tab.
-- `pdf.ts`: the PDF, made in the browser when asked for. It needs no library.
+- `hooks/use-walkthrough-pdf.ts` and `pdf.ts`: the PDF, made in the browser when asked for and kept
+  in the query cache. It needs no library.
+- Node runs the generator and the files it imports (`schema.ts`, `helpers.ts`, `constants.ts`,
+  `types.ts`) as they are: they import each other by relative path with the `.ts` ending, never
+  from `@/`.
+- `content.ts` puts every manifest in the bundle, a few KB each. Past about 20 walkthroughs, load a
+  walkthrough's steps when it opens instead.

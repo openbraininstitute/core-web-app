@@ -57,8 +57,10 @@ export const createBreakpoint = <T extends Record<string, number>>(
 };
 
 // export const useDefaultBreakpoint = createBreakpoint({ xl: 1280, l: 768 });
+export const Breakpoint = { Mobile: 'mobile', L: 'l', Xl: 'xl' } as const;
+
 export const useDefaultBreakpoint = () => {
-  const BREAKPOINTS = { mobile: 0, l: 768, xl: 1280 };
+  const BREAKPOINTS = { [Breakpoint.Mobile]: 0, [Breakpoint.L]: 768, [Breakpoint.Xl]: 1280 };
   const { breakpoint } = useBreakpoint(BREAKPOINTS, 'l');
 
   return breakpoint;

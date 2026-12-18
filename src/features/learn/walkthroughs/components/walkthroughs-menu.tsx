@@ -8,7 +8,8 @@ import { useState } from 'react';
 import { WALKTHROUGHS } from '@/features/learn/walkthroughs/content';
 import { plainFirstLine, walkthroughSections } from '@/features/learn/walkthroughs/helpers';
 import { pinnedWalkthroughAtom } from '@/features/learn/walkthroughs/pinned';
-import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
+import { Breakpoint, useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
+import { Button } from '@/ui/molecules/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
 import { cn } from '@/utils/css-class';
 import { getActiveSection } from '@/utils/get-section';
@@ -58,21 +59,21 @@ function Row({
           )}
         </span>
       </button>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
         data-testid={`walkthroughs-menu-pin-${walkthrough.id}`}
         aria-label={`${pinLabel}: ${title}`}
         aria-pressed={pinned}
         title={pinLabel}
         onClick={onPin}
-        className="text-primary-8 hover:bg-primary-9 absolute top-1/2 right-[8px] flex size-[32px] -translate-y-1/2 items-center justify-center rounded-full transition-colors hover:text-white"
+        className="text-primary-8 hover:bg-primary-9 absolute top-1/2 right-[8px] size-[32px] -translate-y-1/2 rounded-full p-0 hover:text-white has-[>svg]:p-0"
       >
         {pinned ? (
           <RiPushpinFill className="size-[17px]" />
         ) : (
           <RiPushpinLine className="size-[17px]" />
         )}
-      </button>
+      </Button>
     </li>
   );
 }
@@ -114,27 +115,27 @@ export function WalkthroughsMenu() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           data-testid="walkthroughs-menu"
           aria-label="Walkthroughs"
           title="Walkthroughs"
           className={cn(
-            'flex shrink-0 items-center justify-center rounded-full border-[1.5px] transition-all active:scale-95',
-            breakpoint === 'xl' ? 'size-12' : 'size-10',
+            'rounded-full border-[1.5px] p-0 transition-all active:scale-95 has-[>svg]:p-0',
+            breakpoint === Breakpoint.Xl ? 'size-12' : 'size-10',
             open
-              ? 'border-primary-9 bg-primary-9 text-white'
+              ? 'border-primary-9 bg-primary-9 hover:bg-primary-9 text-white hover:text-white'
               : 'text-primary-9 border-primary-9/30 hover:border-primary-9 hover:bg-primary-0 bg-white'
           )}
         >
           <RiFootprintLine className="size-[19px]" />
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent
         align="end"
         sideOffset={10}
         data-testid="walkthroughs-menu-list"
-        className="border-neutral-2 flex max-h-[min(70vh,520px)] w-[380px] max-w-[calc(100vw-16px)] flex-col rounded-[18px] bg-white p-0 shadow-[0_24px_60px_-12px_rgb(0_39_102/0.35)]"
+        className="border-neutral-2 flex max-h-[min(70vh,520px)] w-[380px] max-w-[calc(100vw-16px)] flex-col rounded-[18px] bg-white p-0 shadow-[0_24px_60px_-12px_color-mix(in_srgb,var(--color-primary-9)_35%,transparent)]"
       >
         <h2 className="text-primary-9 shrink-0 px-[18px] pt-[14px] pb-[8px] text-[16px] leading-[21px] font-bold">
           Walkthroughs

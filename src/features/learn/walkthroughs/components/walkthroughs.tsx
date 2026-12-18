@@ -30,6 +30,7 @@ import {
   walkthroughFrames,
 } from '@/features/learn/walkthroughs/helpers';
 import { useAutoplay } from '@/features/learn/walkthroughs/hooks/use-autoplay';
+import { useWalkthroughPdf } from '@/features/learn/walkthroughs/hooks/use-walkthrough-pdf';
 import { pinnedWalkthroughAtom } from '@/features/learn/walkthroughs/pinned';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
@@ -41,6 +42,7 @@ import {
   useCarousel,
 } from '@/ui/molecules/carousel';
 import { Skeleton } from '@/ui/molecules/skeleton';
+import { PillTabs, PillTabsList, PillTabsTrigger } from '@/ui/molecules/tabs';
 import { cn } from '@/utils/css-class';
 
 import type { TWalkthrough, TWalkthroughView } from '@/features/learn/walkthroughs/types';
@@ -115,14 +117,15 @@ function StripEnds() {
   );
 }
 
-const BUTTON =
-  'flex h-[38px] items-center gap-[6px] rounded-full px-[16px] text-[13px] font-semibold transition-colors';
-const BUTTON_GHOST = cn(
-  BUTTON,
-  'border border-neutral-2 text-primary-8 hover:bg-primary-0 disabled:opacity-40'
+const ACTION =
+  'h-[38px] gap-[6px] rounded-full px-[16px] text-[13px] font-semibold shadow-none has-[>svg]:px-[16px]';
+const ACTION_GHOST = cn(
+  ACTION,
+  'text-primary-8 hover:bg-primary-0 hover:text-primary-8 active:bg-primary-0 disabled:opacity-40'
 );
-const BUTTON_DARK = cn(BUTTON, 'bg-primary-9 text-white hover:bg-primary-8');
-const BUTTON_GO = cn(BUTTON, 'bg-secondary-2 text-white! hover:bg-green-main');
+const ACTION_DARK = cn(ACTION, 'hover:bg-primary-8');
+const ACTION_GO = cn(ACTION, 'bg-secondary-2 text-white! hover:bg-green-main');
+const ICON_ACTION = cn(ACTION_GHOST, 'size-[38px] px-0 has-[>svg]:px-0');
 
 export function WalkthroughsIndex({
   selected,
@@ -181,37 +184,6 @@ export function WalkthroughsIndex({
       </ul>
     </div>
   );
-}
-
-const loadPdf = () => import('@/features/learn/walkthroughs/pdf');
-
-function useWalkthroughPdf(walkthrough: TWalkthrough, wanted: boolean) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (!wanted) return;
-    let gone = false;
-    let made: string | null = null;
-    loadPdf()
-      .then(({ makeWalkthroughPdf }) => makeWalkthroughPdf(walkthrough))
-      .then(
-        (pdf) => {
-          if (gone) return;
-          made = URL.createObjectURL(pdf);
-          setUrl(made);
-          setFailed(false);
-        },
-        () => {
-          if (!gone) setFailed(true);
-        }
-      );
-    return () => {
-      gone = true;
-      setUrl(null);
-      if (made) URL.revokeObjectURL(made);
-    };
-  }, [wanted, walkthrough]);
-  return { url, failed };
 }
 
 export function WalkthroughCard({
@@ -282,8 +254,7 @@ export function WalkthroughCard({
           It stays on the right of the screen while you use the platform. Open it there to follow it
           over any page.
         </p>
-        <button
-          type="button"
+        <Button
           data-testid="learn-walkthrough-unpin"
           onClick={() => {
             setAt(Math.min(Math.max(pinned.at, 0), frames.length - 1));
@@ -291,11 +262,11 @@ export function WalkthroughCard({
             setView(WalkthroughView.Steps);
             setPinned(null);
           }}
-          className={BUTTON_DARK}
+          className={ACTION_DARK}
         >
           <RiUnpinLine className="size-[16px]" />
           Unpin and show it here
-        </button>
+        </Button>
       </section>
     );
   }
@@ -321,34 +292,31 @@ export function WalkthroughCard({
           <h1 className="text-primary-9 text-[28px] leading-[34px] font-bold">{spec.title}</h1>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-[8px]">
-          <div className="border-neutral-2 flex rounded-full border p-[3px]" role="tablist">
-            {Object.values(WalkthroughView).map((v) => (
-              <button
-                key={v}
-                type="button"
-                role="tab"
-                aria-selected={view === v}
-                data-testid={`learn-walkthrough-view-${v}`}
-                onClick={() => setView(v)}
-                className={cn(
-                  'h-[30px] rounded-full px-[14px] text-[13px] font-semibold transition-colors',
-                  view === v ? 'bg-primary-9 text-white' : 'text-primary-8 hover:bg-primary-0'
-                )}
-              >
-                {VIEW_LABEL[v]}
-              </button>
-            ))}
-          </div>
+          <PillTabs value={view} onValueChange={(v) => setView(v as TWalkthroughView)}>
+            <PillTabsList className="border-neutral-2 h-auto rounded-full border bg-transparent p-[3px]">
+              {Object.values(WalkthroughView).map((v) => (
+                <PillTabsTrigger
+                  key={v}
+                  value={v}
+                  data-testid={`learn-walkthrough-view-${v}`}
+                  className="text-primary-8 hover:bg-primary-0 data-[state=active]:bg-primary-9 h-[30px] rounded-full px-[14px] py-0 text-[13px] font-semibold first:rounded-full last:rounded-full data-[state=active]:text-white data-[state=active]:shadow-none"
+                >
+                  {VIEW_LABEL[v]}
+                </PillTabsTrigger>
+              ))}
+            </PillTabsList>
+          </PillTabs>
           {view === WalkthroughView.Pdf && pdf.url && (
-            <a
-              href={pdf.url}
-              download={`${walkthrough.id}.pdf`}
-              data-testid="learn-walkthrough-download"
-              className={BUTTON_GO}
-            >
-              <RiDownloadLine className="size-[16px]" />
-              Download
-            </a>
+            <Button asChild className={ACTION_GO}>
+              <a
+                href={pdf.url}
+                download={`${walkthrough.id}.pdf`}
+                data-testid="learn-walkthrough-download"
+              >
+                <RiDownloadLine className="size-[16px]" />
+                Download
+              </a>
+            </Button>
           )}
           {view === WalkthroughView.Steps && (
             <>
@@ -356,46 +324,43 @@ export function WalkthroughCard({
                 playing={playing}
                 onClick={play}
                 testId="learn-walkthrough-play"
-                className="size-[38px] text-[16px]"
+                className={cn(ICON_ACTION, 'text-[16px]')}
               />
-              <button
-                type="button"
+              <Button
+                variant="outline"
                 data-testid="learn-walkthrough-back"
                 disabled={at === 0}
                 onClick={() => setAt((i) => Math.max(i - 1, 0))}
-                className={BUTTON_GHOST}
+                className={ACTION_GHOST}
               >
                 <RiArrowLeftLine className="size-[16px]" />
                 Back
-              </button>
+              </Button>
               {last ? (
-                <Link href={tryIt} data-testid="learn-walkthrough-try" className={BUTTON_GO}>
-                  Try it yourself
-                  <RiArrowRightLine className="size-[16px]" />
-                </Link>
+                <Button asChild className={ACTION_GO}>
+                  <Link href={tryIt} data-testid="learn-walkthrough-try">
+                    Try it yourself
+                    <RiArrowRightLine className="size-[16px]" />
+                  </Link>
+                </Button>
               ) : (
-                <button
-                  type="button"
-                  data-testid="learn-walkthrough-next"
-                  onClick={next}
-                  className={BUTTON_DARK}
-                >
+                <Button data-testid="learn-walkthrough-next" onClick={next} className={ACTION_DARK}>
                   Next
                   <RiArrowRightLine className="size-[16px]" />
-                </button>
+                </Button>
               )}
             </>
           )}
-          <button
-            type="button"
+          <Button
+            variant="outline"
             aria-label="Pin to the side"
             title="Pin to the side, to follow it over any page"
             data-testid="learn-walkthrough-pin"
             onClick={() => setPinned({ id: walkthrough.id, at, open: false, playing })}
-            className="border-neutral-2 text-primary-8 hover:bg-primary-0 flex size-[38px] items-center justify-center rounded-full border"
+            className={ICON_ACTION}
           >
             <RiPushpinLine className="size-[18px]" />
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -448,7 +413,7 @@ export function WalkthroughCard({
                       className={cn(
                         'flex h-full flex-col gap-[2px] rounded-[12px] border p-[8px] transition-[border-color,background-color,box-shadow] duration-300',
                         on
-                          ? 'border-primary-8 bg-primary-0 shadow-[0_8px_20px_-10px_rgb(0_39_102/0.45)]'
+                          ? 'border-primary-8 bg-primary-0 shadow-[0_8px_20px_-10px_color-mix(in_srgb,var(--color-primary-9)_45%,transparent)]'
                           : 'border-neutral-1 hover:border-neutral-2 bg-white'
                       )}
                     >
