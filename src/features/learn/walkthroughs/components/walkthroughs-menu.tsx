@@ -34,13 +34,13 @@ function Row({
   const pinLabel = pinned ? 'Unpin' : 'Pin to the side';
   return (
     <li className="relative">
-      <button
-        type="button"
+      <Button
+        variant="bare"
         data-testid={`walkthroughs-menu-open-${walkthrough.id}`}
         title={`Open ${title} over the page`}
         onClick={onOpen}
         className={cn(
-          'flex w-full items-center gap-[12px] rounded-[12px] p-[8px] pr-[46px] text-left transition-colors',
+          'h-auto w-full justify-start gap-[12px] rounded-[12px] p-[8px] pr-[46px] text-left font-normal whitespace-normal transition-colors',
           pinned ? 'bg-primary-0' : 'hover:bg-primary-0'
         )}
       >
@@ -58,7 +58,7 @@ function Row({
             </span>
           )}
         </span>
-      </button>
+      </Button>
       <Button
         variant="ghost"
         data-testid={`walkthroughs-menu-pin-${walkthrough.id}`}

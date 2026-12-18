@@ -212,14 +212,14 @@ export function WalkthroughStage({
           )}
           style={glassMask(box, shot, corner)}
         />
-        <button
-          type="button"
+        <Button
+          variant="bare"
           data-testid="learn-walkthrough-spot"
           data-action={now.action}
           aria-label={now.label}
           onClick={onNext}
           className={cn(
-            'absolute bg-transparent shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--color-white)_95%,transparent),0_0_0_6px_color-mix(in_srgb,var(--color-white)_28%,transparent),0_10px_28px_-6px_color-mix(in_srgb,var(--color-primary-9)_50%,transparent)] transition-[left,top,width,height,border-radius]',
+            'absolute h-auto rounded-none bg-transparent p-0 shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--color-white)_95%,transparent),0_0_0_6px_color-mix(in_srgb,var(--color-white)_28%,transparent),0_10px_28px_-6px_color-mix(in_srgb,var(--color-primary-9)_50%,transparent)] transition-[left,top,width,height,border-radius]',
             GLIDE,
             at === frames.length - 1 ? 'cursor-default' : 'cursor-pointer'
           )}

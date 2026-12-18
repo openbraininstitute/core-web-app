@@ -145,14 +145,14 @@ export function WalkthroughsIndex({
           const on = w.id === selected?.id;
           return (
             <li key={w.id}>
-              <button
-                type="button"
+              <Button
+                variant="bare"
                 aria-pressed={on}
                 data-learn="row"
                 data-testid={`learn-walkthrough-${w.id}`}
                 onClick={() => onSelect(w.id)}
                 className={cn(
-                  'flex w-full items-center gap-[14px] rounded-[12px] p-[12px] text-left transition-shadow',
+                  'h-auto w-full justify-start gap-[14px] rounded-[12px] p-[12px] text-left font-normal whitespace-normal transition-shadow',
                   on
                     ? 'bg-primary-1 shadow-[inset_0_0_0_1.5px_var(--color-primary-8)]'
                     : 'shadow-[inset_0_0_0_1px_var(--color-neutral-1)] hover:shadow-[inset_0_0_0_1px_var(--color-neutral-2)] bg-white'
@@ -177,7 +177,7 @@ export function WalkthroughsIndex({
                     {w.spec.steps.length} steps
                   </span>
                 </span>
-              </button>
+              </Button>
             </li>
           );
         })}
@@ -417,11 +417,11 @@ export function WalkthroughCard({
                           : 'border-neutral-1 hover:border-neutral-2 bg-white'
                       )}
                     >
-                      <button
-                        type="button"
+                      <Button
+                        variant="bare"
                         aria-current={on ? 'step' : undefined}
                         onClick={() => setAt(first)}
-                        className="text-primary-9 mb-[2px] flex items-center gap-[10px] px-[4px] text-left text-[14px] leading-[19px] font-bold"
+                        className="text-primary-9 mb-[2px] h-auto justify-start gap-[10px] px-[4px] py-0 text-left text-[14px] leading-[19px] font-bold whitespace-normal"
                       >
                         <span
                           className={cn(
@@ -432,25 +432,25 @@ export function WalkthroughCard({
                           {s + 1}
                         </span>
                         {stepTitle(spec, s)}
-                      </button>
+                      </Button>
                       {step.actions.map((_, a) => {
                         const frame = frames[first + a];
                         const here = on && a === now.index;
                         return (
-                          <button
+                          <Button
                             // biome-ignore lint/suspicious/noArrayIndexKey: actions have no id; their place is their identity
                             key={a}
-                            type="button"
+                            variant="bare"
                             onClick={() => setAt(first + a)}
                             className={cn(
-                              'rounded-[8px] px-[8px] py-[3px] text-left text-[13px] leading-[18px] transition-colors',
+                              'h-auto justify-start rounded-[8px] px-[8px] py-[3px] text-left text-[13px] leading-[18px] font-normal whitespace-normal transition-colors',
                               here
                                 ? 'bg-secondary-0 text-green-main font-semibold'
                                 : 'text-neutral-4 hover:bg-neutral-1'
                             )}
                           >
                             {frame.label}
-                          </button>
+                          </Button>
                         );
                       })}
                     </div>
