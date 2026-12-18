@@ -204,6 +204,18 @@ describe('neuron ids scan', () => {
     expect(within(frames()[2]).getByTestId('scan-config-neuron-ids-apply')).toBeInTheDocument();
   });
 
+  it('adds typed ids separated by a tab or a non-breaking space', () => {
+    const onStore = vi.fn();
+    render(<Field initial={tuple('pair_1', [])} onStore={onStore} />);
+
+    fireEvent.change(screen.getByPlaceholderText('Type comma separated list of IDs'), {
+      target: { value: '45,\t12,\u00a078' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add IDs' }));
+
+    expect(onStore).toHaveBeenLastCalledWith(tuple('pair_1', [12, 45, 78]));
+  });
+
   it('opens an added list, while lists with ids start shut', () => {
     render(<Field initial={tuple('pair_1', [1])} />);
 

@@ -241,6 +241,8 @@ function IdsEditor({
   );
 }
 
+const ID_SEPARATOR = /[\s,]/;
+
 function parseCsvIntegers(data: string): number[] {
   if (!data) return [];
 
@@ -259,8 +261,7 @@ function parseCsvIntegers(data: string): number[] {
       continue;
     }
 
-    // Delimiters: comma (44), newline (10), carriage return (13), space (32)
-    if (charCode === 44 || charCode === 10 || charCode === 13 || charCode === 32) {
+    if (ID_SEPARATOR.test(data[i])) {
       if (hasDigit) {
         result.add(current);
         current = 0;
