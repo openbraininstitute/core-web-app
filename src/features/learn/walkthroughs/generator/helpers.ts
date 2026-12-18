@@ -49,7 +49,6 @@ export function closest(word: string, options: Iterable<string>, count = 5): str
   return scored.slice(0, count).map(({ option }) => option);
 }
 
-/** The word for one item of a list key, used by `placeOf`. */
 const ITEM: Record<string, string> = { steps: 'step', actions: 'action' };
 
 /**

@@ -137,7 +137,9 @@ zip or commit it. Delete it to sign out.
 
 - `specs/*.yaml`: the walkthroughs, as written. `specs/schema.json` lets an editor complete and check them.
 - `generator/`: the commands. Playwright drives Chrome; screenshots are saved as AVIF, and one that
-  looks the same as before keeps its old file, so a new run only changes what changed.
+  looks the same as before keeps its old file, so a new run only changes what changed. Two
+  screenshots look the same when, both scaled to 728 px wide, fewer than 0.2 % of their pixels
+  differ by more than 28 in a colour channel.
 - `generated/*.json`: each walkthrough's file plus its screenshots and the boxes of its marks. Read by
   `content.ts`; a broken one is left out, not shown broken.
 - `components/`: the Learn section, the toolbar menu and the pinned window. The mark and callout are
@@ -146,7 +148,11 @@ zip or commit it. Delete it to sign out.
   pinned window together. It waits while the PDF is open or the pinned window is folded, and pauses
   when you leave the tab.
 - `hooks/use-walkthrough-pdf.ts` and `pdf.ts`: the PDF, made in the browser when asked for and kept
-  in the query cache. It needs no library.
+  in the query cache. It needs no library: `pdf.ts` writes PDF 1.4 by hand. Pages are A4 landscape,
+  one per screenshot a step uses, and words that do not fit go on "(continued)" pages. Text uses
+  the standard PDF fonts in WinAnsi encoding, so other characters print as `?`. PDF cannot hold
+  AVIF, so the browser decodes each screenshot, one at a time, draws it at most 2184 px wide, and
+  stores it as deflated RGB.
 - Node runs the generator and the files it imports (`schema.ts`, `helpers.ts`, `constants.ts`,
   `types.ts`) as they are: they import each other by relative path with the `.ts` ending, never
   from `@/`.

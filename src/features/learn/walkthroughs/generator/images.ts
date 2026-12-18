@@ -2,14 +2,10 @@ import { createHash } from 'node:crypto';
 
 import sharp from 'sharp';
 
-/** Width in px both screenshots are scaled to before they are compared. */
 const COMPARE_WIDTH = 728;
-/** Largest change in one colour channel (0 to 255) that still counts as the same pixel. */
 const PIXEL_TOLERANCE = 28;
-/** Share of changed pixels (0.2 %) below which two screenshots count as the same. */
 const CHANGED_SHARE = 0.002;
 
-/** Scales an image to `COMPARE_WIDTH` and returns its raw RGB bytes and size. */
 async function pixels(image: Buffer) {
   const { data, info } = await sharp(image)
     .resize({ width: COMPARE_WIDTH })

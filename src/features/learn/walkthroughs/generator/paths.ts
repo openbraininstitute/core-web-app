@@ -2,7 +2,6 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** This folder, `generator/`. */
 const here = fileURLToPath(new URL('.', import.meta.url));
 
 /** The app's root folder, the one with `package.json` and `public/`. */

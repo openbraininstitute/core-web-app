@@ -27,10 +27,8 @@ import type {
   TWalkthroughSpec,
 } from '../types.ts';
 
-/** The size of the mark around an `at` point, CSS px. */
 const SPOT = 44;
 
-/** The part of a box inside the screenshot, rounded to whole px; null when none of it is. */
 function clip(box: TWalkthroughBox): TWalkthroughBox | null {
   const x = Math.max(0, Math.round(box.x));
   const y = Math.max(0, Math.round(box.y));
@@ -40,7 +38,6 @@ function clip(box: TWalkthroughBox): TWalkthroughBox | null {
   return { x, y, w, h };
 }
 
-/** A {@link SPOT}-sized box centred on the `at` point of a box. */
 function spotOf(box: TWalkthroughBox, at: { x: number; y: number }): TWalkthroughBox {
   return {
     x: box.x + at.x * box.w - SPOT / 2,
@@ -50,7 +47,6 @@ function spotOf(box: TWalkthroughBox, at: { x: number; y: number }): TWalkthroug
   };
 }
 
-/** Does the action on its target; `box` is the target's whole box, for the `at` point. */
 async function act(
   page: Page,
   target: Locator,

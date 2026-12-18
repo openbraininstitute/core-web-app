@@ -6,10 +6,8 @@ import { findTarget } from './targets.ts';
 import type { BrowserContext, Page } from 'playwright';
 import type { TWalkthroughTarget } from '../types.ts';
 
-/** The attribute the overlay puts on the picked element. */
 const PICKED = 'data-walkthrough-picked';
 
-/** Runs in the page: adds the Pick button, the outline and the tip, and reports a pick to `__walkthroughPicked`. */
 function pickerOverlay() {
   const w = window as unknown as Record<string, unknown>;
   if (w.__walkthroughPicker) return;
@@ -137,7 +135,6 @@ function pickerOverlay() {
   else start();
 }
 
-/** The targets that could name the picked element, best first: words, area, kind, id, then a CSS path. */
 function candidates(page: Page, kinds: Record<string, string>): Promise<TWalkthroughTarget[]> {
   return page.locator(`[${PICKED}]`).evaluate((el, kinds) => {
     const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -176,7 +173,6 @@ function candidates(page: Page, kinds: Record<string, string>): Promise<TWalkthr
   }, kinds);
 }
 
-/** The first candidate that finds the picked element alone; `weak` when it is a CSS selector. */
 async function bestTarget(page: Page) {
   for (const target of await candidates(page, TARGET_KIND_SELECTOR)) {
     const found = await findTarget(page, { target }, 0).catch(() => null);

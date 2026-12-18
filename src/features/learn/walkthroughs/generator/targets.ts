@@ -13,12 +13,10 @@ import type { TTargetForm, TTargetScope, TTargetWay, TWalkthroughActionSpec } fr
  */
 export class TargetError extends Error {}
 
-/** ARIA roles a user clicks; a words target may name one of them by the text it shows. */
 const CLICKABLE = [
   ...['button', 'link', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option'],
   ...['checkbox', 'radio', 'switch', 'treeitem', 'combobox'],
 ] as const;
-/** ARIA roles a words target may name by their accessible name. */
 const ROLES = [
   ...CLICKABLE,
   ...['textbox', 'searchbox', 'spinbutton', 'slider', 'row', 'gridcell', 'columnheader'],
@@ -26,10 +24,8 @@ const ROLES = [
 
 const quoted = (value: string) => JSON.stringify(value);
 
-/** CSS that matches `css` only where no ancestor matches it too. */
 const outermost = (css: string) => `:is(${css}):not(:is(${css}) *)`;
 
-/** The lookups for a target form, most exact first; `area` has none, as `findArea` handles it. */
 function ways(target: TTargetForm): TTargetWay[] {
   return match(target)
     .with({ form: TargetForm.Text }, ({ value }) => [
@@ -76,7 +72,6 @@ function ways(target: TTargetForm): TTargetWay[] {
     .exhaustive();
 }
 
-/** Up to five matches as `role "text" at x,y`, for an error message. */
 function describeAll(locator: Locator): Promise<string[]> {
   return locator.evaluateAll((els) =>
     els.slice(0, 5).map((el) => {
@@ -91,7 +86,6 @@ function describeAll(locator: Locator): Promise<string[]> {
   );
 }
 
-/** The visible words, placeholders and test ids on the page, to suggest close names. */
 function pageNames(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const names = new Set<string>();
@@ -111,7 +105,6 @@ function pageNames(page: Page): Promise<string[]> {
   });
 }
 
-/** The panel or section titled `title`: the largest box around the title that starts with it, holds no rival heading and covers under 85% of the window. */
 async function findArea(
   page: Page,
   scope: TTargetScope,

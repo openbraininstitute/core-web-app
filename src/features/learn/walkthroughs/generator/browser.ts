@@ -16,11 +16,9 @@ import type { TNetwork, TSettings } from '../types.ts';
  */
 export const PROJECT_PATH = /^\/app\/virtual-lab\/[\w-]+\/[\w-]+/;
 
-/** Selectors of elements that mean the page is still loading. */
 const BUSY =
   '[aria-busy="true"], [data-slot="skeleton"], .animate-pulse, .ant-skeleton, .ant-spin-spinning';
 
-/** Selectors of the Next.js, TanStack Query and Jotai dev tools. */
 const DEV_TOOLS = [
   'nextjs-portal',
   '.tsqd-parent-container',
@@ -37,7 +35,6 @@ const HIDE_DEV_TOOLS = `${DEV_TOOLS.join(', ')} { display: none !important; }`;
  */
 export const SHOT_STYLE = `[data-testid="user-profile-button"] { color: transparent !important; } ${HIDE_DEV_TOOLS}`;
 
-/** Hides the local dev tools on every page load, so they never cover what a step clicks. */
 async function hideDevTools(context: BrowserContext) {
   await context.addInitScript((css) => {
     document.addEventListener('DOMContentLoaded', () => {
@@ -144,7 +141,6 @@ export async function openBrowser(url: string, show: boolean): Promise<BrowserCo
   return context;
 }
 
-/** Launches Chrome, or Playwright Chromium when Chrome is missing, on the address's profile. */
 async function launch(url: string, show: boolean): Promise<BrowserContext> {
   const dir = profileDir(url);
   await mkdir(dir, { recursive: true });

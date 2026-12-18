@@ -1,21 +1,3 @@
-/**
- * Builds a walkthrough's PDF in the browser, with no PDF library: the file is PDF 1.4 written by hand.
- *
- * Pages are A4 landscape (842 × 595 pt) with a 40 pt margin. Each step gets one page per screenshot
- * it uses. A page has the walkthrough's title and the page number at the top, then "Step n. Title",
- * the actions' words (numbered badges, Markdown, clickable links), and the screenshot at the bottom
- * with every action's box and badge drawn on it. Words that do not fit go on "(continued)" pages.
- *
- * Text uses the PDF's standard fonts (Helvetica, its bold and oblique styles, and Courier), not
- * embedded, in WinAnsi encoding; characters outside it print as `?`.
- *
- * PDF has no filter for AVIF, so each screenshot is fetched, decoded by the browser, drawn on an
- * `OffscreenCanvas` at most 2184 px wide, and stored as RGB pixels compressed with
- * `CompressionStream('deflate')` (a FlateDecode image).
- *
- * `makeWalkthroughPdf` needs a browser (`fetch`, `createImageBitmap`, `OffscreenCanvas`,
- * `CompressionStream`). The other exports are pure and run anywhere.
- */
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { match } from 'ts-pattern';
@@ -103,10 +85,8 @@ export function pdfUri(url: string): string {
   return url.toWellFormed().replace(/[^\x21-\x7e]/gu, encodeURIComponent);
 }
 
-/** A number for the PDF's content stream, with two decimals. */
 const n = (value: number) => value.toFixed(2);
 
-/** The path operators of a rectangle with rounded corners, PDF points from the bottom left. */
 function roundedRect(x: number, y: number, w: number, h: number, r: number): string {
   const k = r * CIRCLE_BEZIER_HANDLE;
   return [
@@ -122,7 +102,6 @@ function roundedRect(x: number, y: number, w: number, h: number, r: number): str
   ].join(' ');
 }
 
-/** The content-stream operators that draw one string at a point. */
 const text = (value: string, x: number, y: number, size: number, font: TPdfFont, colour: string) =>
   `BT /${font} ${size} Tf ${colour} rg ${n(x)} ${n(y)} Td (${pdfText(value)}) Tj ET`;
 
@@ -133,7 +112,6 @@ const fontOf = (bold: boolean, italic: boolean): TPdfFont =>
     .with([false, true], () => PdfFont.Italic)
     .otherwise(() => PdfFont.Regular);
 
-/** Turns Markdown inline nodes into text runs, each with its font and link. */
 function inline(
   nodes: TMarkdownNode[] = [],
   style = { bold: false, italic: false, link: '' }
@@ -267,7 +245,6 @@ export function wrapBlocks(blocks: TTextBlock[], width: number, measure: TMeasur
 
 const lineHeight = (line: TTextLine) => line.size * 1.35 + line.gap;
 
-/** How many lines, from the first, fit in `room` PDF points of height. */
 function fitting(lines: TTextLine[], room: number): number {
   let used = 0;
   let count = 0;
@@ -320,7 +297,6 @@ export function walkthroughPages(walkthrough: TWalkthrough): TPdfPage[] {
   });
 }
 
-/** The wrapped words of a page's frames: each frame's title and description, its first line badged with its number. */
 function pageLines(frames: TWalkthroughFrame[], measure: TMeasure): TTextLine[] {
   return frames.flatMap((frame) => {
     const head: TTextBlock = {
@@ -373,7 +349,6 @@ function drawLines(lines: TTextLine[], top: number): { content: string[]; links:
   return { content, links };
 }
 
-/** Each frame's box and numbered badge on the page's screenshot; a highlight also dims the rest of it. */
 function drawMarks(
   walkthrough: TWalkthrough,
   frames: TWalkthroughFrame[],
@@ -413,7 +388,6 @@ function drawMarks(
   });
 }
 
-/** One page's content streams: the page with the screenshot, then "(continued)" pages for the words that did not fit. */
 function drawPage(walkthrough: TWalkthrough, page: TPdfPage, measure: TMeasure): TPdfDrawn[] {
   const { shot } = walkthrough;
   const head = (continued: boolean) => [
@@ -466,7 +440,6 @@ function drawPage(walkthrough: TWalkthrough, page: TPdfPage, measure: TMeasure):
   return drawn;
 }
 
-/** The string's bytes, one per character (the low 8 bits). */
 const latin1 = (value: string) => Uint8Array.from(value, (ch) => ch.charCodeAt(0) & 0xff);
 
 /**
@@ -579,7 +552,6 @@ export function walkthroughPdf(
   return pdf;
 }
 
-/** Fetches one screenshot and decodes it into Flate-compressed RGB pixels, at most `IMAGE_MAX_PX` wide. */
 async function pdfImage(src: string): Promise<TPdfImage> {
   const response = await fetch(src);
   if (!response.ok) throw new Error(`Could not load ${src}`);
