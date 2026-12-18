@@ -36,6 +36,8 @@ export interface IActiveFiltersButtonProps<Row> {
   operators?: OperatorRegistry;
   /** current facet buckets, for facet-sourced advanced filter options */
   facets?: TFacets;
+  /** no facets will come (see `IFilterEditorContext.facetsUnavailable`) */
+  facetsUnavailable?: boolean;
   className?: string;
 }
 
@@ -50,6 +52,7 @@ export function ActiveFiltersButton<Row>({
   state,
   operators,
   facets,
+  facetsUnavailable,
   className,
 }: IActiveFiltersButtonProps<Row>) {
   const [open, setOpen] = useState(false);
@@ -161,6 +164,7 @@ export function ActiveFiltersButton<Row>({
                 state={state}
                 operators={operators}
                 facets={facets}
+                facetsUnavailable={facetsUnavailable}
                 onClose={() => setOpen(false)}
               />
             </div>

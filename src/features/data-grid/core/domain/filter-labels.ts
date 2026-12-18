@@ -21,6 +21,9 @@ import type {
 import type { TFacets } from '@/features/data-grid/core/domain/query';
 import type { IGridSchema } from '@/features/data-grid/core/domain/schema';
 
+// `stripHtmlTags`, which core cannot import
+const TAG = /<\/?[^>]+>/g;
+
 /**
  * Wire value → display label for one target, or `undefined` when the target has no
  * synchronously resolvable options (free-entry ids, async option lists — their
@@ -47,12 +50,16 @@ export function filterOptionLabeler(
   // No source means the grid's facets for a picker, but free-entry has no labels.
   if (!source && isFreeEntryTarget(target)) return undefined;
 
-  const buckets = facets?.[target.facetKey ?? target.field];
+  const formatLabel = source?.kind === FilterOptionsKind.Facets ? source.formatLabel : undefined;
+  if (!facets) return formatLabel ? (raw) => formatLabel(raw).replace(TAG, '') : undefined;
+  const buckets = facets[target.facetKey ?? target.field];
   if (!buckets?.length) return undefined;
   const byValue = new Map<string, string>();
   for (const b of buckets) {
-    byValue.set(b.label, b.label);
-    byValue.set(b.id, b.label);
+    const label = formatLabel ? formatLabel(b.label).replace(TAG, '') : b.label;
+    byValue.set(b.label, label);
+    byValue.set(b.id, label);
+    if (formatLabel) byValue.set(b.label.replace(TAG, ''), label);
   }
   return (raw) => byValue.get(raw);
 }

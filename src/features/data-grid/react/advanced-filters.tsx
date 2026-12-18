@@ -27,6 +27,8 @@ export interface IAdvancedFiltersMenuProps<Row> {
   state: IGridState;
   operators: OperatorRegistry;
   facets?: TFacets;
+  /** no facets will come (see `IFilterEditorContext.facetsUnavailable`) */
+  facetsUnavailable?: boolean;
   /** close the surrounding popover once a filter has been applied */
   onClose: () => void;
 }
@@ -43,6 +45,7 @@ export function AdvancedFiltersMenu<Row>({
   state,
   operators,
   facets,
+  facetsUnavailable,
   onClose,
 }: IAdvancedFiltersMenuProps<Row>) {
   // Must depend on the reactive hidden-column state: a memo keyed only on `controller`
@@ -122,6 +125,7 @@ export function AdvancedFiltersMenu<Row>({
           controller={controller}
           operators={operators}
           facets={facets}
+          facetsUnavailable={facetsUnavailable}
           filter={openFilter}
           onBack={() => setOpenFilterKey(null)}
           onClose={onClose}
@@ -231,6 +235,7 @@ function AdvancedFilterSubmenu<Row>({
   controller,
   operators,
   facets,
+  facetsUnavailable,
   filter,
   onBack,
   onClose,
@@ -238,13 +243,19 @@ function AdvancedFilterSubmenu<Row>({
   controller: GridController<Row>;
   operators: OperatorRegistry;
   facets?: TFacets;
+  facetsUnavailable?: boolean;
   filter: IResolvedAdvancedFilter;
   onBack: () => void;
   onClose: () => void;
 }) {
   const ctx = useMemo(
-    () => ({ controller: controller as GridController<unknown>, operators, facets }),
-    [controller, operators, facets]
+    () => ({
+      controller: controller as GridController<unknown>,
+      operators,
+      facets,
+      facetsUnavailable,
+    }),
+    [controller, operators, facets, facetsUnavailable]
   );
 
   return (
