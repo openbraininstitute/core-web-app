@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { beforeAll, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { useSceneTablePane } from '@/features/circuit-viewer/scene-table-pane';
 import CircuitDetailScene from '@/features/entities/circuit/detail-scene';
@@ -27,24 +27,13 @@ vi.mock('@/features/scan-config/components/model-preview', () => ({
   ModelPreview: SceneWithTable,
 }));
 
-beforeAll(() => {
-  globalThis.ResizeObserver ??= class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver;
-});
-
 test('a circuit’s detail page lays its nodes table in a pane under the 3D view, with no form', async () => {
   const circuit = { id: 'c-1', type: 'circuit', name: 'Circuit' } as unknown as ICircuit;
   render(<CircuitDetailScene circuit={circuit} features={{ nodesTable: true }} />);
 
   expect(await screen.findByText('3D scene')).toBeTruthy();
   expect(await screen.findByText('nodes table')).toBeTruthy();
-  expect(fixtures.preview).toHaveBeenLastCalledWith(
-    expect.not.objectContaining({ form: expect.anything() })
-  );
-  expect(fixtures.preview.mock.lastCall?.[0]).toMatchObject({
+  expect(fixtures.preview).toHaveBeenLastCalledWith({
     model: circuit,
     viewerFeatures: { nodesTable: true },
   });

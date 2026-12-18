@@ -64,7 +64,7 @@ function ModelPreviewSkeleton() {
   return <div className="h-full rounded-lg bg-gray-100 animate-pulse" />;
 }
 
-/** The Simulate page's preview: the 3D view's box over the nodes table's, as `StackedPanes` lays them. */
+/** A boxed preview: the 3D view's box over the nodes table's, as `StackedPanes` lays them. */
 function BoxedPreviewSkeleton() {
   return (
     <div className={cn('flex h-full min-h-0 flex-col gap-3', PANE_INSET_CLASS)}>
@@ -90,12 +90,12 @@ function BoxedPreviewSkeleton() {
 export function ScanConfigSkeleton({
   className,
   activity = ScanConfigActivity.Simulate,
-  entityType = '',
+  entityType,
   resultsTab,
 }: {
   className?: string;
   activity?: TScanConfigActivity;
-  entityType?: string;
+  entityType: string;
   resultsTab?: TScanConfigTabs;
 }) {
   return (

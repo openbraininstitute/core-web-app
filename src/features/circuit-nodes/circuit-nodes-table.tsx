@@ -210,7 +210,7 @@ export default function CircuitNodesTable({
   );
   const setSupport = population ? neuronSetSupport(population, cells?.neuronSetTypes) : null;
   const setOfShown = () => {
-    if (!onCreateNeuronSet || !population || !columns || !shown || setSupport?.refusal) return;
+    if (!onCreateNeuronSet || !population || !columns || !shown) return;
     setMakingSet(true);
     neuronSetBlock({
       population,
@@ -218,9 +218,8 @@ export default function CircuitNodesTable({
       ticked: ticks.ticked.size > 0,
       filterModel: ticks.filterModel,
       columns,
-      offered: setSupport?.byProperties
-        ? (cells?.neuronSetProperties?.[population.name] ?? {})
-        : {},
+      offered: cells?.neuronSetProperties?.[population.name] ?? {},
+      byProperties: setSupport?.byProperties,
       propertyFilter: neuronSetFilter,
     })
       .then(({ block }) => {
@@ -408,7 +407,6 @@ function CreateNeuronSetButton({
           <button
             type="button"
             aria-disabled
-            data-testid="create-neuron-set"
             className={cn(CREATE_SET_CLASS, 'cursor-not-allowed opacity-60 hover:bg-purple-600')}
           >
             {label}
@@ -423,7 +421,6 @@ function CreateNeuronSetButton({
       type="button"
       onClick={onCreate}
       disabled={busy}
-      data-testid="create-neuron-set"
       title={`Add the ${count.toLocaleString()} neurons on show as a neuron set`}
       className={cn(CREATE_SET_CLASS, 'hover:bg-purple-700 disabled:opacity-60')}
     >

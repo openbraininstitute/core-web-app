@@ -16,6 +16,7 @@ const NON_VIRTUAL = [
   'PointPopulationIDNeuronSet',
   'AllBiophysicalNeurons',
 ];
+const ANY_SET = { refusal: null, byProperties: true };
 
 describe('neuronSetTypesOf', () => {
   it('names the sets by the kind of population', () => {
@@ -30,16 +31,13 @@ describe('neuronSetTypesOf', () => {
 
 describe('neuronSetSupport', () => {
   it('takes any set while the form says no types', () => {
-    expect(neuronSetSupport(VIRTUAL, undefined)).toEqual({ refusal: null, byProperties: true });
-    expect(neuronSetSupport(VIRTUAL, [])).toEqual({ refusal: null, byProperties: true });
+    expect(neuronSetSupport(VIRTUAL, undefined)).toEqual(ANY_SET);
+    expect(neuronSetSupport(VIRTUAL, [])).toEqual(ANY_SET);
   });
 
   it('takes a set of a population whose types the form lists', () => {
-    expect(neuronSetSupport(BIOPHYSICAL, NON_VIRTUAL)).toEqual({
-      refusal: null,
-      byProperties: true,
-    });
-    expect(neuronSetSupport(POINT, NON_VIRTUAL)).toEqual({ refusal: null, byProperties: true });
+    expect(neuronSetSupport(BIOPHYSICAL, NON_VIRTUAL)).toEqual(ANY_SET);
+    expect(neuronSetSupport(POINT, NON_VIRTUAL)).toEqual(ANY_SET);
   });
 
   it('refuses a set of a population the form takes none of, and says why', () => {

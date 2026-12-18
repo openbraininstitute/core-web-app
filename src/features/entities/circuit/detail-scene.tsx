@@ -1,7 +1,7 @@
 'use client';
 
 import { ModelPreview } from '@/features/scan-config/components/model-preview';
-import { PreviewColumn } from '@/features/scan-config/template/default-columns';
+import { PreviewColumn } from '@/features/scan-config/template/preview-column';
 import { StackedSplit } from '@/features/spike-viewer/types';
 
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';

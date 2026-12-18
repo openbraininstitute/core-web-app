@@ -36,10 +36,7 @@ export function neuronSetTypesOf(population: NodePopulation) {
   return { property: `${prefix}PropertyNeuronSet`, id: `${prefix}IDNeuronSet` };
 }
 
-/**
- * What a form whose neuron sets take `accepted` types allows of a population's cells: a set, by
- * property values only where it takes those, or none, with why. Any set while the types are unknown.
- */
+/** Which sets of a population's cells a form taking `accepted` types allows; any while unknown. */
 export function neuronSetSupport(
   population: NodePopulation,
   accepted: readonly string[] | undefined
@@ -110,6 +107,7 @@ export async function neuronSetBlock({
   columns,
   offered,
   propertyFilter,
+  byProperties = true,
 }: {
   population: NodePopulation;
   /** The cells on show, by node index, sorted. */
@@ -123,11 +121,15 @@ export async function neuronSetBlock({
     cells: Uint32Array,
     offered: TOfferedProperties
   ) => Promise<TPropertyFilter | null>;
+  /** Whether the form takes this population's sets by property values; else only by id. */
+  byProperties?: boolean;
 }): Promise<{ block: NeuronSetBlock; by: 'property' | 'id' } | { block: null; by: null }> {
-  const asFiltered = ticked ? null : filterAsProperties(filterModel, columns, offered);
+  const asFiltered =
+    byProperties && !ticked ? filterAsProperties(filterModel, columns, offered) : null;
   if (asFiltered) return { block: propertyBlock(population, asFiltered), by: 'property' };
 
-  const byValues = Object.keys(offered).length > 0 ? await propertyFilter(cells, offered) : null;
+  const byValues =
+    byProperties && Object.keys(offered).length > 0 ? await propertyFilter(cells, offered) : null;
   if (byValues) return { block: propertyBlock(population, byValues), by: 'property' };
   return cells.length > MAX_ID_SET_CELLS
     ? { block: null, by: null }

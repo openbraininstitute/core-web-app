@@ -13,6 +13,16 @@ const SIMULATE_CIRCUIT_PREVIEW_TYPES = new Set<string>([
   ExtendedEntitiesTypeDict.SingleNeuronCircuit,
 ]);
 
+/** A scan config that builds, extracts or processes a circuit. */
+const CIRCUIT_WORKFLOW = {
+  activity: P.union(
+    ScanConfigActivity.Extract,
+    ScanConfigActivity.Build,
+    ScanConfigActivity.Process
+  ),
+  entityType: ExtendedEntitiesTypeDict.Circuit,
+} as const;
+
 /**
  * Whether the scan-config right column should render {@link ModelPreview}.
  *
@@ -35,17 +45,7 @@ export function shouldShowCircuitModelPreview(options: {
       },
       () => true
     )
-    .with(
-      {
-        activity: P.union(
-          ScanConfigActivity.Extract,
-          ScanConfigActivity.Build,
-          ScanConfigActivity.Process
-        ),
-        entityType: ExtendedEntitiesTypeDict.Circuit,
-      },
-      () => true
-    )
+    .with(CIRCUIT_WORKFLOW, () => true)
     .with(
       {
         activity: ScanConfigActivity.Build,
@@ -60,17 +60,7 @@ export function shouldShowCircuitModelPreview(options: {
 export function hasTablePane(options: { activity: TScanConfigActivity; entityType: string }) {
   return match(options)
     .with({ activity: ScanConfigActivity.Simulate }, () => true)
-    .with(
-      {
-        activity: P.union(
-          ScanConfigActivity.Extract,
-          ScanConfigActivity.Build,
-          ScanConfigActivity.Process
-        ),
-        entityType: ExtendedEntitiesTypeDict.Circuit,
-      },
-      () => true
-    )
+    .with(CIRCUIT_WORKFLOW, () => true)
     .otherwise(() => false);
 }
 

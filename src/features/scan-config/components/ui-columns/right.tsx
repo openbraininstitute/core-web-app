@@ -20,7 +20,10 @@ import {
   useScanConfigSettingsPanel,
   useSetScanConfigSettingsPanel,
 } from '@/features/scan-config/bridge/settings-panel';
-import { useBlockTypeToConfigKey } from '@/features/scan-config/components/hooks/schema';
+import {
+  blockTypesUnder,
+  useBlockTypeToConfigKey,
+} from '@/features/scan-config/components/hooks/schema';
 import {
   RightPreviewModeDict,
   resolveHostNeuronOpacity,
@@ -220,17 +223,11 @@ function CircuitModelPreviewPane({
   // Omitting `onConfigChange` while locked is what makes 3D editing read-only.
   const blockTypeToConfigKey = useBlockTypeToConfigKey(schema);
   const locationBlockTypes = useMemo(
-    () =>
-      Object.keys(blockTypeToConfigKey).filter(
-        (type) => blockTypeToConfigKey[type] === MORPHOLOGY_LOCATIONS_CONFIG_KEY
-      ),
+    () => blockTypesUnder(blockTypeToConfigKey, MORPHOLOGY_LOCATIONS_CONFIG_KEY),
     [blockTypeToConfigKey]
   );
   const neuronSetTypes = useMemo(
-    () =>
-      Object.keys(blockTypeToConfigKey).filter(
-        (type) => blockTypeToConfigKey[type] === NEURON_SETS_SECTION
-      ),
+    () => blockTypesUnder(blockTypeToConfigKey, NEURON_SETS_SECTION),
     [blockTypeToConfigKey]
   );
   const neuronSetProperties = schemaMappingConfig?.properties?.NodePropertyUniqueValuesByPopulation;

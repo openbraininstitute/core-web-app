@@ -4,7 +4,7 @@ import { match } from 'ts-pattern';
 import { getCircuit } from '@/api/entitycore/queries/model/circuit';
 import { ViewerFrame, ViewerMessage } from '@/features/logbook/editor/blocks/viewer-3d/frame';
 import { ModelPreview } from '@/features/scan-config/components/model-preview';
-import { PreviewColumn } from '@/features/scan-config/template/default-columns';
+import { PreviewColumn } from '@/features/scan-config/template/preview-column';
 import { StackedSplit } from '@/features/spike-viewer/types';
 import { keyBuilderLogbook } from '@/ui/use-query-keys/logbook';
 
