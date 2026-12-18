@@ -84,7 +84,7 @@ export function Container() {
                   updateState(isFullscreen ? PanelState.Expanded : PanelState.Fullscreen)
                 }
                 aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                onClose={() => updateState(PanelState.Collapsed)}
+                onClose={aiButton ? undefined : () => updateState(PanelState.Collapsed)}
               />
             </HydrateWrapper>
           </div>
