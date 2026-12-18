@@ -9,14 +9,17 @@ import {
   type ConfigSchema,
   type ConfigValue,
   ExtractScanConfigTabs,
+  type IBlockDictionary,
   type NeuronPropertyFilter,
   OptimizeScanConfigTabs,
   ProcessScanConfigTabs,
   ScanConfigActivity,
+  ScanConfigUIElementDict,
   type SchemaName,
   SchemaNameDict,
   SimulateScanConfigTabs,
   type TNeuronIdList,
+  type TNeuronIdListProblems,
   type TScanConfigActivity,
   type TScanConfigTabs,
   ValidateScanConfigTabs,
@@ -31,7 +34,7 @@ export {
 
 import { omit } from 'es-toolkit';
 import { get } from 'es-toolkit/compat';
-import { match, P } from 'ts-pattern';
+import { match } from 'ts-pattern';
 import z from 'zod';
 
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
@@ -41,7 +44,7 @@ import {
   LEGACY_SIMULATION_ERROR_CODE,
   type TScanConfigErrorCode,
 } from '@/features/scan-config/components/utils';
-import { DEFAULT_NAMED_TUPLE_NAME, NAMED_TUPLE_TYPE } from '@/features/scan-config/constants';
+import { NAMED_TUPLE_TYPE, NeuronIdListMessage } from '@/features/scan-config/constants';
 import { messages } from '@/i18n/en/scan-config';
 import { EntityTypeCatalog } from '@/ui/segments/workflows/config/entity-types';
 
@@ -444,33 +447,89 @@ export function isNeuronIdList(value: unknown): value is { name?: unknown; eleme
   return isPlainObject(value) && Array.isArray(value.elements) && value.elements.every(isNeuronId);
 }
 
-/** A list's own name; `null` for obi-one's default or a blank one. */
+/** A list's own name; `null` for a missing or blank one. */
 export function neuronIdListName(list: { name?: unknown }): string | null {
   const { name } = list;
-  return typeof name === 'string' && name.trim() !== '' && name !== DEFAULT_NAMED_TUPLE_NAME
-    ? name
-    : null;
+  return typeof name === 'string' && name.trim() !== '' ? name : null;
 }
 
-/** The `neuron_ids` field as ID lists, one tuple or the tuples of a scan; `name` is `''` for no name. */
+/** The name a list at `index` takes when it has none of its own. */
+export function defaultNeuronIdListName(index: number): string {
+  return `List ${index + 1}`;
+}
+
+/** The `neuron_ids` field as ID lists, one tuple or the tuples of a scan; a list without a name takes its default. */
 export function parseNeuronIdLists(value: unknown): TNeuronIdList[] {
-  const lists = (Array.isArray(value) ? value : [value])
-    .filter(isNeuronIdList)
-    .map((list) => ({ name: neuronIdListName(list) ?? '', elements: list.elements }));
-  return lists.length > 0 ? lists : [{ name: '', elements: [] }];
+  const lists = (Array.isArray(value) ? value : [value]).filter(isNeuronIdList).map((list, i) => ({
+    name: neuronIdListName(list) ?? defaultNeuronIdListName(i),
+    elements: list.elements,
+  }));
+  return lists.length > 0 ? lists : [{ name: defaultNeuronIdListName(0), elements: [] }];
 }
 
-/** The `neuron_ids` field value: one list as a tuple, `null` when it is empty, several as a scan. */
+/** The `neuron_ids` field value: one list as a tuple, several as a scan. */
 export function storeNeuronIdLists(lists: readonly TNeuronIdList[]): ConfigValue {
-  const tuples = lists.map(({ name, elements }) => ({
-    type: NAMED_TUPLE_TYPE,
-    name: name.trim() === '' ? DEFAULT_NAMED_TUPLE_NAME : name,
-    elements,
+  const tuples = lists.map(({ name, elements }) => ({ type: NAMED_TUPLE_TYPE, name, elements }));
+  return tuples.length === 1 ? tuples[0] : tuples;
+}
+
+/** The first default name from the next list's place on that no list has yet. */
+export function nextNeuronIdListName(lists: readonly TNeuronIdList[]): string {
+  const taken = new Set(lists.map((list) => list.name));
+  let index = lists.length;
+  while (taken.has(defaultNeuronIdListName(index))) index += 1;
+  return defaultNeuronIdListName(index);
+}
+
+/** What keeps each list from running: no IDs, or a name another list has too. */
+export function neuronIdListProblems(lists: readonly TNeuronIdList[]): TNeuronIdListProblems[] {
+  const names = lists.map((list) => list.name);
+  return lists.map(({ name, elements }) => ({
+    noIds: elements.length === 0,
+    sameName: names.indexOf(name) !== names.lastIndexOf(name),
   }));
-  return match(tuples)
-    .with([], [{ elements: [] }], () => null)
-    .with([P._], ([only]) => only)
-    .otherwise(() => tuples);
+}
+
+/** The issue of a `neuron_ids` value that blocks Generate; `undefined` when it has none. */
+export function neuronIdsIssue(value: unknown): string | undefined {
+  const problems = neuronIdListProblems(parseNeuronIdLists(value));
+  return match(problems)
+    .when(
+      (all) => all.some((problem) => problem.noIds),
+      () => NeuronIdListMessage.NoIds
+    )
+    .when(
+      (all) => all.some((problem) => problem.sameName),
+      () => NeuronIdListMessage.SameName
+    )
+    .otherwise(() => undefined);
+}
+
+function isBlockDictionary(element: unknown): element is IBlockDictionary {
+  return isPlainObject(element) && element.ui_element === ScanConfigUIElementDict.BlockDictionary;
+}
+
+/** Each `neuron_ids` field the config's dictionary entries hold, as `[section, entry, field]`. */
+export function neuronIdsFieldPaths(
+  schema: ConfigSchema,
+  config: Config
+): [string, string, string][] {
+  return Object.entries(schema.properties).flatMap(([section, sectionSchema]) => {
+    const entries = config[section];
+    if (!isBlockDictionary(sectionSchema) || !isPlainObject(entries)) return [];
+    return Object.entries(entries).flatMap(([entry, block]) => {
+      const type = isPlainObject(block) ? block.type : undefined;
+      const blockSchema = sectionSchema.additionalProperties.oneOf.find(
+        (variant) => variant.properties?.type?.const === type
+      );
+      return Object.entries(blockSchema?.properties ?? {})
+        .filter(
+          ([, param]) =>
+            'ui_element' in param && param.ui_element === ScanConfigUIElementDict.NeuronIds
+        )
+        .map(([field]): [string, string, string] => [section, entry, field]);
+    });
+  });
 }
 
 /** IDs ascending without repeats; input already in that order comes back as it is. */

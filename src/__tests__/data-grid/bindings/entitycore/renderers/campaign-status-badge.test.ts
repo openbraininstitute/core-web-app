@@ -343,9 +343,7 @@ describe('formatScanValue with entity references', () => {
 
 describe('formatScanValue with neuron ids', () => {
   it('shows the ids of a neuron-id tuple, with its name when it has one', () => {
-    expect(formatScanValue({ type: 'NamedTuple', name: 'Default name', elements: [45, 12] })).toBe(
-      '12, 45'
-    );
+    expect(formatScanValue({ type: 'NamedTuple', elements: [45, 12] })).toBe('12, 45');
     expect(formatScanValue({ type: 'NamedTuple', name: 'pair_3', elements: [12, 45] })).toBe(
       'pair_3: 12, 45'
     );

@@ -50,29 +50,66 @@ describe('neuron ids scan', () => {
     expect(within(frames()[0]).getByTestId('scan-config-neuron-ids-name')).toHaveValue('pair_1');
   });
 
-  it('shows one list as before: no name and no remove button', () => {
-    render(<Field initial={tuple('Default name', [1, 2, 3])} />);
+  it('shows one list with its name as a row, and no remove button', () => {
+    render(<Field initial={{ type: 'NamedTuple', elements: [1, 2, 3] }} />);
 
     expect(frames()).toHaveLength(1);
-    expect(screen.queryByTestId('scan-config-neuron-ids-name')).toBeNull();
+    expect(screen.getByTestId('scan-config-neuron-ids-toggle')).toHaveTextContent('List 1');
+    expect(screen.getByTestId('scan-config-neuron-ids-name')).toHaveValue('List 1');
     expect(screen.queryByTestId('scan-config-neuron-ids-remove-list')).toBeNull();
   });
 
-  it('adds a list as a second scan coordinate, and removing it leaves one tuple', () => {
+  it('says a single empty list needs an id', () => {
+    render(<Field initial={null} />);
+
+    expect(within(frames()[0]).getByText('Add at least one ID')).toBeInTheDocument();
+  });
+
+  it('adds a list named by its place, and removing it leaves one tuple', () => {
     const onStore = vi.fn();
-    render(<Field initial={tuple('Default name', [1, 2])} onStore={onStore} />);
+    render(<Field initial={tuple('pair', [1, 2])} onStore={onStore} />);
 
     fireEvent.click(screen.getByTestId('scan-config-neuron-ids-add-list'));
     expect(frames()).toHaveLength(2);
-    expect(onStore).toHaveBeenLastCalledWith([
-      tuple('Default name', [1, 2]),
-      tuple('Default name', []),
-    ]);
+    expect(onStore).toHaveBeenLastCalledWith([tuple('pair', [1, 2]), tuple('List 2', [])]);
     expect(within(frames()[1]).getByText('Add at least one ID')).toBeInTheDocument();
 
     fireEvent.click(within(frames()[1]).getByTestId('scan-config-neuron-ids-remove-list'));
     expect(frames()).toHaveLength(1);
-    expect(onStore).toHaveBeenLastCalledWith(tuple('Default name', [1, 2]));
+    expect(onStore).toHaveBeenLastCalledWith(tuple('pair', [1, 2]));
+  });
+
+  it('keeps an emptied name empty while typing, and stores and shows the default', () => {
+    const onStore = vi.fn();
+    render(<Field initial={[tuple('pair_1', [1]), tuple('pair_2', [2])]} onStore={onStore} />);
+    const name = within(frames()[1]).getByTestId('scan-config-neuron-ids-name');
+
+    fireEvent.focus(name);
+    fireEvent.change(name, { target: { value: '' } });
+    expect(name).toHaveValue('');
+    expect(onStore).toHaveBeenLastCalledWith([tuple('pair_1', [1]), tuple('List 2', [2])]);
+
+    fireEvent.blur(name);
+    expect(name).toHaveValue('List 2');
+  });
+
+  it('keeps a typed name that matches a default as typed', () => {
+    render(<Field initial={[tuple('pair_1', [1]), tuple('pair_2', [2])]} />);
+    const name = within(frames()[0]).getByTestId('scan-config-neuron-ids-name');
+
+    fireEvent.focus(name);
+    fireEvent.change(name, { target: { value: 'List 1' } });
+    fireEvent.change(name, { target: { value: 'List 10' } });
+
+    expect(name).toHaveValue('List 10');
+  });
+
+  it('describes the name field in a hint of its own', () => {
+    render(<Field initial={tuple('pair', [1])} />);
+
+    expect(
+      screen.getByTestId('scan-config-neuron-ids-name').closest('[data-scan-hint]')
+    ).not.toBeNull();
   });
 
   it('changes one list and leaves the others as they are', () => {
@@ -106,21 +143,31 @@ describe('neuron ids scan', () => {
     expect(screen.getAllByText('Another list has the same name')).toHaveLength(2);
   });
 
-  it('shows more than five lists as rows that open on click', () => {
-    const scan = Array.from({ length: 6 }, (_, i) => tuple(`pair_${i + 1}`, [i, i + 100]));
-    render(<Field initial={scan} />);
+  it('flags a typed name that another list has by default', () => {
+    render(<Field initial={[{ type: 'NamedTuple', elements: [1] }, tuple('pair', [2])]} />);
+
+    fireEvent.change(within(frames()[1]).getByTestId('scan-config-neuron-ids-name'), {
+      target: { value: 'List 1' },
+    });
+
+    expect(screen.getAllByText('Another list has the same name')).toHaveLength(2);
+  });
+
+  it('shows every list as a row that opens on click, its problem shown while shut', () => {
+    render(<Field initial={[tuple('pair_1', [0, 100]), tuple('pair_1', [2, 102])]} />);
 
     const toggles = screen.getAllByTestId('scan-config-neuron-ids-toggle');
-    expect(toggles).toHaveLength(6);
-    expect(toggles[2]).toHaveTextContent('pair_3');
-    expect(toggles[2]).toHaveTextContent('2, 102');
-    expect(body(2)).toHaveAttribute('data-open', 'false');
+    expect(toggles).toHaveLength(2);
+    expect(toggles[1]).toHaveTextContent('pair_1');
+    expect(toggles[1]).toHaveTextContent('2, 102');
+    expect(body(1)).toHaveAttribute('data-open', 'false');
+    expect(within(frames()[1]).getByText('Another list has the same name')).toBeVisible();
 
-    fireEvent.click(toggles[2]);
-    expect(toggles[2]).toHaveAttribute('aria-expanded', 'true');
-    expect(toggles[2]).not.toHaveTextContent('2, 102');
-    expect(body(2)).toHaveAttribute('data-open', 'true');
-    expect(body(3)).toHaveAttribute('data-open', 'false');
+    fireEvent.click(toggles[1]);
+    expect(toggles[1]).toHaveAttribute('aria-expanded', 'true');
+    expect(toggles[1]).not.toHaveTextContent('2, 102');
+    expect(body(1)).toHaveAttribute('data-open', 'true');
+    expect(body(0)).toHaveAttribute('data-open', 'false');
   });
 
   it('keeps an open edit and its draft when the row is shut and opened again', async () => {
@@ -137,19 +184,20 @@ describe('neuron ids scan', () => {
     expect(within(frames()[2]).getByTestId('scan-config-neuron-ids-apply')).toBeInTheDocument();
   });
 
-  it('opens a list added past five', () => {
-    const scan = Array.from({ length: 5 }, (_, i) => tuple(`pair_${i + 1}`, [i]));
-    render(<Field initial={scan} />);
+  it('opens an added list, while lists with ids start shut', () => {
+    render(<Field initial={tuple('pair_1', [1])} />);
 
     fireEvent.click(screen.getByTestId('scan-config-neuron-ids-add-list'));
 
-    expect(screen.getAllByTestId('scan-config-neuron-ids-toggle')).toHaveLength(6);
-    expect(body(5)).toHaveAttribute('data-open', 'true');
-    expect(body(4)).toHaveAttribute('data-open', 'false');
+    expect(screen.getAllByTestId('scan-config-neuron-ids-toggle')).toHaveLength(2);
+    expect(body(1)).toHaveAttribute('data-open', 'true');
+    expect(body(0)).toHaveAttribute('data-open', 'false');
   });
 
   it('shows the lists read only: names as text, nothing to add or remove', () => {
-    render(<Field initial={[tuple('pair_1', [1]), tuple('Default name', [2])]} disabled />);
+    render(
+      <Field initial={[tuple('pair_1', [1]), { type: 'NamedTuple', elements: [2] }]} disabled />
+    );
 
     expect(within(frames()[0]).getByText('pair_1')).toBeInTheDocument();
     expect(within(frames()[1]).getByText('List 2')).toBeInTheDocument();

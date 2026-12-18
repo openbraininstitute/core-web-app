@@ -573,8 +573,10 @@ export interface NeuronIds extends TBlockElement {
   ui_element: typeof ScanConfigUIElementDict.NeuronIds;
 }
 
-/** One obi-one `NamedTuple` of neuron IDs (`name` is `''` for no name); a list of them scans one coordinate each. */
+/** One obi-one `NamedTuple` of neuron IDs; a list of them scans one coordinate each. */
 export type TNeuronIdList = { name: string; elements: number[] };
+
+export type TNeuronIdListProblems = { noIds: boolean; sameName: boolean };
 
 export interface MorphologySectionTypeSelection extends TBlockElement {
   ui_element: typeof ScanConfigUIElementDict.MorphologySectionTypeSelection;

@@ -3,12 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { scanParamValueText } from '@/features/scan-config/components/scan-params';
 import {
   isNeuronIdList,
+  neuronIdListProblems,
   neuronIdListText,
   neuronIdListTitle,
+  neuronIdsFieldPaths,
+  neuronIdsIssue,
+  nextNeuronIdListName,
   parseNeuronIdLists,
   sortedIds,
   storeNeuronIdLists,
 } from '@/features/scan-config/helpers';
+
+import type { Config, ConfigSchema } from '@/features/scan-config/types';
 
 const UUID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
 
@@ -31,19 +37,19 @@ describe('parseNeuronIdLists', () => {
     ]);
   });
 
-  it("reads a missing, blank or obi-one's default name as no name", () => {
+  it("names a list without a name by its place, and keeps obi-one's default as a name", () => {
     expect(
       parseNeuronIdLists([
         { elements: [3] },
         { name: '  ', elements: [4] },
         { name: 'Default name', elements: [5] },
       ]).map((list) => list.name)
-    ).toEqual(['', '', '']);
+    ).toEqual(['List 1', 'List 2', 'Default name']);
   });
 
   it('starts from one empty list when there is no value', () => {
-    expect(parseNeuronIdLists(null)).toEqual([{ name: '', elements: [] }]);
-    expect(parseNeuronIdLists(undefined)).toEqual([{ name: '', elements: [] }]);
+    expect(parseNeuronIdLists(null)).toEqual([{ name: 'List 1', elements: [] }]);
+    expect(parseNeuronIdLists(undefined)).toEqual([{ name: 'List 1', elements: [] }]);
   });
 });
 
@@ -56,21 +62,23 @@ describe('storeNeuronIdLists', () => {
     });
   });
 
-  it('stores one empty list as no value, so the field reads as required', () => {
-    expect(storeNeuronIdLists([{ name: 'Default name', elements: [] }])).toBeNull();
+  it('stores one empty list as a tuple, so its name stays', () => {
+    expect(storeNeuronIdLists([{ name: 'pair', elements: [] }])).toEqual({
+      type: 'NamedTuple',
+      name: 'pair',
+      elements: [],
+    });
   });
 
-  it('stores several lists as a scan, an empty one included', () => {
+  it('stores several lists as a scan, an empty one included, with the names shown', () => {
     expect(
       storeNeuronIdLists([
         { name: 'pair_1', elements: [5, 9] },
-        { name: '', elements: [] },
-        { name: '  ', elements: [4] },
+        { name: 'List 2', elements: [] },
       ])
     ).toEqual([
       { type: 'NamedTuple', name: 'pair_1', elements: [5, 9] },
-      { type: 'NamedTuple', name: 'Default name', elements: [] },
-      { type: 'NamedTuple', name: 'Default name', elements: [4] },
+      { type: 'NamedTuple', name: 'List 2', elements: [] },
     ]);
   });
 
@@ -80,6 +88,96 @@ describe('storeNeuronIdLists', () => {
       { type: 'NamedTuple', name: 'Default name', elements: [5, 7] },
     ];
     expect(storeNeuronIdLists(parseNeuronIdLists(scan))).toEqual(scan);
+  });
+});
+
+describe('nextNeuronIdListName', () => {
+  it('names a new list by its place', () => {
+    expect(nextNeuronIdListName([{ name: 'pair', elements: [1] }])).toBe('List 2');
+  });
+
+  it('skips a default name another list already has', () => {
+    expect(
+      nextNeuronIdListName([
+        { name: 'List 2', elements: [1] },
+        { name: 'List 3', elements: [2] },
+      ])
+    ).toBe('List 4');
+  });
+});
+
+describe('neuronIdListProblems', () => {
+  it('flags a list without ids and lists that share a name, default names included', () => {
+    expect(
+      neuronIdListProblems([
+        { name: 'List 1', elements: [1] },
+        { name: 'List 1', elements: [] },
+        { name: 'other', elements: [2] },
+      ])
+    ).toEqual([
+      { noIds: false, sameName: true },
+      { noIds: true, sameName: true },
+      { noIds: false, sameName: false },
+    ]);
+  });
+});
+
+describe('neuronIdsIssue', () => {
+  const tuple = (name: string, elements: number[]) => ({ type: 'NamedTuple', name, elements });
+
+  it('blocks a single list without ids, and no value at all', () => {
+    expect(neuronIdsIssue(tuple('List 1', []))).toBe('Add at least one ID');
+    expect(neuronIdsIssue(null)).toBe('Add at least one ID');
+  });
+
+  it('blocks a scan with an empty list or a name used twice', () => {
+    expect(neuronIdsIssue([tuple('a', [1]), tuple('b', [])])).toBe('Add at least one ID');
+    expect(neuronIdsIssue([{ elements: [1] }, tuple('List 1', [2])])).toBe(
+      'Another list has the same name'
+    );
+  });
+
+  it('lets lists with ids and their own names through', () => {
+    expect(neuronIdsIssue(tuple('List 1', [1]))).toBeUndefined();
+    expect(neuronIdsIssue([tuple('a', [1]), tuple('b', [2])])).toBeUndefined();
+  });
+});
+
+describe('neuronIdsFieldPaths', () => {
+  const schema = {
+    properties: {
+      neuron_sets: {
+        ui_element: 'block_dictionary',
+        additionalProperties: {
+          oneOf: [
+            {
+              properties: {
+                type: { const: 'IDNeuronSet' },
+                neuron_ids: { ui_element: 'neuron_ids' },
+                sample_percentage: { ui_element: 'float_parameter_sweep' },
+              },
+            },
+            { properties: { type: { const: 'PropertyNeuronSet' } } },
+          ],
+        },
+      },
+      initialize: { ui_element: 'block_single', properties: {} },
+    },
+  } as unknown as ConfigSchema;
+
+  it('finds the neuron_ids field of each ID neuron set entry', () => {
+    const config: Config = {
+      neuron_sets: {
+        pairs: { type: 'IDNeuronSet', neuron_ids: null },
+        layer: { type: 'PropertyNeuronSet' },
+        more: { type: 'IDNeuronSet' },
+      },
+      initialize: {},
+    };
+    expect(neuronIdsFieldPaths(schema, config)).toEqual([
+      ['neuron_sets', 'pairs', 'neuron_ids'],
+      ['neuron_sets', 'more', 'neuron_ids'],
+    ]);
   });
 });
 
@@ -96,12 +194,18 @@ describe('sortedIds', () => {
 
 describe('neuronIdListText', () => {
   it('lists a few ids in order', () => {
-    expect(neuronIdListText({ name: 'Default name', elements: [45, 12] })).toBe('12, 45');
+    expect(neuronIdListText({ elements: [45, 12] })).toBe('12, 45');
   });
 
   it('shows the first and the last id with the count when there are many', () => {
     const elements = Array.from({ length: 32 }, (_, i) => 6211 - i * 3);
-    expect(neuronIdListText({ name: 'Default name', elements })).toBe('6118 … 6211 · 32 IDs');
+    expect(neuronIdListText({ name: ' ', elements })).toBe('6118 … 6211 · 32 IDs');
+  });
+
+  it("shows obi-one's default name like any other", () => {
+    expect(neuronIdListText({ name: 'Default name', elements: [12, 45] })).toBe(
+      'Default name: 12, 45'
+    );
   });
 
   it('puts the name in front when the list has its own', () => {

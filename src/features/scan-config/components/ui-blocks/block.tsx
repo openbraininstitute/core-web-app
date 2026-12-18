@@ -43,6 +43,9 @@ const NULLABLE_INPUTS = new Set<string>([
   ScanConfigUIElementDict.IntParameterSweep,
 ]);
 
+/** Fields that say themselves what is missing when empty, so "Required" is not shown under them. */
+const SHOWS_OWN_EMPTY_STATE = new Set<string>([ScanConfigUIElementDict.NeuronIds]);
+
 type TFieldRowProps = {
   fieldKey: string;
   paramSchema: ParamSchema;
@@ -92,7 +95,13 @@ function FieldRow({ required, diffClass, ...control }: TFieldRowProps) {
     control.errorPathPrefix,
     requiredMissing ? 'Required' : undefined
   );
-  const issueText = <FieldIssueText id={issueId} issue={issue} requiredMissing={requiredMissing} />;
+  const issueText = (
+    <FieldIssueText
+      id={issueId}
+      issue={issue}
+      requiredMissing={requiredMissing && !SHOWS_OWN_EMPTY_STATE.has(paramSchema.ui_element)}
+    />
+  );
   const Field = FIELD_REGISTRY[paramSchema.ui_element];
   const labelling = useFieldLabelling(paramSchema.ui_element);
   const isBooleanInput = paramSchema.ui_element === ScanConfigUIElementDict.BooleanInput;

@@ -8,34 +8,33 @@ import {
 import { Button } from 'antd';
 import { Fragment, useRef, useState } from 'react';
 
+import { ScanHintTooltip } from '@/features/scan-config/components/shared/scan-hint';
 import NumberEditor from '@/features/scan-config/components/ui-elements/neuron-ids/number-editor';
-import { neuronIdsText, sortedIds } from '@/features/scan-config/helpers';
+import { NEURON_ID_LIST_NAME_HINT, NeuronIdListMessage } from '@/features/scan-config/constants';
+import { defaultNeuronIdListName, neuronIdsText, sortedIds } from '@/features/scan-config/helpers';
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { Collapse } from '@/ui/molecules/collapse';
 import { Input } from '@/ui/molecules/input';
 import { cn } from '@/utils/css-class';
 
 import type React from 'react';
-import type { TNeuronIdList } from '@/features/scan-config/types';
+import type { TNeuronIdList, TNeuronIdListProblems } from '@/features/scan-config/types';
 
-/** One ID list of a `neuron_ids` field; `collapsible` shows it as a row that opens on click. */
+/** One ID list of a `neuron_ids` field: a row with its name that opens on click. */
 export default function IdListFrame({
   list,
   index,
   disabled,
-  scanned,
-  collapsible,
-  duplicateName,
+  removable,
+  problems,
   onChange,
   onRemove,
 }: {
   list: TNeuronIdList;
   index: number;
   disabled: boolean;
-  /** one of several lists, so it is named and can be removed */
-  scanned: boolean;
-  collapsible: boolean;
-  duplicateName: boolean;
+  removable: boolean;
+  problems: TNeuronIdListProblems;
   onChange: (list: TNeuronIdList) => void;
   onRemove: () => void;
 }) {
@@ -43,61 +42,53 @@ export default function IdListFrame({
 
   const ids = sortedIds(list.elements);
   const setIds = (elements: number[]) => onChange({ ...list, elements: sortedIds(elements) });
-  const fallbackName = `List ${index + 1}`;
-  const collapsed = collapsible && !open;
-  const empty = scanned && ids.length === 0;
-  const nameControl = (
-    <ListName
-      name={list.name}
-      fallback={fallbackName}
-      disabled={disabled}
-      onRename={(name) => onChange({ ...list, name })}
-    />
-  );
 
   return (
     <div
       data-testid="scan-config-neuron-ids-list"
       className={cn(
         'flex w-full min-w-0 flex-col rounded-lg border border-neutral-2 p-3',
-        empty && 'border-warning'
+        (problems.noIds || problems.sameName) && 'border-warning'
       )}
     >
-      {scanned && (
-        <div className="flex min-w-0 items-center gap-2">
-          {collapsible ? (
-            <ListToggle
-              label={list.name || fallbackName}
-              summary={collapsed ? neuronIdsText(ids) : null}
-              onToggle={() => setOpen(!open)}
-            />
-          ) : (
-            nameControl
-          )}
-          {!disabled && (
-            <button
-              type="button"
-              data-testid="scan-config-neuron-ids-remove-list"
-              aria-label={`Remove list ${index + 1}`}
-              className="flex shrink-0 cursor-pointer items-center text-sm text-neutral-3 hover:text-primary-8"
-              onClick={onRemove}
-            >
-              <DeleteOutlined />
-            </button>
-          )}
-        </div>
-      )}
+      <div className="flex min-w-0 items-center gap-2">
+        <ListToggle
+          label={list.name}
+          summary={open ? null : neuronIdsText(ids)}
+          onToggle={() => setOpen(!open)}
+        />
+        {removable && !disabled && (
+          <button
+            type="button"
+            data-testid="scan-config-neuron-ids-remove-list"
+            aria-label={`Remove list ${index + 1}`}
+            className="flex shrink-0 cursor-pointer items-center text-sm text-neutral-3 hover:text-primary-8"
+            onClick={onRemove}
+          >
+            <DeleteOutlined />
+          </button>
+        )}
+      </div>
 
-      <Collapse open={!collapsed}>
-        <div className={cn('flex min-w-0 flex-col gap-3', scanned && 'pt-3')}>
-          {collapsible && !disabled && nameControl}
-          <ListIds ids={ids} disabled={disabled} onIds={setIds} />
-          {empty && <p className="text-xs text-warning-ink">Add at least one ID</p>}
-          {duplicateName && (
-            <p className="text-xs text-warning-ink">Another list has the same name</p>
+      <Collapse open={open}>
+        <div className="flex min-w-0 flex-col gap-3 pt-3">
+          {!disabled && (
+            <ListName
+              name={list.name}
+              fallback={defaultNeuronIdListName(index)}
+              onRename={(name) => onChange({ ...list, name })}
+            />
           )}
+          <ListIds ids={ids} disabled={disabled} onIds={setIds} />
         </div>
       </Collapse>
+
+      {problems.noIds && (
+        <p className="pt-2 text-xs text-warning-ink">{NeuronIdListMessage.NoIds}</p>
+      )}
+      {problems.sameName && (
+        <p className="pt-2 text-xs text-warning-ink">{NeuronIdListMessage.SameName}</p>
+      )}
     </div>
   );
 }
@@ -145,33 +136,35 @@ function ListIds({
   );
 }
 
+/** Shows what is typed while focused; an emptied name is stored as `fallback`. */
 function ListName({
   name,
   fallback,
-  disabled,
   onRename,
 }: {
   name: string;
   fallback: string;
-  disabled: boolean;
   onRename: (name: string) => void;
 }) {
-  if (disabled) {
-    return (
-      <span className="min-w-0 flex-1 truncate font-semibold text-primary-8">
-        {name || fallback}
-      </span>
-    );
-  }
+  const [draft, setDraft] = useState<string | null>(null);
+
   return (
-    <Input
-      data-testid="scan-config-neuron-ids-name"
-      aria-label={`${fallback} name`}
-      placeholder={fallback}
-      value={name}
-      onChange={(e) => onRename(e.currentTarget.value)}
-      className="h-8 flex-1 border-neutral-2 text-primary-9 placeholder:text-neutral-3"
-    />
+    <ScanHintTooltip hint={NEURON_ID_LIST_NAME_HINT}>
+      <Input
+        data-testid="scan-config-neuron-ids-name"
+        aria-label={`${fallback} name`}
+        placeholder={fallback}
+        value={draft ?? name}
+        onFocus={() => setDraft(name)}
+        onBlur={() => setDraft(null)}
+        onChange={(e) => {
+          const next = e.currentTarget.value;
+          setDraft(next);
+          onRename(next.trim() === '' ? fallback : next);
+        }}
+        className="h-8 border-neutral-2 text-primary-9 placeholder:text-neutral-3"
+      />
+    </ScanHintTooltip>
   );
 }
 

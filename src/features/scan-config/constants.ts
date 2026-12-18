@@ -11,8 +11,9 @@ export const ActivityStatusColorMap = {
 
 export const NAMED_TUPLE_TYPE = 'NamedTuple';
 
-/** obi-one's `NamedTuple.name` default; a neuron ID list reads it as no name. */
-export const DEFAULT_NAMED_TUPLE_NAME = 'Default name';
+export const NeuronIdListMessage = {
+  NoIds: 'Add at least one ID',
+  SameName: 'Another list has the same name',
+} as const;
 
-/** Past this many ID lists, each list shows as one line that opens on click. */
-export const NEURON_ID_LISTS_COLLAPSE_AFTER = 5;
+export const NEURON_ID_LIST_NAME_HINT = 'Descriptive name of the list of neuron IDs (optional)';
