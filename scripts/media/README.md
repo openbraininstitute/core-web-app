@@ -28,12 +28,12 @@ MEDIA_STORAGE_ACCOUNT=obicorewebmedia MEDIA_CONTAINER=media node scripts/media/s
 
 The `Media` workflow runs them. You do not need to run them yourself.
 
-| Command          | Run by           | Writes                                      |
-| ---------------- | ---------------- | ------------------------------------------- |
-| `upload`         | a push to `main` | `<hash>/<name>` and `preview/<hash>/<name>` |
-| `upload-preview` | a pull request   | `preview/<hash>/<name>` only                |
+| Command          | Run by                                    | Writes                                      |
+| ---------------- | ----------------------------------------- | ------------------------------------------- |
+| `upload`         | a push to `main`, or a manual run on main | `<hash>/<name>` and `preview/<hash>/<name>` |
+| `upload-preview` | a pull request                            | `preview/<hash>/<name>` only                |
 
-Production and staging read the root, so only reviewed files from `main` reach them. Preview builds read `preview/`, which holds every file of `main` plus the files of open pull requests. A pull request signs in as its own identity, and an Azure role condition lets it write under `preview/` only.
+Production and staging read the root, so only reviewed files from `main` reach them. Preview builds read `preview/`, which holds every file of `main` plus the files of open pull requests. A pull request signs in as its own identity, and an Azure role condition lets it write under `preview/` only. The `main` identity accepts only tokens from `main`, so a pull request that edits the workflow still cannot sign in as it.
 
 1. It hashes the files in `public/media/` again. It does not read `manifest.json`.
 2. It lists the blobs in the container, one request.

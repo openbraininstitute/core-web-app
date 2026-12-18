@@ -32,7 +32,7 @@ Replace it, run `pnpm media:manifest`, commit. The hash changes, so the URL chan
 
 The `Media` workflow uploads the new files when a pull request or `main` changes `public/media/`. A pull request writes to `preview/` only, and `main` writes to both, so a file reaches production only after review. The workflow does not overwrite a file. `next.config.ts` sets `MEDIA_SOURCE` to `preview` when it builds on Amplify.
 
-A production build on your machine (`pnpm build && pnpm start`) asks the CDN, so it shows a new file only after the pull request uploaded it.
+A production build on your machine (`pnpm build && pnpm start`) reads the CDN root, so it shows a new file only after the pull request is merged to `main`.
 
 ## Add a file type
 
