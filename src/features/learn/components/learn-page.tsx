@@ -112,7 +112,7 @@ const GUTTER = 12;
  * wider, never narrower, and the card gives way down to its floor; dragged on to under half of
  * that, the card shuts, and the courses fill the page in rows and columns.
  */
-const LEFT = { most: 514, walkthroughs: 320, share: 0.42 };
+const LEFT = { most: 514, share: 0.42 };
 const CARD_FLOOR = 480;
 /** The courses' cards in the list: none narrower than this, this far apart. */
 const COURSE = { least: 340, gap: 9 };
@@ -413,10 +413,7 @@ export function LearnPage({
     void setSection(next);
   };
   const sectionLabel = CATEGORIES.find((c) => c.key === section)?.label ?? 'Learn';
-  const own =
-    section === LearnSection.Walkthroughs
-      ? `min(${LEFT.walkthroughs}px, ${LEFT.share * 100}%)`
-      : `min(${LEFT.most}px, ${LEFT.share * 100}%)`;
+  const own = `min(${LEFT.most}px, ${LEFT.share * 100}%)`;
   const listTrack =
     onCourses && wider !== null
       ? `max(${own}, min(${wider}px, calc(100% - ${2 * GUTTER + CARD_FLOOR}px)))`
