@@ -1,6 +1,7 @@
 import { Select } from 'antd';
 import { useId } from 'react';
 
+import { useAddNewEntry } from '@/features/scan-config/components/hooks/create-entry';
 import {
   type Reference as ReferenceSchema,
   ScanConfigUIElementDict,
@@ -17,6 +18,7 @@ import { scanConfigHeldTestId } from '../utils';
 import type { ConfigSchema } from '@/features/scan-config/types';
 
 const DEFAULT_SENTINEL = '__default_as_null__';
+const ADD_NEW_SENTINEL = '__add_new__';
 
 /**
  * dropdown for picking another block as a reference (the `reference` ui_element)
@@ -117,6 +119,7 @@ export function Reference({
    * opened in the page, so an option is otherwise indistinguishable from the same
    * option in a field filled minutes ago. */
   const dropdownId = useId();
+  const addNewEntry = useAddNewEntry();
 
   const referenceTypeDict = useReferenceTypeDict(schema);
   const allowedByReferenceType = useAllowedBlockTypesByReferenceType(schema);
@@ -188,6 +191,14 @@ export function Reference({
     });
   }
 
+  const addNewRoot = matchingConfigKeys.size === 1 ? primaryConfigKey : undefined;
+  const canAddNew =
+    !!addNewEntry &&
+    !disabled &&
+    !!addNewRoot &&
+    schema.properties?.[addNewRoot]?.ui_element === ScanConfigUIElementDict.BlockDictionary;
+  if (canAddNew) options.push({ label: 'Add new…', value: ADD_NEW_SENTINEL });
+
   // when user selects a value, find which dictionary it belongs to
   const findConfigKeyForValue = (selectedValue: string): string => {
     for (const configKey of matchingConfigKeys) {
@@ -220,12 +231,20 @@ export function Reference({
           {option.label}
         </span>
       )}
-      onChange={(newV: string) =>
+      onChange={(newV: string) => {
+        if (newV === ADD_NEW_SENTINEL) {
+          if (!addNewEntry || !addNewRoot) return;
+          addNewEntry(addNewRoot, (entry, block) => {
+            if (allowedBlockTypes.size > 0 && !allowedBlockTypes.has(block.type as string)) return;
+            onChange(entry, addNewRoot);
+          });
+          return;
+        }
         onChange(
           newV === DEFAULT_SENTINEL ? null : newV,
           newV === DEFAULT_SENTINEL ? null : findConfigKeyForValue(newV)
-        )
-      }
+        );
+      }}
       value={value ?? DEFAULT_SENTINEL}
       options={options}
     />

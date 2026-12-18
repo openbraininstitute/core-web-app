@@ -7,3 +7,11 @@
     border-color 0.3s ease,
     box-shadow 0.3s ease;
 }
+
+.entryButton[data-linked="true"] {
+  border-color: var(--color-primary-3);
+}
+
+.entryButton[data-linked="true"]:not([data-active="true"]) {
+  background-color: var(--color-primary-0);
+}

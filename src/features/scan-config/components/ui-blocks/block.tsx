@@ -4,6 +4,7 @@ import { FieldDescriptionTooltip } from '@/features/scan-config/components/share
 import { FieldUnit } from '@/features/scan-config/components/shared/field-unit';
 import { CloseFormButton } from '@/features/scan-config/components/shared/form-header-buttons';
 import { renderMathInText } from '@/features/scan-config/components/shared/render-math-in-text';
+import { BlockReferences } from '@/features/scan-config/components/ui-blocks/block-references';
 import {
   FieldIssueText,
   FieldLabel,
@@ -231,15 +232,31 @@ export default function Block({
             </div>
             {onClose && <CloseFormButton onClose={onClose} />}
           </div>
+          {rootElement && (
+            <BlockReferences
+              schema={schema}
+              rootElement={rootElement}
+              entry={selectedEntry ?? ''}
+            />
+          )}
           <MarkdownDescription className="mb-6 text-gray-500">
             {blockSchema.description}
           </MarkdownDescription>
         </>
       )}
       {hideTitle && (
-        <MarkdownDescription className="mb-6 text-gray-500">
-          {blockSchema.description}
-        </MarkdownDescription>
+        <>
+          {rootElement && (
+            <BlockReferences
+              schema={schema}
+              rootElement={rootElement}
+              entry={selectedEntry ?? ''}
+            />
+          )}
+          <MarkdownDescription className="mb-6 text-gray-500">
+            {blockSchema.description}
+          </MarkdownDescription>
+        </>
       )}
 
       <div className="flex flex-col gap-5">
