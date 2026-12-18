@@ -2,7 +2,7 @@
 
 import { CheckOutlined } from '@ant-design/icons';
 import { Form } from 'antd';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { getEtypes } from '@/api/entitycore/queries/annotations/etype';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
@@ -69,9 +69,9 @@ export function ETypeClassificationSelector<TSchema extends ZodObject<ZodRawShap
   const { virtualLabId, projectId } = useWorkspace();
   const [etype, setEtype] = useState<AsyncSelectOption<IEType> | undefined>(undefined);
 
-  const handleSelect = (option: AsyncSelectOption<IEType> | undefined): void => {
+  const handleSelect = useCallback((option: AsyncSelectOption<IEType> | undefined): void => {
     setEtype(option);
-  };
+  }, []);
 
   const EtypeDropdown = useMemo(
     () =>
@@ -89,7 +89,7 @@ export function ETypeClassificationSelector<TSchema extends ZodObject<ZodRawShap
         customItemRender: CustomRenderer,
         onSelect: handleSelect,
       }),
-    [virtualLabId, projectId]
+    [virtualLabId, projectId, handleSelect]
   );
 
   return (

@@ -8,6 +8,7 @@ type LinkIconProps = {
 export default function ErrorIcon({ className, style }: LinkIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={style}
       width="1em"

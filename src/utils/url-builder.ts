@@ -11,7 +11,6 @@ import type { TEntityTypeDict } from '@/api/entitycore/types/entity-type';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { EntitySlugValue } from '@/entity-configuration/domain/slug';
 import type { WorkspaceContext } from '@/types/common';
-import type { KebabCase } from './type';
 
 export const baseUri = '/app/virtual-lab';
 
@@ -85,11 +84,7 @@ export function resolveLibraryUrl({
   return `${baseUri}/lab/${ctx.virtualLabId}/project/${ctx.projectId}/library${querySegment}`;
 }
 
-export function resolveExtendedTypeFromPathParamUrl({
-  pathParam,
-}: {
-  pathParam: KebabCase<TExtendedEntitiesTypeDict>;
-}) {
+export function resolveExtendedTypeFromPathParamUrl({ pathParam }: { pathParam: string }) {
   return {
     type: snakeCase(pathParam) as TExtendedEntitiesTypeDict,
   };

@@ -4,7 +4,7 @@ import { ActivityStatus } from '@/api/entitycore/types/shared/activity';
 
 import { isRootBlockElement, ScanConfigUIElementDict } from '../types';
 
-import type { ConfigObject, ConfigSchema, ConfigValue, TBlock } from '../types';
+import type { ConfigObject, ConfigSchema, ConfigValue, TBlock, TBlockSchema } from '../types';
 
 export type Primitive = null | boolean | number | string;
 
@@ -116,7 +116,7 @@ function findMatchingBlock(blocks: TBlock[] | undefined, state: ConfigObject): T
 export function blockSchemaFor(
   rootSchema: ConfigSchema['properties'][string] | undefined,
   state: ConfigObject
-): TBlock | null {
+): TBlockSchema | null {
   if (!rootSchema || !isRootBlockElement(rootSchema)) return null;
 
   if (rootSchema.ui_element === ScanConfigUIElementDict.BlockDictionary) {

@@ -309,8 +309,9 @@ class PainterDendrogram {
 }
 
 function keepPositive(angle: number) {
-  while (angle < 0) angle += 2 * Math.PI;
-  return angle;
+  let positive = angle;
+  while (positive < 0) positive += 2 * Math.PI;
+  return positive;
 }
 
 export function usePainterDendrogram(morphology: Morphology) {

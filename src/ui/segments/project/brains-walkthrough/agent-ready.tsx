@@ -61,8 +61,11 @@ const star = (x: number, y: number, r: number) => {
 /** Three stars, a large one and two small, the mark AI goes by, in the colour of the words they follow. */
 export function AiSparkles({ className }: { className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 24 24" className={className}>
-      <path fill="currentColor" d={`${star(10.5, 13.5, 8)}${star(19, 5, 3.6)}${star(4.5, 4.5, 2.4)}`} />
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={className}>
+      <path
+        fill="currentColor"
+        d={`${star(10.5, 13.5, 8)}${star(19, 5, 3.6)}${star(4.5, 4.5, 2.4)}`}
+      />
     </svg>
   );
 }

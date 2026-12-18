@@ -8,6 +8,7 @@ type ArrowLeftIconProps = {
 export default function ArrowLeftIcon({ className, style }: ArrowLeftIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={style}
       width="9"

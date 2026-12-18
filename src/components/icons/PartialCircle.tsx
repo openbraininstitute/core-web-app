@@ -8,6 +8,7 @@ type Props = {
 export default function PartialCircleIcon({ className, style }: Props) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={style}
       width="12"

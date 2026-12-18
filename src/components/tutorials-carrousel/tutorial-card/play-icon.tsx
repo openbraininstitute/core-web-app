@@ -1,6 +1,7 @@
 export function PlayIcon({ className }: { className?: string }) {
   return (
     <svg
+      aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
       viewBox="-150 -150 300 300"
       preserveAspectRatio="xMidYMid meet"

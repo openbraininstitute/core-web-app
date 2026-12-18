@@ -3,12 +3,12 @@ import { BackButton } from '@/ui/segments/project/get-started/elements/back-butt
 import { GroupDropdown } from '@/ui/segments/project/get-started/elements/quick-access';
 
 import type { PropsWithChildren } from 'react';
-import type { ServerSideComponentProp, WorkspaceContext } from '@/types/common';
+import type { WorkspaceContext } from '@/types/common';
 
 export default async function Layout({
   children,
   params,
-}: ServerSideComponentProp<WorkspaceContext & { group: string }, null> & PropsWithChildren) {
+}: { params: Promise<WorkspaceContext & { group: string }> } & PropsWithChildren) {
   const { group, ...context } = await params;
   return (
     <section id="quick-access" className="pr-2">

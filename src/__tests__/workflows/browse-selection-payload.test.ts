@@ -12,10 +12,7 @@ import { buildWorkflowBrowseSelectionPayload } from '@/ui/segments/workflows/bro
 
 import type { TWorkflowSchemaSelection } from '@/features/scan-config/workflow/workflow-schema-selection';
 
-function row(
-  id: string,
-  lifecycle_status?: TEntityLifecycleStatus
-): EntityCoreIdentifiableNamed & { lifecycle_status?: TEntityLifecycleStatus } {
+function row(id: string, lifecycle_status: TEntityLifecycleStatus): EntityCoreIdentifiableNamed {
   return {
     id,
     name: id,

@@ -40,6 +40,7 @@ export function usePlotParams(
 export function useVisibleLines(plot?: IonChannelRecordingPlot) {
   const [selection, setSelection] = React.useState<string[]>([]);
   const [preview, setPreview] = React.useState<string | undefined>(undefined);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: plot resets the selection
   React.useEffect(() => setSelection([]), [plot]);
 
   return {

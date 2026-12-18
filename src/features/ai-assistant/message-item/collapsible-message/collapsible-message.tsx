@@ -83,7 +83,7 @@ export function CollapsibleMessage({
   hasEditStateCalls = false,
 }: CollapsibleMessageProps) {
   const mountedAsReady = React.useRef(status === 'ready');
-  const [showRestore, setShowRestore] = useAtom(showRestoreAtom);
+  const [showRestore] = useAtom(showRestoreAtom);
 
   // Boundary between collapsed (prior steps) and visible (current/last step).
   // Only advances once the new step has produced visible content (text/tool),
@@ -193,6 +193,7 @@ export function CollapsibleMessage({
             data-collapsible="true"
             data-instant={mountedAsReady.current}
           >
+            {/* biome-ignore lint/a11y/useSemanticElements: a <button> would change the layout of the block children and the UA text alignment */}
             <div
               role="button"
               tabIndex={0}
@@ -210,6 +211,7 @@ export function CollapsibleMessage({
               <div className={styles.thinkingHeader}>
                 <div className={styles.thinkingLabelContainer}>
                   <svg
+                    aria-hidden="true"
                     width="14"
                     height="14"
                     viewBox="0 0 16 16"

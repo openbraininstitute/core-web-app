@@ -8,6 +8,7 @@ type BrainRegionIconProps = {
 export default function BrainRegionIcon({ className, style }: BrainRegionIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={style}
       height="100%"

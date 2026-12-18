@@ -8,6 +8,7 @@ type MissingDataIconProps = {
 export default function MissingData({ className, style }: MissingDataIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={style}
       width="62"

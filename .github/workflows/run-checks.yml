@@ -41,7 +41,9 @@ jobs:
 
       - name: Run linter
         run: pnpm run ci
-        continue-on-error: true
+
+      - name: Type check
+        run: pnpm run typecheck
 
   build:
     runs-on: ubuntu-latest

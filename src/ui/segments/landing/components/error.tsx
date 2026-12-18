@@ -11,6 +11,6 @@ interface ErrorProps {
   children: React.ReactNode;
 }
 
-export default function Error({ className, children }: ErrorProps) {
+export default function ViewError({ className, children }: ErrorProps) {
   return <div className={classNames(className, styles.error, styleBlockLarge)}>{children}</div>;
 }
