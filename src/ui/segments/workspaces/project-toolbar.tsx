@@ -1,6 +1,6 @@
 'use client';
 
-import { RiHome5Line } from '@remixicon/react';
+import { RiChat3Line, RiHome5Line } from '@remixicon/react';
 import { useQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -10,15 +10,20 @@ import { useState } from 'react';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
-import { FeedbackStarIcon } from '@/components/icons/FeedbackStarIcon';
 import { config } from '@/config';
 import { WorkspaceMainPages } from '@/constants';
 import { logbookFlag, useFlag } from '@/features/feature-flags';
+import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { useIsProjectAccessGranted } from '@/ui/hooks/use-project-access';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { LinkPending } from '@/ui/molecules/link-pending';
-import { AiButton } from '@/ui/segments/ai/button';
+import {
+  AiButton,
+  TOOLBAR_CIRCLE,
+  TOOLBAR_CIRCLE_IDLE,
+  TOOLBAR_CIRCLE_SIZE,
+} from '@/ui/segments/ai/button';
 import { Wallet } from '@/ui/segments/project/balance';
 import { SpaceSwitcher } from '@/ui/segments/workspaces/space-switcher';
 import { keyBuilder as userKeyBuilder } from '@/ui/use-query-keys/user';
@@ -153,6 +158,7 @@ export function ProjectToolbar() {
     return true;
   });
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const breakpoint = useDefaultBreakpoint();
 
   return (
     <header className="flex h-16 w-full items-stretch gap-5 border-b border-[#cfd5df] bg-white px-4 max-md:h-14 max-md:gap-2 max-md:px-3">
@@ -201,18 +207,29 @@ export function ProjectToolbar() {
       <div className="flex min-w-0 flex-1 basis-0 items-center justify-end gap-1.5 max-md:h-14 max-md:flex-none">
         <HydrateWrapper>
           <Wallet plain />
-          <Button
-            id="workspace-feedbacks"
-            data-testid="workspace-feedbacks"
-            variant="ghost"
-            className="text-primary-9 size-10 p-0"
-            title="Feedback"
-            aria-label="Feedback"
-            onClick={() => setIsFeedbackOpen(true)}
-          >
-            <FeedbackStarIcon className="size-6!" />
-          </Button>
           <span className="ml-1.5 flex items-center gap-2">
+            <Button
+              variant="icon"
+              id="workspace-feedbacks"
+              data-testid="workspace-feedbacks"
+              title="Feedback"
+              aria-label="Feedback"
+              onClick={() => setIsFeedbackOpen(true)}
+              className={cn(
+                TOOLBAR_CIRCLE,
+                TOOLBAR_CIRCLE_IDLE,
+                'group p-0 text-neutral-600',
+                breakpoint === 'xl' ? TOOLBAR_CIRCLE_SIZE.xl : TOOLBAR_CIRCLE_SIZE.other
+              )}
+            >
+              <RiChat3Line
+                aria-hidden
+                className={cn(
+                  'group-hover:text-primary-9 transition-colors',
+                  breakpoint === 'xl' ? 'size-[22px]' : 'size-5'
+                )}
+              />
+            </Button>
             <AiButton />
           </span>
         </HydrateWrapper>
