@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useIsProjectLetIn } from '@/ui/hooks/use-project-let-in';
+import { useIsProjectAccessGranted } from '@/ui/hooks/use-project-access';
 import { ProjectAccess, ProjectRootLayout } from '@/ui/layouts/project-root-layout';
 
 const access = vi.hoisted(() => ({ hasWorkspaceAccess: true }));
@@ -32,11 +32,11 @@ vi.mock('@/ui/segments/app-setup/discover-app', () => ({
 }));
 
 function Menu() {
-  return <nav data-testid="top-menu" data-let-in={useIsProjectLetIn()} />;
+  return <nav data-testid="top-menu" data-access-granted={useIsProjectAccessGranted()} />;
 }
 
 const menu = <Menu />;
-const letIn = () => screen.getByTestId('top-menu').dataset.letIn;
+const accessGranted = () => screen.getByTestId('top-menu').dataset.accessGranted;
 
 describe('ProjectRootLayout', () => {
   beforeEach(() => {
@@ -44,17 +44,17 @@ describe('ProjectRootLayout', () => {
     redirect.mockClear();
   });
 
-  it('holds the top menu back while the project is not let in yet', () => {
+  it('denies the top menu project access until the access check passes', () => {
     render(<ProjectRootLayout>{menu}</ProjectRootLayout>);
-    expect(letIn()).toBe('false');
+    expect(accessGranted()).toBe('false');
   });
 
-  it('counts as let in outside the project layout', () => {
+  it('grants access outside the project layout', () => {
     render(menu);
-    expect(letIn()).toBe('true');
+    expect(accessGranted()).toBe('true');
   });
 
-  it('lets the top menu in once the user is let into the project', () => {
+  it('grants the top menu project access once the access check passes', () => {
     render(
       <ProjectRootLayout>
         {menu}
@@ -64,10 +64,10 @@ describe('ProjectRootLayout', () => {
       </ProjectRootLayout>
     );
     expect(screen.getByTestId('page')).toBeTruthy();
-    expect(letIn()).toBe('true');
+    expect(accessGranted()).toBe('true');
   });
 
-  it('never lets the top menu in for a user sent to the forbidden page', () => {
+  it('redirects a user without access to the forbidden page', () => {
     access.hasWorkspaceAccess = false;
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() =>
