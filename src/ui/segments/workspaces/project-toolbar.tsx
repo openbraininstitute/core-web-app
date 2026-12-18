@@ -1,12 +1,15 @@
 'use client';
 
 import { RiHome5Line } from '@remixicon/react';
+import { useQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
+import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { FeedbackStarIcon } from '@/components/icons/FeedbackStarIcon';
 import { config } from '@/config';
 import { WorkspaceMainPages } from '@/constants';
@@ -18,6 +21,8 @@ import { LinkPending } from '@/ui/molecules/link-pending';
 import { AiButton } from '@/ui/segments/ai/button';
 import { Wallet } from '@/ui/segments/project/balance';
 import { SpaceSwitcher } from '@/ui/segments/workspaces/space-switcher';
+import { keyBuilder as userKeyBuilder } from '@/ui/use-query-keys/user';
+import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 import { getActiveSection } from '@/utils/get-section';
 import { HydrateWrapper } from '@/wrappers/hydrate-wrapper';
@@ -64,6 +69,13 @@ const SECTIONS: TSection[] = [
     title: 'Notebooks',
     path: `notebooks/browse/${ExtendedEntitiesTypeDict.AnalysisNotebookTemplate}`,
     section: 'notebooks',
+  },
+  {
+    key: 'course',
+    id: 'workspace-course',
+    title: 'Courses',
+    path: 'course',
+    section: 'course',
   },
   {
     key: 'reports',
@@ -118,7 +130,28 @@ export function ProjectToolbar() {
   const base = `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}`;
   const homeOn = HOME_SECTIONS.includes(active);
   const logbook = useFlag(logbookFlag.key) === true;
-  const sections = logbook ? SECTIONS : SECTIONS.filter(({ key }) => key !== 'logbook');
+
+  const { data: virtualLab } = useQuery({
+    queryKey: keyBuilder.getOneLab({ virtualLabId }),
+    queryFn: () => getVirtualLab({ id: virtualLabId }),
+    enabled: Boolean(virtualLabId) && isAccessGranted,
+  });
+  const { data: userGroups } = useQuery({
+    queryKey: userKeyBuilder.groups(),
+    queryFn: () => getUserGroups(),
+    staleTime: 1000 * 60 * 5,
+  });
+  const isLabAdmin = !!userGroups?.data?.groups.some(
+    (group) => group.role === 'admin' && group.virtual_lab_id === virtualLabId
+  );
+  const isCourseTemplate =
+    !!virtualLab?.course && virtualLab.course.template_project_id === projectId;
+
+  const sections = SECTIONS.filter(({ key }) => {
+    if (key === 'logbook') return logbook;
+    if (key === 'course') return isLabAdmin && isCourseTemplate;
+    return true;
+  });
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 
   return (
