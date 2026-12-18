@@ -271,8 +271,9 @@ export function watchNetwork(page: Page, stale = 10_000) {
 
 /**
  * Waits until the page looks finished, before a target is looked up or a screenshot is taken. It
- * waits for the load event, a quiet network, no loading spinner or skeleton (up to 20 s, then it
- * warns and goes on), a quiet network again, the fonts, and two animation frames.
+ * waits for the load event, a quiet network, no loading spinner or skeleton in view (up to 20 s, then
+ * it warns and goes on), a quiet network again, the fonts, and two animation frames. A spinner that is
+ * off screen or covered by something else does not count.
  *
  * @param page - The browser page.
  * @param network - The watcher from `watchNetwork` for this page.
@@ -282,7 +283,20 @@ export async function settle(page: Page, network: TNetwork) {
   await page.waitForLoadState('load').catch(() => undefined);
   await network.quiet();
   await page
-    .waitForFunction((busy) => !document.querySelector(busy), BUSY, { timeout: 20_000 })
+    .waitForFunction(
+      (busy) =>
+        ![...document.querySelectorAll(busy)].some((el) => {
+          const box = el.getBoundingClientRect();
+          if (!box.width || !box.height || box.bottom <= 0 || box.right <= 0) return false;
+          if (box.top >= innerHeight || box.left >= innerWidth) return false;
+          const x = Math.min(Math.max(box.x + box.width / 2, 0), innerWidth - 1);
+          const y = Math.min(Math.max(box.y + box.height / 2, 0), innerHeight - 1);
+          const top = document.elementFromPoint(x, y);
+          return !!top && (top === el || el.contains(top));
+        }),
+      BUSY,
+      { timeout: 20_000 }
+    )
     .catch(() => console.warn('  (something still looks like it is loading: going on)'));
   await network.quiet(300, 5_000);
   await page.evaluate(
