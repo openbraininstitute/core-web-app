@@ -119,6 +119,12 @@ const config: NextConfig = {
       },
       {
         protocol: 'https',
+        hostname: 'media.openbraininstitute.org',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
         hostname: 'cdn.sanity.io',
         port: '',
         pathname: '/images/**',

@@ -1,12 +1,14 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { MEDIA_ORIGIN } from '@/features/media/constants';
 import { toMediaUrl } from '@/features/media/helpers';
 import manifest from '@/features/media/manifest.json';
 
+import generateConfig from '../../../next.config';
 import { buildManifest, MEDIA_DIR } from '../../../scripts/media/sync.mjs';
 
 function folderWith(files: Record<string, string>) {
@@ -49,6 +51,13 @@ describe('buildManifest', () => {
   it('refuses an extension that has no content type', () => {
     expect(() => buildManifest(folderWith({ 'tool.exe': 'x' }))).toThrow(/ContentType/);
   });
+
+  it('refuses a file larger than 20 MB', () => {
+    const folder = folderWith({ 'big.mp4': '' });
+    truncateSync(join(folder, 'big.mp4'), 20 * 1024 * 1024 + 1);
+
+    expect(() => buildManifest(folder)).toThrow(/20 MB/);
+  });
 });
 
 describe('the committed manifest', () => {
@@ -66,5 +75,13 @@ describe('toMediaUrl', () => {
     expect(toMediaUrl('learn/b.png', '3e23e8160039594a', false)).toBe(
       'https://media.openbraininstitute.org/3e23e8160039594a/learn/b.png'
     );
+  });
+});
+
+describe('next/image', () => {
+  it('accepts the CDN host', () => {
+    const hosts = generateConfig().images?.remotePatterns?.map((pattern) => pattern.hostname);
+
+    expect(hosts).toContain(new URL(MEDIA_ORIGIN).hostname);
   });
 });

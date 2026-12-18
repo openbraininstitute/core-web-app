@@ -4,8 +4,8 @@ Images, videos and documents the app shows. `media.openbraininstitute.org` serve
 
 ## Add a file
 
-1. Put it in `public/media/`, for example `public/media/learn/neuron.avif`. A name uses lowercase letters, digits, dots and dashes.
-2. Run `pnpm media:manifest`. It writes the hash of the file to `manifest.json`.
+1. Put it in `public/media/`, for example `public/media/learn/neuron.avif`. A name uses lowercase letters, digits, dots and dashes, and a file is 20 MB or smaller.
+2. Run `pnpm media:manifest`. It writes the hash of the file to `manifest.json`. The pre-commit hook also runs it when you commit.
 3. Use it:
 
    ```tsx

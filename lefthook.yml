@@ -5,6 +5,8 @@ pre-commit:
       glob: "*.{css,js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
       run: pnpm exec biome check --formatter-enabled=true --write {staged_files}
       stage_fixed: true
+    media-manifest:
+      run: git diff --cached --quiet -- public/media || (pnpm media:manifest && git add src/features/media/manifest.json)
 
 pre-push:
   commands:

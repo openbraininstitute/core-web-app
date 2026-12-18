@@ -18,7 +18,7 @@ Reads each file in `public/media/` and writes `src/features/media/manifest.json`
 }
 ```
 
-You run it after you add, change or delete a file, and you commit the result. A unit test fails when the committed manifest and the folder differ.
+The pre-commit hook in `lefthook.yml` runs it and stages `manifest.json` when a commit adds, changes or deletes a file in `public/media/`. A unit test fails when the committed manifest and the folder differ, which catches a commit made without the hook.
 
 ## `upload`
 
@@ -48,6 +48,8 @@ A name is the path under `public/media/`. Each part starts with a lowercase lett
 
 The script skips a file whose name starts with a dot, such as `.DS_Store`.
 
+A file must be 20 MB or smaller. Compress a bigger video or image before you add it.
+
 The extension must be in `ContentType` at the top of the script, because the blob needs a content type. To allow a new file type, add its extension and content type there.
 
 ## Errors
@@ -58,6 +60,7 @@ Both commands stop at the first error and exit with a non-zero code.
 | ------------------------------------------------------------- | ---------------------------------------------- |
 | `<name>: use lowercase letters, digits, dots and dashes`      | Rename the file                                |
 | `<name>: add ".ext" to ContentType in scripts/media/sync.mjs` | Add the extension to `ContentType`             |
+| `<name>: larger than 20 MB, compress it first`                | Compress the file                              |
 | `MEDIA_STORAGE_ACCOUNT is not set`                            | Set the variable, same for `MEDIA_CONTAINER`   |
 | `usage: node scripts/media/sync.mjs manifest\|upload`         | Pass `manifest` or `upload`                    |
 | An error from `az`                                            | Check the sign-in and the role, then run again |

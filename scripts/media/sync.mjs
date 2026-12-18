@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -8,6 +8,7 @@ const ROOT = join(fileURLToPath(import.meta.url), '../../..');
 const MANIFEST_PATH = join(ROOT, 'src/features/media/manifest.json');
 const NAME = /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/;
 const HASH_LENGTH = 16;
+const MAX_MEGABYTES = 20;
 const CACHE_CONTROL = 'public, max-age=31536000, immutable';
 const LIST_BUFFER_BYTES = 256 * 1024 * 1024;
 
@@ -56,7 +57,11 @@ export function buildManifest(directory) {
         throw new Error(`${name}: use lowercase letters, digits, dots and dashes`);
       }
       contentTypeOf(name);
-      return [name, hashOf(join(directory, name))];
+      const path = join(directory, name);
+      if (statSync(path).size > MAX_MEGABYTES * 1024 * 1024) {
+        throw new Error(`${name}: larger than ${MAX_MEGABYTES} MB, compress it first`);
+      }
+      return [name, hashOf(path)];
     })
   );
 }
