@@ -142,27 +142,33 @@ async function check() {
 async function login() {
   const context = await openBrowser(url, true);
   const page = context.pages()[0] ?? (await context.newPage());
+  let closed = false;
+  context.on('close', () => {
+    closed = true;
+  });
   await page.goto(new URL('/app', url).toString());
   console.log(`A browser window is open on ${url}.
   1. Sign in (GitHub, Google or Microsoft), as you always do.
-  2. Open the project the walkthroughs should run in.
+  2. Open the project the walkthroughs should run in. Its lab name, project name and credits
+     show in the screenshots, so use a project made for walkthroughs.
+  3. Close the window.
 Waiting (up to 15 minutes)…`);
+  const origin = new URL(url).origin;
+  let path: string | undefined;
   const end = Date.now() + 15 * 60_000;
-  while (Date.now() < end) {
-    for (const open of context.pages()) {
+  while (!closed && Date.now() < end) {
+    const pages = context.pages();
+    if (!pages.length) break;
+    for (const open of pages) {
       const now = new URL(open.url());
-      const path = PROJECT_PATH.exec(now.pathname)?.[0];
-      if (path && now.origin === new URL(url).origin) {
-        await writeSettings(url, { project: path });
-        await context.close();
-        console.log(`✓ Signed in. Walkthroughs will run in ${path}.`);
-        return;
-      }
+      if (now.origin === origin) path = PROJECT_PATH.exec(now.pathname)?.[0] ?? path;
     }
     await new Promise((r) => setTimeout(r, 1000));
   }
-  await context.close();
-  fail('Gave up waiting. Run login again.');
+  if (!closed) await context.close().catch(() => undefined);
+  if (!path) fail('No project was opened. Run login again.');
+  await writeSettings(url, { project: path });
+  console.log(`✓ Signed in. Walkthroughs will run in ${path}.`);
 }
 
 async function generate() {
