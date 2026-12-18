@@ -366,7 +366,13 @@ export function WalkthroughCard({
             title="Pin to the side, to follow it over any page"
             data-testid="learn-walkthrough-pin"
             onClick={() => {
-              setPinned({ id: walkthrough.id, at, open: true, playing });
+              setPinned((current) => ({
+                id: walkthrough.id,
+                at,
+                open: true,
+                playing,
+                width: current?.width,
+              }));
               setPlaying(false);
             }}
             className={ICON_ACTION}
