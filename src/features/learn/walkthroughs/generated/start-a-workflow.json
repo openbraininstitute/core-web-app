@@ -145,17 +145,18 @@
     "h": 819
   },
   "images": [
-    "/images/learn/walkthroughs/start-a-workflow/1-1.avif?v=f725597bdd",
-    "/images/learn/walkthroughs/start-a-workflow/1-2.avif?v=93ecfdca8d",
-    "/images/learn/walkthroughs/start-a-workflow/2-1.avif?v=73d241bdbc",
-    "/images/learn/walkthroughs/start-a-workflow/3-1.avif?v=7a95c72354",
-    "/images/learn/walkthroughs/start-a-workflow/4-1.avif?v=6c9d6926dd",
+    "/images/learn/walkthroughs/start-a-workflow/1-1.avif?v=61ca72aad1",
+    "/images/learn/walkthroughs/start-a-workflow/1-2.avif?v=db6b92f656",
+    "/images/learn/walkthroughs/start-a-workflow/2-1.avif?v=bc2cd55953",
+    "/images/learn/walkthroughs/start-a-workflow/3-1.avif?v=e91db3e0f7",
+    "/images/learn/walkthroughs/start-a-workflow/4-1.avif?v=bddce98f0d",
     "/images/learn/walkthroughs/start-a-workflow/5-1.avif?v=20868c002f",
     "/images/learn/walkthroughs/start-a-workflow/5-2.avif?v=4705b78fff",
     "/images/learn/walkthroughs/start-a-workflow/6-1.avif?v=e5267c54ad",
     "/images/learn/walkthroughs/start-a-workflow/7-2.avif?v=07c4a97203",
     "/images/learn/walkthroughs/start-a-workflow/8-1.avif?v=08fc92cb2a",
     "/images/learn/walkthroughs/start-a-workflow/9-1.avif?v=c8de5b494f",
+    "/images/learn/walkthroughs/start-a-workflow/9-2.avif?v=16709f1f6c",
     "/images/learn/walkthroughs/start-a-workflow/9-3.avif?v=f8f50b3170"
   ],
   "marks": [
@@ -307,7 +308,7 @@
         "radius": 10.5
       },
       {
-        "image": 10,
+        "image": 11,
         "box": {
           "x": 519,
           "y": 408,
@@ -317,7 +318,7 @@
         "radius": 10.5
       },
       {
-        "image": 11,
+        "image": 12,
         "box": {
           "x": 783,
           "y": 508,
