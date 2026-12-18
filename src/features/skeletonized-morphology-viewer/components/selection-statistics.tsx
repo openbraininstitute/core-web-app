@@ -16,14 +16,7 @@ import { SpineCard } from './spine-card';
 import { SpineSummary } from './spine-summary';
 import { RowList, StatisticsColumn } from './statistics-column';
 
-import type {
-  IArbor,
-  TColourBy,
-  TMarkPalette,
-  TSelection,
-  TSpinControl,
-  TSpinyMorphology,
-} from '../types';
+import type { IArbor, TColourBy, TMarkPalette, TSelection, TSpinyMorphology } from '../types';
 
 function NeuronColumn({ morphology }: { morphology: TSpinyMorphology }) {
   const { analysis, index } = morphology;
@@ -91,7 +84,7 @@ export function SelectionStatistics({
   selection,
   colourBy,
   palette,
-  spin,
+  onFocusSpine,
   onCloseSpine,
   hint,
 }: {
@@ -99,7 +92,8 @@ export function SelectionStatistics({
   selection: TSelection;
   colourBy: TColourBy;
   palette: TMarkPalette;
-  spin: TSpinControl | null;
+  /** Null while the 3D view is closed. */
+  onFocusSpine: (() => void) | null;
   onCloseSpine(): void;
   hint: string;
 }) {
@@ -146,7 +140,7 @@ export function SelectionStatistics({
             morphology={morphology}
             spine={selection.spine}
             palette={palette}
-            spin={spin}
+            onFocus={onFocusSpine}
             onClose={onCloseSpine}
           />
         )}

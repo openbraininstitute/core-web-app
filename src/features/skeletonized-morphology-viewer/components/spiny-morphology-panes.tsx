@@ -141,8 +141,6 @@ export function SpinyMorphologyPanes({
   const select: TSelect = (next, camera = CameraMove.Fly) => setPicked({ selection: next, camera });
   const [colourBy, setColourBy] = useState<TColourBy>(ColourBy.Type);
   const [visibility, setVisibility] = useState<TVisibility>(SHOW_ALL);
-  const [spinChoice, setSpinChoice] = useState({ on: true });
-  const [spinning, setSpinning] = useState(true);
   const { settings, update } = useViewSettings();
   const colours = usePalette(settings.dark);
   // The list and the charts follow a drag in the colour picker as fast as they can.
@@ -203,8 +201,6 @@ export function SpinyMorphologyPanes({
               update={update}
               visibility={visibility}
               onVisibility={setVisibility}
-              spineSpin={spinChoice}
-              onSpineSpin={setSpinning}
             />
           </ErrorBoundary>
         ))
@@ -222,7 +218,7 @@ export function SpinyMorphologyPanes({
             colourBy={colourBy}
             palette={palette}
             hint={SPINE_HINTS[panelOpen ? 'open' : 'shut']}
-            spin={panelOpen ? { value: spinning, onChange: (on) => setSpinChoice({ on }) } : null}
+            onFocusSpine={panelOpen ? () => select({ ...selection }, CameraMove.Fly) : null}
             onCloseSpine={() => select({ ...selection, spine: null }, CameraMove.Stay)}
           />
         ),

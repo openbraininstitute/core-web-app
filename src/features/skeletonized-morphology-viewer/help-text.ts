@@ -39,6 +39,10 @@ export const HELP = {
     text: "A dot at each spine's surface position, as the file gives it.",
     applies: 'view',
   },
+  'spine-spin': {
+    text: 'A spine in focus turns slowly about its axis. A drag stops it until the next spine.',
+    applies: 'view',
+  },
   ao: {
     text: 'The neurites, soma and spines shade each other where they come close, which helps to read depth.',
     applies: 'view',

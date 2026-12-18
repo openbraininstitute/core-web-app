@@ -1,6 +1,6 @@
 'use client';
 
-import { RiCloseLine, RiRefreshLine } from '@remixicon/react';
+import { RiCloseLine, RiFocus3Line } from '@remixicon/react';
 
 import { Badge } from '@/ui/molecules/badge';
 import { Button } from '@/ui/molecules/button';
@@ -9,21 +9,21 @@ import { spineRows, spineTypeColour } from '../helpers';
 import { tableColumn } from '../pack/format';
 import { RowList, StatisticsColumn } from './statistics-column';
 
-import type { TMarkPalette, TSpinControl, TSpinyMorphology } from '../types';
+import type { TMarkPalette, TSpinyMorphology } from '../types';
 
-/** The spine in focus, its turn about its axis, and its close. */
+/** The selected spine, a way back into focus on it, and its close. */
 export function SpineCard({
   morphology,
   spine,
   palette,
-  spin,
+  onFocus,
   onClose,
 }: {
   morphology: TSpinyMorphology;
   spine: number;
   palette: TMarkPalette;
-  /** Null while the 3D view, which turns, is closed. */
-  spin: TSpinControl | null;
+  /** Null while the 3D view is closed. */
+  onFocus: (() => void) | null;
   onClose(): void;
 }) {
   const { index, table } = morphology;
@@ -46,17 +46,15 @@ export function SpineCard({
       name={`#${spine}`}
       aside={
         <>
-          {spin && (
+          {onFocus && (
             <Button
               variant="ghost"
               size="sm"
-              active={spin.value}
-              aria-pressed={spin.value}
-              aria-label="Rotate about the spine's axis"
-              title="Rotate about the spine's axis"
-              onClick={() => spin.onChange(!spin.value)}
+              aria-label="Focus on the spine"
+              title="Focus on the spine"
+              onClick={onFocus}
             >
-              <RiRefreshLine />
+              <RiFocus3Line />
             </Button>
           )}
           <Button

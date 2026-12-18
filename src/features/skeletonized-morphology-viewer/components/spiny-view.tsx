@@ -104,6 +104,7 @@ function useSettingsSync(viewer: SpinyMorphologyViewer | null, settings: TViewSe
   useEffect(() => viewer?.setSpinesShown(settings.spinesShown), [viewer, settings.spinesShown]);
   useEffect(() => viewer?.setWireframe(settings.wireframe), [viewer, settings.wireframe]);
   useEffect(() => viewer?.setFullDetail(settings.fullDetail), [viewer, settings.fullDetail]);
+  useEffect(() => viewer?.setSpineSpin(settings.spineSpin), [viewer, settings.spineSpin]);
   useEffect(() => viewer?.setSectionLine(settings.sectionLine), [viewer, settings.sectionLine]);
   useEffect(
     () => viewer?.setDots(DotKind.Centre, settings.centreDots),
@@ -140,8 +141,6 @@ function SpinyView({
   update,
   visibility,
   onVisibility,
-  spineSpin,
-  onSpineSpin,
 }: TSpinyViewProps) {
   const ctx = useWorkspace();
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -177,8 +176,6 @@ function SpinyView({
   useEffect(() => viewer?.setColourBy(colourBy), [viewer, colourBy]);
   useEffect(() => viewer?.setPalette(colours.palette), [viewer, colours.palette]);
   useEffect(() => viewer?.setVisibility(visibility), [viewer, visibility]);
-  useEffect(() => viewer?.setSpineSpin(spineSpin.on), [viewer, spineSpin]);
-  useEffect(() => viewer?.onSpineSpin(onSpineSpin), [viewer, onSpineSpin]);
   useEffect(() => viewer?.setSelection(selection), [viewer, selection]);
 
   const framedBy = useRef<SpinyMorphologyViewer | null>(null);

@@ -342,6 +342,23 @@ export function spineCutKeep(radius: number, frame: number, half: number): numbe
   return sphere * Math.max(1, (half / frame) ** 2);
 }
 
+/** How many times its landing frame a spine in focus is zoomed out from before the view leaves it. */
+const SPINE_LEAVE_ZOOM = 2.2;
+/** The share of its radius a spine in focus is panned off before the view leaves it. */
+const SPINE_LEAVE_PAN = 2 / 3;
+
+/** Whether the view leaves a spine of `radius` in focus: its centre moved `shift` µm off it, or zoomed out to `half`. */
+export function leavesSpineFocus(
+  shift: number,
+  radius: number,
+  half: number,
+  frame: number
+): boolean {
+  return (
+    shift > Math.max(radius * SPINE_LEAVE_PAN, SPINE_KEEP.least) || half > frame * SPINE_LEAVE_ZOOM
+  );
+}
+
 /** The middle of the box of the morphology's points (x, y, z, diameter): the view's origin, which it orbits. */
 export function viewOrigin(points: Float32Array): [number, number, number] {
   const lo = [Infinity, Infinity, Infinity];

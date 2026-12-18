@@ -239,6 +239,7 @@ export type TViewSettings = {
   sectionLine: boolean;
   centreDots: boolean;
   surfaceDots: boolean;
+  spineSpin: boolean;
   ao: boolean;
   spin: boolean;
   scalebar: boolean;
@@ -278,9 +279,6 @@ export type TFullIndex = {
   start: number;
   where: TPlacement[];
 };
-
-/** "Rotate about the spine's axis" in the spine's card. */
-export type TSpinControl = { value: boolean; onChange(on: boolean): void };
 
 /** A menu option; its `note` shows at the end of its line in the open list, not in the closed menu. */
 export type TStepOption = { value: number; label: string; note?: string };
@@ -347,8 +345,4 @@ export type TSpinyViewProps = Omit<TSpinyKeyProps, 'meshAvailable' | 'theme'> & 
   selection: TSelection;
   camera: TCameraMove;
   onSelect: TSelect;
-  /** The rotate button's choice, a new object per click. */
-  spineSpin: { on: boolean };
-  /** Whether the focused spine turns. */
-  onSpineSpin(on: boolean): void;
 };

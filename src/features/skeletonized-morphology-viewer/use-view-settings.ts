@@ -20,6 +20,7 @@ const DEFAULT_SETTINGS: TViewSettings = {
   sectionLine: false,
   centreDots: false,
   surfaceDots: false,
+  spineSpin: false,
   ao: true,
   spin: false,
   scalebar: true,

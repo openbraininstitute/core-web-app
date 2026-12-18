@@ -7,6 +7,7 @@ import {
   arborShown,
   ColourBy,
   DEFAULT_PALETTES,
+  leavesSpineFocus,
   markedSection,
   neuronRows,
   OTHER_NEURITE,
@@ -266,5 +267,25 @@ describe('the view of a spine in focus', () => {
 
   it('cuts deeper as the square of the zoom out', () => {
     expect(spineCutKeep(1, 1.25, 2.5)).toBeCloseTo(4 * spineCutKeep(1, 1.25, 1.25));
+  });
+
+  it('stays on the spine through a turn and a zoom in', () => {
+    expect(leavesSpineFocus(0, 0.8, 1, 1)).toBe(false);
+    expect(leavesSpineFocus(0, 0.8, 0.25, 1)).toBe(false);
+  });
+
+  it('leaves the spine once the view moves two thirds of its radius off it', () => {
+    expect(leavesSpineFocus(0.5, 0.8, 1, 1)).toBe(false);
+    expect(leavesSpineFocus(0.6, 0.8, 1, 1)).toBe(true);
+  });
+
+  it('leaves a spine without triangles only past the least shift', () => {
+    expect(leavesSpineFocus(0.04, 0, 1, 1)).toBe(false);
+    expect(leavesSpineFocus(0.06, 0, 1, 1)).toBe(true);
+  });
+
+  it('leaves the spine past 2.2 times its landing frame zoomed out', () => {
+    expect(leavesSpineFocus(0, 0.8, 2.1, 1)).toBe(false);
+    expect(leavesSpineFocus(0, 0.8, 2.3, 1)).toBe(true);
   });
 });

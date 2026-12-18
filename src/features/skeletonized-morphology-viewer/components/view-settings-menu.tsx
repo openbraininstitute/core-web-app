@@ -6,6 +6,7 @@ import {
   RiGridLine,
   RiMapPinLine,
   RiNodeTree,
+  RiRefreshLine,
   RiRouteLine,
   RiZoomInLine,
 } from '@remixicon/react';
@@ -106,6 +107,13 @@ export function ViewSettingsMenu({
             icon={<RiMapPinLine className={ICON} />}
             checked={settings.surfaceDots}
             onChange={(surfaceDots) => update({ surfaceDots })}
+          />
+          <ToggleRow
+            title="Turn a spine in focus"
+            topic="spine-spin"
+            icon={<RiRefreshLine className={ICON} />}
+            checked={settings.spineSpin}
+            onChange={(spineSpin) => update({ spineSpin })}
           />
 
           <Heading>View</Heading>

@@ -34,6 +34,7 @@ import {
   DotKind,
   HitKind,
   InnerKind,
+  leavesSpineFocus,
   MorphologyMode,
   markedSection,
   SECTION_HIGHLIGHT,
@@ -263,12 +264,11 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   private detailTimer: ReturnType<typeof setTimeout> | null = null;
   private detailLast = 0;
 
-  /** The camera is on the focused spine, and turns about its axis where asked to. */
+  /** The camera is on the focused spine, and turns about its axis where asked to; a pan or a far zoom out leaves it. */
   private landed = false;
-  /** The rotate button's choice; a gesture pauses the turn until the next spine. */
-  private spinChoice = true;
+  /** The setting's choice; a gesture pauses the turn until the next spine. */
+  private spinChoice = false;
   private spinPaused = false;
-  private spinning = true;
   /** The spine-view cut, `share` 0 to 1 of the way in towards `on`, about a spine of `radius` landed on at `frame` half height. */
   private cut = { radius: 0, frame: 1, share: 0, on: false };
   private lastWork = performance.now();
@@ -277,7 +277,6 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   private pointer = { x: 0, y: 0 };
   private clickListeners = new Set<(hit: THit | null) => void>();
   private contextListeners = new Set<(lost: boolean) => void>();
-  private spinListeners = new Set<(on: boolean) => void>();
 
   constructor(container: HTMLElement) {
     super(container, { surface: [], composeAlways: true, powerPreference: 'high-performance' });
@@ -332,7 +331,6 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     for (const t of Object.values(this.state ?? {})) t.dispose();
     this.clickListeners.clear();
     this.contextListeners.clear();
-    this.spinListeners.clear();
   }
 
   // ---------------------------------------------------------------------------
@@ -900,7 +898,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     this.lastWork = now;
     this.stepCut(dt);
     const uploading = this.layer.uploadSome(moving ? 4 : 12);
-    const spine = this.landed && this.spinning ? this.selection.spine : null;
+    const spine = this.landed && this.spinChoice && !this.spinPaused ? this.selection.spine : null;
     if (spine === null || this.down !== null || !this.spines) return uploading;
     const a = this.spines.axes;
     const turn = new THREE.Quaternion().setFromAxisAngle(
@@ -939,6 +937,23 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
       near: distance - toward(distance - range.near, keep),
       far: distance + toward(range.far - distance, keep),
     };
+  }
+
+  protected override cameraTied(distance: number, reach: number): void {
+    super.cameraTied(distance, reach);
+    const spine = this.selection.spine;
+    if (!this.landed || spine === null || !this.spines) return;
+    const c = this.spines.centres;
+    const t = this.controls.target;
+    const shift = Math.hypot(t.x - c[spine * 3], t.y - c[spine * 3 + 1], t.z - c[spine * 3 + 2]);
+    const { radius, frame } = this.cut;
+    if (leavesSpineFocus(shift, radius, halfHeightAt(reach, FOV), frame)) this.leaveFocus();
+  }
+
+  /** The cut stays on through a flight to a spine, and goes once the camera leaves or the flight is cut short. */
+  private leaveFocus(): void {
+    this.landed = false;
+    this.releaseCut();
   }
 
   private releaseCut(): void {
@@ -1156,31 +1171,24 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
 
   override viewAlong(axis: Axis, sign: Sign): void {
     this.stopSpineSpin();
+    if (!this.landed) this.releaseCut();
     super.viewAlong(axis, sign);
   }
 
   override resetView(): void {
     this.stopSpineSpin();
-    this.landed = false;
-    this.releaseCut();
+    this.leaveFocus();
     super.resetView();
   }
 
   private onGesture = (): void => {
-    if (!this.landed) this.stopSpineSpin();
+    if (this.landed) return;
+    this.stopSpineSpin();
+    this.releaseCut();
   };
 
   private stopSpineSpin(): void {
-    if (this.selection.spine === null) return;
     this.spinPaused = true;
-    this.announceSpin();
-  }
-
-  private announceSpin(): void {
-    const on = this.spinChoice && !this.spinPaused;
-    if (this.spinning === on) return;
-    this.spinning = on;
-    for (const listener of this.spinListeners) listener(on);
   }
 
   private onPointerCancel = (): void => {
@@ -1269,12 +1277,11 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
       );
   }
 
-  /** Fly to the spine, its tip up on the screen, seen from the side the camera is on; then turn about its axis. */
+  /** Fly to the spine, its tip up on the screen, seen from the side the camera is on; then turn about its axis where set to. */
   private focusSpine(spine: number, keepDistance = false): void {
     const spines = this.spines;
     if (!spines) return;
     this.spinPaused = false;
-    this.announceSpin();
     const centre = new THREE.Vector3().fromArray(spines.centres, spine * 3);
     const axis = new THREE.Vector3().fromArray(spines.axes, spine * 3).normalize();
     const side = new THREE.Vector3()
@@ -1308,19 +1315,12 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     });
   }
 
-  /** Whether the focused spine turns: as the rotate button chose, unless a gesture paused it. */
-  onSpineSpin(listener: (on: boolean) => void): () => void {
-    this.spinListeners.add(listener);
-    listener(this.spinning);
-    return () => this.spinListeners.delete(listener);
-  }
-
+  /** Whether a spine in focus turns about its axis; one already landed on turns at the distance it is seen from. */
   setSpineSpin(on: boolean): void {
     this.spinChoice = on;
     this.spinPaused = false;
-    this.announceSpin();
     const spine = this.selection.spine;
-    if (on && spine !== null) this.focusSpine(spine, this.landed);
+    if (on && spine !== null && this.landed) this.focusSpine(spine, true);
     this.invalidate();
   }
 
