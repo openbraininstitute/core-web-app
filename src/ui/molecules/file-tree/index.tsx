@@ -60,6 +60,11 @@ export interface IFileTreeProps {
   readonly onExpandedChange: (expanded: ReadonlySet<string>) => void;
   /** True (default): picking a folder also folds it. False: only its chevron folds it. */
   readonly foldOnSelect?: boolean;
+  /**
+   * Called when the arrow keys, Home or End move focus to a row: WAI-ARIA's "selection follows
+   * focus", left to the host so it can preview what a pick would open.
+   */
+  readonly onFocusChange?: (value: string) => void;
   /** Extra left padding per level, in px. */
   readonly indent?: number;
   readonly className?: string;
@@ -135,6 +140,7 @@ export function FileTree({
   expanded,
   onExpandedChange,
   foldOnSelect = true,
+  onFocusChange,
   indent = 14,
   className,
 }: IFileTreeProps) {
@@ -186,7 +192,9 @@ export function FileTree({
     const open = expanded.has(row.item.value);
     const go = (to: TFlatRow | undefined): void => {
       event.preventDefault();
-      if (to) focusRow(to.item.value);
+      if (!to) return;
+      focusRow(to.item.value);
+      onFocusChange?.(to.item.value);
     };
     if (event.key === 'ArrowDown') go(next);
     else if (event.key === 'ArrowUp') go(previous);

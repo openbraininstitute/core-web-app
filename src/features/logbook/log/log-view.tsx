@@ -39,6 +39,7 @@ import {
   keepMsOf,
   nearStack,
   openArtifact,
+  previewArtifact,
   sectionsOf,
   showPages,
   withMember,
@@ -60,6 +61,7 @@ import type {
   IPageStack,
   IPageViewProps,
   IPendingFocus,
+  IShowOptions,
   IStackChrome,
   ITabRef,
   TPageEdge,
@@ -197,8 +199,8 @@ export function LogView(props: ILogViewProps) {
   useEffect(() => () => edits?.clear(), [edits]);
 
   const onOpenArtifact = useCallback(
-    (id: string): void => {
-      setStack((now) => openArtifact(now, id));
+    (id: string, options?: IShowOptions): void => {
+      setStack((now) => (options?.preview ? previewArtifact(now, id) : openArtifact(now, id)));
       // An artifact opens as a tab of the editor strip, which only the edit view has.
       onMode(ViewMode.Edit);
       revealEditor();

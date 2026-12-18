@@ -41,6 +41,7 @@ import type {
   INotice,
   IPickedEntity,
   ISelection,
+  IShowOptions,
   TMenu,
   TOpenEntityPicker,
 } from '@/features/logbook/types';
@@ -284,13 +285,14 @@ export function LogPage(props: ILogPageProps) {
     [editor, chrome, artifactId, page, onOpenPage]
   );
   const showHeading = useCallback(
-    (at: number): void => {
+    (at: number, options?: IShowOptions): void => {
       if (editor.state.doc.nodeAt(at)?.type.name !== 'heading') return;
       flushSync(() => {
         if (isNotNil(artifactId)) onOpenPage(page);
         chrome.onRevealEditor();
       });
-      rail?.close();
+      // A preview keeps the rail drawer, so the arrow keys go on stepping through the outline.
+      if (options?.preview !== true) rail?.close();
       editor.commands.setTextSelection(at + 1);
       const target = editor.view.nodeDOM(at);
       if (target instanceof HTMLElement) target.scrollIntoView({ block: 'start' });
