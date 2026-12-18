@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { TargetKind, WALKTHROUGH_ID, WalkthroughAction } from './constants.ts';
+import { IMAGE_ROOT, TargetKind, WALKTHROUGH_ID, WalkthroughAction } from './constants.ts';
 
 const Words = z.string().trim().min(1, 'is empty');
 const Title = (most: number) =>
@@ -82,7 +82,7 @@ export const ManifestSchema = z
     id: z.string().regex(WALKTHROUGH_ID),
     spec: SpecSchema,
     shot: z.strictObject({ w: z.int().positive(), h: z.int().positive() }),
-    images: z.array(z.string().startsWith('/')).min(1),
+    images: z.array(z.string().startsWith(`${IMAGE_ROOT}/`)).min(1),
     marks: z.array(z.array(MarkSchema)),
   })
   .superRefine((manifest, ctx) => {
