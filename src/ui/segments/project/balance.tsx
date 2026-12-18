@@ -17,7 +17,8 @@ import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { ProjectBalance } from '@/types/accounting';
 
-export function Wallet() {
+/** The project's credits; `plain` draws them as words in the toolbar rather than a pill. */
+export function Wallet({ plain = false }: { plain?: boolean } = {}) {
   const breakpoint = useDefaultBreakpoint();
   const { virtualLabId, projectId } = useWorkspace();
   const isAccessGranted = useIsProjectAccessGranted();
@@ -62,25 +63,41 @@ export function Wallet() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Badge
-          asChild
-          rounded
-          id="workspace-project-credits"
-          className="min-w-16 font-bold bg-background select-none hover:shadow-sm hover:bg-background has-[[data-pending]]:animate-pulse"
-          variant="outline"
-          size={breakpoint === 'xl' ? 'lg' : 'md'}
-          aria-disabled={isLoading || isError}
-        >
+        {plain ? (
           <Link
             prefetch={isAccessGranted ? 'auto' : false}
+            id="workspace-project-credits"
             href={`${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/credits`}
-            className="inline-block"
+            aria-disabled={isLoading || isError}
+            className="text-primary-9 flex h-10 shrink-0 items-center gap-2 rounded-xl px-3 font-bold select-none hover:bg-neutral-50 has-[[data-pending]]:animate-pulse max-md:px-1.5"
           >
             <LinkPending />
-            <CoinsIcon />
-            <div className="ml-2">{content}</div>
+            <span className="contents max-md:hidden">
+              <CoinsIcon />
+            </span>
+            <span>{content}</span>
           </Link>
-        </Badge>
+        ) : (
+          <Badge
+            asChild
+            rounded
+            id="workspace-project-credits"
+            className="min-w-16 font-bold bg-background select-none hover:shadow-sm hover:bg-background has-[[data-pending]]:animate-pulse"
+            variant="outline"
+            size={breakpoint === 'xl' ? 'lg' : 'md'}
+            aria-disabled={isLoading || isError}
+          >
+            <Link
+              prefetch={isAccessGranted ? 'auto' : false}
+              href={`${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/credits`}
+              className="inline-block"
+            >
+              <LinkPending />
+              <CoinsIcon />
+              <div className="ml-2">{content}</div>
+            </Link>
+          </Badge>
+        )}
       </TooltipTrigger>
       <TooltipContent
         avoidCollisions

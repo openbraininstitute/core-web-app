@@ -21,10 +21,6 @@ vi.mock('@/hooks/use-user-membership', () => ({
     hasWorkspaceAccess: access.hasWorkspaceAccess,
   }),
 }));
-vi.mock('@/features/feature-flags', () => ({
-  aiButtonFlag: { key: 'ai-button' },
-  useFlag: () => false,
-}));
 vi.mock('@/ui/segments/ai/hooks', () => ({ usePanelState: () => ({ isCollapsed: true }) }));
 vi.mock('@/ui/segments/app-setup/discover-app', () => ({
   projectTour: 'workspace-project',
