@@ -107,6 +107,11 @@ describe('relatedCircuitsOf', () => {
 
     expect(derivedFrom?.derivationType).toBe(DerivationTypeDictionary.CircuitExtraction);
     expect(derivedFrom?.circuit.id).toBe('A');
+    expect(
+      (derivedFrom?.circuit as unknown as { sub_circuits: Array<{ id: string }> }).sub_circuits.map(
+        (c) => c.id
+      )
+    ).toEqual(['B']);
   });
 
   it('groups the derived circuits by type, extraction included', () => {

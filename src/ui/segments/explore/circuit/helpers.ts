@@ -180,7 +180,11 @@ export function relatedCircuitsOf(
   const node = findNodeInTree(tree, entityId);
   if (!node) return { derivedFrom: undefined, derived: [] };
 
-  const parentCircuit = node.parent_id ? fullById[node.parent_id] : undefined;
+  const parentNode = node.parent_id ? findNodeInTree(tree, node.parent_id) : null;
+  const [parentCircuit] =
+    parentNode && fullById[parentNode.id]
+      ? filterAndEnrichTree([parentNode], new Set(collectIdsFromNode(parentNode)), fullById)
+      : [];
   const derivedFrom =
     parentCircuit && node.derivation_type
       ? { derivationType: node.derivation_type, circuit: parentCircuit }
