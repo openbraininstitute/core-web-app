@@ -12,3 +12,5 @@ A neuronal network of interconnected neurons that work together to process infor
 - **System (system)**: Non-continuous circuit consisting of at least two microcircuits/regions that are connected by inter-region connectivity. 
 - **Microcircuit (microcircuit)**: Any circuit larger than 20 neurons but not being a region, system, or whole-brain circuit.
 - **Small microcircuit (small)**: Circuit with 3-20 neurons together with synapses coming from inside and outside its volume (usually called intrinsic and extrinsic synapses respectively).
+- **Paired neuron (pair)**: Circuit with 2 connected neurons together with its extrinsic synapses.
+- **Synaptome (single)**: Circuit with a single neuron together with its extrinsic synapses (see the **Synaptome** term).
