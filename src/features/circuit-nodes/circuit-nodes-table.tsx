@@ -19,9 +19,9 @@ import { useCircuitConfig } from '@/features/circuit-nodes/hooks/use-circuit-con
 import { useNodesWorker } from '@/features/circuit-nodes/hooks/use-nodes-worker';
 import { useTableTicks } from '@/features/circuit-nodes/hooks/use-table-ticks';
 import {
-  MAX_ID_SET_CELLS,
   neuronSetBlock,
   neuronSetSupport,
+  noSetWarning,
 } from '@/features/circuit-nodes/neuron-set-block';
 import { resolvePopulation } from '@/features/circuit-nodes/population-utils';
 import { GenericError } from '@/ui/molecules/generic-error';
@@ -229,17 +229,7 @@ export default function CircuitNodesTable({
           onCreateNeuronSet(block);
           return;
         }
-        notification.warning(
-          setSupport?.byId === false
-            ? {
-                message: 'No property values pick out these neurons',
-                description: `This workflow takes sets of them by property values only, and none pick out exactly these ${shown.length.toLocaleString()} neurons. Filter by property values instead.`,
-              }
-            : {
-                message: 'Too many neurons for an ID neuron set',
-                description: `Their property values don't pick out exactly these ${shown.length.toLocaleString()} neurons, and an ID neuron set holds at most ${MAX_ID_SET_CELLS.toLocaleString()}. Select fewer, or filter by property values instead.`,
-              }
-        );
+        notification.warning(noSetWarning(setSupport, shown.length));
       })
       .catch((error: unknown) => {
         if (error instanceof NodesClosedError) return;
@@ -415,7 +405,10 @@ function CreateNeuronSetButton({
           <button
             type="button"
             aria-disabled
-            className={cn(CREATE_SET_CLASS, 'cursor-not-allowed opacity-60 hover:bg-purple-600')}
+            className={cn(
+              CREATE_SET_CLASS,
+              'cursor-not-allowed bg-neutral-2 text-neutral-4 hover:bg-neutral-2'
+            )}
           >
             {label}
           </button>

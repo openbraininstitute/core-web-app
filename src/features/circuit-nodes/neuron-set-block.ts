@@ -2,6 +2,7 @@ import { match } from 'ts-pattern';
 
 import { NodePopulationType } from '@/api/entitycore/types/entities/circuit';
 
+import { isBiophysical } from './population-utils';
 import { canShow } from './property-filter';
 import { ColumnKindDict } from './types';
 
@@ -24,10 +25,8 @@ export const MAX_ID_SET_CELLS = 250_000;
 
 /** obi-one's neuron set types come by the kind of population they select from. */
 function populationKind(population: NodePopulation): 'Biophysical' | 'Virtual' | 'Point' {
-  return match(population.type)
-    .with(NodePopulationType.Biophysical, () => 'Biophysical' as const)
-    .with(NodePopulationType.Virtual, () => 'Virtual' as const)
-    .otherwise(() => 'Point' as const);
+  if (isBiophysical(population)) return 'Biophysical';
+  return population.type === NodePopulationType.Virtual ? 'Virtual' : 'Point';
 }
 
 /** The neuron set types a population's cells make: by their property values, else by id. */
@@ -53,6 +52,28 @@ export function neuronSetSupport(
     byProperties,
     byId,
   };
+}
+
+/** Why no set the form takes holds exactly the `count` neurons on show. */
+export function noSetWarning(
+  support: { byProperties: boolean; byId: boolean } | null,
+  count: number
+): { message: string; description: string } {
+  const neurons = `${count.toLocaleString()} neurons`;
+  const most = MAX_ID_SET_CELLS.toLocaleString();
+  return match(support)
+    .with({ byId: false }, () => ({
+      message: 'No property values pick out these neurons',
+      description: `This workflow takes sets of them by property values only, and none pick out exactly these ${neurons}. Filter by property values instead.`,
+    }))
+    .with({ byProperties: false }, () => ({
+      message: 'Too many neurons for an ID neuron set',
+      description: `This workflow takes sets of them by ID only, and an ID neuron set holds at most ${most}. Select fewer.`,
+    }))
+    .otherwise(() => ({
+      message: 'Too many neurons for an ID neuron set',
+      description: `Their property values don't pick out exactly these ${neurons}, and an ID neuron set holds at most ${most}. Select fewer, or filter by property values instead.`,
+    }));
 }
 
 function propertyBlock(population: NodePopulation, filterDict: Record<string, string[]>) {
