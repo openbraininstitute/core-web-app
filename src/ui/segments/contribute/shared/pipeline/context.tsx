@@ -44,7 +44,10 @@ interface IContributionPipelineProviderProps<TFormValues, TSchema extends ZodObj
   children: ReactNode;
 }
 
-export function ContributionPipelineProvider<TFormValues, TSchema extends ZodObject<ZodRawShape>>({
+export function ContributionPipelineProvider<
+  TFormValues extends Record<string, unknown>,
+  TSchema extends ZodObject<ZodRawShape>,
+>({
   config,
   sessionId,
   brainRegionId,
@@ -153,7 +156,7 @@ export function ContributionPipelineProvider<TFormValues, TSchema extends ZodObj
     ]
   );
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // biome-ignore lint/correctness/useExhaustiveDependencies: initial form values are computed once on mount
   const initialValues = useMemo(
     () => config.getInitialValues(brainRegionId as string) as TFormValues,
     []

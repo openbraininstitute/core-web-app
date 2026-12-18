@@ -3,12 +3,12 @@ import { BackButton } from '@/ui/segments/project/get-started/elements/back-butt
 import { TutorialList } from '@/ui/segments/project/get-started/sections/tutorials';
 
 import type { PropsWithChildren } from 'react';
-import type { ServerSideComponentProp, WorkspaceContext } from '@/types/common';
+import type { WorkspaceContext } from '@/types/common';
 
 export default async function Layout({
   children,
   params,
-}: ServerSideComponentProp<WorkspaceContext, null> & PropsWithChildren) {
+}: { params: Promise<WorkspaceContext> } & PropsWithChildren) {
   const context = await params;
 
   return (

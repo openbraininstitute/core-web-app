@@ -1,3 +1,5 @@
+/// <reference types="trusted-types" />
+
 interface HTMLTrustedScriptElement extends Omit<HTMLScriptElement, 'src'> {
   src: TrustedScriptURL | string;
 }

@@ -24,7 +24,9 @@ export class Signal<T> {
   };
 
   use(): [value: T, setValue: (value: T) => void] {
+    // biome-ignore lint/correctness/useHookAtTopLevel: use() is a hook method called only from components
     const [value, setValue] = React.useState(this.value);
+    // biome-ignore lint/correctness/useHookAtTopLevel: use() is a hook method called only from components
     React.useEffect(() => {
       this.event.addListener(setValue);
       return () => this.event.removeListener(setValue);

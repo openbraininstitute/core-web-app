@@ -28,7 +28,10 @@ const createTicketSchema = z.object({
  *   name?: string | null           // Name of the single selected entity, used to name the archive
  * }
  */
-export async function POST(request: NextRequest, { params }: { params: { entityType: string } }) {
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ entityType: string }> }
+) {
   const session = await auth();
   if (!session) {
     return new Response('Unauthorized', {

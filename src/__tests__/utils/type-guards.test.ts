@@ -1,3 +1,5 @@
+import { describe, expect, it } from 'vitest';
+
 import { assertType, ensureType, isType, type TypeDef } from '@/util/type-guards';
 
 const isNeverMyType = (_data: unknown) => false;

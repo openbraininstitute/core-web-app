@@ -9,7 +9,9 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('chapter timeline', () => {
   it('shows playback progress on the first chapter without needing a chapter change', () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement
+    ) {
       const left = this.tagName === 'BUTTON' && this.textContent === 'Explore' ? 100 : 0;
       return {
         left,

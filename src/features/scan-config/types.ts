@@ -872,6 +872,8 @@ export type ParamSchema =
   | NeuronPropertyFilter
   | NeuronSetCombination;
 
+export type TBlockSchema = TBlock | IEModelOptimisationParameters;
+
 export type TBlock = {
   title: string;
   description: string;

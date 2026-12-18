@@ -8,6 +8,7 @@ type FileIconProps = {
 export function DocumentationIcon({ className, style }: FileIconProps) {
   return (
     <svg
+      aria-hidden="true"
       width="121"
       height="89"
       viewBox="0 0 121 89"

@@ -3,7 +3,14 @@ import type { SVGProps } from 'react';
 
 export function Undo(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M7.404 18v-1h7.254q1.555 0 2.65-1.067t1.096-2.606t-1.095-2.596t-2.651-1.058H6.915l2.966 2.965l-.708.708L5 9.173L9.173 5l.708.708l-2.966 2.965h7.743q1.963 0 3.355 1.354t1.39 3.3t-1.39 3.31T14.657 18z"
@@ -14,7 +21,14 @@ export function Undo(props: SVGProps<SVGSVGElement>) {
 
 export function Redo(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M9.342 18q-1.963 0-3.355-1.363q-1.39-1.364-1.39-3.31t1.39-3.3t3.355-1.354h7.743l-2.966-2.965l.708-.708L19 9.173l-4.173 4.173l-.708-.708l2.966-2.965H9.342q-1.555 0-2.65 1.058t-1.096 2.596t1.095 2.606T9.342 17h7.254v1z"
@@ -25,7 +39,14 @@ export function Redo(props: SVGProps<SVGSVGElement>) {
 
 export function FormatH1(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path fill="currentColor" d="M6 16.5v-9h1v4h5v-4h1v9h-1v-4H7v4zm11 0v-8h-2v-1h3v9z" />
     </svg>
   );
@@ -33,7 +54,14 @@ export function FormatH1(props: SVGProps<SVGSVGElement>) {
 
 export function FormatH2(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M4 16.5v-9h1v4h5v-4h1v9h-1v-4H5v4zm9 0v-3.385q0-.666.475-1.14q.474-.475 1.14-.475h3.77q.269 0 .442-.173t.173-.442v-1.77q0-.269-.173-.442t-.442-.173H13v-1h5.385q.666 0 1.14.475q.475.474.475 1.14v1.77q0 .666-.475 1.14q-.474.475-1.14.475h-3.77q-.269 0-.442.173t-.173.442V15.5h6v1z"
@@ -44,7 +72,14 @@ export function FormatH2(props: SVGProps<SVGSVGElement>) {
 
 export function FormatH3(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M4 16.5v-9h1v4h5v-4h1v9h-1v-4H5v4zm9 0v-1h5.385q.269 0 .442-.173t.173-.442V12.5h-4v-1h4V9.115q0-.269-.173-.442t-.442-.173H13v-1h5.385q.666 0 1.14.475q.475.474.475 1.14v5.77q0 .666-.475 1.14q-.474.475-1.14.475z"
@@ -55,7 +90,14 @@ export function FormatH3(props: SVGProps<SVGSVGElement>) {
 
 export function FormatH4(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M4 16.5v-9h1v4h5v-4h1v9h-1v-4H5v4zm14 0v-3h-5v-6h1v5h4v-5h1v5h2v1h-2v3z"
@@ -66,7 +108,14 @@ export function FormatH4(props: SVGProps<SVGSVGElement>) {
 
 export function FormatH5(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M4 16.5v-9h1v4h5v-4h1v9h-1v-4H5v4zm9 0v-1h5.385q.269 0 .442-.173t.173-.442v-1.77q0-.269-.173-.442t-.442-.173H13v-5h7v1h-6v3h4.385q.666 0 1.14.475q.475.474.475 1.14v1.77q0 .666-.475 1.14q-.474.475-1.14.475z"
@@ -77,7 +126,14 @@ export function FormatH5(props: SVGProps<SVGSVGElement>) {
 
 export function FormatH6(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M4 16.5v-9h1v4h5v-4h1v9h-1v-4H5v4zm10.615 0q-.666 0-1.14-.475q-.475-.474-.475-1.14v-5.77q0-.666.475-1.14q.474-.475 1.14-.475H20v1h-5.385q-.269 0-.442.173T14 9.115V11.5h4.385q.666 0 1.14.475q.475.474.475 1.14v1.77q0 .666-.475 1.14q-.474.475-1.14.475zm-.615-4v2.385q0 .269.173.442t.442.173h3.77q.269 0 .442-.173t.173-.442v-1.77q0-.269-.173-.442t-.442-.173z"
@@ -88,7 +144,14 @@ export function FormatH6(props: SVGProps<SVGSVGElement>) {
 
 export function FormatAlignLeft(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M4 20v-1h16v1zm0-3.75v-1h10v1zm0-3.75v-1h16v1zm0-3.75v-1h10v1zM4 5V4h16v1z"
@@ -99,7 +162,14 @@ export function FormatAlignLeft(props: SVGProps<SVGSVGElement>) {
 
 export function FormatAlignRight(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M4 5V4h16v1zm6 3.75v-1h10v1zM4 12.5v-1h16v1zm6 3.75v-1h10v1zM4 20v-1h16v1z"
@@ -109,7 +179,14 @@ export function FormatAlignRight(props: SVGProps<SVGSVGElement>) {
 }
 export function FormatAlignCenter(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M4 20v-1h16v1zm4-3.75v-1h8v1zM4 12.5v-1h16v1zm4-3.75v-1h8v1zM4 5V4h16v1z"
@@ -120,7 +197,14 @@ export function FormatAlignCenter(props: SVGProps<SVGSVGElement>) {
 
 export function FormatAlignJustify(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M4 20v-1h16v1zm0-3.75v-1h16v1zm0-3.75v-1h16v1zm0-3.75v-1h16v1zM4 5V4h16v1z"
@@ -131,7 +215,14 @@ export function FormatAlignJustify(props: SVGProps<SVGSVGElement>) {
 
 export function FormatListBulleted(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M9.615 18.5v-1H20v1zm0-6v-1H20v1zm0-6v-1H20v1zM5.327 19.327q-.547 0-.937-.39T4 18t.39-.937t.937-.39t.937.39t.39.937t-.39.937t-.937.39m0-6q-.547 0-.937-.39T4 12t.39-.937t.937-.39t.937.39t.39.937t-.39.937t-.937.39m0-6q-.547 0-.937-.39T4 6t.39-.937t.937-.39t.937.39t.39.937t-.39.937t-.937.39"
@@ -142,7 +233,14 @@ export function FormatListBulleted(props: SVGProps<SVGSVGElement>) {
 
 export function FormatListNumbered(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M4 21v-.885h2.5V18.75H5v-.885h1.5V16.5H4v-.885h2.692q.295 0 .494.2t.199.493v1.384q0 .295-.2.494t-.493.199q.295 0 .494.199t.199.493v1.23q0 .295-.2.494q-.198.199-.493.199zm0-6.308V12.25q0-.294.199-.493q.2-.2.493-.2H6.5v-1.365H4v-.884h2.692q.295 0 .494.199t.199.493v1.75q0 .294-.2.493q-.198.2-.493.2H4.885v1.365h2.5v.884zm1.5-6.307v-4.5H4V3h2.385v5.385zM9.615 18.5v-1H20v1zm0-6v-1H20v1zm0-6v-1H20v1z"
@@ -153,7 +251,14 @@ export function FormatListNumbered(props: SVGProps<SVGSVGElement>) {
 
 export function FormatQuote(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="m6.585 17.308l2.396-4.173q-.173.096-.404.134t-.462.039q-1.4 0-2.353-.973T4.808 10q0-1.4.954-2.354t2.353-.954q1.362 0 2.335.954T11.423 10q0 .479-.118.9q-.118.42-.336.792l-3.238 5.616zm8.769 0l2.396-4.173q-.173.096-.404.134t-.461.039q-1.4 0-2.354-.973T13.577 10q0-1.42.954-2.363q.954-.945 2.354-.945q1.361 0 2.334.954T20.192 10q0 .479-.118.9q-.118.42-.336.792L16.5 17.308z"
@@ -164,7 +269,14 @@ export function FormatQuote(props: SVGProps<SVGSVGElement>) {
 
 export function Code(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M14.538 19v-1h1.943q.636 0 1.078-.432t.441-1.03v-2.115q0-.835.512-1.475q.511-.64 1.315-.87v-.157q-.804-.229-1.315-.87Q18 10.412 18 9.578V7.462q0-.599-.441-1.03T16.48 6h-1.943V5h1.943q1.057 0 1.788.721T19 7.461v2.116q0 .636.46 1.068q.461.432 1.117.432H21v1.846h-.423q-.656 0-1.116.432T19 14.423v2.115q0 1.02-.73 1.74q-.732.722-1.79.722zM7.52 19q-1.038 0-1.779-.721T5 16.539v-2.116q0-.636-.46-1.068q-.461-.432-1.117-.432H3v-1.846h.423q.656 0 1.116-.432T5 9.577V7.462q0-1.02.74-1.74Q6.48 5 7.52 5h1.96v1H7.52q-.618 0-1.069.432Q6 6.863 6 7.462v2.115q0 .835-.502 1.475t-1.325.87v.157q.823.229 1.325.87q.502.64.502 1.474v2.115q0 .599.451 1.03Q6.9 18 7.519 18h1.962v1z"
@@ -175,7 +287,14 @@ export function Code(props: SVGProps<SVGSVGElement>) {
 
 export function FormatItalic(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M5.788 18.25v-1.115h3.635l3.48-10.27H9.27V5.75h8.308v1.115h-3.52l-3.48 10.27h3.52v1.115z"
@@ -186,7 +305,14 @@ export function FormatItalic(props: SVGProps<SVGSVGElement>) {
 
 export function FormatBold(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M7.877 18.25V5.75h4.198q1.433 0 2.529.904T15.7 9.006q0 .967-.508 1.693q-.507.726-1.257 1.064q.913.256 1.55 1.074t.638 1.97q0 1.61-1.202 2.527q-1.202.916-2.646.916zm1.275-1.185h3.061q1.162 0 1.876-.699q.715-.699.715-1.628t-.715-1.627t-1.893-.7H9.152zm0-5.815h2.863q.998 0 1.69-.617q.693-.618.693-1.546q0-.947-.704-1.552t-1.667-.606H9.152z"
@@ -197,7 +323,14 @@ export function FormatBold(props: SVGProps<SVGSVGElement>) {
 
 export function FormatUnderlined(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M5.692 19.25v-1h12.616v1zM12 16.058q-2.14 0-3.358-1.258t-1.217-3.415V3.827h1.133v7.592q0 1.631.911 2.583q.912.952 2.531.952t2.53-.952t.912-2.583V3.827h1.133v7.558q0 2.157-1.217 3.415T12 16.058"
@@ -208,7 +341,14 @@ export function FormatUnderlined(props: SVGProps<SVGSVGElement>) {
 
 export function TextIncrease(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="m1.615 18.5l5.289-13h.961l5.289 13h-1.208l-1.448-3.633H4.194L2.746 18.5zm2.939-4.6h5.584l-2.71-6.8h-.132zm13.83 1.6v-3h-3v-1h3v-3h1v3h3v1h-3v3z"
@@ -219,7 +359,14 @@ export function TextIncrease(props: SVGProps<SVGSVGElement>) {
 
 export function TextDecrease(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="m1.615 18.5l5.289-13h.961l5.289 13h-1.208l-1.448-3.633H4.194L2.746 18.5zm2.939-4.6h5.584L7.435 7.1h-.139zm10.83-1.4v-1h7v1z"
@@ -230,7 +377,14 @@ export function TextDecrease(props: SVGProps<SVGSVGElement>) {
 
 export function FormatColorBg(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="m6.598 2.573l.694-.727l9.289 9.289l-6.196 6.253l-6.197-6.273l5.502-5.45zm3.806 3.806L5.59 11.154h9.589zm8.173 11.313q-.633 0-1.066-.433t-.434-1.067q0-.448.236-.884q.235-.437.495-.827q.186-.262.379-.51t.39-.51q.198.262.39.51t.38.51q.259.39.494.827q.236.436.236.884q0 .633-.434 1.067t-1.066.433M2 24v-2h20v2z"
@@ -241,7 +395,14 @@ export function FormatColorBg(props: SVGProps<SVGSVGElement>) {
 
 export function FormatColorText(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M3 24v-3.462h18V24zm3.23-7l5.29-13h.96l5.29 13h-1.208l-1.443-3.638H8.815L7.362 17zm2.94-4.6h5.584L12.05 5.6h-.138z"
@@ -252,7 +413,14 @@ export function FormatColorText(props: SVGProps<SVGSVGElement>) {
 
 export function FormatMatchCase(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M4.063 17.162L7.823 6.93h1.09l3.818 10.23h-1.112l-1.032-2.953H6.156l-1.02 2.954zM6.5 13.3h3.756l-1.85-5.223h-.062zm9.644 4.092q-1.16 0-1.861-.64q-.702-.639-.702-1.61q0-1.061.833-1.706t2.146-.646q.536 0 1.086.11t.97.304v-.589q0-.975-.494-1.482q-.493-.508-1.44-.508q-.517 0-.963.18t-.892.553l-.637-.568q.562-.513 1.161-.748t1.337-.234q1.437 0 2.133.735t.696 2.207v4.412h-.902V16.14h-.1q-.388.633-.978.943t-1.393.31m.07-.812q1.144 0 1.775-.735q.632-.734.632-1.842q-.35-.2-.885-.313t-1.05-.112q-.992 0-1.576.408q-.585.407-.585 1.155q0 .616.467 1.027q.468.412 1.221.412"
@@ -263,7 +431,14 @@ export function FormatMatchCase(props: SVGProps<SVGSVGElement>) {
 
 export function FormatIndentDecrease(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M4 20v-1h16v1zm8-3.75v-1h8v1zm0-3.75v-1h8v1zm0-3.75v-1h8v1zM4 5V4h16v1zm2.808 9.808L4 12l2.808-2.808z"
@@ -274,7 +449,14 @@ export function FormatIndentDecrease(props: SVGProps<SVGSVGElement>) {
 
 export function FormatIndentIncrease(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M4 20v-1h16v1zm8-3.75v-1h8v1zm0-3.75v-1h8v1zm0-3.75v-1h8v1zM4 5V4h16v1zm0 9.808V9.192L6.808 12z"
@@ -285,7 +467,14 @@ export function FormatIndentIncrease(props: SVGProps<SVGSVGElement>) {
 
 export function DeleteOutline(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M7.615 20q-.67 0-1.143-.472Q6 19.056 6 18.385V6H5V5h4v-.77h6V5h4v1h-1v12.385q0 .69-.462 1.152T16.385 20zM17 6H7v12.385q0 .269.173.442t.442.173h8.77q.23 0 .423-.192t.192-.423zM9.808 17h1V8h-1zm3.384 0h1V8h-1zM7 6v13z"
@@ -296,7 +485,14 @@ export function DeleteOutline(props: SVGProps<SVGSVGElement>) {
 
 export function FormatChecklist(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M5.838 17.904L3 15.065l.688-.688l2.125 2.125l4.25-4.25l.689.713zm0-7.23L3 7.833l.688-.688L5.813 9.27l4.25-4.25l.689.714zm7.181 5.441v-1h8v1zm0-7.23v-1h8v1z"
@@ -307,7 +503,14 @@ export function FormatChecklist(props: SVGProps<SVGSVGElement>) {
 
 export function FormatNormalText(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path fill="currentColor" d="M4 17.27v-1h10v1zm0-4.77v-1h16v1zm0-4.77v-1h16v1z" />
     </svg>
   );
@@ -315,7 +518,14 @@ export function FormatNormalText(props: SVGProps<SVGSVGElement>) {
 
 export function FormatSuperscript(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M18.385 9V7.423q0-.348.23-.578t.577-.23H21V5.77h-2.615V5h2.577q.348 0 .577.23q.23.23.23.578v.769q0 .348-.23.578t-.577.23h-1.808v.846h2.615V9zM7.01 19l4.182-6.467l-3.838-5.918h1.284l3.331 5.193h.023l3.383-5.193h1.29l-3.902 5.918L16.99 19H15.7l-3.708-5.713h-.023L8.3 19z"
@@ -326,7 +536,14 @@ export function FormatSuperscript(props: SVGProps<SVGSVGElement>) {
 
 export function FormatSubscript(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M18.385 19v-1.577q0-.348.23-.578t.577-.23H21v-.846h-2.615V15h2.577q.348 0 .577.23q.23.23.23.578v.769q0 .348-.23.578t-.577.23h-1.808v.846h2.615V19zM7.01 17.385l4.182-6.468L7.354 5h1.284l3.331 5.192h.023L15.375 5h1.29l-3.902 5.917l4.227 6.468H15.7l-3.708-5.714h-.023L8.3 17.385z"
@@ -337,7 +554,14 @@ export function FormatSubscript(props: SVGProps<SVGSVGElement>) {
 
 export function FormatStrikethrough(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M3 13.48v-1h18v1zm8.385-2.96V6.25H6.019V5H18v1.25h-5.365v4.27zm0 8.48v-3.558h1.25V19z"
@@ -348,7 +572,14 @@ export function FormatStrikethrough(props: SVGProps<SVGSVGElement>) {
 
 export function EditDocument(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M13.654 20.192V19.12q0-.161.056-.3t.186-.27l5.09-5.066q.149-.13.308-.19t.32-.062q.165 0 .334.064t.298.193l.925.945q.123.148.188.307t.064.32t-.061.322t-.19.31l-5.066 5.066q-.131.13-.27.186t-.301.056h-1.073q-.349 0-.578-.23t-.23-.578m6.884-5.132l-.925-.945zm-6 5.055h.95l3.468-3.473l-.925-.963l-3.493 3.486zM6.615 21q-.69 0-1.152-.462T5 19.385V4.615q0-.69.463-1.152T6.615 3h7.214q.323 0 .628.13t.522.349L18.52 7.02q.217.217.348.522t.131.628v1.675q0 .214-.143.357t-.357.143t-.357-.143T18 9.846V8h-3.192q-.348 0-.578-.23T14 7.192V4H6.615q-.23 0-.423.192T6 4.615v14.77q0 .23.192.423t.423.192h4.154q.214 0 .357.143t.143.357t-.143.357t-.357.143zM6 20V4zm12.506-3.852l-.475-.47l.925.964z"
@@ -359,7 +590,14 @@ export function EditDocument(props: SVGProps<SVGSVGElement>) {
 
 export function DataSyncInit(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M4.654 19.346v-1h3.09q-1.794-1.561-2.519-3.073q-.725-1.511-.725-3.196q0-2.454 1.402-4.409T9.5 4.942v1.062q-1.788.74-2.894 2.403T5.5 12.077q0 1.523.643 2.805t2.28 2.722v-3.027h1v4.77zM15 19.5q-1.02 0-1.76-.74T12.5 17q0-1.008.68-1.726q.682-.718 1.805-.768q.367-.881 1.147-1.444T18 12.5q1.229 0 2.134.814T21.18 15.5h.307q.839 0 1.425.571t.587 1.404q0 .838-.58 1.432q-.582.593-1.42.593zm3.4-8.77q-.252-1.14-.838-2.092q-.587-.951-1.985-2.223v3.008h-1v-4.77h4.77v1h-3.091q1.594 1.412 2.253 2.61t.897 2.468zM15 18.5h6.5q.412 0 .706-.294t.294-.706t-.294-.706t-.706-.294h-1.25v-.75q0-.937-.657-1.593Q18.937 13.5 18 13.5t-1.564.57t-.667 1.372v.058H15q-.617 0-1.059.441T13.5 17t.441 1.059T15 18.5m3-2.5"
@@ -370,7 +608,14 @@ export function DataSyncInit(props: SVGProps<SVGSVGElement>) {
 
 export function DataSync(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M5.5 12.077q0 1.522.643 2.804t2.28 2.723v-2.527q0-.213.144-.356t.357-.144t.356.144t.143.356v3.461q0 .344-.232.576t-.576.232H5.154q-.213 0-.356-.144q-.144-.144-.144-.357q0-.212.144-.356t.356-.143h2.59q-1.794-1.561-2.519-3.073q-.725-1.511-.725-3.187q0-2.211 1.151-4.024q1.15-1.814 2.991-2.756q.196-.104.408-.042t.279.27t-.028.4t-.272.297q-1.592.813-2.56 2.383T5.5 12.077M15 19.5q-1.02 0-1.76-.74T12.5 17q0-1.003.68-1.723q.682-.721 1.805-.771q.367-.881 1.147-1.444T18 12.5q1.229 0 2.134.814T21.18 15.5h.307q.839 0 1.425.571t.587 1.396q0 .846-.58 1.44t-1.42.593zm.577-13.085v2.508q0 .213-.144.356t-.357.144t-.356-.144t-.143-.356V5.462q0-.344.232-.576t.576-.232h3.461q.213 0 .356.144q.144.144.144.357q0 .212-.144.356t-.356.143h-2.59q1.402 1.225 2.053 2.278q.65 1.053.937 2.114q.067.189-.052.36t-.313.227q-.194.055-.359-.062t-.237-.315q-.27-.975-.848-1.831q-.58-.856-1.86-2.01"
@@ -381,7 +626,14 @@ export function DataSync(props: SVGProps<SVGSVGElement>) {
 
 export function TextdirectionVertical(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M6.77 17.308v-3.75q-1.574 0-2.672-1.098T3 9.788t1.098-2.67t2.672-1.1h6.577v1h-2v10.289h-1V7.019H7.77v10.289zM17.557 19l-3.443-3.308l.708-.707l2.235 2.113V6.02h1V17.1l2.234-2.12l.708.713z"
@@ -392,7 +644,14 @@ export function TextdirectionVertical(props: SVGProps<SVGSVGElement>) {
 
 export function TextdirectionLToR(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M11.135 4v10q0 .213-.144.357t-.357.143t-.356-.144t-.143-.356V9.73h-.443q-1.4 0-2.373-.982t-.973-2.383t.973-2.382T9.692 3h5.731q.213 0 .356.144q.144.144.144.357q0 .212-.144.356T15.423 4h-1.385v10q0 .213-.143.356t-.357.144t-.356-.144t-.144-.356V4zm6.95 14.327H4.5q-.213 0-.356-.144T4 17.826t.144-.356t.356-.143h13.565l-1.611-1.612q-.16-.16-.16-.363t.16-.364t.363-.16t.364.16l2.254 2.254q.242.243.242.566t-.242.565l-2.254 2.273q-.134.16-.341.16t-.367-.16t-.16-.354t.16-.354z"
@@ -403,7 +662,14 @@ export function TextdirectionLToR(props: SVGProps<SVGSVGElement>) {
 
 export function EditPenSquare(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         fillRule="evenodd"
@@ -416,7 +682,14 @@ export function EditPenSquare(props: SVGProps<SVGSVGElement>) {
 
 export function Save(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <g fill="none" stroke="currentColor" strokeWidth="1.5">
         <path d="M9 12c0-.466 0-.699.076-.883a1 1 0 0 1 .541-.54c.184-.077.417-.077.883-.077h3c.466 0 .699 0 .883.076a1 1 0 0 1 .54.541c.077.184.077.417.077.883s0 .699-.076.883a1 1 0 0 1-.541.54c-.184.077-.417.077-.883.077h-3c-.466 0-.699 0-.883-.076a1 1 0 0 1-.54-.541C9 12.699 9 12.466 9 12Z" />
         <path
@@ -431,7 +704,14 @@ export function Save(props: SVGProps<SVGSVGElement>) {
 
 export function Delete(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <g fill="none" stroke="currentColor" strokeWidth="1.5">
         <path
           strokeLinecap="round"
@@ -445,7 +725,14 @@ export function Delete(props: SVGProps<SVGSVGElement>) {
 
 export function NewWindowAdd(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M5.616 20q-.691 0-1.153-.462T4 18.384V5.616q0-.691.463-1.153T5.616 4h4.5q.212 0 .356.144t.144.357t-.144.356t-.356.143h-4.5q-.231 0-.424.192T5 5.616v12.769q0 .23.192.423t.423.192h12.77q.23 0 .423-.192t.192-.423v-4.5q0-.213.144-.357t.357-.143t.356.143t.143.357v4.5q0 .69-.462 1.153T18.384 20zM16 8h-2.5q-.213 0-.356-.144T13 7.499t.144-.356T13.5 7H16V4.5q0-.213.144-.356T16.501 4t.356.144T17 4.5V7h2.5q.213 0 .356.144t.144.357t-.144.356T19.5 8H17v2.5q0 .213-.144.356t-.357.144t-.356-.144T16 10.5z"
@@ -456,7 +743,14 @@ export function NewWindowAdd(props: SVGProps<SVGSVGElement>) {
 
 export function UserCircle(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <g
         fill="none"
         stroke="currentColor"
@@ -474,7 +768,14 @@ export function UserCircle(props: SVGProps<SVGSVGElement>) {
 
 export function FileDownloadFill(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="m16 2l5 5v14.008a.993.993 0 0 1-.993.992H3.993A1 1 0 0 1 3 21.008V2.992C3 2.444 3.445 2 3.993 2zm-3 10V8h-2v4H8l4 4l4-4z"
@@ -485,7 +786,14 @@ export function FileDownloadFill(props: SVGProps<SVGSVGElement>) {
 
 export function SignOutFill(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M4 5.4A1.4 1.4 0 0 1 5.4 4h6.2A1.4 1.4 0 0 1 13 5.4V8a1 1 0 1 0 2 0V5.4A3.4 3.4 0 0 0 11.6 2H5.4A3.4 3.4 0 0 0 2 5.4v13.2A3.4 3.4 0 0 0 5.4 22h6.2a3.4 3.4 0 0 0 3.4-3.4V16a1 1 0 1 0-2 0v2.6a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 18.6z"
@@ -535,7 +843,14 @@ export function PendingInvite({
 
 export function DotsHorizontal(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <g fill="currentColor">
         <rect width="4" height="4" x="3" y="10" rx="2" />
         <rect width="4" height="4" x="10" y="10" rx="2" />
@@ -547,7 +862,14 @@ export function DotsHorizontal(props: SVGProps<SVGSVGElement>) {
 
 export function StashUsersCrown(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M8.005 4.782c-.044-.225.23-.413.44-.321c.76.332 2.14.607 3.193-1.032a.297.297 0 0 1 .49 0c1.051 1.639 2.432 1.364 3.192 1.032c.21-.092.484.096.44.32l-.449 2.337s-.047.054-.157.135c.098.204.193.435.27.676a2.643 2.643 0 1 1-.8 3.613a3.74 3.74 0 0 1-2.756 1.208a3.74 3.74 0 0 1-2.757-1.208a2.643 2.643 0 1 1-.831-3.634q.11-.361.287-.689a1 1 0 0 1-.113-.101zm1.949 3.025l-.036.069A2.25 2.25 0 1 0 14.118 9c0-.727-.226-1.108-.287-1.198c-.492.115-1.13.198-1.948.198c-.807 0-1.44-.08-1.93-.193M6.868 8.5a1.643 1.643 0 1 0 1.59 2.061a3.7 3.7 0 0 1-.34-1.484a1.64 1.64 0 0 0-1.25-.577m10 3.286a1.643 1.643 0 1 0-1.251-2.708c-.01.528-.13 1.03-.338 1.482a1.644 1.644 0 0 0 1.589 1.226m-1.764 1.629c-.61-.173-1.188.034-1.583.297c-.36.238-.942.524-1.653.524s-1.294-.286-1.653-.524c-.396-.263-.973-.47-1.583-.297a12 12 0 0 0-.477.145l-.96.315a3.8 3.8 0 0 0-.843.399a.5.5 0 0 0-.267-.573a2.4 2.4 0 0 1-.365-.218a1.07 1.07 0 0 0-.901-.186a8 8 0 0 0-.46.137l-.685.225a2.63 2.63 0 0 0-1.73 1.843l-.007.027l-.291 2.106c-.113.816.325 1.674 1.22 1.887q.371.091.884.175a.5.5 0 1 0 .16-.988a11 11 0 0 1-.813-.16c-.304-.072-.516-.374-.46-.777l.283-2.049c.141-.52.54-.94 1.066-1.114l.685-.225q.2-.065.401-.12l.007.002a.2.2 0 0 1 .054.027c.129.093.303.205.517.308a.5.5 0 0 0 .205.05a3.7 3.7 0 0 0-1.114 1.84l-.006.026l-.339 1.882c-.215 1.197.41 2.486 1.736 2.796c1.174.274 3.038.555 5.736.555s4.56-.281 5.735-.555c1.327-.31 1.951-1.6 1.736-2.796l-.338-1.882l-.007-.026a3.7 3.7 0 0 0-1.137-1.86a.5.5 0 0 0 .36-.03c.215-.103.389-.215.518-.308a.2.2 0 0 1 .059-.028h.001q.203.053.401.12l.686.224c.526.173.924.594 1.066 1.114l.283 2.049c.056.403-.157.705-.46.777q-.335.082-.813.16a.5.5 0 1 0 .16.988q.512-.085.884-.175c.895-.213 1.333-1.07 1.22-1.887l-.292-2.106l-.006-.027a2.62 2.62 0 0 0-1.73-1.843l-.685-.225a8 8 0 0 0-.46-.137a1.07 1.07 0 0 0-.901.186c-.09.065-.214.145-.365.218a.5.5 0 0 0-.219.695a3.8 3.8 0 0 0-1.025-.52l-.959-.316q-.237-.077-.476-.146m-.754 1.546c.174-.115.298-.117.345-.103q.21.06.417.127l.96.315a2.23 2.23 0 0 1 1.462 1.536l.329 1.829c.1.559-.19.973-.6 1.069c-1.054.245-2.802.516-5.395.516c-2.594 0-4.342-.27-5.395-.516c-.41-.096-.701-.51-.6-1.07l.328-1.828A2.23 2.23 0 0 1 7.664 15.3l.96-.315q.206-.068.416-.127c.048-.014.171-.012.345.103c.501.333 1.372.775 2.483.775s1.98-.442 2.482-.775"
@@ -558,7 +880,14 @@ export function StashUsersCrown(props: SVGProps<SVGSVGElement>) {
 
 export function BaselineBookmarkAdd(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       {/* Icon from Circum Icons by Klarr Agency - https://github.com/Klarr-Agency/Circum-Icons/blob/main/LICENSE */}
       <path
         fill="currentColor"
@@ -574,7 +903,14 @@ export function BaselineBookmarkAdd(props: SVGProps<SVGSVGElement>) {
 
 export function BookmarkMinus(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M17.6 21.938a1.48 1.48 0 0 1-1.011-.4l-4.251-3.9a.5.5 0 0 0-.678 0l-4.25 3.9a1.5 1.5 0 0 1-2.517-1.1V4.563a2.5 2.5 0 0 1 2.5-2.5h9.214a2.5 2.5 0 0 1 2.5 2.5v15.872a1.48 1.48 0 0 1-.9 1.375a1.5 1.5 0 0 1-.607.128M12 16.5a1.5 1.5 0 0 1 1.018.395l4.251 3.905a.5.5 0 0 0 .838-.368V4.563a1.5 1.5 0 0 0-1.5-1.5H7.393a1.5 1.5 0 0 0-1.5 1.5v15.872a.5.5 0 0 0 .839.368l4.251-3.903A1.5 1.5 0 0 1 12 16.5"
@@ -587,6 +923,7 @@ export function BookmarkMinus(props: SVGProps<SVGSVGElement>) {
 export function DownloadSimpleThin(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
+      aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
       width="1em"
       height="1em"
@@ -603,7 +940,14 @@ export function DownloadSimpleThin(props: SVGProps<SVGSVGElement>) {
 
 export function LinkFill(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 12 12" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 12 12"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M2.548 4.906a.8.8 0 0 1 1.04.077l.496.495l-2.08 2.08l-.1.11a1.724 1.724 0 0 0 2.538 2.328l2.08-2.08l.495.495a.8.8 0 0 1 0 1.131l-1.514 1.514l-.133.126A3.224 3.224 0 0 1 .944 6.497l1.514-1.514zm5.002-1.51a.75.75 0 0 1 .976 1.132L4.528 8.526l-.084.073a.75.75 0 0 1-.976-1.133l3.998-3.998zM6.63.817a3.224 3.224 0 0 1 4.426 4.685L9.542 7.017l-.09.077a.8.8 0 0 1-1.04-.077l-.496-.495l2.08-2.08l.1-.11a1.724 1.724 0 0 0-2.538-2.328l-2.08 2.08l-.495-.495a.8.8 0 0 1 0-1.13L6.497.943z"
@@ -614,7 +958,14 @@ export function LinkFill(props: SVGProps<SVGSVGElement>) {
 
 export function CopyDocumentFill(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M14 8H4c-1.103 0-2 .897-2 2v10c0 1.103.897 2 2 2h10c1.103 0 2-.897 2-2V10c0-1.103-.897-2-2-2"
@@ -629,7 +980,14 @@ export function CopyDocumentFill(props: SVGProps<SVGSVGElement>) {
 
 export function Person(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M9.775 12q-.9 0-1.5-.675T7.8 9.75l.325-2.45q.2-1.425 1.3-2.363T12 4t2.575.938t1.3 2.362l.325 2.45q.125.9-.475 1.575t-1.5.675zM4 18v-.8q0-.85.438-1.562T5.6 14.55q1.55-.775 3.15-1.162T12 13t3.25.388t3.15 1.162q.725.375 1.163 1.088T20 17.2v.8q0 .825-.587 1.413T18 20H6q-.825 0-1.412-.587T4 18"
@@ -640,7 +998,14 @@ export function Person(props: SVGProps<SVGSVGElement>) {
 
 export function BuildingLibrary(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      {...props}
+    >
       <path
         fill="none"
         stroke="currentColor"
@@ -655,7 +1020,14 @@ export function BuildingLibrary(props: SVGProps<SVGSVGElement>) {
 
 export function Calendar(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 32 32" {...props}>
+    <svg
+      aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg"
+      width="1em"
+      height="1em"
+      viewBox="0 0 32 32"
+      {...props}
+    >
       <path
         fill="currentColor"
         d="M7.5 3A4.5 4.5 0 0 0 3 7.5v17A4.5 4.5 0 0 0 7.5 29h17a4.5 4.5 0 0 0 4.5-4.5v-17A4.5 4.5 0 0 0 24.5 3zM5 7.5A2.5 2.5 0 0 1 7.5 5h17A2.5 2.5 0 0 1 27 7.5V9H5zM5 11h22v13.5a2.5 2.5 0 0 1-2.5 2.5h-17A2.5 2.5 0 0 1 5 24.5z"

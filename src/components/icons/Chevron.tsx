@@ -9,6 +9,7 @@ type ChevronIconProps = {
 export default function ChevronIcon({ className, fill = 'white', style }: ChevronIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={{
         ...style,

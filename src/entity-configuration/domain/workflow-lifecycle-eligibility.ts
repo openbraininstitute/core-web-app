@@ -8,7 +8,7 @@ import { WorkspaceSection } from '@/constants';
 import type { TWorkspaceSection } from '@/constants';
 
 /** Anything that may carry entitycore's `lifecycle_status` field. Unknown wire values stay allowed. */
-export type TLifecycleStatusCarrier = {
+export type TLifecycleStatusCarrier = object & {
   lifecycle_status?: TEntityLifecycleStatus | string | null;
 };
 

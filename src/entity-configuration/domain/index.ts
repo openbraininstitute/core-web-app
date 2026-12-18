@@ -141,7 +141,7 @@ export const EntityCoreConfiguration = {
 export type TEntityCoreConfigurationItem =
   (typeof EntityCoreConfiguration)[keyof typeof EntityCoreConfiguration];
 
-type InnerEntityType<T> = T extends EntityCoreTypeConfig<infer U> ? U : never;
+type InnerEntityType<T> = T extends EntityCoreTypeConfig<infer U, infer _S, infer _L> ? U : never;
 
 export type EntityTypeValue = InnerEntityType<TEntityCoreConfigurationItem>;
 
