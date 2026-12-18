@@ -57,6 +57,7 @@ const GROUP_VARIANT = {
 const schema = {
   type: 'object',
   properties: {
+    type: { const: 'CircuitBuildScanConfig' },
     morphology_locations: {
       ui_element: 'block_dictionary',
       singular_name: 'Morphology Location',
