@@ -7,7 +7,13 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!.worktrees", "!public/static/website-media"]
+    "includes": [
+      "**",
+      "!.worktrees",
+      "!public/static/website-media",
+      "!src/features/learn/walkthroughs/generated",
+      "!src/features/learn/walkthroughs/specs/schema.json"
+    ]
   },
   "formatter": {
     "enabled": true,
