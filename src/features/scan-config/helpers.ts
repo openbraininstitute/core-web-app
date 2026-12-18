@@ -35,7 +35,7 @@ export {
 } from '@/features/task-runner/status';
 
 import { omit } from 'es-toolkit';
-import { get } from 'es-toolkit/compat';
+import { get, set } from 'es-toolkit/compat';
 import { match } from 'ts-pattern';
 import z from 'zod';
 
@@ -523,6 +523,24 @@ export function neuronIdsFieldPaths(schema: ConfigSchema, config: Config): strin
     }
     return neuronIdsFields(rootSchema, value).map((field) => [root, field]);
   });
+}
+
+function hasUnnamedNeuronIdList(value: unknown): boolean {
+  const lists = Array.isArray(value) ? value : [value];
+  return lists.every(isNeuronIdList) && lists.some((list) => neuronIdListName(list) === null);
+}
+
+/** The config with each neuron ID list that has no name given the name the editor shows it under. */
+export function withNamedNeuronIdLists(schema: ConfigSchema, config: Config): Config {
+  const unnamed = neuronIdsFieldPaths(schema, config).filter((path) =>
+    hasUnnamedNeuronIdList(get(config, path))
+  );
+  if (unnamed.length === 0) return config;
+  const named = structuredClone(config);
+  for (const path of unnamed) {
+    set(named, path, storeNeuronIdLists(parseNeuronIdLists(get(config, path))));
+  }
+  return named;
 }
 
 /** IDs ascending without repeats; input already in that order comes back as it is. */

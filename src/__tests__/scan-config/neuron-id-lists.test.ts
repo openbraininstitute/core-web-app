@@ -12,6 +12,7 @@ import {
   parseNeuronIdLists,
   sortedIds,
   storeNeuronIdLists,
+  withNamedNeuronIdLists,
 } from '@/features/scan-config/helpers';
 
 import type { Config, ConfigSchema } from '@/features/scan-config/types';
@@ -153,32 +154,32 @@ describe('neuronIdsIssue', () => {
   });
 });
 
-describe('neuronIdsFieldPaths', () => {
-  const schema = {
-    properties: {
-      neuron_sets: {
-        ui_element: 'block_dictionary',
-        additionalProperties: {
-          oneOf: [
-            {
-              properties: {
-                type: { const: 'IDNeuronSet' },
-                neuron_ids: { ui_element: 'neuron_ids' },
-                sample_percentage: { ui_element: 'float_parameter_sweep' },
-              },
+const NEURON_SET_SCHEMA = {
+  properties: {
+    neuron_sets: {
+      ui_element: 'block_dictionary',
+      additionalProperties: {
+        oneOf: [
+          {
+            properties: {
+              type: { const: 'IDNeuronSet' },
+              neuron_ids: { ui_element: 'neuron_ids' },
+              sample_percentage: { ui_element: 'float_parameter_sweep' },
             },
-            { properties: { type: { const: 'PropertyNeuronSet' } } },
-          ],
-        },
-      },
-      initialize: { ui_element: 'block_single', properties: {} },
-      targets: {
-        ui_element: 'block_single',
-        properties: { neuron_ids: { ui_element: 'neuron_ids' } },
+          },
+          { properties: { type: { const: 'PropertyNeuronSet' } } },
+        ],
       },
     },
-  } as unknown as ConfigSchema;
+    initialize: { ui_element: 'block_single', properties: {} },
+    targets: {
+      ui_element: 'block_single',
+      properties: { neuron_ids: { ui_element: 'neuron_ids' } },
+    },
+  },
+} as unknown as ConfigSchema;
 
+describe('neuronIdsFieldPaths', () => {
   it('finds the neuron_ids field of each ID neuron set entry and of a single block', () => {
     const config: Config = {
       neuron_sets: {
@@ -189,7 +190,7 @@ describe('neuronIdsFieldPaths', () => {
       initialize: {},
       targets: {},
     };
-    expect(neuronIdsFieldPaths(schema, config)).toEqual([
+    expect(neuronIdsFieldPaths(NEURON_SET_SCHEMA, config)).toEqual([
       ['neuron_sets', 'pairs', 'neuron_ids'],
       ['neuron_sets', 'more', 'neuron_ids'],
       ['targets', 'neuron_ids'],
@@ -254,5 +255,39 @@ describe('scanParamValueText', () => {
     expect(scanParamValueText({ name: 'pair_1', elements: [5, 9] }, new Map())).toBe(
       'pair_1: 5, 9'
     );
+  });
+});
+
+describe('withNamedNeuronIdLists', () => {
+  const tuple = (name: string, elements: number[]) => ({ type: 'NamedTuple', name, elements });
+
+  it('names a list saved without a name as the editor shows it', () => {
+    const config: Config = {
+      neuron_sets: { pairs: { type: 'IDNeuronSet', neuron_ids: { elements: [1, 2] } } },
+      targets: {
+        neuron_ids: [tuple('List 1', [3]), { type: 'NamedTuple', name: ' ', elements: [4] }],
+      },
+    };
+
+    expect(withNamedNeuronIdLists(NEURON_SET_SCHEMA, config)).toEqual({
+      neuron_sets: { pairs: { type: 'IDNeuronSet', neuron_ids: tuple('List 1', [1, 2]) } },
+      targets: { neuron_ids: [tuple('List 1', [3]), tuple('List 2', [4])] },
+    });
+    expect(config.neuron_sets).toEqual({
+      pairs: { type: 'IDNeuronSet', neuron_ids: { elements: [1, 2] } },
+    });
+  });
+
+  it('leaves named lists, no lists and FromID tuples as they are', () => {
+    const config: Config = {
+      neuron_sets: {
+        named: { type: 'IDNeuronSet', neuron_ids: tuple('Default name', [1]) },
+        empty: { type: 'IDNeuronSet', neuron_ids: null },
+        refs: { type: 'IDNeuronSet', neuron_ids: { type: 'NamedTuple', elements: [{ id: UUID }] } },
+        layer: { type: 'PropertyNeuronSet', neuron_ids: { elements: [5] } },
+      },
+    };
+
+    expect(withNamedNeuronIdLists(NEURON_SET_SCHEMA, config)).toBe(config);
   });
 });
