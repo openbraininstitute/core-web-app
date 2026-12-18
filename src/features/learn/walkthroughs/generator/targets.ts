@@ -112,51 +112,63 @@ function pageNames(page: Page): Promise<string[]> {
 }
 
 /** The panel or section titled `title`: the largest box around the title that starts with it, holds no rival heading and covers under 85% of the window. */
-async function findArea(page: Page, scope: TTargetScope, title: string): Promise<Locator> {
+async function findArea(
+  page: Page,
+  scope: TTargetScope,
+  title: string,
+  timeout: number
+): Promise<Locator> {
   const token = `${Date.now()}${Math.round(Math.random() * 1e6)}`;
   const root = scope === page ? page.locator('body') : (scope as Locator);
-  const found = await root.evaluate(
-    (within, { title, token }) => {
-      const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
-      const want = norm(title);
-      const shown = (el: Element) => {
-        const box = el.getBoundingClientRect();
-        return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== 'hidden';
-      };
-      const titles = [...within.querySelectorAll('*')].filter(
-        (el) =>
-          norm(el.textContent) === want &&
-          shown(el) &&
-          ![...el.children].some((child) => norm(child.textContent) === want)
-      );
-      if (titles.length !== 1) return titles.length;
-      const [head] = titles;
-      const levelOf = (el: Element) => {
-        const h = /^H([1-6])$/.exec(el.tagName);
-        if (h) return Number(h[1]);
-        if (el.getAttribute('role') === 'heading')
-          return Number(el.getAttribute('aria-level') ?? 2);
-        return el.tagName === 'LEGEND' ? 6 : 7;
-      };
-      const level = levelOf(head);
-      const screen = window.innerWidth * window.innerHeight;
-      let area: Element = head;
-      for (let up = head.parentElement; up && up !== document.body; up = up.parentElement) {
-        if (!norm((up as HTMLElement).innerText).startsWith(want)) break;
-        const rival = [
-          ...up.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"], legend'),
-        ].some((h) => !h.contains(head) && !head.contains(h) && levelOf(h) <= level);
-        if (rival) break;
-        const box = up.getBoundingClientRect();
-        if (box.width * box.height > 0.85 * screen) break;
-        area = up;
-        if (up === within) break;
-      }
-      area.setAttribute('data-walkthrough-area', token);
-      return 1;
-    },
-    { title, token }
-  );
+  const end = Date.now() + timeout;
+  const look = () =>
+    root.evaluate(
+      (within, { title, token }) => {
+        const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+        const want = norm(title);
+        const shown = (el: Element) => {
+          const box = el.getBoundingClientRect();
+          return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+        };
+        const titles = [...within.querySelectorAll('*')].filter(
+          (el) =>
+            norm(el.textContent) === want &&
+            shown(el) &&
+            ![...el.children].some((child) => norm(child.textContent) === want)
+        );
+        if (titles.length !== 1) return titles.length;
+        const [head] = titles;
+        const levelOf = (el: Element) => {
+          const h = /^H([1-6])$/.exec(el.tagName);
+          if (h) return Number(h[1]);
+          if (el.getAttribute('role') === 'heading')
+            return Number(el.getAttribute('aria-level') ?? 2);
+          return el.tagName === 'LEGEND' ? 6 : 7;
+        };
+        const level = levelOf(head);
+        const screen = window.innerWidth * window.innerHeight;
+        let area: Element = head;
+        for (let up = head.parentElement; up && up !== document.body; up = up.parentElement) {
+          if (!norm((up as HTMLElement).innerText).startsWith(want)) break;
+          const rival = [
+            ...up.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"], legend'),
+          ].some((h) => !h.contains(head) && !head.contains(h) && levelOf(h) <= level);
+          if (rival) break;
+          const box = up.getBoundingClientRect();
+          if (box.width * box.height > 0.85 * screen) break;
+          area = up;
+          if (up === within) break;
+        }
+        area.setAttribute('data-walkthrough-area', token);
+        return 1;
+      },
+      { title, token }
+    );
+  let found = await look();
+  while (found === 0 && Date.now() < end) {
+    await page.waitForTimeout(250);
+    found = await look();
+  }
   if (found === 0) {
     const like = closest(title, await pageNames(page));
     throw new TargetError(
@@ -175,7 +187,7 @@ async function findArea(page: Page, scope: TTargetScope, title: string): Promise
  * It tries the lookups of the target's form in order (for words: accessible name, a button showing the
  * words, label, placeholder, `aria-label`, test id, text). The first lookup that finds a visible element
  * decides. When it finds several nested in one another, the innermost wins. It tries again every 250 ms
- * until `timeout`; an `area` target and the `inside` area are looked up once, without waiting.
+ * until `timeout`. An `area` target and the `inside` area also wait up to `timeout` for their title.
  * @param page - The page to search.
  * @param action - The parts of the spec action that pick the element.
  * @param action.target - The target, in any form of `TargetForm`.
@@ -193,9 +205,11 @@ export async function findTarget(
   action: Pick<TWalkthroughActionSpec, 'target' | 'inside' | 'number'>,
   timeout = 20_000
 ): Promise<Locator> {
-  const scope: TTargetScope = action.inside ? await findArea(page, page, action.inside) : page;
+  const scope: TTargetScope = action.inside
+    ? await findArea(page, page, action.inside, timeout)
+    : page;
   const target = targetOf(action.target);
-  if (target.form === TargetForm.Area) return findArea(page, scope, target.value);
+  if (target.form === TargetForm.Area) return findArea(page, scope, target.value, timeout);
   const end = Date.now() + timeout;
   for (;;) {
     for (const way of ways(target)) {

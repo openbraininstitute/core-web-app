@@ -221,17 +221,19 @@ export async function isSignedIn(page: Page, url: string, project: string): Prom
  * @param stale - Time in ms after which an open request no longer counts, so a long poll does not
  *   keep the page busy.
  * @returns An object with `quiet(idle = 500, most = 15_000)`. It resolves once no request has been
- *   open for `idle` ms, or after `most` ms in any case. It never rejects.
+ *   open for `idle` ms, or after `most` ms in any case. It never rejects. And `stop()`, which removes
+ *   the page listeners; call it when the run on this page ends.
  */
 export function watchNetwork(page: Page, stale = 10_000) {
   const open = new Map<Request, number>();
   const ignored = new Set(['websocket', 'eventsource', 'media', 'manifest']);
-  page.on('request', (r) => {
+  const start = (r: Request) => {
     if (!ignored.has(r.resourceType())) open.set(r, Date.now());
-  });
+  };
   const done = (r: Request) => {
     open.delete(r);
   };
+  page.on('request', start);
   page.on('requestfinished', done);
   page.on('requestfailed', done);
   const busy = () => [...open.values()].some((since) => Date.now() - since < stale);
@@ -244,6 +246,12 @@ export function watchNetwork(page: Page, stale = 10_000) {
         if (Date.now() - calm >= idle) return;
         await new Promise((r) => setTimeout(r, 100));
       }
+    },
+    stop() {
+      page.off('request', start);
+      page.off('requestfinished', done);
+      page.off('requestfailed', done);
+      open.clear();
     },
   };
 }

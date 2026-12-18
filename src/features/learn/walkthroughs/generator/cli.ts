@@ -132,7 +132,16 @@ async function check() {
   let behind = 0;
   for (const { id, spec } of await readAll()) {
     if (!spec) continue;
-    const manifest = await readManifest(id);
+    const manifest = await readManifest(id).catch((error: unknown) =>
+      error instanceof Error ? error : new Error(String(error))
+    );
+    if (manifest instanceof Error) {
+      behind++;
+      console.log(
+        `• ${id}: generated/${id}.json is broken (${manifest.message}), run: pnpm walkthroughs generate ${id}`
+      );
+      continue;
+    }
     const fresh = manifest && shapeOf(manifest.spec) === shapeOf(spec);
     if (!fresh) {
       behind++;
@@ -148,7 +157,7 @@ async function check() {
     console.log(`✓ ${id}: words updated (no new screenshots needed)`);
   }
   const specs = new Set(await specIds());
-  for (const file of await readdir(GENERATED_DIR))
+  for (const file of await readdir(GENERATED_DIR).catch(() => []))
     if (file.endsWith('.json') && !specs.has(file.slice(0, -5)))
       console.log(
         `• generated/${file} has no file in specs/: delete it and its images if it is gone.`
@@ -189,12 +198,10 @@ async function generate() {
   const path = await project();
   const context = await openBrowser(url, values.show ?? false);
   const problems: string[] = [];
+  let expired = false;
   try {
-    if (!(await isSignedIn(context.pages()[0] ?? (await context.newPage()), url, path)))
-      fail(
-        `The sign-in to ${url} has run out. Run: pnpm walkthroughs login${values.url ? ` --url ${url}` : ''}`
-      );
-    for (const { id, spec } of reads) {
+    expired = !(await isSignedIn(context.pages()[0] ?? (await context.newPage()), url, path));
+    for (const { id, spec } of expired ? [] : reads) {
       if (!spec) continue;
       console.log(`\n▶ ${id}`);
       try {
@@ -209,6 +216,10 @@ async function generate() {
   } finally {
     await context.close();
   }
+  if (expired)
+    fail(
+      `The sign-in to ${url} has run out. Run: pnpm walkthroughs login${values.url ? ` --url ${url}` : ''}`
+    );
   if (problems.length) fail(`${problems.length} walkthrough(s) failed: see above.`);
 }
 

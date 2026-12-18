@@ -107,16 +107,15 @@ export async function runWalkthrough(
   const blocked = await blockWrites(context, url);
   const page = context.pages()[0] ?? (await context.newPage());
   const network = watchNetwork(page);
-  await closeAssistant(context, url);
-  await page.goto(pageUrl(url, project, spec.page), { waitUntil: 'domcontentloaded' });
-  await page.evaluate(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-  });
-  await page.reload({ waitUntil: 'domcontentloaded' });
-
   const run: TRunResult = { shots: [], files: [], marks: [] };
   try {
+    await closeAssistant(context, url);
+    await page.goto(pageUrl(url, project, spec.page), { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => {
+      localStorage.clear();
+      sessionStorage.clear();
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     for (const [s, step] of spec.steps.entries()) {
       run.marks.push([]);
       for (const [a, action] of step.actions.entries()) {
@@ -170,6 +169,7 @@ export async function runWalkthrough(
       }
     }
   } finally {
+    network.stop();
     await context.unrouteAll({ behavior: 'ignoreErrors' });
   }
   if (blocked.length)
