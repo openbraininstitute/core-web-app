@@ -78,6 +78,7 @@ export const CircuitDerivationShortLabel: Partial<Record<TDerivationType, string
   [DerivationTypeDictionary.CircuitExtraction]: 'Extracted',
   [DerivationTypeDictionary.CircuitRewiring]: 'Rewired',
   [DerivationTypeDictionary.CircuitCustomization]: 'Customized',
+  [DerivationTypeDictionary.CircuitSimplification]: 'Simplified',
 };
 
 /** Derivation types the "Derivation type" column shows, derived from the short labels. */
@@ -106,13 +107,9 @@ export function getCircuitDerivationLabel(key: TDerivationType): string {
   return CircuitDerivationShortLabel[key] ?? key;
 }
 
-/**
- * Circuit→circuit derivation types that represent a circuit being *derived from* another
- * circuit, excluding `circuit_extraction` (handled separately as the parent/subcircuits
- * hierarchy). Used to build the "Derived from" / "Derived circuits" related-artifact tabs.
- * Order here is the render order of the grouped sections.
- */
-export const CIRCUIT_DERIVED_DERIVATION_TYPES: readonly TDerivationType[] = [
+export const CIRCUIT_HIERARCHY_DERIVATION_TYPES: readonly TDerivationType[] = [
+  DerivationTypeDictionary.CircuitExtraction,
+  DerivationTypeDictionary.CircuitSimplification,
   DerivationTypeDictionary.CircuitRewiring,
   DerivationTypeDictionary.CircuitCustomization,
 ];

@@ -11,34 +11,29 @@ import { selectRelatedCircuit } from '@/ui/segments/explore/circuit/elements/rel
 import type { DerivedFromGroup } from '@/ui/segments/explore/circuit/use-hierarchy';
 
 type Props = {
-  groups: DerivedFromGroup[];
+  group: DerivedFromGroup | undefined;
 };
 
-/**
- * One labelled section per derivation type, each holding that type's source circuit. These rows
- * are never enriched with a subtree, so there is no expander here to carry the label.
- */
-export function DerivedFrom({ groups }: Props) {
+export function DerivedFrom({ group }: Props) {
+  if (!group) return null;
+
   return (
-    <div className="flex flex-col gap-5">
-      {groups.map(({ derivationType, circuit }) => (
-        <div key={derivationType} className="flex flex-col gap-2">
-          <div className="ml-2 flex flex-row items-center gap-2">
-            <ArrowReturnRight className="text-neutral-3 text-3xl" />
-            <div className="text-neutral-3 text-lg font-semibold uppercase">
-              {getCircuitDerivationLabel(derivationType)}
-            </div>
-          </div>
-          <CircuitRecursiveGrid
-            gridId={`derived-from-${derivationType}`}
-            simpleColumns={RELATED_CIRCUIT_COLUMNS}
-            expandColumnId={EntityCoreFields.CircuitSubCircuit}
-            dataType={ExtendedEntitiesTypeDict.Circuit}
-            circuits={[circuit]}
-            onCellClick={selectRelatedCircuit}
-          />
+    <div className="flex flex-col gap-2">
+      <div className="ml-2 flex flex-row items-center gap-2">
+        <ArrowReturnRight className="text-neutral-3 text-3xl" />
+        <div className="text-neutral-3 text-lg font-semibold uppercase">
+          {getCircuitDerivationLabel(group.derivationType)}
         </div>
-      ))}
+      </div>
+      <CircuitRecursiveGrid
+        testId="related-circuits-grid"
+        gridId={`derived-from-${group.derivationType}`}
+        simpleColumns={RELATED_CIRCUIT_COLUMNS}
+        expandColumnId={EntityCoreFields.CircuitSubCircuit}
+        dataType={ExtendedEntitiesTypeDict.Circuit}
+        circuits={[group.circuit]}
+        onCellClick={selectRelatedCircuit}
+      />
     </div>
   );
 }
