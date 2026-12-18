@@ -240,6 +240,7 @@ export function WalkthroughCard({
     let last = Number.NEGATIVE_INFINITY;
     const onWheel = (event: WheelEvent) => {
       if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      if (!(event.deltaY > 0 ? strip.canScrollNext() : strip.canScrollPrev())) return;
       event.preventDefault();
       if (event.timeStamp - last < WHEEL_NOTCH_MS) return;
       last = event.timeStamp;
