@@ -31,10 +31,10 @@ const isWriterActor = (value: unknown): value is IWriterActor =>
   isString(value['userId']) &&
   isString(value['label']) &&
   isString(value['via']);
-/** The agent session a notice's actor names, when it is one: `{ session }` or nothing. */
-const sessionIn = (actor: object): { session?: string } => {
-  const session: unknown = Reflect.get(actor, 'session');
-  return isString(session) ? { session } : {};
+/** The agent session id of a notice's actor, to spread: `{ sessionId }`, or `{}` if none. */
+const agentSessionIn = (actor: object): { sessionId?: string } => {
+  const sessionId: unknown = Reflect.get(actor, 'sessionId');
+  return isString(sessionId) ? { sessionId } : {};
 };
 const readOnlyReasons: ReadonlySet<string> = new Set(Object.values(ReadOnlyReason));
 const isReason = (value: unknown): value is TReadOnlyReason =>
@@ -63,7 +63,7 @@ function toNotice(value: unknown): TNotice | null {
         typeof ttlSeconds === 'number'
         ? {
             type: CollaborationNotice.Present,
-            actor: { label: actor['label'], via: actor['via'], ...sessionIn(actor) },
+            actor: { label: actor['label'], via: actor['via'], ...agentSessionIn(actor) },
             blockIds,
             ttlSeconds,
           }
@@ -79,7 +79,7 @@ function toNotice(value: unknown): TNotice | null {
               userId: actor.userId,
               label: actor.label,
               via: actor.via,
-              ...sessionIn(actor),
+              ...agentSessionIn(actor),
             },
           }
         : null;
@@ -128,7 +128,7 @@ export class CollaborationNotices {
   readonly #listeners = new Set<() => void>();
   readonly #writers = new Map<number, IWriterActor>();
   /**
-   * The agent sessions seen per label, in the order they first came. It grows only with the
+   * The agent session ids seen per label, in the order they first came. It grows only with the
    * agents that work on this page while it is open, so it is not capped.
    */
   readonly #sessions = new Map<string, string[]>();
@@ -174,14 +174,14 @@ export class CollaborationNotices {
    * the first keeps the plain label ("Ann (Claude)"), the next ones get "Ann (Claude) 2", "3"…
    * A number never changes while the page is open.
    */
-  #numbered<TActor extends { readonly label: string; readonly session?: string }>(
+  #numbered<TActor extends { readonly label: string; readonly sessionId?: string }>(
     actor: TActor
   ): TActor {
-    const { label, session } = actor;
-    if (isNil(session)) return actor;
+    const { label, sessionId } = actor;
+    if (isNil(sessionId)) return actor;
     const seen = this.#sessions.get(label) ?? [];
-    if (!seen.includes(session)) this.#sessions.set(label, [...seen, session]);
-    const number = (this.#sessions.get(label) ?? []).indexOf(session) + 1;
+    if (!seen.includes(sessionId)) this.#sessions.set(label, [...seen, sessionId]);
+    const number = (this.#sessions.get(label) ?? []).indexOf(sessionId) + 1;
     return number <= 1 ? actor : { ...actor, label: `${label} ${number}` };
   }
 

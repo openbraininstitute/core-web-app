@@ -488,7 +488,8 @@ export type TNotice =
       readonly actor: {
         readonly label: string;
         readonly via: string;
-        readonly session?: string;
+        /** The agent's session id, when it sent one. */
+        readonly sessionId?: string;
       };
       readonly blockIds: readonly string[];
       readonly ttlSeconds: number;
@@ -533,8 +534,8 @@ export interface IWriterActor {
   readonly userId: string;
   readonly label: string;
   readonly via: string;
-  /** The agent's session: subagents of one person share the label, not the session. */
-  readonly session?: string;
+  /** The agent's session id, when sent: one person's subagents share the label, not this. */
+  readonly sessionId?: string;
 }
 
 export type TRecord = Readonly<Record<string, unknown>>;
