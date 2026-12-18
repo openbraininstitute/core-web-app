@@ -36,6 +36,7 @@ export default function WalkthroughPdfView({
           key={i}
           pageNumber={i + 1}
           width={DRAWN_WIDTH}
+          devicePixelRatio={1}
           renderTextLayer={false}
           renderAnnotationLayer={false}
           className="aspect-[842/595] w-[min(100%,calc((100cqh_-_18px)*842/595))] min-w-0! shrink-0 snap-center self-start overflow-hidden rounded-[14px] border border-neutral-2"
