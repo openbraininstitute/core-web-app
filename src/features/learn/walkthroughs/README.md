@@ -19,7 +19,9 @@ You need the app running on your computer (`pnpm dev`) and an account that can s
 | `pnpm walkthroughs help` | Lists all this. |
 
 Every command uses `http://localhost:3000`. To use another address, add `--url <address>`; each
-address keeps its own sign-in.
+address keeps its own sign-in. After sign-in the app sends you to its `NEXTAUTH_URL`
+(`http://localhost:3000` in `.env.development`), so on another port start it with
+`NEXTAUTH_URL=http://localhost:3001 pnpm dev -p 3001`.
 
 A first walkthrough:
 

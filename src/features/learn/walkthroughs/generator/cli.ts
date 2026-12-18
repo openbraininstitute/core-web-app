@@ -155,18 +155,27 @@ async function login() {
 Waiting (up to 15 minutes)…`);
   const origin = new URL(url).origin;
   let path: string | undefined;
+  let elsewhere: string | undefined;
   const end = Date.now() + 15 * 60_000;
   while (!closed && Date.now() < end) {
     const pages = context.pages();
     if (!pages.length) break;
     for (const open of pages) {
       const now = new URL(open.url());
-      if (now.origin === origin) path = PROJECT_PATH.exec(now.pathname)?.[0] ?? path;
+      const project = PROJECT_PATH.exec(now.pathname)?.[0];
+      if (!project) continue;
+      if (now.origin === origin) path = project;
+      else elsewhere = now.origin;
     }
     await new Promise((r) => setTimeout(r, 1000));
   }
   if (!closed) await context.close().catch(() => undefined);
-  if (!path) fail('No project was opened. Run login again.');
+  if (!path)
+    fail(
+      elsewhere
+        ? `Sign-in sent you to ${elsewhere}, not ${origin}. Start the app with NEXTAUTH_URL=${origin}, or run login with --url ${elsewhere}.`
+        : 'No project was opened. Run login again.'
+    );
   await writeSettings(url, { project: path });
   console.log(`✓ Signed in. Walkthroughs will run in ${path}.`);
 }
