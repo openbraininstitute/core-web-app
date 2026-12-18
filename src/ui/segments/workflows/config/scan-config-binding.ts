@@ -78,6 +78,18 @@ export function resolveScanConfigFromIdType(
   return binding.fromIdTypeByBrowseType[browseType];
 }
 
+/** Input type a FromID stands for, when it is one of the binding's secondary inputs. */
+export function resolveBrowseTypeForFromIdType(
+  binding: TScanConfigConfigureBinding,
+  fromIdType: string
+): TExtendedEntitiesTypeDict | undefined {
+  const entry = Object.entries(binding.fromIdTypeByBrowseType).find(
+    ([, value]) => value === fromIdType
+  );
+  if (!entry || entry[0] === binding.browseType) return undefined;
+  return entry[0] as TExtendedEntitiesTypeDict;
+}
+
 export function buildGeneratedApiUrl(generatedApiPath: string): string {
   return `${appConfig.OBI_ONE_URL}/generated/${generatedApiPath}`;
 }
@@ -276,6 +288,8 @@ export function buildSynaptomeConfigureBinding(): TScanConfigConfigureBinding {
     scanConfigEntityType: ExtendedEntitiesTypeDict.Memodel,
     fromIdTypeByBrowseType: {
       [ExtendedEntitiesTypeDict.Memodel]: ScanConfigFromIdType.MEModelFromID,
+      [ExtendedEntitiesTypeDict.SingleNeuronCircuit]:
+        ScanConfigFromIdType.MEModelWithSynapsesCircuitFromID,
     },
     generatedApiPath: ScanConfigGeneratedApiPath.BuildSynaptome,
     schemaMappingKey: SchemaMappingKeyDict.Circuit,

@@ -6,10 +6,17 @@ import {
   MEModelCompatibilityResult,
 } from '@/features/scan-config/components/memodel-compatibility';
 import { ScanConfigForm } from '@/features/scan-config/components/scan-config-form';
+import {
+  SynapseGroupNamesResult,
+  WithReservedSynapseGroupNames,
+} from '@/features/scan-config/components/synapse-group-names';
 import { Left, Middle } from '@/features/scan-config/components/ui-columns';
+import { SYNAPSE_GROUPS_BLOCK } from '@/features/scan-config/constants';
+import { checksSynapseGroupNames } from '@/features/scan-config/helpers';
 import { cn } from '@/utils/css-class';
 
 import type { ReactNode } from 'react';
+import type { TIsEntryNameTaken } from '@/features/scan-config/types';
 import type { ScanConfigTemplateProps } from './types';
 import type { ScanConfigTemplateState } from './use-scan-config-template';
 
@@ -93,32 +100,46 @@ export function MiddleColumnContent({
 
   const showsMEModelCompatibility =
     checksMEModelCompatibility(props) && state.selectedRootElement === MEMODEL_INPUTS_BLOCK;
+  const showsSynapseGroupNames =
+    checksSynapseGroupNames(props) && state.selectedRootElement === SYNAPSE_GROUPS_BLOCK;
+
+  const renderMiddle = (isEntryNameTaken?: TIsEntryNameTaken) => (
+    <Middle
+      key={`${props.schemaName}_${state.selectedRootElement}_${state.selectedEntry}_${state.selectedMechanismsTab}`}
+      schema={props.schema}
+      selectedRootElement={state.selectedRootElement}
+      editing={state.editing}
+      selectedEntry={state.selectedEntry}
+      setSelectedEntry={state.setSelectedEntry}
+      campaignId={state.campaignId}
+      loading={state.loading}
+      entity={props.entity}
+      onNewBlockClick={() => {
+        state.setNewKey('');
+        state.setIsEditingKey(false);
+      }}
+      selectedSchema={selectedSchema}
+      schemaMappingConfig={props.schemaMappingConfig}
+      entityType={props.entityType}
+      selectedMechanismsTab={state.selectedMechanismsTab}
+      selectedRegionChoice={state.selectedRegionChoice}
+      setSelectedRegionChoice={state.setSelectedRegionChoice}
+      onClose={onClose}
+      isEntryNameTaken={isEntryNameTaken}
+    />
+  );
 
   return (
     <>
-      <Middle
-        key={`${props.schemaName}_${state.selectedRootElement}_${state.selectedEntry}_${state.selectedMechanismsTab}`}
-        schema={props.schema}
-        selectedRootElement={state.selectedRootElement}
-        editing={state.editing}
-        selectedEntry={state.selectedEntry}
-        setSelectedEntry={state.setSelectedEntry}
-        campaignId={state.campaignId}
-        loading={state.loading}
-        entity={props.entity}
-        onNewBlockClick={() => {
-          state.setNewKey('');
-          state.setIsEditingKey(false);
-        }}
-        selectedSchema={selectedSchema}
-        schemaMappingConfig={props.schemaMappingConfig}
-        entityType={props.entityType}
-        selectedMechanismsTab={state.selectedMechanismsTab}
-        selectedRegionChoice={state.selectedRegionChoice}
-        setSelectedRegionChoice={state.setSelectedRegionChoice}
-        onClose={onClose}
-      />
+      {showsSynapseGroupNames ? (
+        <WithReservedSynapseGroupNames entity={props.entity}>
+          {renderMiddle}
+        </WithReservedSynapseGroupNames>
+      ) : (
+        renderMiddle()
+      )}
       {showsMEModelCompatibility && <MEModelCompatibilityResult />}
+      {showsSynapseGroupNames && <SynapseGroupNamesResult entity={props.entity} />}
     </>
   );
 }

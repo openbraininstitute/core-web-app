@@ -13,6 +13,7 @@ import {
   type IRootBlockUnion,
   isSingleBlockElement,
   ScanConfigUIElementDict,
+  type TIsEntryNameTaken,
   type TSupportedEntitiesForScanConfiguration,
   type TSupportedEntityTypesForScanConfiguration,
 } from '@/features/scan-config/types';
@@ -51,6 +52,8 @@ type MiddleProps = {
   setSelectedRegionChoice: (choice: string) => void;
   /** Folds the form column away, where the layout can: gives what is shown an × to do it with. */
   onClose?: () => void;
+  /** Names a new dictionary entry must skip, besides the config's own entries. */
+  isEntryNameTaken?: TIsEntryNameTaken;
 };
 
 type TSingleBlockProps = Pick<
@@ -146,6 +149,7 @@ export default function Middle({
   selectedRegionChoice,
   setSelectedRegionChoice,
   onClose,
+  isEntryNameTaken,
 }: MiddleProps) {
   const { aiConfig, isChatReady } = useAIConfig();
   const showingDiffs = useShowingDiffs();
@@ -178,6 +182,7 @@ export default function Middle({
           onNewBlockClick={onNewBlockClick}
           schemaMappingConfig={schemaMappingConfig}
           errorPathPrefix={`${selectedRootElement}/${selectedEntry}`}
+          isEntryNameTaken={isEntryNameTaken}
           onClose={onClose}
         />
       )}

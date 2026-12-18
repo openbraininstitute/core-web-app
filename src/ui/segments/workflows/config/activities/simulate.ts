@@ -17,10 +17,9 @@ import {
   wholeBrainCircuitSimulationConfigureBinding,
 } from '../scan-config-binding';
 import { WorkflowBrowseDefaults, WorkflowStagePresets } from '../types';
+import { simulatableCircuitFilters } from './constants';
 
 import type { IWorkflowDescriptor } from '../types';
-
-const simulatableCircuitFilters = { has_electrical_cell_models: true } as const;
 
 /**
  * Array order drives the grouped type filter dropdown; `order` drives the flat type carousel.

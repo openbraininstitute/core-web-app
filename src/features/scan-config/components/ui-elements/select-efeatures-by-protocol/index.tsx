@@ -9,7 +9,7 @@ import {
   useElectricalCellRecordingProperties,
 } from '@/features/scan-config/components/hooks/electrical-cell-recording-properties';
 import { ScanConfigUIElementDict } from '@/features/scan-config/types';
-import { useConfigValue, useReportIssue } from '@/features/scan-config/use-config-store';
+import { IssueReporter, useConfigValue } from '@/features/scan-config/use-config-store';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Skeleton } from '@/ui/molecules/skeleton';
 
@@ -26,17 +26,6 @@ import { ProtocolCard, type TRenderField } from './protocol-card';
 
 import type { ConfigSchema, ConfigValue, ParamSchema } from '@/features/scan-config/types';
 import type { TFeatureDef, TProtocolDef, TProtocolValue } from './types';
-
-/**
- * Reports one validation error as an issue of the form.
- *
- * A component per error rather than one call for all of them, because `useReportIssue` keys on a
- * single path — and because unmounting one is what clears it once that error is resolved.
- */
-function IssueReporter({ path, message }: { path: string; message: string }) {
-  useReportIssue(path, message);
-  return null;
-}
 
 /** How many placeholder cards to show; roughly the protocol count of a typical recording set. */
 const SKELETON_CARD_COUNT = 4;

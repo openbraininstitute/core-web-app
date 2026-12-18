@@ -479,9 +479,9 @@ function WorkflowNewBrowsePage({ activity, section, targetType }: WorkflowNewBro
       configurationInputs.map((input) => ({
         label: input.label ?? getEntityMeta(input.type)?.label ?? '',
         value: input.type,
-        count: selectionCountsByType[input.type] ?? 0,
+        count: isMultiEntityBrowse ? (selectionCountsByType[input.type] ?? 0) : undefined,
       })),
-    [configurationInputs, selectionCountsByType]
+    [configurationInputs, isMultiEntityBrowse, selectionCountsByType]
   );
 
   const handleConfigureSelected = useCallback(() => {

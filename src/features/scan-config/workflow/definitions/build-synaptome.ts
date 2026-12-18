@@ -9,7 +9,8 @@ import { ScanConfigEntitySourceMode } from '@/features/scan-config/workflow/type
 
 /**
  * Configure route for obi-one's `MEModelSynapticModelPlacementScanConfig`
- * (form groups: Info, ME-model, Synaptic physiology, Synapse groups).
+ * (form groups: Info, Postsynaptic neuron, Synaptic physiology, Synapse groups).
+ * The postsynaptic neuron is an ME-model or an existing synaptome.
  *
  * Launch and campaign types use entitycore's `circuit_single_build__*` family,
  * which is the launchable task registered in obi-one as `circuit_single_build`.
