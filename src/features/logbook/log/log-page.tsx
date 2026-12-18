@@ -287,17 +287,17 @@ export function LogPage(props: ILogPageProps) {
   const showHeading = useCallback(
     (at: number, options?: IShowOptions): void => {
       if (editor.state.doc.nodeAt(at)?.type.name !== 'heading') return;
-      flushSync(() => {
-        if (isNotNil(artifactId)) onOpenPage(page);
-        chrome.onRevealEditor();
-      });
       // A preview keeps the rail drawer, so the arrow keys go on stepping through the outline.
-      if (options?.preview !== true) rail?.close();
+      const preview = options?.preview === true;
+      flushSync(() => {
+        if (isNotNil(artifactId)) onOpenPage(page, options);
+        if (!preview) chrome.onRevealEditor();
+      });
       editor.commands.setTextSelection(at + 1);
       const target = editor.view.nodeDOM(at);
       if (target instanceof HTMLElement) target.scrollIntoView({ block: 'start' });
     },
-    [editor, chrome, artifactId, page, onOpenPage, rail]
+    [editor, chrome, artifactId, page, onOpenPage]
   );
 
   const shared: ILogShared = {

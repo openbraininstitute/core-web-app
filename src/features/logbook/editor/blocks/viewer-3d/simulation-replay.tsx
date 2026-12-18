@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { isNil, isNotNil } from 'es-toolkit';
 import { useMemo, useState } from 'react';
-import { match } from 'ts-pattern';
+import { match, P } from 'ts-pattern';
 
 import { downloadAsset } from '@/api/entitycore/queries/assets';
 import { getSimulation } from '@/api/entitycore/queries/simulation/campaign/simulation';
@@ -69,8 +69,10 @@ function Replay({
   const run = useRun(active, project);
   const [loading, files] = useSimulationResultFiles(active?.id ?? '', project, isNotNil(active));
   const spikeFiles = useMemo(() => files.filter(isSpikeFile), [files]);
-  const report =
-    spikeFiles.find(({ asset }) => asset.label === AssetLabel.spike_report) ?? spikeFiles[0];
+  // While a newly picked simulation loads, the hook still returns the last one's files: show none.
+  const report = loading
+    ? undefined
+    : (spikeFiles.find(({ asset }) => asset.label === AssetLabel.spike_report) ?? spikeFiles[0]);
 
   const picker =
     isNil(active) || simulations.length < 2 ? null : (
@@ -82,11 +84,11 @@ function Replay({
       />
     );
   const body = match({ report, loading })
-    .with({ report: undefined, loading: true }, () => <ViewerMessage text="Loading the results…" />)
-    .with({ report: undefined }, () => (
-      <ViewerMessage text="No spikes recorded for this simulation yet." />
+    .with({ report: P.nullish, loading: true }, () => <ViewerMessage text="Loading the results…" />)
+    .with({ report: P.nullish }, () => (
+      <ViewerMessage text="This simulation has no spike report." />
     ))
-    .otherwise(({ report: file }) => (
+    .with({ report: P.nonNullable }, ({ report: file }) => (
       <ViewerFrame className="h-[720px] bg-neutral-1">
         <SimulationProvider model={model} run={run} spikeFiles={spikeFiles}>
           <SpikeViewer
@@ -98,7 +100,8 @@ function Replay({
           />
         </SimulationProvider>
       </ViewerFrame>
-    ));
+    ))
+    .exhaustive();
   return (
     <>
       {isNil(picker) ? null : (

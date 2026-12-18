@@ -184,10 +184,11 @@ export function LogView(props: ILogViewProps) {
     navigate(pathOf(project, logId, next), true);
   }, [wanted, sections, project, logId]);
 
-  const openPage = (target: IPage): void => {
+  // Revealing the editor shuts the rail drawer on a narrow screen: a preview keeps it open.
+  const openPage = (target: IPage, options?: IShowOptions): void => {
     flushSync(() => {
       setStack(showPages);
-      revealEditor();
+      if (options?.preview !== true) revealEditor();
     });
     setFocused(null);
     watch.scrollTo(target.id);
@@ -203,7 +204,7 @@ export function LogView(props: ILogViewProps) {
       setStack((now) => (options?.preview ? previewArtifact(now, id) : openArtifact(now, id)));
       // An artifact opens as a tab of the editor strip, which only the edit view has.
       onMode(ViewMode.Edit);
-      revealEditor();
+      if (options?.preview !== true) revealEditor();
     },
     [onMode, revealEditor]
   );
@@ -357,6 +358,7 @@ export function LogView(props: ILogViewProps) {
                             onCool={cool}
                             artifacts={stack.artifacts}
                             artifactId={stack.artifactId}
+                            preview={stack.preview}
                             chrome={chrome}
                             onOpenPage={openPage}
                             onOpenArtifact={onOpenArtifact}

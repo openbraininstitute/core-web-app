@@ -865,6 +865,8 @@ export interface IEditorTab {
   readonly hint: string;
   readonly icon: ReactNode;
   readonly pinned: boolean;
+  /** The preview tab: the next preview replaces it, until it is opened (Enter or a click). */
+  readonly preview: boolean;
   /** Null when the tab's name cannot be changed (a file, or no write access). */
   readonly onRename: ((name: string) => Promise<unknown>) | null;
 }
@@ -945,8 +947,10 @@ export interface IPageViewProps extends ILogViewProps {
   readonly onCool: (pageId: string) => void;
   readonly artifacts: readonly string[];
   readonly artifactId: string | null;
+  /** The artifact in the preview tab, which the next preview replaces. */
+  readonly preview: string | null;
   readonly chrome: IStackChrome;
-  readonly onOpenPage: (page: IPage) => void;
+  readonly onOpenPage: (page: IPage, options?: IShowOptions) => void;
   readonly onOpenArtifact: (id: string, options?: IShowOptions) => void;
   readonly onSelectTab: (tab: ITabRef) => void;
   readonly onCloseTab: (tab: ITabRef) => void;
