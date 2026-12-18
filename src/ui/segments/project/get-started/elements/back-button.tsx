@@ -10,6 +10,7 @@ import {
   BreadcrumbSeparator,
 } from '@/ui/molecules/breadcrumb/index';
 import { Button } from '@/ui/molecules/button';
+import { LinkPending } from '@/ui/molecules/link-pending';
 import { cn } from '@/utils/css-class';
 
 import type { JSX } from 'react';
@@ -29,7 +30,8 @@ export function BackButton({ list, toBack, className }: Props) {
       )}
     >
       <Button asChild rounded className="shadow-md size-10! border border-neutral-2" variant="icon">
-        <Link prefetch href={toBack} className="text-primary-8">
+        <Link href={toBack} className="text-primary-8 has-[[data-pending]]:animate-pulse">
+          <LinkPending />
           <RiArrowLeftLongLine className="text-primary-8 " />
         </Link>
       </Button>

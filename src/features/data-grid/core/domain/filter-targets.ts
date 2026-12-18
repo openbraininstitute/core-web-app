@@ -42,6 +42,11 @@ export function resolveFilterTargets<Row>(column: IColumnModel<Row>): ReadonlyAr
   ];
 }
 
+/** Whether changing the filter of `columnId` keeps the selection (see {@link IColumnFilter.keepsSelection}). */
+export function filterKeepsSelection<Row>(schema: IGridSchema<Row>, columnId: string): boolean {
+  return schema.columns.find((c) => c.id === columnId)?.filter?.keepsSelection ?? false;
+}
+
 /** {@link resolveFilterTargets} minus the targets unavailable in this context. */
 export function availableFilterTargets<Row>(
   column: IColumnModel<Row>,

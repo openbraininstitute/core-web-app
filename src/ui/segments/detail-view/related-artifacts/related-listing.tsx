@@ -37,6 +37,7 @@ export function RelatedListing({ id, dataType, extraQueryParams, variant }: TRel
         dataType={dataType}
         extraQueryParams={extraQueryParams}
         scope={WorkspaceScope.Combined}
+        requireScopeSelector
         detailVariant={variant}
         contentOnInsetPanel={variant === ViewVariant.Default}
         classNames={{

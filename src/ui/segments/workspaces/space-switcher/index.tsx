@@ -19,6 +19,7 @@ import {
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { useOnClickOutside } from '@/hooks/useOnClickOutside';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
+import { useIsProjectAccessGranted } from '@/ui/hooks/use-project-access';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import {
@@ -29,6 +30,7 @@ import {
   type WorkspaceActionType,
 } from '@/ui/segments/workspaces/space-manager/event';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
+import { useOpenSpaceSwitcherEvent } from '@/ui/segments/workspaces/space-switcher/event';
 import { Item } from '@/ui/segments/workspaces/space-switcher/item';
 import { isInsideContentModal } from '@/ui/segments/workspaces/space-switcher/outside-click';
 import { keyBuilder as userKeyBuilder } from '@/ui/use-query-keys/user';
@@ -59,6 +61,7 @@ export function resolveCurrentProjectName({
 export function SpaceSwitcher({ className }: Props) {
   const breakpoint = useDefaultBreakpoint();
   const { virtualLabId, projectId } = useWorkspace();
+  const isAccessGranted = useIsProjectAccessGranted();
   const workspaceProjectList = { virtualLabId: virtualLabId ?? '' };
   const activeWorkspace = {
     virtualLabId: virtualLabId ?? '',
@@ -128,7 +131,7 @@ export function SpaceSwitcher({ className }: Props) {
       // TODO: do not fetch by fixed page_size
       // make it loop through pages until it gets all projects
       await listProjects({ ...workspaceProjectList, pagination: { page: 1, page_size: 40 } }),
-    enabled: !!virtualLabId,
+    enabled: !!virtualLabId && isAccessGranted,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
   });
@@ -224,7 +227,7 @@ export function SpaceSwitcher({ className }: Props) {
   const { data: activeProject, isLoading: activeProjectLoading } = useQuery({
     queryKey: keyBuilder.getWorkspace(activeWorkspace),
     queryFn: () => getProject(activeWorkspace),
-    enabled: !!virtualLabId && !!projectId,
+    enabled: !!virtualLabId && !!projectId && isAccessGranted,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
   });
@@ -237,7 +240,9 @@ export function SpaceSwitcher({ className }: Props) {
 
   const currentProjectLabel = currentProjectName ?? (projectId ? 'Project' : 'Select project');
   const isCurrentProjectLoading =
-    !!projectId && !currentProjectName && (projectsLoading || activeProjectLoading);
+    !!projectId &&
+    !currentProjectName &&
+    (!isAccessGranted || projectsLoading || activeProjectLoading);
 
   // Modals are decoupled from the panel: opening/closing a modal only tracks
   // which trigger is active (for elevation + selection state); it never
@@ -291,6 +296,8 @@ export function SpaceSwitcher({ className }: Props) {
     setCurrentVirtualLabId(null);
     setIsExpanded(false);
   }, []);
+
+  useOpenSpaceSwitcherEvent(() => setIsExpanded(true));
 
   const onTogglePanel = (e: React.MouseEvent<HTMLElement>) => {
     e.stopPropagation();

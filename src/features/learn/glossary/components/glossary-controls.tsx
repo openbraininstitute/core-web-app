@@ -1,6 +1,6 @@
 'use client';
 
-import Link, { useLinkStatus } from 'next/link';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { debounce, useQueryState } from 'nuqs';
 import { type ReactNode, useTransition } from 'react';
@@ -14,6 +14,7 @@ import {
   SEARCH_DEBOUNCE_MS,
 } from '@/features/learn/glossary/constants';
 import { listBox } from '@/features/learn/helpers';
+import { LinkPending } from '@/ui/molecules/link-pending';
 import { ScrollableRow } from '@/ui/molecules/scrollable';
 import { cn } from '@/utils/css-class';
 
@@ -106,12 +107,6 @@ export function GlossaryIndex({ children }: { children: ReactNode }) {
       </div>
     </div>
   );
-}
-
-/** Marks its link while the navigation it started is still loading (`has-[[data-pending]]:` on the link). */
-function LinkPending() {
-  const { pending } = useLinkStatus();
-  return pending ? <span data-pending hidden /> : null;
 }
 
 /**
