@@ -1,9 +1,11 @@
 'use client';
 
 import { redirect } from 'next/navigation';
+import { useContext, useLayoutEffect, useState } from 'react';
 
 import { aiButtonFlag, useFlag } from '@/features/feature-flags';
 import { useSuspenseWorkspaceAccessControl } from '@/hooks/use-user-membership';
+import { ProjectLetIn } from '@/ui/hooks/use-project-let-in';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { usePanelState } from '@/ui/segments/ai/hooks';
 import { projectTour, useNextStepOnboarding } from '@/ui/segments/app-setup/discover-app';
@@ -17,11 +19,13 @@ type Props = {
 
 export function ProjectAccess({ children }: Props) {
   const { virtualLabId, projectId } = useWorkspace();
+  const letIn = useContext(ProjectLetIn)?.letIn;
   useNextStepOnboarding({ condition: true, tour: projectTour });
   const { hasWorkspaceAccess, error } = useSuspenseWorkspaceAccessControl({
     virtualLabId,
     projectId,
   });
+  useLayoutEffect(() => letIn?.(true), [letIn]);
 
   if (!error && !hasWorkspaceAccess) {
     redirect('/app/virtual-lab/forbidden');
@@ -35,6 +39,7 @@ export function ProjectRootLayout({ children }: Props) {
   const aiButton = useFlag(aiButtonFlag.key);
   const { isCollapsed } = usePanelState();
   const noRail = aiButton && isCollapsed;
+  const [isLetIn, letIn] = useState(false);
 
   return (
     <div
@@ -51,7 +56,7 @@ export function ProjectRootLayout({ children }: Props) {
         'has-[.scan-config-tabs]:[&>#workspace-ai]:mt-[calc(40px+0.5rem+1px)] has-[.scan-config-tabs]:[&>#workspace-ai]:mb-3'
       )}
     >
-      {children}
+      <ProjectLetIn value={{ isLetIn, letIn }}>{children}</ProjectLetIn>
     </div>
   );
 }

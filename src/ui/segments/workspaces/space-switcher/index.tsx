@@ -19,6 +19,7 @@ import {
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { useOnClickOutside } from '@/hooks/useOnClickOutside';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
+import { useIsProjectLetIn } from '@/ui/hooks/use-project-let-in';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import {
@@ -59,6 +60,7 @@ export function resolveCurrentProjectName({
 export function SpaceSwitcher({ className }: Props) {
   const breakpoint = useDefaultBreakpoint();
   const { virtualLabId, projectId } = useWorkspace();
+  const isLetIn = useIsProjectLetIn();
   const workspaceProjectList = { virtualLabId: virtualLabId ?? '' };
   const activeWorkspace = {
     virtualLabId: virtualLabId ?? '',
@@ -128,7 +130,7 @@ export function SpaceSwitcher({ className }: Props) {
       // TODO: do not fetch by fixed page_size
       // make it loop through pages until it gets all projects
       await listProjects({ ...workspaceProjectList, pagination: { page: 1, page_size: 40 } }),
-    enabled: !!virtualLabId,
+    enabled: !!virtualLabId && isLetIn,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
   });
@@ -224,7 +226,7 @@ export function SpaceSwitcher({ className }: Props) {
   const { data: activeProject, isLoading: activeProjectLoading } = useQuery({
     queryKey: keyBuilder.getWorkspace(activeWorkspace),
     queryFn: () => getProject(activeWorkspace),
-    enabled: !!virtualLabId && !!projectId,
+    enabled: !!virtualLabId && !!projectId && isLetIn,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
   });
@@ -237,7 +239,7 @@ export function SpaceSwitcher({ className }: Props) {
 
   const currentProjectLabel = currentProjectName ?? (projectId ? 'Project' : 'Select project');
   const isCurrentProjectLoading =
-    !!projectId && !currentProjectName && (projectsLoading || activeProjectLoading);
+    !!projectId && !currentProjectName && (!isLetIn || projectsLoading || activeProjectLoading);
 
   // Modals are decoupled from the panel: opening/closing a modal only tracks
   // which trigger is active (for elevation + selection state); it never

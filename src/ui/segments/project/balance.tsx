@@ -7,6 +7,7 @@ import { CoinsIcon } from '@/components/icons/buttons';
 import { config } from '@/config';
 import { getProjectAccountBalance } from '@/services/virtual-lab/projects';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
+import { useIsProjectLetIn } from '@/ui/hooks/use-project-let-in';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Badge } from '@/ui/molecules/badge';
 import { Skeleton } from '@/ui/molecules/skeleton';
@@ -18,11 +19,20 @@ import type { ProjectBalance } from '@/types/accounting';
 export function Wallet() {
   const breakpoint = useDefaultBreakpoint();
   const { virtualLabId, projectId } = useWorkspace();
-  const { data, isLoading, isError, isSuccess, error } = useQuery({
+  const isLetIn = useIsProjectLetIn();
+  const {
+    data,
+    isLoading: isFetching,
+    isError,
+    isSuccess,
+    error,
+  } = useQuery({
     queryKey: keyBuilder.wallet({ virtualLabId, projectId }),
     queryFn: () => getProjectAccountBalance({ virtualLabId, projectId }),
     select: (res: ProjectBalance) => res.balance,
+    enabled: isLetIn,
   });
+  const isLoading = isFetching || !isLetIn;
 
   const content = match({
     isError,
@@ -61,7 +71,7 @@ export function Wallet() {
           aria-disabled={isLoading || isError}
         >
           <Link
-            prefetch
+            prefetch={isLetIn}
             href={`${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/credits`}
             className="inline-block"
           >
