@@ -1,4 +1,4 @@
-import { groupBy, keyBy } from 'es-toolkit/compat';
+import { keyBy } from 'es-toolkit/compat';
 import { atom } from 'jotai';
 import { atomWithReset } from 'jotai/utils';
 
@@ -172,6 +172,18 @@ export interface IDerivedGroup {
   circuits: HierarchyOutputNode[];
 }
 
+function keepDerivationType(
+  node: IMergedHierarchyNode,
+  derivationType: TDerivationType
+): IMergedHierarchyNode {
+  return {
+    ...node,
+    children: node.children
+      .filter((child) => child.derivation_type === derivationType)
+      .map((child) => keepDerivationType(child, derivationType)),
+  };
+}
+
 export function relatedCircuitsOf(
   tree: IMergedHierarchyNode[],
   fullById: Record<string, ICircuit>,
@@ -180,26 +192,21 @@ export function relatedCircuitsOf(
   const node = findNodeInTree(tree, entityId);
   if (!node) return { derivedFrom: undefined, derived: [] };
 
-  const parentNode = node.parent_id ? findNodeInTree(tree, node.parent_id) : null;
-  const [parentCircuit] =
-    parentNode && fullById[parentNode.id]
-      ? filterAndEnrichTree([parentNode], new Set(collectIdsFromNode(parentNode)), fullById)
-      : [];
+  const parentCircuit = node.parent_id ? fullById[node.parent_id] : undefined;
   const derivedFrom =
     parentCircuit && node.derivation_type
       ? { derivationType: node.derivation_type, circuit: parentCircuit }
       : undefined;
 
-  const childrenByType = groupBy(node.children, 'derivation_type');
-  const derived = CIRCUIT_HIERARCHY_DERIVATION_TYPES.filter(
-    (type) => childrenByType[type]?.length
-  ).map((derivationType) => {
-    const branch = { ...node, children: childrenByType[derivationType] };
-    return {
+  const derived = CIRCUIT_HIERARCHY_DERIVATION_TYPES.map((derivationType) => ({
+    derivationType,
+    branch: keepDerivationType(node, derivationType),
+  }))
+    .filter(({ branch }) => branch.children.length > 0)
+    .map(({ derivationType, branch }) => ({
       derivationType,
       circuits: filterAndEnrichTree([branch], new Set(collectIdsFromNode(branch)), fullById),
-    };
-  });
+    }));
 
   return { derivedFrom, derived };
 }

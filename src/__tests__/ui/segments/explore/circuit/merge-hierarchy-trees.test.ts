@@ -107,11 +107,7 @@ describe('relatedCircuitsOf', () => {
 
     expect(derivedFrom?.derivationType).toBe(DerivationTypeDictionary.CircuitExtraction);
     expect(derivedFrom?.circuit.id).toBe('A');
-    expect(
-      (derivedFrom?.circuit as unknown as { sub_circuits: Array<{ id: string }> }).sub_circuits.map(
-        (c) => c.id
-      )
-    ).toEqual(['B']);
+    expect(derivedFrom?.circuit).not.toHaveProperty('sub_circuits');
   });
 
   it('groups the derived circuits by type, extraction included', () => {
@@ -126,6 +122,17 @@ describe('relatedCircuitsOf', () => {
       { type: DerivationTypeDictionary.CircuitExtraction, children: ['E'] },
       { type: DerivationTypeDictionary.CircuitCustomization, children: ['C', 'D'] },
     ]);
+  });
+
+  it('keeps each group to its own derivation type at every level', () => {
+    const { derived } = relatedCircuitsOf(merged, fullById, 'A');
+
+    expect(derived.map((group) => group.derivationType)).toEqual([
+      DerivationTypeDictionary.CircuitExtraction,
+    ]);
+    const [b] = derived[0].circuits[0].sub_circuits;
+    expect(b.id).toBe('B');
+    expect(b.sub_circuits.map((c) => c.id)).toEqual(['E']);
   });
 
   it('gives nothing for a root without children or an unknown circuit', () => {
