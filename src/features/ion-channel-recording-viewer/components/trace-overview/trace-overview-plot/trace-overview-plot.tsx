@@ -4,6 +4,7 @@ import React from 'react';
 
 import { classNames } from '@/util/utils';
 
+import { plotLayout } from '../../../helpers';
 import { GenericPlot } from '../../generic-plot';
 
 import type { Data, Layout } from 'plotly.js-dist-min';
@@ -60,12 +61,5 @@ function plotlyParamsFactory(plot: IonChannelRecordingPlot | undefined): {
 
     return LineData;
   });
-  const layout: Partial<Layout> = {
-    showlegend: false,
-    margin: { b: 32, t: 4, l: 64, r: 4 },
-    xaxis: { title: plot?.xAxisLabel },
-    yaxis: { title: plot?.yAxisLabel },
-  };
-
-  return { data, layout };
+  return { data, layout: plotLayout(plot) };
 }
