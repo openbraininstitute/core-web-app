@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { DerivationTypeDictionary } from '@/api/entitycore/types/entities/derivation';
-import { mergeHierarchyTrees } from '@/ui/segments/explore/circuit/helpers';
+import { mergeHierarchyTrees, relatedCircuitsOf } from '@/ui/segments/explore/circuit/helpers';
 
+import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
 import type { TDerivationType } from '@/api/entitycore/types/entities/derivation';
 import type { HierarchyNode, HierarchyTreeResponse } from '@/api/entitycore/types/shared/hierarchy';
 import type { IMergedHierarchyNode } from '@/ui/segments/explore/circuit/helpers';
@@ -81,5 +82,53 @@ describe('mergeHierarchyTrees', () => {
     ]);
 
     expect(merged.map((n) => n.id)).toEqual(['A', 'B']);
+  });
+});
+
+describe('relatedCircuitsOf', () => {
+  const merged = mergeHierarchyTrees([
+    tree(DerivationTypeDictionary.CircuitExtraction, [
+      node('A', null, [node('B', 'A', [node('E', 'B')])]),
+      node('C'),
+      node('D'),
+    ]),
+    tree(DerivationTypeDictionary.CircuitCustomization, [
+      node('A'),
+      node('B', null, [node('C', 'B'), node('D', 'B')]),
+      node('E'),
+    ]),
+  ]);
+  const fullById = Object.fromEntries(
+    ['A', 'B', 'C', 'D', 'E'].map((id) => [id, { id, name: id } as ICircuit])
+  );
+
+  it('gives the circuit it was derived from, with the type of that link', () => {
+    const { derivedFrom } = relatedCircuitsOf(merged, fullById, 'B');
+
+    expect(derivedFrom?.derivationType).toBe(DerivationTypeDictionary.CircuitExtraction);
+    expect(derivedFrom?.circuit.id).toBe('A');
+  });
+
+  it('groups the derived circuits by type, extraction included', () => {
+    const { derived } = relatedCircuitsOf(merged, fullById, 'B');
+
+    expect(
+      derived.map((group) => ({
+        type: group.derivationType,
+        children: group.circuits[0].sub_circuits.map((c) => c.id),
+      }))
+    ).toEqual([
+      { type: DerivationTypeDictionary.CircuitExtraction, children: ['E'] },
+      { type: DerivationTypeDictionary.CircuitCustomization, children: ['C', 'D'] },
+    ]);
+  });
+
+  it('gives nothing for a root without children or an unknown circuit', () => {
+    expect(relatedCircuitsOf(merged, fullById, 'E').derivedFrom?.circuit.id).toBe('B');
+    expect(relatedCircuitsOf(merged, fullById, 'A').derivedFrom).toBeUndefined();
+    expect(relatedCircuitsOf(merged, fullById, 'missing')).toEqual({
+      derivedFrom: undefined,
+      derived: [],
+    });
   });
 });

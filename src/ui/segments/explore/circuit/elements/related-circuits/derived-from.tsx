@@ -8,10 +8,10 @@ import { CircuitRecursiveGrid } from '@/ui/segments/explore/circuit/elements/cir
 import { RELATED_CIRCUIT_COLUMNS } from '@/ui/segments/explore/circuit/elements/related-circuits/columns';
 import { selectRelatedCircuit } from '@/ui/segments/explore/circuit/elements/related-circuits/select-circuit';
 
-import type { DerivedFromGroup } from '@/ui/segments/explore/circuit/use-hierarchy';
+import type { IDerivedFromGroup } from '@/ui/segments/explore/circuit/helpers';
 
 type Props = {
-  group: DerivedFromGroup | undefined;
+  group: IDerivedFromGroup | undefined;
 };
 
 export function DerivedFrom({ group }: Props) {

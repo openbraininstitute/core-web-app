@@ -1,6 +1,8 @@
-import { keyBy } from 'es-toolkit/compat';
+import { groupBy, keyBy } from 'es-toolkit/compat';
 import { atom } from 'jotai';
 import { atomWithReset } from 'jotai/utils';
+
+import { CIRCUIT_HIERARCHY_DERIVATION_TYPES } from '@/api/entitycore/types/entities/derivation';
 
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
 import type { TDerivationType } from '@/api/entitycore/types/entities/derivation';
@@ -114,19 +116,6 @@ export function countDeepSubCircuits(node: ICircuitEnriched): number {
 
 type TTreeNode<T> = { id: string; children: T[] };
 
-export function findParentInTree<T extends TTreeNode<T>>(roots: T[], targetId: string): T | null {
-  for (const node of roots) {
-    for (const child of node.children) {
-      if (child.id === targetId) {
-        return node;
-      }
-    }
-    const parent = findParentInTree(node.children, targetId);
-    if (parent) return parent;
-  }
-  return null;
-}
-
 export function findNodeInTree<T extends TTreeNode<T>>(roots: T[], targetId: string): T | null {
   for (const node of roots) {
     if (node.id === targetId) return node;
@@ -171,6 +160,44 @@ export function filterAndEnrichTree<T extends ICircuit>(
       };
     })
     .filter((x): x is HierarchyOutputNode => x !== null);
+}
+
+export interface IDerivedFromGroup {
+  derivationType: TDerivationType;
+  circuit: ICircuit;
+}
+
+export interface IDerivedGroup {
+  derivationType: TDerivationType;
+  circuits: HierarchyOutputNode[];
+}
+
+export function relatedCircuitsOf(
+  tree: IMergedHierarchyNode[],
+  fullById: Record<string, ICircuit>,
+  entityId: string
+): { derivedFrom: IDerivedFromGroup | undefined; derived: IDerivedGroup[] } {
+  const node = findNodeInTree(tree, entityId);
+  if (!node) return { derivedFrom: undefined, derived: [] };
+
+  const parentCircuit = node.parent_id ? fullById[node.parent_id] : undefined;
+  const derivedFrom =
+    parentCircuit && node.derivation_type
+      ? { derivationType: node.derivation_type, circuit: parentCircuit }
+      : undefined;
+
+  const childrenByType = groupBy(node.children, 'derivation_type');
+  const derived = CIRCUIT_HIERARCHY_DERIVATION_TYPES.filter(
+    (type) => childrenByType[type]?.length
+  ).map((derivationType) => {
+    const branch = { ...node, children: childrenByType[derivationType] };
+    return {
+      derivationType,
+      circuits: filterAndEnrichTree([branch], new Set(collectIdsFromNode(branch)), fullById),
+    };
+  });
+
+  return { derivedFrom, derived };
 }
 
 export function collectIdsFromNode(root: HierarchyNode): string[] {

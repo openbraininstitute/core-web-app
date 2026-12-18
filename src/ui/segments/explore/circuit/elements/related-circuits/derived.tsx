@@ -8,11 +8,11 @@ import { RELATED_CIRCUIT_COLUMNS } from '@/ui/segments/explore/circuit/elements/
 import { selectRelatedCircuit } from '@/ui/segments/explore/circuit/elements/related-circuits/select-circuit';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import type { DerivedGroup } from '@/ui/segments/explore/circuit/use-hierarchy';
+import type { IDerivedGroup } from '@/ui/segments/explore/circuit/helpers';
 import type { KebabCase } from '@/utils/type';
 
 type Props = {
-  groups: DerivedGroup[];
+  groups: IDerivedGroup[];
 };
 
 /**

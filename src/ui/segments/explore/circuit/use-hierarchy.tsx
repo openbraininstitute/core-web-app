@@ -3,7 +3,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { chunk, flatMap, groupBy, isArray, keyBy, mergeWith, uniqBy } from 'es-toolkit/compat';
+import { chunk, flatMap, isArray, keyBy, mergeWith, uniqBy } from 'es-toolkit/compat';
 import pMap from 'p-map';
 
 import {
@@ -19,23 +19,20 @@ import { circuitScaleFilter } from '@/entity-configuration/domain/model/circuit'
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import {
   CircuitRepresentationView,
-  collectIdsFromNode,
-  filterAndEnrichTree,
-  findNodeInTree,
-  findParentInTree,
   getAllCircuitIds,
   mergeHierarchyTrees,
+  relatedCircuitsOf,
 } from '@/ui/segments/explore/circuit/helpers';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 
 import type { QueryClient } from '@tanstack/react-query';
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
-import type { TDerivationType } from '@/api/entitycore/types/entities/derivation';
 import type { HierarchyTreeResponse } from '@/api/entitycore/types/shared/hierarchy';
 import type { EntityCoreResponse, TFacets } from '@/api/entitycore/types/shared/response';
 import type { WorkspaceContext } from '@/types/common';
 import type {
-  HierarchyOutputNode,
+  IDerivedFromGroup,
+  IDerivedGroup,
   IMergedHierarchyNode,
   TCircuitRepresentationView,
 } from '@/ui/segments/explore/circuit/helpers';
@@ -137,16 +134,6 @@ export function useFullRawHierarchy({
   return { circuitHierarchy, isLoadingFullHierarchy };
 }
 
-export interface DerivedFromGroup {
-  derivationType: TDerivationType;
-  circuit: ICircuit;
-}
-
-export interface DerivedGroup {
-  derivationType: TDerivationType;
-  circuits: HierarchyOutputNode[];
-}
-
 export function useHierarchyAllLevels({ entityId }: WorkspaceContext & { entityId: string }) {
   const { circuitHierarchy, isLoadingFullHierarchy } = useFullRawHierarchy({
     view: CircuitRepresentationView.Hierarchy,
@@ -154,34 +141,14 @@ export function useHierarchyAllLevels({ entityId }: WorkspaceContext & { entityI
 
   if (!circuitHierarchy) {
     return {
-      derived: [] as DerivedGroup[],
-      derivedFrom: undefined as DerivedFromGroup | undefined,
+      derived: [] as IDerivedGroup[],
+      derivedFrom: undefined as IDerivedFromGroup | undefined,
       isLoading: isLoadingFullHierarchy,
     };
   }
 
-  const { tree } = circuitHierarchy;
-  const fullById = keyBy(circuitHierarchy.data, 'id');
-  const node = findNodeInTree(tree, entityId);
-  const parentNode = findParentInTree(tree, entityId);
-  const parentCircuit: ICircuit | undefined = parentNode ? fullById[parentNode.id] : undefined;
-  const derivedFrom: DerivedFromGroup | undefined =
-    parentCircuit && node?.derivation_type
-      ? { derivationType: node.derivation_type, circuit: parentCircuit }
-      : undefined;
-
-  const childrenByType = groupBy(node?.children ?? [], 'derivation_type');
-  const derived: DerivedGroup[] = node
-    ? CIRCUIT_HIERARCHY_DERIVATION_TYPES.filter((type) => childrenByType[type]?.length).map(
-        (derivationType) => {
-          const branch = { ...node, children: childrenByType[derivationType] };
-          return {
-            derivationType,
-            circuits: filterAndEnrichTree([branch], new Set(collectIdsFromNode(branch)), fullById),
-          };
-        }
-      )
-    : [];
-
-  return { derived, derivedFrom, isLoading: false };
+  return {
+    ...relatedCircuitsOf(circuitHierarchy.tree, keyBy(circuitHierarchy.data, 'id'), entityId),
+    isLoading: false,
+  };
 }
