@@ -4,7 +4,8 @@
   "properties": {
     "title": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "maxLength": 60
     },
     "description": {
       "type": "string",
@@ -30,7 +31,8 @@
         "properties": {
           "title": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 40
           },
           "actions": {
             "minItems": 1,
@@ -40,13 +42,7 @@
               "properties": {
                 "action": {
                   "type": "string",
-                  "enum": [
-                    "click",
-                    "type",
-                    "choose",
-                    "point",
-                    "highlight"
-                  ]
+                  "enum": ["click", "type", "choose", "point", "highlight"]
                 },
                 "target": {
                   "anyOf": [
@@ -67,15 +63,7 @@
                         },
                         "kind": {
                           "type": "string",
-                          "enum": [
-                            "table",
-                            "list",
-                            "dialog",
-                            "menu",
-                            "form",
-                            "image",
-                            "canvas"
-                          ]
+                          "enum": ["table", "list", "dialog", "menu", "form", "image", "canvas"]
                         },
                         "id": {
                           "type": "string",
@@ -123,10 +111,7 @@
                       "maximum": 1
                     }
                   },
-                  "required": [
-                    "x",
-                    "y"
-                  ],
+                  "required": ["x", "y"],
                   "additionalProperties": false
                 },
                 "title": {
@@ -138,25 +123,16 @@
                   "minLength": 1
                 }
               },
-              "required": [
-                "action",
-                "target"
-              ],
+              "required": ["action", "target"],
               "additionalProperties": false
             }
           }
         },
-        "required": [
-          "actions"
-        ],
+        "required": ["actions"],
         "additionalProperties": false
       }
     }
   },
-  "required": [
-    "title",
-    "page",
-    "steps"
-  ],
+  "required": ["title", "page", "steps"],
   "additionalProperties": false
 }

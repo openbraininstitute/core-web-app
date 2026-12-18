@@ -80,6 +80,17 @@ describe('walkthrough files', () => {
     expect(parseSpec('Browse_Data', spec('')).errors[0]).toMatch(/lower-case words with hyphens/);
   });
 
+  it('refuses titles too long for the PDF heading', () => {
+    const { errors } = parseSpec(
+      'long',
+      `title: ${'w'.repeat(61)}\npage: data\nsteps:\n  - title: ${'s'.repeat(41)}\n    actions:\n      - action: click\n        target: Data\n`
+    );
+    expect(errors).toEqual([
+      expect.stringContaining('title: is too long: at most 60 characters'),
+      expect.stringContaining('step 1 › title: is too long: at most 40 characters'),
+    ]);
+  });
+
   it('reports a broken YAML file by its line', () => {
     expect(parseSpec('x', 'title: [unclosed\n').errors[0]).toMatch(/^line \d+: /);
   });

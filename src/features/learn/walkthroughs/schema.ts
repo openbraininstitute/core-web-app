@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { TargetKind, WALKTHROUGH_ID, WalkthroughAction } from './constants.ts';
 
 const Words = z.string().trim().min(1, 'is empty');
+const Title = (most: number) =>
+  Words.max(most, `is too long: at most ${most} characters, so it fits the PDF heading`);
 const Fraction = z.number().min(0).max(1);
 
 const TargetForm = z
@@ -49,12 +51,12 @@ export const ActionSchema = z
   });
 
 export const StepSchema = z.strictObject({
-  title: Words.optional(),
+  title: Title(40).optional(),
   actions: z.array(ActionSchema).min(1, 'needs at least one action'),
 });
 
 export const SpecSchema = z.strictObject({
-  title: Words,
+  title: Title(60),
   description: Words.optional(),
   page: Words,
   sections: z.array(Words).min(1).optional(),
