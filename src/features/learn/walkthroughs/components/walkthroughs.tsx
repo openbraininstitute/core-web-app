@@ -208,7 +208,7 @@ export function WalkthroughCard({
     at,
     frames,
     playing,
-    visible: view === WalkthroughView.Steps,
+    visible: view === WalkthroughView.Steps && pinned?.id !== walkthrough.id,
     goTo: setAt,
     setPlaying,
   });
