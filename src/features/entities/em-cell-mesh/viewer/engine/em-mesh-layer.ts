@@ -54,7 +54,8 @@ function chunkGeometry(chunk: PackedChunk, release: boolean): THREE.BufferGeomet
   return geo;
 }
 
-function releaseArray(this: THREE.BufferAttribute): void {
+/** Drop an attribute's CPU copy once it is on the GPU: `attribute.onUpload(releaseArray)`. */
+export function releaseArray(this: THREE.BufferAttribute): void {
   (this as unknown as { array: null }).array = null;
 }
 

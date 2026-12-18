@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { IFullCallbacks } from './em-mesh-layer';
 
 export type Vec3 = [number, number, number];
 
@@ -71,4 +72,17 @@ export interface IEmMeshHost {
   /** Draw `objects`, which are in the scene, where nothing is seen: so that they go up to the GPU. */
   drawUnseen(objects: THREE.Object3D[]): void;
   invalidate(): void;
+}
+
+/** What `useEmMesh` loads a mesh into. */
+export interface IEmMeshTarget {
+  setStandIn(standIn: StandIn): void;
+  setFull(mesh: PackedMesh, on?: IFullCallbacks): void;
+  /** Drop both meshes, as for another cell. */
+  clear(): void;
+  /** Settles once the view is seen. */
+  seen(): Promise<void>;
+  /** The context was restored without the full mesh, which must be built again; absent where the host remounts. */
+  onRebuildNeeded?(listener: () => void): () => void;
+  onContextChange(listener: (lost: boolean) => void): () => void;
 }
