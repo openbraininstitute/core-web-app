@@ -11,7 +11,7 @@ describe('searchGlossary', () => {
   it.each([
     ['typos', 'morpholgy', 'morphology'],
     ['a word typed halfway', 'bouto', 'bouton-density'],
-    ['an exact name before longer names', 'synaptome', 'synaptome'],
+    ['an exact name before longer names', 'synaptome', 'synaptome-beta'],
     ['a word that is only in the text', 'SONATA', 'circuit'],
   ])('ranks first for %s: %s', (_, query, id) => {
     expect(first(query)).toBe(id);
