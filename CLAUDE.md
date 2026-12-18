@@ -88,7 +88,7 @@ Components never call the library hook directly.
 - Default to no comment.
 - At most one short factual line (`/** ... */`) on an exported symbol whose name is not clear enough.
 - No comments that tell the story of a fix, the alternatives tried, or measurements. That goes in the PR description.
-- Docs written with `/code-documenter` are the exception: an exported symbol may get a full JSDoc block (summary, `@param`, `@returns`, `@throws`, `@example`). Still no comments inside function bodies.
+- The exception: an exported symbol may get a full JSDoc block (summary, `@param`, `@returns`, `@throws`, `@example`). Still no comments inside function bodies.
 
 ### 12. Change only what was asked
 When restyling or migrating UI, change only what the task asks for. No extra frames, labels or copy.
