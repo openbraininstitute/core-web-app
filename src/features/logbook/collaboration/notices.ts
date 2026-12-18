@@ -171,7 +171,7 @@ export class CollaborationNotices {
 
   /**
    * Numbers the agents of one label by session, so the subagents of one person show apart:
-   * the first keeps the plain label ("Ann (Claude)"), the next ones get "Ann (Claude) 2", "3"…
+   * the first keeps the plain label ("Ann (claude-code)"), the next ones get "Ann (claude-code) 2", "3"…
    * A number never changes while the page is open.
    */
   #numbered<TActor extends { readonly label: string; readonly sessionId?: string }>(

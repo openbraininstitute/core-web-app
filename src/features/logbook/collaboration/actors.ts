@@ -16,7 +16,7 @@ export const UNKNOWN_ACTOR: IActor = {
   ownerId: null,
 };
 
-/** "Jean-Denis Courcol (Claude) 2" -> "JD", the person's initials; an old "bob-claude" -> "BO". */
+/** "Jean-Denis Courcol (claude-code) 2" -> "JD", the person's initials; an old "bob-claude" -> "BO". */
 function agentInitialsOf(label: string): string {
   const at = label.indexOf(' (');
   return at < 0
