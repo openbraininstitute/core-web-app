@@ -12,9 +12,7 @@ vi.mock('next/navigation', () => ({ useParams: () => params.current }));
 describe('useWorkspace', () => {
   it('keeps the ids of its project while another page holds the URL', () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <WorkspaceProvider virtualLabId="lab" projectId="project">
-        {children}
-      </WorkspaceProvider>
+      <WorkspaceProvider>{children}</WorkspaceProvider>
     );
     params.current = { virtualLabId: 'lab', projectId: 'project' };
     const { result, rerender } = renderHook(() => useWorkspace(), { wrapper });
