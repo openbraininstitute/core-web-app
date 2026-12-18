@@ -618,9 +618,8 @@ async function pdfImage(src: string): Promise<TPdfImage> {
  */
 export async function makeWalkthroughPdf(walkthrough: TWalkthrough): Promise<Blob> {
   const used = [...new Set(walkthroughPages(walkthrough).map((page) => page.image))];
-  const images = new Map(
-    await Promise.all(used.map(async (i) => [i, await pdfImage(walkthrough.images[i])] as const))
-  );
+  const images = new Map<number, TPdfImage>();
+  for (const i of used) images.set(i, await pdfImage(walkthrough.images[i]));
   return new Blob([walkthroughPdf(walkthrough, images, canvasMeasure())], {
     type: 'application/pdf',
   });
