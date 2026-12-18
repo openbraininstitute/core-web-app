@@ -211,6 +211,8 @@ export default function CircuitNodesTable({
   const setSupport = population ? neuronSetSupport(population, cells?.neuronSetTypes) : null;
   const setOfShown = () => {
     if (!onCreateNeuronSet || !population || !columns || !shown) return;
+    // The set's form, and any warning, open outside the full screen view.
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     setMakingSet(true);
     neuronSetBlock({
       population,

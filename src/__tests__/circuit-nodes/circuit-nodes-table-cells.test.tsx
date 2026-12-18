@@ -308,6 +308,35 @@ describe('CircuitNodesTable creating a neuron set', () => {
     return answer;
   }
 
+  it('leaves full screen, where the set’s form and warnings would be hidden', async () => {
+    const exit = vi.fn(() => Promise.resolve());
+    Object.defineProperty(document, 'exitFullscreen', { configurable: true, value: exit });
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      value: document.body,
+    });
+    try {
+      render(setTable(CIRCUIT, 'cortex', vi.fn()));
+      await clickCreate();
+      expect(exit).toHaveBeenCalledOnce();
+    } finally {
+      Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
+      Reflect.deleteProperty(document, 'exitFullscreen');
+    }
+  });
+
+  it('asks nothing of the browser when nothing is full screen', async () => {
+    const exit = vi.fn(() => Promise.resolve());
+    Object.defineProperty(document, 'exitFullscreen', { configurable: true, value: exit });
+    try {
+      render(setTable(CIRCUIT, 'cortex', vi.fn()));
+      await clickCreate();
+      expect(exit).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(document, 'exitFullscreen');
+    }
+  });
+
   it('adds the set the worker found', async () => {
     const onCreateNeuronSet = vi.fn();
     render(setTable(CIRCUIT, 'cortex', onCreateNeuronSet));
