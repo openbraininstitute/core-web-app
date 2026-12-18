@@ -16,7 +16,7 @@ const NON_VIRTUAL = [
   'PointPopulationIDNeuronSet',
   'AllBiophysicalNeurons',
 ];
-const ANY_SET = { refusal: null, byProperties: true };
+const ANY_SET = { refusal: null, byProperties: true, byId: true };
 
 describe('neuronSetTypesOf', () => {
   it('names the sets by the kind of population', () => {
@@ -44,6 +44,7 @@ describe('neuronSetSupport', () => {
     expect(neuronSetSupport(VIRTUAL, NON_VIRTUAL)).toEqual({
       refusal: 'This workflow takes no sets of virtual neurons',
       byProperties: false,
+      byId: false,
     });
   });
 
@@ -51,6 +52,15 @@ describe('neuronSetSupport', () => {
     expect(neuronSetSupport(BIOPHYSICAL, ['BiophysicalPopulationIDNeuronSet'])).toEqual({
       refusal: null,
       byProperties: false,
+      byId: true,
+    });
+  });
+
+  it('takes a set by property values where the form takes no id set of them', () => {
+    expect(neuronSetSupport(BIOPHYSICAL, ['BiophysicalPopulationPropertyNeuronSet'])).toEqual({
+      refusal: null,
+      byProperties: true,
+      byId: false,
     });
   });
 });

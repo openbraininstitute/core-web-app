@@ -220,6 +220,7 @@ export default function CircuitNodesTable({
       columns,
       offered: cells?.neuronSetProperties?.[population.name] ?? {},
       byProperties: setSupport?.byProperties,
+      byId: setSupport?.byId,
       propertyFilter: neuronSetFilter,
     })
       .then(({ block }) => {
@@ -228,10 +229,17 @@ export default function CircuitNodesTable({
           onCreateNeuronSet(block);
           return;
         }
-        notification.warning({
-          message: 'Too many neurons for an ID neuron set',
-          description: `Their property values don't pick out exactly these ${shown.length.toLocaleString()} neurons, and an ID neuron set holds at most ${MAX_ID_SET_CELLS.toLocaleString()}. Select fewer, or filter by property values instead.`,
-        });
+        notification.warning(
+          setSupport?.byId === false
+            ? {
+                message: 'No property values pick out these neurons',
+                description: `This workflow takes sets of them by property values only, and none pick out exactly these ${shown.length.toLocaleString()} neurons. Filter by property values instead.`,
+              }
+            : {
+                message: 'Too many neurons for an ID neuron set',
+                description: `Their property values don't pick out exactly these ${shown.length.toLocaleString()} neurons, and an ID neuron set holds at most ${MAX_ID_SET_CELLS.toLocaleString()}. Select fewer, or filter by property values instead.`,
+              }
+        );
       })
       .catch((error: unknown) => {
         if (error instanceof NodesClosedError) return;

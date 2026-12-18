@@ -40,14 +40,18 @@ export function neuronSetTypesOf(population: NodePopulation) {
 export function neuronSetSupport(
   population: NodePopulation,
   accepted: readonly string[] | undefined
-): { refusal: string | null; byProperties: boolean } {
-  if (!accepted?.length) return { refusal: null, byProperties: true };
+): { refusal: string | null; byProperties: boolean; byId: boolean } {
+  if (!accepted?.length) return { refusal: null, byProperties: true, byId: true };
   const types = neuronSetTypesOf(population);
+  const byProperties = accepted.includes(types.property);
+  const byId = accepted.includes(types.id);
   return {
-    refusal: accepted.includes(types.id)
-      ? null
-      : `This workflow takes no sets of ${populationKind(population).toLowerCase()} neurons`,
-    byProperties: accepted.includes(types.property),
+    refusal:
+      byProperties || byId
+        ? null
+        : `This workflow takes no sets of ${populationKind(population).toLowerCase()} neurons`,
+    byProperties,
+    byId,
   };
 }
 
@@ -98,7 +102,7 @@ function filterAsProperties(
   return dict;
 }
 
-/** The cells on show as a property neuron set where values say them, else by id; null past `MAX_ID_SET_CELLS` ids. */
+/** The cells on show as a property neuron set where values say them, else by id up to `MAX_ID_SET_CELLS`; else null. */
 export async function neuronSetBlock({
   population,
   cells,
@@ -108,6 +112,7 @@ export async function neuronSetBlock({
   offered,
   propertyFilter,
   byProperties = true,
+  byId = true,
 }: {
   population: NodePopulation;
   /** The cells on show, by node index, sorted. */
@@ -121,8 +126,10 @@ export async function neuronSetBlock({
     cells: Uint32Array,
     offered: TOfferedProperties
   ) => Promise<TPropertyFilter | null>;
-  /** Whether the form takes this population's sets by property values; else only by id. */
+  /** Whether the form takes this population's sets by property values. */
   byProperties?: boolean;
+  /** Whether the form takes this population's sets by id. */
+  byId?: boolean;
 }): Promise<{ block: NeuronSetBlock; by: 'property' | 'id' } | { block: null; by: null }> {
   const asFiltered =
     byProperties && !ticked ? filterAsProperties(filterModel, columns, offered) : null;
@@ -131,7 +138,7 @@ export async function neuronSetBlock({
   const byValues =
     byProperties && Object.keys(offered).length > 0 ? await propertyFilter(cells, offered) : null;
   if (byValues) return { block: propertyBlock(population, byValues), by: 'property' };
-  return cells.length > MAX_ID_SET_CELLS
-    ? { block: null, by: null }
-    : { block: idBlock(population, cells), by: 'id' };
+  return byId && cells.length <= MAX_ID_SET_CELLS
+    ? { block: idBlock(population, cells), by: 'id' }
+    : { block: null, by: null };
 }
