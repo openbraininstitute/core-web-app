@@ -4,6 +4,7 @@ import { WALKTHROUGH } from '@/__tests__/learn/walkthroughs/fixture';
 import {
   markdownBlocks,
   pdfText,
+  pdfUri,
   walkthroughPages,
   walkthroughPdf,
   wrapBlocks,
@@ -19,6 +20,13 @@ const images = (w: TWalkthrough) =>
   );
 
 describe('walkthrough PDF', () => {
+  it('encodes a link once: spaces and non-ASCII get escaped, an existing %20 stays', () => {
+    expect(pdfUri('https://example.org/a%20b c?q=μm')).toBe(
+      'https://example.org/a%20b%20c?q=%CE%BCm'
+    );
+    expect(pdfUri('https://a.org/\ud800')).toBe('https://a.org/%EF%BF%BD');
+  });
+
   it('writes the quotes, dashes and µ an assistant writes, and ? only for what WinAnsi lacks', () => {
     expect(pdfText('It’s “ok” – 5 μm…')).toBe('It\x92s \x93ok\x94 \x96 5 \xb5m\x85');
     expect(pdfText('(a\\b) 🧠')).toBe('\\(a\\\\b\\) ?');

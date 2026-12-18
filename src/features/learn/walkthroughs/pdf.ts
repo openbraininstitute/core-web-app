@@ -90,6 +90,19 @@ export function pdfText(value: string): string {
     .replace(/[\\()]/g, (ch) => `\\${ch}`);
 }
 
+/**
+ * Makes a link's address safe for a PDF link: it percent-encodes spaces, control characters and
+ * non-ASCII characters, and keeps what is already encoded, so `%20` stays `%20`.
+ *
+ * @param url - The address as written in the Markdown link.
+ * @returns The address in printable ASCII. A broken character (a lone surrogate) becomes `%EF%BF%BD`.
+ * @example
+ * pdfUri('https://example.org/a%20b c?q=μm'); // 'https://example.org/a%20b%20c?q=%CE%BCm'
+ */
+export function pdfUri(url: string): string {
+  return url.toWellFormed().replace(/[^\x21-\x7e]/gu, encodeURIComponent);
+}
+
 /** A number for the PDF's content stream, with two decimals. */
 const n = (value: number) => value.toFixed(2);
 
@@ -522,7 +535,7 @@ export function walkthroughPdf(
     const contentId = add(`<< /Length ${content.length} >>\nstream\n`, content, '\nendstream');
     const annots = page.links.map(({ url, rect }) =>
       add(
-        `<< /Type /Annot /Subtype /Link /Rect [${rect.map(n).join(' ')}] /Border [0 0 0] /A << /Type /Action /S /URI /URI (${pdfText(encodeURI(url))}) >> >>`
+        `<< /Type /Annot /Subtype /Link /Rect [${rect.map(n).join(' ')}] /Border [0 0 0] /A << /Type /Action /S /URI /URI (${pdfText(pdfUri(url))}) >> >>`
       )
     );
     const xobject = page.image === null ? '' : `/XObject << /Im ${imageIds.get(page.image)} 0 R >>`;
