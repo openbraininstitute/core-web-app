@@ -1,12 +1,19 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(fileURLToPath(import.meta.url), '../../..');
 const MANIFEST_PATH = join(ROOT, 'src/features/media/manifest.json');
-const NAME = /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/;
+const NAME_PATTERN = /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)*$/;
 const HASH_LENGTH = 16;
 const MAX_MEGABYTES = 20;
 const CACHE_CONTROL = 'public, max-age=31536000, immutable';
@@ -65,8 +72,8 @@ export function buildManifest(directory) {
 
   return Object.fromEntries(
     names.map((name) => {
-      if (!NAME.test(name)) {
-        throw new Error(`${name}: use lowercase letters, digits, dots and dashes`);
+      if (!NAME_PATTERN.test(name)) {
+        throw new Error(`${name}: use lowercase letters, digits, dots, dashes and underscores`);
       }
       contentTypeOf(name);
       const path = join(directory, name);
@@ -90,18 +97,24 @@ function requireEnv(key) {
 }
 
 function az(args) {
-  return execFileSync('az', args, {
-    encoding: 'utf8',
-    maxBuffer: LIST_BUFFER_BYTES,
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
+  try {
+    return execFileSync('az', args, {
+      encoding: 'utf8',
+      maxBuffer: LIST_BUFFER_BYTES,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch (error) {
+    if (error.stderr?.includes('BlobAlreadyExists')) return null;
+    process.stderr.write(error.stderr ?? '');
+    throw error;
+  }
 }
 
 /** `upload` command: sends the files the container lacks as `<hash>/<name>`, overwrites none. */
 function upload() {
   const blobs = Object.entries(buildManifest(MEDIA_DIR)).map(([name, hash]) => ({
     name,
-    blob: `${hash}/${name}`,
+    blobName: `${hash}/${name}`,
   }));
   if (blobs.length === 0) return;
 
@@ -126,10 +139,11 @@ function upload() {
     'tsv',
   ]);
   const existing = new Set(listed.split('\n'));
-  const missing = blobs.filter(({ blob }) => !existing.has(blob));
+  const missing = blobs.filter(({ blobName }) => !existing.has(blobName));
 
-  for (const { name, blob } of missing) {
-    az([
+  let uploaded = 0;
+  for (const { name, blobName } of missing) {
+    const result = az([
       'storage',
       'blob',
       'upload',
@@ -137,7 +151,7 @@ function upload() {
       '--file',
       join(MEDIA_DIR, name),
       '--name',
-      blob,
+      blobName,
       '--content-type',
       contentTypeOf(name),
       '--content-cache-control',
@@ -146,16 +160,16 @@ function upload() {
       'false',
       '--only-show-errors',
     ]);
-    process.stdout.write(`uploaded ${blob}\n`);
+    if (result === null) continue;
+    uploaded += 1;
+    process.stdout.write(`uploaded ${blobName}\n`);
   }
-  process.stdout.write(
-    `${missing.length} uploaded, ${blobs.length - missing.length} already there\n`
-  );
+  process.stdout.write(`${uploaded} uploaded, ${blobs.length - uploaded} already there\n`);
 }
 
 const Command = { manifest: writeManifest, upload };
 
-if (import.meta.main) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const name = process.argv[2];
   if (!Object.hasOwn(Command, name ?? '')) {
     throw new Error(`usage: node scripts/media/sync.mjs ${Object.keys(Command).join('|')}`);

@@ -6,7 +6,7 @@ pre-commit:
       run: pnpm exec biome check --formatter-enabled=true --write {staged_files}
       stage_fixed: true
     media-manifest:
-      run: git diff --cached --quiet -- public/media || (pnpm media:manifest && git add src/features/media/manifest.json)
+      run: sh scripts/media/pre-commit.sh
 
 pre-push:
   commands:

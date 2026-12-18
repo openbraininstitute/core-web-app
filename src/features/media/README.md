@@ -4,7 +4,7 @@ Images, videos and documents the app shows. `media.openbraininstitute.org` serve
 
 ## Add a file
 
-1. Put it in `public/media/`, for example `public/media/learn/neuron.avif`. A name uses lowercase letters, digits, dots and dashes, and a file is 20 MB or smaller.
+1. Put it in `public/media/`, for example `public/media/learn/neuron.avif`. A name uses lowercase letters, digits, dots, dashes and underscores, and a file is 20 MB or smaller.
 2. Run `pnpm media:manifest`. It writes the hash of the file to `manifest.json`. The pre-commit hook also runs it when you commit.
 3. Use it:
 
@@ -16,7 +16,7 @@ Images, videos and documents the app shows. `media.openbraininstitute.org` serve
 
 4. Commit the file and `manifest.json` together.
 
-TypeScript refuses a name that `manifest.json` does not list, and a unit test fails when `manifest.json` and `public/media/` differ.
+Your editor flags a name that `manifest.json` does not list. CI does not type-check, so `mediaUrl` also throws for such a name, in `pnpm dev` too. A unit test fails when `manifest.json` and `public/media/` differ.
 
 ## Change a file
 

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { MEDIA_ORIGIN } from '@/features/media/constants';
-import { toMediaUrl } from '@/features/media/helpers';
+import { buildMediaUrl, mediaUrl } from '@/features/media/helpers';
 import manifest from '@/features/media/manifest.json';
 
 import generateConfig from '../../../next.config';
@@ -66,15 +66,21 @@ describe('the committed manifest', () => {
   });
 });
 
-describe('toMediaUrl', () => {
+describe('buildMediaUrl', () => {
   it('points to the local file in development', () => {
-    expect(toMediaUrl('learn/b.png', '3e23e8160039594a', true)).toBe('/media/learn/b.png');
+    expect(buildMediaUrl('learn/b.png', '3e23e8160039594a', true)).toBe('/media/learn/b.png');
   });
 
   it('points to the CDN copy named by its hash elsewhere', () => {
-    expect(toMediaUrl('learn/b.png', '3e23e8160039594a', false)).toBe(
+    expect(buildMediaUrl('learn/b.png', '3e23e8160039594a', false)).toBe(
       'https://media.openbraininstitute.org/3e23e8160039594a/learn/b.png'
     );
+  });
+});
+
+describe('mediaUrl', () => {
+  it('refuses a name that manifest.json does not list', () => {
+    expect(() => mediaUrl('learn/missing.png' as never)).toThrow(/manifest\.json/);
   });
 });
 

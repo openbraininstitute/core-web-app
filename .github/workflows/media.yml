@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: media-upload
+  group: media-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:

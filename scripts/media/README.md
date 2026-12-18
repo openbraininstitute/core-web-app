@@ -18,7 +18,7 @@ Reads each file in `public/media/` and writes `src/features/media/manifest.json`
 }
 ```
 
-The pre-commit hook in `lefthook.yml` runs it and stages `manifest.json` when a commit adds, changes or deletes a file in `public/media/`. A unit test fails when the committed manifest and the folder differ, which catches a commit made without the hook.
+The pre-commit hook (`pre-commit.sh`, run by `lefthook.yml`) runs it and stages `manifest.json` when a commit adds, changes or deletes a file in `public/media/`. The hook stops when `public/media/` also has untracked or unstaged files, because the manifest would list files the commit does not have. A unit test fails when the committed manifest and the folder differ, which catches a commit made without the hook.
 
 ## `upload`
 
@@ -35,6 +35,8 @@ The `Media` workflow runs it. You do not need to run it yourself.
 It does not overwrite a blob and it does not delete one. A changed file gets a new hash, so it becomes a new blob, and the old blob stays for the deployments that still point to it.
 
 With an empty `public/media/` it stops before it calls Azure.
+
+Runs of different branches can upload the same file at the same time. The slower one gets `BlobAlreadyExists` from Azure and counts the file as already there.
 
 | Needs                   | Value                                                            |
 | ----------------------- | ---------------------------------------------------------------- |
@@ -56,13 +58,14 @@ The extension must be in `ContentType` at the top of the script, because the blo
 
 Both commands stop at the first error and exit with a non-zero code.
 
-| Message                                                       | Fix                                            |
-| ------------------------------------------------------------- | ---------------------------------------------- |
-| `<name>: use lowercase letters, digits, dots and dashes`      | Rename the file                                |
-| `<name>: add ".ext" to ContentType in scripts/media/sync.mjs` | Add the extension to `ContentType`             |
-| `<name>: larger than 20 MB, compress it first`                | Compress the file                              |
-| `MEDIA_STORAGE_ACCOUNT is not set`                            | Set the variable, same for `MEDIA_CONTAINER`   |
-| `usage: node scripts/media/sync.mjs manifest\|upload`         | Pass `manifest` or `upload`                    |
-| An error from `az`                                            | Check the sign-in and the role, then run again |
+| Message                                                               | Fix                                                                  |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `<name>: use lowercase letters, digits, dots, dashes and underscores` | Rename the file                                                      |
+| `<name>: add ".ext" to ContentType in scripts/media/sync.mjs`         | Add the extension to `ContentType`                                   |
+| `<name>: larger than 20 MB, compress it first`                        | Compress the file                                                    |
+| `MEDIA_STORAGE_ACCOUNT is not set`                                    | Set the variable, same for `MEDIA_CONTAINER`                         |
+| `usage: node scripts/media/sync.mjs manifest\|upload`                 | Pass `manifest` or `upload`                                          |
+| An error from `az`                                                    | Check the sign-in and the role, then run again                       |
+| `public/media has changes that are not staged: ...` (hook)            | Stage or stash the other files in `public/media/`, then commit again |
 
 A second `upload` run is safe after a failure: it skips the blobs the first run uploaded.
