@@ -365,7 +365,10 @@ export function WalkthroughCard({
             aria-label="Pin to the side"
             title="Pin to the side, to follow it over any page"
             data-testid="learn-walkthrough-pin"
-            onClick={() => setPinned({ id: walkthrough.id, at, open: true, playing })}
+            onClick={() => {
+              setPinned({ id: walkthrough.id, at, open: true, playing });
+              setPlaying(false);
+            }}
             className={ICON_ACTION}
           >
             <RiPushpinLine className="size-[18px]" />

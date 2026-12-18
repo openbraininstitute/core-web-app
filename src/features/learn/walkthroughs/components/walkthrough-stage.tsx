@@ -159,14 +159,12 @@ export function WalkthroughStage({
   onNext,
   small = false,
   className,
-  style,
 }: {
   walkthrough: TWalkthrough;
   at: number;
   onNext: () => void;
   small?: boolean;
   className?: string;
-  style?: CSSProperties;
 }) {
   const frames = walkthroughFrames(walkthrough);
   const now = frames[at];
@@ -186,7 +184,7 @@ export function WalkthroughStage({
         'border-neutral-2 bg-neutral-1 relative overflow-hidden rounded-[14px] border [container-type:inline-size]',
         className
       )}
-      style={{ aspectRatio: `${shot.w} / ${shot.h}`, ...style }}
+      style={{ aspectRatio: `${shot.w} / ${shot.h}` }}
     >
       <div
         className={cn('absolute inset-0 transition-transform', GLIDE)}
