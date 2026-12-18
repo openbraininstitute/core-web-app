@@ -10,7 +10,10 @@ import {
   resolveFilterTargets,
 } from '@/features/data-grid/core/domain/filter-targets';
 
-import type { IFilterTarget } from '@/features/data-grid/core/domain/column-model';
+import type {
+  IFilterTarget,
+  TFilterDescription,
+} from '@/features/data-grid/core/domain/column-model';
 import type {
   IFilterEntry,
   TFilterValueLabeler,
@@ -82,4 +85,9 @@ export function summarizeFilterEntry<Row>(
   facets?: TFacets
 ): string {
   return summarizeFilter(entry, filterOptionLabeler(filterTargetForEntry(schema, entry), facets));
+}
+
+/** A description as one line of text: the sentence, or the terms joined by commas. */
+export function filterDescriptionText(description: TFilterDescription): string {
+  return typeof description === 'string' ? description : description.map((t) => t.term).join(', ');
 }

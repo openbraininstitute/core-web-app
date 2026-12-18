@@ -3,7 +3,11 @@
 import { RiArrowLeftSLine, RiArrowRightSLine, RiCheckLine } from '@remixicon/react';
 import { useMemo, useRef, useState } from 'react';
 
-import { resolveFilterPanelGroups, summarizeFilterEntry } from '@/features/data-grid/core';
+import {
+  filterDescriptionText,
+  resolveFilterPanelGroups,
+  summarizeFilterEntry,
+} from '@/features/data-grid/core';
 import { FilterEditor } from '@/features/data-grid/react/filters/filter-editor';
 import { cn } from '@/utils/css-class';
 
@@ -177,7 +181,9 @@ function AdvancedFilterList<Row>({
                 {summary ? (
                   <span className="truncate text-xs text-primary-6">{summary}</span>
                 ) : f.def.description ? (
-                  <span className="truncate text-xs text-gray-400">{f.def.description}</span>
+                  <span className="truncate text-xs text-gray-400">
+                    {filterDescriptionText(f.def.description)}
+                  </span>
                 ) : null}
               </span>
               <span className="flex shrink-0 items-center gap-1">
