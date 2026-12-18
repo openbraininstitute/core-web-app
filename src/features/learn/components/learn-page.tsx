@@ -41,6 +41,7 @@ import {
   CATEGORIES,
   DEV_DEFAULTS,
   LEARN_SECTIONS,
+  LearnSection,
   OPEN_SECTIONS,
   SELECTED_SLUGS,
   SELECTED_STYLES,
@@ -220,14 +221,14 @@ export function LearnPage({
   const [hiddenParam, setHidden] = useQueryState(
     'hide',
     parseAsArrayOf(parseAsString).withDefault([
-      'features',
-      'lectures',
-      'literature',
-      'articles',
-      'conferences',
-      'showcases',
-      'teach',
-      'standard',
+      LearnSection.Features,
+      LearnSection.Lectures,
+      LearnSection.Literature,
+      LearnSection.Articles,
+      LearnSection.Conferences,
+      LearnSection.Showcases,
+      LearnSection.Teach,
+      LearnSection.Standard,
     ])
   );
   // with every course's flag off, no Courses either; and with the `learn` flag off, only the sections everyone sees
@@ -235,7 +236,7 @@ export function LearnPage({
     ...(devSections
       ? hiddenParam.filter((k) => k !== 'none')
       : CATEGORIES.map((c) => c.key).filter((k) => !OPEN_SECTIONS.includes(k))),
-    ...(courses.length === 0 ? ['free'] : []),
+    ...(courses.length === 0 ? [LearnSection.Courses] : []),
   ];
   const showSection = (key: string, on: boolean) => {
     const base = hiddenParam.filter((k) => k !== 'none');
@@ -272,11 +273,13 @@ export function LearnPage({
   const noCourses = courses.length === 0;
   const [sectionParam, setSection] = useQueryState(
     'section',
-    parseAsStringLiteral(LEARN_SECTIONS).withDefault(noCourses ? 'glossary' : 'free')
+    parseAsStringLiteral(LEARN_SECTIONS).withDefault(
+      noCourses ? LearnSection.Glossary : LearnSection.Courses
+    )
   );
   // a section left out cannot be the one showing: the first one shown instead
   const section = hidden.includes(sectionParam)
-    ? (LEARN_SECTIONS.find((k) => !hidden.includes(k)) ?? 'glossary')
+    ? (LEARN_SECTIONS.find((k) => !hidden.includes(k)) ?? LearnSection.Glossary)
     : sectionParam;
   const [termId] = useQueryState('term');
   // the outside sections and the workflows, as the server streams them in
@@ -322,13 +325,16 @@ export function LearnPage({
     parseAsStringLiteral(LITERATURE_SORTS.map((t) => t.id)).withDefault('cited')
   );
   const [litWords, setLitWords] = useState('');
-  const transmitter = useTransmitter(articles, section === 'articles' ? articleWords : '');
+  const transmitter = useTransmitter(
+    articles,
+    section === LearnSection.Articles ? articleWords : ''
+  );
   // searched only while its section is open
   const literature = useLiterature(
     litTopic,
-    section === 'literature' ? litWords : '',
+    section === LearnSection.Literature ? litWords : '',
     litSort,
-    section === 'literature'
+    section === LearnSection.Literature
   );
   const pick = (items: TFeedItem[], id: string | null) =>
     items.find((x) => x.id === id) ?? items[0];
@@ -389,7 +395,7 @@ export function LearnPage({
   // tiles' height
   const dragFrom = useRef({ wider: null as number | null, tiles: TILES_HEIGHT });
   // only the courses' list widens, and turns into the overview
-  const onCourses = section === 'free';
+  const onCourses = section === LearnSection.Courses;
   const overviewOn = onCourses && overview;
   // the card, out of sight while the courses are over the whole page
   const panel = cn(PANEL, overviewOn && 'lg:hidden');
@@ -408,7 +414,7 @@ export function LearnPage({
   };
   const sectionLabel = CATEGORIES.find((c) => c.key === section)?.label ?? 'Learn';
   const own =
-    section === 'walkthroughs'
+    section === LearnSection.Walkthroughs
       ? `min(${LEFT.walkthroughs}px, ${LEFT.share * 100}%)`
       : `min(${LEFT.most}px, ${LEFT.share * 100}%)`;
   const listTrack =
@@ -569,7 +575,7 @@ export function LearnPage({
                 onSelect={feed[feedSection].onSelect}
                 empty={feedEmpty}
                 filters={
-                  feedSection === 'articles' ? (
+                  feedSection === LearnSection.Articles ? (
                     <div className="flex flex-col gap-[6px]">
                       <input
                         type="search"
@@ -593,7 +599,7 @@ export function LearnPage({
                           )}
                       </span>
                     </div>
-                  ) : feedSection === 'lectures' ? (
+                  ) : feedSection === LearnSection.Lectures ? (
                     <div className="flex flex-col gap-[10px]">
                       <input
                         type="search"
@@ -640,7 +646,7 @@ export function LearnPage({
                         </span>
                       </div>
                     </div>
-                  ) : feedSection === 'literature' ? (
+                  ) : feedSection === LearnSection.Literature ? (
                     <LiteratureFilters
                       topic={litTopic}
                       onTopic={setLitTopic}
@@ -653,7 +659,7 @@ export function LearnPage({
                   ) : undefined
                 }
               />
-            ) : section === 'standard' ? (
+            ) : section === LearnSection.Standard ? (
               <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
                 {/* the standard's two halves */}
                 <div className="flex shrink-0 gap-[6px] px-[4px]">
@@ -680,17 +686,17 @@ export function LearnPage({
                   <StandardIndex slug={stdSlug} onSelect={setStdSlug} />
                 )}
               </div>
-            ) : section === 'teach' ? (
+            ) : section === LearnSection.Teach ? (
               <TeachIndex selected={teach} onSelect={setTeachId} />
-            ) : section === 'tutorials' ? (
+            ) : section === LearnSection.Tutorials ? (
               <TutorialsIndex
                 tutorials={tutorials}
                 selected={tutorial}
                 onSelect={setTutorialSlug}
               />
-            ) : section === 'walkthroughs' ? (
+            ) : section === LearnSection.Walkthroughs ? (
               <WalkthroughsIndex selected={walkthrough} onSelect={setWalkthroughId} />
-            ) : section === 'glossary' ? (
+            ) : section === LearnSection.Glossary ? (
               <GlossaryIndex>{glossaryResults}</GlossaryIndex>
             ) : (
               // the courses in a faintly navy box, as Data's entity types are (entity-link-count.tsx
@@ -940,14 +946,15 @@ export function LearnPage({
                 key={`${feedSection}-${feed[feedSection].selected?.id}`}
                 item={feed[feedSection].selected}
                 source={
-                  feedSection === 'literature' && literature.source === LiteratureSource.Openalex
+                  feedSection === LearnSection.Literature &&
+                  literature.source === LiteratureSource.Openalex
                     ? OPENALEX
                     : FEED_SOURCES[feedSection]
                 }
                 empty={feedEmpty}
                 className={panel}
               />
-            ) : section === 'standard' && stdHalf === StandardHalf.Workflows ? (
+            ) : section === LearnSection.Standard && stdHalf === StandardHalf.Workflows ? (
               <WorkflowCard
                 key={workflow?.id}
                 config={workflow}
@@ -955,9 +962,9 @@ export function LearnPage({
                 pending={workflowsPending}
                 className={panel}
               />
-            ) : section === 'standard' ? (
+            ) : section === LearnSection.Standard ? (
               <StandardCard key={stdSlug} slug={stdSlug} onSelect={setStdSlug} className={panel} />
-            ) : section === 'teach' ? (
+            ) : section === LearnSection.Teach ? (
               <TeachCard
                 key={teach.id}
                 topic={teach}
@@ -965,16 +972,16 @@ export function LearnPage({
                 className={panel}
                 callout={callout}
               />
-            ) : section === 'tutorials' ? (
+            ) : section === LearnSection.Tutorials ? (
               <TutorialCard
                 tutorial={tutorial}
                 tutorials={tutorials}
                 onSelect={setTutorialSlug}
                 className={panel}
               />
-            ) : section === 'walkthroughs' && walkthrough ? (
+            ) : section === LearnSection.Walkthroughs && walkthrough ? (
               <WalkthroughCard key={walkthrough.id} walkthrough={walkthrough} className={panel} />
-            ) : section === 'glossary' ? (
+            ) : section === LearnSection.Glossary ? (
               <section
                 key={termId}
                 className={cn(panel, 'pt-[12px] pr-[44px] pb-[34px] pl-[40px] max-md:px-[20px]')}
