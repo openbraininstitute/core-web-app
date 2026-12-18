@@ -18,7 +18,7 @@ import type { TStackedSplit } from '@/features/spike-viewer/types';
  * The right column. A simulation's, and any circuit's, is boxed as a simulation's
  * results' views are: the preview in a box, and the 3D view's nodes table in one
  * of its own under it, either side of the same grab bar, which shuts either one
- * into a bar.
+ * into a bar. The two go full screen together.
  */
 export function PreviewColumn({
   boxed,
@@ -36,7 +36,7 @@ export function PreviewColumn({
   };
   children: ReactNode;
 }) {
-  const { value, shown, view, setTarget } = useSceneTablePaneHost();
+  const { value, shown, view, setTarget, setFullscreenRoot } = useSceneTablePaneHost();
   const handle = edge && (
     // A double click puts the columns back as they were. The bar sits halfway between the column
     // before and the pane: past the grid's gap (0.3125rem) the pane is inset 0.75rem.
@@ -56,25 +56,30 @@ export function PreviewColumn({
     <SceneTablePaneProvider value={value}>
       <div className="relative h-full min-h-0 min-w-0">
         {handle}
-        <StackedPanes
-          split={split}
-          bottomShare={0.4}
-          top={{
-            title: '3D View',
-            keepsSize: true,
-            boxClassName: 'overflow-hidden',
-            content: children,
-          }}
-          bottom={
-            shown
-              ? {
-                  title: tablePaneTitle(view),
-                  boxClassName: 'px-3 pt-1 pb-2',
-                  content: <div ref={setTarget} className="flex h-full min-h-0 flex-col" />,
-                }
-              : null
-          }
-        />
+        <div
+          ref={setFullscreenRoot}
+          className="h-full min-h-0 [&:fullscreen]:bg-neutral-1 [&:fullscreen]:pt-3 [&:fullscreen]:pr-3"
+        >
+          <StackedPanes
+            split={split}
+            bottomShare={0.4}
+            top={{
+              title: '3D View',
+              keepsSize: true,
+              boxClassName: 'overflow-hidden',
+              content: children,
+            }}
+            bottom={
+              shown
+                ? {
+                    title: tablePaneTitle(view),
+                    boxClassName: 'px-3 pt-1 pb-2',
+                    content: <div ref={setTarget} className="flex h-full min-h-0 flex-col" />,
+                  }
+                : null
+            }
+          />
+        </div>
       </div>
     </SceneTablePaneProvider>
   );

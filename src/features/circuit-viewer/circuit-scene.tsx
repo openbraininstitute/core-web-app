@@ -147,6 +147,7 @@ interface ICircuitSceneOptions {
    * Element the fullscreen button blows up. The host owns it because the scene
    * is only part of the view: blowing it up alone would leave the preview's
    * designer image, or spike replay's raster, outside the fullscreen element.
+   * Where the host lays the table in a pane, the element holding both goes instead.
    * Omit to leave the button out.
    */
   fullscreen?: { target: HTMLElement | null };
@@ -899,7 +900,11 @@ export function CircuitScene({
             ? { active: showTable, onToggle: handleToggleTable }
             : undefined
         }
-        fullscreen={fullscreen}
+        fullscreen={
+          paneTable?.fullscreenRoot && fullscreen
+            ? { target: paneTable.fullscreenRoot }
+            : fullscreen
+        }
         colorByTarget={colorByTarget}
         colorByNoneLabel={colorByNoneLabel}
         legendSlotRef={setLegendSlot}
