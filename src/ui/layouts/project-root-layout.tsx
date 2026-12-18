@@ -17,6 +17,7 @@ type Props = {
 
 export function ProjectAccess({ children }: Props) {
   const { virtualLabId, projectId } = useWorkspace();
+  useNextStepOnboarding({ condition: true, tour: projectTour });
   const { hasWorkspaceAccess, error } = useSuspenseWorkspaceAccessControl({
     virtualLabId,
     projectId,
@@ -30,7 +31,6 @@ export function ProjectAccess({ children }: Props) {
 }
 
 export function ProjectRootLayout({ children }: Props) {
-  useNextStepOnboarding({ condition: true, tour: projectTour });
   // no rail for the AI assistant while it is closed and the top menu has its button: no column for it
   const aiButton = useFlag(aiButtonFlag.key);
   const { isCollapsed } = usePanelState();
