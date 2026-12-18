@@ -107,14 +107,19 @@ async function check() {
   for (const { id, spec } of await readAll()) {
     if (!spec) continue;
     const manifest = await readManifest(id);
-    if (!manifest || shapeOf(manifest.spec) !== shapeOf(spec)) {
+    const fresh = manifest && shapeOf(manifest.spec) === shapeOf(spec);
+    if (!fresh) {
       behind++;
       const why = manifest ? 'its steps changed' : 'not generated yet';
       console.log(`• ${id}: ${why}, run: pnpm walkthroughs generate ${id}`);
-    } else if (JSON.stringify(manifest.spec) !== JSON.stringify(spec)) {
-      await writeManifest({ ...manifest, spec });
-      console.log(`✓ ${id}: words updated (no new screenshots needed)`);
-    } else console.log(`✓ ${id}`);
+      continue;
+    }
+    if (JSON.stringify(manifest.spec) === JSON.stringify(spec)) {
+      console.log(`✓ ${id}`);
+      continue;
+    }
+    await writeManifest({ ...manifest, spec });
+    console.log(`✓ ${id}: words updated (no new screenshots needed)`);
   }
   const specs = new Set(await specIds());
   for (const file of await readdir(GENERATED_DIR))

@@ -1,4 +1,3 @@
-// Node runs this file as is: relative imports with their `.ts`, nothing from `@/`.
 import { z } from 'zod';
 
 import { TargetKind, WALKTHROUGH_ID, WalkthroughAction } from './constants.ts';

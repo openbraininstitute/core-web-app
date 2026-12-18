@@ -1,6 +1,6 @@
 import { match } from 'ts-pattern';
 
-import { TARGET_KIND_SELECTOR } from '../constants.ts';
+import { TARGET_KIND_SELECTOR, TargetForm } from '../constants.ts';
 import { describeTarget, kebab, targetOf } from '../helpers.ts';
 import { closest, orList } from './helpers.ts';
 
@@ -24,7 +24,7 @@ const outermost = (css: string) => `:is(${css}):not(:is(${css}) *)`;
 
 function ways(target: TTargetForm): TTargetWay[] {
   return match(target)
-    .with({ form: 'text' }, ({ value }) => [
+    .with({ form: TargetForm.Text }, ({ value }) => [
       {
         what: 'a button, link, tab or field named',
         find: (s: TTargetScope) =>
@@ -51,20 +51,20 @@ function ways(target: TTargetForm): TTargetWay[] {
       { what: 'the test id', find: (s: TTargetScope) => s.getByTestId(kebab(value)) },
       { what: 'the text', find: (s: TTargetScope) => s.getByText(value, { exact: true }) },
     ])
-    .with({ form: 'kind' }, ({ value }) => [
+    .with({ form: TargetForm.Kind }, ({ value }) => [
       { what: 'a', find: (s: TTargetScope) => s.locator(outermost(TARGET_KIND_SELECTOR[value])) },
     ])
-    .with({ form: 'id' }, ({ value }) => [
+    .with({ form: TargetForm.Id }, ({ value }) => [
       {
         what: 'the id',
         find: (s: TTargetScope) =>
           s.locator(`[data-testid=${quoted(value)}], [id=${quoted(value)}]`),
       },
     ])
-    .with({ form: 'selector' }, ({ value }) => [
+    .with({ form: TargetForm.Selector }, ({ value }) => [
       { what: 'the selector', find: (s: TTargetScope) => s.locator(value) },
     ])
-    .with({ form: 'area' }, () => [])
+    .with({ form: TargetForm.Area }, () => [])
     .exhaustive();
 }
 
@@ -166,7 +166,7 @@ export async function findTarget(
 ): Promise<Locator> {
   const scope: TTargetScope = action.inside ? await findArea(page, page, action.inside) : page;
   const target = targetOf(action.target);
-  if (target.form === 'area') return findArea(page, scope, target.value);
+  if (target.form === TargetForm.Area) return findArea(page, scope, target.value);
   const end = Date.now() + timeout;
   for (;;) {
     for (const way of ways(target)) {
@@ -192,7 +192,7 @@ export async function findTarget(
     if (Date.now() > end) break;
     await page.waitForTimeout(250);
   }
-  const like = target.form === 'text' ? closest(target.value, await pageNames(page)) : [];
+  const like = target.form === TargetForm.Text ? closest(target.value, await pageNames(page)) : [];
   throw new TargetError(
     `nothing on the page matches ${describeTarget(action.target)}.${like.length ? ` Closest: ${orList(like.map(quoted))}.` : ''}`
   );

@@ -6,6 +6,14 @@ export const WalkthroughAction = {
   Highlight: 'highlight',
 } as const;
 
+export const TargetForm = {
+  Text: 'text',
+  Area: 'area',
+  Kind: 'kind',
+  Id: 'id',
+  Selector: 'selector',
+} as const;
+
 export const TargetKind = {
   Table: 'table',
   List: 'list',

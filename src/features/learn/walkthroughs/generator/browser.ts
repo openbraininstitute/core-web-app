@@ -152,7 +152,7 @@ export function watchNetwork(page: Page, stale = 10_000) {
       let calm = Date.now();
       while (Date.now() < end) {
         if (busy()) calm = Date.now();
-        else if (Date.now() - calm >= idle) return;
+        if (Date.now() - calm >= idle) return;
         await new Promise((r) => setTimeout(r, 100));
       }
     },

@@ -16,7 +16,6 @@ export function parseWalkthroughs(modules: Record<string, unknown>): TWalkthroug
     .sort((a, b) => a.spec.title.localeCompare(b.spec.title));
 }
 
-// shortcut: every manifest is in the bundle (a few KB each); load steps on open past ~20 walkthroughs
 export const WALKTHROUGHS = parseWalkthroughs(
   import.meta.glob<unknown>('./generated/*.json', { eager: true })
 );

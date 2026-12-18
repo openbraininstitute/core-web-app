@@ -1,6 +1,6 @@
 import { stringify } from 'yaml';
 
-import { TARGET_KIND_SELECTOR } from '../constants.ts';
+import { TARGET_KIND_SELECTOR, TargetForm } from '../constants.ts';
 import { findTarget } from './targets.ts';
 
 import type { BrowserContext, Page } from 'playwright';
@@ -16,11 +16,11 @@ function pickerOverlay() {
     const layer = 'position:fixed;z-index:2147483647;font:13px/1.4 system-ui,sans-serif;';
     const button = document.createElement('button');
     button.textContent = 'Pick an element';
-    button.style.cssText = `${layer}left:12px;bottom:12px;padding:8px 14px;border-radius:999px;border:0;background:#002766;color:#fff;cursor:pointer;box-shadow:0 6px 16px rgb(0 0 0/.25)`;
+    button.style.cssText = `${layer}left:12px;bottom:12px;padding:8px 14px;border-radius:999px;border:0;background:var(--color-primary-9);color:var(--color-white);cursor:pointer;box-shadow:0 6px 16px color-mix(in srgb,var(--color-primary-10) 25%,transparent)`;
     const outline = document.createElement('div');
-    outline.style.cssText = `${layer}pointer-events:none;border:2px solid #52c41a;background:rgb(82 196 26/.12);border-radius:4px;display:none`;
+    outline.style.cssText = `${layer}pointer-events:none;border:2px solid var(--color-secondary-2);background:color-mix(in srgb,var(--color-secondary-2) 12%,transparent);border-radius:4px;display:none`;
     const tip = document.createElement('div');
-    tip.style.cssText = `${layer}left:12px;bottom:56px;max-width:460px;padding:8px 12px;border-radius:10px;background:#fff;color:#002766;box-shadow:0 6px 16px rgb(0 0 0/.25);white-space:pre-wrap;display:none`;
+    tip.style.cssText = `${layer}left:12px;bottom:56px;max-width:460px;padding:8px 12px;border-radius:10px;background:var(--color-white);color:var(--color-primary-9);box-shadow:0 6px 16px color-mix(in srgb,var(--color-primary-10) 25%,transparent);white-space:pre-wrap;display:none`;
     document.body.append(button, outline, tip);
 
     let on = false;
@@ -184,7 +184,7 @@ async function bestTarget(page: Page) {
         { picked: PICKED, words }
       )
       .catch(() => false);
-    if (same) return { target, weak: typeof target === 'object' && 'selector' in target };
+    if (same) return { target, weak: typeof target === 'object' && TargetForm.Selector in target };
   }
   return null;
 }
@@ -195,8 +195,11 @@ export async function pick(context: BrowserContext, startUrl: string): Promise<v
   await context.exposeBinding('__walkthroughPicked', async ({ page }) => {
     const best = await bestTarget(page);
     const line = best ? stringify({ target: best.target }).trim() : '';
+    const weak = best?.weak
+      ? '\nWeak target: it breaks if the page changes. Ask an engineer for a data-testid.'
+      : '';
     const message = best
-      ? `${line}\n\nCopied: paste it under the action.${best.weak ? '\nWeak target: it breaks if the page changes. Ask an engineer for a data-testid.' : ''}`
+      ? `${line}\n\nCopied: paste it under the action.${weak}`
       : 'No target finds that element alone: try ↑ to pick a larger one.';
     console.log(`\n${message}`);
     if (best)

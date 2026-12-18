@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 
 import { LineCounter, parseDocument } from 'yaml';
 
-import { WALKTHROUGH_ID } from '../constants.ts';
+import { TargetForm, WALKTHROUGH_ID } from '../constants.ts';
 import { SpecSchema } from '../schema.ts';
 import { closest, orList, placeOf } from './helpers.ts';
 import { SPECS_DIR, specFile } from './paths.ts';
@@ -13,7 +13,7 @@ import type { TSpecRead } from '../types.ts';
 const KNOWN_KEYS = [
   ...['title', 'description', 'page', 'sections', 'steps', 'actions'],
   ...['action', 'target', 'value', 'inside', 'number', 'at', 'x', 'y'],
-  ...['text', 'area', 'kind', 'id', 'selector'],
+  ...Object.values(TargetForm),
 ];
 
 export async function specIds(): Promise<string[]> {

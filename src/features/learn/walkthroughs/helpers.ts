@@ -1,4 +1,3 @@
-// Node runs this file as is: relative imports only.
 import { match } from 'ts-pattern';
 
 import {
@@ -7,6 +6,7 @@ import {
   FRAME_TIME,
   HOME_PAGE,
   IMAGE_ROOT,
+  TargetForm,
   WalkthroughAction,
 } from './constants.ts';
 
@@ -22,19 +22,22 @@ import type {
 
 /** The target's one form; plain words become `text`. */
 export function targetOf(target: TWalkthroughTarget): TTargetForm {
-  if (typeof target === 'string') return { form: 'text', value: target };
-  const [form, value] = Object.entries(target).find(([, v]) => v !== undefined) ?? ['text', ''];
+  if (typeof target === 'string') return { form: TargetForm.Text, value: target };
+  const [form, value] = Object.entries(target).find(([, v]) => v !== undefined) ?? [
+    TargetForm.Text,
+    '',
+  ];
   return { form, value } as TTargetForm;
 }
 
 export function describeTarget(target: TWalkthroughTarget): string {
   const { form, value } = targetOf(target);
   return match(form)
-    .with('text', () => `"${value}"`)
-    .with('area', () => `the "${value}" area`)
-    .with('kind', () => `the ${value}`)
-    .with('id', () => `the element with id "${value}"`)
-    .with('selector', () => `\`${value}\``)
+    .with(TargetForm.Text, () => `"${value}"`)
+    .with(TargetForm.Area, () => `the "${value}" area`)
+    .with(TargetForm.Kind, () => `the ${value}`)
+    .with(TargetForm.Id, () => `the element with id "${value}"`)
+    .with(TargetForm.Selector, () => `\`${value}\``)
     .exhaustive();
 }
 

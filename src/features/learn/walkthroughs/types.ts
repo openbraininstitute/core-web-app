@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import type {
   PdfFont,
   ResizeSide,
+  TargetForm,
   TargetKind,
   WalkthroughAction,
   WalkthroughView,
@@ -30,11 +31,11 @@ export type TWalkthroughMark = z.infer<typeof MarkSchema>;
 export type TWalkthroughBox = TWalkthroughMark['box'];
 
 export type TTargetForm =
-  | { form: 'text'; value: string }
-  | { form: 'area'; value: string }
-  | { form: 'kind'; value: TTargetKind }
-  | { form: 'id'; value: string }
-  | { form: 'selector'; value: string };
+  | { form: typeof TargetForm.Text; value: string }
+  | { form: typeof TargetForm.Area; value: string }
+  | { form: typeof TargetForm.Kind; value: TTargetKind }
+  | { form: typeof TargetForm.Id; value: string }
+  | { form: typeof TargetForm.Selector; value: string };
 
 export type TWalkthroughFrame = TWalkthroughActionSpec &
   TWalkthroughMark & {
