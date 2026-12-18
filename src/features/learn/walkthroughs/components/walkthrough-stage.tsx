@@ -112,34 +112,43 @@ function ClickRipple({ style }: { style: CSSProperties }) {
   );
 }
 
-function FrameFill({ time, left, width }: { time: number | null; left: string; width: string }) {
+const share = (part: number) => `scaleX(${part})`;
+
+/** The walkthrough's progress under the stage; while playing it grows on, frame by frame, in one clock with the autoplay. */
+export function WalkthroughProgress({
+  at,
+  count,
+  time,
+  className,
+}: {
+  at: number;
+  count: number;
+  time: number | null;
+  className?: string;
+}) {
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!bar.current || time === null) return;
-    const fill = bar.current.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
-      duration: time,
-      easing: 'linear',
-      fill: 'forwards',
-    });
-    return () => fill.cancel();
-  }, [time]);
+    const grow = bar.current.animate(
+      [{ transform: share(at / count) }, { transform: share((at + 1) / count) }],
+      {
+        duration: time,
+        easing: 'linear',
+        fill: 'forwards',
+      }
+    );
+    return () => grow.cancel();
+  }, [at, count, time]);
   return (
     <div
-      ref={bar}
-      className="bg-primary-8/60 absolute inset-y-0 origin-left scale-x-0"
-      style={{ left, width }}
-    />
-  );
-}
-
-function FrameProgress({ at, count, time }: { at: number; count: number; time: number | null }) {
-  return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-white/40">
+      data-testid="learn-walkthrough-progress"
+      className={cn('bg-neutral-2 h-[4px] shrink-0 overflow-hidden rounded-full', className)}
+    >
       <div
-        className="bg-primary-8 absolute inset-y-0 left-0 transition-[width] duration-300"
-        style={{ width: pct(at, count) }}
+        ref={bar}
+        className="bg-green-main h-full origin-left transition-transform duration-300"
+        style={{ transform: share(at === count - 1 ? 1 : at / count) }}
       />
-      <FrameFill key={at} time={time} left={pct(at, count)} width={pct(1, count)} />
     </div>
   );
 }
@@ -148,7 +157,6 @@ export function WalkthroughStage({
   walkthrough,
   at,
   onNext,
-  playing = null,
   small = false,
   className,
   style,
@@ -156,8 +164,6 @@ export function WalkthroughStage({
   walkthrough: TWalkthrough;
   at: number;
   onNext: () => void;
-  /** How long this frame stays while playing, ms; null when paused. */
-  playing?: number | null;
   small?: boolean;
   className?: string;
   style?: CSSProperties;
@@ -258,7 +264,6 @@ export function WalkthroughStage({
           <WalkthroughCallout frame={words} />
         </div>
       )}
-      <FrameProgress at={at} count={frames.length} time={playing} />
     </div>
   );
 }
@@ -266,11 +271,13 @@ export function WalkthroughStage({
 export function PlayButton({
   playing,
   onClick,
+  disabled,
   testId,
   className,
 }: {
   playing: boolean;
   onClick: () => void;
+  disabled?: boolean;
   testId: string;
   className?: string;
 }) {
@@ -281,6 +288,7 @@ export function PlayButton({
       data-testid={testId}
       aria-label={playing ? 'Pause' : 'Play'}
       aria-pressed={playing}
+      disabled={disabled}
       title={playing ? 'Pause' : 'Play it through'}
       onClick={onClick}
       className={cn(

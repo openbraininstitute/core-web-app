@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { type Ref, useState } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
 
 import { Skeleton } from '@/ui/molecules/skeleton';
@@ -10,11 +10,18 @@ pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/b
 const DOCUMENT_OPTIONS = { standardFontDataUrl: '/standard_fonts/' };
 const DRAWN_WIDTH = 1400;
 
-export default function WalkthroughPdfView({ url }: { url: string }) {
+export default function WalkthroughPdfView({
+  url,
+  scrollerRef,
+}: {
+  url: string;
+  scrollerRef?: Ref<HTMLDivElement | null>;
+}) {
   const [pages, setPages] = useState(0);
   return (
     <Document
       file={url}
+      inputRef={scrollerRef}
       options={DOCUMENT_OPTIONS}
       onLoadSuccess={({ numPages }) => setPages(numPages)}
       loading={<Skeleton className="aspect-[842/595] w-full rounded-[14px]" />}

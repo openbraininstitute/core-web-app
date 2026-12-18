@@ -13,12 +13,13 @@ import { WheelGesturesPlugin } from 'embla-carousel-wheel-gestures';
 import { useAtom } from 'jotai';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { config } from '@/config';
 import { listBox } from '@/features/learn/helpers';
 import {
   PlayButton,
+  WalkthroughProgress,
   WalkthroughStage,
 } from '@/features/learn/walkthroughs/components/walkthrough-stage';
 import { WalkthroughView } from '@/features/learn/walkthroughs/constants';
@@ -58,9 +59,9 @@ const VIEW_LABEL: Record<TWalkthroughView, string> = {
 };
 
 const STAGE = 'flex items-center justify-center lg:min-h-0 lg:flex-1 lg:[container-type:size]';
+const BAR_SPACE = 12;
 const fitted = (w: number, h: number) => ({
-  aspectRatio: `${w} / ${h}`,
-  width: `min(100%, calc(100cqh * ${w} / ${h}))`,
+  width: `min(100%, calc((100cqh - ${BAR_SPACE}px) * ${w} / ${h}))`,
 });
 
 const STRIP_OPTIONS = {
@@ -212,6 +213,15 @@ export function WalkthroughCard({
     setPlaying,
   });
   const pdf = useWalkthroughPdf(walkthrough, view === WalkthroughView.Pdf);
+  const steps = view === WalkthroughView.Steps;
+  const pdfPages = useRef<HTMLDivElement>(null);
+  const turnPage = (by: number) => {
+    const strip = pdfPages.current;
+    const page = strip?.firstElementChild;
+    if (!strip || !(page instanceof HTMLElement)) return;
+    const gap = Number.parseFloat(getComputedStyle(strip).columnGap) || 0;
+    strip.scrollBy({ left: by * (page.offsetWidth + gap), behavior: 'smooth' });
+  };
   const tryIt = pageHref(spec.page, `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}`);
 
   const [strip, setStrip] = useState<CarouselApi>();
@@ -292,6 +302,13 @@ export function WalkthroughCard({
           <h1 className="text-primary-9 text-[28px] leading-[34px] font-bold">{spec.title}</h1>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-[8px]">
+          <PlayButton
+            playing={playing}
+            onClick={play}
+            disabled={!steps}
+            testId="learn-walkthrough-play"
+            className={cn(ICON_ACTION, 'text-[16px]')}
+          />
           <PillTabs value={view} onValueChange={(v) => setView(v as TWalkthroughView)}>
             <PillTabsList className="border-neutral-2 h-auto rounded-full border bg-transparent p-[3px]">
               {Object.values(WalkthroughView).map((v) => (
@@ -306,57 +323,48 @@ export function WalkthroughCard({
               ))}
             </PillTabsList>
           </PillTabs>
-          {view === WalkthroughView.Pdf && pdf.url && (
+          <Button
+            variant="outline"
+            data-testid="learn-walkthrough-back"
+            disabled={steps && at === 0}
+            onClick={() => (steps ? setAt((i) => Math.max(i - 1, 0)) : turnPage(-1))}
+            className={ACTION_GHOST}
+          >
+            <RiArrowLeftLine className="size-[16px]" />
+            Back
+          </Button>
+          {steps && last ? (
             <Button asChild className={ACTION_GO}>
-              <a
-                href={pdf.url}
-                download={`${walkthrough.id}.pdf`}
-                data-testid="learn-walkthrough-download"
-              >
-                <RiDownloadLine className="size-[16px]" />
-                Download
-              </a>
+              <Link href={tryIt} data-testid="learn-walkthrough-try">
+                Try it yourself
+                <RiArrowRightLine className="size-[16px]" />
+              </Link>
+            </Button>
+          ) : (
+            <Button
+              data-testid="learn-walkthrough-next"
+              onClick={() => (steps ? next() : turnPage(1))}
+              className={ACTION_DARK}
+            >
+              Next
+              <RiArrowRightLine className="size-[16px]" />
             </Button>
           )}
-          {view === WalkthroughView.Steps && (
-            <>
-              <PlayButton
-                playing={playing}
-                onClick={play}
-                testId="learn-walkthrough-play"
-                className={cn(ICON_ACTION, 'text-[16px]')}
-              />
-              <Button
-                variant="outline"
-                data-testid="learn-walkthrough-back"
-                disabled={at === 0}
-                onClick={() => setAt((i) => Math.max(i - 1, 0))}
-                className={ACTION_GHOST}
-              >
-                <RiArrowLeftLine className="size-[16px]" />
-                Back
-              </Button>
-              {last ? (
-                <Button asChild className={ACTION_GO}>
-                  <Link href={tryIt} data-testid="learn-walkthrough-try">
-                    Try it yourself
-                    <RiArrowRightLine className="size-[16px]" />
-                  </Link>
-                </Button>
-              ) : (
-                <Button data-testid="learn-walkthrough-next" onClick={next} className={ACTION_DARK}>
-                  Next
-                  <RiArrowRightLine className="size-[16px]" />
-                </Button>
-              )}
-            </>
-          )}
+          <Button
+            data-testid="learn-walkthrough-download"
+            disabled={pdf.saving}
+            onClick={pdf.download}
+            className={ACTION_GO}
+          >
+            <RiDownloadLine className="size-[16px]" />
+            Download
+          </Button>
           <Button
             variant="outline"
             aria-label="Pin to the side"
             title="Pin to the side, to follow it over any page"
             data-testid="learn-walkthrough-pin"
-            onClick={() => setPinned({ id: walkthrough.id, at, open: false, playing })}
+            onClick={() => setPinned({ id: walkthrough.id, at, open: true, playing })}
             className={ICON_ACTION}
           >
             <RiPushpinLine className="size-[18px]" />
@@ -369,7 +377,7 @@ export function WalkthroughCard({
           data-testid="learn-walkthrough-pdf"
           className="lg:min-h-0 lg:flex-1 lg:[container-type:size]"
         >
-          {pdf.url && <WalkthroughPdfView url={pdf.url} />}
+          {pdf.url && <WalkthroughPdfView url={pdf.url} scrollerRef={pdfPages} />}
           {!pdf.url && !pdf.failed && (
             <Skeleton className="aspect-[842/595] w-full rounded-[14px]" />
           )}
@@ -383,13 +391,15 @@ export function WalkthroughCard({
       {view === WalkthroughView.Steps && (
         <>
           <div className={STAGE}>
-            <WalkthroughStage
-              walkthrough={walkthrough}
-              at={at}
-              onNext={next}
-              playing={time}
-              style={fitted(shot.w, shot.h)}
-            />
+            <div className="flex flex-col gap-[8px]" style={fitted(shot.w, shot.h)}>
+              <WalkthroughStage
+                walkthrough={walkthrough}
+                at={at}
+                onNext={next}
+                className="w-full"
+              />
+              <WalkthroughProgress at={at} count={frames.length} time={time} />
+            </div>
           </div>
 
           <Carousel

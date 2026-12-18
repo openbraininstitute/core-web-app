@@ -3,7 +3,6 @@
 import {
   RiArrowLeftLine,
   RiArrowRightLine,
-  RiBookOpenLine,
   RiFootprintFill,
   RiSubtractLine,
   RiUnpinLine,
@@ -17,14 +16,12 @@ import {
   useDragControls,
   useMotionValue,
 } from 'motion/react';
-import Link from 'next/link';
 import { Fragment, type PointerEvent, type ReactNode, useRef, useState } from 'react';
 
-import { config } from '@/config';
-import { learnPagePath } from '@/features/learn/courses/catalogue';
 import {
   PlayButton,
   WalkthroughCallout,
+  WalkthroughProgress,
   WalkthroughStage,
 } from '@/features/learn/walkthroughs/components/walkthrough-stage';
 import { ResizeSide } from '@/features/learn/walkthroughs/constants';
@@ -32,7 +29,6 @@ import { WALKTHROUGHS } from '@/features/learn/walkthroughs/content';
 import { stepTitle, walkthroughFrames } from '@/features/learn/walkthroughs/helpers';
 import { useAutoplay } from '@/features/learn/walkthroughs/hooks/use-autoplay';
 import { pinnedWalkthroughAtom } from '@/features/learn/walkthroughs/pinned';
-import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { usePanelState } from '@/ui/segments/ai/hooks';
 import { cn } from '@/utils/css-class';
@@ -82,7 +78,6 @@ function PinnedPanel({
   walkthrough: TWalkthrough;
 }) {
   const setPinned = useSetAtom(pinnedWalkthroughAtom);
-  const { virtualLabId, projectId } = useWorkspace();
   const { isFullscreen } = usePanelState();
   const bounds = useRef<HTMLDivElement>(null);
   const drag = useDragControls();
@@ -147,7 +142,6 @@ function PinnedPanel({
     handle.addEventListener('pointerup', onEnd);
     handle.addEventListener('pointercancel', onEnd);
   };
-  const learn = `${learnPagePath(config.ROOT_ROUTE, virtualLabId, projectId)}?section=walkthroughs&walkthrough=${walkthrough.id}`;
 
   return (
     <div
@@ -188,16 +182,6 @@ function PinnedPanel({
                   </span>
                   <span className="text-[11px] leading-[15px] text-white/70">{step}</span>
                 </span>
-                <Button variant="ghost" asChild className={HEADER_BUTTON}>
-                  <Link
-                    href={learn}
-                    aria-label="Open in Learn"
-                    title="Open in Learn"
-                    onPointerDown={(e) => e.stopPropagation()}
-                  >
-                    <RiBookOpenLine className="size-[17px]" />
-                  </Link>
-                </Button>
                 <HeaderButton
                   label="Unpin"
                   testId="pinned-walkthrough-unpin"
@@ -218,9 +202,14 @@ function PinnedPanel({
                   walkthrough={walkthrough}
                   at={at}
                   onNext={() => goTo(at + 1)}
-                  playing={time}
                   small
                   className="w-full rounded-[10px]"
+                />
+                <WalkthroughProgress
+                  at={at}
+                  count={frames.length}
+                  time={time}
+                  className="-mt-[4px]"
                 />
                 <div
                   data-testid="pinned-walkthrough-text"
