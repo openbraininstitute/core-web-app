@@ -1,0 +1,65 @@
+# Media sync
+
+`sync.mjs` connects the files in `public/media/` to the blob container behind `media.openbraininstitute.org`. It has two commands.
+
+To add or change a media file, follow [`src/features/media/README.md`](../../src/features/media/README.md). This page describes the script.
+
+## `manifest`
+
+```bash
+pnpm media:manifest
+```
+
+Reads each file in `public/media/` and writes `src/features/media/manifest.json`: the file name, and the first 16 characters of its SHA-256 hash.
+
+```json
+{
+  "learn/neuron.avif": "3e23e8160039594a"
+}
+```
+
+You run it after you add, change or delete a file, and you commit the result. A unit test fails when the committed manifest and the folder differ.
+
+## `upload`
+
+```bash
+MEDIA_STORAGE_ACCOUNT=obicorewebmedia MEDIA_CONTAINER=media node scripts/media/sync.mjs upload
+```
+
+The `Media` workflow runs it. You do not need to run it yourself.
+
+1. It hashes the files in `public/media/` again. It does not read `manifest.json`.
+2. It lists the blobs in the container, one request.
+3. It uploads each file the container does not have, as `<hash>/<name>`, with its content type and a one-year `immutable` cache header.
+
+It does not overwrite a blob and it does not delete one. A changed file gets a new hash, so it becomes a new blob, and the old blob stays for the deployments that still point to it.
+
+With an empty `public/media/` it stops before it calls Azure.
+
+| Needs                   | Value                                                            |
+| ----------------------- | ---------------------------------------------------------------- |
+| `MEDIA_STORAGE_ACCOUNT` | Name of the storage account                                      |
+| `MEDIA_CONTAINER`       | Name of the blob container                                       |
+| `az`                    | Signed in, with `Storage Blob Data Contributor` on the container |
+
+## File names
+
+A name is the path under `public/media/`. Each part starts with a lowercase letter or a digit, then lowercase letters, digits, dots, dashes and underscores. `learn/neuron-01.avif` passes. `Learn/Neuron 01.avif` does not.
+
+The script skips a file whose name starts with a dot, such as `.DS_Store`.
+
+The extension must be in `ContentType` at the top of the script, because the blob needs a content type. To allow a new file type, add its extension and content type there.
+
+## Errors
+
+Both commands stop at the first error and exit with a non-zero code.
+
+| Message                                                       | Fix                                            |
+| ------------------------------------------------------------- | ---------------------------------------------- |
+| `<name>: use lowercase letters, digits, dots and dashes`      | Rename the file                                |
+| `<name>: add ".ext" to ContentType in scripts/media/sync.mjs` | Add the extension to `ContentType`             |
+| `MEDIA_STORAGE_ACCOUNT is not set`                            | Set the variable, same for `MEDIA_CONTAINER`   |
+| `usage: node scripts/media/sync.mjs manifest\|upload`         | Pass `manifest` or `upload`                    |
+| An error from `az`                                            | Check the sign-in and the role, then run again |
+
+A second `upload` run is safe after a failure: it skips the blobs the first run uploaded.

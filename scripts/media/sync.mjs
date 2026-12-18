@@ -26,6 +26,7 @@ const ContentType = {
   '.webp': 'image/webp',
 };
 
+/** The folder the media files live in, `public/media/`. */
 export const MEDIA_DIR = join(ROOT, 'public/media');
 
 function contentTypeOf(name) {
@@ -40,6 +41,7 @@ function hashOf(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, HASH_LENGTH);
 }
 
+/** Maps each file name under `directory` to the first 16 hex characters of its SHA-256. */
 export function buildManifest(directory) {
   if (!existsSync(directory)) return {};
 
@@ -59,6 +61,7 @@ export function buildManifest(directory) {
   );
 }
 
+/** `manifest` command: writes the manifest of `public/media/` to `manifest.json`. */
 function writeManifest() {
   writeFileSync(MANIFEST_PATH, `${JSON.stringify(buildManifest(MEDIA_DIR), null, 2)}\n`);
 }
@@ -77,6 +80,7 @@ function az(args) {
   });
 }
 
+/** `upload` command: sends the files the container lacks as `<hash>/<name>`, overwrites none. */
 function upload() {
   const blobs = Object.entries(buildManifest(MEDIA_DIR)).map(([name, hash]) => ({
     name,
