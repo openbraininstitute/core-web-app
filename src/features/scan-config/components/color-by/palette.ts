@@ -441,18 +441,12 @@ export function recedeMarkerColor(color: string, background: string): string {
   }
 }
 
-/**
- * Push a location marker back harder than {@link recedeMarkerColor}, so the strategy in focus clearly stands out.
- *
- * On a light canvas it is mixed further towards the background with less desaturation: a heavily desaturated mid
- * tone lands on the neutral grey of a lone cell's soma ({@link SECTION_TYPE_COLORS}.soma), so it keeps a pastel hint
- * of its hue and sits lighter than the soma. On a dark canvas the result is already far from any soma colour.
- * Tuning knobs: the desaturation and the mix, per background.
- */
+/** Desaturation and mix towards the background of {@link dimMarkerColor}, per background. */
 const MUTED_DESATURATE_LIGHT = 1;
 const MUTED_MIX_LIGHT = 0.7;
 const MUTED_DESATURATE_DARK = 1.2;
 const MUTED_MIX_DARK = 0.5;
+/** A location marker's colour pushed back harder than {@link recedeMarkerColor}, keeping a hint of its hue. */
 export function dimMarkerColor(color: string, background: string): string {
   try {
     const light = !backgroundIsDark(background);
@@ -514,8 +508,8 @@ export function morphologyLocationsNeuronColor(nodeId: number): string {
 }
 
 /**
- * A block's markers as drawn: its own colour while it is the emphasised block, or while no block is
- * (`emphasized` undefined: idle), and the muted, hue-keeping colour otherwise. The legend and the viewer both use this.
+ * A block's markers as drawn: its own colour while it is the open block or no block is open (`openEntry`
+ * undefined), and the dimmed colour otherwise.
  */
 export function morphologyLocationMarkerColor(
   entry: string,

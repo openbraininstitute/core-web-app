@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { match } from 'ts-pattern';
 
 import { CANVAS_LIGHT, normalizeCanvasBackground } from './contrast';
-
-import type { CircuitRepresentation, MorphologyLocationSize, ViewerConfig } from './types';
+import {
+  type CircuitRepresentation,
+  type MorphologyLocationSize,
+  MorphologyLocationSizeDict,
+  type ViewerConfig,
+} from './types';
 
 // v2: `colorByProperty` went from `string | null` to a per-population record.
 const STORAGE_PREFIX = 'obi:circuit-viewer-config:v2:';
@@ -35,37 +40,38 @@ export const DEFAULT_SOMA_SIZE_SCALE = 1;
 export const DEFAULT_ELECTRODE_RADIUS = 5;
 
 /** The size a morphology-location marker is drawn at unless the user picks another. */
-export const DEFAULT_MORPHOLOGY_LOCATION_SIZE: MorphologyLocationSize = 'medium';
-/**
- * What each marker size does to the automatic dot sizes (screen pixels by state and density, and the least share of
- * the section when zoomed in, and the floor). Small, Medium and Large are 1, 1.6 and 2.4 times
- * every marker's size, selected or not: steps of 1.5x are clearly apart, and each preset is one step above the
- * former 0.8 / 1 / 1.6, which tested too small. The cap on the section share is on the look scale, so it never levels the steps.
- */
+export const DEFAULT_MORPHOLOGY_LOCATION_SIZE: MorphologyLocationSize =
+  MorphologyLocationSizeDict.Medium;
+
+/** Factor on the automatic marker sizes (pixel sizes, floor and section share) for each size. */
 export const MORPHOLOGY_LOCATION_SIZE_SCALE: Record<MorphologyLocationSize, number> = {
-  small: 1,
-  medium: 1.6,
-  large: 2.4,
+  [MorphologyLocationSizeDict.Small]: 1,
+  [MorphologyLocationSizeDict.Medium]: 1.6,
+  [MorphologyLocationSizeDict.Large]: 2.4,
 };
-export const MORPHOLOGY_LOCATION_SIZES = ['small', 'medium', 'large'] as const;
-/**
- * Up to this radius, an old saved marker radius (µm, 0.25 to 2, default 2, read by the old setting as a multiplier of
- * sqrt(radius / 2) on the dot size) is Small. It is where that multiplier is the geometric mean of Small and Medium
- * (sqrt(0.6) = 0.77, so a radius of 2 * 0.6 = 1.2 µm); above it is Medium. Old values were clamped to 2, so none
- * was Large.
- */
-export const OLD_RADIUS_SMALL_UP_TO = 1.6;
-/**
- * A marker size from what is saved: a size, an old radius in µm, or anything else (which is Medium). A radius is
- * clamped to the old range of 0.25 to 2 first, as it was then.
- */
+
+/** An old saved marker radius (µm, slider 1 to 30, default 3) below this is Small; the default of 3 is Medium. */
+export const OLD_RADIUS_MEDIUM_FROM = 3;
+/** An old saved marker radius above this is Large; from {@link OLD_RADIUS_MEDIUM_FROM} up to it is Medium. */
+export const OLD_RADIUS_LARGE_ABOVE = 6;
+
+/** A marker size from what is saved: a size, an old radius in µm, or anything else (which is the default). */
 export function normalizeMorphologyLocationSize(value: unknown): MorphologyLocationSize {
   if (typeof value === 'string')
-    return (MORPHOLOGY_LOCATION_SIZES as readonly string[]).includes(value)
+    return (Object.values(MorphologyLocationSizeDict) as string[]).includes(value)
       ? (value as MorphologyLocationSize)
       : DEFAULT_MORPHOLOGY_LOCATION_SIZE;
   if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_MORPHOLOGY_LOCATION_SIZE;
-  return Math.min(Math.max(value, 0.25), 2) <= OLD_RADIUS_SMALL_UP_TO ? 'small' : 'medium';
+  return match(value)
+    .when(
+      (radius) => radius < OLD_RADIUS_MEDIUM_FROM,
+      () => MorphologyLocationSizeDict.Small
+    )
+    .when(
+      (radius) => radius > OLD_RADIUS_LARGE_ABOVE,
+      () => MorphologyLocationSizeDict.Large
+    )
+    .otherwise(() => MorphologyLocationSizeDict.Medium);
 }
 
 /** Baseline viewer defaults (full neuron opacity, electrode size 5). */

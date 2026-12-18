@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { match } from 'ts-pattern';
 
 import { MorphologyLocationsIcon } from '@/components/icons/MorphologyLocations';
 import { morphologyLocationMarkerColor } from '@/features/scan-config/components/color-by/palette';
@@ -15,6 +16,34 @@ import type {
 } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 
 const UNUSED_WARNING = 'Not used by any synapse group';
+interface IPlacement {
+  isExplicit: boolean;
+  placed: number;
+  count: number;
+}
+/** A count from before the edit, or none after a failure, is not the block's current one: `stale` shows a dash. */
+function countText({ isExplicit, stale, placed, count }: IPlacement & { stale: boolean }): string {
+  return match({ isExplicit, stale, short: placed < count })
+    .with({ isExplicit: false, stale: true }, () => '–')
+    .with({ short: true }, () => `${placed.toLocaleString()} of ${count.toLocaleString()}`)
+    .otherwise(() => count.toLocaleString());
+}
+function placementWarning({
+  isExplicit,
+  busy,
+  placed,
+  count,
+}: IPlacement & { busy: boolean }): string | undefined {
+  return match({ skip: busy || isExplicit, empty: count === 0, short: placed < count })
+    .with({ skip: true }, () => undefined)
+    .with({ empty: true }, () => 'These parameters place no locations.')
+    .with(
+      { short: true },
+      () =>
+        `${(count - placed).toLocaleString()} sit on sections not drawn, such as the axon while axons are hidden.`
+    )
+    .otherwise(() => undefined);
+}
 
 /**
  * Key for the morphology locations, one row per block with its count: generated blocks, previewed,
@@ -86,22 +115,14 @@ export function GeneratedLocationsLegend({
       const used = groupCounts?.get(entry) ?? 0;
       const unused = groupCounts !== undefined && used === 0;
       const sweep = sweeps?.get(entry);
-      // A count from before the edit, or none after a failure, is not the block's current one.
-      const baseCount =
-        !isExplicit && (busy || errors?.has(entry))
-          ? '–'
-          : placed < count
-            ? `${placed.toLocaleString()} of ${count.toLocaleString()}`
-            : count.toLocaleString();
+      const baseCount = countText({
+        isExplicit,
+        stale: busy || !!errors?.has(entry),
+        placed,
+        count,
+      });
       const baseWarning =
-        errors?.get(entry) ??
-        (busy || isExplicit
-          ? undefined
-          : count === 0
-            ? 'These parameters place no locations.'
-            : placed < count
-              ? `${(count - placed).toLocaleString()} sit on sections not drawn, such as the axon while axons are hidden.`
-              : undefined);
+        errors?.get(entry) ?? placementWarning({ isExplicit, busy, placed, count });
       return {
         key: entry,
         label: entry,

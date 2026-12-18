@@ -526,7 +526,6 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   private markerScale = MARKER_SCALE;
   protected markerUniforms = {
     ...this.electrodeUniforms,
-    uRadius: { value: 0 },
     uMinRadius: { value: markerLimits(MARKER_SCALE).floorPx },
     uMarkerPx: { value: markerLimits(MARKER_SCALE).basePx },
     uSectionShare: { value: markerLimits(MARKER_SCALE).sectionShare },
@@ -1816,7 +1815,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
       drawn.map(({ point }) => this.inView(point)),
       {
         maxRadius: whole > 0 ? whole : undefined,
-        sectionRadius: Math.max(...drawn.map(({ radius }) => radius)),
+        sectionRadius: drawn.reduce((most, { radius }) => Math.max(most, radius), -Infinity),
       }
     );
     if (!frame) return;

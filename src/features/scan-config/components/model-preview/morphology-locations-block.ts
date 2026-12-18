@@ -1,4 +1,5 @@
 import { atom } from 'jotai';
+import { match } from 'ts-pattern';
 import { z } from 'zod';
 
 import {
@@ -290,16 +291,25 @@ const SECTION_TYPE_NAMES: Record<number, string> = {
   4: 'apical',
 };
 
+function formatNumber(key: string, value: number): string {
+  return match({ key, value })
+    .with({ key: 'random_seed' }, () => String(value))
+    .when(
+      () => Number.isInteger(value),
+      () => value.toLocaleString('en-US')
+    )
+    .otherwise(() => String(Number(value.toPrecision(3))));
+}
 function formatSweepValue(key: string, value: unknown): string {
-  if (Array.isArray(value))
-    return value.map((item) => SECTION_TYPE_NAMES[item as number] ?? String(item)).join('+');
-  if (typeof value === 'number')
-    return key === 'random_seed'
-      ? String(value)
-      : Number.isInteger(value)
-        ? value.toLocaleString('en-US')
-        : String(Number(value.toPrecision(3)));
-  return String(value ?? '—');
+  return match(value)
+    .when(Array.isArray, (items: unknown[]) =>
+      items.map((item) => SECTION_TYPE_NAMES[item as number] ?? String(item)).join('+')
+    )
+    .when(
+      (item): item is number => typeof item === 'number',
+      (item) => formatNumber(key, item)
+    )
+    .otherwise(() => String(value ?? '—'));
 }
 
 /** One swept field of a generated block: its candidates and the one the preview holds. */
@@ -354,11 +364,16 @@ export interface ISynapseGroupUse {
   model?: string;
 }
 
-/** Whether the config has a `synapse_groups` dictionary (Build Synaptome), even an empty one. */
+/** The config's `synapse_groups` dictionary (Build Synaptome), even an empty one, or null. */
+export function readSynapseGroups(
+  config: Config | null | undefined
+): Record<string, unknown> | null {
+  const groups = config?.[SYNAPSE_GROUPS_CONFIG_KEY];
+  return isObject(groups) ? groups : null;
+}
+/** Whether the config has a `synapse_groups` dictionary, even an empty one. */
 export function hasSynapseGroups(config: Config | null | undefined): boolean {
-  return isObject(
-    (config as Record<string, unknown> | null | undefined)?.[SYNAPSE_GROUPS_CONFIG_KEY]
-  );
+  return readSynapseGroups(config) !== null;
 }
 
 const referencedName = (reference: unknown) =>
@@ -375,8 +390,8 @@ export function groupsUsingBlock(
   config: Config | null | undefined,
   entry: string
 ): ISynapseGroupUse[] {
-  const groups = (config as Record<string, unknown> | null | undefined)?.synapse_groups;
-  if (!isObject(groups)) return [];
+  const groups = readSynapseGroups(config);
+  if (!groups) return [];
   const uses: ISynapseGroupUse[] = [];
   for (const [group, value] of Object.entries(groups)) {
     if (!isObject(value) || referencedName(value.placement_strategy) !== entry) continue;
@@ -396,11 +411,6 @@ export function emphasizedLocationEntry({
 }: IFormBindingOptions): string | undefined {
   if (selectedRootElement === MORPHOLOGY_LOCATIONS_CONFIG_KEY) return selectedEntry;
   if (selectedRootElement !== SYNAPSE_GROUPS_CONFIG_KEY || !selectedEntry) return undefined;
-  const groups = (config as Record<string, unknown> | null | undefined)?.[
-    SYNAPSE_GROUPS_CONFIG_KEY
-  ];
-  const group = isObject(groups) ? groups[selectedEntry] : null;
-  const reference = isObject(group) ? group.placement_strategy : null;
-  const name = isObject(reference) ? reference.block_name : null;
-  return typeof name === 'string' ? name : undefined;
+  const group = readSynapseGroups(config)?.[selectedEntry];
+  return isObject(group) ? referencedName(group.placement_strategy) : undefined;
 }

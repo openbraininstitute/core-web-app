@@ -1,7 +1,13 @@
 import type { ColumnKind } from '@/features/circuit-nodes/types';
 
-/** The marker size setting: a unitless multiplier on the automatic marker sizes. */
-export type MorphologyLocationSize = 'small' | 'medium' | 'large';
+/** The marker size setting: a preset multiplier on the automatic marker sizes. */
+export const MorphologyLocationSizeDict = {
+  Small: 'small',
+  Medium: 'medium',
+  Large: 'large',
+} as const;
+export type MorphologyLocationSize =
+  (typeof MorphologyLocationSizeDict)[keyof typeof MorphologyLocationSizeDict];
 /** how the neurons are currently colored */
 export const ColorModeDict = {
   None: 'none',

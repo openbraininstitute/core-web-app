@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { MorphologyLocationSizeDict } from '@/features/scan-config/components/color-by/types';
 import { ViewerControlsMenu } from '@/features/scan-config/components/color-by/viewer-controls-menu';
 
 import type { ViewerControlsMenuProps } from '@/features/scan-config/components/color-by/viewer-controls-menu';
@@ -18,7 +19,7 @@ describe('ViewerControlsMenu location marker size', () => {
     render(
       <ViewerControlsMenu
         {...MENU}
-        morphologyLocationSize="medium"
+        morphologyLocationSize={MorphologyLocationSizeDict.Medium}
         onMorphologyLocationSizeChange={onChange}
       />
     );
@@ -33,9 +34,9 @@ describe('ViewerControlsMenu location marker size', () => {
       'false'
     );
     fireEvent.click(screen.getByRole('button', { name: 'Large marker size' }));
-    expect(onChange).toHaveBeenCalledWith('large');
+    expect(onChange).toHaveBeenCalledWith(MorphologyLocationSizeDict.Large);
     fireEvent.click(screen.getByRole('button', { name: 'Small marker size' }));
-    expect(onChange).toHaveBeenLastCalledWith('small');
+    expect(onChange).toHaveBeenLastCalledWith(MorphologyLocationSizeDict.Small);
   });
   it('leaves the control out without a handler', () => {
     render(<ViewerControlsMenu {...MENU} />);

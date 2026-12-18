@@ -9,6 +9,10 @@ import {
   morphologyLocationsNeuronColor,
 } from '@/features/scan-config/components/color-by/palette';
 import {
+  type MorphologyLocationSize,
+  MorphologyLocationSizeDict,
+} from '@/features/scan-config/components/color-by/types';
+import {
   MorphologyLocationPickModeDict,
   readEntry,
   readLocations,
@@ -16,7 +20,6 @@ import {
 
 import type { LocationHit } from '@/features/circuit-viewer/morphologies/pointer';
 import type { SectionSpot } from '@/features/circuit-viewer/morphologies/types';
-import type { MorphologyLocationSize } from '@/features/scan-config/components/color-by/types';
 import type { Config } from '@/features/scan-config/types';
 
 const infos: string[] = [];
@@ -103,14 +106,14 @@ describe('the location markers', () => {
     ]);
     expect(result.current.locations?.scale).toBe(1.6);
   });
-  it('are drawn at the scale of the size, Medium unless told, Medium as the old default', () => {
+  it('are drawn at the scale of the size, Medium unless told', () => {
     const scaleOf = (markerSize?: MorphologyLocationSize) =>
       render({ config: configWith([{ section_id: 3, offset: 0.5 }]), markerSize }).result.current
         .locations?.scale;
     expect(scaleOf()).toBe(1.6);
-    expect(scaleOf('small')).toBe(1);
-    expect(scaleOf('medium')).toBe(1.6);
-    expect(scaleOf('large')).toBe(2.4);
+    expect(scaleOf(MorphologyLocationSizeDict.Small)).toBe(1);
+    expect(scaleOf(MorphologyLocationSizeDict.Medium)).toBe(1.6);
+    expect(scaleOf(MorphologyLocationSizeDict.Large)).toBe(2.4);
     expect(scaleOf('huge' as MorphologyLocationSize)).toBe(1.6);
   });
   it('keep the open block bright and mute the others', () => {
@@ -828,7 +831,7 @@ describe('a marker clicked that belongs to another block', () => {
     expect(onConfigChange).not.toHaveBeenCalled();
   });
 
-  it('removes a row of the open explicit block, and adds one from the surface, as before', () => {
+  it('removes a row of the open explicit block, and adds one from the surface', () => {
     const config = configWith([
       { section_id: 3, offset: 0.5 },
       { section_id: 4, offset: 0.6 },

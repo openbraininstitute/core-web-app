@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { match } from 'ts-pattern';
 
 import { useAppMessage } from '@/components/notification';
 import {
@@ -270,7 +271,14 @@ export function useLocationSelection({
     }
     const emphasizedScale = emphasizedMarkerScale(focused);
     const scaleOf = (entry: string) =>
-      emphasized === undefined ? 1 : entry === emphasized ? emphasizedScale : DIMMED_MARKER_SCALE;
+      match({ idle: emphasized === undefined, own: entry === emphasized })
+        .with({ idle: true }, () => 1)
+        .with({ own: true }, () => emphasizedScale)
+        .otherwise(() => DIMMED_MARKER_SCALE);
+    const neuronColor = (nodeId: number, own: boolean) =>
+      emphasized === undefined || own
+        ? morphologyLocationsNeuronColor(nodeId)
+        : dimMarkerColor(morphologyLocationsNeuronColor(nodeId), backgroundColor);
     const colorOf = (entry: string, nodeId: number | undefined) => {
       const key = nodeId === undefined ? entry : `${entry}\0${nodeId}`;
       let color = colors.get(key);
@@ -279,9 +287,7 @@ export function useLocationSelection({
         color =
           nodeId === undefined
             ? morphologyLocationMarkerColor(entry, emphasized, backgroundColor)
-            : emphasized === undefined || entry === selectedEntry
-              ? morphologyLocationsNeuronColor(nodeId)
-              : dimMarkerColor(morphologyLocationsNeuronColor(nodeId), backgroundColor);
+            : neuronColor(nodeId, entry === selectedEntry);
         colors.set(key, color);
       }
       return color;

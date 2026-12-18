@@ -26,6 +26,7 @@ import {
   readEntry,
   readGeneratedBlocks,
   readLocationsDictionary,
+  readSynapseGroups,
   sweepDimensions,
 } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 import { NoPositionsNotice } from '@/features/scan-config/components/shared/no-positions-notice';
@@ -300,10 +301,8 @@ function CircuitVizView({
   const scanSelection = useAtomValue(scanValueSelectionAtom);
   const groupCounts = useMemo(() => {
     // No usage hints until a group exists: in a new config every block is unused by design.
-    const groups = (locationsConfig as Record<string, unknown> | null | undefined)?.synapse_groups;
-    if (!hasSynapseGroups(locationsConfig) || Object.keys(groups as object).length === 0) {
-      return undefined;
-    }
+    const groups = readSynapseGroups(locationsConfig);
+    if (!groups || Object.keys(groups).length === 0) return undefined;
     return new Map(
       legendBlocks.entries.map((entry) => [entry, groupsUsingBlock(locationsConfig, entry).length])
     );

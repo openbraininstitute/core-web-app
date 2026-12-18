@@ -75,9 +75,9 @@ export const MARKER_HOVER_RAISE_PX = 6;
 export const MARKER_GHOST_ALPHA = 0.3;
 export const MARKER_GHOST_EMPHASISED_ALPHA = 0.55;
 /**
- * The marker's radius in CSS pixels at a look scale of 1, and the least radius, for a marker size setting that scales
- * the automatic sizes by `scale` (1 is Medium: `MARKER_BASE_PX` and `MARKER_SECTION_SHARE` as they are), and the share
- * of its section's radius it is at least. The floor scales too. The pixel sizes follow the setting fully, so the presets stay far apart zoomed out; the section share follows it fully below Medium and by its square root above, so Large does not swell past its section zoomed in.
+ * The marker's radius at a look scale of 1 and its least radius, both in CSS pixels, and the least share of its
+ * section's radius it takes, for a marker size setting that scales the automatic sizes by `scale` (1 is Small). The
+ * pixel sizes and the floor scale by `scale`; the section share scales by `scale` up to 1 and by its square root above.
  */
 export function markerLimits(scale: number): {
   basePx: number;
@@ -112,28 +112,19 @@ export function markerRadiusPx(scale: number, look: number, sectionPx: number): 
   return (pixelTerm ** MARKER_BLEND + sectionTerm ** MARKER_BLEND) ** (1 / MARKER_BLEND);
 }
 /**
- * Zoomed in on a branch, a dot of a few pixels would be lost on a section many pixels wide, so a marker on a dendrite
- * or axon also has a section term: `MARKER_SECTION_SHARE x min(look, MARKER_SECTION_LOOK_MAX) x sectionPx ^ MARKER_SECTION_POWER`
- * (in px; `MARKER_SECTION_SHARE` is that term's size at a section radius of 1 px). Its exponent is below 1, so the marker
- * grows with the zoom but more slowly than the dendrite: it takes a smaller share of the dendrite's width the closer you
- * are. The pixel term (whole-cell size) and the section term are combined by a p-norm (`MARKER_BLEND`, a soft maximum),
- * so there is no kink where one takes over. On the soma it is not widened. Tuning knobs:
- * - `MARKER_SECTION_SHARE`: the section term's size; raise it for larger markers close up.
- * - `MARKER_SECTION_POWER`: lower it for markers that shrink faster relative to the dendrite (1 is linear, as before).
- * - `MARKER_BLEND`: higher is closer to a hard maximum (sharper transition); the whole-cell sizes are unchanged for any value.
- * - `MARKER_SECTION_LOOK_MAX`: the cap on the look scale in the section term, so emphasised markers do not grow without bound.
+ * The section term of a marker's radius on a dendrite or axon, in px:
+ * `MARKER_SECTION_SHARE x min(look, MARKER_SECTION_LOOK_MAX) x sectionPx ^ MARKER_SECTION_POWER`, where
+ * `MARKER_SECTION_SHARE` is the term at a section radius of 1 px and `sectionPx` the section's radius on screen.
+ * It is combined with the pixel term by a p-norm of order `MARKER_BLEND`. On the soma it is not used.
  */
 export const MARKER_SECTION_SHARE = 0.6;
 export const MARKER_SECTION_POWER = 0.8;
 export const MARKER_BLEND = 6;
 export const MARKER_SECTION_LOOK_MAX = 1.4;
 /**
- * The upper limit of the section term at extreme zoom (a radius in px, for Medium at a look scale of 1; it scales with the
- * marker size setting's share and with the look scale, like the term itself): `t / (1 + (t / most) ^ n) ^ (1 / n)`, which
- * is monotonic, continuous and close to `t` well below `most` (under 1 % at 60 % of it) and tends to `most`. Medium is then
- * at most about 18 px across when idle and 25 px emphasised, Small 14 / 20 px, Large 23 / 32 px. Tuning knobs:
- * `MARKER_SECTION_CAP_PX` (the limit) and `MARKER_CAP_SHARPNESS` (n; higher is a sharper bend). To revert, remove the
- * division by the cap in `markerRadiusPx`, `MARKER_VERTEX` and `markerQuad`.
+ * The upper limit of the section term, in px at a look scale of 1 and Medium; it scales with the size setting's share
+ * and with the look scale. The term `t` is limited to `t / (1 + (t / most) ^ n) ^ (1 / n)`, with `most` the limit and
+ * `n` = `MARKER_CAP_SHARPNESS`.
  */
 export const MARKER_SECTION_CAP_PX = 9;
 export const MARKER_CAP_SHARPNESS = 6;

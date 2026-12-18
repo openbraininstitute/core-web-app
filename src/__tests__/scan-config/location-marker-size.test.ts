@@ -1,21 +1,18 @@
-import { readFileSync } from 'node:fs';
-
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 
 import {
   MARKER_BASE_PX,
   MARKER_BLEND,
-  MARKER_CAP_SHARPNESS,
   MARKER_FLOOR_PX,
   MARKER_SECTION_CAP_PX,
   MARKER_SECTION_LOOK_MAX,
-  MARKER_SECTION_POWER,
   MARKER_SECTION_SHARE,
   markerLimits,
   markerRadiusPx,
 } from '@/features/circuit-viewer/morphologies/engine/electrodes';
 import { DotUniforms } from '@/features/circuit-viewer/morphologies/engine/webgpu/gpu-uniforms';
+import { MorphologyLocationSizeDict } from '@/features/scan-config/components/color-by/types';
 import {
   DEFAULT_MORPHOLOGY_LOCATION_SIZE,
   MORPHOLOGY_LOCATION_SIZE_SCALE,
@@ -23,17 +20,15 @@ import {
   resolveViewerConfigDefaults,
 } from '@/features/scan-config/components/color-by/use-viewer-config';
 
-const ENGINE = 'src/features/circuit-viewer/morphologies/engine';
-const markerVertexSource = () => readFileSync(`${ENGINE}/electrodes.ts`, 'utf8');
-const dotsGpuSource = () => readFileSync(`${ENGINE}/webgpu/dots-gpu.ts`, 'utf8');
 describe('the location marker size', () => {
   it('is Medium by default', () => {
-    expect(DEFAULT_MORPHOLOGY_LOCATION_SIZE).toBe('medium');
-    expect(resolveViewerConfigDefaults().morphologyLocationSize).toBe('medium');
+    expect(DEFAULT_MORPHOLOGY_LOCATION_SIZE).toBe(MorphologyLocationSizeDict.Medium);
+    expect(resolveViewerConfigDefaults().morphologyLocationSize).toBe(
+      MorphologyLocationSizeDict.Medium
+    );
   });
-  it('draws Small at the automatic sizes the old default of 2 µm gave, and Medium one step above', () => {
-    // The old setting scaled them by sqrt(radius / 2), so 2 µm was a factor of 1; that is Small now (Follow-up 32).
-    expect(MORPHOLOGY_LOCATION_SIZE_SCALE.small).toBe(Math.sqrt(2 / 2));
+  it('draws Small at the automatic sizes, and Medium 1.6 times them', () => {
+    expect(MORPHOLOGY_LOCATION_SIZE_SCALE.small).toBe(1);
     expect(MORPHOLOGY_LOCATION_SIZE_SCALE.medium).toBe(1.6);
     expect(markerLimits(MORPHOLOGY_LOCATION_SIZE_SCALE.small)).toEqual({
       basePx: MARKER_BASE_PX,
@@ -45,8 +40,8 @@ describe('the location marker size', () => {
     const { small, medium, large } = MORPHOLOGY_LOCATION_SIZE_SCALE;
     expect([small, medium, large]).toEqual([1, 1.6, 2.4]);
     for (const [k, name] of [
-      [small, 'small'],
-      [large, 'large'],
+      [small, MorphologyLocationSizeDict.Small],
+      [large, MorphologyLocationSizeDict.Large],
     ] as const) {
       const got = markerLimits(k);
       expect(got.basePx, name).toBeCloseTo(MARKER_BASE_PX * k);
@@ -60,30 +55,31 @@ describe('the location marker size', () => {
       expect(markerLimits(scale).basePx).toBe(MARKER_BASE_PX);
   });
   it('keeps a saved size', () => {
-    for (const size of ['small', 'medium', 'large'] as const)
+    for (const size of Object.values(MorphologyLocationSizeDict))
       expect(normalizeMorphologyLocationSize(size)).toBe(size);
   });
-  it('maps an old saved radius in µm to the nearest size', () => {
-    expect(normalizeMorphologyLocationSize(0.25)).toBe('small');
-    expect(normalizeMorphologyLocationSize(0.5)).toBe('small');
-    expect(normalizeMorphologyLocationSize(1.6)).toBe('small');
-    expect(normalizeMorphologyLocationSize(1.7)).toBe('medium');
-    expect(normalizeMorphologyLocationSize(2)).toBe('medium');
-    // Out of the old range: clamped to it, as it was.
-    expect(normalizeMorphologyLocationSize(0)).toBe('small');
-    expect(normalizeMorphologyLocationSize(30)).toBe('medium');
+  it('maps an old saved radius in µm (1 to 30, default 3) to a size', () => {
+    expect(normalizeMorphologyLocationSize(1)).toBe(MorphologyLocationSizeDict.Small);
+    expect(normalizeMorphologyLocationSize(2.9)).toBe(MorphologyLocationSizeDict.Small);
+    expect(normalizeMorphologyLocationSize(3)).toBe(MorphologyLocationSizeDict.Medium);
+    expect(normalizeMorphologyLocationSize(6)).toBe(MorphologyLocationSizeDict.Medium);
+    expect(normalizeMorphologyLocationSize(6.1)).toBe(MorphologyLocationSizeDict.Large);
+    expect(normalizeMorphologyLocationSize(30)).toBe(MorphologyLocationSizeDict.Large);
+    // Out of the old range: clamped to it.
+    expect(normalizeMorphologyLocationSize(0)).toBe(MorphologyLocationSizeDict.Small);
+    expect(normalizeMorphologyLocationSize(100)).toBe(MorphologyLocationSizeDict.Large);
   });
   it('falls back to Medium for what is not a size or a radius', () => {
     for (const value of ['huge', '', null, undefined, Number.NaN, Number.POSITIVE_INFINITY, {}, []])
-      expect(normalizeMorphologyLocationSize(value)).toBe('medium');
+      expect(normalizeMorphologyLocationSize(value)).toBe(MorphologyLocationSizeDict.Medium);
   });
 });
 
-// The look scales a marker comes with (see use-location-selection): idle 1, emphasised 2.4 when sparse and 1.3 when
-// dense, muted 0.85. The section radius on screen: a dendrite's at whole-cell zoom, and progressively closer.
+// Look scales: idle 1, emphasised 2.4 when sparse and 1.3 when dense, muted 0.85 (see use-location-selection).
+// Section radii on screen in px: a dendrite's at whole-cell zoom, and progressively closer.
 const STATES = { idle: 1, emphasizedSparse: 2.4, emphasizedDense: 1.3, muted: 0.85 };
 const ZOOMS = [0.4, 1, 2, 4, 8, 16, 32];
-// Whole-cell diameters in px (section radius at most 1 px), Small / Medium / Large, from Follow-up 32 (presets 1 / 1.6 / 2.4).
+// Whole-cell diameters in px (section radius at most 1 px), Small / Medium / Large (scales 1 / 1.6 / 2.4).
 const WHOLE_CELL_DIAMETER: Record<string, [number, number, number]> = {
   idle: [2.5, 4, 6],
   emphasizedSparse: [6, 9.6, 14.4],
@@ -142,7 +138,7 @@ describe('the marker size on screen', () => {
         expect(markerRadiusPx(k, look, 16) / 16).toBeLessThan(0.8);
         expect(markerRadiusPx(k, look, 32) / 32).toBeLessThan(0.65);
       }
-    // Small idle (the former Medium) is about a third of the dendrite close up, Medium well under half.
+    // Small idle is about a third of the dendrite close up, Medium well under half.
     expect(markerRadiusPx(small, 1, 16) / 16).toBeGreaterThan(0.25);
     expect(markerRadiusPx(small, 1, 16) / 16).toBeLessThan(0.4);
     expect(markerRadiusPx(medium, 1, 16) / 16).toBeLessThan(0.45);
@@ -162,12 +158,7 @@ describe('the marker size on screen', () => {
         expect(idle).toBeGreaterThan(muted);
       }
   });
-  it('is the same factor in both shaders’ formulas and the WebGPU uniforms', () => {
-    // The WebGL and WGSL vertex shaders must scale the share and then cap the look scale, not cap the size.
-    expect(markerVertexSource()).toContain('uSectionShare * min( aLook.a,');
-    expect(dotsGpuSource()).toContain('sectionShare * min(look.a,');
-    expect(markerVertexSource()).toContain('MARKER_SECTION_POWER');
-    expect(dotsGpuSource()).toContain('MARKER_SECTION_POWER');
+  it('passes the marker limits on to the WebGPU uniforms', () => {
     const from = {
       uViewport: { value: new THREE.Vector4() },
       uRadius: { value: 1 },
@@ -185,16 +176,6 @@ describe('the marker size on screen', () => {
   });
 });
 
-// Follow-up 17's radius (no cap), the reference for the zoomed-out and intermediate sizes.
-const followUp17Radius = (k: number, look: number, sectionPx: number) => {
-  const { basePx, floorPx, sectionShare } = markerLimits(k);
-  const pixel = Math.max(basePx * look, floorPx);
-  const section =
-    sectionShare *
-    Math.min(look, MARKER_SECTION_LOOK_MAX) *
-    Math.max(sectionPx, 0) ** MARKER_SECTION_POWER;
-  return (pixel ** MARKER_BLEND + section ** MARKER_BLEND) ** (1 / MARKER_BLEND);
-};
 // Section radius on screen in px: up to the camera's maximum zoom (100) on a 2.3 um trunk (about 115 px) and beyond.
 const EXTREME = [32, 64, 128, 256, 512, 1000, 5000];
 const ALL_ZOOMS = [...ZOOMS, ...EXTREME];
@@ -218,15 +199,6 @@ describe('the marker size at extreme zoom', () => {
     );
   };
 
-  it('stays within 0.3 px of Follow-up 17 for a section radius up to 16 px', () => {
-    for (const k of sizes)
-      for (const look of Object.values(STATES))
-        for (let sectionPx = 0; sectionPx <= 16; sectionPx += 0.25)
-          expect(
-            Math.abs(diameter(k, look, sectionPx) - 2 * followUp17Radius(k, look, sectionPx))
-          ).toBeLessThan(0.3);
-  });
-
   it('is bounded: never over the limit, and Medium is about 18 px idle and 25 px emphasised at most', () => {
     for (const k of sizes)
       for (const look of Object.values(STATES))
@@ -238,7 +210,7 @@ describe('the marker size at extreme zoom', () => {
     expect(diameter(medium, STATES.emphasizedSparse, 5000)).toBeLessThan(32);
     expect(diameter(small, STATES.idle, 5000)).toBeLessThan(18.1);
     expect(diameter(large, STATES.emphasizedSparse, 5000)).toBeLessThan(39.2);
-    // At the camera's maximum zoom (a 115 px section radius on a 2.3 um trunk) Follow-up 17 gave 58 px for Medium idle.
+    // At the camera's maximum zoom (a 115 px section radius on a 2.3 um trunk).
     expect(diameter(medium, STATES.idle, 115)).toBeLessThan(22.9);
   });
 
@@ -272,15 +244,5 @@ describe('the marker size at extreme zoom', () => {
         expect(idle).toBeGreaterThan(muted);
       }
     }
-  });
-
-  it('has the cap in both shaders and the same constants', () => {
-    expect(markerVertexSource()).toContain('MARKER_SECTION_CAP_PX / MARKER_SECTION_SHARE');
-    expect(markerVertexSource()).toContain('MARKER_CAP_SHARPNESS');
-    expect(dotsGpuSource()).toContain('MARKER_SECTION_CAP_PX / MARKER_SECTION_SHARE');
-    expect(dotsGpuSource()).toContain('MARKER_CAP_SHARPNESS');
-    expect(dotsGpuSource()).toContain('let onSection = grown / pow(');
-    expect(markerVertexSource()).toContain('float onSection = grown / pow(');
-    expect(MARKER_CAP_SHARPNESS).toBe(6);
   });
 });

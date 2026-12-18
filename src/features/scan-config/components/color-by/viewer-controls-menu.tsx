@@ -23,8 +23,7 @@ import {
   SegmentedToggle,
   ViewerSwitch,
 } from './chrome-menu';
-
-import type { MorphologyLocationSize } from './types';
+import { type MorphologyLocationSize, MorphologyLocationSizeDict } from './types';
 
 export interface ViewerControlsMenuProps {
   /** capture a PNG of the circuit canvas (excludes gizmo, scalebar, chrome) */
@@ -235,9 +234,21 @@ export function ViewerControlsMenu({
                 value={morphologyLocationSize}
                 onChange={onMorphologyLocationSizeChange}
                 options={[
-                  { value: 'small', label: 'Small marker size', text: 'Small' },
-                  { value: 'medium', label: 'Medium marker size', text: 'Medium' },
-                  { value: 'large', label: 'Large marker size', text: 'Large' },
+                  {
+                    value: MorphologyLocationSizeDict.Small,
+                    label: 'Small marker size',
+                    text: 'Small',
+                  },
+                  {
+                    value: MorphologyLocationSizeDict.Medium,
+                    label: 'Medium marker size',
+                    text: 'Medium',
+                  },
+                  {
+                    value: MorphologyLocationSizeDict.Large,
+                    label: 'Large marker size',
+                    text: 'Large',
+                  },
                 ]}
               />
             </div>

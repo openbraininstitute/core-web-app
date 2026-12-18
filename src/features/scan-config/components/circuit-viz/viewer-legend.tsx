@@ -9,6 +9,7 @@ import {
   RiStackLine,
 } from '@remixicon/react';
 import { useState } from 'react';
+import { match } from 'ts-pattern';
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { cn } from '@/utils/css-class';
@@ -37,6 +38,13 @@ export interface IViewerLegendEntry {
   sweep?: ISweepIndicator;
   /** The row's focus button is off: nothing of it is drawn to frame. Only read where the legend has `onFocus`. */
   focusDisabled?: boolean;
+}
+
+function focusTitle(noun: string, isHidden?: boolean, focusDisabled?: boolean): string {
+  return match({ isHidden, focusDisabled })
+    .with({ isHidden: true }, () => `Show these ${noun} to focus on them`)
+    .with({ focusDisabled: true }, () => `No ${noun} to focus on`)
+    .otherwise(() => `Focus on these ${noun}`);
 }
 
 /**
@@ -183,13 +191,7 @@ export function ViewerLegend({
                   <button
                     type="button"
                     aria-label={`Focus on ${label} ${noun}`}
-                    title={
-                      isHidden
-                        ? `Show these ${noun} to focus on them`
-                        : focusDisabled
-                          ? `No ${noun} to focus on`
-                          : `Focus on these ${noun}`
-                    }
+                    title={focusTitle(noun, isHidden, focusDisabled)}
                     disabled={isHidden || focusDisabled}
                     onClick={() => onFocus(key)}
                     className={cn(

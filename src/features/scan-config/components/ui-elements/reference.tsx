@@ -219,7 +219,7 @@ export function Reference({
     findConfigKeyForValue(name) === MORPHOLOGY_LOCATIONS_CONFIG_KEY &&
     !!entriesByDictionary[MORPHOLOGY_LOCATIONS_CONFIG_KEY]?.some((entry) => entry.name === name);
 
-  const select = (
+  return (
     <Select
       data-testid="scan-config-control"
       data-scan-config-options={dropdownId}
@@ -255,8 +255,6 @@ export function Reference({
       options={options}
     />
   );
-
-  return select;
 }
 
 export default Reference;
