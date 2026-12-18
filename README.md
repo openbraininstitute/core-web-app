@@ -284,6 +284,8 @@ When `API_ORIGIN` is set, missing service URLs default to
 | `pnpm run typecheck:watch` | Run TypeScript in watch mode. |
 | `pnpm run test` | Run Vitest once. |
 | `pnpm run test:watch` | Run Vitest in watch mode. |
+| `pnpm run test:affected` | Run only the tests whose loaded files changed since their last `test:affected` run, plus the tests that failed then. |
+| `pnpm run test:failed` | Run only the tests that failed in the last run. |
 | `pnpm run test:coverage` | Run Vitest with V8 coverage. |
 | `pnpm run test:node` | Run `*.nodetest.*` files with Node's built-in test runner. |
 | `pnpm run check-imports:all` | Check barrel import violations across the project. |
@@ -337,6 +339,13 @@ Notes:
   and includes `src/**/*.{test,spec}.{ts,tsx}`.
 - `*.nodetest.*` files are excluded from Vitest and run through `pnpm run test:node`.
 - Coverage is generated with V8 through `pnpm run test:coverage`.
+- `test:affected` keeps, per test file, every module it loaded and when it ran.
+  A test file with no record runs, so the first run runs everything. Only
+  `test:affected` writes the record: `test`, `test:failed` and single-file runs
+  leave it as it is, so an earlier edit is never skipped.
+- `test:failed` reruns the failed files alone. A file that failed only because
+  another file left state behind in the shared worker can pass there, so run
+  `pnpm run test` before you push.
 - `next.config.ts` currently sets `typescript.ignoreBuildErrors=true`; always run
   `pnpm run typecheck` separately when touching TypeScript.
 - Lefthook formats and checks staged JS/TS/CSS/JSON files with Biome before commit.
