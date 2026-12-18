@@ -6,7 +6,12 @@ import { NEAR_MAX, WARM_KEEP_MS, WARM_PAGES } from '@/features/logbook/constants
 import type { IPage } from '@/api/logbook/types';
 import type { IPageStack, ITabRef } from '@/features/logbook/types';
 
-export const EMPTY_STACK: IPageStack = { live: [], artifacts: [], artifactId: null };
+export const EMPTY_STACK: IPageStack = {
+  live: [],
+  artifacts: [],
+  artifactId: null,
+  preview: null,
+};
 
 export const tabKey = (tab: ITabRef): string => `${tab.kind}:${tab.id}`;
 
@@ -84,8 +89,23 @@ export function sectionsOf(
 
 export function openArtifact(stack: IPageStack, id: string): IPageStack {
   const artifacts = stack.artifacts.includes(id) ? stack.artifacts : [...stack.artifacts, id];
-  if (stack.artifactId === id && artifacts === stack.artifacts) return stack;
-  return { ...stack, artifacts, artifactId: id };
+  const preview = stack.preview === id ? null : stack.preview;
+  if (stack.artifactId === id && artifacts === stack.artifacts && preview === stack.preview)
+    return stack;
+  return { ...stack, artifacts, artifactId: id, preview };
+}
+
+/**
+ * Shows an artifact in the preview tab (the editor's preview-tab pattern): stepping through
+ * the files with the arrow keys reuses one tab instead of opening one per file. An artifact
+ * already open as a tab just shows.
+ */
+export function previewArtifact(stack: IPageStack, id: string): IPageStack {
+  if (stack.artifacts.includes(id))
+    return stack.artifactId === id ? stack : { ...stack, artifactId: id };
+  const at = isNil(stack.preview) ? -1 : stack.artifacts.indexOf(stack.preview);
+  const artifacts = at < 0 ? [...stack.artifacts, id] : stack.artifacts.with(at, id);
+  return { ...stack, artifacts, artifactId: id, preview: id };
 }
 
 /** Closes an artifact tab; when it was on screen, the tab beside it shows, else the pages. */
@@ -93,8 +113,14 @@ export function closeArtifact(stack: IPageStack, id: string): IPageStack {
   const at = stack.artifacts.indexOf(id);
   if (at < 0) return stack;
   const artifacts = stack.artifacts.filter((item) => item !== id);
-  if (stack.artifactId !== id) return { ...stack, artifacts };
-  return { ...stack, artifacts, artifactId: artifacts[at] ?? artifacts[at - 1] ?? null };
+  const preview = stack.preview === id ? null : stack.preview;
+  if (stack.artifactId !== id) return { ...stack, artifacts, preview };
+  return {
+    ...stack,
+    artifacts,
+    artifactId: artifacts[at] ?? artifacts[at - 1] ?? null,
+    preview,
+  };
 }
 
 export const showPages = (stack: IPageStack): IPageStack =>

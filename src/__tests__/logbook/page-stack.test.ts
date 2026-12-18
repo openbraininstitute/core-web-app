@@ -10,6 +10,7 @@ import {
   keepMsOf,
   nearStack,
   openArtifact,
+  previewArtifact,
   sectionsOf,
   showPages,
 } from '@/features/logbook/log/page-stack';
@@ -84,4 +85,17 @@ test('artifacts open as tabs; closing the one shown shows its neighbour, the las
   expect(closeArtifact(one, 'f1')).toMatchObject({ artifacts: [], artifactId: null });
   expect(showPages(two).artifactId).toBeNull();
   expect(showPages(EMPTY_STACK)).toBe(EMPTY_STACK);
+});
+
+test('previews reuse one tab; opening it for real keeps it; an open tab just shows', () => {
+  const one = openArtifact(EMPTY_STACK, 'f1');
+  const a = previewArtifact(one, 'p1');
+  expect(a).toMatchObject({ artifacts: ['f1', 'p1'], artifactId: 'p1', preview: 'p1' });
+  const b = previewArtifact(showPages(a), 'p2');
+  expect(b).toMatchObject({ artifacts: ['f1', 'p2'], artifactId: 'p2', preview: 'p2' });
+  expect(previewArtifact(b, 'f1')).toMatchObject({ artifacts: ['f1', 'p2'], artifactId: 'f1' });
+  const kept = openArtifact(b, 'p2');
+  expect(kept.preview).toBeNull();
+  expect(previewArtifact(kept, 'p3').artifacts).toEqual(['f1', 'p2', 'p3']);
+  expect(closeArtifact(b, 'p2')).toMatchObject({ artifacts: ['f1'], preview: null });
 });

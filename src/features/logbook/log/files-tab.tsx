@@ -25,6 +25,7 @@ import type {
   IFilesTabProps,
   IFilesView,
   IOutlineNode,
+  IShowOptions,
 } from '@/features/logbook/types';
 
 const PART =
@@ -35,6 +36,7 @@ const NO_ARTIFACTS: readonly IArtifact[] = [];
 const NO_FOLDERS: ReadonlySet<string> = new Set();
 const FILES = 'files';
 const OUTLINE = 'outline';
+const PREVIEW: IShowOptions = { preview: true };
 
 function Part({
   title,
@@ -170,12 +172,12 @@ export function FilesTab(props: IFilesTabProps) {
     [outline, view.folded]
   );
 
-  const pickFile = (value: string): void => {
-    if (!value.startsWith(FOLDER)) onOpenArtifact(value);
+  const pickFile = (value: string, options?: IShowOptions): void => {
+    if (!value.startsWith(FOLDER)) onOpenArtifact(value, options);
   };
-  const pickHeading = (value: string): void => {
+  const pickHeading = (value: string, options?: IShowOptions): void => {
     const heading = headingsOf(editor.state.doc).find(({ key }) => key === value);
-    if (isNotNil(heading)) onShow(heading.at);
+    if (isNotNil(heading)) onShow(heading.at, options);
   };
   const foldHeadings = (open: ReadonlySet<string>): void => {
     const parents = new Set(foldersOf(outline));
@@ -211,6 +213,7 @@ export function FilesTab(props: IFilesTabProps) {
                     label="Files"
                     value={active}
                     onValueChange={pickFile}
+                    onFocusChange={(value) => pickFile(value, PREVIEW)}
                     expanded={searching ? searchOpen : view.folders}
                     onExpandedChange={(folders) =>
                       searching
@@ -236,6 +239,7 @@ export function FilesTab(props: IFilesTabProps) {
             label="Outline"
             value={current}
             onValueChange={pickHeading}
+            onFocusChange={(value) => pickHeading(value, PREVIEW)}
             expanded={unfolded}
             onExpandedChange={foldHeadings}
             foldOnSelect={false}
