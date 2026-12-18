@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 
+import { match, P } from 'ts-pattern';
 import { LineCounter, parseDocument } from 'yaml';
 
 import { TargetForm, WALKTHROUGH_ID } from '../constants.ts';
@@ -10,7 +11,6 @@ import { SPECS_DIR, specFile } from './paths.ts';
 import type { z } from 'zod';
 import type { TSpecRead } from '../types.ts';
 
-/** Every key a spec file can use, for the "did you mean" hint on an unknown key. */
 const KNOWN_KEYS = [
   ...['title', 'description', 'page', 'sections', 'steps', 'actions'],
   ...['action', 'target', 'value', 'inside', 'number', 'at', 'x', 'y'],
@@ -31,18 +31,22 @@ export async function specIds(): Promise<string[]> {
     .sort();
 }
 
-/** Says what is wrong in one schema issue, in plain words, with a hint for an unknown key. */
 function explain(issue: z.core.$ZodIssue): string {
-  if (issue.code === 'unrecognized_keys') {
-    const hints = issue.keys.flatMap((key) => closest(key, KNOWN_KEYS, 1).map((k) => `"${k}"`));
-    const keys = orList(issue.keys.map((k) => `"${k}"`));
-    return `unknown ${keys}${hints.length ? `: did you mean ${orList(hints)}?` : ''}`;
-  }
-  if (issue.code === 'invalid_union')
-    return 'must be plain words, or one of: text, area, kind, id, selector';
-  if (issue.code === 'invalid_type' && issue.message.includes('received undefined'))
-    return 'is missing';
-  return issue.message;
+  return match(issue)
+    .with({ code: 'unrecognized_keys' }, ({ keys }) => {
+      const hints = keys.flatMap((key) => closest(key, KNOWN_KEYS, 1).map((k) => `"${k}"`));
+      const named = orList(keys.map((k) => `"${k}"`));
+      return `unknown ${named}${hints.length ? `: did you mean ${orList(hints)}?` : ''}`;
+    })
+    .with(
+      { code: 'invalid_union' },
+      () => 'must be plain words, or one of: text, area, kind, id, selector'
+    )
+    .with(
+      { code: 'invalid_type', message: P.string.includes('received undefined') },
+      () => 'is missing'
+    )
+    .otherwise(({ message }) => message);
 }
 
 /**
