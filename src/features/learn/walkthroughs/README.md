@@ -124,7 +124,8 @@ it blocked; only the app's own sign-in refresh gets through. A workflow walkthro
 **Generate** button: it points at it and does not click it.
 
 Each run also starts the same way, so the screenshots stay the same: the browser's saved page state is
-cleared and the OBI Assistant is closed.
+cleared, the OBI Assistant is closed, and the app is told you have no saved species or region, so
+the walkthrough starts where a new user starts. Your real choice on the server is not touched.
 
 ## Your sign-in
 
@@ -136,8 +137,9 @@ zip or commit it. Delete it to sign out.
 ## How it works
 
 - `specs/*.yaml`: the walkthroughs, as written. `specs/schema.json` lets an editor complete and check them.
-- `generator/`: the commands. Playwright drives Chrome; screenshots are saved as AVIF, and one that
-  looks the same as before keeps its old file, so a new run only changes what changed. Two
+- `generator/`: the commands. Playwright drives Chrome; screenshots are saved as AVIF. When the
+  walkthrough's actions did not change, a screenshot that looks the same as before keeps its old
+  file, so a new run only changes what changed. When an action changed, every screenshot is new. Two
   screenshots look the same when, both scaled to 728 px wide, fewer than 0.2 % of their pixels
   differ by more than 28 in a colour channel. In one run, an action that comes right after a `point`
   or `highlight` shares that action's screenshot when the two look the same; after a `click`, `type`

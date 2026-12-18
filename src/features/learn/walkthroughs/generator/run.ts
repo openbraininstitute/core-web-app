@@ -4,11 +4,12 @@ import { join } from 'node:path';
 import { match } from 'ts-pattern';
 
 import { SHOT, WalkthroughAction } from '../constants.ts';
-import { describeTarget, imageUrl } from '../helpers.ts';
+import { describeTarget, imageUrl, shapeOf } from '../helpers.ts';
 import { ManifestSchema } from '../schema.ts';
 import {
   blockWrites,
   closeAssistant,
+  forgetSpeciesChoice,
   pageUrl,
   SHOT_STYLE,
   settle,
@@ -102,6 +103,7 @@ export async function runWalkthrough(
 ): Promise<TRunResult> {
   const { id, spec, url, project } = options;
   const blocked = await blockWrites(context, url);
+  await forgetSpeciesChoice(context);
   const page = context.pages()[0] ?? (await context.newPage());
   const network = watchNetwork(page);
   const run: TRunResult = { shots: [], files: [], marks: [] };
@@ -203,8 +205,10 @@ export async function writeManifest(manifest: TWalkthrough) {
 
 /**
  * Saves a finished run: the screenshots as AVIF in `public/images/learn/walkthroughs/<id>/` and the
- * manifest in `generated/<id>.json`. A screenshot that looks nearly the same as the old file keeps the old
- * bytes, so git sees no change. Each image URL ends with a hash of its bytes. The images go to a
+ * manifest in `generated/<id>.json`. When the spec's actions are the same as in the last manifest, a
+ * screenshot that looks nearly the same as the old file keeps the old bytes, so git sees no change.
+ * After an action changes (a typed value, say), every screenshot is written again, so a small change
+ * in the page is never hidden. Each image URL ends with a hash of its bytes. The images go to a
  * `.<id>.new` folder first, which replaces the old folder once the manifest is valid.
  * @param id - The walkthrough id.
  * @param spec - The spec the run played.
@@ -222,10 +226,12 @@ export async function saveRun(
   const fresh = join(IMAGES_DIR, `.${id}.new`);
   await rm(fresh, { recursive: true, force: true });
   await mkdir(fresh, { recursive: true });
+  const before = await readManifest(id).catch(() => null);
+  const sameActions = before !== null && shapeOf(before.spec) === shapeOf(spec);
   const images: string[] = [];
   for (const [i, png] of run.shots.entries()) {
     const file = run.files[i];
-    const old = await readFile(join(dir, file)).catch(() => null);
+    const old = sameActions ? await readFile(join(dir, file)).catch(() => null) : null;
     const bytes = old && (await nearlySame(old, png)) ? old : await toAvif(png);
     await writeFile(join(fresh, file), bytes);
     images.push(imageUrl(id, file, hashOf(bytes)));

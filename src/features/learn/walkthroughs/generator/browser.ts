@@ -72,6 +72,23 @@ export async function blockWrites(context: BrowserContext, url: string): Promise
 }
 
 /**
+ * Answers the app's request for the user's saved species and region with "none saved", so every
+ * run starts from what a new user sees instead of the author's last choice. The choice lives on
+ * the server, so clearing the browser's storage does not reset it. Saving a choice stays blocked
+ * by {@link blockWrites}. The route stays until the caller removes it with `context.unrouteAll()`.
+ *
+ * @param context - The browser context to answer for.
+ * @throws When Playwright cannot add the route.
+ */
+export async function forgetSpeciesChoice(context: BrowserContext): Promise<void> {
+  await context.route('**/users/preferences/workspace-hierarchy-species', (route) =>
+    READ_METHODS.has(route.request().method())
+      ? route.fulfill({ json: { message: 'No preference saved', data: null } })
+      : route.fallback()
+  );
+}
+
+/**
  * Starts every run with the OBI Assistant panel closed. It reads the app's feature-flags cookie,
  * sets the panel flag to collapsed and writes the cookie back, keeping the user's other flags.
  * A cookie that is not valid JSON is replaced.
