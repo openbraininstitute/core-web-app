@@ -120,7 +120,7 @@ Changing only words (a `title`, a `description`) needs no new screenshots: `chec
 ## What a run does to your account
 
 `generate` blocks every request that could change your data (POST, PUT, PATCH, DELETE) and lists what
-it blocked; only the app's own sign-in refresh gets through. A workflow walkthrough can still show the
+it blocked; only the app's own sign-in requests (under `/api/auth/`) get through. A workflow walkthrough can still show the
 **Generate** button: it points at it and does not click it.
 
 Each run also starts the same way, so the screenshots stay the same: the browser's saved page state is

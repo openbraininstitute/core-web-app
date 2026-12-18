@@ -5,6 +5,7 @@ import { useAtom } from 'jotai';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
+import { HOME_PAGE } from '@/features/learn/walkthroughs/constants';
 import { WALKTHROUGHS } from '@/features/learn/walkthroughs/content';
 import { plainFirstLine, walkthroughSections } from '@/features/learn/walkthroughs/helpers';
 import { pinnedWalkthroughAtom } from '@/features/learn/walkthroughs/pinned';
@@ -82,7 +83,7 @@ export function WalkthroughsMenu() {
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useAtom(pinnedWalkthroughAtom);
   const breakpoint = useDefaultBreakpoint();
-  const section = getActiveSection(usePathname() ?? '') ?? '';
+  const section = getActiveSection(usePathname() ?? '') || HOME_PAGE;
   if (WALKTHROUGHS.length === 0) return null;
 
   const here = (w: TWalkthrough) => walkthroughSections(w.spec).includes(section);
