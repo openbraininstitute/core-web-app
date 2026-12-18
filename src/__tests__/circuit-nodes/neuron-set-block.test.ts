@@ -97,6 +97,38 @@ describe('neuronSetBlock', () => {
     expect(by).toBe('id');
   });
 
+  it('takes the ids, asking the worker nothing, where the form takes no property set', async () => {
+    const propertyFilter = vi.fn();
+    const { block, by } = await neuronSetBlock({
+      population,
+      cells: Uint32Array.of(0, 1, 2),
+      ticked: false,
+      filterModel: { layer: { filterType: 'set', values: ['5'] } },
+      columns: COLUMNS,
+      offered: OFFERED,
+      propertyFilter,
+      byProperties: false,
+    });
+    expect(propertyFilter).not.toHaveBeenCalled();
+    expect(by).toBe('id');
+    expect(block).toMatchObject({ type: 'BiophysicalPopulationIDNeuronSet' });
+  });
+
+  it('makes no set of cells values cannot pick out where the form takes no id set', async () => {
+    const { block, by } = await neuronSetBlock({
+      population,
+      cells: Uint32Array.of(3),
+      ticked: true,
+      filterModel: {},
+      columns: COLUMNS,
+      offered: OFFERED,
+      propertyFilter: filterOver(6),
+      byId: false,
+    });
+    expect(block).toBeNull();
+    expect(by).toBeNull();
+  });
+
   it('names point populations', async () => {
     const { block } = await neuronSetBlock({
       population: { name: 'drosophila', type: 'brian2_point', file: 'n.h5' },
