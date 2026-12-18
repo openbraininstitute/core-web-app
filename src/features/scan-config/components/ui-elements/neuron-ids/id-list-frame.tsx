@@ -10,7 +10,7 @@ import { Fragment, useRef, useState } from 'react';
 
 import { ScanHintTooltip } from '@/features/scan-config/components/shared/scan-hint';
 import NumberEditor from '@/features/scan-config/components/ui-elements/neuron-ids/number-editor';
-import { NEURON_ID_LIST_NAME_HINT, NeuronIdListMessage } from '@/features/scan-config/constants';
+import { NEURON_ID_LIST_NAME_HINT } from '@/features/scan-config/constants';
 import { neuronIdsText, sortedIds } from '@/features/scan-config/helpers';
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { Collapse } from '@/ui/molecules/collapse';
@@ -18,7 +18,7 @@ import { Input } from '@/ui/molecules/input';
 import { cn } from '@/utils/css-class';
 
 import type React from 'react';
-import type { TNeuronIdList, TNeuronIdListProblems } from '@/features/scan-config/types';
+import type { TNeuronIdList, TNeuronIdListMessage } from '@/features/scan-config/types';
 
 /** One ID list of a `neuron_ids` field: a row with its name that opens on click. */
 export default function IdListFrame({
@@ -35,7 +35,7 @@ export default function IdListFrame({
   index: number;
   disabled: boolean;
   removable: boolean;
-  problems: TNeuronIdListProblems;
+  problems: TNeuronIdListMessage[];
   /** the name an emptied name field stores */
   defaultName: string;
   onChange: (list: TNeuronIdList) => void;
@@ -51,7 +51,7 @@ export default function IdListFrame({
       data-testid="scan-config-neuron-ids-list"
       className={cn(
         'flex w-full min-w-0 flex-col rounded-lg border border-neutral-2 p-3',
-        (problems.noIds || problems.sameName) && 'border-warning'
+        problems.length > 0 && 'border-warning'
       )}
     >
       <div className="flex min-w-0 items-center gap-2">
@@ -87,12 +87,11 @@ export default function IdListFrame({
         </div>
       </Collapse>
 
-      {problems.noIds && (
-        <p className="pt-2 text-xs text-warning-ink">{NeuronIdListMessage.NoIds}</p>
-      )}
-      {problems.sameName && (
-        <p className="pt-2 text-xs text-warning-ink">{NeuronIdListMessage.SameName}</p>
-      )}
+      {problems.map((problem) => (
+        <p key={problem} className="pt-2 text-xs text-warning-ink">
+          {problem}
+        </p>
+      ))}
     </div>
   );
 }
@@ -161,7 +160,6 @@ function ListName({
         aria-label={label}
         placeholder={fallback}
         value={draft ?? name}
-        onFocus={() => setDraft(name)}
         onBlur={() => setDraft(null)}
         onChange={(e) => {
           const next = e.currentTarget.value;

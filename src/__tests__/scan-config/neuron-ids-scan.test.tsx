@@ -38,6 +38,8 @@ function Field({
 
 const frames = () => screen.getAllByTestId('scan-config-neuron-ids-list');
 const body = (index: number) => frames()[index].querySelector('[data-open]');
+const nameInput = (index: number) =>
+  within(frames()[index]).getByTestId('scan-config-neuron-ids-name');
 
 describe('neuron ids scan', () => {
   it('shows each list of a scan in its own frame', () => {
@@ -47,7 +49,7 @@ describe('neuron ids scan', () => {
     expect(within(frames()[1]).getByTestId('scan-config-neuron-ids-count')).toHaveTextContent(
       /^2 IDs$/
     );
-    expect(within(frames()[0]).getByTestId('scan-config-neuron-ids-name')).toHaveValue('pair_1');
+    expect(nameInput(0)).toHaveValue('pair_1');
   });
 
   it('shows one list with its name as a row, and no remove button', () => {
@@ -82,7 +84,7 @@ describe('neuron ids scan', () => {
   it('keeps an emptied name empty while typing, and stores and shows the default', () => {
     const onStore = vi.fn();
     render(<Field initial={[tuple('pair_1', [1]), tuple('pair_2', [2])]} onStore={onStore} />);
-    const name = within(frames()[1]).getByTestId('scan-config-neuron-ids-name');
+    const name = nameInput(1);
 
     fireEvent.focus(name);
     fireEvent.change(name, { target: { value: '' } });
@@ -103,7 +105,7 @@ describe('neuron ids scan', () => {
     );
 
     fireEvent.click(within(frames()[0]).getByTestId('scan-config-neuron-ids-remove-list'));
-    const name = within(frames()[1]).getByTestId('scan-config-neuron-ids-name');
+    const name = nameInput(1);
     fireEvent.focus(name);
     fireEvent.change(name, { target: { value: '' } });
 
@@ -113,7 +115,7 @@ describe('neuron ids scan', () => {
 
   it('keeps a typed name that matches a default as typed', () => {
     render(<Field initial={[tuple('pair_1', [1]), tuple('pair_2', [2])]} />);
-    const name = within(frames()[0]).getByTestId('scan-config-neuron-ids-name');
+    const name = nameInput(0);
 
     fireEvent.focus(name);
     fireEvent.change(name, { target: { value: 'List 1' } });
@@ -136,7 +138,7 @@ describe('neuron ids scan', () => {
       <Field initial={[tuple('pair_1', [1, 18]), tuple('pair_2', [1, 22])]} onStore={onStore} />
     );
 
-    fireEvent.change(within(frames()[1]).getByTestId('scan-config-neuron-ids-name'), {
+    fireEvent.change(nameInput(1), {
       target: { value: 'second' },
     });
     fireEvent.click(within(frames()[0]).getByText('Clear'));
@@ -164,7 +166,7 @@ describe('neuron ids scan', () => {
   it('flags a typed name that another list has by default', () => {
     render(<Field initial={[{ type: 'NamedTuple', elements: [1] }, tuple('pair', [2])]} />);
 
-    fireEvent.change(within(frames()[1]).getByTestId('scan-config-neuron-ids-name'), {
+    fireEvent.change(nameInput(1), {
       target: { value: 'List 1' },
     });
 
@@ -189,7 +191,7 @@ describe('neuron ids scan', () => {
   });
 
   it('keeps an open edit and its draft when the row is shut and opened again', async () => {
-    const scan = Array.from({ length: 6 }, (_, i) => tuple(`pair_${i + 1}`, [i]));
+    const scan = Array.from({ length: 3 }, (_, i) => tuple(`pair_${i + 1}`, [i]));
     render(<Field initial={scan} />);
     const toggle = screen.getAllByTestId('scan-config-neuron-ids-toggle')[2];
 

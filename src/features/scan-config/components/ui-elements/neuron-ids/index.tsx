@@ -71,17 +71,9 @@ export default function NeuronIds({
   );
 }
 
-function NeuronIdsCheck({
-  section,
-  entry,
-  field,
-}: {
-  section: string;
-  entry: string;
-  field: string;
-}) {
-  const issue = useConfigValue((config) => neuronIdsIssue(get(config, [section, entry, field])));
-  useReportIssue(`/${section}/${entry}/${field}`, issue);
+function NeuronIdsCheck({ path }: { path: string[] }) {
+  const value = useConfigValue((config) => get(config, path));
+  useReportIssue(path.join('/'), neuronIdsIssue(value));
   return null;
 }
 
@@ -90,13 +82,8 @@ export function NeuronIdsChecks({ schema }: { schema: ConfigSchema }) {
   const paths = useConfigValue((config) => neuronIdsFieldPaths(schema, config), isEqual);
   return (
     <>
-      {paths.map(([section, entry, field]) => (
-        <NeuronIdsCheck
-          key={JSON.stringify([section, entry, field])}
-          section={section}
-          entry={entry}
-          field={field}
-        />
+      {paths.map((path) => (
+        <NeuronIdsCheck key={path.join('/')} path={path} />
       ))}
     </>
   );

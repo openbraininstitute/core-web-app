@@ -9,7 +9,8 @@ import {
   type ConfigSchema,
   type ConfigValue,
   ExtractScanConfigTabs,
-  type IBlockDictionary,
+  isRootBlockElement,
+  isType,
   type NeuronPropertyFilter,
   OptimizeScanConfigTabs,
   ProcessScanConfigTabs,
@@ -19,7 +20,8 @@ import {
   SchemaNameDict,
   SimulateScanConfigTabs,
   type TNeuronIdList,
-  type TNeuronIdListProblems,
+  type TNeuronIdListMessage,
+  type TRootBlockElement,
   type TScanConfigActivity,
   type TScanConfigTabs,
   ValidateScanConfigTabs,
@@ -39,6 +41,7 @@ import z from 'zod';
 
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import {
+  blockSchemaFor,
   INVALID_CONFIGURATION_ERROR_CODE,
   isPlainObject,
   LEGACY_SIMULATION_ERROR_CODE,
@@ -483,54 +486,42 @@ export function storeNeuronIdLists(lists: readonly TNeuronIdList[]): ConfigValue
   return tuples.length === 1 ? tuples[0] : tuples;
 }
 
-/** What keeps each list from running: no IDs, or a name another list has too. */
-export function neuronIdListProblems(lists: readonly TNeuronIdList[]): TNeuronIdListProblems[] {
+/** Why each list cannot run: no IDs, a name another list has too, or nothing. */
+export function neuronIdListProblems(lists: readonly TNeuronIdList[]): TNeuronIdListMessage[][] {
   const names = lists.map((list) => list.name);
-  return lists.map(({ name, elements }) => ({
-    noIds: elements.length === 0,
-    sameName: names.indexOf(name) !== names.lastIndexOf(name),
-  }));
+  return lists.map(({ name, elements }) =>
+    [
+      elements.length === 0 && NeuronIdListMessage.NoIds,
+      names.indexOf(name) !== names.lastIndexOf(name) && NeuronIdListMessage.SameName,
+    ].filter((message) => message !== false)
+  );
 }
 
 /** The issue of a `neuron_ids` value that blocks Generate; `undefined` when it has none. */
-export function neuronIdsIssue(value: unknown): string | undefined {
-  const problems = neuronIdListProblems(parseNeuronIdLists(value));
-  return match(problems)
-    .when(
-      (all) => all.some((problem) => problem.noIds),
-      () => NeuronIdListMessage.NoIds
-    )
-    .when(
-      (all) => all.some((problem) => problem.sameName),
-      () => NeuronIdListMessage.SameName
-    )
-    .otherwise(() => undefined);
+export function neuronIdsIssue(value: unknown): TNeuronIdListMessage | undefined {
+  const found = new Set(neuronIdListProblems(parseNeuronIdLists(value)).flat());
+  return Object.values(NeuronIdListMessage).find((message) => found.has(message));
 }
 
-function isBlockDictionary(element: unknown): element is IBlockDictionary {
-  return isPlainObject(element) && element.ui_element === ScanConfigUIElementDict.BlockDictionary;
+function neuronIdsFields(rootSchema: TRootBlockElement, block: unknown): string[] {
+  const properties = isPlainObject(block) ? blockSchemaFor(rootSchema, block)?.properties : null;
+  return Object.entries(properties ?? {})
+    .filter(([, param]) => !isType(param) && param.ui_element === ScanConfigUIElementDict.NeuronIds)
+    .map(([field]) => field);
 }
 
-/** Each `neuron_ids` field the config's dictionary entries hold, as `[section, entry, field]`. */
-export function neuronIdsFieldPaths(
-  schema: ConfigSchema,
-  config: Config
-): [string, string, string][] {
-  return Object.entries(schema.properties).flatMap(([section, sectionSchema]) => {
-    const entries = config[section];
-    if (!isBlockDictionary(sectionSchema) || !isPlainObject(entries)) return [];
-    return Object.entries(entries).flatMap(([entry, block]) => {
-      const type = isPlainObject(block) ? block.type : undefined;
-      const blockSchema = sectionSchema.additionalProperties.oneOf.find(
-        (variant) => variant.properties?.type?.const === type
+/** Each `neuron_ids` field the config's blocks hold: `[root, field]`, or `[root, entry, field]` in a dictionary. */
+export function neuronIdsFieldPaths(schema: ConfigSchema, config: Config): string[][] {
+  return Object.entries(schema.properties).flatMap(([root, rootSchema]) => {
+    if (!isRootBlockElement(rootSchema)) return [];
+    const value = config[root];
+    if (rootSchema.ui_element === ScanConfigUIElementDict.BlockDictionary) {
+      if (!isPlainObject(value)) return [];
+      return Object.entries(value).flatMap(([entry, block]) =>
+        neuronIdsFields(rootSchema, block).map((field) => [root, entry, field])
       );
-      return Object.entries(blockSchema?.properties ?? {})
-        .filter(
-          ([, param]) =>
-            'ui_element' in param && param.ui_element === ScanConfigUIElementDict.NeuronIds
-        )
-        .map(([field]): [string, string, string] => [section, entry, field]);
-    });
+    }
+    return neuronIdsFields(rootSchema, value).map((field) => [root, field]);
   });
 }
 

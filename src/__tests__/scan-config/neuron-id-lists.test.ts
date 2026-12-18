@@ -125,9 +125,9 @@ describe('neuronIdListProblems', () => {
         { name: 'other', elements: [2] },
       ])
     ).toEqual([
-      { noIds: false, sameName: true },
-      { noIds: true, sameName: true },
-      { noIds: false, sameName: false },
+      ['Another list has the same name'],
+      ['Add at least one ID', 'Another list has the same name'],
+      [],
     ]);
   });
 });
@@ -172,10 +172,14 @@ describe('neuronIdsFieldPaths', () => {
         },
       },
       initialize: { ui_element: 'block_single', properties: {} },
+      targets: {
+        ui_element: 'block_single',
+        properties: { neuron_ids: { ui_element: 'neuron_ids' } },
+      },
     },
   } as unknown as ConfigSchema;
 
-  it('finds the neuron_ids field of each ID neuron set entry', () => {
+  it('finds the neuron_ids field of each ID neuron set entry and of a single block', () => {
     const config: Config = {
       neuron_sets: {
         pairs: { type: 'IDNeuronSet', neuron_ids: null },
@@ -183,10 +187,12 @@ describe('neuronIdsFieldPaths', () => {
         more: { type: 'IDNeuronSet' },
       },
       initialize: {},
+      targets: {},
     };
     expect(neuronIdsFieldPaths(schema, config)).toEqual([
       ['neuron_sets', 'pairs', 'neuron_ids'],
       ['neuron_sets', 'more', 'neuron_ids'],
+      ['targets', 'neuron_ids'],
     ]);
   });
 });
