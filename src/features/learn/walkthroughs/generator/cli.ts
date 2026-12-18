@@ -173,7 +173,7 @@ Waiting (up to 15 minutes)…`);
   if (!path)
     fail(
       elsewhere
-        ? `Sign-in sent you to ${elsewhere}, not ${origin}. Start the app with NEXTAUTH_URL=${origin}, or run login with --url ${elsewhere}.`
+        ? `Sign-in sent you to ${elsewhere}, not ${origin}. Start the app with NEXTAUTH_URL=${origin} and run login again.`
         : 'No project was opened. Run login again.'
     );
   await writeSettings(url, { project: path });
