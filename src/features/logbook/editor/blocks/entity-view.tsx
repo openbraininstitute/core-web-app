@@ -40,27 +40,28 @@ const ACTION =
 interface IViewOption {
   readonly view: TCardView;
   readonly icon: TIconName;
-  readonly open: string;
-  readonly close: string;
+  /** The button's text while its view is shut, and while it is shown. */
+  readonly openLabel: string;
+  readonly closeLabel: string;
 }
 
 const MODEL_3D: IViewOption = {
   view: CardView.Model,
   icon: 'cube',
-  open: 'View in 3D',
-  close: 'Close 3D',
+  openLabel: 'View in 3D',
+  closeLabel: 'Close 3D',
 };
 const CIRCUIT: IViewOption = {
   view: CardView.Model,
   icon: 'circuit',
-  open: 'Circuit',
-  close: 'Close circuit',
+  openLabel: 'Circuit',
+  closeLabel: 'Close circuit',
 };
 const REPLAY: IViewOption = {
   view: CardView.Replay,
   icon: 'simulation',
-  open: 'Replay',
-  close: 'Close replay',
+  openLabel: 'Replay',
+  closeLabel: 'Close replay',
 };
 
 /** The buttons of a card: its 3D view, and for a simulation also its replay. */
@@ -210,7 +211,7 @@ export function EntityView({ node, selected, updateAttributes, deleteNode }: Nod
                       onClick={() => setView(on ? CardView.Shut : option.view)}
                     >
                       <Icon name={option.icon} size={14} />
-                      {on ? option.close : option.open}
+                      {on ? option.closeLabel : option.openLabel}
                     </button>
                   );
                 })}

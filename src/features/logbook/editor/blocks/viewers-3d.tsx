@@ -9,7 +9,7 @@ import { entityConfigOf, routeOfType } from '@/features/logbook/api/entities';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 
 import type { ComponentType } from 'react';
-import type { IEntity, IReplayProps, IViewer3dProps, IViewTarget } from '@/features/logbook/types';
+import type { IEntity, IViewer3dProps, IViewTarget } from '@/features/logbook/types';
 import type { WorkspaceContext } from '@/types/common';
 
 // Each loads on first use, so the editor never pulls in three.js until someone asks.
@@ -116,8 +116,6 @@ export function useViewTarget(
   return viewTargetOf({ ...input, ranOnType: looked.data });
 }
 
-const Replay = lazy(() => import('@/features/logbook/editor/blocks/viewer-3d/simulation-replay'));
-
 /**
  * The type a card's spike replay reads, or null when it has none: a campaign of any kind, or
  * one simulation. Offered beside its 3D view only, so a run with nothing to draw (ion channels)
@@ -130,9 +128,10 @@ export function replayTypeOf(type: string): string | null {
     : null;
 }
 
-export function SimulationReplay(props: IReplayProps) {
-  return <Replay {...props} />;
-}
+/** A simulation card's spike replay; it loads on first use, like the 3D viewers. */
+export const SimulationReplay = lazy(
+  () => import('@/features/logbook/editor/blocks/viewer-3d/simulation-replay')
+);
 
 export function Viewer3d({ target, project }: { target: IViewTarget; project: WorkspaceContext }) {
   const Viewer = VIEWERS[target.type];

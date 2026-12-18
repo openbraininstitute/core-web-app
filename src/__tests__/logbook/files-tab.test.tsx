@@ -112,6 +112,8 @@ test('the arrow keys preview the file or section they step on; Enter opens it', 
   fireEvent.keyDown(row('My log'), { key: 'ArrowDown' });
   const methods = headingsOf((editor as Editor).state.doc)[1];
   expect(calls.onShow).toHaveBeenLastCalledWith(methods?.at, { preview: true });
+  fireEvent.keyDown(row('Methods'), { key: 'ArrowLeft' });
+  expect(calls.onShow).toHaveBeenLastCalledWith(0, { preview: true });
 });
 
 test('Files: a search keeps the files whose path matches, folders open and foldable; each file says its size', () => {
