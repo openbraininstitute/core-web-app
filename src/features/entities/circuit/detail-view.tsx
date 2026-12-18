@@ -53,7 +53,7 @@ export function CircuitDetailViewer({
   return (
     // Overview sits on `bg-primary-9 text-white`; pin dark text so the viewer's
     // white chrome (nodes table, menus) stays readable.
-    <div className="mb-8 h-[min(1100px,90vh)] min-h-90 w-full overflow-hidden rounded-2xl bg-neutral-1 pt-3 pr-3 text-primary-9">
+    <div className="mb-8 h-[min(1100px,90vh)] min-h-90 w-full overflow-hidden rounded-2xl border border-neutral-2 bg-white text-primary-9">
       <ErrorBoundary
         // The circuit's still image, where it has one, in place of the viewer that failed.
         fallbackRender={(props) =>

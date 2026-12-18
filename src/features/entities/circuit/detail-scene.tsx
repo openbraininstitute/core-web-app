@@ -16,8 +16,10 @@ export default function CircuitDetailScene({
   features: Partial<IEntityViewerFeatures>;
 }) {
   return (
-    <PreviewColumn boxed split={StackedSplit.Isolated}>
-      <ModelPreview model={circuit} viewerFeatures={features} />
-    </PreviewColumn>
+    <div className="h-full bg-neutral-1 pt-3 pr-3">
+      <PreviewColumn boxed split={StackedSplit.Isolated}>
+        <ModelPreview model={circuit} viewerFeatures={features} />
+      </PreviewColumn>
+    </div>
   );
 }
