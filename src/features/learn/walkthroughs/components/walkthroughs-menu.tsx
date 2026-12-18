@@ -90,12 +90,11 @@ export function WalkthroughsMenu() {
   const others = WALKTHROUGHS.filter((w) => !here(w));
 
   const show = (walkthrough: TWalkthrough) => {
-    setPinned((current) => ({
-      ...current,
-      id: walkthrough.id,
-      at: current?.id === walkthrough.id ? current.at : 0,
-      open: true,
-    }));
+    setPinned((current) =>
+      current?.id === walkthrough.id
+        ? { ...current, open: true }
+        : { id: walkthrough.id, at: 0, open: true, width: current?.width }
+    );
     setOpen(false);
   };
   const rows = (walkthroughs: TWalkthrough[]) => (
