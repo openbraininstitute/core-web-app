@@ -1,14 +1,19 @@
 'use client';
 
 import { RiHome5Line } from '@remixicon/react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import { FeedbackStarIcon } from '@/components/icons/FeedbackStarIcon';
 import { config } from '@/config';
 import { WorkspaceMainPages } from '@/constants';
+import { logbookFlag, useFlag } from '@/features/feature-flags';
 import { useIsProjectAccessGranted } from '@/ui/hooks/use-project-access';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
+import { Button } from '@/ui/molecules/button';
 import { LinkPending } from '@/ui/molecules/link-pending';
 import { AiButton } from '@/ui/segments/ai/button';
 import { Wallet } from '@/ui/segments/project/balance';
@@ -18,6 +23,10 @@ import { getActiveSection } from '@/utils/get-section';
 import { HydrateWrapper } from '@/wrappers/hydrate-wrapper';
 
 import type { ReactNode } from 'react';
+
+const FeedbackModal = dynamic(() => import('@/ui/segments/feedbacks/feedback-modal'), {
+  ssr: false,
+});
 
 type TSection = {
   key: string;
@@ -63,6 +72,13 @@ const SECTIONS: TSection[] = [
     path: WorkspaceMainPages.Reports,
     section: 'reports',
   },
+  {
+    key: 'logbook',
+    id: 'workspace-logbook',
+    title: 'Logbook',
+    path: WorkspaceMainPages.Logbook,
+    section: WorkspaceMainPages.Logbook,
+  },
 ];
 
 const HOME_SECTIONS = [
@@ -91,7 +107,7 @@ function Tab({ on, title, children }: { on: boolean; title: string; children: Re
   );
 }
 
-/** The project's top toolbar: switcher at the left, sections as tabs in the middle, credits and the assistant at the right. */
+/** The project's top toolbar: switcher at the left, sections as tabs in the middle, credits, feedback and the assistant at the right. */
 export function ProjectToolbar() {
   const { virtualLabId, projectId } = useWorkspace();
   const pathname = usePathname();
@@ -101,6 +117,9 @@ export function ProjectToolbar() {
 
   const base = `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}`;
   const homeOn = HOME_SECTIONS.includes(active);
+  const logbook = useFlag(logbookFlag.key) === true;
+  const sections = logbook ? SECTIONS : SECTIONS.filter(({ key }) => key !== 'logbook');
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 
   return (
     <header className="flex h-16 w-full items-stretch gap-5 border-b border-[#cfd5df] bg-white px-4 max-md:h-14 max-md:gap-2 max-md:px-3">
@@ -127,7 +146,7 @@ export function ProjectToolbar() {
               <span className="max-md:hidden">Home</span>
             </Link>
           </Tab>
-          {SECTIONS.map(({ key, id, title, path, section }) => {
+          {sections.map(({ key, id, title, path, section }) => {
             const on = active === section;
             return (
               <Tab key={key} on={on} title={title}>
@@ -149,11 +168,25 @@ export function ProjectToolbar() {
       <div className="flex min-w-0 flex-1 basis-0 items-center justify-end gap-1.5 max-md:h-14 max-md:flex-none">
         <HydrateWrapper>
           <Wallet plain />
+          <Button
+            id="workspace-feedbacks"
+            data-testid="workspace-feedbacks"
+            variant="ghost"
+            className="text-primary-9 size-10 p-0"
+            title="Feedback"
+            aria-label="Feedback"
+            onClick={() => setIsFeedbackOpen(true)}
+          >
+            <FeedbackStarIcon className="size-6!" />
+          </Button>
           <span className="ml-1.5 flex items-center gap-2">
             <AiButton />
           </span>
         </HydrateWrapper>
       </div>
+      {isFeedbackOpen && (
+        <FeedbackModal open={isFeedbackOpen} onClose={() => setIsFeedbackOpen(false)} />
+      )}
     </header>
   );
 }
