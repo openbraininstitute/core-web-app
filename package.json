@@ -24,6 +24,7 @@
     "typecheck": "npx tsc --noEmit",
     "typecheck:watch": "npx tsc --noEmit --watch",
     "knip": "knip",
+    "media:manifest": "node scripts/media/sync.mjs manifest",
     "sync-morphoviewer": "bash scripts/sync-morphoviewer.sh dev",
     "sync-morphoviewer:vendor": "bash scripts/sync-morphoviewer.sh vendor"
   },
