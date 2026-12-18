@@ -36,7 +36,7 @@ export function PreviewColumn({
   };
   children: ReactNode;
 }) {
-  const table = useSceneTablePaneHost();
+  const { value, shown, view, setTarget } = useSceneTablePaneHost();
   const handle = edge && (
     // A double click puts the columns back as they were. The bar sits halfway between the column
     // before and the pane: past the grid's gap (0.3125rem) the pane is inset 0.75rem.
@@ -53,7 +53,7 @@ export function PreviewColumn({
     );
   }
   return (
-    <SceneTablePaneProvider value={table.value}>
+    <SceneTablePaneProvider value={value}>
       <div className="relative h-full min-h-0 min-w-0">
         {handle}
         <StackedPanes
@@ -66,11 +66,11 @@ export function PreviewColumn({
             content: children,
           }}
           bottom={
-            table.shown
+            shown
               ? {
-                  title: tablePaneTitle(table.view),
+                  title: tablePaneTitle(view),
                   boxClassName: 'px-3 pt-1 pb-2',
-                  content: <div ref={table.setTarget} className="flex h-full min-h-0 flex-col" />,
+                  content: <div ref={setTarget} className="flex h-full min-h-0 flex-col" />,
                 }
               : null
           }
