@@ -31,6 +31,11 @@ const isWriterActor = (value: unknown): value is IWriterActor =>
   isString(value['userId']) &&
   isString(value['label']) &&
   isString(value['via']);
+/** The agent session id of a notice's actor, to spread: `{ sessionId }`, or `{}` if none. */
+const agentSessionIn = (actor: object): { sessionId?: string } => {
+  const sessionId: unknown = Reflect.get(actor, 'sessionId');
+  return isString(sessionId) ? { sessionId } : {};
+};
 const readOnlyReasons: ReadonlySet<string> = new Set(Object.values(ReadOnlyReason));
 const isReason = (value: unknown): value is TReadOnlyReason =>
   isString(value) && readOnlyReasons.has(value);
@@ -58,7 +63,7 @@ function toNotice(value: unknown): TNotice | null {
         typeof ttlSeconds === 'number'
         ? {
             type: CollaborationNotice.Present,
-            actor: { label: actor['label'], via: actor['via'] },
+            actor: { label: actor['label'], via: actor['via'], ...agentSessionIn(actor) },
             blockIds,
             ttlSeconds,
           }
@@ -70,7 +75,12 @@ function toNotice(value: unknown): TNotice | null {
         ? {
             type: CollaborationNotice.Writer,
             clientIds,
-            actor: { userId: actor.userId, label: actor.label, via: actor.via },
+            actor: {
+              userId: actor.userId,
+              label: actor.label,
+              via: actor.via,
+              ...agentSessionIn(actor),
+            },
           }
         : null;
     })
@@ -117,6 +127,11 @@ export class CollaborationNotices {
   #state: ICollaborationSnapshot = EMPTY;
   readonly #listeners = new Set<() => void>();
   readonly #writers = new Map<number, IWriterActor>();
+  /**
+   * The agent session ids seen per label, in the order they first came. It grows only with the
+   * agents that work on this page while it is open, so it is not capped.
+   */
+  readonly #sessions = new Map<string, string[]>();
 
   readonly writerOf = (clientId: number): IWriterActor | undefined => this.#writers.get(clientId);
 
@@ -154,9 +169,35 @@ export class CollaborationNotices {
       this.#set({ agents: this.#state.agents.filter((agent) => agent.until > now) });
   }
 
+  /**
+   * Numbers the agents of one label by session, so the subagents of one person show apart:
+   * the first keeps the plain label ("Ann (claude-code)"), the next ones get "Ann (claude-code) 2", "3"…
+   * A number never changes while the page is open.
+   */
+  #numbered<TActor extends { readonly label: string; readonly sessionId?: string }>(
+    actor: TActor
+  ): TActor {
+    const { label, sessionId } = actor;
+    if (isNil(sessionId)) return actor;
+    const seen = this.#sessions.get(label) ?? [];
+    if (!seen.includes(sessionId)) this.#sessions.set(label, [...seen, sessionId]);
+    const number = (this.#sessions.get(label) ?? []).indexOf(sessionId) + 1;
+    return number <= 1 ? actor : { ...actor, label: `${label} ${number}` };
+  }
+
   receive(payload: string, now = Date.now()): TNotice | null {
-    const notice = noticeOf(payload);
-    if (isNil(notice)) return null;
+    const parsed = noticeOf(payload);
+    if (isNil(parsed)) return null;
+    const notice: TNotice = match(parsed)
+      .with({ type: CollaborationNotice.Present }, (present) => ({
+        ...present,
+        actor: this.#numbered(present.actor),
+      }))
+      .with({ type: CollaborationNotice.Writer }, (writer) => ({
+        ...writer,
+        actor: this.#numbered(writer.actor),
+      }))
+      .otherwise((other) => other);
     match(notice)
       .with({ type: CollaborationNotice.Peers }, ({ seq, peers }) => {
         if (seq > this.#state.peersSeq) this.#set({ peersSeq: seq, peers });

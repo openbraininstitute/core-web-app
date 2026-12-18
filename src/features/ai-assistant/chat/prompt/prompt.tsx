@@ -1,12 +1,16 @@
 'use client';
 
 import { RiAttachment2 } from '@remixicon/react';
+import { useAtomValue } from 'jotai';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import SendIcon from '@/components/icons/Send';
 import StopIcon from '@/components/icons/Stop';
+import { CircularProgress } from '@/ui/atoms/circular-progress';
+import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
 import { classNames } from '@/util/utils';
 
+import { atomContextTokens } from '../../state';
 import { AttachmentPreview } from './attachment-preview';
 
 import type React from 'react';
@@ -14,10 +18,12 @@ import type { FileAttachment } from '../../hooks/use-file-attachments';
 
 import styles from './prompt.module.css';
 
-// Horizontal space reserved for attach + send + gaps in compact mode:
-//   attach(30) + gap(2) + gap(2) + send(40) = 74
-const RESERVED = 74;
 const DURATION = 220;
+
+const compactNumberFormatter = new Intl.NumberFormat('en', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
 
 interface PromptProps {
   className?: string;
@@ -52,6 +58,8 @@ export default function Prompt({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
+  const leftActionsRef = useRef<HTMLDivElement>(null);
+  const rightActionsRef = useRef<HTMLDivElement>(null);
 
   const [isDragOver, setIsDragOver] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -73,12 +81,18 @@ export default function Prompt({
     const ta = textareaRef.current;
     const mirror = mirrorRef.current;
     const main = mainRef.current;
-    if (!ta || !mirror || !main) return;
+    const leftActions = leftActionsRef.current;
+    const rightActions = rightActionsRef.current;
+    if (!ta || !mirror || !main || !leftActions || !rightActions) return;
 
     const lineHeight = parseFloat(getComputedStyle(ta).lineHeight) || 21;
 
     // Always measure at the compact width so the decision can't oscillate.
-    const compactWidth = Math.max(40, main.clientWidth - RESERVED);
+    // Reserve the real width of the side columns (they grow/shrink as the
+    // context-tokens ring appears/disappears) plus the grid's column gaps.
+    const columnGap = parseFloat(getComputedStyle(main).columnGap) || 0;
+    const reserved = leftActions.offsetWidth + rightActions.offsetWidth + columnGap * 2;
+    const compactWidth = Math.max(40, main.clientWidth - reserved);
     mirror.style.width = `${compactWidth}px`;
     // Append a zero-width char when text ends with newline so the mirror
     // accounts for the empty trailing line (textContent collapses it otherwise)
@@ -104,12 +118,18 @@ export default function Prompt({
   // Re-measure on text changes.
   useLayoutEffect(measure, [measure]);
 
-  // Re-measure on container resize
+  // Re-measure on container resize, and when the side columns themselves
+  // resize (e.g. the context-tokens ring appearing/disappearing) — that
+  // doesn't change `main`'s own width, so it needs its own observer.
   useEffect(() => {
     const main = mainRef.current;
-    if (!main || typeof ResizeObserver === 'undefined') return;
+    const leftActions = leftActionsRef.current;
+    const rightActions = rightActionsRef.current;
+    if (!main || !leftActions || !rightActions || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(() => measure());
     ro.observe(main);
+    ro.observe(leftActions);
+    ro.observe(rightActions);
     return () => ro.disconnect();
   }, [measure]);
 
@@ -205,6 +225,8 @@ export default function Prompt({
     e.target.value = '';
   };
 
+  const contextTokens = useAtomValue(atomContextTokens);
+
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: drag-and-drop zone
     <div
@@ -237,7 +259,7 @@ export default function Prompt({
           onPaste={onPaste}
         />
 
-        <div className={styles.leftActions}>
+        <div ref={leftActionsRef} className={styles.leftActions}>
           {onAddFiles && (
             <>
               <input
@@ -262,9 +284,30 @@ export default function Prompt({
               </button>
             </>
           )}
+          {contextTokens && contextTokens.budget > 0 && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  onClick={(e) => e.stopPropagation()}
+                  aria-label="Input tokens used by the last turn, vs. the summarization budget"
+                  className={styles.contextTokensButton}
+                >
+                  <CircularProgress percent={(contextTokens.used / contextTokens.budget) * 100} />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                onClick={(e) => e.stopPropagation()}
+                className="w-auto border-neutral-200 bg-white p-2 text-xs shadow-lg"
+              >
+                {compactNumberFormatter.format(contextTokens.used)} /{' '}
+                {compactNumberFormatter.format(contextTokens.budget)} input tokens
+              </PopoverContent>
+            </Popover>
+          )}
         </div>
 
-        <div className={styles.rightActions}>
+        <div ref={rightActionsRef} className={styles.rightActions}>
           {isStreaming ? (
             <button
               type="button"

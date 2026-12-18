@@ -60,6 +60,11 @@ export interface IFileTreeProps {
   readonly onExpandedChange: (expanded: ReadonlySet<string>) => void;
   /** True (default): picking a folder also folds it. False: only its chevron folds it. */
   readonly foldOnSelect?: boolean;
+  /**
+   * Called when a key moves focus to another row (the arrow keys, Home, End): WAI-ARIA's
+   * "selection follows focus", left to the host so it can preview what a pick would open.
+   */
+  readonly onFocusChange?: (value: string) => void;
   /** Extra left padding per level, in px. */
   readonly indent?: number;
   readonly className?: string;
@@ -135,6 +140,7 @@ export function FileTree({
   expanded,
   onExpandedChange,
   foldOnSelect = true,
+  onFocusChange,
   indent = 14,
   className,
 }: IFileTreeProps) {
@@ -184,9 +190,13 @@ export function FileTree({
     const previous = rows[index - 1];
     const next = rows[index + 1];
     const open = expanded.has(row.item.value);
+    const moveTo = (value: string): void => {
+      focusRow(value);
+      onFocusChange?.(value);
+    };
     const go = (to: TFlatRow | undefined): void => {
       event.preventDefault();
-      if (to) focusRow(to.item.value);
+      if (to) moveTo(to.item.value);
     };
     if (event.key === 'ArrowDown') go(next);
     else if (event.key === 'ArrowUp') go(previous);
@@ -195,11 +205,11 @@ export function FileTree({
     else if (event.key === 'ArrowRight' && row.item.folder) {
       event.preventDefault();
       if (!open) fold(row.item.value);
-      else if (next?.parentId === row.item.value) focusRow(next.item.value);
+      else if (next?.parentId === row.item.value) moveTo(next.item.value);
     } else if (event.key === 'ArrowLeft') {
       event.preventDefault();
       if (row.item.folder && open) fold(row.item.value);
-      else if (row.parentId) focusRow(row.parentId);
+      else if (row.parentId) moveTo(row.parentId);
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       pick(row);

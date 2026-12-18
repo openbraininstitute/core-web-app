@@ -68,6 +68,8 @@ export interface IGridRendererProps<Row> {
   loading: boolean;
   state: IGridState;
   facets?: TFacets;
+  /** no facets will come (see `IFilterEditorContext.facetsUnavailable`) */
+  facetsUnavailable?: boolean;
   operators: OperatorRegistry;
   cellRenderers: CellRendererRegistry;
   detail?: IDetailRuntime<Row>;

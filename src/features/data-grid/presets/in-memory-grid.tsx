@@ -463,6 +463,8 @@ export function InMemoryGrid<Row>({
     [filterable, isServerMode, rows, columns]
   );
   const facets: TFacets | undefined = isServerMode ? serverResult.data?.facets : clientFacets;
+  const facetsUnavailable =
+    isServerMode && !facets && (serverResult.isError || serverResult.isSuccess);
 
   // Server mode reads the fetched page, so the in-memory pass is skipped there entirely.
   const clientPage = useMemo(
@@ -513,17 +515,19 @@ export function InMemoryGrid<Row>({
       controller,
       operators: operatorRegistry,
       facets,
+      facetsUnavailable,
       cellRenderers,
     }),
-    [controller, operatorRegistry, facets, cellRenderers]
+    [controller, operatorRegistry, facets, facetsUnavailable, cellRenderers]
   );
 
   // AG Grid doesn't re-render headers when `context` changes; refresh so the filter
   // popovers read live facet options.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refresh when either one changes
   useEffect(() => {
     const api = apiRef.current;
-    if (facets && api && !api.isDestroyed()) api.refreshHeader();
-  }, [facets]);
+    if (api && !api.isDestroyed()) api.refreshHeader();
+  }, [facets, facetsUnavailable]);
 
   // Guard on the serialized set so we don't re-notify (or loop) on unrelated renders.
   const lastHiddenKey = useRef<string | null>(null);
@@ -924,6 +928,7 @@ export function InMemoryGrid<Row>({
             apiRef.current = e.api;
             applySelection();
             redrawChangedRowClasses();
+            e.api.refreshHeader();
           }}
           onRowDataUpdated={() => {
             applySelection();

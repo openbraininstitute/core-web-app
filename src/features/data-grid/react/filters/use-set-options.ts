@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import sortBy from 'es-toolkit/compat/sortBy';
 import { useMemo } from 'react';
 
 import { FilterOptionsKind } from '@/features/data-grid/core';
@@ -49,11 +50,15 @@ export function useSetOptions(
 
   return useMemo<ISetOptionsResult>(() => {
     if (!source || source.kind === FilterOptionsKind.Facets) {
-      const buckets = facets?.[facetKey] ?? [];
+      const formatLabel = source?.formatLabel;
+      const sortKey = source?.sortKey;
+      const buckets = sortKey
+        ? sortBy(facets?.[facetKey] ?? [], (b) => sortKey(b.label))
+        : (facets?.[facetKey] ?? []);
       return {
         options: buckets.map((b) => ({
           id: b.id,
-          label: b.label,
+          label: formatLabel ? formatLabel(b.label) : b.label,
           // some buckets carry IUPHAR markup (`K<SUB>v</SUB>10.1`); the wire value is the
           // tag-stripped form, which is what the matching `name` field holds
           value: stripHtmlTags(b.label),

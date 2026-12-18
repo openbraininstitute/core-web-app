@@ -28,6 +28,7 @@ docker-compose.yml
 Makefile
 courses
 tarball
+public/media
 # `next build` loads only the production env files
 .env.development*
 .env.test*

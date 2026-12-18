@@ -63,6 +63,24 @@ Two behaviours worth internalising:
   invalid and Apply stays disabled (`core/domain/filter-targets.ts#freeEntryKind`).
 - for **facet** options the value sent to the API is the bucket's *label*, not its id
   (`react/filters/use-set-options.ts`); for static/async options it is the item's `id`.
+  A facet source can show a bucket under another name with `formatLabel`, and order the
+  buckets with `sortKey`; both take the bucket label as the API returns it. The value
+  sent is that label with any markup stripped (`K<SUB>v</SUB>10.1` → `Kv10.1`), so a
+  filter chip shown before the facets load passes that stripped value to `formatLabel`.
+  A chip never shows markup.
+  With `pickExact`, the `eq` operator picks one bucket from the list instead of typing
+  a value; other text operators on the same target keep the text input. The list is
+  the grid's facets, so the host must request them (`with_facets`): until they arrive
+  the list shows Loading. When none will come (the facets request failed, or the rows
+  answered without facets and there is no facets request) it says it couldn't load the
+  options. A host passing its own `facets` to `DataGrid` also passes
+  `facetsUnavailable` when its request fails. Entitycore counts a facet with its own
+  filter applied, so once a value is picked the list shows only that value. Until
+  entitycore leaves a facet's own filter out, a host that wants the other values asks
+  for that facet without the column's own filter.
+- a filter that takes **one value from a list** (a static option list, a `pickExact`
+  facet with `eq`, or a boolean) applies on the click that picks it and closes: it has
+  no Apply button, and Reset clears it. A boolean offers Yes and No; "any" is Reset.
 
 ## State keys, and why `adv:` cannot collide
 
@@ -193,8 +211,9 @@ via `*ParentFilter.Constants.ordering_model_fields`).
 ## Groups, and why today's schemas show none
 
 The popover is TWO PANES (`react/active-filters.tsx`): the left one is the filter
-list, or the open filter's editor with its Reset/Apply; the right one is everything
-already applied, with the global reset. Group TABS appear in the left pane only when
+list, or the open filter's editor with its Reset/Apply (Reset only, for a filter that
+takes one value from a list); the right one is everything already applied, with the
+global reset. Group TABS appear in the left pane only when
 `resolveAdvancedFilterGroups` returns **more than one** group — a one-tab menubar is
 a control with no choice in it.
 
@@ -217,9 +236,10 @@ shown to a user resolves that back to the label it was picked by, via
 `core/domain/filter-labels.ts`:
 
 - `filterOptionLabeler(target, facets)` — static items by id, facet buckets by label
-  and by id. Async sources and free-entry (paste-a-list) targets have no labeler; a
-  set with no labeler summarizes as `"3 selected"`, which is the right answer for
-  UUIDs.
+  and by id; with `formatLabel`, also by tag-stripped label, named by `formatLabel`
+  (before the facets arrive, every stored value is named by it, typed text included).
+  Async sources and free-entry (paste-a-list) targets have no labeler; a set with no
+  labeler summarizes as `"3 selected"`, which is the right answer for UUIDs.
 - `summarizeFilterEntry(entry, schema, facets)` — the same thing keyed off a state
   key, so the applied-filters pane needs no per-surface lookup.
 
