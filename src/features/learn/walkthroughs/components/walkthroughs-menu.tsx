@@ -89,12 +89,12 @@ export function WalkthroughsMenu() {
   const recommended = WALKTHROUGHS.filter(here);
   const others = WALKTHROUGHS.filter((w) => !here(w));
 
-  const show = (walkthrough: TWalkthrough, opened: boolean) => {
+  const show = (walkthrough: TWalkthrough) => {
     setPinned((current) => ({
       ...current,
       id: walkthrough.id,
       at: current?.id === walkthrough.id ? current.at : 0,
-      open: opened,
+      open: true,
     }));
     setOpen(false);
   };
@@ -105,8 +105,8 @@ export function WalkthroughsMenu() {
           key={w.id}
           walkthrough={w}
           pinned={pinned?.id === w.id}
-          onOpen={() => show(w, true)}
-          onPin={() => (pinned?.id === w.id ? setPinned(null) : show(w, false))}
+          onOpen={() => show(w)}
+          onPin={() => (pinned?.id === w.id ? setPinned(null) : show(w))}
         />
       ))}
     </ul>
