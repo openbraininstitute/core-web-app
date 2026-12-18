@@ -219,29 +219,30 @@ export default function PinnedPanel({
                   />
                 </div>
                 <div className="flex items-center gap-[8px]">
-                  <Button
-                    variant="outline"
-                    data-testid="pinned-walkthrough-back"
-                    disabled={at === 0}
-                    onClick={() => goTo(at - 1)}
-                    className="text-primary-8 hover:bg-primary-0 hover:text-primary-8 active:bg-primary-0 h-[34px] gap-[6px] rounded-full px-[14px] text-[13px] font-semibold shadow-none disabled:opacity-40 has-[>svg]:px-[14px]"
-                  >
-                    <RiArrowLeftLine className="size-[15px]" />
-                    Back
-                  </Button>
+                  <span className="flex-1 text-[12px] text-neutral-4 tabular-nums">
+                    {at + 1} / {frames.length}
+                  </span>
                   <PlayButton
                     playing={playing}
                     onClick={play}
                     testId="pinned-walkthrough-play"
                     className="size-[34px] text-[14.5px]"
                   />
-                  <span className="flex-1 text-center text-[12px] text-neutral-4 tabular-nums">
-                    {at + 1} / {frames.length}
-                  </span>
                   <Button
+                    variant="outline"
+                    data-testid="pinned-walkthrough-back"
+                    disabled={at === 0}
+                    onClick={() => goTo(at - 1)}
+                    className="text-primary-8 hover:bg-primary-0 hover:text-primary-8 active:bg-primary-0 h-[34px] gap-[6px] rounded-full text-[13px] font-semibold shadow-none disabled:opacity-40 px-[14px] has-[>svg]:px-[14px]"
+                  >
+                    <RiArrowLeftLine className="size-[15px]" />
+                    Back
+                  </Button>
+                  <Button
+                    variant="outline"
                     data-testid="pinned-walkthrough-next"
                     onClick={() => (last ? setPinned(null) : goTo(at + 1))}
-                    className="hover:bg-primary-8 h-[34px] gap-[6px] rounded-full px-[16px] text-[13px] font-semibold shadow-none has-[>svg]:px-[16px]"
+                    className="text-primary-8 hover:bg-primary-0 hover:text-primary-8 active:bg-primary-0 h-[34px] gap-[6px] rounded-full text-[13px] font-semibold shadow-none disabled:opacity-40 px-[16px] has-[>svg]:px-[16px]"
                   >
                     {last ? 'Done' : 'Next'}
                     {!last && <RiArrowRightLine className="size-[15px]" />}

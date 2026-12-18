@@ -28,7 +28,7 @@ export default function WalkthroughPdfView({
       error={
         <p className="p-10 text-center text-[15px] text-neutral-4">The PDF could not be shown.</p>
       }
-      className="secondary-scrollbar flex snap-x gap-[14px] overflow-x-auto pb-[10px] lg:h-[100cqh] [&_canvas]:h-auto! [&_canvas]:w-full!"
+      className="secondary-scrollbar flex snap-x gap-[14px] overflow-x-auto pb-[10px] [&_canvas]:h-auto! [&_canvas]:w-full!"
     >
       {Array.from({ length: pages }, (_, i) => (
         <Page
@@ -39,7 +39,7 @@ export default function WalkthroughPdfView({
           devicePixelRatio={1}
           renderTextLayer={false}
           renderAnnotationLayer={false}
-          className="aspect-[842/595] w-[min(100%,calc((100cqh_-_18px)*842/595))] min-w-0! shrink-0 snap-center self-start overflow-hidden rounded-[14px] border border-neutral-2"
+          className="aspect-[842/595] w-[min(100%,calc((100cqh_-_64px)*842/595))] min-w-0! shrink-0 snap-center self-start overflow-hidden rounded-[14px] border border-neutral-2"
         />
       ))}
     </Document>

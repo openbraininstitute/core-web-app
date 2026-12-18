@@ -59,7 +59,7 @@ const VIEW_LABEL: Record<TWalkthroughView, string> = {
 };
 
 const STAGE = 'flex items-center justify-center lg:min-h-0 lg:flex-1 lg:[container-type:size]';
-const BAR_SPACE = 12;
+const BAR_SPACE = 46;
 const fitted = (w: number, h: number) => ({
   width: `min(100%, calc((100cqh - ${BAR_SPACE}px) * ${w} / ${h}))`,
 });
@@ -223,6 +223,45 @@ export function WalkthroughCard({
     strip.scrollBy({ left: by * (page.offsetWidth + gap), behavior: 'smooth' });
   };
   const tryIt = pageHref(spec.page, `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}`);
+  const controls = (
+    <div data-testid="learn-walkthrough-controls" className="flex shrink-0 items-center gap-[8px]">
+      <PlayButton
+        playing={playing}
+        onClick={play}
+        disabled={!steps}
+        testId="learn-walkthrough-play"
+        className={cn(ICON_ACTION, 'text-[16px]')}
+      />
+      <Button
+        variant="outline"
+        data-testid="learn-walkthrough-back"
+        disabled={steps && at === 0}
+        onClick={() => (steps ? setAt((i) => Math.max(i - 1, 0)) : turnPage(-1))}
+        className={ACTION_GHOST}
+      >
+        <RiArrowLeftLine className="size-[16px]" />
+        Back
+      </Button>
+      {steps && last ? (
+        <Button asChild className={ACTION_GO}>
+          <Link href={tryIt} data-testid="learn-walkthrough-try">
+            Try it yourself
+            <RiArrowRightLine className="size-[16px]" />
+          </Link>
+        </Button>
+      ) : (
+        <Button
+          variant="outline"
+          data-testid="learn-walkthrough-next"
+          onClick={() => (steps ? next() : turnPage(1))}
+          className={ACTION_GHOST}
+        >
+          Next
+          <RiArrowRightLine className="size-[16px]" />
+        </Button>
+      )}
+    </div>
+  );
 
   const [strip, setStrip] = useState<CarouselApi>();
   useEffect(() => {
@@ -303,13 +342,6 @@ export function WalkthroughCard({
           <h1 className="text-primary-9 text-[28px] leading-[34px] font-bold">{spec.title}</h1>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-[8px]">
-          <PlayButton
-            playing={playing}
-            onClick={play}
-            disabled={!steps}
-            testId="learn-walkthrough-play"
-            className={cn(ICON_ACTION, 'text-[16px]')}
-          />
           <PillTabs value={view} onValueChange={(v) => setView(v as TWalkthroughView)}>
             <PillTabsList className="border-neutral-2 h-auto rounded-full border bg-transparent p-[3px]">
               {Object.values(WalkthroughView).map((v) => (
@@ -324,33 +356,6 @@ export function WalkthroughCard({
               ))}
             </PillTabsList>
           </PillTabs>
-          <Button
-            variant="outline"
-            data-testid="learn-walkthrough-back"
-            disabled={steps && at === 0}
-            onClick={() => (steps ? setAt((i) => Math.max(i - 1, 0)) : turnPage(-1))}
-            className={ACTION_GHOST}
-          >
-            <RiArrowLeftLine className="size-[16px]" />
-            Back
-          </Button>
-          {steps && last ? (
-            <Button asChild className={ACTION_GO}>
-              <Link href={tryIt} data-testid="learn-walkthrough-try">
-                Try it yourself
-                <RiArrowRightLine className="size-[16px]" />
-              </Link>
-            </Button>
-          ) : (
-            <Button
-              data-testid="learn-walkthrough-next"
-              onClick={() => (steps ? next() : turnPage(1))}
-              className={ACTION_DARK}
-            >
-              Next
-              <RiArrowRightLine className="size-[16px]" />
-            </Button>
-          )}
           <Button
             data-testid="learn-walkthrough-download"
             disabled={pdf.saving}
@@ -383,19 +388,19 @@ export function WalkthroughCard({
       </header>
 
       {view === WalkthroughView.Pdf && (
-        <div
-          data-testid="learn-walkthrough-pdf"
-          className="lg:min-h-0 lg:flex-1 lg:[container-type:size]"
-        >
-          {pdf.url && <WalkthroughPdfView url={pdf.url} scrollerRef={pdfPages} />}
-          {!pdf.url && !pdf.failed && (
-            <Skeleton className="aspect-[842/595] w-full rounded-[14px]" />
-          )}
-          {pdf.failed && (
-            <p className="text-neutral-4 p-10 text-center text-[15px]">
-              The PDF could not be made.
-            </p>
-          )}
+        <div className="flex flex-col gap-[8px] lg:min-h-0 lg:flex-1 lg:[container-type:size]">
+          <div data-testid="learn-walkthrough-pdf">
+            {pdf.url && <WalkthroughPdfView url={pdf.url} scrollerRef={pdfPages} />}
+            {!pdf.url && !pdf.failed && (
+              <Skeleton className="aspect-[842/595] w-full rounded-[14px]" />
+            )}
+            {pdf.failed && (
+              <p className="text-neutral-4 p-10 text-center text-[15px]">
+                The PDF could not be made.
+              </p>
+            )}
+          </div>
+          <div className="flex justify-end">{controls}</div>
         </div>
       )}
       {view === WalkthroughView.Steps && (
@@ -408,7 +413,10 @@ export function WalkthroughCard({
                 onNext={next}
                 className="w-full"
               />
-              <WalkthroughProgress at={at} count={frames.length} time={time} />
+              <div className="flex items-center gap-[14px]">
+                <WalkthroughProgress at={at} count={frames.length} time={time} className="flex-1" />
+                {controls}
+              </div>
             </div>
           </div>
 
