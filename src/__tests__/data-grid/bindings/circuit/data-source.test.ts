@@ -71,9 +71,9 @@ describe('createCircuitDataSource — flat branch', () => {
     expect(filters.page_size).toBe(0);
   });
 
-  // the hierarchy builds its rows client-side and the legacy listing gave it no
-  // buckets — faceting it here would be a new request that view never made
-  it('asks for nothing at all in the hierarchy view', async () => {
+  // the hierarchy marks as matching exactly the circuits this request facets, so its
+  // filter panels need the same buckets as the flat view's
+  it('facets the hierarchy view with the same request as the flat view', async () => {
     getCircuits.mockClear();
     const source = createCircuitDataSource({
       schema: circuitSchema,
@@ -81,12 +81,13 @@ describe('createCircuitDataSource — flat branch', () => {
       queryClient: {} as unknown as QueryClient,
     });
 
-    const facets = await source.fetchFacets?.(
-      baseQuery({ params: { [CIRCUIT_VIEW_PARAM]: 'hierarchy' } })
-    );
+    await source.fetchFacets?.(baseQuery({ params: { [CIRCUIT_VIEW_PARAM]: 'flat' } }));
+    await source.fetchFacets?.(baseQuery({ params: { [CIRCUIT_VIEW_PARAM]: 'hierarchy' } }));
 
-    expect(facets).toBeUndefined();
-    expect(getCircuits).not.toHaveBeenCalled();
+    expect(getCircuits).toHaveBeenCalledTimes(2);
+    const [flat, hierarchy] = getCircuits.mock.calls.map((call) => call[0]);
+    expect(hierarchy).toEqual(flat);
+    expect(hierarchy?.filters).not.toHaveProperty(CIRCUIT_VIEW_PARAM);
   });
 });
 

@@ -217,13 +217,10 @@ export function createCircuitDataSource(
       return flatSource.fetch({ ...query, params: withoutViewParam(query.params) }, signal);
     },
 
-    // Flat only. The hierarchy assembles its rows client-side and the legacy listing
-    // computed no buckets for it, so this stays a parity gap rather than becoming a
-    // request the view never made.
+    // Both views. The flat request carries the same scale and column filters as the
+    // hierarchy's filtered fetch, so its buckets count exactly the nodes the tree marks
+    // as matching. Without them every filter panel in the hierarchy view says "No options".
     async fetchFacets(query: IGridQuery, signal?: AbortSignal) {
-      if (query.params?.[CIRCUIT_VIEW_PARAM] === CircuitRepresentationView.Hierarchy) {
-        return undefined;
-      }
       return flatSource.fetchFacets?.({ ...query, params: withoutViewParam(query.params) }, signal);
     },
   };
