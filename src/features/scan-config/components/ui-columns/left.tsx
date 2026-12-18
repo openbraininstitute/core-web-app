@@ -45,6 +45,7 @@ export default function Left({
   setSelectedMechanismsTab,
   formShown,
   i18n,
+  blockReason,
 }: {
   schema: ConfigSchema;
   selectedRootElement: string;
@@ -69,6 +70,7 @@ export default function Left({
   /** Whether the form column is showing a form: a second click on its block then puts it away. */
   formShown?: boolean;
   i18n?: TScanConfigWorkflowI18n;
+  blockReason?: string;
 }) {
   const { aiConfig, setAiConfig } = useAIConfig();
   const [pendingRestoreConfig, setPendingRestoreConfig] = useAtom(pendingRestoreConfigAtom);
@@ -172,6 +174,7 @@ export default function Left({
             campaignId={campaignId}
             activity={activity}
             i18n={i18n}
+            blockReason={blockReason}
           />
         </div>
       )}

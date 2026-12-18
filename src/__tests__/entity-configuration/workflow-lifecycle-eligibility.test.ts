@@ -3,44 +3,51 @@ import { describe, expect, it } from 'vitest';
 import { EntityLifecycleStatus } from '@/api/entitycore/types/shared/global';
 import { WorkspaceSection } from '@/constants';
 import {
+  isEntitySelectableForActivity,
+  workflowBlockedRowClass,
+} from '@/entity-configuration/domain/workflow-eligibility';
+import {
   getWorkflowLifecycleBlockReason,
-  isEntitySelectableForWorkflow,
   isWorkflowPickerSection,
-  workflowLifecycleRowClass,
 } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
 
-describe('isEntitySelectableForWorkflow', () => {
+describe('isEntitySelectableForActivity, lifecycle only', () => {
   it('allows active entities', () => {
-    expect(isEntitySelectableForWorkflow({ lifecycle_status: EntityLifecycleStatus.Active })).toBe(
-      true
-    );
+    expect(
+      isEntitySelectableForActivity({ lifecycle_status: EntityLifecycleStatus.Active }, undefined)
+    ).toBe(true);
   });
 
   it('blocks draft entities', () => {
-    expect(isEntitySelectableForWorkflow({ lifecycle_status: EntityLifecycleStatus.Draft })).toBe(
-      false
-    );
+    expect(
+      isEntitySelectableForActivity({ lifecycle_status: EntityLifecycleStatus.Draft }, undefined)
+    ).toBe(false);
   });
 
   it('blocks disqualified entities', () => {
     expect(
-      isEntitySelectableForWorkflow({ lifecycle_status: EntityLifecycleStatus.Disqualified })
+      isEntitySelectableForActivity(
+        { lifecycle_status: EntityLifecycleStatus.Disqualified },
+        undefined
+      )
     ).toBe(false);
   });
 
   it('allows a missing status', () => {
-    expect(isEntitySelectableForWorkflow({})).toBe(true);
-    expect(isEntitySelectableForWorkflow({ lifecycle_status: null })).toBe(true);
-    expect(isEntitySelectableForWorkflow({ lifecycle_status: undefined })).toBe(true);
+    expect(isEntitySelectableForActivity({}, undefined)).toBe(true);
+    expect(isEntitySelectableForActivity({ lifecycle_status: null }, undefined)).toBe(true);
+    expect(isEntitySelectableForActivity({ lifecycle_status: undefined }, undefined)).toBe(true);
   });
 
   it('allows an unknown status', () => {
-    expect(isEntitySelectableForWorkflow({ lifecycle_status: 'archived' })).toBe(true);
+    expect(isEntitySelectableForActivity({ lifecycle_status: 'archived' }, undefined)).toBe(true);
   });
 
   it('allows a status that collides with an Object prototype key', () => {
-    expect(isEntitySelectableForWorkflow({ lifecycle_status: 'constructor' })).toBe(true);
-    expect(isEntitySelectableForWorkflow({ lifecycle_status: 'toString' })).toBe(true);
+    expect(isEntitySelectableForActivity({ lifecycle_status: 'constructor' }, undefined)).toBe(
+      true
+    );
+    expect(isEntitySelectableForActivity({ lifecycle_status: 'toString' }, undefined)).toBe(true);
   });
 });
 
@@ -63,9 +70,12 @@ describe('getWorkflowLifecycleBlockReason', () => {
   });
 });
 
-describe('workflowLifecycleRowClass', () => {
+describe('workflowBlockedRowClass, lifecycle only', () => {
   it('washes blocked rows gray and mutes cell contents', () => {
-    const cls = workflowLifecycleRowClass({ lifecycle_status: EntityLifecycleStatus.Draft });
+    const cls = workflowBlockedRowClass(
+      { lifecycle_status: EntityLifecycleStatus.Draft },
+      undefined
+    );
     expect(cls).toContain('[&_.ag-cell]:bg-neutral-1!');
     expect(cls).toContain('[&_.ag-cell]:text-neutral-4!');
     expect(cls).toContain('[&_.ag-cell>*]:opacity-50');
@@ -75,9 +85,9 @@ describe('workflowLifecycleRowClass', () => {
 
   it('returns nothing for selectable rows', () => {
     expect(
-      workflowLifecycleRowClass({ lifecycle_status: EntityLifecycleStatus.Active })
+      workflowBlockedRowClass({ lifecycle_status: EntityLifecycleStatus.Active }, undefined)
     ).toBeUndefined();
-    expect(workflowLifecycleRowClass({})).toBeUndefined();
+    expect(workflowBlockedRowClass({}, undefined)).toBeUndefined();
   });
 });
 

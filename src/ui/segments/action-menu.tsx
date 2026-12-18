@@ -28,7 +28,10 @@ import {
 import { useAppNotification } from '@/components/notification';
 import { type TViewVariant, ViewVariant, WorkflowActivityDictValue } from '@/constants';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
-import { getWorkflowLifecycleBlockReason } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
+import {
+  getWorkflowBlockReason,
+  type TWorkflowEligibilityCarrier,
+} from '@/entity-configuration/domain/workflow-eligibility';
 import { invalidateEntityListings } from '@/features/data-grid/listing-queries';
 import { useFlags } from '@/features/feature-flags';
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
@@ -146,8 +149,6 @@ export default function ActionMenu({
     [ctx, type, entity, flags]
   );
 
-  const launchBlockReason = getWorkflowLifecycleBlockReason(entity);
-
   const textColor = variant === ViewVariant.Default ? 'text-white' : 'text-primary-9';
 
   return (
@@ -168,6 +169,10 @@ export default function ActionMenu({
               const testId = isSimulate
                 ? 'data-view-action-simulate'
                 : `data-view-action-${activity}-${workflow.targetType}`;
+              const blockReason = getWorkflowBlockReason(
+                entity as TWorkflowEligibilityCarrier,
+                activity
+              );
 
               return (
                 <Action
@@ -177,8 +182,8 @@ export default function ActionMenu({
                   testId={testId}
                   // built on click: the URL writes the entity pre-selection to sessionStorage
                   onClick={() => push(buildHref())}
-                  disabled={Boolean(launchBlockReason)}
-                  disabledReason={launchBlockReason}
+                  disabled={Boolean(blockReason)}
+                  disabledReason={blockReason}
                   icon={ACTIVITY_LAUNCH_ICON[activity]}
                   prominent
                 >
