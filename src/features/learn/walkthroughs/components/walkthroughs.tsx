@@ -147,7 +147,7 @@ export function WalkthroughsIndex({
           return (
             <li key={w.id}>
               <Button
-                variant="bare"
+                variant="icon"
                 aria-pressed={on}
                 data-learn="row"
                 data-testid={`learn-walkthrough-${w.id}`}
@@ -438,7 +438,7 @@ export function WalkthroughCard({
                       )}
                     >
                       <Button
-                        variant="bare"
+                        variant="icon"
                         aria-current={on ? 'step' : undefined}
                         onClick={() => setAt(first)}
                         className="text-primary-9 mb-[2px] h-auto justify-start gap-[10px] px-[4px] py-0 text-left text-[14px] leading-[19px] font-bold whitespace-normal"
@@ -460,7 +460,7 @@ export function WalkthroughCard({
                           <Button
                             // biome-ignore lint/suspicious/noArrayIndexKey: actions have no id; their place is their identity
                             key={a}
-                            variant="bare"
+                            variant="icon"
                             onClick={() => setAt(first + a)}
                             className={cn(
                               'h-auto justify-start rounded-[8px] px-[8px] py-[3px] text-left text-[13px] leading-[18px] font-normal whitespace-normal transition-colors',

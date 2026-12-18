@@ -217,7 +217,7 @@ export function WalkthroughStage({
           style={glassMask(box, shot, corner)}
         />
         <Button
-          variant="bare"
+          variant="icon"
           data-testid="learn-walkthrough-spot"
           data-action={now.action}
           aria-label={now.label}

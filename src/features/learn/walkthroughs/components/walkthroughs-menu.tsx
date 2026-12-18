@@ -36,7 +36,7 @@ function Row({
   return (
     <li className="relative">
       <Button
-        variant="bare"
+        variant="icon"
         data-testid={`walkthroughs-menu-open-${walkthrough.id}`}
         title={`Open ${title} over the page`}
         onClick={onOpen}

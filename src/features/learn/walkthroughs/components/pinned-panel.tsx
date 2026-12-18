@@ -283,7 +283,7 @@ export default function PinnedPanel({
               ))}
             </m.section>
           ) : (
-            <Button key="circle" variant="bare" asChild>
+            <Button key="circle" variant="icon" asChild>
               <m.button
                 type="button"
                 data-testid="pinned-walkthrough-circle"
