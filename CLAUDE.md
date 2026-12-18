@@ -86,9 +86,8 @@ Components never call the library hook directly.
 
 ### 11. No narrative comments
 - Default to no comment.
-- At most one short factual line (`/** ... */`) on an exported symbol whose name is not clear enough.
+- An exported symbol whose name is not clear enough gets one short factual line (`/** ... */`), or a full JSDoc block (summary, `@param`, `@returns`, `@throws`, `@example`) when one line cannot say what it does. Still no comments inside function bodies.
 - No comments that tell the story of a fix, the alternatives tried, or measurements. That goes in the PR description.
-- The exception: an exported symbol may get a full JSDoc block (summary, `@param`, `@returns`, `@throws`, `@example`). Still no comments inside function bodies.
 
 ### 12. Change only what was asked
 When restyling or migrating UI, change only what the task asks for. No extra frames, labels or copy.
