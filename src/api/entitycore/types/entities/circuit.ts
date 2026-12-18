@@ -38,7 +38,7 @@ export const CircuitScale = {
   },
   PairNeuron: {
     key: 'pair',
-    label: 'Pair neuron',
+    label: 'Paired neuron',
   },
   SmallMicrocircuit: {
     key: 'small',
