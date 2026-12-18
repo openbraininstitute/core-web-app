@@ -11,7 +11,7 @@ import { Fragment, useRef, useState } from 'react';
 import { ScanHintTooltip } from '@/features/scan-config/components/shared/scan-hint';
 import NumberEditor from '@/features/scan-config/components/ui-elements/neuron-ids/number-editor';
 import { NEURON_ID_LIST_NAME_HINT, NeuronIdListMessage } from '@/features/scan-config/constants';
-import { defaultNeuronIdListName, neuronIdsText, sortedIds } from '@/features/scan-config/helpers';
+import { neuronIdsText, sortedIds } from '@/features/scan-config/helpers';
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { Collapse } from '@/ui/molecules/collapse';
 import { Input } from '@/ui/molecules/input';
@@ -27,6 +27,7 @@ export default function IdListFrame({
   disabled,
   removable,
   problems,
+  defaultName,
   onChange,
   onRemove,
 }: {
@@ -35,6 +36,8 @@ export default function IdListFrame({
   disabled: boolean;
   removable: boolean;
   problems: TNeuronIdListProblems;
+  /** the name an emptied name field stores */
+  defaultName: string;
   onChange: (list: TNeuronIdList) => void;
   onRemove: () => void;
 }) {
@@ -75,7 +78,8 @@ export default function IdListFrame({
           {!disabled && (
             <ListName
               name={list.name}
-              fallback={defaultNeuronIdListName(index)}
+              label={`List ${index + 1} name`}
+              fallback={defaultName}
               onRename={(name) => onChange({ ...list, name })}
             />
           )}
@@ -139,10 +143,12 @@ function ListIds({
 /** Shows what is typed while focused; an emptied name is stored as `fallback`. */
 function ListName({
   name,
+  label,
   fallback,
   onRename,
 }: {
   name: string;
+  label: string;
   fallback: string;
   onRename: (name: string) => void;
 }) {
@@ -152,7 +158,7 @@ function ListName({
     <ScanHintTooltip hint={NEURON_ID_LIST_NAME_HINT}>
       <Input
         data-testid="scan-config-neuron-ids-name"
-        aria-label={`${fallback} name`}
+        aria-label={label}
         placeholder={fallback}
         value={draft ?? name}
         onFocus={() => setDraft(name)}

@@ -453,32 +453,34 @@ export function neuronIdListName(list: { name?: unknown }): string | null {
   return typeof name === 'string' && name.trim() !== '' ? name : null;
 }
 
-/** The name a list at `index` takes when it has none of its own. */
-export function defaultNeuronIdListName(index: number): string {
+function defaultNeuronIdListName(index: number): string {
   return `List ${index + 1}`;
 }
 
-/** The `neuron_ids` field as ID lists, one tuple or the tuples of a scan; a list without a name takes its default. */
+/** The first default name, from the place `index` on, that no other list has. */
+export function freeNeuronIdListName(lists: readonly TNeuronIdList[], index: number): string {
+  const taken = new Set(lists.filter((_, i) => i !== index).map((list) => list.name));
+  let place = index;
+  while (taken.has(defaultNeuronIdListName(place))) place += 1;
+  return defaultNeuronIdListName(place);
+}
+
+/** The `neuron_ids` field as ID lists, one tuple or the tuples of a scan; a list without a name takes a free default. */
 export function parseNeuronIdLists(value: unknown): TNeuronIdList[] {
-  const lists = (Array.isArray(value) ? value : [value]).filter(isNeuronIdList).map((list, i) => ({
-    name: neuronIdListName(list) ?? defaultNeuronIdListName(i),
-    elements: list.elements,
-  }));
-  return lists.length > 0 ? lists : [{ name: defaultNeuronIdListName(0), elements: [] }];
+  const lists = (Array.isArray(value) ? value : [value])
+    .filter(isNeuronIdList)
+    .map((list) => ({ name: neuronIdListName(list) ?? '', elements: list.elements }));
+  if (lists.length === 0) return [{ name: defaultNeuronIdListName(0), elements: [] }];
+  for (const [i, list] of lists.entries()) {
+    if (list.name === '') lists[i] = { ...list, name: freeNeuronIdListName(lists, i) };
+  }
+  return lists;
 }
 
 /** The `neuron_ids` field value: one list as a tuple, several as a scan. */
 export function storeNeuronIdLists(lists: readonly TNeuronIdList[]): ConfigValue {
   const tuples = lists.map(({ name, elements }) => ({ type: NAMED_TUPLE_TYPE, name, elements }));
   return tuples.length === 1 ? tuples[0] : tuples;
-}
-
-/** The first default name from the next list's place on that no list has yet. */
-export function nextNeuronIdListName(lists: readonly TNeuronIdList[]): string {
-  const taken = new Set(lists.map((list) => list.name));
-  let index = lists.length;
-  while (taken.has(defaultNeuronIdListName(index))) index += 1;
-  return defaultNeuronIdListName(index);
 }
 
 /** What keeps each list from running: no IDs, or a name another list has too. */

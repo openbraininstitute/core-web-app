@@ -93,6 +93,24 @@ describe('neuron ids scan', () => {
     expect(name).toHaveValue('List 2');
   });
 
+  it('stores a free default for a name emptied after a removal, so it clashes with no list', () => {
+    const onStore = vi.fn();
+    render(
+      <Field
+        initial={[tuple('List 1', [1]), tuple('List 2', [2]), tuple('List 3', [3])]}
+        onStore={onStore}
+      />
+    );
+
+    fireEvent.click(within(frames()[0]).getByTestId('scan-config-neuron-ids-remove-list'));
+    const name = within(frames()[1]).getByTestId('scan-config-neuron-ids-name');
+    fireEvent.focus(name);
+    fireEvent.change(name, { target: { value: '' } });
+
+    expect(onStore).toHaveBeenLastCalledWith([tuple('List 2', [2]), tuple('List 3', [3])]);
+    expect(screen.queryByText('Another list has the same name')).toBeNull();
+  });
+
   it('keeps a typed name that matches a default as typed', () => {
     render(<Field initial={[tuple('pair_1', [1]), tuple('pair_2', [2])]} />);
     const name = within(frames()[0]).getByTestId('scan-config-neuron-ids-name');

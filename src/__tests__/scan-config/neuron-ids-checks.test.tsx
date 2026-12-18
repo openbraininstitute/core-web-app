@@ -81,7 +81,7 @@ describe('NeuronIdsChecks', () => {
   });
 
   it('blocks two lists that share a name, a default one included', () => {
-    renderChecks(withIds([{ type: 'NamedTuple', elements: [1] }, tuple('List 1', [2])]));
+    renderChecks(withIds([tuple('List 1', [1]), tuple('List 1', [2])]));
 
     expect(flag('/neuron_sets/pairs')).toBe('true');
   });

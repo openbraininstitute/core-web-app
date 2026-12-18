@@ -5,10 +5,10 @@ import { useState } from 'react';
 
 import IdListFrame from '@/features/scan-config/components/ui-elements/neuron-ids/id-list-frame';
 import {
+  freeNeuronIdListName,
   neuronIdListProblems,
   neuronIdsFieldPaths,
   neuronIdsIssue,
-  nextNeuronIdListName,
 } from '@/features/scan-config/helpers';
 import { useConfigValue, useReportIssue } from '@/features/scan-config/use-config-store';
 
@@ -50,6 +50,7 @@ export default function NeuronIds({
           disabled={disabled}
           removable={lists.length > 1}
           problems={problems[i]}
+          defaultName={freeNeuronIdListName(lists, i)}
           onChange={(next) => onChange(lists.with(i, next))}
           onRemove={() => removeList(i)}
         />
@@ -59,7 +60,9 @@ export default function NeuronIds({
         <Button
           data-testid="scan-config-neuron-ids-add-list"
           className="p-5 rounded-full text-primary-8 font-semibold bg-transparent self-end"
-          onClick={() => onChange([...lists, { name: nextNeuronIdListName(lists), elements: [] }])}
+          onClick={() =>
+            onChange([...lists, { name: freeNeuronIdListName(lists, lists.length), elements: [] }])
+          }
         >
           Add a list
         </Button>

@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { scanParamValueText } from '@/features/scan-config/components/scan-params';
 import {
+  freeNeuronIdListName,
   isNeuronIdList,
   neuronIdListProblems,
   neuronIdListText,
   neuronIdListTitle,
   neuronIdsFieldPaths,
   neuronIdsIssue,
-  nextNeuronIdListName,
   parseNeuronIdLists,
   sortedIds,
   storeNeuronIdLists,
@@ -45,6 +45,16 @@ describe('parseNeuronIdLists', () => {
         { name: 'Default name', elements: [5] },
       ]).map((list) => list.name)
     ).toEqual(['List 1', 'List 2', 'Default name']);
+  });
+
+  it('gives a list without a name a default no other list has', () => {
+    expect(
+      parseNeuronIdLists([{ elements: [1] }, { name: 'List 1', elements: [2] }, { elements: [3] }])
+    ).toEqual([
+      { name: 'List 2', elements: [1] },
+      { name: 'List 1', elements: [2] },
+      { name: 'List 3', elements: [3] },
+    ]);
   });
 
   it('starts from one empty list when there is no value', () => {
@@ -91,18 +101,18 @@ describe('storeNeuronIdLists', () => {
   });
 });
 
-describe('nextNeuronIdListName', () => {
+describe('freeNeuronIdListName', () => {
   it('names a new list by its place', () => {
-    expect(nextNeuronIdListName([{ name: 'pair', elements: [1] }])).toBe('List 2');
+    expect(freeNeuronIdListName([{ name: 'pair', elements: [1] }], 1)).toBe('List 2');
   });
 
-  it('skips a default name another list already has', () => {
-    expect(
-      nextNeuronIdListName([
-        { name: 'List 2', elements: [1] },
-        { name: 'List 3', elements: [2] },
-      ])
-    ).toBe('List 4');
+  it('skips a default name another list already has, but not its own', () => {
+    const lists = [
+      { name: 'List 2', elements: [1] },
+      { name: 'List 3', elements: [2] },
+    ];
+    expect(freeNeuronIdListName(lists, 2)).toBe('List 4');
+    expect(freeNeuronIdListName(lists, 1)).toBe('List 3');
   });
 });
 
@@ -132,7 +142,7 @@ describe('neuronIdsIssue', () => {
 
   it('blocks a scan with an empty list or a name used twice', () => {
     expect(neuronIdsIssue([tuple('a', [1]), tuple('b', [])])).toBe('Add at least one ID');
-    expect(neuronIdsIssue([{ elements: [1] }, tuple('List 1', [2])])).toBe(
+    expect(neuronIdsIssue([tuple('List 1', [1]), tuple('List 1', [2])])).toBe(
       'Another list has the same name'
     );
   });
