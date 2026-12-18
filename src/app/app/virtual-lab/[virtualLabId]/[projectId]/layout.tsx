@@ -15,8 +15,8 @@ import { WorkspaceProvider } from '@/ui/hooks/workspace-provider';
 import { ProjectAccess, ProjectRootLayout } from '@/ui/layouts/project-root-layout';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { Container as AiContainer } from '@/ui/segments/ai/container';
+import { ProjectToolbar } from '@/ui/segments/workspaces/project-toolbar';
 import { SpaceManagerContainer } from '@/ui/segments/workspaces/space-manager';
-import { WorkspaceTopMenu } from '@/ui/segments/workspaces/top-menu';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { ReactNode } from 'react';
@@ -87,8 +87,8 @@ export default function Layout({ children, params }: Props) {
     <WorkspaceProvider>
       <div className="h-screen w-full">
         <ProjectRootLayout>
-          <div className="w-full p-3 pb-0 [grid-area:header]">
-            <WorkspaceTopMenu />
+          <div className="w-full [grid-area:header]">
+            <ProjectToolbar />
           </div>
           <div
             id="workspace-body"

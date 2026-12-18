@@ -39,6 +39,8 @@ import { cn } from '@/utils/css-class';
 
 type Props = {
   className: ComponentProps<'div'>['className'];
+  /** Closed, as words in a toolbar rather than a pill: no border or fill until hovered. */
+  plain?: boolean;
 };
 
 type ResolveCurrentProjectNameParams = {
@@ -58,7 +60,7 @@ export function resolveCurrentProjectName({
   return activeProjectName || listedProjectName || null;
 }
 
-export function SpaceSwitcher({ className }: Props) {
+export function SpaceSwitcher({ className, plain = false }: Props) {
   const breakpoint = useDefaultBreakpoint();
   const { virtualLabId, projectId } = useWorkspace();
   const isAccessGranted = useIsProjectAccessGranted();
@@ -159,6 +161,10 @@ export function SpaceSwitcher({ className }: Props) {
   const onProjectBannerClick = (e: React.MouseEvent<HTMLElement>) => {
     e.stopPropagation();
     if (!virtualLabId || !projectId) return;
+    if (plain) {
+      onTogglePanel(e);
+      return;
+    }
     setIsExpanded(true);
     makeTriggerWorkspaceConfigurationClickEvent({
       on: true,
@@ -349,6 +355,21 @@ export function SpaceSwitcher({ className }: Props) {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [boardModalOpen, collapsePanel]);
 
+  const toggle = (
+    <motion.button
+      type="button"
+      aria-label="toggle-workspace-panel"
+      data-testid="toggle-workspace-panel"
+      animate={{ rotate: isExpanded ? 180 : 0 }}
+      transition={{ duration: 0.15, ease: 'easeOut' }}
+      className="bg-transparent group flex size-8 shrink-0 items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-40"
+      onClick={onTogglePanel}
+      disabled={boardModalOpen}
+    >
+      <RiArrowDownSLine className="text-primary-9 size-5" />
+    </motion.button>
+  );
+
   return (
     <div
       className={cn('relative flex items-start justify-center gap-1.5', {
@@ -372,7 +393,9 @@ export function SpaceSwitcher({ className }: Props) {
             },
             {
               'bg-background hover:shadow-sm border-neutral-2 rounded-full border text-gray-700':
-                !isExpanded,
+                !isExpanded && !plain,
+              'rounded-xl border border-transparent text-gray-700 hover:bg-neutral-50':
+                !isExpanded && plain,
             },
             { 'h-12': breakpoint === 'xl' }
           )}
@@ -383,67 +406,76 @@ export function SpaceSwitcher({ className }: Props) {
             onClick={onUserClick}
             active={profileActive}
             hidden={userStatus !== 'authenticated' || userLoading}
+            plain={plain}
           />
           {!virtualLabId ? (
             <span className="text-gray-500">Select virtual lab</span>
           ) : (
             <>
-              {labsLoading || myLabLoading ? (
-                <Skeleton className="h-4 w-16 rounded-full" />
-              ) : (
-                <button
-                  type="button"
-                  id="current-virtual-lab-name"
-                  data-testid="current-virtual-lab-name"
-                  onClick={onVlabBannerClick}
-                  title={currentVirtualLabName}
-                  className={cn(
-                    'group flex h-7 max-w-28 shrink-0 items-center overflow-hidden rounded-full px-2 transition-colors select-none',
-                    { 'bg-primary-9! text-white': vlabSegmentActive }
-                  )}
-                >
-                  <h3
-                    className={cn('min-w-0 truncate font-medium group-hover:font-bold', {
-                      'text-white!': vlabSegmentActive,
-                      'text-primary-9': !vlabSegmentActive,
-                    })}
-                  >
-                    {currentVirtualLabName}
-                  </h3>
-                </button>
-              )}
-              <RiArrowRightSLine className="text-primary-8 size-5 shrink-0" />
-              {isCurrentProjectLoading ? (
-                <Skeleton className="h-5 w-24 flex-1 rounded-full" />
-              ) : (
-                <button
-                  type="button"
-                  id="current-project-name"
-                  data-testid="current-project-name"
-                  onClick={onProjectBannerClick}
-                  title={currentProjectLabel}
-                  className={cn(
-                    'min-w-0 flex-1 truncate rounded-full px-3 py-1 text-left font-bold transition-colors',
-                    projectSegmentActive
-                      ? 'bg-primary-9! text-white'
-                      : 'text-primary-9 hover:underline'
-                  )}
-                >
-                  {currentProjectLabel}
-                </button>
-              )}
-              <motion.button
-                type="button"
-                aria-label="toggle-workspace-panel"
-                data-testid="toggle-workspace-panel"
-                animate={{ rotate: isExpanded ? 180 : 0 }}
-                transition={{ duration: 0.15, ease: 'easeOut' }}
-                className="bg-transparent group flex size-8 shrink-0 items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-40"
-                onClick={onTogglePanel}
-                disabled={boardModalOpen}
+              <div
+                className={plain ? 'flex min-w-0 flex-col items-start justify-center' : 'contents'}
               >
-                <RiArrowDownSLine className="text-primary-9 size-5" />
-              </motion.button>
+                {labsLoading || myLabLoading ? (
+                  <Skeleton className="h-4 w-16 rounded-full" />
+                ) : (
+                  <button
+                    type="button"
+                    id="current-virtual-lab-name"
+                    data-testid="current-virtual-lab-name"
+                    onClick={onVlabBannerClick}
+                    title={currentVirtualLabName}
+                    className={cn(
+                      plain
+                        ? 'group flex h-[18px] max-w-full shrink-0 items-center overflow-hidden rounded-md px-1.5 transition-colors select-none max-md:hidden'
+                        : 'group flex h-7 max-w-28 shrink-0 items-center overflow-hidden rounded-full px-2 transition-colors select-none',
+                      { 'bg-primary-9! text-white': vlabSegmentActive }
+                    )}
+                  >
+                    <h3
+                      className={cn(
+                        'min-w-0 truncate font-medium',
+                        plain
+                          ? 'text-[12px] leading-[16px] group-hover:underline'
+                          : 'group-hover:font-bold',
+                        {
+                          'text-white!': vlabSegmentActive,
+                          'text-primary-9': !vlabSegmentActive && !plain,
+                          'text-neutral-500': !vlabSegmentActive && plain,
+                        }
+                      )}
+                    >
+                      {currentVirtualLabName}
+                    </h3>
+                  </button>
+                )}
+                {!plain && <RiArrowRightSLine className="text-primary-8 size-5 shrink-0" />}
+                <div
+                  className={plain ? 'flex max-w-full min-w-0 items-center gap-0.5' : 'contents'}
+                >
+                  {isCurrentProjectLoading ? (
+                    <Skeleton className="h-5 w-24 flex-1 rounded-full" />
+                  ) : (
+                    <button
+                      type="button"
+                      id="current-project-name"
+                      data-testid="current-project-name"
+                      onClick={onProjectBannerClick}
+                      title={currentProjectLabel}
+                      className={cn(
+                        plain
+                          ? 'max-w-full min-w-0 truncate rounded-md px-1.5 text-left text-[14px] leading-[19px] font-bold transition-colors'
+                          : 'min-w-0 flex-1 truncate rounded-full px-3 py-1 text-left font-bold transition-colors',
+                        projectSegmentActive
+                          ? 'bg-primary-9! text-white'
+                          : 'text-primary-9 hover:underline'
+                      )}
+                    >
+                      {currentProjectLabel}
+                    </button>
+                  )}
+                </div>
+              </div>
+              {!plain && toggle}
             </>
           )}
         </div>
@@ -458,8 +490,11 @@ export function SpaceSwitcher({ className }: Props) {
               transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
               className={cn(
                 'border-neutral-2 absolute top-full left-0 z-50 w-full overflow-hidden rounded-tr-lg rounded-b-2xl border border-t-0 bg-white',
-                'relative flex flex-col pt-1 pb-2 shadow-2xl',
+                plain
+                  ? 'flex flex-col pt-1 pb-2 shadow-2xl'
+                  : 'relative flex flex-col pt-1 pb-2 shadow-2xl',
                 'h-full max-h-[calc(100vh-5.5rem)] min-h-[calc(100vh-5.5rem)]',
+                'max-md:fixed max-md:inset-x-2 max-md:top-14 max-md:h-[70vh] max-md:min-h-0 max-md:w-auto',
                 { 'rounded-t-none': isExpanded }
               )}
             >
@@ -544,11 +579,14 @@ function UserIconButton({
   onClick,
   active,
   hidden,
+  plain,
 }: {
   username?: string;
   onClick: () => void;
   active?: boolean;
   hidden?: boolean;
+  /** The icon alone, not in a circle. */
+  plain?: boolean;
 }) {
   if (hidden) return null;
 
@@ -562,12 +600,16 @@ function UserIconButton({
       data-label={username}
       aria-label={username}
       className={cn(
-        'border-neutral-2 bg-white relative flex size-7 shrink-0 items-center justify-center rounded-full border transition-colors hover:shadow-sm xl:size-8',
-        { 'bg-primary-9! hover:bg-primary-8!': active }
+        plain
+          ? 'relative flex size-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-neutral-100'
+          : 'border-neutral-2 bg-white relative flex size-7 shrink-0 items-center justify-center rounded-full border transition-colors hover:shadow-sm xl:size-8',
+        { 'bg-primary-9! hover:bg-primary-8!': active && !plain, 'bg-primary-0': active && plain }
       )}
     >
       <UserFilled
-        className={cn('text-primary-9 text-base xl:text-lg', { 'text-white!': active })}
+        className={cn('text-primary-9', plain ? 'text-[19px]' : 'text-base xl:text-lg', {
+          'text-white!': active && !plain,
+        })}
       />
     </button>
   );
