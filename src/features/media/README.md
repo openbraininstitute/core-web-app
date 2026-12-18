@@ -24,12 +24,13 @@ Replace it, run `pnpm media:manifest`, commit. The hash changes, so the URL chan
 
 ## Where a file comes from
 
-| Where                        | URL                                                             |
-| ---------------------------- | --------------------------------------------------------------- |
-| `pnpm dev`                   | `/media/learn/neuron.avif`, read from `public/media/`           |
-| Preview, staging, production | `https://media.openbraininstitute.org/<hash>/learn/neuron.avif` |
+| Where               | URL                                                                     |
+| ------------------- | ----------------------------------------------------------------------- |
+| `pnpm dev`          | `/media/learn/neuron.avif`, read from `public/media/`                   |
+| Amplify preview     | `https://media.openbraininstitute.org/preview/<hash>/learn/neuron.avif` |
+| Staging, production | `https://media.openbraininstitute.org/<hash>/learn/neuron.avif`         |
 
-The `Media` workflow uploads the new files when a pull request or `main` changes `public/media/`. It does not overwrite a file.
+The `Media` workflow uploads the new files when a pull request or `main` changes `public/media/`. A pull request writes to `preview/` only, and `main` writes to both, so a file reaches production only after review. The workflow does not overwrite a file. `next.config.ts` sets `MEDIA_SOURCE` to `preview` when it builds on Amplify.
 
 A production build on your machine (`pnpm build && pnpm start`) asks the CDN, so it shows a new file only after the pull request uploaded it.
 
@@ -39,4 +40,4 @@ Add the extension and its content type to `ContentType` in `scripts/media/sync.m
 
 ## Setup
 
-The storage account, the domain and the upload identity live in `media.tf` of `azure-terraform-network`. The workflow reads two repository variables: `MEDIA_UPLOAD_CLIENT_ID` (the `media_upload.client_id` Terraform output) and `AZURE_TENANT_ID`.
+The storage account, the domain and the upload identity live in `media.tf` of `azure-terraform-network`. The workflow reads three repository variables: `MEDIA_UPLOAD_CLIENT_ID` (the `media_upload.client_id` Terraform output, for `main`), `MEDIA_PREVIEW_UPLOAD_CLIENT_ID` (`media_upload.preview_client_id`, for pull requests) and `AZURE_TENANT_ID`.

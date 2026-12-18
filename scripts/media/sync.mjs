@@ -34,6 +34,9 @@ const ContentType = {
   '.webp': 'image/webp',
 };
 
+/** CDN folder that pull requests upload to and preview builds read from. */
+export const PREVIEW_FOLDER = 'preview';
+
 /** The folder the media files live in, `public/media/`. */
 export const MEDIA_DIR = join(ROOT, 'public/media');
 
@@ -110,12 +113,16 @@ function az(args) {
   }
 }
 
-/** `upload` command: sends the files the container lacks as `<hash>/<name>`, overwrites none. */
-function upload() {
-  const blobs = Object.entries(buildManifest(MEDIA_DIR)).map(([name, hash]) => ({
-    name,
-    blobName: `${hash}/${name}`,
-  }));
+/**
+ * Sends the files the container lacks as `<prefix><hash>/<name>` for each prefix, overwrites none.
+ *
+ * @param {string[]} prefixes - `''` for the CDN root, `'preview/'` for the preview folder.
+ */
+function upload(prefixes) {
+  const files = Object.entries(buildManifest(MEDIA_DIR));
+  const blobs = prefixes.flatMap((prefix) =>
+    files.map(([name, hash]) => ({ name, blobName: `${prefix}${hash}/${name}` }))
+  );
   if (blobs.length === 0) return;
 
   const target = [
@@ -167,7 +174,11 @@ function upload() {
   process.stdout.write(`${uploaded} uploaded, ${blobs.length - uploaded} already there\n`);
 }
 
-const Command = { manifest: writeManifest, upload };
+const Command = {
+  manifest: writeManifest,
+  upload: () => upload(['', `${PREVIEW_FOLDER}/`]),
+  'upload-preview': () => upload([`${PREVIEW_FOLDER}/`]),
+};
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const name = process.argv[2];

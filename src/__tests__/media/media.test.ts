@@ -4,12 +4,12 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { MEDIA_ORIGIN } from '@/features/media/constants';
+import { MEDIA_ORIGIN, MEDIA_PREVIEW_FOLDER, MediaSource } from '@/features/media/constants';
 import { buildMediaUrl, mediaUrl } from '@/features/media/helpers';
 import manifest from '@/features/media/manifest.json';
 
 import generateConfig from '../../../next.config';
-import { buildManifest, MEDIA_DIR } from '../../../scripts/media/sync.mjs';
+import { buildManifest, MEDIA_DIR, PREVIEW_FOLDER } from '../../../scripts/media/sync.mjs';
 
 function folderWith(files: Record<string, string>) {
   const folder = mkdtempSync(join(tmpdir(), 'media-'));
@@ -68,13 +68,25 @@ describe('the committed manifest', () => {
 
 describe('buildMediaUrl', () => {
   it('points to the local file in development', () => {
-    expect(buildMediaUrl('learn/b.png', '3e23e8160039594a', true)).toBe('/media/learn/b.png');
+    expect(buildMediaUrl('learn/b.png', '3e23e8160039594a', MediaSource.Local)).toBe(
+      '/media/learn/b.png'
+    );
   });
 
-  it('points to the CDN copy named by its hash elsewhere', () => {
-    expect(buildMediaUrl('learn/b.png', '3e23e8160039594a', false)).toBe(
+  it('points to the preview folder in a preview build', () => {
+    expect(buildMediaUrl('learn/b.png', '3e23e8160039594a', MediaSource.Preview)).toBe(
+      'https://media.openbraininstitute.org/preview/3e23e8160039594a/learn/b.png'
+    );
+  });
+
+  it('points to the CDN root copy named by its hash elsewhere', () => {
+    expect(buildMediaUrl('learn/b.png', '3e23e8160039594a', MediaSource.Production)).toBe(
       'https://media.openbraininstitute.org/3e23e8160039594a/learn/b.png'
     );
+  });
+
+  it('uses the folder the upload script writes to', () => {
+    expect(MEDIA_PREVIEW_FOLDER).toBe(PREVIEW_FOLDER);
   });
 });
 
@@ -89,5 +101,9 @@ describe('next/image', () => {
     const hosts = generateConfig().images?.remotePatterns?.map((pattern) => pattern.hostname);
 
     expect(hosts).toContain(new URL(MEDIA_ORIGIN).hostname);
+  });
+
+  it('reads the CDN root outside an Amplify preview build', () => {
+    expect(generateConfig().env?.MEDIA_SOURCE).toBe(MediaSource.Production);
   });
 });
