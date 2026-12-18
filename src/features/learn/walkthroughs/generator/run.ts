@@ -75,7 +75,17 @@ async function act(
         return;
       }
       await target.click();
-      await (await findTarget(page, { target: value })).click();
+      const option = page
+        .getByRole('option', { name: value, exact: true })
+        .filter({ visible: true });
+      const listed = await option
+        .first()
+        .waitFor({ timeout: 2_000 })
+        .then(
+          () => true,
+          () => false
+        );
+      await (listed ? option.first() : await findTarget(page, { target: value })).click();
     })
     .with(WalkthroughAction.Point, WalkthroughAction.Highlight, () => undefined)
     .exhaustive();
