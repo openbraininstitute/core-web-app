@@ -26,6 +26,10 @@ describe('walkthrough manifests', () => {
     }
   });
 
+  it('every file in specs/ has a valid manifest in Learn', async () => {
+    expect(WALKTHROUGHS.map((w) => w.id).sort()).toEqual(await specIds());
+  });
+
   it('every screenshot is in public/, and every mark is on its screenshot', () => {
     for (const w of WALKTHROUGHS) {
       for (const src of w.images) {
