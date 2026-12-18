@@ -42,7 +42,19 @@ function hashOf(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, HASH_LENGTH);
 }
 
-/** Maps each file name under `directory` to the first 16 hex characters of its SHA-256. */
+/**
+ * Maps each file under `directory` to the first 16 hex characters of its SHA-256.
+ *
+ * Keys are `/`-separated paths relative to `directory`, sorted. Dot files are skipped.
+ *
+ * @param {string} directory - Folder to read, `MEDIA_DIR` for the app.
+ * @returns {Record<string, string>} Path to hash, `{}` when `directory` does not exist.
+ * @throws {Error} When a name breaks the naming rule, the extension is not in `ContentType`,
+ *   or the file is larger than 20 MB.
+ *
+ * @example
+ * buildManifest(MEDIA_DIR); // { 'a.avif': 'ca978112ca1bbdca' } for a file `a.avif` holding "a"
+ */
 export function buildManifest(directory) {
   if (!existsSync(directory)) return {};
 
