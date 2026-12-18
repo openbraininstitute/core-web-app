@@ -53,12 +53,9 @@ const SHOW_ALL: TVisibility = {
   hiddenSpineTypes: [],
   onlySelected: false,
 };
-const FILE_TITLES = ['Arbors', 'Selection'] as const;
-const SPINE_HINTS = {
-  open: 'Click a spine in the 3D view, or pick one of a section, to see its details',
-  shut: 'Pick a section and one of its spines to see its details',
-} as const;
-const PANEL_TITLES = ['3D View', 'Statistics'] as const;
+const FILE_TITLES = ['3D View', 'Arbors'] as const;
+const PANEL_TITLES = ['Statistics', 'Selection'] as const;
+const SIDE_FLOORS = [PANEL_FLOORS[1], PANEL_FLOORS[0]] as const;
 
 function Note({ children }: { children: ReactNode }) {
   return (
@@ -68,24 +65,15 @@ function Note({ children }: { children: ReactNode }) {
   );
 }
 
-/** Whether the 3D view is up: from the end of the panel's slide until it closes, which frees its GPU memory. */
-function useViewMount(sidePanel: ResultsSidePanel | null): boolean {
-  const open = Boolean(sidePanel?.open);
-  const [mounted, setMounted] = useState(false);
-  const next = open && (mounted || !sidePanel?.sliding);
-  if (next !== mounted) setMounted(next);
-  return next;
-}
-
-/** The panel's 3D view over its statistics, and the bars the columns shut into. */
+/** The panel's statistics over the selection, and the bars the columns shut into. */
 function PanelPortals({
   sidePanel,
-  view,
   statistics,
+  selected,
 }: {
   sidePanel: ResultsSidePanel;
-  view: ReactNode;
   statistics: ReactNode;
+  selected: ReactNode;
 }) {
   return (
     <>
@@ -94,9 +82,17 @@ function PanelPortals({
         createPortal(
           <StackedPanes
             split={StackedSplit.Panel}
-            floors={PANEL_FLOORS}
-            top={{ title: PANEL_TITLES[0], keepsSize: true, content: view }}
-            bottom={{ title: PANEL_TITLES[1], boxClassName: 'p-3', content: statistics }}
+            floors={SIDE_FLOORS}
+            top={{ title: PANEL_TITLES[0], boxClassName: 'p-3', content: statistics }}
+            bottom={{
+              title: PANEL_TITLES[1],
+              boxClassName: 'overflow-y-auto p-3',
+              content: (
+                <div className="flex min-h-full flex-col" data-testid="spiny-selection-pane">
+                  {selected}
+                </div>
+              ),
+            }}
           />,
           sidePanel.target
         )}
@@ -114,7 +110,7 @@ function PanelPortals({
   );
 }
 
-/** A skeletonized morphology with spines: its arbors over the selection's statistics, and the 3D view in the side panel. */
+/** A skeletonized morphology with spines: its 3D view over its arbors, and the statistics over the selection in the side panel. */
 export function SpinyMorphologyPanes({
   morphologyId,
   sourceBytes,
@@ -126,7 +122,7 @@ export function SpinyMorphologyPanes({
   sourceBytes: number | null;
   /** The EM mesh it was skeletonized from, where the run says. */
   meshId: string | null;
-  /** Stands in for the statistics where the morphology can't be shown. */
+  /** Stands in for the arbors where the morphology can't be shown. */
   entityCard: ReactNode;
 }) {
   const sidePanel = useResultsSidePanel();
@@ -153,9 +149,6 @@ export function SpinyMorphologyPanes({
       : null;
   const unshowable = note !== null;
   const ready = status?.state === MorphologyPackState.Ready ? status : null;
-  const panelOpen = Boolean(sidePanel?.open);
-  const viewMounted = useViewMount(sidePanel);
-  const progress = wait && <PackProgress wait={wait} />;
   const pane = (show: (m: TSpinyMorphology) => ReactNode, waiting: ReactNode = null) =>
     match({ note, wait, morphology })
       .with({ note: P.string }, ({ note: text }) => <Note>{text}</Note>)
@@ -163,67 +156,67 @@ export function SpinyMorphologyPanes({
       .with({ morphology: P.nonNullable }, ({ morphology: m }) => show(m))
       .otherwise(() => <PaneSpinner />);
 
-  const arbors = pane(
-    (m) => (
-      <ArborsPane
-        morphology={m}
-        selection={selection}
-        colourBy={colourBy}
-        palette={palette}
-        onSelect={select}
-      />
-    ),
-    // The wait shows once, in the 3D view where the panel is open, else over the arbors.
-    <ArborsSkeleton over={!panelOpen && progress} />
+  const arbors = unshowable ? (
+    <div className="min-h-0 flex-1 overflow-y-auto">{entityCard}</div>
+  ) : (
+    pane(
+      (m) => (
+        <ArborsPane
+          morphology={m}
+          selection={selection}
+          colourBy={colourBy}
+          palette={palette}
+          onSelect={select}
+        />
+      ),
+      <ArborsSkeleton />
+    )
   );
 
   const view = pane(
     (m) =>
-      match({ ready, viewMounted })
-        .with({ ready: P.nonNullable, viewMounted: true }, ({ ready: pack }) => (
-          <ErrorBoundary
-            key={pack.sha256}
-            fallback={<Note>Couldn't show the 3D view</Note>}
-            onError={(e) => logError('The 3D view of the spiny morphology failed', e)}
-          >
-            <SpinyView
-              morphologyId={morphologyId}
-              morphology={m}
-              pack={pack}
-              meshId={meshId}
-              selection={selection}
-              camera={picked.camera}
-              onSelect={select}
-              colourBy={colourBy}
-              onColourBy={setColourBy}
-              colours={colours}
-              settings={settings}
-              update={update}
-              visibility={visibility}
-              onVisibility={setVisibility}
-            />
-          </ErrorBoundary>
-        ))
-        .otherwise(() => <PaneSpinner />),
-    progress
+      ready ? (
+        <ErrorBoundary
+          key={ready.sha256}
+          fallback={<Note>Couldn't show the 3D view</Note>}
+          onError={(e) => logError('The 3D view of the spiny morphology failed', e)}
+        >
+          <SpinyView
+            morphologyId={morphologyId}
+            morphology={m}
+            pack={ready}
+            meshId={meshId}
+            selection={selection}
+            camera={picked.camera}
+            onSelect={select}
+            colourBy={colourBy}
+            onColourBy={setColourBy}
+            colours={colours}
+            settings={settings}
+            update={update}
+            visibility={visibility}
+            onVisibility={setVisibility}
+          />
+        </ErrorBoundary>
+      ) : (
+        <PaneSpinner />
+      ),
+    wait && <PackProgress wait={wait} />
   );
 
-  const selected = unshowable
-    ? entityCard
-    : pane(
-        (m) => (
-          <SelectionStatistics
-            morphology={m}
-            selection={selection}
-            colourBy={colourBy}
-            palette={palette}
-            hint={SPINE_HINTS[panelOpen ? 'open' : 'shut']}
-            onFocusSpine={panelOpen ? () => select({ ...selection }, CameraMove.Fly) : null}
-            onCloseSpine={() => select({ ...selection, spine: null }, CameraMove.Stay)}
-          />
-        ),
-        <SelectionSkeleton />
-      );
+  const selected = pane(
+    (m) => (
+      <SelectionStatistics
+        morphology={m}
+        selection={selection}
+        colourBy={colourBy}
+        palette={palette}
+        onFocusSpine={() => select({ ...selection })}
+        onCloseSpine={() => select({ ...selection, spine: null }, CameraMove.Stay)}
+      />
+    ),
+    <SelectionSkeleton />
+  );
 
   const statistics = pane((m) => (
     <StatisticsPane
@@ -239,12 +232,13 @@ export function SpinyMorphologyPanes({
     <>
       <StackedPanes
         split={StackedSplit.File}
-        top={{
-          title: FILE_TITLES[0],
+        top={{ title: FILE_TITLES[0], keepsSize: true, content: view }}
+        bottom={{
+          title: FILE_TITLES[1],
           boxClassName: 'p-3',
           content: (
             <>
-              {!unshowable && sidePanel && !panelOpen && ready && (
+              {!unshowable && sidePanel && !sidePanel.open && ready && (
                 <div className="flex shrink-0 justify-end pb-2">
                   <OpenPanelButton titles={PANEL_TITLES} onOpen={() => sidePanel.setOpen(true)} />
                 </div>
@@ -253,17 +247,10 @@ export function SpinyMorphologyPanes({
             </>
           ),
         }}
-        bottom={{
-          title: FILE_TITLES[1],
-          boxClassName: 'overflow-y-auto p-3',
-          content: (
-            <div className="flex min-h-full flex-col" data-testid="spiny-selection-pane">
-              {selected}
-            </div>
-          ),
-        }}
       />
-      {sidePanel && <PanelPortals sidePanel={sidePanel} view={view} statistics={statistics} />}
+      {sidePanel && (
+        <PanelPortals sidePanel={sidePanel} statistics={statistics} selected={selected} />
+      )}
     </>
   );
 }

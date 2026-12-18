@@ -86,16 +86,13 @@ export function SelectionStatistics({
   palette,
   onFocusSpine,
   onCloseSpine,
-  hint,
 }: {
   morphology: TSpinyMorphology;
   selection: TSelection;
   colourBy: TColourBy;
   palette: TMarkPalette;
-  /** Null while the 3D view is closed. */
-  onFocusSpine: (() => void) | null;
+  onFocusSpine(): void;
   onCloseSpine(): void;
-  hint: string;
 }) {
   const arbor = selectedArbor(morphology.analysis, selection);
   const section = arbor && selection.section;
@@ -128,13 +125,7 @@ export function SelectionStatistics({
           />
         )}
         {selection.spine === null ? (
-          <SpineSummary
-            morphology={morphology}
-            arbor={arbor}
-            section={section}
-            palette={palette}
-            hint={hint}
-          />
+          <SpineSummary morphology={morphology} arbor={arbor} section={section} palette={palette} />
         ) : (
           <SpineCard
             morphology={morphology}

@@ -1,7 +1,7 @@
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { cn } from '@/utils/css-class';
 
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 
 const NUMBER_COLUMNS = [
   'length',
@@ -40,10 +40,10 @@ const Bar = ({ className, style }: { className: string; style?: CSSProperties })
   <Skeleton className={cn('rounded-full bg-neutral-2/60', className)} style={style} />
 );
 
-/** The arbor table and its pickers, greyed out until the morphology is read, with `over` on top. */
-export function ArborsSkeleton({ over }: { over?: ReactNode }) {
+/** The arbor table and its pickers, greyed out until the morphology is read. */
+export function ArborsSkeleton() {
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div aria-hidden className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="grid h-10 shrink-0 grid-cols-[1rem_minmax(0,2fr)_repeat(6,minmax(0,1fr))] items-center gap-4 border-neutral-2 border-b px-2">
           <span />
@@ -72,13 +72,6 @@ export function ArborsSkeleton({ over }: { over?: ReactNode }) {
         <Skeleton className="h-8 w-56 rounded-full bg-neutral-2/40" />
         <Skeleton className="h-8 w-56 rounded-full bg-neutral-2/40" />
       </div>
-      {over && (
-        <div className="absolute inset-0 flex items-center justify-center p-4">
-          <div className="rounded-lg border border-neutral-2 bg-white px-4 py-5 shadow-sm">
-            {over}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

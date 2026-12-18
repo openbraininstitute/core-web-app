@@ -7,6 +7,8 @@ import {
   useSpinyPackStatus,
 } from '@/features/skeletonized-morphology-viewer/hooks';
 
+import { READY } from './fixtures';
+
 import type { TSpinyMorphologyPackStatus } from '@/api/small-scale-simulator/cell-morphology/spiny-morphology-pack';
 
 const h = vi.hoisted(() => ({
@@ -30,12 +32,6 @@ vi.mock(
 
 const QUEUED: TSpinyMorphologyPackStatus = { state: 'building', queue_position: 2 };
 const RUNNING: TSpinyMorphologyPackStatus = { state: 'building', queue_position: null };
-const READY: TSpinyMorphologyPackStatus = {
-  state: 'ready',
-  size: 1234,
-  sha256: 'ab12',
-  parts: {} as Extract<TSpinyMorphologyPackStatus, { state: 'ready' }>['parts'],
-};
 
 let client: QueryClient;
 

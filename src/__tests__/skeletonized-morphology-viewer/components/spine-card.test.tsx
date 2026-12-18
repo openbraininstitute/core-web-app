@@ -6,27 +6,19 @@ import { DEFAULT_PALETTES } from '@/features/skeletonized-morphology-viewer/help
 
 import { morphology } from '../fixtures';
 
-const renderCard = (onFocus: (() => void) | null) =>
-  render(
-    <SpineCard
-      morphology={morphology()}
-      spine={0}
-      palette={DEFAULT_PALETTES.light}
-      onFocus={onFocus}
-      onClose={vi.fn()}
-    />
-  );
-
 describe('the card of the selected spine', () => {
   it('brings the 3D view back into focus on the spine', () => {
     const onFocus = vi.fn();
-    renderCard(onFocus);
+    render(
+      <SpineCard
+        morphology={morphology()}
+        spine={0}
+        palette={DEFAULT_PALETTES.light}
+        onFocus={onFocus}
+        onClose={vi.fn()}
+      />
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Focus on the spine' }));
     expect(onFocus).toHaveBeenCalledOnce();
-  });
-
-  it('has no focus button while the 3D view is closed', () => {
-    renderCard(null);
-    expect(screen.queryByRole('button', { name: 'Focus on the spine' })).toBeNull();
   });
 });

@@ -22,8 +22,7 @@ export function SpineCard({
   morphology: TSpinyMorphology;
   spine: number;
   palette: TMarkPalette;
-  /** Null while the 3D view is closed. */
-  onFocus: (() => void) | null;
+  onFocus(): void;
   onClose(): void;
 }) {
   const { index, table } = morphology;
@@ -46,17 +45,15 @@ export function SpineCard({
       name={`#${spine}`}
       aside={
         <>
-          {onFocus && (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label="Focus on the spine"
-              title="Focus on the spine"
-              onClick={onFocus}
-            >
-              <RiFocus3Line />
-            </Button>
-          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Focus on the spine"
+            title="Focus on the spine"
+            onClick={onFocus}
+          >
+            <RiFocus3Line />
+          </Button>
           <Button
             variant="ghost"
             size="sm"

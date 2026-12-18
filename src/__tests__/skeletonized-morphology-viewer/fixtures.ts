@@ -1,5 +1,7 @@
+import { MorphologyPackState } from '@/api/small-scale-simulator/circuit/morphology-pack';
 import { analyse } from '@/features/skeletonized-morphology-viewer/statistics/arbors';
 
+import type { TSpinyMorphologyPackStatus } from '@/api/small-scale-simulator/cell-morphology/spiny-morphology-pack';
 import type { TPackIndex, TSpinyMorphology } from '@/features/skeletonized-morphology-viewer/types';
 
 export const FIELDS = ['x', 'y', 'z', 'section', 'type', 'length'];
@@ -91,3 +93,10 @@ export function packBytes(
   }
   return { bytes, index };
 }
+
+export const READY: TSpinyMorphologyPackStatus = {
+  state: MorphologyPackState.Ready,
+  size: 1234,
+  sha256: 'ab12',
+  parts: {} as Extract<TSpinyMorphologyPackStatus, { state: 'ready' }>['parts'],
+};

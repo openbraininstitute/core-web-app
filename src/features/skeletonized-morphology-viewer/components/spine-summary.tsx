@@ -5,19 +5,19 @@ import { StatisticsColumn } from './statistics-column';
 
 import type { IArbor, TMarkPalette, TSpinyMorphology } from '../types';
 
+const SPINE_HINT = 'Click a spine in the 3D view, or pick one of a section, to see its details';
+
 /** The spines of a section, of an arbor or of the neuron: how many, how dense, and of which types. */
 export function SpineSummary({
   morphology,
   arbor,
   section,
   palette,
-  hint,
 }: {
   morphology: TSpinyMorphology;
   arbor: IArbor | null;
   section: number | null;
   palette: TMarkPalette;
-  hint: string;
 }) {
   const { aside, counts } = match({ arbor, section })
     .with({ section: P.number }, ({ section: row }) => ({
@@ -58,7 +58,7 @@ export function SpineSummary({
           </div>
         ))}
       </dl>
-      {types.length > 0 && <p className="text-xs text-neutral-4">{hint}</p>}
+      {types.length > 0 && <p className="text-xs text-neutral-4">{SPINE_HINT}</p>}
     </StatisticsColumn>
   );
 }
