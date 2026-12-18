@@ -7,7 +7,6 @@ import { usePathname } from 'next/navigation';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { config } from '@/config';
 import { WorkspaceMainPages } from '@/constants';
-import { aiButtonFlag, setFlag, useFlag } from '@/features/feature-flags';
 import { useIsProjectAccessGranted } from '@/ui/hooks/use-project-access';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { LinkPending } from '@/ui/molecules/link-pending';
@@ -22,27 +21,48 @@ import type { ReactNode } from 'react';
 
 type TSection = {
   key: string;
+  id: string;
   title: string;
   path: string;
   section: string;
 };
 
 const SECTIONS: TSection[] = [
-  { key: 'learn', title: 'Learn', path: WorkspaceMainPages.Learn, section: 'learn' },
-  { key: 'data', title: 'Data', path: WorkspaceMainPages.Data, section: WorkspaceMainPages.Data },
+  {
+    key: 'learn',
+    id: 'workspace-learn',
+    title: 'Learn',
+    path: WorkspaceMainPages.Learn,
+    section: 'learn',
+  },
+  {
+    key: 'data',
+    id: 'workspace-explore-data',
+    title: 'Data',
+    path: WorkspaceMainPages.Data,
+    section: WorkspaceMainPages.Data,
+  },
   {
     key: 'workflows',
+    id: 'workspace-workflows',
     title: 'Workflows',
     path: WorkspaceMainPages.Workflows,
     section: WorkspaceMainPages.Workflows,
   },
   {
     key: 'notebooks',
+    id: 'workspace-notebooks',
     title: 'Notebooks',
     path: `notebooks/browse/${ExtendedEntitiesTypeDict.AnalysisNotebookTemplate}`,
     section: 'notebooks',
   },
-  { key: 'reports', title: 'Reports', path: WorkspaceMainPages.Reports, section: 'reports' },
+  {
+    key: 'reports',
+    id: 'workspace-reports',
+    title: 'Reports',
+    path: WorkspaceMainPages.Reports,
+    section: 'reports',
+  },
 ];
 
 const HOME_SECTIONS = [
@@ -71,28 +91,11 @@ function Tab({ on, title, children }: { on: boolean; title: string; children: Re
   );
 }
 
-/** Invisible until hovered: switches the assistant between its side rail and the toolbar's AI button. */
-function AiModeSwitch({ aiButton }: { aiButton: boolean }) {
-  return (
-    <button
-      type="button"
-      data-testid="ai-mode-switch"
-      title={aiButton ? 'Assistant: side rail' : 'Assistant: AI button'}
-      aria-label={
-        aiButton ? 'Show the assistant as a side rail' : 'Show the assistant as an AI button'
-      }
-      onClick={() => setFlag(aiButtonFlag.key, !aiButton)}
-      className="hover:bg-primary-2 focus-visible:bg-primary-2 absolute top-0 left-0 z-10 size-3 rounded-br-md opacity-0 hover:opacity-100 focus-visible:opacity-100"
-    />
-  );
-}
-
 /** The project's top toolbar: switcher at the left, sections as tabs in the middle, credits and the assistant at the right. */
 export function ProjectToolbar() {
   const { virtualLabId, projectId } = useWorkspace();
   const pathname = usePathname();
   const active = getActiveSection(pathname) ?? '';
-  const aiButton = useFlag(aiButtonFlag.key) === true;
   const isAccessGranted = useIsProjectAccessGranted();
   const prefetch = isAccessGranted ? 'auto' : false;
 
@@ -100,8 +103,7 @@ export function ProjectToolbar() {
   const homeOn = HOME_SECTIONS.includes(active);
 
   return (
-    <header className="relative flex h-16 w-full items-stretch gap-5 border-b border-[#cfd5df] bg-white px-4 max-md:h-14 max-md:gap-2 max-md:px-3">
-      <AiModeSwitch aiButton={aiButton} />
+    <header className="flex h-16 w-full items-stretch gap-5 border-b border-[#cfd5df] bg-white px-4 max-md:h-14 max-md:gap-2 max-md:px-3">
       <div className="flex min-w-0 flex-1 basis-0 items-center max-md:h-14">
         <div className="flex min-w-0 flex-1 [&>div]:max-w-full [&>div]:min-w-0">
           <SpaceSwitcher className="w-[26rem] max-w-full min-w-0" plain />
@@ -114,6 +116,7 @@ export function ProjectToolbar() {
         <HydrateWrapper>
           <Tab on={homeOn} title="Home">
             <Link
+              id="workspace-home"
               prefetch={prefetch}
               href={`${base}/`}
               aria-label="Home"
@@ -124,11 +127,12 @@ export function ProjectToolbar() {
               <span className="max-md:hidden">Home</span>
             </Link>
           </Tab>
-          {SECTIONS.map(({ key, title, path, section }) => {
+          {SECTIONS.map(({ key, id, title, path, section }) => {
             const on = active === section;
             return (
               <Tab key={key} on={on} title={title}>
                 <Link
+                  id={id}
                   prefetch={prefetch}
                   href={`${base}/${path}`}
                   className={cn(TAB, on && TAB_ON)}
@@ -145,7 +149,9 @@ export function ProjectToolbar() {
       <div className="flex min-w-0 flex-1 basis-0 items-center justify-end gap-1.5 max-md:h-14 max-md:flex-none">
         <HydrateWrapper>
           <Wallet plain />
-          <span className="ml-1.5 flex items-center gap-2">{aiButton && <AiButton />}</span>
+          <span className="ml-1.5 flex items-center gap-2">
+            <AiButton />
+          </span>
         </HydrateWrapper>
       </div>
     </header>
