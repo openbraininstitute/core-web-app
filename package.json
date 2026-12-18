@@ -10,6 +10,8 @@
     "start": "next start",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:affected": "vitest run --since-last-run",
+    "test:failed": "vitest run --last-failed",
     "test:coverage": "vitest run --coverage",
     "test:node": "node --experimental-strip-types --test **/*.nodetest.*",
     "lint": "biome check",
@@ -165,7 +167,7 @@
     "@types/react-plotly.js": "^2.6.4",
     "@types/tar-stream": "^3.1.4",
     "@types/three": "0.186.0",
-    "@vitest/coverage-v8": "^5.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "check-barrel-import-violation": "^0.3.0",
     "fake-indexeddb": "^6.2.8",
     "jsdom": "^29.1.1",
@@ -179,6 +181,6 @@
     "tailwindcss": "^4.2.4",
     "typescript": "7.0.2",
     "vite": "^8.0.16",
-    "vitest": "^5.0.0"
+    "vitest": "^5.1.2"
   }
 }
