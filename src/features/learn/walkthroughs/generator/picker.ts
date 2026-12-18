@@ -152,7 +152,9 @@ function candidates(page: Page, kinds: Record<string, string>): Promise<TWalkthr
     if (first && text.trim().includes('\n')) out.push({ area: first });
     for (const [kind, css] of Object.entries(kinds))
       if (el.matches(`:is(${css}):not(:is(${css}) *)`)) out.push({ kind });
-    for (const id of [el.getAttribute('data-testid'), el.id]) if (id) out.push({ id });
+    const reactId = /_r_[\da-z]+_|«r[\da-z]+»|:r[\da-z]+:/;
+    for (const id of [el.getAttribute('data-testid'), el.id])
+      if (id && !reactId.test(id)) out.push({ id });
     const path: string[] = [];
     let at: Element | null = el;
     while (at && at !== document.body) {
