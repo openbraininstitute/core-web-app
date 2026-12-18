@@ -30,8 +30,8 @@ const DEV_TOOLS = [
 const HIDE_DEV_TOOLS = `${DEV_TOOLS.join(', ')} { display: none !important; }`;
 
 /**
- * CSS applied to every screenshot. It hides the user's name in the profile button, so no
- * screenshot shows who made it, and hides the local dev tools.
+ * CSS applied to every screenshot. It hides the user's name in the profile button and the local
+ * dev tools. The lab name, project name and credits still show.
  */
 export const SHOT_STYLE = `[data-testid="user-profile-button"] { color: transparent !important; } ${HIDE_DEV_TOOLS}`;
 

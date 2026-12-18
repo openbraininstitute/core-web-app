@@ -12,7 +12,7 @@ You need the app running on your computer (`pnpm dev`) and an account that can s
 | Command | What it does |
 | --- | --- |
 | `pnpm walkthroughs new <name>` | Starts a file, `specs/<name>.yaml`, from an example. |
-| `pnpm walkthroughs login` | Opens a browser window: sign in, then open the project to take screenshots in. Once per computer. |
+| `pnpm walkthroughs login` | Opens a browser window: sign in, open the project to take screenshots in, then close the window. Once per computer. |
 | `pnpm walkthroughs pick --page data` | Opens the app. Click **Pick an element**, point at something: its `target:` line is copied for you. |
 | `pnpm walkthroughs check` | Checks every file and says what is wrong, with its line. Changed words go in without a browser. |
 | `pnpm walkthroughs generate <name>` | Takes the screenshots. Without a name, does every walkthrough. Add `--show` to watch. |
@@ -33,6 +33,9 @@ pnpm walkthroughs generate upload-a-morphology --show
 
 Then commit the YAML file, `generated/<name>.json` and `public/images/learn/walkthroughs/<name>/`.
 
+The screenshots show the lab name, the project name and the credits of the project you open in
+`login`. Use a project made for walkthroughs, not one with your own work in it.
+
 ## The file
 
 ```yaml
@@ -50,6 +53,8 @@ steps:
 ```
 
 - A walkthrough has **steps**; a step has **actions**. Each action is one screenshot.
+- A walkthrough's `title` takes at most 60 characters and a step's `title` at most 40, so they fit
+  the PDF heading.
 - `title` and `description` of an action are the words in the callout beside the mark. Both are
   optional: give one, both or none (then the callout says what the action does, such as "Click Mouse.").
 - `description` is Markdown: **bold**, *italic*, `code`, [links](https://www.openbraininstitute.org),
