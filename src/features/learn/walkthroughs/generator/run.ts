@@ -27,8 +27,10 @@ import type {
   TWalkthroughSpec,
 } from '../types.ts';
 
+/** The size of the mark around an `at` point, CSS px. */
 const SPOT = 44;
 
+/** The part of a box inside the screenshot, rounded to whole px; null when none of it is. */
 function clip(box: TWalkthroughBox): TWalkthroughBox | null {
   const x = Math.max(0, Math.round(box.x));
   const y = Math.max(0, Math.round(box.y));
@@ -38,6 +40,7 @@ function clip(box: TWalkthroughBox): TWalkthroughBox | null {
   return { x, y, w, h };
 }
 
+/** A {@link SPOT}-sized box centred on the `at` point of a box. */
 function spotOf(box: TWalkthroughBox, at: { x: number; y: number }): TWalkthroughBox {
   return {
     x: box.x + at.x * box.w - SPOT / 2,
@@ -47,6 +50,7 @@ function spotOf(box: TWalkthroughBox, at: { x: number; y: number }): TWalkthroug
   };
 }
 
+/** Does the action on its target; `box` is the target's whole box, for the `at` point. */
 async function act(
   page: Page,
   target: Locator,
@@ -79,7 +83,22 @@ async function act(
     .exhaustive();
 }
 
-/** Does each action in the app and takes its screenshot; requests that would change data are blocked. */
+/**
+ * Plays a walkthrough spec in the app and takes its screenshots, for `pnpm walkthroughs generate`.
+ * It opens the spec's page, clears localStorage and sessionStorage, and reloads. For each action it
+ * waits for the page to settle, finds the target, takes a PNG screenshot, records the mark's box, then
+ * does the action. A screenshot that looks the same as the one before is not kept: the mark points at the
+ * earlier one. Requests that could change data are blocked during the run and listed at the end.
+ * @param context - The signed-in browser context, from `openBrowser`.
+ * @param options.id - The walkthrough id, for messages and the failure screenshot's name.
+ * @param options.spec - The walkthrough spec to play.
+ * @param options.url - The app's address, such as `http://localhost:3000`.
+ * @param options.project - The project path to run in (`/app/virtual-lab/<lab>/<project>`).
+ * @returns The PNG screenshots, their file names (`<step>-<action>.avif`, from 1) and each step's marks.
+ * @throws Error when an action fails. The message names the walkthrough, step and action, says why, lists
+ * the blocked requests and gives the path of a screenshot of the page in the failures folder.
+ * @throws When Playwright cannot open or reload the start page, before the first action.
+ */
 export async function runWalkthrough(
   context: BrowserContext,
   options: { id: string; spec: TWalkthroughSpec; url: string; project: string }
@@ -158,11 +177,24 @@ export async function runWalkthrough(
   return run;
 }
 
+/**
+ * Reads and checks `generated/<id>.json`, the manifest the last run wrote.
+ * @param id - The walkthrough id.
+ * @returns The manifest, or null when the file cannot be read (it has not been generated yet).
+ * @throws SyntaxError when the file is not valid JSON.
+ * @throws ZodError when the file does not match `ManifestSchema`.
+ */
 export async function readManifest(id: string): Promise<TWalkthrough | null> {
   const text = await readFile(manifestFile(id), 'utf8').catch(() => null);
   return text === null ? null : ManifestSchema.parse(JSON.parse(text));
 }
 
+/**
+ * Writes a manifest to `generated/<id>.json` as formatted JSON. It writes a `.tmp` file first and renames
+ * it, so a crash never leaves half a file.
+ * @param manifest - The manifest to write; its `id` names the file.
+ * @throws When the folder or the file cannot be written.
+ */
 export async function writeManifest(manifest: TWalkthrough) {
   const file = manifestFile(manifest.id);
   await mkdir(GENERATED_DIR, { recursive: true });
@@ -170,7 +202,18 @@ export async function writeManifest(manifest: TWalkthrough) {
   await rename(`${file}.tmp`, file);
 }
 
-/** Writes the screenshots as AVIF and the manifest, keeping an old file when it looks the same. */
+/**
+ * Saves a finished run: the screenshots as AVIF in `public/images/learn/walkthroughs/<id>/` and the
+ * manifest in `generated/<id>.json`. A screenshot that looks nearly the same as the old file keeps the old
+ * bytes, so git sees no change. Each image URL ends with a hash of its bytes. The images go to a
+ * `.<id>.new` folder first, which replaces the old folder once the manifest is valid.
+ * @param id - The walkthrough id.
+ * @param spec - The spec the run played.
+ * @param run - The result of {@link runWalkthrough}.
+ * @returns The manifest it wrote.
+ * @throws ZodError when the manifest does not match `ManifestSchema`; the old images and manifest stay.
+ * @throws When an image cannot be converted, or a file or folder cannot be written.
+ */
 export async function saveRun(
   id: string,
   spec: TWalkthroughSpec,

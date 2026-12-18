@@ -6,8 +6,10 @@ import { findTarget } from './targets.ts';
 import type { BrowserContext, Page } from 'playwright';
 import type { TWalkthroughTarget } from '../types.ts';
 
+/** The attribute the overlay puts on the picked element. */
 const PICKED = 'data-walkthrough-picked';
 
+/** Runs in the page: adds the Pick button, the outline and the tip, and reports a pick to `__walkthroughPicked`. */
 function pickerOverlay() {
   const w = window as unknown as Record<string, unknown>;
   if (w.__walkthroughPicker) return;
@@ -135,6 +137,7 @@ function pickerOverlay() {
   else start();
 }
 
+/** The targets that could name the picked element, best first: words, area, kind, id, then a CSS path. */
 function candidates(page: Page, kinds: Record<string, string>): Promise<TWalkthroughTarget[]> {
   return page.locator(`[${PICKED}]`).evaluate((el, kinds) => {
     const norm = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -173,6 +176,7 @@ function candidates(page: Page, kinds: Record<string, string>): Promise<TWalkthr
   }, kinds);
 }
 
+/** The first candidate that finds the picked element alone; `weak` when it is a CSS selector. */
 async function bestTarget(page: Page) {
   for (const target of await candidates(page, TARGET_KIND_SELECTOR)) {
     const found = await findTarget(page, { target }, 0).catch(() => null);
@@ -189,6 +193,16 @@ async function bestTarget(page: Page) {
   return null;
 }
 
+/**
+ * Opens the app with a "Pick an element" button, for `pnpm walkthroughs pick`. When the author picks an
+ * element, it finds the first target that finds that element alone, prints it as a YAML `target:` line,
+ * copies it to the clipboard and shows it in the page. A CSS selector target comes with a warning, as it
+ * breaks when the page changes.
+ * @param context - A visible, signed-in browser context, from `openBrowser`.
+ * @param startUrl - The page to open first.
+ * @returns A promise that resolves when the browser window closes.
+ * @throws When the page cannot be opened, or when `pick` already ran on this context.
+ */
 export async function pick(context: BrowserContext, startUrl: string): Promise<void> {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => undefined);
   await context.addInitScript(pickerOverlay);

@@ -10,11 +10,17 @@ import { profileDir, settingsFile } from './paths.ts';
 import type { BrowserContext, LaunchOptions, Page, Request } from 'playwright';
 import type { TNetwork, TSettings } from '../types.ts';
 
+/**
+ * Matches the start of a project's path, `/app/virtual-lab/<lab>/<project>`, in a URL pathname.
+ * `login` uses it to see when the user has opened a project and to save that project's path.
+ */
 export const PROJECT_PATH = /^\/app\/virtual-lab\/[\w-]+\/[\w-]+/;
 
+/** Selectors of elements that mean the page is still loading. */
 const BUSY =
   '[aria-busy="true"], [data-slot="skeleton"], .animate-pulse, .ant-skeleton, .ant-spin-spinning';
 
+/** Selectors of the Next.js, TanStack Query and Jotai dev tools. */
 const DEV_TOOLS = [
   'nextjs-portal',
   '.tsqd-parent-container',
@@ -25,6 +31,10 @@ const DEV_TOOLS = [
 
 const HIDE_DEV_TOOLS = `${DEV_TOOLS.join(', ')} { display: none !important; }`;
 
+/**
+ * CSS applied to every screenshot. It hides the user's name in the profile button, so no
+ * screenshot shows who made it, and hides the local dev tools.
+ */
 export const SHOT_STYLE = `[data-testid="user-profile-button"] { color: transparent !important; } ${HIDE_DEV_TOOLS}`;
 
 /** Hides the local dev tools on every page load, so they never cover what a step clicks. */
@@ -40,7 +50,17 @@ async function hideDevTools(context: BrowserContext) {
 
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-/** Aborts every request that could change data, but the app's own sign-in refresh; returns what it blocked. */
+/**
+ * Makes a run read-only. It aborts every request in the browser context that is not `GET`, `HEAD`
+ * or `OPTIONS`, except requests to the app's own `/api/auth/` path, which keep the sign-in alive.
+ * The route stays until the caller removes it with `context.unrouteAll()`.
+ *
+ * @param context - The browser context to guard.
+ * @param url - The app's address; its `/api/auth/` path stays open.
+ * @returns A list that grows while the route is active, with one `METHOD url` entry (no query
+ *   string) for each blocked request.
+ * @throws When `url` is not a valid URL, or when Playwright cannot add the route.
+ */
 export async function blockWrites(context: BrowserContext, url: string): Promise<string[]> {
   const auth = new URL('/api/auth/', url).href;
   const blocked: string[] = [];
@@ -54,7 +74,15 @@ export async function blockWrites(context: BrowserContext, url: string): Promise
   return blocked;
 }
 
-/** Starts every run with the OBI Assistant closed, keeping the user's other flags in the cookie. */
+/**
+ * Starts every run with the OBI Assistant panel closed. It reads the app's feature-flags cookie,
+ * sets the panel flag to collapsed and writes the cookie back, keeping the user's other flags.
+ * A cookie that is not valid JSON is replaced.
+ *
+ * @param context - The browser context whose cookie to change.
+ * @param url - The app's address the cookie belongs to.
+ * @throws When Playwright cannot read or write the cookies.
+ */
 export async function closeAssistant(context: BrowserContext, url: string) {
   const { cookie, key, collapsed } = ASSISTANT_PANEL;
   const [saved] = await context.cookies(url).then((all) => all.filter((c) => c.name === cookie));
@@ -71,23 +99,52 @@ export async function closeAssistant(context: BrowserContext, url: string) {
   ]);
 }
 
+/**
+ * Reads the settings saved by `login` for one app address, such as the project to run in.
+ *
+ * @param url - The app's address; each address has its own settings file.
+ * @returns The saved settings, or `{}` when the file cannot be read.
+ * @throws A `SyntaxError` when the file is not valid JSON, or a `TypeError` when `url` is not a
+ *   valid URL.
+ */
 export async function readSettings(url: string): Promise<TSettings> {
   const text = await readFile(settingsFile(url), 'utf8').catch(() => '{}');
   return JSON.parse(text) as TSettings;
 }
 
+/**
+ * Saves the settings for one app address, creating its cache folder when needed.
+ *
+ * @param url - The app's address; each address has its own settings file.
+ * @param settings - The settings to save, such as the project path.
+ * @throws When the folder or the file cannot be written, or when `url` is not a valid URL.
+ */
 export async function writeSettings(url: string, settings: TSettings) {
   await mkdir(dirname(settingsFile(url)), { recursive: true });
   await writeFile(settingsFile(url), `${JSON.stringify(settings, null, 2)}\n`);
 }
 
-/** Real Chrome with a per-address profile: social sign-in turns away browsers flagged as automated. */
+/**
+ * Opens the browser for a run, with one saved profile per app address so the sign-in is kept.
+ * It uses the installed Google Chrome without the automation flags, because social sign-in turns
+ * away browsers flagged as automated, and falls back to Playwright Chromium when Chrome is missing.
+ * The window has the screenshot size, light colours and reduced motion, and the local dev tools
+ * are hidden on every page.
+ *
+ * @param url - The app's address; it picks the browser profile.
+ * @param show - `true` opens a visible window; `false` runs without one.
+ * @returns The browser context; close it when the run ends.
+ * @throws When the profile is already in use by another run ("The walkthrough browser is already
+ *   open"), when neither Chrome nor Playwright Chromium can start ("No browser found"), or with the
+ *   launch error itself for any other failure.
+ */
 export async function openBrowser(url: string, show: boolean): Promise<BrowserContext> {
   const context = await launch(url, show);
   await hideDevTools(context);
   return context;
 }
 
+/** Launches Chrome, or Playwright Chromium when Chrome is missing, on the address's profile. */
 async function launch(url: string, show: boolean): Promise<BrowserContext> {
   const dir = profileDir(url);
   await mkdir(dir, { recursive: true });
@@ -122,10 +179,33 @@ async function launch(url: string, show: boolean): Promise<BrowserContext> {
   }
 }
 
+/**
+ * Builds the full URL of a page in the project.
+ *
+ * @param url - The app's address.
+ * @param project - The project's path, such as `/app/virtual-lab/<lab>/<project>`.
+ * @param page - A part of the project (`data`, `workflows`, ...), `home` for the project itself,
+ *   or a path that starts with `/`, used as it is.
+ * @returns The absolute URL.
+ * @throws A `TypeError` when `url` is not a valid URL.
+ * @example
+ * pageUrl('http://localhost:3000', '/app/virtual-lab/lab/project', 'data');
+ * // 'http://localhost:3000/app/virtual-lab/lab/project/data'
+ */
 export function pageUrl(url: string, project: string, page: string): string {
   return new URL(pageHref(page, project), url).toString();
 }
 
+/**
+ * Checks that the saved sign-in still works. It opens the project's home page and looks where the
+ * browser lands: an expired sign-in redirects away from the project.
+ *
+ * @param page - The browser page to use.
+ * @param url - The app's address.
+ * @param project - The project's path.
+ * @returns `true` when the browser stays on the app and inside the project.
+ * @throws When the page cannot be opened, for example when the app is not running.
+ */
 export async function isSignedIn(page: Page, url: string, project: string): Promise<boolean> {
   await page.goto(pageUrl(url, project, HOME_PAGE), { waitUntil: 'domcontentloaded' });
   await page.waitForLoadState('load').catch(() => undefined);
@@ -133,7 +213,16 @@ export async function isSignedIn(page: Page, url: string, project: string): Prom
   return now.origin === new URL(url).origin && now.pathname.startsWith(project);
 }
 
-/** Counts the page's open requests, so a step waits until the network is quiet. */
+/**
+ * Tracks the page's open requests, so a step can wait until the network is quiet. WebSocket,
+ * event stream, media and manifest requests are not tracked.
+ *
+ * @param page - The browser page to watch.
+ * @param stale - Time in ms after which an open request no longer counts, so a long poll does not
+ *   keep the page busy.
+ * @returns An object with `quiet(idle = 500, most = 15_000)`. It resolves once no request has been
+ *   open for `idle` ms, or after `most` ms in any case. It never rejects.
+ */
 export function watchNetwork(page: Page, stale = 10_000) {
   const open = new Map<Request, number>();
   const ignored = new Set(['websocket', 'eventsource', 'media', 'manifest']);
@@ -159,7 +248,15 @@ export function watchNetwork(page: Page, stale = 10_000) {
   };
 }
 
-/** Waits for the page to load, the network to go quiet, spinners to go and fonts to load. */
+/**
+ * Waits until the page looks finished, before a target is looked up or a screenshot is taken. It
+ * waits for the load event, a quiet network, no loading spinner or skeleton (up to 20 s, then it
+ * warns and goes on), a quiet network again, the fonts, and two animation frames.
+ *
+ * @param page - The browser page.
+ * @param network - The watcher from `watchNetwork` for this page.
+ * @throws When the page closes or navigates while it waits for the fonts.
+ */
 export async function settle(page: Page, network: TNetwork) {
   await page.waitForLoadState('load').catch(() => undefined);
   await network.quiet();

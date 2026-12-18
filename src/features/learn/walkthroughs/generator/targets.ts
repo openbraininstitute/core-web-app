@@ -7,12 +7,18 @@ import { closest, orList } from './helpers.ts';
 import type { Locator, Page } from 'playwright';
 import type { TTargetForm, TTargetScope, TTargetWay, TWalkthroughActionSpec } from '../types.ts';
 
+/**
+ * A target the generator cannot use: it finds no element, several, or one outside the window. Its message
+ * is written for the spec author, so the generator prints the message alone, without the error's name.
+ */
 export class TargetError extends Error {}
 
+/** ARIA roles a user clicks; a words target may name one of them by the text it shows. */
 const CLICKABLE = [
   ...['button', 'link', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option'],
   ...['checkbox', 'radio', 'switch', 'treeitem', 'combobox'],
 ] as const;
+/** ARIA roles a words target may name by their accessible name. */
 const ROLES = [
   ...CLICKABLE,
   ...['textbox', 'searchbox', 'spinbutton', 'slider', 'row', 'gridcell', 'columnheader'],
@@ -20,8 +26,10 @@ const ROLES = [
 
 const quoted = (value: string) => JSON.stringify(value);
 
+/** CSS that matches `css` only where no ancestor matches it too. */
 const outermost = (css: string) => `:is(${css}):not(:is(${css}) *)`;
 
+/** The lookups for a target form, most exact first; `area` has none, as `findArea` handles it. */
 function ways(target: TTargetForm): TTargetWay[] {
   return match(target)
     .with({ form: TargetForm.Text }, ({ value }) => [
@@ -68,6 +76,7 @@ function ways(target: TTargetForm): TTargetWay[] {
     .exhaustive();
 }
 
+/** Up to five matches as `role "text" at x,y`, for an error message. */
 function describeAll(locator: Locator): Promise<string[]> {
   return locator.evaluateAll((els) =>
     els.slice(0, 5).map((el) => {
@@ -82,6 +91,7 @@ function describeAll(locator: Locator): Promise<string[]> {
   );
 }
 
+/** The visible words, placeholders and test ids on the page, to suggest close names. */
 function pageNames(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const names = new Set<string>();
@@ -101,6 +111,7 @@ function pageNames(page: Page): Promise<string[]> {
   });
 }
 
+/** The panel or section titled `title`: the largest box around the title that starts with it, holds no rival heading and covers under 85% of the window. */
 async function findArea(page: Page, scope: TTargetScope, title: string): Promise<Locator> {
   const token = `${Date.now()}${Math.round(Math.random() * 1e6)}`;
   const root = scope === page ? page.locator('body') : (scope as Locator);
@@ -159,6 +170,24 @@ async function findArea(page: Page, scope: TTargetScope, title: string): Promise
   return page.locator(`[data-walkthrough-area="${token}"]`);
 }
 
+/**
+ * Finds the one element that a spec action's `target` names, for the generator and the picker.
+ * It tries the lookups of the target's form in order (for words: accessible name, a button showing the
+ * words, label, placeholder, `aria-label`, test id, text). The first lookup that finds a visible element
+ * decides. When it finds several nested in one another, the innermost wins. It tries again every 250 ms
+ * until `timeout`; an `area` target and the `inside` area are looked up once, without waiting.
+ * @param page - The page to search.
+ * @param action - The parts of the spec action that pick the element.
+ * @param action.target - The target, in any form of `TargetForm`.
+ * @param action.inside - The title of an area to search in, instead of the whole page.
+ * @param action.number - Takes this match (from 1) when several match.
+ * @param timeout - How long to keep trying when nothing matches, ms.
+ * @returns A locator for exactly one element.
+ * @throws TargetError when nothing matches before `timeout`; for words, the message lists close names on the page.
+ * @throws TargetError when several elements match side by side and `number` is not given, or `number` is larger than the count.
+ * @throws TargetError when the title of an `area` target or of `inside` is not on the page, or is there more than once.
+ * @throws When a Playwright call fails, for example because the page closed.
+ */
 export async function findTarget(
   page: Page,
   action: Pick<TWalkthroughActionSpec, 'target' | 'inside' | 'number'>,

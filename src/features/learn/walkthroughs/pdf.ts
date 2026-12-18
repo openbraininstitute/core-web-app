@@ -1,3 +1,21 @@
+/**
+ * Builds a walkthrough's PDF in the browser, with no PDF library: the file is PDF 1.4 written by hand.
+ *
+ * Pages are A4 landscape (842 × 595 pt) with a 40 pt margin. Each step gets one page per screenshot
+ * it uses. A page has the walkthrough's title and the page number at the top, then "Step n. Title",
+ * the actions' words (numbered badges, Markdown, clickable links), and the screenshot at the bottom
+ * with every action's box and badge drawn on it. Words that do not fit go on "(continued)" pages.
+ *
+ * Text uses the PDF's standard fonts (Helvetica, its bold and oblique styles, and Courier), not
+ * embedded, in WinAnsi encoding; characters outside it print as `?`.
+ *
+ * PDF has no filter for AVIF, so each screenshot is fetched, decoded by the browser, drawn on an
+ * `OffscreenCanvas` at most 2184 px wide, and stored as RGB pixels compressed with
+ * `CompressionStream('deflate')` (a FlateDecode image).
+ *
+ * `makeWalkthroughPdf` needs a browser (`fetch`, `createImageBitmap`, `OffscreenCanvas`,
+ * `CompressionStream`). The other exports are pure and run anywhere.
+ */
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { match } from 'ts-pattern';
@@ -51,6 +69,16 @@ const WIN_ANSI: Record<string, number> = {
   ...{ œ: 0x9c, ž: 0x9e, Ÿ: 0x9f, μ: 0xb5, '−': 0x2d, '→': 0x3e, ' ': 0x20 },
 };
 
+/**
+ * Makes text safe for a PDF string in parentheses: maps each character to its WinAnsi byte and
+ * escapes `\`, `(` and `)`. Typographic quotes, dashes and `…` get their WinAnsi bytes; `−` becomes
+ * `-` and `→` becomes `>`; any other character outside WinAnsi becomes `?`.
+ *
+ * @param value - Any text.
+ * @returns A string of one-byte characters (0–255), ready to write as Latin-1.
+ * @example
+ * pdfText('5 μm (max)'); // '5 \xb5m \\(max\\)'
+ */
 export function pdfText(value: string): string {
   return [...value]
     .map((ch) => {
@@ -62,8 +90,10 @@ export function pdfText(value: string): string {
     .replace(/[\\()]/g, (ch) => `\\${ch}`);
 }
 
+/** A number for the PDF's content stream, with two decimals. */
 const n = (value: number) => value.toFixed(2);
 
+/** The path operators of a rectangle with rounded corners, PDF points from the bottom left. */
 function roundedRect(x: number, y: number, w: number, h: number, r: number): string {
   const k = r * CIRCLE_BEZIER_HANDLE;
   return [
@@ -79,6 +109,7 @@ function roundedRect(x: number, y: number, w: number, h: number, r: number): str
   ].join(' ');
 }
 
+/** The content-stream operators that draw one string at a point. */
 const text = (value: string, x: number, y: number, size: number, font: TPdfFont, colour: string) =>
   `BT /${font} ${size} Tf ${colour} rg ${n(x)} ${n(y)} Td (${pdfText(value)}) Tj ET`;
 
@@ -89,6 +120,7 @@ const fontOf = (bold: boolean, italic: boolean): TPdfFont =>
     .with([false, true], () => PdfFont.Italic)
     .otherwise(() => PdfFont.Regular);
 
+/** Turns Markdown inline nodes into text runs, each with its font and link. */
 function inline(
   nodes: TMarkdownNode[] = [],
   style = { bold: false, italic: false, link: '' }
@@ -109,6 +141,16 @@ function inline(
   });
 }
 
+/**
+ * Parses Markdown (with GitHub tables and strike) into the text blocks the PDF lays out.
+ * Paragraphs and code blocks become one block each; headings become bold navy blocks, larger for
+ * levels 1–3; each list item is indented 14 pt with a `•` or number bullet; quotes are indented
+ * 10 pt in grey; each table row becomes one line with cells split by `|`; rules are dropped.
+ *
+ * @param markdown - Markdown text, such as an action's `description`.
+ * @param size - The body font size, PDF points. Defaults to 11.
+ * @returns The blocks in reading order, not yet wrapped (see `wrapBlocks`).
+ */
 export function markdownBlocks(markdown: string, size = 11): TTextBlock[] {
   const tree = unified().use(remarkParse).use(remarkGfm).parse(markdown);
   const blocks: TTextBlock[] = [];
@@ -170,6 +212,16 @@ export function markdownBlocks(markdown: string, size = 11): TTextBlock[] {
   return blocks;
 }
 
+/**
+ * Wraps text blocks into lines that fit a width. Breaks between words, and at every `\n` in a run;
+ * a word wider than the whole width stays on its own line. Each piece keeps its font, link and
+ * x position, so links can be made clickable.
+ *
+ * @param blocks - Blocks from `markdownBlocks`.
+ * @param width - The width to fit, PDF points.
+ * @param measure - Gives a text's width, PDF points, in a font and size.
+ * @returns The lines in order; only a block's first line keeps its `gap` and `bullet`.
+ */
 export function wrapBlocks(blocks: TTextBlock[], width: number, measure: TMeasure): TTextLine[] {
   const lines: TTextLine[] = [];
   for (const block of blocks) {
@@ -202,6 +254,7 @@ export function wrapBlocks(blocks: TTextBlock[], width: number, measure: TMeasur
 
 const lineHeight = (line: TTextLine) => line.size * 1.35 + line.gap;
 
+/** How many lines, from the first, fit in `room` PDF points of height. */
 function fitting(lines: TTextLine[], room: number): number {
   let used = 0;
   let count = 0;
@@ -213,7 +266,13 @@ function fitting(lines: TTextLine[], room: number): number {
   return count;
 }
 
-/** Measures text with the browser's Helvetica; estimates from the length when no canvas exists. */
+/**
+ * Makes the text measure for the PDF. It measures with the browser's Helvetica (or Arial) on an
+ * `OffscreenCanvas`, plus 3%. Courier is measured as 0.6 em per character. With no
+ * `OffscreenCanvas` or no 2D context, it estimates 0.55 em per character.
+ *
+ * @returns A `TMeasure`: text width, in the same unit as the font size (PDF points).
+ */
 export function canvasMeasure(): TMeasure {
   const canvas = typeof OffscreenCanvas === 'undefined' ? null : new OffscreenCanvas(1, 1);
   const ctx = canvas?.getContext('2d');
@@ -227,6 +286,14 @@ export function canvasMeasure(): TMeasure {
   };
 }
 
+/**
+ * Splits a walkthrough into PDF pages: one per step and per screenshot that step uses, with the
+ * frames shown on it. Words that overflow a page are split later, when drawing.
+ *
+ * @param walkthrough - A generated walkthrough manifest.
+ * @returns The pages in order, each with its step index, step title, screenshot index and frames.
+ * @throws TypeError when `walkthrough.marks` has no entry for a step of the spec.
+ */
 export function walkthroughPages(walkthrough: TWalkthrough): TPdfPage[] {
   const frames = walkthroughFrames(walkthrough);
   return walkthrough.spec.steps.flatMap((_, s) => {
@@ -240,6 +307,7 @@ export function walkthroughPages(walkthrough: TWalkthrough): TPdfPage[] {
   });
 }
 
+/** The wrapped words of a page's frames: each frame's title and description, its first line badged with its number. */
 function pageLines(frames: TWalkthroughFrame[], measure: TMeasure): TTextLine[] {
   return frames.flatMap((frame) => {
     const head: TTextBlock = {
@@ -292,6 +360,7 @@ function drawLines(lines: TTextLine[], top: number): { content: string[]; links:
   return { content, links };
 }
 
+/** Each frame's box and numbered badge on the page's screenshot; a highlight also dims the rest of it. */
 function drawMarks(
   walkthrough: TWalkthrough,
   frames: TWalkthroughFrame[],
@@ -331,6 +400,7 @@ function drawMarks(
   });
 }
 
+/** One page's content streams: the page with the screenshot, then "(continued)" pages for the words that did not fit. */
 function drawPage(walkthrough: TWalkthrough, page: TPdfPage, measure: TMeasure): TPdfDrawn[] {
   const { shot } = walkthrough;
   const head = (continued: boolean) => [
@@ -383,9 +453,21 @@ function drawPage(walkthrough: TWalkthrough, page: TPdfPage, measure: TMeasure):
   return drawn;
 }
 
+/** The string's bytes, one per character (the low 8 bits). */
 const latin1 = (value: string) => Uint8Array.from(value, (ch) => ch.charCodeAt(0) & 0xff);
 
-/** The PDF's bytes, from screenshots already decoded. */
+/**
+ * Writes the whole PDF file from a walkthrough and its screenshots, already decoded. Pure: it does
+ * no fetch and needs no canvas, so tests can call it with a stub measure.
+ *
+ * @param walkthrough - A generated walkthrough manifest.
+ * @param images - The decoded screenshots, by index in `walkthrough.images`. It must hold every
+ *   screenshot a page uses.
+ * @param measure - Gives a text's width, PDF points (see `canvasMeasure`).
+ * @returns The PDF file's bytes.
+ * @throws Error `No screenshot <i>` when a page uses a screenshot that `images` does not hold.
+ * @throws TypeError when `walkthrough.marks` has no entry for a step of the spec.
+ */
 export function walkthroughPdf(
   walkthrough: TWalkthrough,
   images: ReadonlyMap<number, TPdfImage>,
@@ -484,7 +566,7 @@ export function walkthroughPdf(
   return pdf;
 }
 
-/** Decoded by the browser: PDF has no filter for AVIF, so screenshots go in as Flate pixels. */
+/** Fetches one screenshot and decodes it into Flate-compressed RGB pixels, at most `IMAGE_MAX_PX` wide. */
 async function pdfImage(src: string): Promise<TPdfImage> {
   const response = await fetch(src);
   if (!response.ok) throw new Error(`Could not load ${src}`);
@@ -509,7 +591,18 @@ async function pdfImage(src: string): Promise<TPdfImage> {
   return { w, h, flate: new Uint8Array(await flate.arrayBuffer()) };
 }
 
-/** Decodes the screenshots it uses and returns the PDF as a file. */
+/**
+ * Makes a walkthrough's PDF in the browser. Fetches and decodes only the screenshots its pages use,
+ * then writes the file with `walkthroughPdf` and `canvasMeasure`. Learn calls it through TanStack
+ * Query when the user asks for the PDF.
+ *
+ * @param walkthrough - A generated walkthrough manifest.
+ * @returns A promise of the PDF, as a `Blob` of type `application/pdf`.
+ * @throws Error `Could not load <url>` when a screenshot's response is not OK.
+ * @throws Error `No canvas to decode the screenshots` when an `OffscreenCanvas` has no 2D context.
+ * @throws The rejection of `fetch` or `createImageBitmap` when a screenshot cannot be downloaded
+ *   or decoded.
+ */
 export async function makeWalkthroughPdf(walkthrough: TWalkthrough): Promise<Blob> {
   const used = [...new Set(walkthroughPages(walkthrough).map((page) => page.image))];
   const images = new Map(
