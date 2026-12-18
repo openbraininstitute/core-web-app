@@ -105,29 +105,21 @@ export function placeTrees(
     first += count;
   }
 
-  const data: CircuitMorphologyData = {
+  const bounds = morphologiesExtent({ segments, segmentCells, somas: somaArray }) ?? {
+    min: [0, 0, 0],
+    max: [0, 0, 0],
+  };
+  return {
     segments,
     segmentCells,
     segmentTypes,
     somas: somaArray,
     populations,
     centre,
-    bounds: { min: [0, 0, 0], max: [0, 0, 0] },
+    bounds,
     trees: { morphologies, firstSegments },
-    chart,
+    chart: chart && { ...chart, bounds: morphologiesExtent({ ...chart, segmentCells }) ?? bounds },
   };
-  // Bounds around both the morphologies and the dendrograms, since the view moves between them.
-  const extents = [
-    morphologiesExtent(data),
-    chart && morphologiesExtent({ ...chart, segmentCells }),
-  ];
-  const found = extents.filter((extent) => extent !== null && extent !== undefined);
-  if (found.length > 0) {
-    const reach = (side: 'min' | 'max', pick: (...values: number[]) => number) =>
-      [0, 1, 2].map((k) => pick(...found.map((extent) => extent[side][k]))) as Vec3;
-    data.bounds = { min: reach('min', Math.min), max: reach('max', Math.max) };
-  }
-  return data;
 }
 
 /** A sphere's centre turned and moved, its radius as it is. */

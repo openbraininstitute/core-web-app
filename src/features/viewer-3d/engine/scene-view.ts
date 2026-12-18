@@ -5,7 +5,9 @@ import { WHEEL_ZOOMS } from '../wheel-zooms';
 import { distanceFor, fitHalfHeight, halfHeightAt, orthoClip, orthoPixelScale } from './camera';
 import { boxCorners, clipRange, fitDistance, orbitRadius } from './framing';
 import { type Axis, axisView, type Sign } from './gizmo';
-import { followScreenUp, glideLeft, stopGlide, turnCamera } from './rotation';
+import { followScreenUp, glideLeft, orbitAt, stopGlide, turnCamera } from './rotation';
+
+import type { TCameraPose } from '../types';
 
 /** Fraction of the way from the centre to the edge of the view that the farthest-reaching side of a cell comes to on reset. */
 const FIT_FILL = 0.92;
@@ -364,6 +366,12 @@ export abstract class SceneView implements ViewControls {
   /** The camera is set at once by the view, not moved a little by a gesture or a zoom: framed, or turned to an axis. */
   protected viewSet(): void {}
 
+  /** Stop the camera, and tell the content that the view sets it at once. */
+  protected settleCamera(): void {
+    this.stopCamera();
+    this.viewSet();
+  }
+
   // A gesture takes the camera over from a turn to an axis, keeping OrbitControls' easing.
   private onControlsStart = (): void => {
     this.turn = null;
@@ -542,32 +550,55 @@ export abstract class SceneView implements ViewControls {
   }
 
   resetView(): void {
-    // Orbit the origin (a morphology's soma, an EM mesh's centre), as close as lets the whole cell in: the side that
-    // reaches farthest on screen comes to within a margin of the edge.
+    const pose = this.framedPose();
+    this.settleCamera();
+    this.setPose(pose);
+  }
+
+  /**
+   * Where `resetView` sets the camera: unturned, orbiting the origin (a morphology's soma, an EM mesh's centre), as
+   * close as lets the whole cell in, the side that reaches farthest on screen within a margin of the edge.
+   */
+  protected framedPose(): TCameraPose {
     const aspect = this.width / this.height;
     const tanY = Math.tan((FOV * Math.PI) / 360);
     const points = this.fitPoints ?? boxCorners(this.bounds);
     const r = orbitRadius(this.bounds) || 50;
-    const camera = this.camera;
+    const o = this.orthographic;
+    const unturned = { target: new THREE.Vector3(), quaternion: new THREE.Quaternion() };
     if (this.projection === 'perspective') {
-      const dist = fitDistance(points, tanY * aspect, tanY, FIT_FILL, r * 0.02) || r / tanY;
-      camera.position.set(0, 0, dist);
-    } else {
-      const o = this.orthographic;
-      const half = fitHalfHeight(points, aspect, FIT_FILL) || r;
-      o.top = half;
-      o.bottom = -half;
-      o.left = -half * aspect;
-      o.right = half * aspect;
-      o.zoom = 1;
-      o.updateProjectionMatrix();
-      // Where the perspective camera would stand for this view, outside the cell.
-      camera.position.set(0, 0, Math.max(distanceFor(half, FOV), r * 1.05));
+      const distance = fitDistance(points, tanY * aspect, tanY, FIT_FILL, r * 0.02) || r / tanY;
+      return { ...unturned, distance, half: o.top, zoom: o.zoom };
     }
-    camera.up.set(0, 1, 0);
-    this.stopCamera();
-    this.viewSet();
-    this.controls.target.set(0, 0, 0);
+    const half = fitHalfHeight(points, aspect, FIT_FILL) || r;
+    // Where the perspective camera would stand for this view, outside the cell.
+    return { ...unturned, distance: Math.max(distanceFor(half, FOV), r * 1.05), half, zoom: 1 };
+  }
+
+  /** Where the camera stands now. */
+  protected pose(): TCameraPose {
+    const { camera, controls, orthographic } = this;
+    return {
+      target: controls.target.clone(),
+      quaternion: camera.quaternion.clone(),
+      distance: camera.position.distanceTo(controls.target),
+      half: orthographic.top,
+      zoom: orthographic.zoom,
+    };
+  }
+
+  /** Sets the camera at `pose`, the orthographic view's frustum and zoom with it. */
+  protected setPose({ target, quaternion, distance, half, zoom }: TCameraPose): void {
+    const aspect = this.width / this.height;
+    const o = this.orthographic;
+    o.top = half;
+    o.bottom = -half;
+    o.left = -half * aspect;
+    o.right = half * aspect;
+    o.zoom = zoom;
+    o.updateProjectionMatrix();
+    this.controls.target.copy(target);
+    orbitAt(this.controls, quaternion, distance);
     this.controls.update();
     this.invalidate();
     this.updatePixelScale();
@@ -575,8 +606,7 @@ export abstract class SceneView implements ViewControls {
 
   /** Turn the camera about the target to view the cell from the tip of an axis, or from the opposite tip when it already does. */
   viewAlong(axis: Axis, sign: Sign): void {
-    this.stopCamera();
-    this.viewSet();
+    this.settleCamera();
     const from = this.camera.quaternion.clone();
     this.turn = { from, to: axisView(axis, sign, from), start: performance.now() };
     this.invalidate();

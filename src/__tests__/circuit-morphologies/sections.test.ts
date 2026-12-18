@@ -107,12 +107,13 @@ describe('a morphology location', () => {
     const section = sectionNumbered(placed, 0, 1);
     if (!section) throw new Error('no section 1');
     // 4.5 µm into the 9: a tenth of the way along the second segment, (10, 0, 10) to (13, 4, 10). In the chart, 13 µm
-    // across and 14 up for a tree 25 µm deep, that segment is the column x = 0 from 10 µm along the tree to 15.
+    // across and 14 up for a tree 25 µm deep, that segment is the column x = 0 from 10 µm along the tree to 15, in
+    // the soma's plane z = 10.
     const y = (distance: number) => distance * (14 / 25) - 0.4 * 14;
     expect(rounded(pointAtOffset(placed, 0, section, 0.5))).toEqual([110.3, 0.4, 10]);
-    expect(rounded(pointAtOffset(placed, 0, section, 0.5, 1))).toEqual(rounded([100, y(10.5), 0]));
+    expect(rounded(pointAtOffset(placed, 0, section, 0.5, 1))).toEqual(rounded([100, y(10.5), 10]));
     expect(rounded(pointAtOffset(placed, 0, section, 0.5, 0.5))).toEqual(
-      rounded([105.15, (0.4 + y(10.5)) / 2, 5])
+      rounded([105.15, (0.4 + y(10.5)) / 2, 10])
     );
     const soma = somaSectionOf(placed, 0);
     if (!soma) throw new Error('no soma');

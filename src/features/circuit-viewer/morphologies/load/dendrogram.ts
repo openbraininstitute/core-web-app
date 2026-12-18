@@ -1,8 +1,8 @@
 /**
  * A morphology laid out as its dendrogram, as morphoviewer charted an ME-model: each section a column, branching
  * across x by its share of the tree's leaves, path distance from the soma up y, both scaled to the cell's own extent
- * so that the chart takes about the room the cell did and the morph between them stays in frame. It has the same
- * segments in the same order, so that a branch can be followed from one to the other.
+ * so that the chart takes about the room the cell did, where the cell is. It has the same segments in the same order,
+ * so that a branch can be followed from one to the other.
  */
 import { SectionType } from '@/features/circuit-viewer/section-type';
 
@@ -51,9 +51,10 @@ function strokes(
 }
 
 /**
- * `tree`'s dendrogram in its own frame, eight floats a segment as in its `segments`, all in z = 0. A section's segments
- * lie on its column, its stem at the column's foot, and its joint runs across from its parent's column (the soma's,
- * x = 0, for a root section). The soma is a ball at the foot of the chart. `kinds` says what each segment is.
+ * `tree`'s dendrogram, eight floats a segment as in its `segments`, all in the plane of the soma's z. A section's
+ * segments lie on its column, its stem at the column's foot, and its joint runs across from its parent's column (the
+ * soma's, at the soma's x, for a root section). The soma is a ball at the foot of the chart, under the soma. Without a
+ * soma, the chart stands over the cell's extent. `kinds` says what each segment is.
  */
 export function dendrogramOf(
   tree: Omit<TreeMorphology, 'chart'>,
@@ -117,20 +118,25 @@ export function dendrogramOf(
   const tall = count > 0 ? Math.max(1, highest[1] - lowest[1]) : 1;
   const deepest = end.reduce((most, d) => Math.max(most, d), 0);
   const scale = deepest > 0 ? tall / deepest : 1;
-  const x = (i: number) => ((low[i] + high[i]) / 2) * (across / 2);
-  const y = (d: number) => d * scale - BELOW * tall;
+  const [ox, oy, oz] = soma ?? [
+    (lowest[0] + highest[0]) / 2,
+    lowest[1] + BELOW * tall,
+    (lowest[2] + highest[2]) / 2,
+  ];
+  const x = (i: number) => ox + ((low[i] + high[i]) / 2) * (across / 2);
+  const y = (d: number) => oy + d * scale - BELOW * tall;
   const width = strokes(tree, own, across / Math.max(1, roots), tall);
 
   const chart = new Float32Array(8 * count);
   const walked = new Float64Array(sections.length);
   const write = (s: number, x0: number, d0: number, x1: number, d1: number, radius: number) => {
-    chart.set([x0, y(d0), 0, radius, x1, y(d1), 0, radius], 8 * s);
+    chart.set([x0, y(d0), oz, radius, x1, y(d1), oz, radius], 8 * s);
   };
   for (let s = 0; s < count; s++) {
     const i = segmentSections[s];
     const { parent } = sections[i];
     if (kinds[s] === SegmentKind.Joint) {
-      write(s, parent >= 0 ? x(parent) : 0, start[i], x(i), start[i], width.joint);
+      write(s, parent >= 0 ? x(parent) : ox, start[i], x(i), start[i], width.joint);
     } else if (kinds[s] === SegmentKind.Stem) {
       write(s, x(i), start[i], x(i), start[i] + stem[i], width.of(segments[8 * s + 7]));
     } else {
@@ -140,5 +146,5 @@ export function dendrogramOf(
       write(s, x(i), from, x(i), from + length, width.of(segments[8 * s + 7]));
     }
   }
-  return { segments: chart, soma: soma && [0, y(0), 0, width.soma] };
+  return { segments: chart, soma: soma && [ox, y(0), oz, width.soma] };
 }

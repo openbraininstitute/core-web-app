@@ -1,4 +1,5 @@
 // @vitest-environment node
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -8,7 +9,52 @@ import {
   halfHeightAt,
   orthoClip,
   orthoPixelScale,
+  poseBetween,
 } from '@/features/viewer-3d/engine/camera';
+
+describe('a pose between two', () => {
+  const from = {
+    target: new THREE.Vector3(0, 0, 0),
+    quaternion: new THREE.Quaternion(),
+    distance: 100,
+    half: 50,
+    zoom: 1,
+  };
+  const to = {
+    target: new THREE.Vector3(924, 197, -744),
+    quaternion: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2),
+    distance: 400,
+    half: 200,
+    zoom: 4,
+  };
+
+  it('is either end at 0 and 1', () => {
+    for (const [t, end] of [
+      [0, from],
+      [1, to],
+    ] as const) {
+      const pose = poseBetween(from, to, t);
+      expect(pose.target.distanceTo(end.target)).toBeLessThan(1e-9);
+      expect(pose.quaternion.angleTo(end.quaternion)).toBeLessThan(1e-6);
+      expect([pose.distance, pose.half, pose.zoom]).toEqual([end.distance, end.half, end.zoom]);
+    }
+  });
+
+  it('halfway, moves the target half the way, turns half the angle, and grows by the same ratio either side', () => {
+    const pose = poseBetween(from, to, 0.5);
+    expect(pose.target.toArray()).toEqual([462, 98.5, -372]);
+    expect(pose.quaternion.angleTo(from.quaternion)).toBeCloseTo(Math.PI / 4, 9);
+    expect(pose.distance).toBeCloseTo(200, 9);
+    expect(pose.half).toBeCloseTo(100, 9);
+    expect(pose.zoom).toBeCloseTo(2, 9);
+  });
+
+  it('leaves either end as it was', () => {
+    poseBetween(from, to, 0.5);
+    expect(from.target.toArray()).toEqual([0, 0, 0]);
+    expect(from.quaternion.angleTo(new THREE.Quaternion())).toBe(0);
+  });
+});
 
 describe('projection switch', () => {
   it('keeps how large the cell is at the target, there and back', () => {
