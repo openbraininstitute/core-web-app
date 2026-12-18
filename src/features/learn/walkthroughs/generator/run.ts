@@ -6,15 +6,7 @@ import { match } from 'ts-pattern';
 import { SHOT, WalkthroughAction } from '../constants.ts';
 import { describeTarget, imageUrl, shapeOf } from '../helpers.ts';
 import { ManifestSchema } from '../schema.ts';
-import {
-  blockWrites,
-  closeAssistant,
-  forgetSpeciesChoice,
-  pageUrl,
-  SHOT_STYLE,
-  settle,
-  watchNetwork,
-} from './browser.ts';
+import { closeAssistant, pageUrl, SHOT_STYLE, settle, watchNetwork } from './browser.ts';
 import { hashOf, nearlySame, toAvif } from './images.ts';
 import { FAILURES_DIR, GENERATED_DIR, IMAGES_DIR, manifestFile } from './paths.ts';
 import { findTarget, TargetError } from './targets.ts';
@@ -96,8 +88,10 @@ async function act(
  * It opens the spec's page, clears localStorage and sessionStorage, and reloads. For each action it
  * waits for the page to settle, finds the target, takes a PNG screenshot, records the mark's box, then
  * does the action. A screenshot that looks the same as the one before is not kept: the mark points at the
- * earlier one. Requests that could change data are blocked during the run and listed at the end.
- * @param context - The signed-in browser context, from `openBrowser`.
+ * earlier one. The caller blocks requests that could change data with `blockWrites` before it opens
+ * any page; the ones blocked during this run are listed at the end.
+ * @param context - The signed-in browser context, from `openBrowser`, already guarded by `blockWrites`.
+ * @param options.blocked - The list that `blockWrites` fills.
  * @param options.id - The walkthrough id, for messages and the failure screenshot's name.
  * @param options.spec - The walkthrough spec to play.
  * @param options.url - The app's address, such as `http://localhost:3000`.
@@ -109,11 +103,11 @@ async function act(
  */
 export async function runWalkthrough(
   context: BrowserContext,
-  options: { id: string; spec: TWalkthroughSpec; url: string; project: string }
+  options: { id: string; spec: TWalkthroughSpec; url: string; project: string; blocked: string[] }
 ): Promise<TRunResult> {
   const { id, spec, url, project } = options;
-  const blocked = await blockWrites(context, url);
-  await forgetSpeciesChoice(context);
+  const from = options.blocked.length;
+  const blocked = () => options.blocked.slice(from);
   const page = context.pages()[0] ?? (await context.newPage());
   const network = watchNetwork(page);
   const run: TRunResult = { shots: [], files: [], marks: [] };
@@ -170,8 +164,8 @@ export async function runWalkthrough(
           const shot = join(FAILURES_DIR, `${id}-step${s + 1}-action${a + 1}.png`);
           await page.screenshot({ path: shot }).catch(() => undefined);
           const why = error instanceof TargetError ? error.message : String(error);
-          const writes = blocked.length
-            ? `\n    Blocked, as a walkthrough never changes data: ${blocked.join(', ')}`
+          const writes = blocked().length
+            ? `\n    Blocked, as a walkthrough never changes data: ${blocked().join(', ')}`
             : '';
           throw new Error(
             `${id} › ${where}\n    ${why}${writes}\n    What the page looked like: ${shot}`
@@ -181,10 +175,9 @@ export async function runWalkthrough(
     }
   } finally {
     network.stop();
-    await context.unrouteAll({ behavior: 'ignoreErrors' });
   }
-  if (blocked.length)
-    console.warn(`  blocked, as a walkthrough never changes data: ${blocked.join(', ')}`);
+  if (blocked().length)
+    console.warn(`  blocked, as a walkthrough never changes data: ${blocked().join(', ')}`);
   return run;
 }
 

@@ -9,6 +9,8 @@ import { WALKTHROUGH_ID } from '../constants.ts';
 import { shapeOf } from '../helpers.ts';
 import { SpecSchema } from '../schema.ts';
 import {
+  blockWrites,
+  forgetSpeciesChoice,
   isSignedIn,
   openBrowser,
   PROJECT_PATH,
@@ -187,12 +189,15 @@ async function generate() {
   const problems: string[] = [];
   let expired = false;
   try {
+    const blocked = await blockWrites(context, url);
+    await forgetSpeciesChoice(context);
     expired = !(await isSignedIn(context.pages()[0] ?? (await context.newPage()), url, path));
+    if (blocked.length) console.warn(`blocked while checking the sign-in: ${blocked.join(', ')}`);
     for (const { id, spec } of expired ? [] : reads) {
       if (!spec) continue;
       console.log(`\n▶ ${id}`);
       try {
-        const run = await runWalkthrough(context, { id, spec, url, project: path });
+        const run = await runWalkthrough(context, { id, spec, url, project: path, blocked });
         const manifest = await saveRun(id, spec, run);
         console.log(`✓ ${id}: ${manifest.images.length} screenshots`);
       } catch (error) {
@@ -201,6 +206,7 @@ async function generate() {
       }
     }
   } finally {
+    await context.unrouteAll({ behavior: 'ignoreErrors' });
     await context.close();
   }
   if (expired)
