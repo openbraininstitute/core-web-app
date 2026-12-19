@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 
 import { z } from 'zod';
 
+import { writeManifest as writeMediaManifest } from '../../../../../scripts/media/sync.mjs';
 import { WALKTHROUGH_ID } from '../constants.ts';
 import { shapeOf } from '../helpers.ts';
 import { SpecSchema } from '../schema.ts';
@@ -209,6 +210,7 @@ async function generate() {
     await context.unrouteAll({ behavior: 'ignoreErrors' });
     await context.close();
   }
+  writeMediaManifest();
   if (expired)
     fail(
       `The sign-in to ${url} has run out. Run: pnpm walkthroughs login${values.url ? ` --url ${url}` : ''}`

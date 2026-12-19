@@ -209,18 +209,16 @@ export const kebab = (words: string) =>
     .replace(/^-|-$/g, '');
 
 /**
- * The public URL of a walkthrough's screenshot. The hash in `?v=` makes the browser load a new
- * file when its content changes.
+ * The media name of a walkthrough's screenshot, its path under `public/media/`. `mediaUrl` turns it
+ * into the URL the app loads.
  *
  * @param id - The walkthrough's id (its spec's file name).
  * @param file - The screenshot's file name.
- * @param hash - A hash of the file's bytes.
- * @returns A path under `IMAGE_ROOT`.
+ * @returns A name under `IMAGE_ROOT`.
  * @example
- * imageUrl('browse-data', '01.avif', 'a1b2'); // '/images/learn/walkthroughs/browse-data/01.avif?v=a1b2'
+ * imageName('browse-data', '1-1.avif'); // 'learn/walkthroughs/browse-data/1-1.avif'
  */
-export const imageUrl = (id: string, file: string, hash: string) =>
-  `${IMAGE_ROOT}/${id}/${file}?v=${hash}`;
+export const imageName = (id: string, file: string) => `${IMAGE_ROOT}/${id}/${file}`;
 
 /**
  * Writes `value` as a CSS percentage of `of`, with no rounding.
