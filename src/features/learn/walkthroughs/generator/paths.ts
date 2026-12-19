@@ -2,6 +2,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { MEDIA_DIR } from '../../../../../scripts/media/sync.mjs';
 import { IMAGE_ROOT } from '../constants.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -14,8 +15,8 @@ export const WALKTHROUGHS_DIR = join(here, '..');
 export const SPECS_DIR = join(WALKTHROUGHS_DIR, 'specs');
 /** The folder of the JSON manifests that `generate` writes and Learn plays. */
 export const GENERATED_DIR = join(WALKTHROUGHS_DIR, 'generated');
-/** The folder of the AVIF screenshots, one subfolder per walkthrough, served at `/images/learn/walkthroughs/`. */
-export const IMAGES_DIR = join(ROOT, 'public', IMAGE_ROOT);
+/** The folder of the AVIF screenshots in `public/media/`, one subfolder per walkthrough. */
+export const IMAGES_DIR = join(MEDIA_DIR, IMAGE_ROOT);
 
 /**
  * The local cache folder, outside the repository: `$XDG_CACHE_HOME/obi-walkthroughs`, or

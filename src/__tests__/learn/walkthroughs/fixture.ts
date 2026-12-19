@@ -6,9 +6,9 @@ export const WALKTHROUGH: TWalkthrough = {
   id: 'browse-data',
   shot: { w: 1456, h: 819 },
   images: [
-    '/images/learn/walkthroughs/browse-data/1-1.avif?v=a',
-    '/images/learn/walkthroughs/browse-data/2-1.avif?v=b',
-    '/images/learn/walkthroughs/browse-data/2-3.avif?v=c',
+    'learn/walkthroughs/browse-data/1-1.avif',
+    'learn/walkthroughs/browse-data/2-1.avif',
+    'learn/walkthroughs/browse-data/3-1.avif',
   ],
   spec: {
     title: 'Browse data',
