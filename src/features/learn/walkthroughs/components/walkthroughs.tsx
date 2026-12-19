@@ -225,13 +225,14 @@ export function WalkthroughCard({
   const tryIt = pageHref(spec.page, `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}`);
   const controls = (
     <div data-testid="learn-walkthrough-controls" className="flex shrink-0 items-center gap-[8px]">
-      <PlayButton
-        playing={playing}
-        onClick={play}
-        disabled={!steps}
-        testId="learn-walkthrough-play"
-        className={cn(ICON_ACTION, 'text-[16px]')}
-      />
+      {steps && (
+        <PlayButton
+          playing={playing}
+          onClick={play}
+          testId="learn-walkthrough-play"
+          className={cn(ICON_ACTION, 'text-[16px]')}
+        />
+      )}
       <Button
         variant="outline"
         data-testid="learn-walkthrough-back"
