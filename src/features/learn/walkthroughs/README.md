@@ -33,7 +33,7 @@ pnpm walkthroughs check
 pnpm walkthroughs generate upload-a-morphology --show
 ```
 
-Then commit the YAML file, `generated/<name>.json` and `public/images/learn/walkthroughs/<name>/`.
+Then commit the YAML file, `generated/<name>.json`, `public/media/learn/walkthroughs/<name>/` and `src/features/media/manifest.json`. `generate` updates the media manifest itself. Learn loads the screenshots from `media.openbraininstitute.org` (see `src/features/media/README.md`), and `pnpm dev` serves them from `public/media/`.
 
 The screenshots show the lab name, the project name and the credits of the project you open in
 `login`. Use a project made for walkthroughs, not one with your own work in it.
