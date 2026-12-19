@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import sharp from 'sharp';
 
 const COMPARE_WIDTH = 728;
@@ -48,3 +50,13 @@ export async function nearlySame(a: Buffer, b: Buffer): Promise<boolean> {
  */
 export const toAvif = (png: Buffer) =>
   sharp(png).avif({ quality: 60, effort: 6, chromaSubsampling: '4:4:4' }).toBuffer();
+
+/**
+ * Makes a short content hash for an image's URL (`?v=<hash>`), so browsers fetch the image again
+ * only when it changes.
+ *
+ * @param bytes - The image file's bytes.
+ * @returns The first 10 hex characters of the SHA-256 hash.
+ */
+export const hashOf = (bytes: Buffer) =>
+  createHash('sha256').update(bytes).digest('hex').slice(0, 10);

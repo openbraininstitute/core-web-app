@@ -89,7 +89,7 @@ export function buildManifest(directory) {
 }
 
 /** `manifest` command: writes the manifest of `public/media/` to `manifest.json`. */
-export function writeManifest() {
+function writeManifest() {
   writeFileSync(MANIFEST_PATH, `${JSON.stringify(buildManifest(MEDIA_DIR), null, 2)}\n`);
 }
 

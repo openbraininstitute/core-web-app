@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { match } from 'ts-pattern';
 
 import { SHOT, WalkthroughAction } from '../constants.ts';
-import { describeTarget, imageName, shapeOf } from '../helpers.ts';
+import { describeTarget, imageUrl, shapeOf } from '../helpers.ts';
 import { ManifestSchema } from '../schema.ts';
 import { closeAssistant, pageUrl, SHOT_STYLE, settle, watchNetwork } from './browser.ts';
-import { nearlySame, toAvif } from './images.ts';
+import { hashOf, nearlySame, toAvif } from './images.ts';
 import { FAILURES_DIR, GENERATED_DIR, IMAGES_DIR, manifestFile } from './paths.ts';
 import { findTarget, TargetError } from './targets.ts';
 
@@ -207,13 +207,12 @@ export async function writeManifest(manifest: TWalkthrough) {
 }
 
 /**
- * Saves a finished run: the screenshots as AVIF in `public/media/learn/walkthroughs/<id>/` and the
+ * Saves a finished run: the screenshots as AVIF in `public/images/learn/walkthroughs/<id>/` and the
  * manifest in `generated/<id>.json`. When the spec's actions are the same as in the last manifest, a
  * screenshot that looks nearly the same as the old file keeps the old bytes, so git sees no change.
  * After an action changes (a typed value, say), every screenshot is written again, so a small change
- * in the page is never hidden. The manifest lists each image by its media name. The images go to a
- * `.<id>.new` folder first, which replaces the old folder once the manifest is valid, and is removed
- * when anything fails, so `pnpm media:manifest` never sees it.
+ * in the page is never hidden. Each image URL ends with a hash of its bytes. The images go to a
+ * `.<id>.new` folder first, which replaces the old folder once the manifest is valid.
  * @param id - The walkthrough id.
  * @param spec - The spec the run played.
  * @param run - The result of {@link runWalkthrough}.
@@ -232,21 +231,17 @@ export async function saveRun(
   await mkdir(fresh, { recursive: true });
   const before = await readManifest(id).catch(() => null);
   const sameActions = before !== null && shapeOf(before.spec) === shapeOf(spec);
-  try {
-    const images: string[] = [];
-    for (const [i, png] of run.shots.entries()) {
-      const file = run.files[i];
-      const old = sameActions ? await readFile(join(dir, file)).catch(() => null) : null;
-      const bytes = old && (await nearlySame(old, png)) ? old : await toAvif(png);
-      await writeFile(join(fresh, file), bytes);
-      images.push(imageName(id, file));
-    }
-    const manifest = ManifestSchema.parse({ id, spec, shot: SHOT, images, marks: run.marks });
-    await rm(dir, { recursive: true, force: true });
-    await rename(fresh, dir);
-    await writeManifest(manifest);
-    return manifest;
-  } finally {
-    await rm(fresh, { recursive: true, force: true });
+  const images: string[] = [];
+  for (const [i, png] of run.shots.entries()) {
+    const file = run.files[i];
+    const old = sameActions ? await readFile(join(dir, file)).catch(() => null) : null;
+    const bytes = old && (await nearlySame(old, png)) ? old : await toAvif(png);
+    await writeFile(join(fresh, file), bytes);
+    images.push(imageUrl(id, file, hashOf(bytes)));
   }
+  const manifest = ManifestSchema.parse({ id, spec, shot: SHOT, images, marks: run.marks });
+  await rm(dir, { recursive: true, force: true });
+  await rename(fresh, dir);
+  await writeManifest(manifest);
+  return manifest;
 }

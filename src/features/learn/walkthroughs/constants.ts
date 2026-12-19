@@ -82,8 +82,8 @@ export const CAMERA = { zoom: 1.08, bigShare: 0.25 } as const;
 /** The spec `page` value for the project's home: its URL has no page segment. */
 export const HOME_PAGE = 'home';
 
-/** The media folder of the screenshots, under `public/media/`: one folder per walkthrough id under it. */
-export const IMAGE_ROOT = 'learn/walkthroughs';
+/** The public URL path of the screenshot folders: one folder per walkthrough id under it. */
+export const IMAGE_ROOT = '/images/learn/walkthroughs';
 
 /** The sessionStorage key of the pinned walkthrough (rule 17 format). */
 export const PINNED_STORAGE_KEY = 'learn:202612171:walkthrough:pinned';
