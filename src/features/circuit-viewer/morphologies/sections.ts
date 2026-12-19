@@ -87,6 +87,37 @@ export function pointAtOffset(
 }
 
 /**
+ * The radius in µm of `section` at `offset`, as drawn: that of the soma on the soma, else along the section's segments
+ * as `pointAtOffset` walks them. Null where there is no such point.
+ */
+export function radiusAtOffset(
+  data: CircuitMorphologyData,
+  cell: number,
+  section: TreeSection,
+  offset: number
+): number | null {
+  const { segments, somas, trees } = data;
+  if (section.type === SectionType.Soma) {
+    const radius = somas[4 * cell + 3];
+    return Number.isNaN(radius) ? null : radius;
+  }
+  if (!trees || section.count === 0) return null;
+  const first = trees.firstSegments[cell] + section.first;
+  const target = Math.min(Math.max(offset, 0), 1) * section.length;
+  let walked = 0;
+  for (let s = first; s < first + section.count; s++) {
+    const length = segmentLength(segments, s);
+    const last = s === first + section.count - 1;
+    if (walked + length >= target || last) {
+      const t = length > 0 ? Math.min(1, (target - walked) / length) : 0;
+      return segments[8 * s + 3] + t * (segments[8 * s + 7] - segments[8 * s + 3]);
+    }
+    walked += length;
+  }
+  return null;
+}
+
+/**
  * The cell's section that SONATA numbers `sonataId`; null where its morphology was not read whole or has none. SONATA
  * numbers the soma 0, which OBI-One may send unnumbered.
  */

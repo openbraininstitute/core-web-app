@@ -19,7 +19,12 @@ import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
 import type { EntityCoreIdentifiableNamed } from '@/api/entitycore/types/shared/global';
 import type { NodePopulation } from '@/features/circuit-nodes/types';
 import type { ViewerTheme } from './contrast';
-import type { CircuitRepresentation, ColorByProperty, ColorMapping } from './types';
+import type {
+  CircuitRepresentation,
+  ColorByProperty,
+  ColorMapping,
+  MorphologyLocationSize,
+} from './types';
 import type { ViewerControlsMenuProps } from './viewer-controls-menu';
 
 interface Options {
@@ -257,11 +262,11 @@ export function useCircuitColorBy(
         : undefined,
       // Only offered while locations can actually be picked, so the menu does not carry a
       // control for something not on screen.
-      morphologyLocationRadius: supportsMorphologyLocations
-        ? config.morphologyLocationRadius
+      morphologyLocationSize: supportsMorphologyLocations
+        ? config.morphologyLocationSize
         : undefined,
-      onMorphologyLocationRadiusChange: supportsMorphologyLocations
-        ? (value: number) => update({ morphologyLocationRadius: value })
+      onMorphologyLocationSizeChange: supportsMorphologyLocations
+        ? (value: MorphologyLocationSize) => update({ morphologyLocationSize: value })
         : undefined,
       showMorphologyLocationLabels: supportsMorphologyLocations
         ? config.showMorphologyLocationLabels
@@ -286,7 +291,7 @@ export function useCircuitColorBy(
       config.somaSizeScale,
       config.showElectrodes,
       config.electrodeRadius,
-      config.morphologyLocationRadius,
+      config.morphologyLocationSize,
       config.showMorphologyLocationLabels,
       config.showZoomSlider,
       config.showScalebar,

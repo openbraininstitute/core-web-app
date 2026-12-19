@@ -1,6 +1,8 @@
 import { Select } from 'antd';
 import { useId } from 'react';
 
+import { morphologyLocationsColor } from '@/features/scan-config/components/color-by/palette';
+import { MORPHOLOGY_LOCATIONS_CONFIG_KEY } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 import {
   type Reference as ReferenceSchema,
   ScanConfigUIElementDict,
@@ -94,6 +96,18 @@ export function resolveDefaultReferenceLabel(
       .map((refType) => schema.default_block_reference_labels?.[refType])
       .find(Boolean) ??
     'Default'
+  );
+}
+
+/** The marker colour of a placement strategy, as a small dot: the same colour its locations have in the 3D view. */
+function StrategyDot({ name }: { name: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid={`scan-config-strategy-colour-${name}`}
+      className="mr-2 inline-block size-2.5 shrink-0 rounded-full align-baseline"
+      style={{ backgroundColor: morphologyLocationsColor(name) }}
+    />
   );
 }
 
@@ -198,6 +212,13 @@ export function Reference({
     return primaryConfigKey;
   };
 
+  // A placement strategy reference shows the colour its locations are drawn in.
+  const isStrategy = (name: unknown): name is string =>
+    typeof name === 'string' &&
+    name !== DEFAULT_SENTINEL &&
+    findConfigKeyForValue(name) === MORPHOLOGY_LOCATIONS_CONFIG_KEY &&
+    !!entriesByDictionary[MORPHOLOGY_LOCATIONS_CONFIG_KEY]?.some((entry) => entry.name === name);
+
   return (
     <Select
       data-testid="scan-config-control"
@@ -209,7 +230,10 @@ export function Reference({
         chosen === DEFAULT_SENTINEL ? (
           label
         ) : (
-          <span data-testid={scanConfigHeldTestId(String(chosen))}>{label}</span>
+          <span data-testid={scanConfigHeldTestId(String(chosen))}>
+            {isStrategy(chosen) && <StrategyDot name={chosen} />}
+            {label}
+          </span>
         )
       }
       optionRender={(option) => (
@@ -217,6 +241,7 @@ export function Reference({
           data-testid={`scan-config-option-${String(option.value)}`}
           data-scan-config-option-of={dropdownId}
         >
+          {isStrategy(option.value) && <StrategyDot name={option.value} />}
           {option.label}
         </span>
       )}

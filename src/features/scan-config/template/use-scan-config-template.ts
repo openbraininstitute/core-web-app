@@ -134,6 +134,21 @@ export function useScanConfigTemplate({
   });
   const setExpandedRootElements = useSetAtom(expandedRootElementsAtom);
 
+  // As picking the block in the list does: its dictionary opens, and its form shows. The config is untouched.
+  const openBlock = useCallback(
+    (rootElement: string, entry: string) => {
+      setExpandedRootElements((previous) => new Set(previous).add(rootElement));
+      setSelectedRootElement(rootElement);
+      setSelectedEntry(entry);
+      setEditing(true);
+      setIsEditingKey(false);
+      setNewKey('');
+      // The form reveals only when the selection changes, so a block that is selected already, but folded, needs this.
+      setFormRevealed(true);
+    },
+    [setExpandedRootElements, setFormRevealed]
+  );
+
   const createEntry = useCallback(
     (rootElement: string, block: Record<string, unknown>) => {
       const created = createEntryCommand(configStore.getSnapshot(), schema, {
@@ -269,6 +284,7 @@ export function useScanConfigTemplate({
     configStore,
     editingLocked,
     createEntry,
+    openBlock,
     selectedSchema,
     isCampaignIdChanged,
     isConfigurationTab,

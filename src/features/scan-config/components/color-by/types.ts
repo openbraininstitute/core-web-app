@@ -1,5 +1,13 @@
 import type { ColumnKind } from '@/features/circuit-nodes/types';
 
+/** The marker size setting: a preset multiplier on the automatic marker sizes. */
+export const MorphologyLocationSizeDict = {
+  Small: 'small',
+  Medium: 'medium',
+  Large: 'large',
+} as const;
+export type MorphologyLocationSize =
+  (typeof MorphologyLocationSizeDict)[keyof typeof MorphologyLocationSizeDict];
 /** how the neurons are currently colored */
 export const ColorModeDict = {
   None: 'none',
@@ -115,10 +123,10 @@ export interface ViewerConfig {
    */
   electrodeRadius: number;
   /**
-   * World-space radius of the morphology-location markers.
-   * Defaults to {@link DEFAULT_MORPHOLOGY_LOCATION_RADIUS}.
+   * How large the morphology-location markers are drawn, against their automatic sizes.
+   * Defaults to {@link DEFAULT_MORPHOLOGY_LOCATION_SIZE}.
    */
-  morphologyLocationRadius: number;
+  morphologyLocationSize: MorphologyLocationSize;
   /** Show a `Type[section]` tag beside each selected morphology location. */
   showMorphologyLocationLabels: boolean;
   /** Show the zoom slider over the canvas. */

@@ -57,7 +57,9 @@ const h = vi.hoisted(() => {
     setDendrogram = vi.fn();
     setAxons = vi.fn();
     setLocationMarkers = vi.fn();
-    setLocationMarkerRadius = vi.fn();
+    setLocationMarkerScale = vi.fn();
+    frameLocations = vi.fn((_indices: readonly number[]) => true);
+    setHoveredMarker = vi.fn();
     markerAt = vi.fn((_x: number, _y: number) => null);
     /** Every point is a quarter of the way along basal dendrite 12 of cell 4. */
     pickSection = vi.fn(async (_x: number, _y: number) => SPOT);
@@ -576,17 +578,17 @@ describe('CircuitCells', () => {
     expect(viewer.setSynapses).toHaveBeenLastCalledWith(synapses);
   });
 
-  it('draws the location markers at their radius, and tells where they are where labels want it', () => {
+  it('draws the location markers at their size scale, and tells where they are where labels want it', () => {
     const markers = [{ cell: 4, sonataId: 12, offset: 0.25, color: '#ff0000' }];
     const onMarkersOnScreen = vi.fn();
     const { viewer, update } = view({
-      locations: { markers, radius: 4, pickable: () => true },
+      locations: { markers, scale: 1.5, pickable: () => true },
     });
     expect(viewer.setLocationMarkers).toHaveBeenLastCalledWith(markers);
-    expect(viewer.setLocationMarkerRadius).toHaveBeenLastCalledWith(4);
+    expect(viewer.setLocationMarkerScale).toHaveBeenLastCalledWith(1.5);
     expect(viewer.markersOnScreen.size).toBe(0);
 
-    update({ locations: { markers, radius: 4, pickable: () => true, onMarkersOnScreen } });
+    update({ locations: { markers, scale: 1.5, pickable: () => true, onMarkersOnScreen } });
     const onScreen = [{ type: 2, screen: { x: 0.1, y: 0.2 }, visible: true }];
     for (const listener of viewer.markersOnScreen) listener(onScreen);
     expect(onMarkersOnScreen).toHaveBeenCalledExactlyOnceWith(onScreen);
@@ -597,11 +599,31 @@ describe('CircuitCells', () => {
     expect(viewer.markersOnScreen.size).toBe(0);
   });
 
+  it('frames the markers of a focus request after handing them over, once for each new request', () => {
+    const markers = [
+      { cell: 4, sonataId: 12, offset: 0.25, color: '#ff0000' },
+      { cell: 4, sonataId: 13, offset: 0.5, color: '#00ff00' },
+    ];
+    const base = { markers, scale: 1, pickable: () => true };
+    const { viewer, update } = view({ locations: base });
+    expect(viewer.frameLocations).not.toHaveBeenCalled();
+    const focus = { indices: [1] };
+    update({ locations: { ...base, focus } });
+    expect(viewer.frameLocations).toHaveBeenCalledExactlyOnceWith([1]);
+    expect(viewer.setLocationMarkers.mock.invocationCallOrder[0]).toBeLessThan(
+      viewer.frameLocations.mock.invocationCallOrder[0]
+    );
+    // The same request again, with the markers' size changed, moves nothing.
+    update({ locations: { ...base, scale: 1.6, focus } });
+    expect(viewer.frameLocations).toHaveBeenCalledTimes(1);
+    update({ locations: { ...base, focus: { indices: [1] } } });
+    expect(viewer.frameLocations).toHaveBeenCalledTimes(2);
+  });
   it('tells of the point of a section clicked, and of where the pointer rests, with no cell clicked', async () => {
     const onPick = vi.fn();
     const onHover = vi.fn();
     const { viewer } = view({
-      locations: { markers: [], radius: 3, pickable: () => true, onPick, onHover },
+      locations: { markers: [], scale: 1, pickable: () => true, onPick, onHover },
     });
 
     click(viewer.host);

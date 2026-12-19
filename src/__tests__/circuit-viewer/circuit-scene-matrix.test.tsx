@@ -8,9 +8,11 @@ import type { ReactNode } from 'react';
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
 import type { TablePathway } from '@/features/circuit-nodes/circuit-nodes-table';
 import type { NodeColors } from '@/features/scan-config/components/color-by/types';
+import type { IFormBindingOptions } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 
 const h = vi.hoisted(() => ({
   nodeColors: undefined as NodeColors | undefined,
+  viz: undefined as { morphologyLocationsInteractive?: boolean } | undefined,
 }));
 
 vi.mock('@/features/circuit-viewer/morphologies/use-morphology-pack-status', async (original) => ({
@@ -35,7 +37,16 @@ vi.mock('@/features/scan-config/components/circuit-viz/circuit-viz', () => ({
 }));
 vi.mock('@/features/scan-config/components/color-by/circuit-viewer-chrome', () => ({
   STATUS_PLACE: {},
-  CircuitViewerChrome: ({ keys }: { keys?: ReactNode }) => <div data-testid="keys">{keys}</div>,
+  CircuitViewerChrome: ({
+    keys,
+    viz,
+  }: {
+    keys?: ReactNode;
+    viz?: { morphologyLocationsInteractive?: boolean };
+  }) => {
+    h.viz = viz;
+    return <div data-testid="keys">{keys}</div>;
+  },
 }));
 vi.mock('@/features/circuit-nodes', () => ({ CircuitNodesTable: () => null }));
 vi.mock('@/features/scan-config/components/model-preview/use-electrode-overlays', () => ({
@@ -81,6 +92,7 @@ const columnsOf = (colors: NodeColors | undefined) => colors && [...colors.colum
 
 beforeEach(() => {
   h.nodeColors = undefined;
+  h.viz = undefined;
 });
 
 describe('CircuitScene beside a host’s connectivity matrix', () => {
@@ -120,5 +132,30 @@ describe('CircuitScene beside a host’s connectivity matrix', () => {
 
     expect(screen.getByText('The ramp')).toBeInTheDocument();
     expect(screen.queryByTestId('pathway-key')).toBeNull();
+  });
+});
+
+describe('CircuitScene morphology-location help button', () => {
+  const form = (config: IFormBindingOptions['config']) => ({
+    config,
+    onConfigChange: vi.fn(),
+    onCreateEntry: vi.fn(),
+    explicitLocationsBlockTypes: ['ExplicitMorphologyLocations' as const],
+    singleMorphology: true,
+  });
+
+  it('is on where picking is on, as in a single-neuron simulation', () => {
+    render(<CircuitScene circuit={CIRCUIT} form={form({ morphology_locations: {} })} />);
+    expect(h.viz?.morphologyLocationsInteractive).toBe(true);
+  });
+
+  it('is off in Build Synaptome, where picking stays on', () => {
+    render(
+      <CircuitScene
+        circuit={CIRCUIT}
+        form={form({ morphology_locations: {}, synapse_groups: {} })}
+      />
+    );
+    expect(h.viz?.morphologyLocationsInteractive).toBe(false);
   });
 });

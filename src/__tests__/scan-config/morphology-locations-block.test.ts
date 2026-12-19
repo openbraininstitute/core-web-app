@@ -2,13 +2,18 @@ import { describe, expect, it } from 'vitest';
 
 import { morphologyLocationsColor } from '@/features/scan-config/components/color-by/palette';
 import {
+  collapseBlockSweeps,
   collectLocations,
+  groupsUsingBlock,
   hasGeneratedBlock,
+  hasSynapseGroups,
   isStoredLocationsBlockOpen,
   locationPickBlockType,
   MorphologyLocationPickModeDict,
   morphologyLocationPickMode,
   readGeneratedBlocks,
+  sweepConfigurationCount,
+  sweepDimensions,
 } from '@/features/scan-config/components/model-preview/morphology-locations-block';
 
 import type { Config } from '@/features/scan-config/types';
@@ -165,5 +170,69 @@ describe('morphologyLocationsColor', () => {
 
   it('gives different blocks different colours', () => {
     expect(morphologyLocationsColor('block-a')).not.toBe(morphologyLocationsColor('block-b'));
+  });
+});
+
+describe('groupsUsingBlock / hasSynapseGroups', () => {
+  const config = {
+    synapse_groups: {
+      exc: {
+        placement_strategy: { block_name: 'a' },
+        synaptic_model: { block_name: 'AMPA_NMDA' },
+      },
+      inh: { placement_strategy: { block_name: 'b' }, synaptic_model: { block_name: 'GABA' } },
+      other: { placement_strategy: { block_name: 'a' } },
+    },
+  } as unknown as Config;
+  it('lists groups referencing the block, in config order, with their model', () => {
+    expect(groupsUsingBlock(config, 'a')).toEqual([
+      { group: 'exc', model: 'AMPA_NMDA' },
+      { group: 'other', model: undefined },
+    ]);
+    expect(groupsUsingBlock(config, 'b')).toEqual([{ group: 'inh', model: 'GABA' }]);
+    expect(groupsUsingBlock(config, 'c')).toEqual([]);
+  });
+  it('is empty and absent without synapse_groups', () => {
+    expect(groupsUsingBlock({ morphology_locations: {} } as Config, 'a')).toEqual([]);
+    expect(hasSynapseGroups({} as Config)).toBe(false);
+    expect(hasSynapseGroups({ synapse_groups: {} } as Config)).toBe(true);
+  });
+});
+
+describe('sweepDimensions', () => {
+  it('is empty without a sweep, and for a plain section selection', () => {
+    expect(
+      sweepDimensions(
+        'b',
+        { type: 'RandomMorphologyLocations', number_of_locations: 100 },
+        undefined
+      )
+    ).toEqual([]);
+    expect(sweepDimensions('b', { section_types: [3, 4] }, undefined)).toEqual([]);
+  });
+  it('lists the values and the previewed index, matching the collapsed request', () => {
+    const block = { number_of_locations: [2000, 40, 20], random_seed: 0 };
+    const [dimension] = sweepDimensions('b', block, undefined);
+    expect(dimension).toEqual({
+      key: 'number_of_locations',
+      label: 'Number of locations',
+      values: ['2,000', '40', '20'],
+      selected: 0,
+    });
+    const selection = { 'morphology_locations/b': { number_of_locations: 1 } } as never;
+    expect(sweepDimensions('b', block, selection)[0].selected).toBe(1);
+    expect(collapseBlockSweeps('b', block, selection).number_of_locations).toBe(40);
+  });
+  it('multiplies the dimensions and covers section_types sweeps', () => {
+    const dimensions = sweepDimensions(
+      'b',
+      { section_types: [[3], [4]], n_clusters: [1, 2, 3] },
+      undefined
+    );
+    expect(dimensions.map(({ values }) => values)).toEqual([
+      ['basal', 'apical'],
+      ['1', '2', '3'],
+    ]);
+    expect(sweepConfigurationCount(dimensions)).toBe(6);
   });
 });

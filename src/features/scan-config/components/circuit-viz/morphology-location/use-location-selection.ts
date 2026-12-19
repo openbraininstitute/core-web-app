@@ -1,16 +1,22 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { match } from 'ts-pattern';
 
 import { useAppMessage } from '@/components/notification';
 import {
+  dimMarkerColor,
   morphologyLocationMarkerColor,
   morphologyLocationsNeuronColor,
-  recedeMarkerColor,
 } from '@/features/scan-config/components/color-by/palette';
-import { DEFAULT_MORPHOLOGY_LOCATION_RADIUS } from '@/features/scan-config/components/color-by/use-viewer-config';
+import {
+  DEFAULT_MORPHOLOGY_LOCATION_SIZE,
+  MORPHOLOGY_LOCATION_SIZE_SCALE,
+  normalizeMorphologyLocationSize,
+} from '@/features/scan-config/components/color-by/use-viewer-config';
 import {
   collectLocations,
+  emphasizedLocationEntry,
   type IFormBindingOptions,
   type IStoredLocation,
   type ITaggedLocation,
@@ -37,6 +43,7 @@ import type {
   ViewLocations,
 } from '@/features/circuit-viewer/morphologies/types';
 import type { SectionType } from '@/features/circuit-viewer/section-type';
+import type { MorphologyLocationSize } from '@/features/scan-config/components/color-by/types';
 import type { Config } from '@/features/scan-config/types';
 
 interface Options extends IFormBindingOptions {
@@ -46,12 +53,14 @@ interface Options extends IFormBindingOptions {
   firstCell: number;
   /** Canvas background, so a marker that recedes stays visible against it. */
   backgroundColor: string;
-  /** Marker radius in µm, from the viewer settings slider. */
-  markerRadius?: number;
+  /** Marker size, from the viewer settings control. */
+  markerSize?: MorphologyLocationSize;
   /** Whether to tag each location with its section, from the viewer settings toggle. */
   showLabels?: boolean;
   /** Locations previewed from the generated blocks, drawn beside the stored ones but read-only. */
   generatedLocations?: ITaggedLocation[];
+  /** Blocks whose stored markers are not drawn, so the legend can hide them. Picks keep their row indices. */
+  hiddenEntries?: ReadonlySet<string>;
 }
 
 const NO_LOCATIONS: ITaggedLocation[] = [];
@@ -60,7 +69,32 @@ const NO_LOCATIONS: ITaggedLocation[] = [];
  * Above this many markers the tags cover the cell, and tracking them costs a pass per frame. A
  * generated block can reach it on its own, so it takes only its own tags away, not the stored ones.
  */
-const MAX_LABELLED_MARKERS = 200;
+const MAX_LABELLED_MARKERS = 500;
+/**
+ * Most tags drawn at once, and the box, as a share of the view, around a drawn tag in which no other is drawn: about
+ * one two-line tag's size on a 1000 by 600 px view.
+ */
+const MAX_SHOWN_LABELS = 30;
+const LABEL_GAP = { x: 0.09, y: 0.05 };
+/**
+ * How large the dots of the strategy in focus, and of the others, are drawn against an idle dot (2.5 px across). The
+ * strategy in focus is drawn at `EMPHASIZED_MARKER_SCALE` (about 6 px) up to `EMPHASIS_FULL_UP_TO` markers, and less
+ * by `EMPHASIS_DROP_PER_DECADE` for each tenfold more, down to `EMPHASIZED_MARKER_SCALE_DENSE` (about 3.25 px), so that
+ * a dense strategy in focus does not bury its morphology. Its colour against the others' muted one does the rest.
+ */
+const EMPHASIZED_MARKER_SCALE = 2.4;
+const EMPHASIZED_MARKER_SCALE_DENSE = 1.3;
+const EMPHASIS_FULL_UP_TO = 50;
+const EMPHASIS_DROP_PER_DECADE = 0.6;
+const DIMMED_MARKER_SCALE = 0.85;
+/** The scale of the markers of a strategy in focus that has `count` of them. */
+export function emphasizedMarkerScale(count: number): number {
+  const decades = Math.log10(Math.max(count, EMPHASIS_FULL_UP_TO) / EMPHASIS_FULL_UP_TO);
+  return Math.max(
+    EMPHASIZED_MARKER_SCALE_DENSE,
+    EMPHASIZED_MARKER_SCALE - EMPHASIS_DROP_PER_DECADE * decades
+  );
+}
 
 /** The morphology location under the pointer: one stored, or one a click would add. */
 export interface LocationHover {
@@ -73,17 +107,56 @@ export interface LocationHover {
   generated?: boolean;
   /** The SONATA node id the location is on, where the block stores one per row. */
   nodeId?: number;
+  /** The block a stored location belongs to, and its row there from 0. */
+  entry?: string;
+  index?: number;
   /** On a cell of another population, where a click places nothing. */
   foreign?: boolean;
 }
 
 /** A stored location's tag, where its marker is drawn. */
 export interface LocationLabel {
-  marker: { sectionType?: SectionType; sonataSectionId?: number; nodeId?: number };
+  marker: {
+    sectionType?: SectionType;
+    sonataSectionId?: number;
+    offset?: number;
+    nodeId?: number;
+  };
+  /** The marker's colour, as drawn, for the tag's accent. */
+  color?: string;
+  /** The block the location belongs to and its row there, from 0. */
+  entry: string;
+  index: number;
   screen: ScreenPoint;
   visible: boolean;
 }
 
+/**
+ * The tags to draw out of those of the markers drawn, and how many more would have been drawn.
+ *
+ * Only markers in view count. While a strategy is in focus (`emphasized`) and has markers in view, the others are not
+ * tagged, as their markers are muted. Of the rest, a tag is dropped when an earlier one lies within `LABEL_GAP` of it,
+ * and at most `MAX_SHOWN_LABELS` are drawn; the dropped ones are counted in `more`.
+ */
+export function selectLabels(
+  labels: readonly LocationLabel[],
+  emphasized?: string
+): { shown: LocationLabel[]; more: number } {
+  const inView = labels.filter(({ visible }) => visible);
+  const focused = inView.filter(({ entry }) => entry === emphasized);
+  const candidates = focused.length > 0 ? focused : inView;
+  const shown: LocationLabel[] = [];
+  for (const label of candidates) {
+    if (shown.length >= MAX_SHOWN_LABELS) break;
+    const covered = shown.some(
+      ({ screen }) =>
+        Math.abs(screen.x - label.screen.x) < LABEL_GAP.x &&
+        Math.abs(screen.y - label.screen.y) < LABEL_GAP.y
+    );
+    if (!covered) shown.push(label);
+  }
+  return { shown, more: candidates.length - shown.length };
+}
 /** Pointer rest time before the hover popover appears. The hand cursor waits only on the pick under the pointer. */
 const HOVER_REST_DELAY_IN_MS = 300;
 
@@ -96,6 +169,8 @@ interface Stored {
   generated?: boolean;
   /** The row's `node_id`; unset for a row of a plain explicit block. */
   nodeId?: number;
+  /** The marker's colour as drawn. */
+  color: string;
 }
 
 const pickable: LocationOptions['pickable'] = (spot) => isTargetableSectionType(spot.type);
@@ -120,18 +195,24 @@ export function useLocationSelection({
   selectedRootElement,
   selectedEntry,
   onCreateEntry,
+  onOpenBlock,
   explicitLocationsBlockTypes,
   singleMorphology,
   cells,
   firstCell,
   backgroundColor,
-  markerRadius = DEFAULT_MORPHOLOGY_LOCATION_RADIUS,
+  markerSize = DEFAULT_MORPHOLOGY_LOCATION_SIZE,
   showLabels = false,
   generatedLocations = NO_LOCATIONS,
+  hiddenEntries,
 }: Options): {
   locations: ViewLocations | undefined;
+  /** The block each marker belongs to, in the markers' order: a marker's index in `locations` finds its block. */
+  markerEntries: readonly string[];
   hover: LocationHover | null;
   labels: LocationLabel[];
+  /** Locations in view that have no tag, for want of room. */
+  moreLabels: number;
   pickMode: TMorphologyLocationPickModeDict;
   /** The block type a pick writes, so the popover can name a new one. */
   blockType: TExplicitLocationsBlockType | null;
@@ -160,9 +241,15 @@ export function useLocationSelection({
   // Read through the dictionary, not `config`: an edit elsewhere in the form must not rebuild the markers.
   const dictionary = readLocationsDictionary(config);
   const storedLocations = useMemo<ITaggedLocation[]>(
-    () => [...collectLocations(dictionary), ...generatedLocations],
-    [dictionary, generatedLocations]
+    () => [
+      // Filtered before the markers are numbered, so a marker's index still finds its own row.
+      ...collectLocations(dictionary).filter(({ entry }) => !hiddenEntries?.has(entry)),
+      ...generatedLocations,
+    ],
+    [dictionary, generatedLocations, hiddenEntries]
   );
+  // The strategy to draw in full colour: the open block, or the one the open synapse group places on.
+  const emphasized = emphasizedLocationEntry(binding);
   const ownLocationCount = readLocations(readEntry(config, selectedEntry)).length;
 
   // In step: the view tells of a marker by its index.
@@ -174,6 +261,24 @@ export function useLocationSelection({
     };
     // Once a block, or a block's neuron: a generated block can hold thousands of markers, and receding is not free.
     const colors = new Map<string, string>();
+    // The strategy in focus is drawn larger, the less so the more markers it has, and the others smaller.
+    let focused = 0;
+    if (emphasized !== undefined) {
+      for (const location of storedLocations) {
+        if (location.entry === emphasized)
+          focused += location.node_id === undefined ? cells.length : 1;
+      }
+    }
+    const emphasizedScale = emphasizedMarkerScale(focused);
+    const scaleOf = (entry: string) =>
+      match({ idle: emphasized === undefined, own: entry === emphasized })
+        .with({ idle: true }, () => 1)
+        .with({ own: true }, () => emphasizedScale)
+        .otherwise(() => DIMMED_MARKER_SCALE);
+    const neuronColor = (nodeId: number, own: boolean) =>
+      emphasized === undefined || own
+        ? morphologyLocationsNeuronColor(nodeId)
+        : dimMarkerColor(morphologyLocationsNeuronColor(nodeId), backgroundColor);
     const colorOf = (entry: string, nodeId: number | undefined) => {
       const key = nodeId === undefined ? entry : `${entry}\0${nodeId}`;
       let color = colors.get(key);
@@ -181,10 +286,8 @@ export function useLocationSelection({
         // Coloured by neuron where the row names one, so points read as belonging to their cell.
         color =
           nodeId === undefined
-            ? morphologyLocationMarkerColor(entry, selectedEntry, backgroundColor)
-            : entry === selectedEntry
-              ? morphologyLocationsNeuronColor(nodeId)
-              : recedeMarkerColor(morphologyLocationsNeuronColor(nodeId), backgroundColor);
+            ? morphologyLocationMarkerColor(entry, emphasized, backgroundColor)
+            : neuronColor(nodeId, entry === selectedEntry);
         colors.set(key, color);
       }
       return color;
@@ -197,11 +300,13 @@ export function useLocationSelection({
       const targets = nodeId === undefined ? cells : [firstCell + nodeId];
       for (const cell of targets) {
         if (nodeId !== undefined && !inScene.has(cell)) continue;
+        const color = colorOf(location.entry, nodeId);
         all.markers.push({
           cell,
           sonataId: location.section_id,
           offset: location.offset,
-          color: colorOf(location.entry, nodeId),
+          color,
+          scale: scaleOf(location.entry),
         });
         all.stored.push({
           sonataId: location.section_id,
@@ -210,12 +315,13 @@ export function useLocationSelection({
           locationIndex: location.index,
           generated: location.generated,
           nodeId,
+          color,
         });
         if (!location.generated) all.ownMarkers++;
       }
     }
     return all;
-  }, [storedLocations, cells, firstCell, selectedEntry, backgroundColor]);
+  }, [storedLocations, cells, firstCell, selectedEntry, emphasized, backgroundColor]);
 
   const onPick = useCallback(
     (hit: LocationHit) => {
@@ -224,15 +330,28 @@ export function useLocationSelection({
       if ('marker' in hit) {
         existing = stored[hit.marker];
         if (!existing) return;
-        // A generated location moves with its block's parameters, so a click has nothing to offer.
-        if (existing.generated) {
-          message.info(
-            `"${existing.entry}" places this location. Change its parameters to move it.`
-          );
+        const owner = existing.entry;
+        const isOpenBlock =
+          selectedRootElement === MORPHOLOGY_LOCATIONS_CONFIG_KEY && owner === selectedEntry;
+        // An open synapse group's own strategy: inspection only, which the hover popover gives.
+        if (
+          !isOpenBlock &&
+          selectedRootElement !== MORPHOLOGY_LOCATIONS_CONFIG_KEY &&
+          owner === emphasized
+        )
+          return;
+        // Another block's marker opens that block, with the camera and every row left as they are.
+        if (!isOpenBlock && onOpenBlock) {
+          onOpenBlock(MORPHOLOGY_LOCATIONS_CONFIG_KEY, owner);
           return;
         }
-        if (existing.entry !== selectedEntry) {
-          message.info(`That location belongs to "${existing.entry}". Open that block to edit it.`);
+        // A generated location moves with its block's parameters, so a click has nothing to offer.
+        if (existing.generated) {
+          message.info(`"${owner}" places this location. Change its parameters to move it.`);
+          return;
+        }
+        if (!isOpenBlock) {
+          message.info(`That location belongs to "${owner}". Open that block to edit it.`);
           return;
         }
         // Open, but of a kind this model's picks cannot fill: plain rows on several neurons, say.
@@ -292,6 +411,9 @@ export function useLocationSelection({
     [
       onConfigChange,
       selectedEntry,
+      selectedRootElement,
+      emphasized,
+      onOpenBlock,
       message,
       ownLocationCount,
       canEdit,
@@ -345,8 +467,12 @@ export function useLocationSelection({
                 marker: {
                   sectionType: marker.type,
                   sonataSectionId: stored[index].sonataId,
+                  offset: stored[index].offset,
                   nodeId: stored[index].nodeId,
                 },
+                color: stored[index].color,
+                entry: stored[index].entry,
+                index: stored[index].locationIndex,
                 screen: marker.screen,
                 visible: marker.visible,
               },
@@ -362,6 +488,8 @@ export function useLocationSelection({
     [stored, labelsGenerated]
   );
 
+  // Chosen on every change of focus, which the view does not tell of: the markers have not moved.
+  const tags = useMemo(() => selectLabels(labels, emphasized), [labels, emphasized]);
   useEffect(
     () => () => {
       if (labelFrame.current !== null) cancelAnimationFrame(labelFrame.current);
@@ -377,19 +505,22 @@ export function useLocationSelection({
         ? undefined
         : {
             markers,
-            radius: markerRadius,
+            scale: MORPHOLOGY_LOCATION_SIZE_SCALE[normalizeMorphologyLocationSize(markerSize)],
             onMarkersOnScreen: labelled ? onMarkersOnScreen : undefined,
             onPick: pickMode ? onPick : undefined,
             onHover: pickMode ? onHover : undefined,
             pickable,
           },
-    [pickMode, markers, onPick, markerRadius, labelled, onMarkersOnScreen, onHover]
+    [pickMode, markers, onPick, markerSize, labelled, onMarkersOnScreen, onHover]
   );
 
+  const markerEntries = useMemo(() => stored.map(({ entry }) => entry), [stored]);
   return {
     locations,
+    markerEntries,
     hover: pickMode ? hover : null,
-    labels: labelled ? labels : [],
+    labels: labelled ? tags.shown : [],
+    moreLabels: labelled ? tags.more : 0,
     pickMode,
     blockType,
   };
@@ -425,6 +556,8 @@ function hoverOf(
     screen: hit.screen,
     generated: location.generated,
     nodeId: location.nodeId,
+    entry: location.entry,
+    index: location.locationIndex,
   };
 }
 

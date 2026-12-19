@@ -514,6 +514,17 @@ describe('the pointer over morphology locations', () => {
     expect(view.pickSection).toHaveBeenCalledTimes(1);
   });
 
+  it('picks nothing from a drag that starts on a marker, so an orbit never navigates', async () => {
+    const locations = options();
+    const view = track({ hover: false, locations });
+    view.markerAt.mockReturnValue(MARKER);
+    press([150, 90]);
+    pointer('pointermove', [190, 90], { buttons: 1 });
+    pointer('pointerup', [190, 90]);
+    await settle();
+    expect(locations.onPick).not.toHaveBeenCalled();
+  });
+
   it('looks again once a click has picked, a location added there being a marker now', async () => {
     const locations = options();
     const view = track({ hover: false, locations });

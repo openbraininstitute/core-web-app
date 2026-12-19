@@ -78,6 +78,8 @@ type RightProps = {
   selectedRootElement: string;
   /** Add a block to a root element and open it, for a 3D action that creates one. */
   onCreateEntry: (rootElement: string, block: Record<string, unknown>) => void;
+  /** Open a block in the form, for a 3D action that shows one. */
+  onOpenBlock?: (rootElement: string, entry: string) => void;
   setConfig: (newConfig: Config | ((prev: Config) => Config)) => void;
   /** Root scan-config schema; previews that describe the whole configuration read it. */
   schema: ConfigSchema;
@@ -198,6 +200,7 @@ function CircuitModelPreviewPane({
   selectedRootElement,
   selectedEntry,
   onCreateEntry,
+  onOpenBlock,
   schema,
   schemaMappingConfig,
   defaultNeuronOpacity,
@@ -210,6 +213,7 @@ function CircuitModelPreviewPane({
   selectedRootElement: string;
   selectedEntry: string;
   onCreateEntry: (rootElement: string, block: Record<string, unknown>) => void;
+  onOpenBlock?: (rootElement: string, entry: string) => void;
   schemaMappingConfig: TSchemaMappingConfiguration | undefined;
   defaultNeuronOpacity: number | undefined;
   viewerFeatures: IEntityViewerFeatures;
@@ -235,6 +239,7 @@ function CircuitModelPreviewPane({
       selectedRootElement,
       selectedEntry,
       onCreateEntry: locked ? undefined : onCreateEntry,
+      onOpenBlock,
       locationBlockTypes,
       neuronSetProperties,
     }),
@@ -245,6 +250,7 @@ function CircuitModelPreviewPane({
       selectedRootElement,
       selectedEntry,
       onCreateEntry,
+      onOpenBlock,
       locked,
       locationBlockTypes,
       neuronSetProperties,
@@ -328,6 +334,7 @@ export function Right({
   selectedEntry,
   selectedRootElement,
   onCreateEntry,
+  onOpenBlock,
   setConfig,
   schema,
   schemaMappingConfig,
@@ -414,6 +421,7 @@ export function Right({
           selectedRootElement={selectedRootElement}
           selectedEntry={selectedEntry}
           onCreateEntry={onCreateEntry}
+          onOpenBlock={onOpenBlock}
           schema={schema}
           schemaMappingConfig={schemaMappingConfig}
           defaultNeuronOpacity={defaultNeuronOpacity}

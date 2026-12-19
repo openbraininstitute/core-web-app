@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { match } from 'ts-pattern';
 
 import { CANVAS_LIGHT, normalizeCanvasBackground } from './contrast';
-
-import type { CircuitRepresentation, ViewerConfig } from './types';
+import {
+  type CircuitRepresentation,
+  type MorphologyLocationSize,
+  MorphologyLocationSizeDict,
+  type ViewerConfig,
+} from './types';
 
 // v2: `colorByProperty` went from `string | null` to a per-population record.
 const STORAGE_PREFIX = 'obi:circuit-viewer-config:v2:';
@@ -34,8 +39,40 @@ export const DEFAULT_SOMA_SIZE_SCALE = 1;
  */
 export const DEFAULT_ELECTRODE_RADIUS = 5;
 
-/** Default radius of a morphology-location marker, in world units. */
-export const DEFAULT_MORPHOLOGY_LOCATION_RADIUS = 3;
+/** The size a morphology-location marker is drawn at unless the user picks another. */
+export const DEFAULT_MORPHOLOGY_LOCATION_SIZE: MorphologyLocationSize =
+  MorphologyLocationSizeDict.Medium;
+
+/** Factor on the automatic marker sizes (pixel sizes, floor and section share) for each size. */
+export const MORPHOLOGY_LOCATION_SIZE_SCALE: Record<MorphologyLocationSize, number> = {
+  [MorphologyLocationSizeDict.Small]: 1,
+  [MorphologyLocationSizeDict.Medium]: 1.6,
+  [MorphologyLocationSizeDict.Large]: 2.4,
+};
+
+/** An old saved marker radius (µm, slider 1 to 30, default 3) below this is Small; the default of 3 is Medium. */
+export const OLD_RADIUS_MEDIUM_FROM = 3;
+/** An old saved marker radius above this is Large; from {@link OLD_RADIUS_MEDIUM_FROM} up to it is Medium. */
+export const OLD_RADIUS_LARGE_ABOVE = 6;
+
+/** A marker size from what is saved: a size, an old radius in µm, or anything else (which is the default). */
+export function normalizeMorphologyLocationSize(value: unknown): MorphologyLocationSize {
+  if (typeof value === 'string')
+    return (Object.values(MorphologyLocationSizeDict) as string[]).includes(value)
+      ? (value as MorphologyLocationSize)
+      : DEFAULT_MORPHOLOGY_LOCATION_SIZE;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_MORPHOLOGY_LOCATION_SIZE;
+  return match(value)
+    .when(
+      (radius) => radius < OLD_RADIUS_MEDIUM_FROM,
+      () => MorphologyLocationSizeDict.Small
+    )
+    .when(
+      (radius) => radius > OLD_RADIUS_LARGE_ABOVE,
+      () => MorphologyLocationSizeDict.Large
+    )
+    .otherwise(() => MorphologyLocationSizeDict.Medium);
+}
 
 /** Baseline viewer defaults (full neuron opacity, electrode size 5). */
 export const DEFAULT_VIEWER_CONFIG: ViewerConfig = {
@@ -50,7 +87,7 @@ export const DEFAULT_VIEWER_CONFIG: ViewerConfig = {
   somaSizeScale: DEFAULT_SOMA_SIZE_SCALE,
   showElectrodes: true,
   electrodeRadius: DEFAULT_ELECTRODE_RADIUS,
-  morphologyLocationRadius: DEFAULT_MORPHOLOGY_LOCATION_RADIUS,
+  morphologyLocationSize: DEFAULT_MORPHOLOGY_LOCATION_SIZE,
   // Off by default: the tags are useful when reading a selection back, and clutter while
   // placing one. Re-projecting them costs a little work on every frame, so leaving them off
   // also keeps orbiting free for anyone who does not want them.
@@ -87,10 +124,16 @@ function readConfig(circuitId: string, defaults: ViewerConfig): ViewerConfig | n
   try {
     const raw = globalThis.localStorage?.getItem(storageKey(circuitId));
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<ViewerConfig>;
+    const { morphologyLocationRadius, ...parsed } = JSON.parse(raw) as Partial<ViewerConfig> & {
+      /** Saved before the marker size was Small / Medium / Large: a radius in µm. */
+      morphologyLocationRadius?: unknown;
+    };
     return {
       ...defaults,
       ...parsed,
+      morphologyLocationSize: normalizeMorphologyLocationSize(
+        parsed.morphologyLocationSize ?? morphologyLocationRadius
+      ),
       backgroundColor: normalizeCanvasBackground(parsed.backgroundColor ?? CANVAS_LIGHT),
     };
   } catch {

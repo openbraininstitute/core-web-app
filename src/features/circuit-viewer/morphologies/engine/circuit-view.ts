@@ -2,6 +2,7 @@ import chroma from 'chroma-js';
 import { isEqual } from 'es-toolkit';
 import * as THREE from 'three';
 
+import { SectionType } from '@/features/circuit-viewer/section-type';
 import { DEFAULT_SPIKE_GLOW, SpikeClock } from '@/features/circuit-viewer/spike-clock';
 import { CANVAS_DARK, CANVAS_LIGHT } from '@/features/scan-config/components/color-by/contrast';
 import { DEFAULT_NEURON_COLOR } from '@/features/scan-config/components/color-by/palette';
@@ -20,6 +21,7 @@ import { extentOf, morphologiesExtent, packExtent } from '../extent';
 import {
   morphed,
   pointAtOffset,
+  radiusAtOffset,
   sectionAtSegment,
   sectionNumbered,
   somaSectionOf,
@@ -35,6 +37,7 @@ import {
   growRoundDots,
   HALO_PX,
   HALOED_LEAST_PX,
+  markerLimits,
   minRadius,
   writeDots,
 } from './electrodes';
@@ -50,6 +53,7 @@ import {
   segmentAttributes,
   setSectionColours,
 } from './impostors';
+import { easeInOut, locationFrame } from './location-frame';
 import {
   cloudPieces,
   fanGeometry,
@@ -69,7 +73,6 @@ import {
   writeVoxels,
 } from './voxels';
 
-import type { SectionType } from '@/features/circuit-viewer/section-type';
 import type { CircuitSpikes } from '@/features/circuit-viewer/types';
 import type { Look, ThemeColors } from '@/features/viewer-3d/engine/looks';
 import type { MovingFrame } from '@/features/viewer-3d/engine/scene-viewer';
@@ -113,9 +116,8 @@ const PICK_REACH = 4;
  * the somas view's 14 device pixels on a screen of pixel ratio 2.
  */
 const CONTACT_REACH = 7;
-/** A location marker's default radius in µm, and the least radius it is drawn with in CSS pixels: morphoviewer's. */
-const MARKER_RADIUS = 3;
-const MARKER_MIN_RADIUS = 3;
+/** The marker size setting's default multiplier (Medium) on the automatic dot sizes (`markerLimits`). */
+const MARKER_SCALE = 1;
 /** How far from a marker's centre, in CSS pixels, a point still counts as on it, as in morphoviewer. */
 const MARKER_REACH = 9;
 /** A synapse's radius in µm, and the least radius it is drawn with in device pixels, as in the small-circuit view. */
@@ -125,6 +127,11 @@ const SYNAPSE_MIN_RADIUS = 2;
 /** How long the nudge lasts, in ms, and how much nearer it brings the view at its peak, as in morphoviewer. */
 const NUDGE_MS = 900;
 const NUDGE_GROWTH = 0.06;
+/** How long the camera takes to frame locations, in ms: a short ease. */
+const FRAME_MS = 400;
+/** How long the framed markers are drawn larger after the framing, in ms, and by how much. */
+const PULSE_MS = 1000;
+const PULSE_SCALE = 1.6;
 /** How long a full morph into the dendrogram, or back, takes in ms, as in morphoviewer. */
 const MORPH_MS = 600;
 /** How many frames on end that drew part of what they saw are each followed by another. */
@@ -278,6 +285,18 @@ function along(a: ScreenPoint, b: ScreenPoint, p: ScreenPoint): number {
   return Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / squared));
 }
 
+/** The camera's orbit target, its offset from it, and the orthographic zoom. */
+interface CameraView {
+  target: THREE.Vector3;
+  offset: THREE.Vector3;
+  zoom: number;
+}
+
+/** What names a marker across changes of the markers' array: its cell, section and offset. */
+function markerKey({ cell, sonataId, offset }: LocationMarker): string {
+  return `${cell}:${sonataId}:${offset}`;
+}
+
 function drawnAlike(
   a: readonly (MarkerOnScreen | null)[],
   b: readonly (MarkerOnScreen | null)[]
@@ -347,6 +366,8 @@ export interface CircuitMaterials {
   voxelHidden: THREE.Material;
   synapse: THREE.Material;
   marker: THREE.Material;
+  /** The markers again, drawn before them and only where something nearer the eye hides them. */
+  markerGhost: THREE.Material;
 }
 
 /**
@@ -501,14 +522,33 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   private synapseDots: Quads | null = null;
   private markers: readonly LocationMarker[] = [];
   /** Each marker's point in the circuit's frame and its section's type; null for one that is not drawn. */
-  private markerPoints: ({ point: Vec3; type: SectionType } | null)[] = [];
+  private markerPoints: ({ point: Vec3; type: SectionType; radius: number } | null)[] = [];
+  private markerScale = MARKER_SCALE;
   protected markerUniforms = {
     ...this.electrodeUniforms,
-    uRadius: { value: MARKER_RADIUS },
-    uMinRadius: { value: MARKER_MIN_RADIUS },
+    uMinRadius: { value: markerLimits(MARKER_SCALE).floorPx },
+    uMarkerPx: { value: markerLimits(MARKER_SCALE).basePx },
+    uSectionShare: { value: markerLimits(MARKER_SCALE).sectionShare },
+    uHover: { value: -1 },
     uHalo: { value: 0 },
   };
   private markerDots: Quads | null = null;
+  /** The markers' dots again, where they are hidden (`CircuitMaterials.markerGhost`): the same instances as `markerDots`. */
+  private markerGhost: Quads | null = null;
+  /** Each marker's instance in `markerDots`, -1 for one that is not drawn. */
+  private markerInstances: number[] = [];
+  private hoveredMarker: number | null = null;
+  /** The camera on its way to frame markers: where it set off from and goes to, and which markers it frames. */
+  private framing: {
+    start: number;
+    from: CameraView;
+    to: CameraView;
+    indices: readonly number[];
+  } | null = null;
+  /** Markers to frame once one of them is drawn (their morphology still on its way), by `markerKey`. */
+  private pendingFrame: ReadonlySet<string> | null = null;
+  /** The markers drawn larger for a moment after a framing, and when that ends. */
+  private pulse: { indices: ReadonlySet<number>; until: number } | null = null;
   private markerListeners = new Set<(markers: readonly (MarkerOnScreen | null)[]) => void>();
   /** Where the listeners were last told the markers are; null to tell them again. */
   private told: readonly (MarkerOnScreen | null)[] | null = null;
@@ -543,7 +583,8 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     super(container, canvas);
     this.detailRules = { budget, pixels: DETAIL_PIXELS, wholeFloor: true, culling: true };
     this.pickSide = 2 * Math.ceil(PICK_REACH * pixelRatio) + 1;
-    this.markerUniforms.uMinRadius.value = MARKER_MIN_RADIUS * pixelRatio;
+    this.markerUniforms.uMinRadius.value = markerLimits(MARKER_SCALE).floorPx * pixelRatio;
+    this.markerUniforms.uMarkerPx.value = markerLimits(MARKER_SCALE).basePx * pixelRatio;
     this.amongContactUniforms.uHalo.value = HALO_PX * pixelRatio;
     const [look] = createLooks(pixelRatio, ['color'], ['studio']);
     this.look = look;
@@ -570,6 +611,8 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     // A gesture takes over the view: otherwise the nudge's zoom would stop the gesture's glide every frame.
     this.controls.addEventListener('start', () => {
       this.nudging = null;
+      this.framing = null;
+      this.pendingFrame = null;
     });
   }
 
@@ -1460,12 +1503,35 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
 
   setLocationMarkers(markers: readonly LocationMarker[]): void {
     this.markers = markers;
+    // Their indices belong to the markers told of before.
+    this.pulse = null;
+    if (this.framing) this.framing = { ...this.framing, indices: [] };
     this.drawMarkers();
   }
 
-  setLocationMarkerRadius(radius: number): void {
-    if (radius === this.markerUniforms.uRadius.value) return;
-    this.markerUniforms.uRadius.value = radius;
+  setLocationMarkerScale(scale: number): void {
+    if (scale === this.markerScale) return;
+    this.markerScale = scale;
+    // The marker size setting scales the dots' size on screen and their least share of their section (`markerLimits`).
+    const { basePx, floorPx, sectionShare } = markerLimits(scale);
+    this.markerUniforms.uMarkerPx.value = basePx * this.pixelRatio;
+    this.markerUniforms.uSectionShare.value = sectionShare;
+    this.markerUniforms.uMinRadius.value = floorPx * this.pixelRatio;
+    if (this.markerDots?.visible) this.invalidate();
+  }
+
+  setHoveredMarker(index: number | null): void {
+    if (index === this.hoveredMarker) return;
+    this.hoveredMarker = index;
+    this.showHoveredMarker();
+  }
+
+  /** Tells the shaders which instance the pointer is on, where that marker is drawn. */
+  private showHoveredMarker(): void {
+    const instance =
+      this.hoveredMarker === null ? -1 : (this.markerInstances[this.hoveredMarker] ?? -1);
+    if (instance === this.markerUniforms.uHover.value) return;
+    this.markerUniforms.uHover.value = instance;
     if (this.markerDots?.visible) this.invalidate();
   }
 
@@ -1666,7 +1732,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   protected override work(): boolean {
     const placing = this.placeBoxes();
     const morphing = this.morphFrame();
-    const moving = this.nudgeFrame() || morphing || placing;
+    const moving = this.nudgeFrame() || this.framingFrame() || morphing || placing;
     if (!this.spiking.playing) return moving;
     const ended = this.spiking.advance();
     this.spikeFrame();
@@ -1706,6 +1772,95 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     this.drawMarkers();
     this.invalidate();
     return done < 1;
+  }
+
+  frameLocations(indices: readonly number[]): boolean {
+    this.pendingFrame = null;
+    const drawn = indices.filter((index) => this.markerPoints[index]);
+    if (drawn.length === 0) {
+      const keys = new Set(
+        indices.flatMap((index) => (this.markers[index] ? [markerKey(this.markers[index])] : []))
+      );
+      if (keys.size > 0) this.pendingFrame = keys;
+      return false;
+    }
+    this.startFraming(drawn);
+    return true;
+  }
+
+  /** Frames the markers asked for before they were drawn, as the first of them is. */
+  private frameWaiting(): void {
+    const keys = this.pendingFrame;
+    if (!keys) return;
+    const drawn = this.markers.flatMap((marker, index) =>
+      this.markerPoints[index] && keys.has(markerKey(marker)) ? [index] : []
+    );
+    if (drawn.length === 0) return;
+    this.pendingFrame = null;
+    this.startFraming(drawn);
+  }
+
+  /**
+   * Sets the camera to show the sphere of the markers `indices` (all drawn): about the middle of their box, its radius
+   * padded, at least `MIN_FRAME_RADIUS` and at most the whole-cell fit (`locationFrame`). The view direction is kept.
+   * It eases over `FRAME_MS`, or jumps for a user who prefers less motion, and the markers pulse once it is there.
+   */
+  private startFraming(indices: readonly number[]): void {
+    const drawn = indices.flatMap((index) => {
+      const marker = this.markerPoints[index];
+      return marker ? [marker] : [];
+    });
+    const whole = this.wholeFitRadius;
+    const frame = locationFrame(
+      drawn.map(({ point }) => this.inView(point)),
+      {
+        maxRadius: whole > 0 ? whole : undefined,
+        sectionRadius: drawn.reduce((most, { radius }) => Math.max(most, radius), -Infinity),
+      }
+    );
+    if (!frame) return;
+    const to = this.viewOfSphere(new THREE.Vector3(...frame.center), frame.radius);
+    const from = this.currentView();
+    const still =
+      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.nudging = null;
+    if (still) {
+      this.framing = null;
+      this.setView(to.target, to.offset, to.zoom);
+      this.startPulse(indices);
+      return;
+    }
+    this.framing = { start: performance.now(), from, to, indices };
+    this.invalidate();
+  }
+
+  /** Moves the camera along its framing for this frame. Returns whether the framing or its pulse goes on. */
+  private framingFrame(): boolean {
+    const framing = this.framing;
+    if (framing) {
+      const done = Math.min(1, (performance.now() - framing.start) / FRAME_MS);
+      const eased = easeInOut(done);
+      const { from, to } = framing;
+      this.setView(
+        from.target.clone().lerp(to.target, eased),
+        from.offset.clone().lerp(to.offset, eased),
+        from.zoom * (to.zoom / from.zoom) ** eased
+      );
+      if (done < 1) return true;
+      this.framing = null;
+      this.startPulse(framing.indices);
+    }
+    if (this.pulse && performance.now() >= this.pulse.until) {
+      this.pulse = null;
+      this.drawMarkers();
+    }
+    return this.pulse !== null;
+  }
+
+  private startPulse(indices: readonly number[]): void {
+    this.pulse = { indices: new Set(indices), until: performance.now() + PULSE_MS };
+    this.drawMarkers();
+    this.invalidate();
   }
 
   nudge(): void {
@@ -1914,16 +2069,46 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
       const section = sectionNumbered(data, cell, sonataId);
       const at = section && pointAtOffset(data, cell, section, offset, this.uniforms.uMix.value);
       if (!section || !at) return null;
-      return { point: at.map((v, k) => v + data.centre[k]) as Vec3, type: section.type };
+      return {
+        point: at.map((v, k) => v + data.centre[k]) as Vec3,
+        type: section.type,
+        radius: radiusAtOffset(data, cell, section, offset) ?? 0,
+      };
     });
     const drawn = this.markerPoints.flatMap((marker, index) =>
-      marker ? [{ color: this.markers[index].color, coordinates: marker.point }] : []
+      marker
+        ? [
+            {
+              color: this.markers[index].color,
+              scale: this.pulse?.indices.has(index)
+                ? (this.markers[index].scale ?? 1) * PULSE_SCALE
+                : this.markers[index].scale,
+              coordinates: marker.point,
+              section: { radius: marker.radius, soma: marker.type === SectionType.Soma },
+            },
+          ]
+        : []
     );
+    let instance = 0;
+    this.markerInstances = this.markerPoints.map((marker) => (marker ? instance++ : -1));
     this.markerDots = this.drawDots(this.markerDots, drawn, {
       material: this.materials.marker,
       name: 'location markers',
       order: 2,
+      beaded: true,
     });
+    this.showHoveredMarker();
+    // The ghost draws the same instances before the markers, over only what hides them.
+    const dots = this.markerDots;
+    if (dots && this.markerGhost?.geometry !== dots.geometry) {
+      this.markerGhost?.removeFromParent();
+      this.markerGhost = quads(dots.geometry, this.materials.markerGhost);
+      this.markerGhost.name = 'location markers hidden';
+      this.markerGhost.renderOrder = 1.9;
+      this.scene.add(this.markerGhost);
+    }
+    if (this.markerGhost && dots) this.markerGhost.visible = dots.visible;
+    this.frameWaiting();
   }
 
   /**
@@ -1938,7 +2123,15 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
       name,
       order,
       highlighted = null,
-    }: { material: THREE.Material; name: string; order: number; highlighted?: string | null }
+      beaded = false,
+    }: {
+      material: THREE.Material;
+      name: string;
+      order: number;
+      highlighted?: string | null;
+      /** Also give each dot the radius of its section and whether it is the soma, for markers drawn as spheres. */
+      beaded?: boolean;
+    }
   ): Quads | null {
     const count = countDots(groups);
     if (count === 0 && !mesh?.visible) return mesh;
@@ -1947,8 +2140,8 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
       mesh,
       'aContact',
       count,
-      () =>
-        quadGeometry(count)
+      () => {
+        const geometry = quadGeometry(count)
           .setAttribute(
             'aContact',
             new THREE.InstancedBufferAttribute(new Float32Array(3 * count), 3)
@@ -1957,24 +2150,37 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
           .setAttribute(
             'aBand',
             new THREE.InstancedBufferAttribute(new Float32Array(4 * count), 4)
-          ),
+          );
+        if (beaded) {
+          geometry.setAttribute(
+            'aBead',
+            new THREE.InstancedBufferAttribute(new Float32Array(2 * count), 2)
+          );
+        }
+        return geometry;
+      },
       { material, name, order }
     );
     const contacts = dots.geometry.getAttribute('aContact') as THREE.InstancedBufferAttribute;
     const looks = dots.geometry.getAttribute('aLook') as THREE.InstancedBufferAttribute;
     const bands = dots.geometry.getAttribute('aBand') as THREE.InstancedBufferAttribute;
+    const beads = beaded
+      ? (dots.geometry.getAttribute('aBead') as THREE.InstancedBufferAttribute)
+      : undefined;
     const written = writeDots(
       groups,
       highlighted,
       this.centre,
       contacts.array as Float32Array,
       looks.array as Float32Array,
-      bands.array as Float32Array
+      bands.array as Float32Array,
+      beads?.array as Float32Array | undefined
     );
     if (written) {
       contacts.needsUpdate = true;
       looks.needsUpdate = true;
       bands.needsUpdate = true;
+      if (beads) beads.needsUpdate = true;
     }
     if (written || changed) this.invalidate();
     return dots;

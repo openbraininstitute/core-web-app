@@ -12,10 +12,15 @@ import {
   ELECTRODE_LOCATIONS_CONFIG_KEY,
   seedElectrodeInitialOrigin,
 } from '@/features/scan-config/components/model-preview/electrode-locations-overlay';
+import {
+  locationScanKey,
+  MORPHOLOGY_LOCATIONS_CONFIG_KEY,
+} from '@/features/scan-config/components/model-preview/morphology-locations-block';
 import { DESCRIPTION_TOOLTIP_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { CloseFormButton } from '@/features/scan-config/components/shared/form-header-buttons';
 import { renderMathInText } from '@/features/scan-config/components/shared/render-math-in-text';
 import Block from '@/features/scan-config/components/ui-blocks/block';
+import { CreateSynapseGroup } from '@/features/scan-config/components/ui-blocks/create-synapse-group';
 import { ScanValueSelectorProvider } from '@/features/scan-config/components/ui-elements/parameter-sweep';
 import { isPlainObject } from '@/features/scan-config/components/utils';
 import { resolveScanConfigEditingLocked } from '@/features/scan-config/hooks/use-config-editing-locked';
@@ -111,7 +116,10 @@ export default function BlockDictionary({
   if (selectedBlockSchema && hasEntry) {
     // Electrode sweeps drive a 3D preview that can only draw one coordinate, so
     // their values get per-value eyes; other workflows render sweeps unchanged.
-    const offersScanValueSelection = selectedRootElement === ELECTRODE_LOCATIONS_CONFIG_KEY;
+    const offersElectrodeSelection = selectedRootElement === ELECTRODE_LOCATIONS_CONFIG_KEY;
+    // Morphology-location previews collapse a swept block to the selected value the same way.
+    const offersLocationSelection = selectedRootElement === MORPHOLOGY_LOCATIONS_CONFIG_KEY;
+    const offersScanValueSelection = offersElectrodeSelection || offersLocationSelection;
 
     const block = (
       <BlockScopeProvider
@@ -140,8 +148,31 @@ export default function BlockDictionary({
       </BlockScopeProvider>
     );
 
+    const withAction = offersLocationSelection ? (
+      <>
+        {block}
+        <CreateSynapseGroup
+          schema={schema}
+          entry={selectedEntry}
+          disabled={resolveScanConfigEditingLocked({
+            campaignId,
+            loading,
+            aiConfig,
+            isChatReady,
+            showingDiffs,
+          })}
+        />
+      </>
+    ) : (
+      block
+    );
+
     return offersScanValueSelection ? (
-      <ScanValueSelectorProvider blockName={selectedEntry}>{block}</ScanValueSelectorProvider>
+      <ScanValueSelectorProvider
+        blockName={offersLocationSelection ? locationScanKey(selectedEntry) : selectedEntry}
+      >
+        {withAction}
+      </ScanValueSelectorProvider>
     ) : (
       block
     );

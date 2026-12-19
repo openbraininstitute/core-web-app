@@ -41,6 +41,7 @@ import { LargeCircuitPreview } from '@/features/scan-config/components/model-pre
 import {
   hasAnyLocation,
   hasGeneratedBlock,
+  hasSynapseGroups,
   type IFormBindingOptions,
   isStoredLocationsBlockOpen,
   morphologyLocationPickMode,
@@ -299,6 +300,7 @@ export function CircuitScene({
     selectedRootElement,
     selectedEntry,
     onCreateEntry,
+    onOpenBlock,
     explicitLocationsBlockTypes,
     singleMorphology,
     neuronSetProperties,
@@ -810,9 +812,10 @@ export function CircuitScene({
         selectedRootElement,
         selectedEntry,
         onCreateEntry,
+        onOpenBlock,
         explicitLocationsBlockTypes,
         singleMorphology,
-        markerRadius: config.morphologyLocationRadius,
+        markerSize: config.morphologyLocationSize,
         showLabels: config.showMorphologyLocationLabels,
       },
     }),
@@ -825,9 +828,10 @@ export function CircuitScene({
       selectedRootElement,
       selectedEntry,
       onCreateEntry,
+      onOpenBlock,
       explicitLocationsBlockTypes,
       singleMorphology,
-      config.morphologyLocationRadius,
+      config.morphologyLocationSize,
       config.showMorphologyLocationLabels,
     ]
   );
@@ -930,7 +934,9 @@ export function CircuitScene({
           colorBy: chromeColorBy ? colorBy : undefined,
           populations: populationsControl,
           electrodesInteractive: overlaysInteractive,
-          morphologyLocationsInteractive: canPickMorphologyLocations,
+          // Build Synaptome (synapse groups) leaves the how-to to the Explicit locations block.
+          morphologyLocationsInteractive:
+            canPickMorphologyLocations && !hasSynapseGroups(scanConfig),
           // Omitted rather than hidden downstream: with the setting off there is nothing to drive.
           zoom: config.showZoomSlider ? zoom : undefined,
         }}

@@ -6,6 +6,7 @@ import {
   useQueries,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useAtomValue } from 'jotai';
 import { useCallback, useMemo } from 'react';
 
 import {
@@ -13,7 +14,9 @@ import {
   type TPreviewedMorphologyLocation,
 } from '@/api/one/morphology-locations';
 import { getObiOneErrorReason, toObiOneErrorBody } from '@/api/one/utils';
+import { scanValueSelectionAtom } from '@/features/scan-config/components/model-preview/electrode-locations-overlay';
 import {
+  collapseBlockSweeps,
   type ITaggedLocation,
   readGeneratedBlocks,
   readLocationsDictionary,
@@ -60,15 +63,20 @@ export function useMorphologyLocationPreviews({
   const ctx = useWorkspace();
   const queryClient = useQueryClient();
   const dictionary = readLocationsDictionary(config);
+  const selection = useAtomValue(scanValueSelectionAtom);
   // Read through the dictionary, whose identity survives edits elsewhere in the form.
   const live = useMemo(
     () =>
       new Map(
         enabled
-          ? readGeneratedBlocks(dictionary).map(([entry, block]) => [entry, JSON.stringify(block)])
+          ? readGeneratedBlocks(dictionary).map(([entry, block]) => [
+              entry,
+              // The request holds one value per swept field; the form's config keeps them all.
+              JSON.stringify(collapseBlockSweeps(entry, block, selection)),
+            ])
           : []
       ),
-    [enabled, dictionary]
+    [enabled, dictionary, selection]
   );
   const serialized = useMemo(
     () => (live.size === 0 ? NO_BLOCKS : JSON.stringify([...live])),

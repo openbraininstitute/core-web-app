@@ -20,8 +20,10 @@ import {
   MenuButton,
   MenuRow,
   MenuSlider,
+  SegmentedToggle,
   ViewerSwitch,
 } from './chrome-menu';
+import { type MorphologyLocationSize, MorphologyLocationSizeDict } from './types';
 
 export interface ViewerControlsMenuProps {
   /** capture a PNG of the circuit canvas (excludes gizmo, scalebar, chrome) */
@@ -54,9 +56,9 @@ export interface ViewerControlsMenuProps {
   /** electrode marker radius (world units); omit when electrodes unavailable */
   electrodeRadius?: number;
   onElectrodeRadiusChange?: (value: number) => void;
-  /** morphology-location marker radius (world units); omit when picking is not active */
-  morphologyLocationRadius?: number;
-  onMorphologyLocationRadiusChange?: (value: number) => void;
+  /** morphology-location marker size (a multiplier on the automatic sizes); omit when picking is not active */
+  morphologyLocationSize?: MorphologyLocationSize;
+  onMorphologyLocationSizeChange?: (value: MorphologyLocationSize) => void;
   /** `Type[section]` tags beside each location; omit when picking is not active */
   showMorphologyLocationLabels?: boolean;
   onToggleMorphologyLocationLabels?: (value: boolean) => void;
@@ -100,8 +102,8 @@ export function ViewerControlsMenu({
   showElectrodes,
   onToggleElectrodes,
   electrodeRadius,
-  morphologyLocationRadius,
-  onMorphologyLocationRadiusChange,
+  morphologyLocationSize,
+  onMorphologyLocationSizeChange,
   showMorphologyLocationLabels,
   onToggleMorphologyLocationLabels,
   showZoomSlider,
@@ -121,6 +123,7 @@ export function ViewerControlsMenu({
       testId="viewer-settings"
       icon={<RiEqualizerLine className="size-4 shrink-0" />}
       className={className}
+      contentClassName="max-h-(--radix-popover-content-available-height) overflow-y-auto"
     >
       {(close) => (
         <>
@@ -221,16 +224,34 @@ export function ViewerControlsMenu({
               />
             </MenuRow>
           )}
-          {onMorphologyLocationRadiusChange && morphologyLocationRadius !== undefined && (
-            <MenuSlider
-              label="Location marker size"
-              testId="viewer-slider-location-marker-size"
-              min={1}
-              max={30}
-              step={1}
-              value={morphologyLocationRadius}
-              onChange={onMorphologyLocationRadiusChange}
-            />
+          {onMorphologyLocationSizeChange && morphologyLocationSize !== undefined && (
+            <div
+              data-testid="viewer-location-marker-size"
+              className="flex w-full flex-col gap-1 rounded-lg px-2 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100"
+            >
+              <span>Location marker size</span>
+              <SegmentedToggle
+                value={morphologyLocationSize}
+                onChange={onMorphologyLocationSizeChange}
+                options={[
+                  {
+                    value: MorphologyLocationSizeDict.Small,
+                    label: 'Small marker size',
+                    text: 'Small',
+                  },
+                  {
+                    value: MorphologyLocationSizeDict.Medium,
+                    label: 'Medium marker size',
+                    text: 'Medium',
+                  },
+                  {
+                    value: MorphologyLocationSizeDict.Large,
+                    label: 'Large marker size',
+                    text: 'Large',
+                  },
+                ]}
+              />
+            </div>
           )}
           {onNeuronOpacityChange && neuronOpacity !== undefined && (
             <MenuSlider

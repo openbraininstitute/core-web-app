@@ -441,6 +441,21 @@ export function recedeMarkerColor(color: string, background: string): string {
   }
 }
 
+/** Desaturation and mix towards the background of {@link dimMarkerColor}, per background. */
+const MUTED_DESATURATE_LIGHT = 1;
+const MUTED_MIX_LIGHT = 0.7;
+const MUTED_DESATURATE_DARK = 1.2;
+const MUTED_MIX_DARK = 0.5;
+/** A location marker's colour pushed back harder than {@link recedeMarkerColor}, keeping a hint of its hue. */
+export function dimMarkerColor(color: string, background: string): string {
+  try {
+    const light = !backgroundIsDark(background);
+    const faded = chroma(color).desaturate(light ? MUTED_DESATURATE_LIGHT : MUTED_DESATURATE_DARK);
+    return chroma.mix(faded, background, light ? MUTED_MIX_LIGHT : MUTED_MIX_DARK, 'oklab').hex();
+  } catch {
+    return color;
+  }
+}
 /**
  * Colour for a population that is drawn but is not the one on show.
  *
@@ -492,12 +507,15 @@ export function morphologyLocationsNeuronColor(nodeId: number): string {
   return categoricalColor(1 + (nodeId % (MORPHOLOGY_LOCATION_COLOR_SLOTS - 1)));
 }
 
-/** A block's markers as drawn: its own colour while it is the open block, receded otherwise. */
+/**
+ * A block's markers as drawn: its own colour while it is the open block or no block is open (`openEntry`
+ * undefined), and the dimmed colour otherwise.
+ */
 export function morphologyLocationMarkerColor(
   entry: string,
   openEntry: string | undefined,
   background: string
 ): string {
   const color = morphologyLocationsColor(entry);
-  return entry === openEntry ? color : recedeMarkerColor(color, background);
+  return openEntry === undefined || entry === openEntry ? color : dimMarkerColor(color, background);
 }

@@ -2,6 +2,11 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import {
+  emphasizedLocationEntry,
+  groupsUsingBlock,
+  hasSynapseGroups,
+} from '@/features/scan-config/components/model-preview/morphology-locations-block';
+import {
   useViewerConfig,
   viewerConfigOf,
 } from '@/features/scan-config/components/model-preview/viewer-config';
@@ -36,7 +41,18 @@ function setup(initial = config()) {
   return { store, ...renderHook(() => useViewerConfig(), { wrapper }) };
 }
 
+const withSynapseGroups: Config = {
+  ...config(),
+  synapse_groups: {
+    G0: { placement_strategy: { block_name: 'L0', block_dict_name: 'morphology_locations' } },
+  },
+};
+
 describe('viewerConfigOf', () => {
+  it('keeps synapse groups, which the viewer reads to emphasise the referenced locations', () => {
+    expect(viewerConfigOf(withSynapseGroups).synapse_groups).toBe(withSynapseGroups.synapse_groups);
+  });
+
   it('keeps the sections the viewer reads and the ones that reference a recording array', () => {
     const full = config();
 
@@ -53,6 +69,27 @@ describe('viewerConfigOf', () => {
 });
 
 describe('useViewerConfig', () => {
+  it('lets the viewer see the synapse groups: they exist and which one uses a block', () => {
+    const { result } = setup(withSynapseGroups);
+    expect(hasSynapseGroups(result.current)).toBe(true);
+    expect(groupsUsingBlock(result.current, 'L0')).toHaveLength(1);
+    expect(groupsUsingBlock(result.current, 'other')).toHaveLength(0);
+  });
+  it('tells a config without synapse groups apart', () => {
+    const { result } = setup();
+    expect(hasSynapseGroups(result.current)).toBe(false);
+  });
+  it('lets the viewer resolve the locations block a synapse group references', () => {
+    const { result } = setup(withSynapseGroups);
+    expect(
+      emphasizedLocationEntry({
+        config: result.current,
+        selectedRootElement: 'synapse_groups',
+        selectedEntry: 'G0',
+      } as Parameters<typeof emphasizedLocationEntry>[0])
+    ).toBe('L0');
+  });
+
   it('returns the same object while only other sections change', () => {
     const { store, result } = setup();
     const first = result.current;

@@ -12,6 +12,7 @@ import {
   BAND_PX,
   HALO_PX,
   HALOED_LEAST_PX,
+  MARKER_BASE_PX,
   minRadius,
   OVER_OPACITIES,
   OVER_SIZES,
@@ -160,7 +161,13 @@ interface Internals {
   pixelRatio: number;
   spots: THREE.Scene;
   spotUniforms: { uSegments: { value: number } };
-  markerUniforms: { uRadius: { value: number } };
+  markerUniforms: {
+    uRadius: { value: number };
+    uMinRadius: { value: number };
+    uMarkerPx: { value: number };
+    uSectionShare: { value: number };
+    uHover: { value: number };
+  };
   markerDots: Quads | null;
   baseUpTo: number;
   arenaDrawing(): ArenaDrawing | null;
@@ -2526,6 +2533,109 @@ describe("the circuit viewer's nudge", () => {
   });
 });
 
+describe("the circuit viewer's location framing", () => {
+  const MARKER = { cell: 1, sonataId: 1, offset: 6 / 9, color: '#ff0000' };
+  /** Where `MARKER` is drawn, in the view's frame. */
+  const AT = [111.2, 1.6, 10];
+  let now = 0;
+  beforeEach(() => {
+    now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+  });
+  afterEach(() => vi.mocked(performance.now).mockRestore());
+  const turnAt = (inner: Internals, ms: number) => {
+    now = 1000 + ms;
+    return frames(inner);
+  };
+  const scaleOf = (inner: Internals) =>
+    inner.markerDots?.geometry.getAttribute('aLook').array[3] as number;
+  const topOf = (inner: Internals) => (inner.camera as THREE.OrthographicCamera).top;
+  /** A viewer with the neuron drawn, framed whole, and the marker on it. */
+  function framed() {
+    const made = make();
+    made.viewer.setData(neuron());
+    made.viewer.resetView();
+    made.viewer.setLocationMarkers([MARKER, { ...MARKER, sonataId: 9 }]);
+    frames(made.inner);
+    return made;
+  }
+  it('frames a marker: the target on it, the direction kept, not zoomed out beyond the whole-cell fit', () => {
+    const { viewer, inner } = framed();
+    const camera = inner.camera as THREE.OrthographicCamera;
+    camera.position.set(30, 40, 200);
+    inner.controls.target.set(0, 0, 0);
+    const direction = camera.position.clone().sub(inner.controls.target).normalize();
+    expect(viewer.frameLocations([0])).toBe(true);
+    turnAt(inner, 500);
+    expect(rounded(inner.controls.target.toArray())).toEqual(rounded(AT));
+    const after = camera.position.clone().sub(inner.controls.target).normalize();
+    expect(rounded(after.toArray())).toEqual(rounded(direction.toArray()));
+    // One location is shown at the least radius, 30 µm, as the whole cell is wider.
+    expect(viewer.zoom).toBeGreaterThanOrEqual(1);
+    expect(viewer.zoom).toBeCloseTo(topOf(inner) / 30, 6);
+  });
+  it('eases there over 0.4 s, and a marker not drawn is left out', () => {
+    const { viewer, inner } = framed();
+    const from = inner.controls.target.clone();
+    expect(viewer.frameLocations([0, 1])).toBe(true);
+    expect(turnAt(inner, 0)).toBeGreaterThan(0);
+    expect(inner.controls.target.distanceTo(from)).toBe(0);
+    turnAt(inner, 200);
+    const half = inner.controls.target.distanceTo(from);
+    const whole = new THREE.Vector3(...AT).distanceTo(from);
+    expect(half).toBeGreaterThan(0);
+    expect(half).toBeLessThan(whole);
+    turnAt(inner, 400);
+    expect(inner.controls.target.distanceTo(new THREE.Vector3(...AT))).toBeCloseTo(0, 5);
+  });
+  it('draws the framed markers larger for a second after it, and no others', () => {
+    const { viewer, inner } = framed();
+    expect(scaleOf(inner)).toBe(1);
+    viewer.frameLocations([0]);
+    turnAt(inner, 400);
+    expect(scaleOf(inner)).toBeCloseTo(1.6);
+    turnAt(inner, 1000);
+    expect(scaleOf(inner)).toBeCloseTo(1.6);
+    turnAt(inner, 1500);
+    expect(scaleOf(inner)).toBe(1);
+  });
+  it('is left by a gesture of the user, which the pulse does not follow', () => {
+    const { viewer, inner } = framed();
+    viewer.frameLocations([0]);
+    turnAt(inner, 100);
+    const at = inner.controls.target.clone();
+    (inner.controls as unknown as THREE.EventDispatcher<{ start: object }>).dispatchEvent({
+      type: 'start',
+    });
+    turnAt(inner, 500);
+    expect(rounded(inner.controls.target.toArray())).toEqual(rounded(at.toArray()));
+    expect(scaleOf(inner)).toBe(1);
+  });
+  it('waits for a marker whose morphology is not in, and frames it once drawn', () => {
+    const { viewer, inner } = make();
+    viewer.setLocationMarkers([MARKER]);
+    expect(viewer.frameLocations([0])).toBe(false);
+    // Another set of markers: it finds its marker again by its place, not its index.
+    viewer.setLocationMarkers([{ ...MARKER, sonataId: 9 }, MARKER]);
+    viewer.setData(neuron());
+    frames(inner);
+    turnAt(inner, 500);
+    expect(rounded(inner.controls.target.toArray())).toEqual(rounded(AT));
+  });
+  it('frames nothing where none of the markers is drawn, and nothing waits after a gesture', () => {
+    const { viewer, inner } = make();
+    viewer.setLocationMarkers([MARKER]);
+    expect(viewer.frameLocations([])).toBe(false);
+    viewer.frameLocations([0]);
+    (inner.controls as unknown as THREE.EventDispatcher<{ start: object }>).dispatchEvent({
+      type: 'start',
+    });
+    viewer.setData(neuron());
+    frames(inner);
+    turnAt(inner, 500);
+    expect(inner.controls.target.toArray()).not.toEqual(rounded(AT));
+  });
+});
 describe("the circuit viewer's dendrogram", () => {
   let now = 0;
   beforeEach(() => {
@@ -2783,7 +2893,7 @@ describe('the markers of morphology locations', () => {
     viewer.setLocationMarkers([MARKER, { ...MARKER, sonataId: 9 }, { ...MARKER, cell: 0 }]);
     const dots = inner.markerDots as Quads;
     expect(dots.renderOrder).toBe(2);
-    expect((dots.material as THREE.ShaderMaterial).depthTest).toBe(false);
+    expect((dots.material as THREE.ShaderMaterial).depthTest).toBe(true);
     expect(dots.geometry.instanceCount).toBe(1);
     expect(rounded(dots.geometry.getAttribute('aContact').array.slice(0, 3))).toEqual([
       111.2, 1.6, 10,
@@ -2849,13 +2959,44 @@ describe('the markers of morphology locations', () => {
   it('are as large as told, a frame drawn only where one is on show', () => {
     const { viewer, inner } = make();
     frames(inner);
-    viewer.setLocationMarkerRadius(5);
-    expect(inner.markerUniforms.uRadius.value).toBe(5);
+    viewer.setLocationMarkerScale(1.6);
+    expect(inner.markerUniforms.uMarkerPx.value).toBeCloseTo(
+      MARKER_BASE_PX * 1.6 * inner.pixelRatio
+    );
     expect(frames(inner)).toBe(0);
     viewer.setData(neuron());
     viewer.setLocationMarkers([MARKER]);
     frames(inner);
-    viewer.setLocationMarkerRadius(4);
+    viewer.setLocationMarkerScale(0.6);
     expect(frames(inner)).toBe(1);
+  });
+  it('scale their dot size on screen with the size setting, and the floor with it', () => {
+    const { viewer, inner } = make();
+    const { uMinRadius, uMarkerPx } = inner.markerUniforms;
+    const full = uMarkerPx.value;
+    const { uSectionShare } = inner.markerUniforms;
+    const share = uSectionShare.value;
+    viewer.setLocationMarkerScale(1);
+    expect(uMarkerPx.value).toBe(full);
+    viewer.setLocationMarkerScale(0.6);
+    expect(uMarkerPx.value).toBeCloseTo(full * 0.6);
+    expect(uSectionShare.value).toBeCloseTo(share * 0.6);
+    expect(uMinRadius.value).toBeCloseTo(0.75 * 0.6 * inner.pixelRatio);
+    viewer.setLocationMarkerScale(1.6);
+    expect(uMarkerPx.value).toBeCloseTo(full * 1.6);
+    expect(uSectionShare.value).toBeCloseTo(share * Math.sqrt(1.6));
+    expect(uMinRadius.value).toBeCloseTo(0.75 * 1.6 * inner.pixelRatio);
+  });
+  it('outline the hovered marker by its drawn instance, and a frame is drawn for it', () => {
+    const { viewer, inner } = make();
+    viewer.setData(neuron());
+    viewer.setLocationMarkers([MARKER]);
+    frames(inner);
+    expect(inner.markerUniforms.uHover.value).toBe(-1);
+    viewer.setHoveredMarker(0);
+    expect(inner.markerUniforms.uHover.value).toBe(0);
+    expect(frames(inner)).toBe(1);
+    viewer.setHoveredMarker(null);
+    expect(inner.markerUniforms.uHover.value).toBe(-1);
   });
 });

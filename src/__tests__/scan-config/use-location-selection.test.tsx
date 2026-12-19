@@ -4,10 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SectionType } from '@/features/circuit-viewer/section-type';
 import { useLocationSelection } from '@/features/scan-config/components/circuit-viz/morphology-location/use-location-selection';
 import {
+  morphologyLocationMarkerColor,
   morphologyLocationsColor,
   morphologyLocationsNeuronColor,
-  recedeMarkerColor,
 } from '@/features/scan-config/components/color-by/palette';
+import {
+  type MorphologyLocationSize,
+  MorphologyLocationSizeDict,
+} from '@/features/scan-config/components/color-by/types';
 import {
   MorphologyLocationPickModeDict,
   readEntry,
@@ -100,9 +104,18 @@ describe('the location markers', () => {
       expect.objectContaining({ cell: 4, sonataId: 3, offset: 0.5 }),
       expect.objectContaining({ cell: 9, sonataId: 3, offset: 0.5 }),
     ]);
-    expect(result.current.locations?.radius).toBe(3);
+    expect(result.current.locations?.scale).toBe(1.6);
   });
-
+  it('are drawn at the scale of the size, Medium unless told', () => {
+    const scaleOf = (markerSize?: MorphologyLocationSize) =>
+      render({ config: configWith([{ section_id: 3, offset: 0.5 }]), markerSize }).result.current
+        .locations?.scale;
+    expect(scaleOf()).toBe(1.6);
+    expect(scaleOf(MorphologyLocationSizeDict.Small)).toBe(1);
+    expect(scaleOf(MorphologyLocationSizeDict.Medium)).toBe(1.6);
+    expect(scaleOf(MorphologyLocationSizeDict.Large)).toBe(2.4);
+    expect(scaleOf('huge' as MorphologyLocationSize)).toBe(1.6);
+  });
   it('keep the open block bright and mute the others', () => {
     const { result } = render({
       config: { morphology_locations: TWO_BLOCKS } as unknown as Config,
@@ -112,7 +125,7 @@ describe('the location markers', () => {
 
     expect(colors).toEqual([
       morphologyLocationsColor('first'),
-      recedeMarkerColor(morphologyLocationsColor('second'), BACKGROUND),
+      morphologyLocationMarkerColor('second', 'first', BACKGROUND),
     ]);
   });
 
@@ -203,6 +216,45 @@ describe('a location picked', () => {
       [SectionType.BasalDendrite, SectionType.ApicalDendrite, SectionType.Dendrite].map(of)
     ).toEqual([true, true, true]);
     expect([SectionType.Axon, SectionType.Soma].map(of)).toEqual([false, false]);
+  });
+});
+
+describe('the hidden explicit locations', () => {
+  it('are not drawn, while the other blocks keep theirs', () => {
+    const { result } = render({
+      config: { morphology_locations: TWO_BLOCKS } as unknown as Config,
+      hiddenEntries: new Set(['first']),
+    });
+    expect(result.current.locations?.markers).toEqual([
+      expect.objectContaining({ sonataId: 1, offset: 0.2 }),
+    ]);
+  });
+
+  it('leave the picks of the shown markers on their own rows', () => {
+    const onConfigChange = vi.fn();
+    const config = {
+      morphology_locations: {
+        first: { type: 'ExplicitMorphologyLocations', locations: [{ section_id: 3, offset: 0.1 }] },
+        block: {
+          type: 'ExplicitMorphologyLocations',
+          locations: [
+            { section_id: 5, offset: 0.3 },
+            { section_id: 6, offset: 0.4 },
+          ],
+        },
+      },
+    } as unknown as Config;
+    const { result } = render({
+      config,
+      hiddenEntries: new Set(['first']),
+      onConfigChange,
+    });
+    act(() => result.current.locations?.onPick?.(marker(1)));
+    const update = onConfigChange.mock.calls[0][0] as (previous: Config) => Config;
+    expect(
+      (update(config) as unknown as { morphology_locations: { block: { locations: unknown[] } } })
+        .morphology_locations.block.locations
+    ).toEqual([{ section_id: 5, offset: 0.3 }]);
   });
 });
 
@@ -364,6 +416,8 @@ describe('the location under the pointer', () => {
       sonataSectionId: 3,
       offset: 0.5,
       screen: { x: 0.25, y: 0.75 },
+      entry: 'block',
+      index: 0,
     });
   });
 });
@@ -393,7 +447,10 @@ describe('the location labels', () => {
 
     expect(result.current.labels).toEqual([
       {
-        marker: { sectionType: SectionType.ApicalDendrite, sonataSectionId: 3 },
+        marker: { sectionType: SectionType.ApicalDendrite, sonataSectionId: 3, offset: 0.5 },
+        color: expect.any(String),
+        entry: 'block',
+        index: 0,
         screen: { x: 0.1, y: 0.2 },
         visible: true,
       },
@@ -401,7 +458,7 @@ describe('the location labels', () => {
   });
 
   it('keep the stored ones when generated blocks bring too many to label', () => {
-    const generated = Array.from({ length: 250 }, (_, index) => ({
+    const generated = Array.from({ length: 600 }, (_, index) => ({
       section_id: 8,
       offset: 0.5,
       entry: 'sampled',
@@ -427,6 +484,92 @@ describe('the location labels', () => {
     expect(result.current.labels.map(({ marker }) => marker.sonataSectionId)).toEqual([3]);
   });
 
+  const at = (x: number, y: number) => ({
+    type: SectionType.BasalDendrite,
+    screen: { x, y },
+    visible: true,
+  });
+  const tell = (result: ReturnType<typeof render>['result'], onScreen: ReturnType<typeof at>[]) => {
+    act(() => {
+      result.current.locations?.onMarkersOnScreen?.(onScreen);
+      vi.advanceTimersByTime(20);
+    });
+  };
+  it('tag every location in view, each with its row number', () => {
+    const { result } = render({
+      config: configWith([
+        { section_id: 3, offset: 0.1 },
+        { section_id: 3, offset: 0.5 },
+        { section_id: 8, offset: 0.5 },
+      ]),
+      showLabels: true,
+    });
+    tell(result, [at(0.1, 0.1), at(0.5, 0.5), at(0.9, 0.9)]);
+    expect(result.current.labels.map(({ index }) => index)).toEqual([0, 1, 2]);
+    expect(result.current.moreLabels).toBe(0);
+  });
+  it('drop a tag that would sit on another, and count it', () => {
+    const { result } = render({
+      config: configWith([
+        { section_id: 3, offset: 0.1 },
+        { section_id: 3, offset: 0.11 },
+        { section_id: 8, offset: 0.5 },
+      ]),
+      showLabels: true,
+    });
+    tell(result, [at(0.5, 0.5), at(0.51, 0.505), at(0.9, 0.9)]);
+    expect(result.current.labels.map(({ index }) => index)).toEqual([0, 2]);
+    expect(result.current.moreLabels).toBe(1);
+  });
+  it('draw at most 30 tags and say how many more there are', () => {
+    const rows = Array.from({ length: 50 }, (_, i) => ({ section_id: 3, offset: i / 100 }));
+    const { result } = render({ config: configWith(rows), showLabels: true });
+    // On a grid, so none covers another.
+    tell(
+      result,
+      rows.map((_, i) => at(0.05 + (i % 10) * 0.1, 0.05 + Math.floor(i / 10) * 0.18))
+    );
+    expect(result.current.labels).toHaveLength(30);
+    expect(result.current.moreLabels).toBe(20);
+  });
+  it('leave out markers behind the eye', () => {
+    const { result } = render({
+      config: configWith([
+        { section_id: 3, offset: 0.1 },
+        { section_id: 8, offset: 0.5 },
+      ]),
+      showLabels: true,
+    });
+    tell(result, [at(0.2, 0.2), { ...at(0.8, 0.8), visible: false }]);
+    expect(result.current.labels).toHaveLength(1);
+    expect(result.current.moreLabels).toBe(0);
+  });
+  it('tag only the strategy in focus while one is, and not the hidden ones', () => {
+    const { result } = render({
+      config: { morphology_locations: TWO_BLOCKS } as unknown as Config,
+      selectedEntry: 'first',
+      showLabels: true,
+    });
+    tell(result, [at(0.2, 0.2), at(0.8, 0.8)]);
+    expect(result.current.labels.map(({ entry }) => entry)).toEqual(['first']);
+    const hidden = render({
+      config: { morphology_locations: TWO_BLOCKS } as unknown as Config,
+      ...elsewhere,
+      hiddenEntries: new Set(['first']),
+      showLabels: true,
+    });
+    tell(hidden.result, [at(0.8, 0.8)]);
+    expect(hidden.result.current.labels.map(({ entry }) => entry)).toEqual(['second']);
+  });
+  it('tag every block when none is in focus', () => {
+    const { result } = render({
+      config: { morphology_locations: TWO_BLOCKS } as unknown as Config,
+      ...elsewhere,
+      showLabels: true,
+    });
+    tell(result, [at(0.2, 0.2), at(0.8, 0.8)]);
+    expect(result.current.labels.map(({ entry }) => entry)).toEqual(['first', 'second']);
+  });
   it('are not asked for unless shown', () => {
     const { result } = render({ config: configWith([{ section_id: 3, offset: 0.5 }]) });
     expect(result.current.locations?.onMarkersOnScreen).toBeUndefined();
@@ -475,7 +618,13 @@ describe('per-neuron explicit locations', () => {
     });
 
     expect(result.current.locations?.markers).toEqual([
-      { cell: FIRST + 7, sonataId: 3, offset: 0.5, color: morphologyLocationsNeuronColor(7) },
+      {
+        cell: FIRST + 7,
+        sonataId: 3,
+        offset: 0.5,
+        color: morphologyLocationsNeuronColor(7),
+        scale: 2.4,
+      },
     ]);
     expect(morphologyLocationsNeuronColor(0)).not.toBe(morphologyLocationsNeuronColor(7));
   });
@@ -618,5 +767,134 @@ describe('per-neuron explicit locations', () => {
     const { result } = renderPerNeuron({ ...elsewhere, config: EMPTY, onCreateEntry: vi.fn() });
 
     expect(result.current.pickMode).toBe(null);
+  });
+});
+
+describe('a marker clicked that belongs to another block', () => {
+  const GENERATED_CONFIG = {
+    morphology_locations: {
+      sampled: { type: 'RandomMorphologyLocations' },
+      ...TWO_BLOCKS,
+    },
+    synapse_groups: {
+      group: { placement_strategy: { block_name: 'first' } },
+    },
+  } as unknown as Config;
+  // Marker 0 is explicit 'first', 1 is explicit 'second', 2 is generated 'sampled'.
+  const GENERATED = [{ section_id: 3, offset: 0.4, entry: 'sampled', index: 0, generated: true }];
+  const ORDER = { first: 0, second: 1, sampled: 2 };
+
+  const open = (overrides: Partial<TOptions>) => {
+    infos.length = 0;
+    const onOpenBlock = vi.fn();
+    const onConfigChange = vi.fn();
+    const onCreateEntry = vi.fn();
+    const rendered = render({
+      config: GENERATED_CONFIG,
+      generatedLocations: GENERATED,
+      onOpenBlock,
+      onConfigChange,
+      onCreateEntry,
+      ...overrides,
+    });
+    return { ...rendered, onOpenBlock, onConfigChange, onCreateEntry };
+  };
+
+  it('opens a generated block, with the camera, the rows and the toast left alone', () => {
+    const { result, onOpenBlock, onConfigChange } = open({ selectedEntry: 'first' });
+
+    act(() => result.current.locations?.onPick?.(marker(ORDER.sampled)));
+
+    expect(onOpenBlock).toHaveBeenCalledExactlyOnceWith('morphology_locations', 'sampled');
+    expect(onConfigChange).not.toHaveBeenCalled();
+    expect(infos).toEqual([]);
+    // The hook has no camera: a request to frame would be `locations.focus`, which it never sets.
+    expect(result.current.locations).not.toHaveProperty('focus');
+  });
+
+  it('opens an explicit block and never removes its row', () => {
+    const { result, onOpenBlock, onConfigChange } = open({ selectedEntry: 'first' });
+
+    act(() => result.current.locations?.onPick?.(marker(ORDER.second)));
+
+    expect(onOpenBlock).toHaveBeenCalledExactlyOnceWith('morphology_locations', 'second');
+    expect(onConfigChange).not.toHaveBeenCalled();
+    expect(infos).toEqual([]);
+  });
+
+  it('keeps the open generated block open, and its rows as they are', () => {
+    const { result, onOpenBlock, onConfigChange } = open({ selectedEntry: 'sampled' });
+
+    act(() => result.current.locations?.onPick?.(marker(ORDER.sampled)));
+
+    expect(onOpenBlock).not.toHaveBeenCalled();
+    expect(onConfigChange).not.toHaveBeenCalled();
+  });
+
+  it('removes a row of the open explicit block, and adds one from the surface', () => {
+    const config = configWith([
+      { section_id: 3, offset: 0.5 },
+      { section_id: 4, offset: 0.6 },
+    ]);
+    const writes: Config[] = [];
+    const { result, onOpenBlock } = open({
+      config,
+      generatedLocations: [],
+      onConfigChange: (updater) => writes.push(updater(config)),
+    });
+
+    act(() => result.current.locations?.onPick?.(marker(0)));
+    act(() => result.current.locations?.onPick?.(spot()));
+
+    expect(readLocations(readEntry(writes[0], 'block'))).toEqual([{ section_id: 4, offset: 0.6 }]);
+    expect(readLocations(readEntry(writes[1], 'block'))).toHaveLength(3);
+    expect(onOpenBlock).not.toHaveBeenCalled();
+  });
+
+  it('stays on a synapse group for a marker of its referenced strategy', () => {
+    const { result, onOpenBlock, onConfigChange, onCreateEntry } = open({
+      selectedRootElement: 'synapse_groups',
+      selectedEntry: 'group',
+    });
+
+    act(() => result.current.locations?.onPick?.(marker(ORDER.first)));
+
+    expect(onOpenBlock).not.toHaveBeenCalled();
+    expect(onConfigChange).not.toHaveBeenCalled();
+    expect(onCreateEntry).not.toHaveBeenCalled();
+    expect(infos).toEqual([]);
+  });
+
+  it('opens the strategy of a marker that a synapse group does not reference', () => {
+    const { result, onOpenBlock } = open({
+      selectedRootElement: 'synapse_groups',
+      selectedEntry: 'group',
+    });
+
+    act(() => result.current.locations?.onPick?.(marker(ORDER.sampled)));
+    act(() => result.current.locations?.onPick?.(marker(ORDER.second)));
+
+    expect(onOpenBlock).toHaveBeenNthCalledWith(1, 'morphology_locations', 'sampled');
+    expect(onOpenBlock).toHaveBeenNthCalledWith(2, 'morphology_locations', 'second');
+  });
+
+  it('opens the block of a marker clicked with no block or group open', () => {
+    const { result, onOpenBlock, onCreateEntry } = open({ ...elsewhere });
+
+    act(() => result.current.locations?.onPick?.(marker(ORDER.first)));
+
+    expect(onOpenBlock).toHaveBeenCalledExactlyOnceWith('morphology_locations', 'first');
+    expect(onCreateEntry).not.toHaveBeenCalled();
+  });
+
+  it('keeps the toast where the form cannot open blocks', () => {
+    const { result, onConfigChange } = open({ selectedEntry: 'first', onOpenBlock: undefined });
+
+    act(() => result.current.locations?.onPick?.(marker(ORDER.sampled)));
+    act(() => result.current.locations?.onPick?.(marker(ORDER.second)));
+
+    expect(onConfigChange).not.toHaveBeenCalled();
+    expect(infos[0]).toMatch(/change its parameters/i);
+    expect(infos[1]).toMatch(/belongs to "second"/);
   });
 });

@@ -36,3 +36,23 @@ describe('CircuitViewerChrome re-centre button', () => {
     expect(screen.queryByTestId('viewer-reset-view')).toBeNull();
   });
 });
+
+describe('CircuitViewerChrome morphology-location help', () => {
+  it('shows the help button only where the host says picking is on', () => {
+    const { rerender } = render(
+      <CircuitViewerChrome
+        vizActive
+        viz={{ menu: MENU, onResetView: vi.fn(), morphologyLocationsInteractive: true }}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Morphology location controls' })).toBeTruthy();
+
+    rerender(
+      <CircuitViewerChrome
+        vizActive
+        viz={{ menu: MENU, onResetView: vi.fn(), morphologyLocationsInteractive: false }}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'Morphology location controls' })).toBeNull();
+  });
+});
