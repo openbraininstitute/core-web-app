@@ -1,8 +1,10 @@
 import { getWorkflowRuns } from '@/api/entitycore/queries/workflow/workflow-run';
 import { FACETS_ONLY_PAGE } from '@/constants';
-import { serializeQuery } from '@/features/data-grid/bindings/entitycore/query-serializer';
+import {
+  facetExcludeParams,
+  serializeQuery,
+} from '@/features/data-grid/bindings/entitycore/query-serializer';
 import { withWorkflowCategoryFilter } from '@/ui/segments/workflows/config';
-import { WORKFLOW_RUN_TYPE_COLUMN } from '@/ui/segments/workflows/elements/workflow-activity-schema';
 import { withWorkflowIdSearch } from '@/ui/segments/workflows/elements/workflow-activity-search';
 
 import type { IWorkflowRun } from '@/api/entitycore/types/entities/workflow-run';
@@ -20,7 +22,7 @@ export function serializeWorkflowRunQuery(
   );
 }
 
-/** Rows and facets in separate requests; the Type facet is counted without the Type filter. */
+/** Rows and facets in separate requests; each facet leaves out its own pick. */
 export function createWorkflowRunDataSource({
   schema,
   context,
@@ -38,24 +40,13 @@ export function createWorkflowRunDataSource({
       return { rows: res?.data ?? [], total: res?.pagination?.total_items ?? 0 };
     },
     fetchFacets: async (query): Promise<TFacets | undefined> => {
-      const facetsOf = async (q: IGridQuery) =>
-        (
-          await getWorkflowRuns({
-            filters: { ...serializeWorkflowRunQuery(q, schema), ...FACETS_ONLY_PAGE },
-            withFacets: true,
-            context,
-          })
-        )?.facets as TFacets | undefined;
-
-      const { [WORKFLOW_RUN_TYPE_COLUMN]: typeFilter, ...otherFilters } = query.filters;
-      if (!typeFilter) return facetsOf(query);
-
-      const [facets, withoutType] = await Promise.all([
-        facetsOf(query),
-        facetsOf({ ...query, filters: otherFilters }),
-      ]);
-      if (!facets) return withoutType;
-      return { ...facets, workflow_type: withoutType?.workflow_type ?? [] };
+      const params = serializeWorkflowRunQuery(query, schema);
+      const res = await getWorkflowRuns({
+        filters: { ...params, ...facetExcludeParams(query, schema, params), ...FACETS_ONLY_PAGE },
+        withFacets: true,
+        context,
+      });
+      return res?.facets as TFacets | undefined;
     },
   };
 }
