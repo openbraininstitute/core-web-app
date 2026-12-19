@@ -58,7 +58,7 @@ export interface IWorkflowActivitySchemaArgs {
 
 /** Id of the Category column, whose filter clears a Type of another Category. */
 export const WORKFLOW_RUN_CATEGORY_COLUMN = 'category';
-/** Id of the Type column, whose filter its own options ignore. */
+/** Id of the Type column, which a new Category clears. */
 export const WORKFLOW_RUN_TYPE_COLUMN = 'type';
 
 /** The Category and Type of a row, as the pickers name them. */

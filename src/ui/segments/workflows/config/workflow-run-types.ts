@@ -1,5 +1,3 @@
-import { match, P } from 'ts-pattern';
-
 import { WorkflowType } from '@/api/entitycore/types/entities/workflow-run';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { WorkflowActivityDictValue } from '@/constants';
@@ -149,15 +147,11 @@ export function withWorkflowCategoryFilter(
   const { [WORKFLOW_CATEGORY_FIELD]: category, ...rest } = params;
   if (typeof category !== 'string' || !category) return rest;
 
-  const noRun = { ...rest, workflow_type: undefined, id: NO_RUN_ID };
-  const isTypeOfCategory = (t: unknown) =>
-    typeof t === 'string' && isWorkflowTypeOfActivity(t, category);
-  return match({
-    picked: rest.workflow_type,
-    types: getWorkflowTypesOfActivity(category as TActivityValue),
-  })
-    .with({ picked: P.when(isTypeOfCategory) }, () => rest)
-    .with({ picked: P.string }, () => noRun)
-    .with({ types: [] }, () => noRun)
-    .otherwise(({ types }) => ({ ...rest, workflow_type__in: types }));
+  const types = getWorkflowTypesOfActivity(category as TActivityValue);
+  const picked = rest.workflow_type;
+  const typeOfOtherCategory =
+    typeof picked === 'string' && !isWorkflowTypeOfActivity(picked, category);
+  return typeOfOtherCategory || types.length === 0
+    ? { ...rest, workflow_type: undefined, id: NO_RUN_ID }
+    : { ...rest, workflow_type__in: types };
 }

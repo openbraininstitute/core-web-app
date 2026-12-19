@@ -129,13 +129,15 @@ describe('the Category filter', () => {
     });
   });
 
-  it('sends the picked Type alone when it is of the picked Category', () => {
-    expect(
-      withWorkflowCategoryFilter({
-        workflow_category: ActivityValues.Extract,
-        workflow_type: WorkflowType.EFeatureExtractionCampaign,
-      })
-    ).toEqual({ workflow_type: WorkflowType.EFeatureExtractionCampaign });
+  it('keeps the types of the Category beside a picked Type of it', () => {
+    const params = withWorkflowCategoryFilter({
+      workflow_category: ActivityValues.Extract,
+      workflow_type: WorkflowType.EFeatureExtractionCampaign,
+    });
+
+    expect(params.workflow_type).toBe(WorkflowType.EFeatureExtractionCampaign);
+    expect(params.workflow_type__in).toContain(WorkflowType.EFeatureExtractionCampaign);
+    expect(params).not.toHaveProperty('workflow_category');
   });
 
   it('lists nothing when the picked Type is of another Category', () => {
