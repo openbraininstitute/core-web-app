@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { createEntitycorePagedDataSource } from '@/features/data-grid/bindings/entitycore/data-source.paged';
 import { cellMorphologySchema } from '@/features/data-grid/bindings/entitycore/schemas/cell-morphology';
-import { FilterValueKind, OperatorId } from '@/features/data-grid/core';
+import { FilterOptionsKind, FilterValueKind, OperatorId } from '@/features/data-grid/core';
 
+import type { IEntitycorePagedDataSourceOptions } from '@/features/data-grid/bindings/entitycore/data-source.paged';
 import type { IGridQuery } from '@/features/data-grid/core';
 
 /**
@@ -20,7 +21,11 @@ function query(over: Partial<IGridQuery> = {}): IGridQuery {
 
 type TListArgs = { filters: Record<string, unknown>; withFacets?: boolean };
 
-function makeSource(over: { withFacets?: boolean } = {}) {
+function makeSource(
+  over: Partial<
+    Pick<IEntitycorePagedDataSourceOptions<never>, 'withFacets' | 'transformParams' | 'schema'>
+  > = {}
+) {
   const listQueryFn = vi.fn(async (_args: TListArgs) => ({
     data: [],
     facets: { species: [{ id: 's1', label: 'Mus musculus', count: 3 }] },
@@ -80,6 +85,78 @@ describe('entitycore paged source — rows and facets are separate requests', ()
     const [rowArgs, facetArgs] = listQueryFn.mock.calls.map((c) => c[0].filters);
     expect(rowArgs.subject__species__name__in).toEqual(['Mus musculus']);
     expect(facetArgs.subject__species__name__in).toEqual(['Mus musculus']);
+  });
+
+  it('lets each facet leave out its own pick, on the facets request only', async () => {
+    const filters = {
+      species: {
+        columnId: 'species',
+        operator: OperatorId.In,
+        value: { kind: FilterValueKind.Set, values: ['Mus musculus'] },
+      },
+    };
+    const { source, listQueryFn } = makeSource();
+
+    await source.fetch(query({ filters }));
+    await source.fetchFacets?.(query({ filters }));
+
+    const [rowArgs, facetArgs] = listQueryFn.mock.calls.map((c) => c[0].filters);
+    expect(rowArgs).not.toHaveProperty('facet_exclude');
+    expect(facetArgs.facet_exclude).toEqual(['subject__species__name__in']);
+  });
+
+  it('leaves out a pick the host rewrites, so its scope still narrows that facet', async () => {
+    const filters = {
+      species: {
+        columnId: 'species',
+        operator: OperatorId.In,
+        value: { kind: FilterValueKind.Set, values: ['Mus musculus'] },
+      },
+    };
+    const { source, listQueryFn } = makeSource({
+      transformParams: (p) => ({ ...p, subject__species__name__in: ['Rattus norvegicus'] }),
+    });
+
+    await source.fetchFacets?.(query({ filters }));
+
+    const [facetArgs] = listQueryFn.mock.calls.map((c) => c[0].filters);
+    expect(facetArgs.subject__species__name__in).toEqual(['Rattus norvegicus']);
+    expect(facetArgs).not.toHaveProperty('facet_exclude');
+  });
+
+  it('reads a facet pick that builds its params from the workspace as the request does', async () => {
+    const schema = {
+      ...cellMorphologySchema,
+      columns: [
+        ...cellMorphologySchema.columns,
+        {
+          id: 'scoped',
+          header: 'Scoped',
+          filter: {
+            operators: [OperatorId.In],
+            field: 'scoped__name',
+            options: { kind: FilterOptionsKind.Facets },
+            toParams: (value: { kind: string; values?: string[] }, ws: { projectId?: string }) => ({
+              scoped__name__in: [...(value.values ?? []), ws.projectId],
+            }),
+          },
+        },
+      ],
+    } as typeof cellMorphologySchema;
+    const filters = {
+      scoped: {
+        columnId: 'scoped',
+        operator: OperatorId.In,
+        value: { kind: FilterValueKind.Set, values: ['a'] },
+      },
+    };
+    const { source, listQueryFn } = makeSource({ schema });
+
+    await source.fetchFacets?.(query({ filters }));
+
+    const [facetArgs] = listQueryFn.mock.calls.map((c) => c[0].filters);
+    expect(facetArgs.scoped__name__in).toEqual(['a', 'pr']);
+    expect(facetArgs.facet_exclude).toEqual(['scoped__name__in']);
   });
 
   it('offers no facets fetch at all when the host supplies its own', async () => {
