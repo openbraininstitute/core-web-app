@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=./schema.json
+# How to write this file: src/features/learn/walkthroughs/README.md
+title: Browse data
+description: Find a neuron morphology. Choose a species, a region and a type of data, filter the list, and open one.
+page: home
+sections: [data]
+steps:
+  - title: Open Data
+    actions:
+      - action: click
+        target: Data
+        description: Click **Data** in the bar at the top.
+
+  - title: Choose a species
+    actions:
+      - action: choose
+        target: Species
+        value: Mouse
+        title: Choose Mouse
+        description: Each species has its own atlas and data.
+
+  - title: Choose a region
+    actions:
+      - action: click
+        target: Region
+        description: Click **Region** to open the brain regions.
+      - action: click
+        target: Cerebral cortex
+        inside: Brain region
+        description: Click a region, such as the **cerebral cortex**. You can also click it in the 3D atlas.
+
+  - title: Choose a type of data
+    actions:
+      - action: point
+        target: Experimental
+        description: Choose **Experimental**, **Model** or **Simulations**.
+      - action: click
+        target: Morphology
+        description: Click **Morphology**.
+
+  - title: Search and filter
+    actions:
+      - action: point
+        target: Search
+        title: Search by name
+      - action: click
+        target: Filters
+        title: Open the filters
+      - action: highlight
+        target: { kind: dialog }
+        title: Choose what to filter by
+        description: |
+          Filters add up:
+          - **Species** and **brain region** come from the atlas
+          - the others narrow the list further
+      - action: click
+        target: Filters
+        title: Click Filters again to close them
+
+  - title: Look at one
+    actions:
+      - action: click
+        target: { selector: '.ag-center-cols-container .ag-row[row-index="0"]' }
+        title: Click a row
+        description: Its details open on the right.
+
+  - title: Press View details
+    actions:
+      - action: click
+        target: View details
+
+  - title: Download it
+    actions:
+      - action: point
+        target: Download
+        title: Click Download
+        description: Its own page opens, with the neuron in 3D. Download keeps a copy.

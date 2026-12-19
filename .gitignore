@@ -233,3 +233,7 @@ AGENTS.md
 
 # Local backup of original website media; large animations and model archives are not website source.
 /.website-media-originals/
+
+# walkthrough generator: half-written output of an interrupted run
+public/images/learn/walkthroughs/.*.new/
+src/features/learn/walkthroughs/generated/*.tmp
