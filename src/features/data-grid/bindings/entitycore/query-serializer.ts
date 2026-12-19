@@ -1,8 +1,13 @@
+import isEqual from 'es-toolkit/compat/isEqual';
+
 import {
   activeFilterTarget,
   advancedFilterDefsByKey,
+  FilterOptionsKind,
   FilterValueKind,
+  filterTargetForEntry,
   isAdvancedFilterKey,
+  isFreeEntryTarget,
   OperatorId,
   resolveFilterTargets,
   SortDirection,
@@ -11,6 +16,7 @@ import {
 import type {
   IColumnFilter,
   IFilterEntry,
+  IFilterTarget,
   IGridQuery,
   IGridSchema,
   IGridWorkspace,
@@ -136,27 +142,57 @@ export function buildColumnLookup<Row>(schema: IGridSchema<Row>): ColumnLookup {
   };
 }
 
+function serializeEntry(
+  entry: IFilterEntry,
+  lookup: ColumnLookup,
+  workspace: ISerializeOptions['workspace'] = {}
+): TEntitycoreParams {
+  const toParams = lookup.filterParams(entry.columnId);
+  if (toParams) return toParams(entry.value, workspace);
+  const strategy = STRATEGIES[entry.operator] as Strategy | undefined;
+  // An unresolvable entry (pruned advanced filter): `__in` on an empty name would corrupt the request.
+  const field = lookup.filterField(entry.columnId, entry.targetId);
+  return strategy && field ? strategy(field, entry) : {};
+}
+
 function serializeFilters(
   filters: TFilterModel,
   lookup: ColumnLookup,
   workspace: ISerializeOptions['workspace'] = {}
 ): TEntitycoreParams {
-  const out: TEntitycoreParams = {};
-  for (const entry of Object.values(filters)) {
-    const toParams = lookup.filterParams(entry.columnId);
-    if (toParams) {
-      Object.assign(out, toParams(entry.value, workspace));
-      continue;
-    }
-    const strategy = STRATEGIES[entry.operator];
-    if (!strategy) continue;
-    const field = lookup.filterField(entry.columnId, entry.targetId);
-    // Unresolvable entry (pruned advanced filter); `__in` on an empty name would
-    // corrupt the request.
-    if (!field) continue;
-    Object.assign(out, strategy(field, entry));
-  }
-  return out;
+  return Object.assign(
+    {},
+    ...Object.values(filters).map((entry) => serializeEntry(entry, lookup, workspace))
+  );
+}
+
+/** Whether the user picked an entry's values from the grid's facets. */
+function picksFromFacet(target: IFilterTarget | undefined, entry: IFilterEntry): boolean {
+  const source = target?.options;
+  const facetSourced =
+    !!target && !isFreeEntryTarget(target) && (!source || source.kind === FilterOptionsKind.Facets);
+  const picked =
+    entry.value.kind === FilterValueKind.Set ||
+    (entry.operator === OperatorId.Eq &&
+      source?.kind === FilterOptionsKind.Facets &&
+      source.pickExact === true);
+  return facetSourced && picked;
+}
+
+/** `facet_exclude` for a facets request sending `params`: the facet picks the host didn't override. */
+export function facetExcludeParams<Row>(
+  query: IGridQuery,
+  schema: IGridSchema<Row>,
+  params: TEntitycoreParams,
+  options: Pick<ISerializeOptions, 'workspace'> = {}
+): TEntitycoreParams {
+  const lookup = buildColumnLookup(schema);
+  const keys = Object.values(query.filters)
+    .filter((entry) => picksFromFacet(filterTargetForEntry(schema, entry), entry))
+    .flatMap((entry) => Object.entries(serializeEntry(entry, lookup, options.workspace)))
+    .filter(([key, value]) => !(key in (query.params ?? {})) && isEqual(params[key], value))
+    .map(([key]) => key);
+  return keys.length ? { facet_exclude: [...new Set(keys)] } : {};
 }
 
 function serializeSort(sort: TSortModel, lookup: ColumnLookup): string[] {
