@@ -13,6 +13,7 @@ export const Emodel: EntityCoreTypeConfig<IEModel> = {
   group: EntityTypeGroup.Models,
   title: 'E-model',
   extendedType: ExtendedEntitiesTypeDict.Emodel,
+  isDeletable: true,
   type: EntityTypeDict.Emodel,
   slug: EntitySlug.EModel,
   api: {

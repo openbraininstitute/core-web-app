@@ -28,6 +28,7 @@ export const SingleNeuronSynaptome: EntityCoreTypeConfig<ISingleNeuronSynaptome>
   title: 'Synaptome (legacy)',
   legacy: true,
   extendedType: ExtendedEntitiesTypeDict.SingleNeuronSynaptome,
+  isDeletable: true,
   type: EntityTypeDict.SingleNeuronSynaptome,
   slug: EntitySlug.SingleNeuronSynaptome,
   api: {

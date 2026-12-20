@@ -15,6 +15,7 @@ export const IonChannelModel: EntityCoreTypeConfig<IIonChannelModel> = {
   group: EntityTypeGroup.Models,
   title: 'Ion channel model',
   extendedType: ExtendedEntitiesTypeDict.IonChannelModel,
+  isDeletable: true,
   type: EntityTypeDict.IonChannelModel,
   slug: EntitySlug.IonChannelModel,
   api: {

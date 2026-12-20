@@ -43,6 +43,7 @@ export const SynthesizedCellMorphology: EntityCoreTypeConfig<
   group: EntityTypeGroup.Models,
   title: 'Synthesized morphology',
   extendedType: ExtendedEntitiesTypeDict.SynthesizedCellMorphology,
+  isDeletable: true,
   type: EntityTypeDict.CellMorphology,
   slug: EntitySlug.CellMorphology,
   api: {

@@ -20,6 +20,7 @@ export const IonChannelRecording: EntityCoreTypeConfig<IElectricalCellRecording>
   group: EntityTypeGroup.Experimental,
   title: 'Ion channel electrophysiology',
   extendedType: ExtendedEntitiesTypeDict.IonChannelRecording,
+  isDeletable: true,
   type: EntityTypeDict.IonChannelRecording,
   slug: EntitySlug.IonChannelRecording,
   api: {
