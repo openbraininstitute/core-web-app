@@ -54,8 +54,7 @@ const SHOW_ALL: TVisibility = {
   onlySelected: false,
 };
 const FILE_TITLES = ['3D View', 'Arbors'] as const;
-const PANEL_TITLES = ['Statistics', 'Selection'] as const;
-const SIDE_FLOORS = [PANEL_FLOORS[1], PANEL_FLOORS[0]] as const;
+const PANEL_TITLES = ['Selection', 'Statistics'] as const;
 
 function Note({ children }: { children: ReactNode }) {
   return (
@@ -65,15 +64,15 @@ function Note({ children }: { children: ReactNode }) {
   );
 }
 
-/** The panel's statistics over the selection, and the bars the columns shut into. */
+/** The panel's selection over its statistics, and the bars the columns shut into. */
 function PanelPortals({
   sidePanel,
-  statistics,
   selected,
+  statistics,
 }: {
   sidePanel: ResultsSidePanel;
-  statistics: ReactNode;
   selected: ReactNode;
+  statistics: ReactNode;
 }) {
   return (
     <>
@@ -82,10 +81,9 @@ function PanelPortals({
         createPortal(
           <StackedPanes
             split={StackedSplit.Panel}
-            floors={SIDE_FLOORS}
-            top={{ title: PANEL_TITLES[0], boxClassName: 'p-3', content: statistics }}
-            bottom={{
-              title: PANEL_TITLES[1],
+            floors={PANEL_FLOORS}
+            top={{
+              title: PANEL_TITLES[0],
               boxClassName: 'overflow-y-auto p-3',
               content: (
                 <div className="flex min-h-full flex-col" data-testid="spiny-selection-pane">
@@ -93,6 +91,7 @@ function PanelPortals({
                 </div>
               ),
             }}
+            bottom={{ title: PANEL_TITLES[1], boxClassName: 'p-3', content: statistics }}
           />,
           sidePanel.target
         )}
@@ -110,7 +109,7 @@ function PanelPortals({
   );
 }
 
-/** A skeletonized morphology with spines: its 3D view over its arbors, and the statistics over the selection in the side panel. */
+/** A skeletonized morphology with spines: its 3D view over its arbors, and the selection over the statistics in the side panel. */
 export function SpinyMorphologyPanes({
   morphologyId,
   sourceBytes,
@@ -249,7 +248,7 @@ export function SpinyMorphologyPanes({
         }}
       />
       {sidePanel && (
-        <PanelPortals sidePanel={sidePanel} statistics={statistics} selected={selected} />
+        <PanelPortals sidePanel={sidePanel} selected={selected} statistics={statistics} />
       )}
     </>
   );
