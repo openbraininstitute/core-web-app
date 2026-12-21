@@ -92,7 +92,7 @@ export default function Layout({ children, params }: Props) {
           </div>
           <div
             id="workspace-body"
-            className="secondary-scrollbar w-full overflow-x-hidden overflow-y-auto pb-2 [grid-area:main]"
+            className="secondary-scrollbar w-full overflow-x-hidden overflow-y-auto pt-3 pb-5 [grid-area:main]"
           >
             <Suspense fallback={<Skeleton className="h-full w-full rounded-2xl" />}>
               <ProjectGate params={params}>{children}</ProjectGate>

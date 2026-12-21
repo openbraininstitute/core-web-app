@@ -13,19 +13,14 @@ import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { config } from '@/config';
 import { WorkspaceMainPages } from '@/constants';
 import { logbookFlag, useFlag } from '@/features/feature-flags';
-import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { useIsProjectAccessGranted } from '@/ui/hooks/use-project-access';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { LinkPending } from '@/ui/molecules/link-pending';
-import {
-  AiButton,
-  TOOLBAR_CIRCLE,
-  TOOLBAR_CIRCLE_IDLE,
-  TOOLBAR_CIRCLE_SIZE,
-} from '@/ui/segments/ai/button';
+import { AiButton } from '@/ui/segments/ai/button';
 import { Wallet } from '@/ui/segments/project/balance';
 import { SpaceSwitcher } from '@/ui/segments/workspaces/space-switcher';
+import { ToolbarTooltip } from '@/ui/segments/workspaces/toolbar-tooltip';
 import { keyBuilder as userKeyBuilder } from '@/ui/use-query-keys/user';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
@@ -38,60 +33,50 @@ const FeedbackModal = dynamic(() => import('@/ui/segments/feedbacks/feedback-mod
   ssr: false,
 });
 
-type TSection = {
-  key: string;
+type TToolbarTab = {
   id: string;
   title: string;
   path: string;
   section: string;
 };
 
-const SECTIONS: TSection[] = [
+const COURSE_TAB_ID = 'workspace-course';
+const LOGBOOK_TAB_ID = 'workspace-logbook';
+
+const TABS: TToolbarTab[] = [
   {
-    key: 'learn',
     id: 'workspace-learn',
     title: 'Learn',
     path: WorkspaceMainPages.Learn,
-    section: 'learn',
+    section: WorkspaceMainPages.Learn,
   },
   {
-    key: 'data',
     id: 'workspace-explore-data',
     title: 'Data',
     path: WorkspaceMainPages.Data,
     section: WorkspaceMainPages.Data,
   },
   {
-    key: 'workflows',
     id: 'workspace-workflows',
     title: 'Workflows',
     path: WorkspaceMainPages.Workflows,
     section: WorkspaceMainPages.Workflows,
   },
   {
-    key: 'notebooks',
     id: 'workspace-notebooks',
     title: 'Notebooks',
     path: `notebooks/browse/${ExtendedEntitiesTypeDict.AnalysisNotebookTemplate}`,
     section: 'notebooks',
   },
+  { id: COURSE_TAB_ID, title: 'Courses', path: 'course', section: 'course' },
   {
-    key: 'course',
-    id: 'workspace-course',
-    title: 'Courses',
-    path: 'course',
-    section: 'course',
-  },
-  {
-    key: 'reports',
     id: 'workspace-reports',
     title: 'Reports',
     path: WorkspaceMainPages.Reports,
-    section: 'reports',
+    section: WorkspaceMainPages.Reports,
   },
   {
-    key: 'logbook',
-    id: 'workspace-logbook',
+    id: LOGBOOK_TAB_ID,
     title: 'Logbook',
     path: WorkspaceMainPages.Logbook,
     section: WorkspaceMainPages.Logbook,
@@ -100,22 +85,22 @@ const SECTIONS: TSection[] = [
 
 const HOME_SECTIONS = [
   '',
-  'overview',
   'team',
   'credits',
   'activities',
   'tutorials',
   'quick-access',
+  'ai-assistants',
 ];
 
 const TAB =
-  'group relative flex h-full shrink-0 items-center px-4 has-[[data-pending]]:animate-pulse text-[14px] font-medium text-neutral-600 transition-colors hover:text-primary-9 select-none outline-none focus-visible:text-primary-9 max-[1100px]:px-2.5 max-md:w-full max-md:justify-center max-md:px-1 max-md:text-[min(15px,3.75vw)]';
+  'group relative flex h-full shrink-0 items-center px-4 has-[[data-pending]]:animate-pulse text-[14px] font-medium text-neutral-4 transition-colors hover:text-primary-9 select-none outline-none focus-visible:text-primary-9 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-8 max-[1100px]:px-2.5 max-[900px]:px-1.5 max-md:w-full max-md:justify-center max-md:px-1 max-md:text-[min(15px,3.75vw)]';
 const TAB_ON =
   'text-primary-9 font-semibold after:absolute after:inset-x-3 after:-bottom-px after:h-[3px] after:rounded-t-full after:bg-primary-9 max-md:after:inset-x-1 max-md:after:top-0 max-md:after:bottom-auto max-md:after:rounded-t-none max-md:after:rounded-b-full';
 
-function Tab({ on, title, children }: { on: boolean; title: string; children: ReactNode }) {
+function Tab({ on, children }: { on: boolean; children: ReactNode }) {
   return (
-    <span className="group relative flex h-full max-md:min-w-0 max-md:flex-auto" title={title}>
+    <span className="group relative flex h-full max-md:min-w-0 max-md:flex-auto">
       {children}
       {!on && (
         <span className="bg-primary-3 pointer-events-none absolute inset-x-3 -bottom-px h-[3px] scale-x-0 rounded-t-full transition-transform duration-200 group-hover:scale-x-100 max-md:hidden" />
@@ -124,7 +109,7 @@ function Tab({ on, title, children }: { on: boolean; title: string; children: Re
   );
 }
 
-/** The project's top toolbar: switcher at the left, sections as tabs in the middle, credits, feedback and the assistant at the right. */
+/** The top toolbar of a project's pages. */
 export function ProjectToolbar() {
   const { virtualLabId, projectId } = useWorkspace();
   const pathname = usePathname();
@@ -152,32 +137,31 @@ export function ProjectToolbar() {
   const isCourseTemplate =
     !!virtualLab?.course && virtualLab.course.template_project_id === projectId;
 
-  const sections = SECTIONS.filter(({ key }) => {
-    if (key === 'logbook') return logbook;
-    if (key === 'course') return isLabAdmin && isCourseTemplate;
+  const tabs = TABS.filter(({ id }) => {
+    if (id === LOGBOOK_TAB_ID) return logbook;
+    if (id === COURSE_TAB_ID) return isLabAdmin && isCourseTemplate;
     return true;
   });
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
-  const breakpoint = useDefaultBreakpoint();
 
   return (
-    <header className="flex h-16 w-full items-stretch gap-5 border-b border-[#cfd5df] bg-white px-4 max-md:h-14 max-md:gap-2 max-md:px-3">
+    <header className="flex h-16 w-full items-stretch gap-5 border-b border-neutral-2 bg-white px-4 max-md:h-14 max-md:gap-2 max-md:px-3">
       <div className="flex min-w-0 flex-1 basis-0 items-center max-md:h-14">
-        <div className="flex min-w-0 flex-1 [&>div]:max-w-full [&>div]:min-w-0">
-          <SpaceSwitcher className="w-[26rem] max-w-full min-w-0" plain />
-        </div>
+        <SpaceSwitcher className="w-[26rem] max-w-full min-w-0" />
       </div>
       <nav
         aria-label="Project"
-        className="flex shrink-0 items-stretch justify-center max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:h-[calc(3.5rem+env(safe-area-inset-bottom))] max-md:border-t max-md:border-[#cfd5df] max-md:bg-white max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-[0_-4px_14px_rgb(20_40_90/0.06)]"
+        className="flex shrink-0 items-stretch justify-center max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:h-[calc(3.5rem+env(safe-area-inset-bottom))] max-md:border-t max-md:border-neutral-2 max-md:bg-white max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-[0_-4px_14px] max-md:shadow-primary-9/6"
       >
         <HydrateWrapper>
-          <Tab on={homeOn} title="Home">
+          <Tab on={homeOn}>
             <Link
               id="workspace-home"
+              data-testid="workspace-home"
               prefetch={prefetch}
               href={`${base}/`}
               aria-label="Home"
+              aria-current={homeOn ? 'page' : undefined}
               className={cn(TAB, homeOn && TAB_ON)}
             >
               <LinkPending />
@@ -185,14 +169,16 @@ export function ProjectToolbar() {
               <span className="max-md:hidden">Home</span>
             </Link>
           </Tab>
-          {sections.map(({ key, id, title, path, section }) => {
+          {tabs.map(({ id, title, path, section }) => {
             const on = active === section;
             return (
-              <Tab key={key} on={on} title={title}>
+              <Tab key={id} on={on}>
                 <Link
                   id={id}
+                  data-testid={id}
                   prefetch={prefetch}
                   href={`${base}/${path}`}
+                  aria-current={on ? 'page' : undefined}
                   className={cn(TAB, on && TAB_ON)}
                 >
                   <LinkPending />
@@ -204,34 +190,22 @@ export function ProjectToolbar() {
         </HydrateWrapper>
       </nav>
 
-      <div className="flex min-w-0 flex-1 basis-0 items-center justify-end gap-1.5 max-md:h-14 max-md:flex-none">
+      <div className="flex min-w-0 flex-1 basis-0 items-center justify-end max-md:h-14 max-md:flex-none">
         <HydrateWrapper>
-          <Wallet plain />
-          <span className="ml-1.5 flex items-center gap-2">
+          <Wallet />
+          <ToolbarTooltip label="Send Feedback">
             <Button
               variant="icon"
               id="workspace-feedbacks"
               data-testid="workspace-feedbacks"
-              title="Feedback"
-              aria-label="Feedback"
+              aria-label="Send Feedback"
               onClick={() => setIsFeedbackOpen(true)}
-              className={cn(
-                TOOLBAR_CIRCLE,
-                TOOLBAR_CIRCLE_IDLE,
-                'group p-0 text-neutral-600',
-                breakpoint === 'xl' ? TOOLBAR_CIRCLE_SIZE.xl : TOOLBAR_CIRCLE_SIZE.other
-              )}
+              className="text-primary-9 hover:text-primary-7 size-10 border-0 bg-transparent p-0 shadow-none hover:bg-transparent"
             >
-              <RiChat3Line
-                aria-hidden
-                className={cn(
-                  'group-hover:text-primary-9 transition-colors',
-                  breakpoint === 'xl' ? 'size-[22px]' : 'size-5'
-                )}
-              />
+              <RiChat3Line aria-hidden className="size-5 xl:size-[22px]" />
             </Button>
-            <AiButton />
-          </span>
+          </ToolbarTooltip>
+          <AiButton />
         </HydrateWrapper>
       </div>
       {isFeedbackOpen && (

@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import dynamic from 'next/dynamic';
 
 import { IconSpinner } from '@/components/icons/spinner';
@@ -33,34 +33,39 @@ export function Container() {
     setState(next);
   }
 
-  if (isCollapsed) return null;
-
   return (
-    <motion.div
-      id="workspace-ai"
-      {...{ [DISMISSABLE_ATTRIBUTE]: '' }}
-      className={cn(
-        styles.aiPanel,
-        'text-primary-9 [grid-area:ai] z-[30] mb-2 mr-3 outline outline-1 outline-[#ddd] [outline-offset:-1px] bg-white [transition:none]',
-        isFullscreen ? 'rounded-lg!' : 'rounded-2xl!'
+    <AnimatePresence>
+      {!isCollapsed && (
+        <motion.div
+          key="ai-panel"
+          id="workspace-ai"
+          {...{ [DISMISSABLE_ATTRIBUTE]: '' }}
+          className={cn(
+            styles.aiPanel,
+            'text-primary-9 [grid-area:ai] mt-3 mb-5 max-w-[calc(100vw-20px)] [transition:none]',
+            isFullscreen ? 'z-50' : 'z-35'
+          )}
+          initial={{ width: 0, marginRight: 0 }}
+          animate={{ width: 400, marginRight: 10.5 }}
+          exit={{ width: 0, marginRight: 0 }}
+          transition={{ duration: 0.25, ease: 'easeInOut' }}
+        >
+          <div className="relative flex h-full w-full flex-col overflow-visible rounded-lg">
+            <HydrateWrapper key="ai-assistant">
+              <AiAssistant
+                section="explore"
+                fullscreen={isFullscreen}
+                onFullscreenToggle={() =>
+                  updateState(isFullscreen ? PanelState.Expanded : PanelState.Fullscreen)
+                }
+                aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                onClose={() => updateState(PanelState.Collapsed)}
+              />
+            </HydrateWrapper>
+          </div>
+        </motion.div>
       )}
-      animate={{ width: '400px' }}
-      initial={false}
-      transition={{ duration: 0.3, ease: 'easeInOut' }}
-    >
-      <div className="relative flex h-full w-full flex-col overflow-visible rounded-lg">
-        <HydrateWrapper key="ai-assistant">
-          <AiAssistant
-            section="explore"
-            fullscreen={isFullscreen}
-            onFullscreenToggle={() =>
-              updateState(isFullscreen ? PanelState.Expanded : PanelState.Fullscreen)
-            }
-            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-          />
-        </HydrateWrapper>
-      </div>
-    </motion.div>
+    </AnimatePresence>
   );
 }
 

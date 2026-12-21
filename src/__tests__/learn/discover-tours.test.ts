@@ -15,4 +15,19 @@ describe('OnboardingDiscoverSteps', () => {
     expect(selectors()).not.toContain('#workspace-ai');
     expect(selectors().at(-1)).toBe('#workspace-ai-button');
   });
+
+  it('steps through the project toolbar from left to right', () => {
+    expect(selectors()).toEqual([
+      '#workspace-switcher',
+      '#workspace-home',
+      '#workspace-learn',
+      '#workspace-explore-data',
+      '#workspace-workflows',
+      '#workspace-notebooks',
+      '#workspace-reports',
+      '#workspace-project-credits',
+      '#workspace-feedbacks',
+      '#workspace-ai-button',
+    ]);
+  });
 });

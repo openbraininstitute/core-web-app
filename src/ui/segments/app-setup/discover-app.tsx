@@ -60,11 +60,11 @@ function QuitOnboardingOnClickOutside({
 
 export function AppOnboardingProvider({ children }: { children: ReactNode }) {
   const { mutate: updateBackend } = useUpdateOnboardingStatus();
-  const tours = OnboardingDiscoverSteps;
 
   const onSkipOrComplete = (tour: string | null, step?: number, action?: TTourAction) => {
     if (!tour) return;
-    const isComplete = (tours.find((o) => o.tour === tour)?.steps.length ?? 0) - 1 === step;
+    const isComplete =
+      (OnboardingDiscoverSteps.find((o) => o.tour === tour)?.steps.length ?? 0) - 1 === step;
     updateBackend({
       tour: tour as TOnboardingFeature,
       current_step: step,
@@ -87,7 +87,7 @@ export function AppOnboardingProvider({ children }: { children: ReactNode }) {
       <OnboardingSteps
         showNextStep
         disableConsoleLogs
-        steps={tours}
+        steps={OnboardingDiscoverSteps}
         shadowRgb="63, 92, 139"
         shadowOpacity="0.8"
         cardComponent={OnboardingDiscoverCard}
@@ -215,9 +215,11 @@ export const OnboardingDiscoverSteps: Tour[] = [
       },
       {
         icon: null,
-        title: 'Project credits',
-        content: <>View your remaining project credits and transfer credits between projects.</>,
-        selector: '#workspace-project-credits',
+        title: 'Project home',
+        content: (
+          <>View your project’s latest activities, manage project credits and invite new members.</>
+        ),
+        selector: '#workspace-home',
         side: 'bottom',
         showControls: true,
         blockKeyboardControl: true,
@@ -226,12 +228,10 @@ export const OnboardingDiscoverSteps: Tour[] = [
       },
       {
         icon: null,
-        title: 'Project home',
-        content: (
-          <>View your project’s latest activities, manage project credits and invite new members.</>
-        ),
-        selector: '#workspace-home',
-        side: 'bottom',
+        title: 'Learn',
+        content: <>Find what you need to get started: tutorial videos and a glossary.</>,
+        selector: '#workspace-learn',
+        side: 'bottom-right',
         showControls: true,
         blockKeyboardControl: true,
         pointerPadding: 4,
@@ -305,9 +305,25 @@ export const OnboardingDiscoverSteps: Tour[] = [
       },
       {
         icon: null,
-        title: 'Learn',
-        content: <>Find what you need to get started: tutorial videos and a glossary.</>,
-        selector: '#workspace-learn',
+        title: 'Project credits',
+        content: <>View your remaining project credits and transfer credits between projects.</>,
+        selector: '#workspace-project-credits',
+        side: 'bottom-right',
+        showControls: true,
+        blockKeyboardControl: true,
+        pointerPadding: 4,
+        pointerRadius: 25,
+      },
+      {
+        icon: null,
+        title: 'Feedback',
+        content: (
+          <>
+            Your feedback is really useful to us. Tell us what works, what doesn’t and what you’d
+            like to see next.
+          </>
+        ),
+        selector: '#workspace-feedbacks',
         side: 'bottom-right',
         showControls: true,
         blockKeyboardControl: true,

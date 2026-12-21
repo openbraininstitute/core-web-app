@@ -37,6 +37,7 @@ import {
   type TActiveSection as TVirtualLabActiveSection,
   VirtualLabContent,
 } from '@/ui/segments/workspaces/space-manager/sections/virtual-lab';
+import { closeSpaceSwitcher } from '@/ui/segments/workspaces/space-switcher/event';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
@@ -461,12 +462,13 @@ export function WorkspaceManagerModal({
         <GoToProjectLink
           targetVirtualLabId={x.targetVirtualLabId}
           targetProjectId={x.targetProjectId}
-          onNavigate={() =>
+          onNavigate={() => {
             mutateRecentWorkspace.mutate({
               virtualLabId: x.targetVirtualLabId,
               projectId: x.targetProjectId,
-            })
-          }
+            });
+            closeSpaceSwitcher();
+          }}
         />
       )
     )
