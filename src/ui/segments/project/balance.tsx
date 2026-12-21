@@ -37,7 +37,7 @@ export function Wallet() {
         id="workspace-project-credits"
         href={`${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/credits`}
         aria-disabled={isLoading || isError}
-        className="group/credits text-primary-9 hover:text-primary-7 relative flex bg-white h-10 shrink-0 items-center px-2 text-[17px] font-bold transition-colors select-none has-[[data-pending]]:animate-pulse max-md:text-[15px]"
+        className="group/credits text-neutral-4 hover:text-primary-9 focus-visible:text-primary-9 relative flex bg-white h-10 shrink-0 items-center px-2 text-[17px] font-bold transition-colors select-none has-[[data-pending]]:animate-pulse max-md:text-[15px]"
       >
         <LinkPending />
         {isError ? (

@@ -200,7 +200,7 @@ export function ProjectToolbar() {
               data-testid="workspace-feedbacks"
               aria-label="Send Feedback"
               onClick={() => setIsFeedbackOpen(true)}
-              className="text-primary-9 hover:text-primary-7 size-10 border-0 bg-transparent p-0 shadow-none hover:bg-transparent"
+              className="text-neutral-4 hover:text-primary-9 focus-visible:text-primary-9 size-10 border-0 bg-transparent p-0 shadow-none hover:bg-transparent"
             >
               <RiChat3Line aria-hidden className="size-5 xl:size-[22px]" />
             </Button>
