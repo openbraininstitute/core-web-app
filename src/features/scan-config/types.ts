@@ -194,6 +194,7 @@ export const ScanConfigUIElementDict = {
   FloatParameterSweep: 'float_parameter_sweep',
   IntParameterSweep: 'int_parameter_sweep',
   Reference: 'reference',
+  ReferenceRequired: 'reference_required',
   EntityPropertyDropdown: 'entity_property_dropdown',
   NeuronIds: 'neuron_ids',
   BooleanInput: 'boolean_input',
@@ -467,20 +468,26 @@ export interface TIonChannelModelProperties extends TBlockElement {
   ui_element: typeof ScanConfigUIElementDict.IonChannelModelProperties;
 }
 
+type ReferenceBranch = {
+  title?: string;
+  allowed_block_types?: Array<string>;
+  properties?: { type?: { const?: string } };
+  [key: string]: unknown;
+};
+
 export interface Reference extends TBlockElement {
   ui_element: typeof ScanConfigUIElementDict.Reference;
   reference_types: Array<string>;
   /** Identifies a tag-specific default. */
   reference_tag?: string;
-  anyOf?: Array<
-    | {
-        title?: string;
-        allowed_block_types?: Array<string>;
-        properties?: { type?: { const?: string } };
-        [key: string]: unknown;
-      }
-    | { type: 'null' }
-  >;
+  anyOf?: Array<ReferenceBranch | { type: 'null' }>;
+}
+
+/** A reference with no default option and no empty value: the field is required. */
+export interface ReferenceRequired extends TBlockElement {
+  ui_element: typeof ScanConfigUIElementDict.ReferenceRequired;
+  reference_types: Array<string>;
+  anyOf?: Array<ReferenceBranch>;
 }
 
 export interface EntityPropertyDropdown extends TBlockElement {
@@ -847,6 +854,7 @@ export type ParamSchema =
   | TSelectEFeaturesByProtocol
   | TIonChannelModelProperties
   | Reference
+  | ReferenceRequired
   | NeuronIds
   | EntityPropertyDropdown
   | BooleanInput

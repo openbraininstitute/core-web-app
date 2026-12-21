@@ -13,6 +13,7 @@ const ONE_CONTROL_KINDS: ReadonlySet<TFieldKind> = new Set<TFieldKind>([
   ScanConfigUIElementDict.FloatOptional,
   ScanConfigUIElementDict.BooleanInput,
   ScanConfigUIElementDict.Stochasticity,
+  ScanConfigUIElementDict.ReferenceRequired,
 ]);
 
 /**

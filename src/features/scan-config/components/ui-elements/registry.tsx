@@ -296,6 +296,34 @@ function ReferenceField({
   );
 }
 
+function ReferenceRequiredField({
+  paramSchema,
+  value,
+  setValue,
+  disabled,
+  schema,
+  selectedEntry,
+  controlId,
+  controlAria,
+}: TFieldOf<typeof ScanConfigUIElementDict.ReferenceRequired>) {
+  return (
+    <Reference
+      required
+      id={controlId}
+      aria={controlAria}
+      placeholder={`Select ${paramSchema.title.toLowerCase()}`}
+      schema={schema}
+      referenceSchema={paramSchema}
+      value={isPlainObject(value) && typeof value.block_name === 'string' ? value.block_name : null}
+      disabled={disabled}
+      omit={selectedEntry ? [selectedEntry] : []}
+      onChange={(block_name: string | null, block_dict_name: string | null) => {
+        if (block_name !== null) setValue({ block_name, block_dict_name });
+      }}
+    />
+  );
+}
+
 function NeuronIdsField({ value, setValue, disabled }: TFieldProps) {
   return (
     <NeuronIds
@@ -922,6 +950,7 @@ const TYPED_FIELD_REGISTRY: TTypedFieldRegistry = {
   [ScanConfigUIElementDict.FloatOptional]: FloatOptionalField,
   [ScanConfigUIElementDict.FloatInput]: FloatInputField,
   [ScanConfigUIElementDict.Reference]: ReferenceField,
+  [ScanConfigUIElementDict.ReferenceRequired]: ReferenceRequiredField,
   [ScanConfigUIElementDict.NeuronIds]: NeuronIdsField,
   [ScanConfigUIElementDict.EntityPropertyDropdown]: EntityPropertyDropdownField,
   [ScanConfigUIElementDict.BooleanInput]: BooleanInputField,

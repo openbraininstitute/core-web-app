@@ -14,12 +14,14 @@ import {
 } from '../hooks/schema';
 import { scanConfigHeldTestId } from '../utils';
 
+import type { TControlAria } from '@/features/scan-config/components/ui-elements/registry';
 import type { ConfigSchema } from '@/features/scan-config/types';
 
 const DEFAULT_SENTINEL = '__default_as_null__';
 
 /**
- * dropdown for picking another block as a reference (the `reference` ui_element)
+ * dropdown for picking another block as a reference (the `reference` and `reference_required`
+ * ui_elements; `required` is the second: no default option, no empty value, never hidden)
  *
  * it resolves its options from the field's `reference_types` in two steps, both schema-driven:
  *
@@ -104,14 +106,25 @@ export function Reference({
   schema,
   referenceSchema,
   omit = [],
+  required = false,
+  placeholder,
+  id,
+  aria,
 }: {
   schema: ConfigSchema;
-  referenceSchema: ReferenceSchema;
+  referenceSchema: Pick<ReferenceSchema, 'reference_types' | 'reference_tag'>;
   value: string | null;
+  /** With `required`, only called with a chosen block, never with `null`. */
   onChange: (block_name: string | null, block_dict_name: string | null) => void;
   disabled: boolean;
   /** block names to exclude from the dropdown (e.g. a combined set excluding itself) */
   omit?: string[];
+  /** No default option: an empty value shows `placeholder`. */
+  required?: boolean;
+  placeholder?: string;
+  /** the id the field's label points at */
+  id?: string;
+  aria?: TControlAria;
 }) {
   /** Ties this select's options to this select: antd leaves every dropdown it has
    * opened in the page, so an option is otherwise indistinguishable from the same
@@ -151,7 +164,7 @@ export function Reference({
 
   const entriesByDictionary = useDictionaryEntries([...matchingConfigKeys]);
 
-  if (!schema || !isReferenceFieldVisible(referenceSchema, schema)) return null;
+  if (!schema || (!required && !isReferenceFieldVisible(referenceSchema, schema))) return null;
 
   // build dropdown options from all matching dictionaries
   const options: Array<{ label: string; value: string }> = [];
@@ -173,12 +186,12 @@ export function Reference({
     }
   }
 
-  const defaultLabel = resolveDefaultReferenceLabel(referenceSchema, schema);
-
-  options.unshift({
-    label: defaultLabel,
-    value: DEFAULT_SENTINEL,
-  });
+  if (!required) {
+    options.unshift({
+      label: resolveDefaultReferenceLabel(referenceSchema, schema),
+      value: DEFAULT_SENTINEL,
+    });
+  }
 
   // if the ai suggested a value that is not in the options, add it
   if (typeof value === 'string' && !options.some((o) => o.value === value)) {
@@ -200,11 +213,16 @@ export function Reference({
 
   return (
     <Select
+      id={id}
+      {...aria}
       data-testid="scan-config-control"
       data-scan-config-options={dropdownId}
-      data-scan-config-block-element={ScanConfigUIElementDict.Reference}
+      data-scan-config-block-element={
+        required ? ScanConfigUIElementDict.ReferenceRequired : ScanConfigUIElementDict.Reference
+      }
       className="w-full"
       disabled={disabled}
+      placeholder={placeholder}
       labelRender={({ label, value: chosen }) =>
         chosen === DEFAULT_SENTINEL ? (
           label
@@ -226,7 +244,7 @@ export function Reference({
           newV === DEFAULT_SENTINEL ? null : findConfigKeyForValue(newV)
         )
       }
-      value={value ?? DEFAULT_SENTINEL}
+      value={value ?? (required ? undefined : DEFAULT_SENTINEL)}
       options={options}
     />
   );
