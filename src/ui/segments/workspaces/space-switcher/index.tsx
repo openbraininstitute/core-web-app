@@ -164,6 +164,7 @@ export function SpaceSwitcher({ className }: Props) {
     e.stopPropagation();
     if (!virtualLabId || !projectId) return;
     setIsExpanded(true);
+    if (breakpoint === 'mobile') return;
     makeTriggerWorkspaceConfigurationClickEvent({
       on: true,
       type: WorkspaceActions.ProjectPreview,
@@ -461,7 +462,7 @@ export function SpaceSwitcher({ className }: Props) {
               exit={{ opacity: 0, scaleY: 0.95 }}
               transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
               className={cn(
-                'border-neutral-2 absolute top-full left-0 z-50 w-full overflow-hidden rounded-tr-lg rounded-b-2xl border border-t-0 bg-white',
+                'border-neutral-2 absolute top-full left-0 z-50 w-full overflow-hidden md:min-w-[26rem] rounded-tr-lg rounded-b-2xl border border-t-0 bg-white',
                 'flex flex-col pt-1 pb-2 shadow-2xl',
                 'h-full max-h-[calc(100vh-5.5rem)] min-h-[calc(100vh-5.5rem)]',
                 'max-md:fixed max-md:inset-x-2 max-md:top-14 max-md:h-[70vh] max-md:min-h-0 max-md:w-auto',

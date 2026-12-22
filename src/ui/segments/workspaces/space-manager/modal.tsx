@@ -9,6 +9,7 @@ import { getProject } from '@/api/virtual-lab-svc/queries/project';
 import { setUserRecentWorkspace } from '@/api/virtual-lab-svc/queries/user';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { config } from '@/config';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { Button } from '@/ui/molecules/button';
 import { Modal } from '@/ui/molecules/modal';
 import {
@@ -318,7 +319,8 @@ export function WorkspaceManagerModal({
   );
 
   const [isContentExpanded, setIsContentExpanded] = useState(false);
-  const [switcherRight, setSwitcherRight] = useState<number | null>(null);
+  const [menuRight, setMenuRight] = useState<number | null>(null);
+  const phone = useMediaQuery('(max-width: 767px)');
   const activeVirtualLabId = targetVirtualLabId ?? virtualLabId;
 
   useEffect(() => {
@@ -376,35 +378,39 @@ export function WorkspaceManagerModal({
     isContentExpanded,
   });
 
+  const modalLeft = menuRight === null ? '25.85rem' : `${Math.ceil(menuRight + 3)}px`;
   const modalWidth = shouldUseFullWidth
-    ? 'calc(100vw - 25.1rem)'
-    : 'min(39rem, calc(100vw - 26.6rem))';
-
-  const modalLeft = switcherRight === null ? '25.85rem' : `${Math.ceil(switcherRight + 3)}px`;
-  const modalStyle: CSSProperties = shouldUseFullWidth
-    ? { left: modalLeft, right: 12, width: 'auto' }
-    : { left: modalLeft };
+    ? undefined
+    : `min(39rem, calc(100vw - ${modalLeft} - 12px))`;
+  const modalStyle: CSSProperties = match({ phone, shouldUseFullWidth })
+    .with({ phone: true }, () => ({ left: 8, right: 8, width: 'auto' }))
+    .with({ shouldUseFullWidth: true }, () => ({ left: modalLeft, right: 12, width: 'auto' }))
+    .otherwise(() => ({ left: modalLeft }));
 
   useLayoutEffect(() => {
-    const switcher = document.getElementById('workspace-switcher');
+    if (!open) return;
+    const anchors = ['virtual-lab-menu-content', 'workspace-switcher']
+      .map((id) => document.getElementById(id))
+      .filter((el) => el !== null);
 
-    const measureSwitcher = () => {
-      if (!switcher) return;
-      setSwitcherRight(switcher.getBoundingClientRect().right);
+    const measureMenu = () => {
+      const anchor = anchors.find((el) => el.isConnected);
+      if (!anchor) return;
+      setMenuRight(anchor.getBoundingClientRect().right);
     };
 
-    measureSwitcher();
+    measureMenu();
 
     const resizeObserver =
-      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureSwitcher);
-    if (resizeObserver && switcher) resizeObserver.observe(switcher);
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measureMenu);
+    for (const el of anchors) resizeObserver?.observe(el);
 
-    window.addEventListener('resize', measureSwitcher);
+    window.addEventListener('resize', measureMenu);
     return () => {
       resizeObserver?.disconnect();
-      window.removeEventListener('resize', measureSwitcher);
+      window.removeEventListener('resize', measureMenu);
     };
-  }, []);
+  }, [open]);
 
   const onClose = () => {
     makeTriggerWorkspaceConfigurationClickEvent({ on: false, data: null, type: null });
@@ -481,7 +487,9 @@ export function WorkspaceManagerModal({
       open={open}
       size="lg"
       onClose={onClose}
-      width={shouldUseFullWidth ? undefined : modalWidth}
+      width={phone ? undefined : modalWidth}
+      zIndex={phone ? 1002 : undefined}
+      maxWidth={phone ? 'none' : undefined}
       className="top-3 h-full min-h-[400px] translate-0 transform-none! overflow-hidden rounded-2xl bg-zinc-100"
       animation="fade"
       maxHeight="calc(100vh - 5.5rem + 55px)"

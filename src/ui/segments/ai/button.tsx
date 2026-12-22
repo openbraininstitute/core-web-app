@@ -1,7 +1,7 @@
 'use client';
 
 import { DISMISSABLE_ATTRIBUTE } from '@/hooks/use-dismiss-on-outside-interaction';
-import { usePanelState } from '@/ui/segments/ai/hooks';
+import { useCloseAssistant, usePanelState } from '@/ui/segments/ai/hooks';
 import { PanelState } from '@/ui/segments/ai/types';
 import { ToolbarTooltip } from '@/ui/segments/workspaces/toolbar-tooltip';
 import { cn } from '@/utils/css-class';
@@ -26,6 +26,7 @@ function Stars() {
 /** The toolbar's AI button: opens and closes the assistant's panel. */
 export function AiButton() {
   const { isCollapsed, setState } = usePanelState();
+  const { requestClose } = useCloseAssistant(() => setState(PanelState.Collapsed));
   const label = isCollapsed ? 'Open AI Assistant' : 'Close AI Assistant';
   return (
     <ToolbarTooltip label={label}>
@@ -33,7 +34,7 @@ export function AiButton() {
         type="button"
         id="workspace-ai-button"
         {...{ [DISMISSABLE_ATTRIBUTE]: '' }}
-        onClick={() => setState(isCollapsed ? PanelState.Expanded : PanelState.Collapsed)}
+        onClick={() => (isCollapsed ? setState(PanelState.Expanded) : requestClose())}
         aria-label={label}
         aria-expanded={!isCollapsed}
         data-testid="ai-assistant-open-button"

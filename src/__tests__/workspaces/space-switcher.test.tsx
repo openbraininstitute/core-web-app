@@ -9,6 +9,8 @@ import {
 import { SpaceSwitcher } from '@/ui/segments/workspaces/space-switcher';
 import { closeSpaceSwitcher } from '@/ui/segments/workspaces/space-switcher/event';
 
+const breakpoint = vi.hoisted(() => ({ value: 'l' }));
+
 const VLAB = '11111111-1111-1111-1111-111111111111';
 const PROJECT = '22222222-2222-2222-2222-222222222222';
 
@@ -31,6 +33,7 @@ vi.mock('@/api/virtual-lab-svc/queries/user', () => ({
   getUserProfile: async () => ({ profile: { first_name: 'A', last_name: 'B' } }),
 }));
 vi.mock('@/ui/segments/workspaces/space-switcher/item', () => ({ Item: () => null }));
+vi.mock('@/ui/hooks/create-break-point', () => ({ useDefaultBreakpoint: () => breakpoint.value }));
 
 const onPanel = vi.fn();
 
@@ -39,7 +42,10 @@ function Panel() {
   return null;
 }
 
-afterEach(() => onPanel.mockClear());
+afterEach(() => {
+  onPanel.mockClear();
+  breakpoint.value = 'l';
+});
 
 it.each([
   ['current-virtual-lab-name', WorkspaceActions.VirtualLabConfiguration],
@@ -63,6 +69,20 @@ it.each([
   await waitFor(() => expect(screen.queryByTestId('toggle-workspace-panel')).toBeNull());
   expect(button).toHaveAttribute('aria-expanded', 'false');
   expect(onPanel).toHaveBeenLastCalledWith(false);
+});
+
+it('on a phone, the project name opens only the dropdown', async () => {
+  breakpoint.value = 'mobile';
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SpaceSwitcher className="" />
+      <Panel />
+    </QueryClientProvider>
+  );
+  const button = await screen.findByTestId('current-project-name');
+  fireEvent.click(button);
+  expect(button).toHaveAttribute('aria-expanded', 'true');
+  expect(onPanel).not.toHaveBeenCalledWith(WorkspaceActions.ProjectPreview);
 });
 
 it('shows the full project name on hover only when it is cut short', async () => {

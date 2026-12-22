@@ -6,9 +6,11 @@ import {
   defaultFlags,
   FEATURE_FLAGS_COOKIE,
 } from '@/features/feature-flags/config';
+import { AiAssistant } from '@/services/ai-agent/assistant';
 import { PanelState } from '@/ui/segments/ai/types';
 
 const panelStateAtom = atom<PanelState>(PanelState.Collapsed);
+const closeConfirmOpenAtom = atom(false);
 
 function readPanelStateFromCookie(): PanelState {
   if (typeof document === 'undefined') return PanelState.Collapsed;
@@ -71,4 +73,19 @@ export function usePanelState() {
     isExpanded: state === PanelState.Expanded,
     isFullscreen: state === PanelState.Fullscreen,
   };
+}
+
+/** Closes the assistant at once while it is idle, and asks first while a reply is coming in. */
+export function useCloseAssistant(onClose: () => void) {
+  const [confirmOpen, setConfirmOpen] = useAtom(closeConfirmOpenAtom);
+  const requestClose = () => {
+    if (AiAssistant.chat.status.get() === 'ready') onClose();
+    else setConfirmOpen(true);
+  };
+  const confirmClose = () => {
+    setConfirmOpen(false);
+    onClose();
+  };
+  const cancelClose = () => setConfirmOpen(false);
+  return { confirmOpen, requestClose, confirmClose, cancelClose };
 }
