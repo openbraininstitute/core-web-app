@@ -31,3 +31,7 @@ export type TSessionPanelProps = {
 };
 
 export const KernelState = { Busy: 'busy', Starting: 'starting', Idle: 'idle' } as const;
+
+export type TJupyterHubSessions = ReturnType<
+  typeof import('@/features/notebooks/hooks/use-run-notebook').useJupyterHubSessions
+>;
