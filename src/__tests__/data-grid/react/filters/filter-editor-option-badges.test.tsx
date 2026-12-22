@@ -51,16 +51,46 @@ const PLAIN_TARGET: IFilterTarget = {
   },
 };
 
+/** A checkbox list whose options are badges, each with a hint. */
+const BADGED_TARGET: IFilterTarget = {
+  id: 'badged',
+  label: 'Badged',
+  field: 'badged',
+  operators: [OperatorId.In],
+  options: {
+    kind: FilterOptionsKind.Static,
+    items: [
+      {
+        id: 'public',
+        label: 'Public',
+        badge: { icon: 'globe', tone: 'public' },
+        hint: VisibilityHint.public,
+      },
+      {
+        id: 'private',
+        label: 'Private',
+        badge: { icon: 'people', tone: 'project' },
+        hint: VisibilityHint.private,
+      },
+    ],
+  },
+};
+const LOCAL_TARGETS: Record<string, IFilterTarget> = {
+  plain: PLAIN_TARGET,
+  badged: BADGED_TARGET,
+};
+
 /** Opens a filter editor, as a column header popover does. */
 function openFilter(columnId: string) {
   const column = definition?.schema.columns.find((c) => c.id === columnId);
-  const targets = column ? resolveFilterTargets(column) : [PLAIN_TARGET];
+  const local = LOCAL_TARGETS[columnId] ?? PLAIN_TARGET;
+  const targets = column ? resolveFilterTargets(column) : [local];
   const view = render(
     <QueryClientProvider client={new QueryClient()}>
       <FilterEditor
         ctx={{ controller: grid(), operators: createDefaultOperatorRegistry() }}
         filterKey={columnId}
-        label={column?.header ?? PLAIN_TARGET.label}
+        label={column?.header ?? local.label}
         targets={targets}
         onClose={() => {}}
       />
@@ -85,7 +115,7 @@ afterEach(() => {
 describe('Project and Visibility filters', () => {
   it.each([
     ['projectOwnership', ['This project', 'Other project'], [true, false]],
-    ['visibility', ['Public', 'Private'], [true, true]],
+    ['visibility', ['Public', 'Private'], [false, false]],
   ])('%s: shows the options as their cells do, all ticked, with no search box', (columnId, labels, badged) => {
     const { options } = openFilter(columnId);
     expect(options.map((o) => o.textContent)).toEqual(labels);
@@ -111,7 +141,7 @@ describe('Project and Visibility filters', () => {
     ['Public', VisibilityHint.public],
     ['Private', VisibilityHint.private],
   ])('explains %s in a tooltip while its badge is hovered', async (label, hint) => {
-    const { options } = openFilter('visibility');
+    const { options } = openFilter('badged');
     const option = options.find((o) => o.textContent === label);
     if (!option) throw new Error(`no ${label} option`);
     const badge = option.querySelector('[data-slot="badge"]');

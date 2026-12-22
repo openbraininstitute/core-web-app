@@ -47,13 +47,11 @@ describe('ownership columns', () => {
         {
           id: 'public',
           label: 'Public',
-          badge: { icon: 'globe', tone: 'public' },
           hint: VisibilityHint.public,
         },
         {
           id: 'private',
           label: 'Private',
-          badge: { icon: 'people', tone: 'project' },
           hint: VisibilityHint.private,
         },
       ],

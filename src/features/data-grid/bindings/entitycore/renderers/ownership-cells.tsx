@@ -148,7 +148,7 @@ function VisibilityTooltip({
 function VisibilityIcon({ visibility }: { visibility: TVisibility }) {
   const Mark = VISIBILITY_ICON[visibility];
   return (
-    <span className={cn('inline-flex text-lg', VISIBILITY_ICON_CLASS[visibility])}>
+    <span className={cn('inline-flex text-[18px]', VISIBILITY_ICON_CLASS[visibility])}>
       <Mark />
     </span>
   );
