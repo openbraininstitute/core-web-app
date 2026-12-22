@@ -90,6 +90,8 @@ export interface LoadOptions {
   workers?: Workers;
   /** The most triangles the stand-in has. */
   standInTriangles: number;
+  /** Take only meshes that know their centre: one cached without it is a miss, made again. */
+  centred?: boolean;
   standIns?: {
     read(downloadUrl: string, triangles: number): Promise<StandIn | null>;
     /** `encoded` is the stand-in as `encodeStandIn` makes it. */
@@ -128,6 +130,8 @@ export async function loadEmMesh(
     meshoptHeapBytes: null,
     timings: [],
   };
+  const usable = <T extends PackedMesh>(mesh: T | null): T | null =>
+    options.centred && mesh && !mesh.centre ? null : mesh;
   const snapshot = (): LoadReport => ({ ...report, timings: [...report.timings] });
   const tell = () => callbacks.onReport?.(snapshot());
   const live = new Set<WorkerHandle<unknown>>();
@@ -178,7 +182,8 @@ export async function loadEmMesh(
     const cached = standIns
       .read(request.url, triangles)
       .catch(() => null)
-      .then((standIn) => {
+      .then((found) => {
+        const standIn = usable(found);
         if (finished) return null;
         if (standIn) {
           report.standInFrom = 'cache';
@@ -207,7 +212,7 @@ export async function loadEmMesh(
     // or a mesh refused at its header leaves it to the caches all the same.
     const restored = hasFull.then((has) =>
       has && live.has(fullCache)
-        ? step('full', fullCache, fullCache.api.restore(request.url)).catch(() => null)
+        ? step('full', fullCache, fullCache.api.restore(request.url)).then(usable, () => null)
         : null
     );
     const fromCache = cached.then(async (standIn) => {

@@ -4,7 +4,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { describe, expect, it } from 'vitest';
 
 import { axisView } from '@/features/viewer-3d/engine/gizmo';
-import { followScreenUp, stopGlide, turnCamera } from '@/features/viewer-3d/engine/rotation';
+import {
+  followScreenUp,
+  placeCamera,
+  poseBetween,
+  stopGlide,
+} from '@/features/viewer-3d/engine/rotation';
 
 import { expectClose, screenUp } from './orientation-utils';
 
@@ -103,7 +108,12 @@ describe('rotation', () => {
       const end = axisView(axis, sign, start);
       stopGlide(controls);
       for (let i = 1; i <= 10; i++) {
-        turnCamera(controls, start, end, i / 10);
+        const pose = poseBetween(
+          { orientation: start, target, distance: 100 },
+          { orientation: end, target, distance: 100 },
+          i / 10
+        );
+        placeCamera(controls, pose.orientation, pose.target, pose.distance);
         controls.update();
         expect(camera.position.distanceTo(target)).toBeCloseTo(100, 6);
       }

@@ -6,6 +6,7 @@ import {
   EntityLifecycleStatus,
   type TEntityLifecycleStatus,
 } from '@/api/entitycore/types/shared/global';
+import { WorkflowActivityDictValue } from '@/constants';
 import { WorkflowSchemaSelectionMode } from '@/features/scan-config/workflow/workflow-schema-selection';
 import { WorkflowSessionSelectionMode } from '@/features/scan-config/workflow/workflow-session-selection';
 import { buildWorkflowBrowseSelectionPayload } from '@/ui/segments/workflows/browse/listing';
@@ -30,6 +31,7 @@ const multipleSelection = {
 describe('buildWorkflowBrowseSelectionPayload lifecycle gating', () => {
   it('drops draft and disqualified rows from a list payload', () => {
     const payload = buildWorkflowBrowseSelectionPayload({
+      activity: WorkflowActivityDictValue.simulate,
       selectionConfig: multipleSelection,
       configurationInputs,
       selectionsByType: {
@@ -49,6 +51,7 @@ describe('buildWorkflowBrowseSelectionPayload lifecycle gating', () => {
 
   it('returns null when every selected row is blocked', () => {
     const payload = buildWorkflowBrowseSelectionPayload({
+      activity: WorkflowActivityDictValue.simulate,
       selectionConfig: multipleSelection,
       configurationInputs,
       selectionsByType: {
@@ -57,5 +60,43 @@ describe('buildWorkflowBrowseSelectionPayload lifecycle gating', () => {
     });
 
     expect(payload).toBeNull();
+  });
+});
+
+describe('buildWorkflowBrowseSelectionPayload circuit simulation limit', () => {
+  const circuits = [
+    { ...row('small'), type: ExtendedEntitiesTypeDict.Circuit },
+    {
+      ...row('large'),
+      type: ExtendedEntitiesTypeDict.Circuit,
+      has_electrical_cell_models: true,
+      number_neurons: 425_000,
+      target_simulator: 'NEURON',
+    },
+  ];
+  const circuitInputs = [{ type: ExtendedEntitiesTypeDict.Circuit, label: 'Circuit' }];
+
+  it('drops a circuit over the limit from a Simulate payload only', () => {
+    const payloadFor = (
+      activity: typeof WorkflowActivityDictValue.simulate | typeof WorkflowActivityDictValue.extract
+    ) =>
+      buildWorkflowBrowseSelectionPayload({
+        activity,
+        selectionConfig: multipleSelection,
+        configurationInputs: circuitInputs,
+        selectionsByType: { [ExtendedEntitiesTypeDict.Circuit]: circuits },
+      });
+
+    expect(payloadFor(WorkflowActivityDictValue.simulate)).toEqual({
+      mode: WorkflowSessionSelectionMode.List,
+      items: [{ type: ExtendedEntitiesTypeDict.Circuit, id: 'small', name: 'small' }],
+    });
+    expect(payloadFor(WorkflowActivityDictValue.extract)).toEqual({
+      mode: WorkflowSessionSelectionMode.List,
+      items: [
+        { type: ExtendedEntitiesTypeDict.Circuit, id: 'small', name: 'small' },
+        { type: ExtendedEntitiesTypeDict.Circuit, id: 'large', name: 'large' },
+      ],
+    });
   });
 });

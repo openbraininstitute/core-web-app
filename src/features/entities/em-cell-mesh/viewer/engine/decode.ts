@@ -52,6 +52,7 @@ export function decodeGlb(bytes: Uint8Array, draco: DracoModule | null): DecodeR
   const dracoHeapBytes = header.draco ? draco.HEAP8.buffer.byteLength : null;
   const fileBounds = header.bounds ?? partsBounds(parts);
   const centre = fileBounds.min.map((v, k) => (v + fileBounds.max[k]) / 2) as Vec3;
+  const centreUm = centre.map((v) => v * EM_UNIT_UM) as Vec3;
   const bounds = {
     min: fileBounds.min.map((v, k) => (v - centre[k]) * EM_UNIT_UM) as Vec3,
     max: fileBounds.max.map((v, k) => (v - centre[k]) * EM_UNIT_UM) as Vec3,
@@ -70,6 +71,7 @@ export function decodeGlb(bytes: Uint8Array, draco: DracoModule | null): DecodeR
         indices: parts[0].indices,
         bounds,
         dracoBits: only.bits,
+        centre: centreUm,
       },
       dracoHeapBytes,
     };
@@ -102,7 +104,14 @@ export function decodeGlb(bytes: Uint8Array, draco: DracoModule | null): DecodeR
     index += p.indices.length;
   }
   return {
-    mesh: { positions, grid: null, indices, bounds, dracoBits: only?.bits ?? null },
+    mesh: {
+      positions,
+      grid: null,
+      indices,
+      bounds,
+      dracoBits: only?.bits ?? null,
+      centre: centreUm,
+    },
     dracoHeapBytes,
   };
 }

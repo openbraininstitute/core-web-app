@@ -16,6 +16,7 @@ import type { IGridDataSource, IGridPage } from '@/features/data-grid/core';
 import type { IGridRendererProps } from '@/features/data-grid/react/renderer';
 
 let lastRendererProps: IGridRendererProps<EntityCoreIdentifiableNamed> | undefined;
+const renderedProps = (): typeof lastRendererProps => lastRendererProps;
 
 vi.mock('@/ui/hooks/use-workspace', () => ({
   useWorkspace: () => ({ virtualLabId: 'vl', projectId: 'pr' }),
@@ -123,5 +124,30 @@ describe('EntityDataGrid workflow lifecycle gating', () => {
         lifecycle_status: EntityLifecycleStatus.Draft,
       } as EntityCoreIdentifiableNamed)
     ).toBeUndefined();
+  });
+
+  it('greys out a circuit over the simulation limit on Simulate only', async () => {
+    const largeCircuit = {
+      id: 'c',
+      name: 'large circuit',
+      type: ExtendedEntitiesTypeDict.Circuit,
+      legacy_id: null,
+      lifecycle_status: EntityLifecycleStatus.Active,
+      has_electrical_cell_models: true,
+      number_neurons: 425_000,
+      target_simulator: 'NEURON',
+    } as EntityCoreIdentifiableNamed;
+
+    lastRendererProps = undefined;
+    renderGrid(WorkspaceSection.SimulateWorkflow);
+    await waitFor(() => expect(renderedProps()).toBeDefined());
+    expect(renderedProps()?.isRowSelectable?.(largeCircuit)).toBe(false);
+    expect(renderedProps()?.getRowClass?.(largeCircuit)).toContain('[&_.ag-cell]:text-neutral-4!');
+
+    lastRendererProps = undefined;
+    renderGrid(WorkspaceSection.ExtractWorkflow);
+    await waitFor(() => expect(renderedProps()).toBeDefined());
+    expect(renderedProps()?.isRowSelectable?.(largeCircuit)).toBe(true);
+    expect(renderedProps()?.getRowClass?.(largeCircuit)).toBeUndefined();
   });
 });
