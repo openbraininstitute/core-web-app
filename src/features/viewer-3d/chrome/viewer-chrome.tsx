@@ -25,6 +25,7 @@ export function ViewerChrome({
   settings,
   wheelHint,
   menus,
+  belowRecentre = null,
   children,
 }: {
   viewer: SceneViewer;
@@ -34,6 +35,8 @@ export function ViewerChrome({
   settings: { scalebar: boolean; projection: Projection };
   wheelHint: boolean;
   menus: ReactNode;
+  /** Buttons under "Re-centre view". */
+  belowRecentre?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -50,6 +53,7 @@ export function ViewerChrome({
         >
           <RiFocus3Line className="size-4" />
         </ChromeButton>
+        {belowRecentre}
       </div>
       {children}
       {settings.scalebar && settings.projection === 'orthographic' && (

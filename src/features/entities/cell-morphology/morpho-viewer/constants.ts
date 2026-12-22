@@ -3,23 +3,7 @@ import { MIN_RADIUS_VOXELS } from './engine/mesher';
 import { UNTANGLE_VOXELS } from './engine/untangle';
 
 import type { BumpParams } from '@/features/viewer-3d/engine/looks';
-import type { Palette } from './engine/colors';
 import type { AxonRadiusMode } from './engine/prepare';
-
-// Six-digit hex: a colour input takes no other form.
-export const LIGHT_PALETTE: Palette = {
-  soma: '#444444',
-  basalDendrite: '#ff0000',
-  apicalDendrite: '#ff00ff',
-  axon: '#0033aa',
-};
-
-export const DARK_PALETTE: Palette = {
-  soma: '#aaaaaa',
-  basalDendrite: '#ff0000',
-  apicalDendrite: '#ff00ff',
-  axon: '#1166ff',
-};
 
 /** How the mesh is built, in the Debug menu's units: µm, or voxels where it says so. */
 export interface BuildSettings {
