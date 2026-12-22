@@ -14,8 +14,8 @@ import { MIN_RADIUS_VOXELS } from '../engine/mesher';
 import { Heading, HelpRow, ICON, Note, SectionTitle, SliderRow, ToggleRow } from './menu-rows';
 
 import type { Look } from '@/features/viewer-3d/engine/looks';
+import type { GpuStatus } from '../build-mesh';
 import type { AxonRadiusMode } from '../engine/prepare';
-import type { GpuStatus } from '../use-morphology-mesh';
 import type { UpdateSettings, ViewerSettings } from '../use-viewer-settings';
 
 /** The voxel slider's ends, as powers of ten: 0.056 to 2 µm. */

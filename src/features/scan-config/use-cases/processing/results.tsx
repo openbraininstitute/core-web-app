@@ -45,7 +45,7 @@ import type {
 } from '@/features/scan-config/workflow/types';
 
 const spinesAsset = (morphology: ICellMorphology) =>
-  morphology.assets.find((asset) => asset.label === AssetLabel.morphology_with_spines);
+  morphology.assets?.find((asset) => asset.label === AssetLabel.morphology_with_spines);
 
 const hasSpines = (morphology: ICellMorphology) => spinesAsset(morphology) !== undefined;
 

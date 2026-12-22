@@ -189,6 +189,8 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   };
   private readonly layer: EmMeshLayer;
   private shellCentre: TVec3 | null = null;
+  /** The EM mesh's bounds around its centre. */
+  private shellBox: THREE.Box3 | null = null;
   private gtao: GTAOPass | null = null;
 
   private morphology: TSpinyMorphology | null = null;
@@ -278,6 +280,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   private pointer = { x: 0, y: 0 };
   private clickListeners = new Set<(hit: THit | null) => void>();
   private contextListeners = new Set<(lost: boolean) => void>();
+  private readonly rebuildListeners = new Set<() => void>();
 
   constructor(container: HTMLElement) {
     super(container, { surface: [], composeAlways: true, powerPreference: 'high-performance' });
@@ -332,6 +335,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     for (const t of Object.values(this.state ?? {})) t.dispose();
     this.clickListeners.clear();
     this.contextListeners.clear();
+    this.rebuildListeners.clear();
   }
 
   // ---------------------------------------------------------------------------
@@ -532,13 +536,17 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     this.shell.visible = c !== null && this.shellShown;
     if (c)
       this.shell.position.set(c[0] - this.origin[0], c[1] - this.origin[1], c[2] - this.origin[2]);
+    this.clipBounds =
+      c && this.shellBox
+        ? this.shellBox.clone().translate(this.shell.position).union(this.bounds)
+        : null;
     this.invalidate();
   }
 
   private shellShown = true;
 
   setStandIn(standIn: StandIn): void {
-    this.layer.setStandIn(standIn);
+    this.shellBox = this.layer.setStandIn(standIn).expandByScalar(standIn.errorUm);
     this.shellCentre = standIn.centre ?? null;
     this.placeShell();
   }
@@ -552,6 +560,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   clear(): void {
     this.layer.clear();
     this.shellCentre = null;
+    this.shellBox = null;
     this.placeShell();
   }
 
@@ -561,14 +570,21 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
     return () => this.contextListeners.delete(listener);
   }
 
+  /** The context was given back without the full EM mesh, which was up or on its way. */
+  onRebuildNeeded(listener: () => void): () => void {
+    this.rebuildListeners.add(listener);
+    return () => this.rebuildListeners.delete(listener);
+  }
+
   protected override contextLost(): void {
     this.layer.contextLost();
     for (const listener of this.contextListeners) listener(true);
   }
 
   protected override contextRestored(): void {
-    this.layer.contextRestored();
     for (const listener of this.contextListeners) listener(false);
+    if (!this.layer.contextRestored()) return;
+    for (const listener of this.rebuildListeners) listener();
   }
 
   setShell(look: { shown: boolean; opacity: number; color: string }): void {

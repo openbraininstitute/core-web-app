@@ -82,7 +82,7 @@ export interface IEmMeshTarget {
   clear(): void;
   /** Settles once the view is seen. */
   seen(): Promise<void>;
-  /** The context was restored without the full mesh, which must be built again; absent where the host remounts. */
-  onRebuildNeeded?(listener: () => void): () => void;
+  /** The context was restored without the full mesh, which must be built again. */
+  onRebuildNeeded(listener: () => void): () => void;
   onContextChange(listener: (lost: boolean) => void): () => void;
 }

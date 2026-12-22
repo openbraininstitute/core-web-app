@@ -1,3 +1,4 @@
+import { buildMesh, gpuStatus } from '@/features/entities/cell-morphology/morpho-viewer/build-mesh';
 import {
   buildParams,
   DEFAULT_BUILD,
@@ -54,7 +55,7 @@ export function toSwc(
   return lines.join('\n');
 }
 
-/** The tube mesh, by the morphology viewer's mesher, on the GPU where the workers have one. */
+/** The tube mesh, by the morphology viewer's mesher, on the GPU where the session has one that works. */
 export async function buildTube(
   morphology: Pick<TSpinyMorphology, 'points' | 'structure'>,
   origin: TVec3,
@@ -67,16 +68,18 @@ export async function buildTube(
     const { summary } = await pool.load(toSwc(morphology, origin));
     const neurites = summary.types.filter((t) => t.type !== SWC_SOMA);
     const cable = neurites.reduce((sum, t) => sum + t.cableLength, 0);
-    const adapter = await pool.probeGpu().catch(() => null);
-    const mesh = await pool.build(
+    const built = await buildMesh(
+      pool,
       buildParams(
         TUBE_BUILD,
         neurites.map((t) => t.type)
       ),
-      { mesher: 'hybrid', backend: adapter ? 'gpu' : 'cpu', workers: workersFor(cable, pool.size) }
+      await gpuStatus(pool),
+      true,
+      { mesher: 'hybrid', workers: workersFor(cable, pool.size) }
     );
-    if (!mesh) throw new DOMException('The tube build was superseded', 'AbortError');
-    return mesh;
+    if (!built) throw new DOMException('The tube build was superseded', 'AbortError');
+    return built.result;
   } finally {
     signal.removeEventListener('abort', stop);
     pool.dispose();

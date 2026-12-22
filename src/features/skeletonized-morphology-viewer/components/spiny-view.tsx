@@ -2,15 +2,13 @@
 
 import { RiFocusMode } from '@remixicon/react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { match, P } from 'ts-pattern';
 
 import { STAND_IN_TRIANGLES } from '@/features/entities/em-cell-mesh/viewer/engine/stand-in';
 import { surfaceColor } from '@/features/entities/em-cell-mesh/viewer/mesh-color';
-import { GpuContext, useEmMesh } from '@/features/entities/em-cell-mesh/viewer/use-em-mesh';
+import { useEmMesh, useGpuContext } from '@/features/entities/em-cell-mesh/viewer/use-em-mesh';
 import { ChromeButton } from '@/features/scan-config/components/color-by/chrome-button';
 import { viewerTheme } from '@/features/scan-config/components/color-by/contrast';
 import { downloadCircuitImage } from '@/features/scan-config/components/shared/3d-viewer';
-import { megabytes, StatusAlert, StatusPill } from '@/features/viewer-3d/chrome/status';
 import { ViewerChrome } from '@/features/viewer-3d/chrome/viewer-chrome';
 import { useWheelHint } from '@/features/viewer-3d/viewer-frame';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
@@ -18,80 +16,16 @@ import { FullscreenPortalScope } from '@/utils/fullscreen';
 
 import { clickOutcome } from '../engine/paint';
 import { SpinyMorphologyViewer } from '../engine/spiny-viewer';
-import { CameraMove, DotKind, LoadState } from '../helpers';
+import { CameraMove, DotKind } from '../helpers';
 import { useInputMesh } from '../hooks';
 import { useSpinyViewLoad } from '../use-spiny-view';
 import { SpinyKey } from './spiny-key';
 import { ViewSettingsMenu } from './view-settings-menu';
+import { ViewStatus } from './view-status';
 
-import type { EmMeshLoad } from '@/features/entities/em-cell-mesh/viewer/use-em-mesh';
-import type { ViewerTheme } from '@/features/scan-config/components/color-by/contrast';
-import type { THit, TSpinyViewProps, TViewLoad, TViewSettings } from '../types';
+import type { THit, TSpinyViewProps, TViewSettings } from '../types';
 
 const NO_MESH = { entityId: '', asset: { id: '', size: 0 }, ctx: null };
-
-/** The load under way, or what could not be loaded: the spines, the tube, or the EM mesh, which never blocks the rest. */
-function ViewStatus({
-  load,
-  mesh,
-  meshMissing,
-  theme,
-}: {
-  load: TViewLoad;
-  mesh: EmMeshLoad | null;
-  meshMissing: boolean;
-  theme: ViewerTheme;
-}) {
-  return match({ load, mesh })
-    .with({ mesh: { context: P.union(GpuContext.Lost, GpuContext.Gone) } }, () => (
-      <StatusPill text="The graphics were reset, restoring…" kind="busy" theme={theme} />
-    ))
-    .with({ load: { view: LoadState.Failed } }, () => (
-      <StatusAlert
-        title="The spines could not be loaded"
-        message="The arbors and the statistics are still there. Try again later."
-        theme={theme}
-      />
-    ))
-    .with({ load: { view: LoadState.Loading } }, () => (
-      <StatusPill text="Loading the spines…" kind="busy" theme={theme} />
-    ))
-    .with({ load: { tube: LoadState.Loading } }, () => (
-      <StatusPill text="Building the neurites…" kind="busy" theme={theme} />
-    ))
-    .with({ load: { tube: LoadState.Failed } }, () => (
-      <StatusPill text="The neurites are drawn as lines" kind="warning" theme={theme} />
-    ))
-    .when(
-      () => meshMissing,
-      () => <StatusPill text="No EM mesh to show" kind="info" theme={theme} />
-    )
-    .with({ mesh: P.nonNullable }, ({ mesh: m }) =>
-      match(m)
-        .when(
-          (x) => x.error != null || x.refused != null,
-          () => <StatusPill text="The EM mesh could not be shown" kind="warning" theme={theme} />
-        )
-        .when(
-          (x) => !x.fullReady && x.meshes.standIn === null,
-          (x) => {
-            const downloading = x.total > 0 && x.received < x.total;
-            return (
-              <StatusPill
-                text={downloading ? 'Downloading the EM mesh' : 'Loading the EM mesh…'}
-                detail={
-                  downloading ? `${megabytes(x.received)} / ${megabytes(x.total)} MB` : undefined
-                }
-                kind="busy"
-                theme={theme}
-              />
-            );
-          }
-        )
-        .otherwise(() => null)
-    )
-    .otherwise(() => null);
-}
 
 /** Apply the settings to the viewer, each as it changes. */
 function useSettingsSync(viewer: SpinyMorphologyViewer | null, settings: TViewSettings) {
@@ -154,6 +88,7 @@ function SpinyView({
   const input = useInputMesh(meshId);
   const source = input.mesh ? { entityId: input.mesh.id, asset: input.mesh.asset, ctx } : NO_MESH;
   const mesh = useEmMesh(input.mesh ? viewer : null, source, STAND_IN_TRIANGLES, true);
+  const context = useGpuContext(viewer);
   const wheelHint = useWheelHint(viewer);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new generation makes a new viewer
@@ -238,6 +173,7 @@ function SpinyView({
               theme={theme}
             />
             <ViewStatus
+              context={context}
               load={load}
               mesh={input.mesh ? mesh : null}
               meshMissing={input.missing}
