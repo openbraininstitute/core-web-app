@@ -1,7 +1,7 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 import { getEmCellMesh } from '@/api/entitycore/queries/experimental/em-cell-mesh';
 import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
@@ -79,6 +79,21 @@ export function useSpinyPackStatus(morphologyId: string): TSpinyMorphologyPackSt
   return data;
 }
 
+/** Asks for the pack's status again: a pack built again since has another digest, and its old one is not served. */
+export function useRefreshPackStatus(morphologyId: string): () => void {
+  const { virtualLabId, projectId } = useWorkspace();
+  const queryClient = useQueryClient();
+  return useCallback(() => {
+    void queryClient.invalidateQueries({
+      queryKey: keyBuilderSkeletonizedMorphology.packStatus({
+        morphologyId,
+        virtualLabId,
+        projectId,
+      }),
+    });
+  }, [queryClient, morphologyId, virtualLabId, projectId]);
+}
+
 /** Seconds since this tab first saw the morphology's pack build running, every half second; null while it isn't. */
 export function usePackBuildSeconds(morphologyId: string): number | null {
   const start = useSyncExternalStore(
@@ -101,6 +116,7 @@ export function useSpinyMorphology(
   status: TSpinyMorphologyPackStatus | undefined
 ) {
   const ctx = useWorkspace();
+  const refreshStatus = useRefreshPackStatus(morphologyId);
   const ready = status?.state === MorphologyPackState.Ready ? status : null;
   return useQuery<TSpinyMorphology>({
     queryKey: keyBuilderSkeletonizedMorphology.morphology({
@@ -116,10 +132,15 @@ export function useSpinyMorphology(
         morphologyId,
         sha256: ready.sha256,
       });
-      return loadSpinyMorphology(
-        { url, headers, sha256: ready.sha256, parts: ready.parts },
-        signal
-      );
+      try {
+        return await loadSpinyMorphology(
+          { url, headers, sha256: ready.sha256, parts: ready.parts },
+          signal
+        );
+      } catch (e) {
+        if (!signal.aborted) refreshStatus();
+        throw e;
+      }
     },
     enabled: ready !== null,
     staleTime: Number.POSITIVE_INFINITY,

@@ -49,6 +49,33 @@ describe('ViewStatus', () => {
     expect(loadAgain).toHaveBeenCalledOnce();
   });
 
+  it('offers to load an EM mesh over the memory budget all the same', () => {
+    const loadAnyway = vi.fn();
+    const refused = { kind: 'over-budget', peakBytes: 3e9, allowedBytes: 1e9 } as const;
+    show({ ...LOADING, refused, loadAnyway });
+
+    expect(screen.getByRole('status')).toHaveTextContent('The EM mesh may not fit in memory');
+    fireEvent.click(screen.getByRole('button', { name: 'Load anyway' }));
+    expect(loadAnyway).toHaveBeenCalledOnce();
+  });
+
+  it('offers nothing for an EM mesh the browser cannot decode', () => {
+    show({ ...LOADING, refused: { kind: 'too-large', triangles: 1e9 } });
+
+    expect(screen.getByRole('status')).toHaveTextContent('The EM mesh could not be shown');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('tells a full EM mesh that failed over its coarse copy from one not shown at all', () => {
+    const { unmount } = show({ ...LOADING, error: 'HTTP 502' });
+    expect(screen.getByRole('status')).toHaveTextContent('The EM mesh could not be shown');
+    unmount();
+
+    const meshes = { standIn: {}, full: null } as EmMeshLoad['meshes'];
+    show({ ...LOADING, error: 'HTTP 502', meshes });
+    expect(screen.getByRole('status')).toHaveTextContent('The full EM mesh could not be loaded');
+  });
+
   it('offers to load the full EM mesh that was let go of', () => {
     const loadAgain = vi.fn();
     show({ ...LOADING, fullDropped: true, loadAgain });

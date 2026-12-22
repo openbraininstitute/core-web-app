@@ -9,6 +9,7 @@ import { logError } from '@/utils/logger';
 
 import { buildTube } from './engine/tube';
 import { LoadState, viewOrigin } from './helpers';
+import { useRefreshPackStatus } from './hooks';
 
 import type { SpinyMorphologyViewer } from './engine/spiny-viewer';
 import type { TPackRequest, TReadyPack, TSpinyMorphology, TViewApi, TViewLoad } from './types';
@@ -31,6 +32,7 @@ export function useSpinyViewLoad(
   pack: TReadyPack
 ): TViewLoad {
   const ctx = useWorkspace();
+  const refreshStatus = useRefreshPackStatus(morphologyId);
   const { sha256, parts } = pack;
   const run = [viewer, morphology, morphologyId, sha256] as const;
   const [loaded, setLoaded] = useState({ run, load: STARTED });
@@ -68,6 +70,7 @@ export function useSpinyViewLoad(
       if (signal.aborted) return;
       logError('Could not read the spines of the spiny morphology pack', e);
       patch({ view: LoadState.Failed });
+      refreshStatus();
     });
 
     (async () => {

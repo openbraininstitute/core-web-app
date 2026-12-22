@@ -63,10 +63,17 @@ export function ViewStatus({
     )
     .with({ mesh: P.nonNullable }, ({ mesh: m }) =>
       match(m)
-        .when(
-          (x) => x.error != null || x.refused != null,
-          () => <StatusPill text="The EM mesh could not be shown" kind="warning" theme={theme} />
-        )
+        .with({ refused: { kind: 'over-budget' } }, ({ loadAnyway }) => (
+          <StatusPill text="The EM mesh may not fit in memory" kind="warning" theme={theme}>
+            <StatusAction onClick={loadAnyway}>Load anyway</StatusAction>
+          </StatusPill>
+        ))
+        .with({ error: P.nonNullable, meshes: { standIn: P.nonNullable } }, () => (
+          <StatusPill text="The full EM mesh could not be loaded" kind="warning" theme={theme} />
+        ))
+        .with({ error: P.nonNullable }, { refused: P.nonNullable }, () => (
+          <StatusPill text="The EM mesh could not be shown" kind="warning" theme={theme} />
+        ))
         .with({ stopped: P.nonNullable }, ({ loadAgain }) => (
           <StatusPill text="The EM mesh may not fit in memory" kind="warning" theme={theme}>
             <StatusAction onClick={loadAgain}>Load anyway</StatusAction>
