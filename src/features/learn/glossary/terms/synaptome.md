@@ -1,5 +1,5 @@
 ---
-term: "Synaptome"
+term: "Synaptome (legacy)"
 category: Artifact
 type: "Model"
 status: "Available"

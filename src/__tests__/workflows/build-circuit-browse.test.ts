@@ -20,7 +20,7 @@ describe('small-scale circuit workflow browse', () => {
       kind: FilterOptionsKind.Static,
       items: [
         { id: CircuitScaleDictionary.Single, label: 'Single' },
-        { id: CircuitScaleDictionary.PairNeuron, label: 'Pair neuron' },
+        { id: CircuitScaleDictionary.PairNeuron, label: 'Paired neuron' },
         {
           id: CircuitScaleDictionary.SmallMicrocircuit,
           label: 'Small Microcircuit',

@@ -22,7 +22,7 @@ const OLD_NAMES = [
   'Single Cell Electrophysiology',
   'Synapse per connection',
   'Synaptome',
-  'Synaptome (beta)',
+  'Synaptome (legacy)',
 ];
 
 describe('glossary content', () => {
@@ -36,7 +36,7 @@ describe('glossary content', () => {
   it("keeps Circuit's list of circuit types as one list paragraph", () => {
     const circuit = GLOSSARY_TERMS.find((t) => t.id === 'circuit');
     expect(circuit?.body).toHaveLength(2);
-    expect(circuit?.body[1].split('\n')).toHaveLength(5);
+    expect(circuit?.body[1].split('\n')).toHaveLength(7);
   });
 
   it('cuts a paragraph into text, bold parts and Markdown links', () => {
