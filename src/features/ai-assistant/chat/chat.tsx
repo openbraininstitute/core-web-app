@@ -319,6 +319,7 @@ export default function Chat({
           stop={stop}
           isUploading={!!pendingUserMessage}
           hasUnresolvedApprovals={hasUnresolvedApprovals}
+          open={open}
         />
       </div>
     </div>

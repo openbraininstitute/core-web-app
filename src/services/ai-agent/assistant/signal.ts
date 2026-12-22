@@ -23,12 +23,16 @@ export class Signal<T> {
     this.event.dispatch(value);
   };
 
+  private readonly subscribe = (onChange: () => void) => {
+    this.event.addListener(onChange);
+    return () => this.event.removeListener(onChange);
+  };
+
+  private readonly getSnapshot = () => this.value;
+
   use(): [value: T, setValue: (value: T) => void] {
-    const [value, setValue] = React.useState(this.value);
-    React.useEffect(() => {
-      this.event.addListener(setValue);
-      return () => this.event.removeListener(setValue);
-    }, []);
+    // biome-ignore lint/correctness/useHookAtTopLevel: use() is itself a hook, called at the top of components
+    const value = React.useSyncExternalStore(this.subscribe, this.getSnapshot, this.getSnapshot);
     return [value, this.set];
   }
 

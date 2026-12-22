@@ -104,6 +104,7 @@ class AiAssistantClass {
   reloadInterruptedThread(threadId: string) {
     if (this.interruptedThreadId !== threadId) return;
     this.interruptedThreadId = null;
+    if (this.threadId.get() !== threadId) return;
     const { virtualLabId, projectId } = this.context;
     this.messageManager.queryClient?.removeQueries({
       queryKey: keyBuilderAI.messages(threadId, virtualLabId, projectId),
