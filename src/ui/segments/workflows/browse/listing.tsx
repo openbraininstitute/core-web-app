@@ -20,6 +20,7 @@ import {
   WorkflowSessionSelectionMode,
 } from '@/features/scan-config/workflow/workflow-session-selection';
 import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { useLatest } from '@/ui/hooks/use-latest';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
@@ -143,7 +144,7 @@ function getBrowseClassNames(isMultiEntityBrowse: boolean) {
     miniView: isMultiEntityBrowse
       ? 'h-full min-h-0 [grid-area:mini-view] row-span-2 self-stretch'
       : 'h-full min-h-0 [grid-area:mini-view]',
-    footer: 'flex shrink-0 justify-end bg-background pt-3 pb-2 [grid-area:footer]',
+    footer: 'flex shrink-0 justify-end pt-3 [grid-area:footer]',
   };
 }
 
@@ -152,6 +153,7 @@ function WorkflowNewBrowsePage({ activity, section, targetType }: WorkflowNewBro
   const { virtualLabId, projectId } = useWorkspace();
   const searchParams = useSearchParams();
   const { setBreadcrumbState } = useWorkflowBreadcrumbState();
+  const roomForDetail = useMediaQuery('(min-width: 768px)');
   // confirm prerequisite → swap to the entity browser (lazy chunk + real fetch)
   // startTransition keeps the picker visible until that's ready, avoids an empty page + fallback flash
   const [isConfirmingPrerequisite, startPrerequisiteTransition] = useTransition();
@@ -585,7 +587,7 @@ function WorkflowNewBrowsePage({ activity, section, targetType }: WorkflowNewBro
     <>
       <BrowseEntityScope
         requireMiniDetailView
-        openFirstRowDetail
+        openFirstRowDetail={roomForDetail}
         requireBrainRegion={workflow.requireSpecies}
         requireSpeciesSelector={workflow.requireSpecies}
         requireScopeSelector

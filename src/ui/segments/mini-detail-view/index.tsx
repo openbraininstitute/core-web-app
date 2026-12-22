@@ -68,6 +68,7 @@ const LISTING_CHROME_SELECTOR = [
   '[data-testid="data-grid-toolbar"]',
   '[data-testid="data-grid-search"]',
   '[data-testid="data-grid-pagination"]',
+  '[data-testid="workflow-browse-use-selection"]',
 ].join(',');
 
 type Props = {

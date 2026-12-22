@@ -243,10 +243,10 @@ export function EntityDataGrid({
   );
   const handleRowsChange = useCallback(
     (rows: EntityCoreIdentifiableNamed[]) => {
-      if (!openFirstRowDetail || firstRowDetailType.current === dataType) return;
+      if (firstRowDetailType.current === dataType) return;
       firstRowDetailType.current = dataType;
       const first = rows.at(0);
-      if (!first) return;
+      if (!openFirstRowDetail || !first) return;
       // Waits a frame so the panel's listeners, set up in this same commit, receive it.
       firstRowDetailFrame.current = requestAnimationFrame(() =>
         makeSelectEntityClickEvent({ display: true, data: first, instant: true })
