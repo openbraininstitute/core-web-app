@@ -65,8 +65,10 @@ import {
 import { isPlainObject, numericSchemaBounds } from '@/features/scan-config/components/utils';
 import {
   isFromIdRef,
+  parseNeuronIdLists,
   resolveEntityQueryFilters,
   resolveNeuronFilterProperties,
+  storeNeuronIdLists,
   type TEntityQuery,
 } from '@/features/scan-config/helpers';
 import {
@@ -299,11 +301,9 @@ function ReferenceField({
 function NeuronIdsField({ value, setValue, disabled }: TFieldProps) {
   return (
     <NeuronIds
-      value={value as ConfigValue}
+      lists={parseNeuronIdLists(value)}
       disabled={disabled}
-      onAddIds={(elements: number[] | null) =>
-        setValue(elements === null || elements.length === 0 ? null : { elements })
-      }
+      onChange={(lists) => setValue(storeNeuronIdLists(lists))}
     />
   );
 }

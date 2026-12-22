@@ -15,6 +15,7 @@ import {
 } from '@/features/scan-config/components/memodel-compatibility';
 import { ScanConfigTabsPanel } from '@/features/scan-config/components/tabs';
 import { IonChannelModelPropertiesChecks } from '@/features/scan-config/components/ui-elements/ion-channel-model-properties';
+import { NeuronIdsChecks } from '@/features/scan-config/components/ui-elements/neuron-ids';
 import { INVALID_CONFIGURATION_ERROR_CODE } from '@/features/scan-config/components/utils';
 import { ScanConfigConfigEffects } from '@/features/scan-config/template/config-effects';
 import { DefaultConfigColumns } from '@/features/scan-config/template/default-columns';
@@ -168,6 +169,7 @@ function ConfigChecks({ props, locked }: { props: ScanConfigTemplateProps; locke
   return (
     <>
       {!props.readOnly && <IonChannelModelPropertiesChecks schema={props.schema} locked={locked} />}
+      {!props.readOnly && <NeuronIdsChecks schema={props.schema} />}
       {checksMEModelCompatibility(props) && <MEModelCompatibilityCheck />}
     </>
   );
