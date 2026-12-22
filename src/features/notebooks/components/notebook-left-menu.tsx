@@ -22,6 +22,7 @@ const SECTIONS = [
   { extendedType: ExtendedEntitiesTypeDict.AnalysisNotebookResult, title: 'Results' },
 ] as const;
 
+/** The notebooks' sections: side by side on a phone, down a column from `md` up. */
 export function NotebookLeftMenu() {
   const { virtualLabId, projectId } = useWorkspace();
   const { type } = useParams<{ type?: KebabCase<TExtendedEntitiesTypeDict> }>();
@@ -31,7 +32,10 @@ export function NotebookLeftMenu() {
     : undefined;
 
   return (
-    <nav data-testid="notebook-left-menu" className="flex w-full flex-col gap-2 py-2">
+    <nav
+      data-testid="notebook-left-menu"
+      className="flex w-full flex-row gap-2 *:min-w-0 *:flex-1 md:flex-col md:py-2 md:*:flex-none"
+    >
       {SECTIONS.map(({ extendedType, title }) => {
         const slug = resolveConcreteEntityPathParam(extendedType);
         const href = `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/notebooks/browse/${slug}`;
