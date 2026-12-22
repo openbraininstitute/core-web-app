@@ -117,6 +117,7 @@ const DETAIL_BUDGET = 2_000_000;
 const DETAIL_CACHE = 6_000_000;
 const DETAIL_SETTLE_MS = 150;
 const DETAIL_EVERY_MS = 500;
+const DETAIL_RETRY_MS = 10_000;
 /** CSS pixels across from which a spine is drawn at full detail. */
 const DETAIL_PX = 150;
 const AO_AMOUNT = 0.8;
@@ -258,8 +259,8 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   private readonly detailMeshes = new Map<number, THREE.Mesh>();
   private readonly detailCache = new Map<number, TSurface>();
   private readonly detailPending = new Set<number>();
-  /** Spines whose full mesh could not be fetched: not asked for again in this view. */
-  private readonly detailFailed = new Set<number>();
+  /** Spines whose full mesh could not be fetched, and when each may be asked for again. */
+  private readonly detailRetryAt = new Map<number, number>();
   private detailCached = 0;
   private detailTimer: ReturnType<typeof setTimeout> | null = null;
   private detailLast = 0;
@@ -1359,8 +1360,10 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   }
 
   private updateDetail(): void {
+    if (this.detailTimer !== null) clearTimeout(this.detailTimer);
     this.detailTimer = null;
-    this.detailLast = performance.now();
+    const now = performance.now();
+    this.detailLast = now;
     const spines = this.spines;
     if (!spines || this.spineMeshes.length === 0 || this.disposed) return;
     const wanted: { s: number; px: number }[] = [];
@@ -1398,14 +1401,21 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
       changed = true;
     }
     const fetch: number[] = [];
+    let nextRetry = Number.POSITIVE_INFINITY;
     for (const s of keep) {
       if (this.detailMeshes.has(s)) continue;
       const surface = this.detailCache.get(s);
       if (surface) {
         this.addDetail(s, surface);
         changed = true;
-      } else if (!this.detailPending.has(s) && !this.detailFailed.has(s)) fetch.push(s);
+      } else if (!this.detailPending.has(s)) {
+        const retryAt = this.detailRetryAt.get(s) ?? 0;
+        if (retryAt <= now) fetch.push(s);
+        else nextRetry = Math.min(nextRetry, retryAt);
+      }
     }
+    if (nextRetry < Number.POSITIVE_INFINITY)
+      this.detailTimer = setTimeout(() => this.updateDetail(), nextRetry - now);
     if (changed && this.state) {
       this.state.swapped.needsUpdate = true;
       this.invalidate();
@@ -1418,7 +1428,8 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
       })
       .catch((e: unknown) => {
         if (this.disposed) return;
-        for (const s of fetch) this.detailFailed.add(s);
+        const retryAt = performance.now() + DETAIL_RETRY_MS;
+        for (const s of fetch) this.detailRetryAt.set(s, retryAt);
         logError('Could not fetch spines at full detail', e);
       })
       .finally(() => {

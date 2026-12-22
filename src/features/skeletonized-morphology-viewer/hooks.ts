@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { getEmCellMesh } from '@/api/entitycore/queries/experimental/em-cell-mesh';
 import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
+import { isForbiddenOrNotFound } from '@/api/error';
 import {
   buildSpinyMorphologyPackRequest,
   requestSpinyMorphologyPack,
@@ -23,6 +24,7 @@ import { isPackBuildRunning } from './pack-note';
 import type { TPaletteControl, TSpinyMorphology } from './types';
 
 const POLL_MS = 2_000;
+const ASK_AGAIN_MS = 5_000;
 const TICK_MS = 500;
 const FAILED: TSpinyMorphologyPackStatus = { state: MorphologyPackState.Failed };
 
@@ -46,11 +48,12 @@ function subscribeBuildStarts(listener: () => void) {
 
 /**
  * The morphology's spiny morphology pack as Bluenaas has it, its build queued the first time it is asked for, and
- * asked again every 2 s while it builds: `undefined` until Bluenaas answers.
+ * asked again every 2 s while it builds, and every 5 s where the request itself fails: `undefined` until Bluenaas
+ * answers.
  */
 export function useSpinyPackStatus(morphologyId: string): TSpinyMorphologyPackStatus | undefined {
   const ctx = useWorkspace();
-  const { data, isError } = useQuery({
+  const { data, errorUpdateCount } = useQuery({
     queryKey: keyBuilderSkeletonizedMorphology.packStatus({
       morphologyId,
       virtualLabId: ctx.virtualLabId,
@@ -66,11 +69,13 @@ export function useSpinyPackStatus(morphologyId: string): TSpinyMorphologyPackSt
     staleTime: 5_000,
     refetchOnWindowFocus: false,
     retry: 1,
-    refetchInterval: (query) =>
-      query.state.data?.state === MorphologyPackState.Building ? POLL_MS : false,
+    refetchInterval: ({ state }) => {
+      if (state.data) return state.data.state === MorphologyPackState.Building && POLL_MS;
+      return state.errorUpdateCount > 0 && !isForbiddenOrNotFound(state.error) && ASK_AGAIN_MS;
+    },
   });
-  // A poll that fails while the pack builds keeps the last answer: the next poll may well succeed.
-  if (isError && !data) return FAILED;
+  // The error itself is cleared by each new request: its count keeps the note up until an answer comes.
+  if (!data && errorUpdateCount > 0) return FAILED;
   return data;
 }
 
