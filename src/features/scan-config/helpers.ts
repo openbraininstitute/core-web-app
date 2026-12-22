@@ -5,6 +5,7 @@ import {
 } from '@/api/entitycore/types/extended-entity-type';
 import {
   BuildScanConfigTabs,
+  type Config,
   type ConfigValue,
   ExtractScanConfigTabs,
   type NeuronPropertyFilter,
@@ -41,7 +42,7 @@ import {
   LEGACY_SIMULATION_ERROR_CODE,
   type TScanConfigErrorCode,
 } from '@/features/scan-config/components/utils';
-import { SynapseGroupClashKind } from '@/features/scan-config/constants';
+import { SYNAPSE_GROUPS_BLOCK, SynapseGroupClashKind } from '@/features/scan-config/constants';
 import { messages } from '@/i18n/en/scan-config';
 import { EntityTypeCatalog } from '@/ui/segments/workflows/config/entity-types';
 
@@ -462,6 +463,22 @@ export function findSynapseGroupClashes(
     usedSources.add(source);
   }
   return clashes;
+}
+
+/** Whether a new group named `groupKey` would clash with the input or with a group of the form. */
+export function isSynapseGroupNameTaken(
+  groupKey: string,
+  groupKeys: readonly string[],
+  populations: TInputPopulations | undefined
+): boolean {
+  return findSynapseGroupClashes([...groupKeys, groupKey], populations).some(
+    (clash) => clash.group === groupKey
+  );
+}
+
+export function synapseGroupKeys(config: Config): string[] {
+  const groups = config[SYNAPSE_GROUPS_BLOCK];
+  return isPlainObject(groups) ? Object.keys(groups) : [];
 }
 
 /** Whether the editor checks the names of new synapse groups (Build Synaptome, editable). */

@@ -1,23 +1,32 @@
 'use client';
 
-import { ExclamationCircleOutlined } from '@ant-design/icons';
+import { ExclamationCircleOutlined, LoadingOutlined, WarningOutlined } from '@ant-design/icons';
 import { isEqual } from 'es-toolkit';
 import { type ReactNode, useMemo } from 'react';
 import { match } from 'ts-pattern';
 
 import { Notice } from '@/features/scan-config/components/memodel-compatibility/compatibility-notice';
-import { isPlainObject } from '@/features/scan-config/components/utils';
-import { SYNAPSE_GROUPS_BLOCK, SynapseGroupClashKind } from '@/features/scan-config/constants';
-import { findSynapseGroupClashes } from '@/features/scan-config/helpers';
+import {
+  InputPopulationsStatus,
+  SYNAPSE_GROUPS_BLOCK,
+  SynapseGroupClashKind,
+} from '@/features/scan-config/constants';
+import { findSynapseGroupClashes, synapseGroupKeys } from '@/features/scan-config/helpers';
 import {
   useInputPopulations,
   useReservedSynapseGroupName,
 } from '@/features/scan-config/hooks/use-input-populations';
-import { IssueReporter, useConfigValue } from '@/features/scan-config/use-config-store';
+import {
+  IssueReporter,
+  useConfigValue,
+  useReportIssue,
+} from '@/features/scan-config/use-config-store';
 import { messages } from '@/i18n/en/synaptome';
+import { Button } from '@/ui/molecules/button';
 
 import type {
-  Config,
+  TInputPopulationsState,
+  TInputPopulationsStatus,
   TIsEntryNameTaken,
   TSupportedEntitiesForScanConfiguration,
   TSynapseGroupClash,
@@ -26,9 +35,10 @@ import type { Nullish } from '@/utils/type';
 
 type TEntityProps = { entity: TSupportedEntitiesForScanConfiguration | Nullish };
 
-const selectGroupKeys = (config: Config) => {
-  const groups = config[SYNAPSE_GROUPS_BLOCK];
-  return isPlainObject(groups) ? Object.keys(groups) : [];
+const BLOCKING_MESSAGE: Record<TInputPopulationsStatus, string | undefined> = {
+  [InputPopulationsStatus.Ready]: undefined,
+  [InputPopulationsStatus.Loading]: messages.SynapseGroupNamesChecking,
+  [InputPopulationsStatus.Failed]: messages.SynapseGroupNamesCheckFailed,
 };
 
 function clashMessage({ group, kind }: TSynapseGroupClash) {
@@ -39,15 +49,21 @@ function clashMessage({ group, kind }: TSynapseGroupClash) {
   return template.replace('$$', group);
 }
 
-function useSynapseGroupClashes(entity: TEntityProps['entity']) {
-  const populations = useInputPopulations(entity);
-  const groupKeys = useConfigValue(selectGroupKeys, isEqual);
-  return useMemo(() => findSynapseGroupClashes(groupKeys, populations), [groupKeys, populations]);
+function useSynapseGroupNames(entity: TEntityProps['entity']) {
+  const { status, populations, retry } = useInputPopulations(entity);
+  const groupKeys = useConfigValue(synapseGroupKeys, isEqual);
+  const clashes = useMemo(
+    () => findSynapseGroupClashes(groupKeys, populations),
+    [groupKeys, populations]
+  );
+  return { status, retry, clashes };
 }
 
-/** Blocks Generate while a synapse group would create a population obi-one rejects. */
+/** Blocks Generate until every synapse group is known to create populations obi-one accepts. */
 export function SynapseGroupNamesCheck({ entity }: TEntityProps) {
-  const clashes = useSynapseGroupClashes(entity);
+  const { status, clashes } = useSynapseGroupNames(entity);
+  useReportIssue(`/${SYNAPSE_GROUPS_BLOCK}`, BLOCKING_MESSAGE[status]);
+
   return (
     <>
       {clashes.map((clash) => (
@@ -65,17 +81,52 @@ export function SynapseGroupNamesCheck({ entity }: TEntityProps) {
 export function WithReservedSynapseGroupNames({
   entity,
   children,
-}: TEntityProps & { children: (isTaken: TIsEntryNameTaken | undefined) => ReactNode }) {
+}: TEntityProps & { children: (isTaken: TIsEntryNameTaken) => ReactNode }) {
   const isTaken = useReservedSynapseGroupName(entity);
   return <>{children(isTaken)}</>;
 }
 
+function NamesStatusNotice({ status, retry }: Pick<TInputPopulationsState, 'status' | 'retry'>) {
+  return match(status)
+    .with(InputPopulationsStatus.Ready, () => null)
+    .with(InputPopulationsStatus.Loading, () => (
+      <Notice
+        className="text-primary-9"
+        icon={<LoadingOutlined />}
+        message={messages.SynapseGroupNamesChecking}
+      />
+    ))
+    .with(InputPopulationsStatus.Failed, () => (
+      <Notice
+        className="text-warning"
+        icon={<WarningOutlined />}
+        message={messages.SynapseGroupNamesCheckFailed}
+        action={
+          retry && (
+            <Button
+              type="button"
+              rounded
+              variant="outline"
+              size="sm"
+              onClick={retry}
+              className="self-start"
+            >
+              {messages.SynapseGroupNamesRetry}
+            </Button>
+          )
+        }
+      />
+    ))
+    .exhaustive();
+}
+
 export function SynapseGroupNamesResult({ entity }: TEntityProps) {
-  const clashes = useSynapseGroupClashes(entity);
-  if (clashes.length === 0) return null;
+  const { status, retry, clashes } = useSynapseGroupNames(entity);
+  if (status === InputPopulationsStatus.Ready && clashes.length === 0) return null;
 
   return (
     <div className="flex flex-col gap-3 pt-6 pb-4">
+      <NamesStatusNotice status={status} retry={retry} />
       {clashes.map((clash) => (
         <Notice
           key={clash.group}

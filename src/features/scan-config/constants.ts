@@ -12,6 +12,13 @@ export const ActivityStatusColorMap = {
 /** Root element of the Build Synaptome form that holds the new synapse groups. */
 export const SYNAPSE_GROUPS_BLOCK = 'synapse_groups';
 
+/** Whether the populations of a synaptome input are known; an ME-model has none, so it is ready. */
+export const InputPopulationsStatus = {
+  Ready: 'ready',
+  Loading: 'loading',
+  Failed: 'failed',
+} as const;
+
 /** Why obi-one would reject a synapse group's name. */
 export const SynapseGroupClashKind = {
   /** Its population already exists in the input synaptome. */
