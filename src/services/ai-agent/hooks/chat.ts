@@ -161,6 +161,21 @@ export function useServiceAiAgentChat(threadId: string) {
     }
   }, [assistantInitialMessages, chat.setMessages]);
 
+  const latestMessagesRef = useRef(chat.messages);
+  useEffect(() => {
+    latestMessagesRef.current = chat.messages;
+  }, [chat.messages]);
+
+  /** Hands the conversation back to the store on unmount, so reopening the panel shows it. */
+  useEffect(
+    () => () => {
+      if (AiAssistant.threadId.get() !== threadId) return;
+      if (latestMessagesRef.current.length === 0) return;
+      AiAssistant.initialMessages.set(latestMessagesRef.current);
+    },
+    [threadId]
+  );
+
   useEffect(() => {
     const lastMessage = chat.messages[chat.messages.length - 1];
     if (!lastMessage) return;
