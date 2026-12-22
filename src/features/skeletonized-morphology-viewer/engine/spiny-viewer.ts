@@ -41,7 +41,7 @@ import {
   spineCutKeep,
   spineFrameHalf,
 } from '../helpers';
-import { tableColumn } from '../pack/format';
+import { isPackGone, tableColumn } from '../pack/format';
 import { packNormals } from '../pack/view';
 import {
   dotMaterial,
@@ -263,6 +263,8 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   private readonly detailPending = new Set<number>();
   /** Spines whose full mesh could not be fetched, and when each may be asked for again. */
   private readonly detailRetryAt = new Map<number, number>();
+  /** The pack the full meshes come from is gone: no more are asked for, those fetched stay. */
+  private detailGone = false;
   private detailCached = 0;
   private detailTimer: ReturnType<typeof setTimeout> | null = null;
   private detailLast = 0;
@@ -524,6 +526,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
   /** Where the full spines are fetched from, as the view zooms in on them. */
   setFullSource(fetch: (spines: number[]) => Promise<TFullSpine[]>): void {
     this.fetchFull = fetch;
+    this.detailGone = false;
     this.updateDetail();
   }
 
@@ -1424,7 +1427,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
       if (surface) {
         this.addDetail(s, surface);
         changed = true;
-      } else if (!this.detailPending.has(s)) {
+      } else if (!this.detailGone && !this.detailPending.has(s)) {
         const retryAt = this.detailRetryAt.get(s) ?? 0;
         if (retryAt <= now) fetch.push(s);
         else nextRetry = Math.min(nextRetry, retryAt);
@@ -1444,6 +1447,7 @@ export class SpinyMorphologyViewer extends SceneViewer implements IEmMeshTarget 
       })
       .catch((e: unknown) => {
         if (this.disposed) return;
+        this.detailGone ||= isPackGone(e);
         const retryAt = performance.now() + DETAIL_RETRY_MS;
         for (const s of fetch) this.detailRetryAt.set(s, retryAt);
         logError('Could not fetch spines at full detail', e);

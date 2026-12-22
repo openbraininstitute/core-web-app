@@ -18,6 +18,17 @@ export class PackFormatError extends Error {
   }
 }
 
+/** Bluenaas no longer has the pack of this digest. */
+export class PackGoneError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PackGoneError';
+  }
+}
+
+/** By its name, all that is left of the class once the error comes from a worker. */
+export const isPackGone = (e: unknown) => e instanceof Error && e.name === 'PackGoneError';
+
 /** The index of a pack whose first bytes are `bytes`, and where its sections start. */
 export function readIndex(bytes: Uint8Array): { index: TPackIndex; base: number } {
   if (bytes.byteLength < HEADER_BYTES) throw new PackFormatError('pack shorter than its header');

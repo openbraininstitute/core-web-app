@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  isPackGone,
   PackFormatError,
   PartReader,
   readIndex,
@@ -94,6 +95,22 @@ describe('a part read from Bluenaas', () => {
       vi.fn(async () => new Response(new Uint8Array(5), { status: 206 }))
     );
     await expect(fetchRange(request, 0, 8)).rejects.toThrow(/5 bytes, not 8/);
+  });
+
+  it.each([
+    [404, true],
+    [409, true],
+    [502, false],
+    [401, false],
+  ])('tells a pack that is gone from another failure: HTTP %i', async (status, gone) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status }))
+    );
+    const error = await fetchRange(request, 0, 8).catch((e: unknown) => e as Error);
+    // As Comlink hands it over from the worker: its name and message on a plain Error.
+    const { name, message } = error as Error;
+    expect(isPackGone(Object.assign(new Error(message), { name }))).toBe(gone);
   });
 
   describe('and its cache', () => {

@@ -5,7 +5,12 @@
 import { bucket, type CacheBounds, deleteEntry, readEntry, writeEntry } from '@/utils/asset-cache';
 import { ProjectDataCache } from '@/utils/project-data-caches';
 
+import { PackGoneError } from './format';
+
 import type { TPackPart, TPackRequest } from '../types';
+
+/** Not built, or built again with another digest. */
+const GONE_STATUSES = [404, 409];
 
 export const SPINY_PACK_CACHE = bucket(ProjectDataCache.SpinyMorphologyPack);
 
@@ -26,7 +31,8 @@ export async function fetchRange(
   });
   if (response.status !== 206) {
     await response.body?.cancel().catch(() => {});
-    throw new Error(`Range of the spiny morphology pack not served (HTTP ${response.status})`);
+    const message = `Range of the spiny morphology pack not served (HTTP ${response.status})`;
+    throw GONE_STATUSES.includes(response.status) ? new PackGoneError(message) : new Error(message);
   }
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.byteLength !== end - start) {
