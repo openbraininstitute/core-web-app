@@ -5,7 +5,14 @@ import { WHEEL_ZOOMS } from '../wheel-zooms';
 import { distanceFor, fitHalfHeight, halfHeightAt, orthoClip, orthoPixelScale } from './camera';
 import { boxCorners, clipRange, fitDistance, orbitRadius } from './framing';
 import { type Axis, axisView, type Sign } from './gizmo';
-import { followScreenUp, glideLeft, stopGlide, turnCamera } from './rotation';
+import {
+  followScreenUp,
+  glideLeft,
+  placeCamera,
+  poseBetween,
+  stopGlide,
+  type TCameraPose,
+} from './rotation';
 
 /** Fraction of the way from the centre to the edge of the view that the farthest-reaching side of a cell comes to on reset. */
 const FIT_FILL = 0.92;
@@ -13,6 +20,8 @@ const FIT_FILL = 0.92;
 const FOV = 45;
 /** How long the camera takes to turn to an axis the gizmo was clicked on, ms. */
 const TURN_MS = 300;
+/** How long a flight to another view takes, ms. */
+const FLIGHT_MS = 900;
 /** The most device pixels a CSS pixel is drawn with: a 3× phone draws at 2×. */
 export const MAX_PIXEL_RATIO = 2;
 /**
@@ -103,7 +112,13 @@ export abstract class SceneView implements ViewControls {
   /** The camera's orientation as the view listeners last heard it. */
   private heardOrientation = new THREE.Quaternion();
   /** The camera turning to view along an axis: its orientation at either end, and when it set off. */
-  private turn: { from: THREE.Quaternion; to: THREE.Quaternion; start: number } | null = null;
+  private flight: {
+    from: TCameraPose;
+    to: TCameraPose;
+    start: number;
+    ms: number;
+    landed?: () => void;
+  } | null = null;
 
   constructor(
     protected container: HTMLElement,
@@ -194,8 +209,8 @@ export abstract class SceneView implements ViewControls {
    * once a frame has been drawn still after the camera stopped, and the content has no work left (`work`).
    */
   private frame(): void {
-    const turning = this.turn !== null;
-    this.stepTurn();
+    const turning = this.flight !== null;
+    this.stepFlight();
     const now = performance.now();
     const eased = this.easing(now);
     // Let go of, a glide stops short of the little left; held, that is turned at once, as a slow drag adds a pixel or
@@ -274,13 +289,44 @@ export abstract class SceneView implements ViewControls {
     return !((left.angle * reach + left.pan) / pixel >= GLIDE_STOP_PX);
   }
 
-  private stepTurn(): void {
-    const turn = this.turn;
-    if (!turn) return;
-    const t = Math.min(1, (performance.now() - turn.start) / TURN_MS);
-    turnCamera(this.controls, turn.from, turn.to, t);
-    if (t === 1) this.turn = null;
+  private stepFlight(): void {
+    const flight = this.flight;
+    if (!flight) return;
+    const t = Math.min(1, (performance.now() - flight.start) / flight.ms);
+    this.setPose(
+      poseBetween(flight.from, flight.to, t),
+      flight.from.distance !== flight.to.distance
+    );
     this.dirty = true;
+    if (t < 1) return;
+    this.flight = null;
+    flight.landed?.();
+  }
+
+  private pose(): TCameraPose {
+    const camera = this.camera;
+    const target = this.controls.target;
+    return {
+      orientation: camera.quaternion.clone(),
+      target: target.clone(),
+      distance: this.reach(camera.position.distanceTo(target)),
+    };
+  }
+
+  /**
+   * The orthographic camera stays as far from the target as it is, and takes the distance as its zoom where `zooms`:
+   * a turn alone leaves the zoom exactly as it was.
+   */
+  private setPose({ orientation, target, distance }: TCameraPose, zooms: boolean): void {
+    const o = this.orthographic;
+    const orthographic = this.projection === 'orthographic';
+    const d = orthographic ? o.position.distanceTo(this.controls.target) : distance;
+    if (orthographic && zooms) {
+      o.zoom = o.top / halfHeightAt(distance, FOV);
+      o.updateProjectionMatrix();
+    }
+    placeCamera(this.controls, orientation, target, d);
+    this.updatePixelScale();
   }
 
   /**
@@ -355,18 +401,18 @@ export abstract class SceneView implements ViewControls {
     this.updatePixelScale();
   };
 
-  /** Drop what is left of a turn to an axis and of OrbitControls' easing, so that a view set now stays put. */
+  /** Drop what is left of a flight and of OrbitControls' easing, so that a view set now stays put. */
   private stopCamera(): void {
-    this.turn = null;
+    this.flight = null;
     stopGlide(this.controls);
   }
 
   /** The camera is set at once by the view, not moved a little by a gesture or a zoom: framed, or turned to an axis. */
   protected viewSet(): void {}
 
-  // A gesture takes the camera over from a turn to an axis, keeping OrbitControls' easing.
+  // A gesture takes the camera over from a flight, keeping OrbitControls' easing.
   private onControlsStart = (): void => {
-    this.turn = null;
+    this.flight = null;
     this.gesture = true;
   };
 
@@ -577,8 +623,26 @@ export abstract class SceneView implements ViewControls {
   viewAlong(axis: Axis, sign: Sign): void {
     this.stopCamera();
     this.viewSet();
-    const from = this.camera.quaternion.clone();
-    this.turn = { from, to: axisView(axis, sign, from), start: performance.now() };
+    const from = this.pose();
+    const to = { ...from, orientation: axisView(axis, sign, from.orientation) };
+    this.flight = { from, to, start: performance.now(), ms: TURN_MS };
+    this.invalidate();
+  }
+
+  /**
+   * Move the camera smoothly to the pose given, any part left out staying as it is, and call `landed` once there. A
+   * gesture, a turn to an axis or a reset takes over part-way, and `landed` is not called.
+   */
+  flyTo(to: Partial<TCameraPose>, landed?: () => void): void {
+    this.stopCamera();
+    this.viewSet();
+    const from = this.pose();
+    const end: TCameraPose = {
+      orientation: (to.orientation ?? from.orientation).clone(),
+      target: (to.target ?? from.target).clone(),
+      distance: to.distance ?? from.distance,
+    };
+    this.flight = { from, to: end, start: performance.now(), ms: FLIGHT_MS, landed };
     this.invalidate();
   }
 
