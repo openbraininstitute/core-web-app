@@ -56,6 +56,11 @@ import {
   useGridStateSlice,
 } from '@/features/data-grid/react';
 import { AgGridRenderer, DATA_GRID_LOCALE_TEXT } from '@/features/data-grid/renderers/aggrid';
+import {
+  createCardsRenderer,
+  GridView,
+  GridViewToggle,
+} from '@/features/data-grid/renderers/cards';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { EmptyInline } from '@/ui/molecules/feedback-card';
 import { GenericError } from '@/ui/molecules/generic-error';
@@ -93,6 +98,7 @@ import type {
   IDetailRuntime,
   IExpandColumnConfig,
 } from '@/features/data-grid/react';
+import type { TGridView } from '@/features/data-grid/renderers/cards';
 import type { BrowseEntityScopeProps } from '@/features/views/listing/types';
 import type { IListingVariant } from '@/features/views/listing/variants/types';
 
@@ -437,6 +443,26 @@ export function EntityDataGrid({
     staleTime: 1000 * 60 * 5,
   });
 
+  const cardsAvailable = section === WorkspaceSection.Data && !pickerSelection;
+  const [view, setView] = useState<TGridView>(GridView.Cards);
+  const showCards = cardsAvailable && view === GridView.Cards;
+  const onViewChange = (next: TGridView) => {
+    setView(next);
+    if (next === GridView.Cards) setMdv(false);
+  };
+  const renderer = useMemo(
+    () =>
+      showCards
+        ? createCardsRenderer({
+            section,
+            dataType,
+            isPrivate: resolveRowIsPrivate,
+            virtualLabData,
+          })
+        : AgGridRenderer,
+    [showCards, section, dataType, resolveRowIsPrivate, virtualLabData]
+  );
+
   // A loader-scoped override replaces the source's own facets-only request, so it has
   // to be fetched here or set filters show "No options". Same request scope as the
   // grid, minus the grid's own column filters.
@@ -501,7 +527,7 @@ export function EntityDataGrid({
         <DataGrid<EntityCoreIdentifiableNamed>
           controller={controller}
           dataSource={dataSource}
-          renderer={AgGridRenderer}
+          renderer={renderer}
           operators={operators}
           cellRenderers={cellRenderers}
           queryKey={gridQueryKey(dataType, dataKey)}
@@ -522,6 +548,7 @@ export function EntityDataGrid({
           activeRowId={mdv ? activeRowId : undefined}
           selection={pickerSelection}
           framed={framed}
+          hideFooter={showCards}
           toolbarSlots={{
             action: allowUpload ? <UploadDataButton compact entityType={dataType} /> : undefined,
             brainRegion: toolbarBrainRegion,
@@ -533,48 +560,56 @@ export function EntityDataGrid({
                 onSelect={requireEntityTypeSelector.onSelect}
               />
             ) : undefined,
+            view: cardsAvailable ? (
+              <GridViewToggle value={view} onChange={onViewChange} />
+            ) : undefined,
             search: allowSearch ? (
               <GridSearch onSearch={handleSearch} value={freeTextSearch} />
             ) : undefined,
             // Merged last so a plugin adds without disturbing the shared controls.
-            ...extraToolbarSlots,
+            ...(showCards ? undefined : extraToolbarSlots),
           }}
-          renderBulkActions={({ selectedRows, selectedCount, clearSelection, deselectRows }) => (
-            // Buttons only: framed, the grid keeps them beside Upload data with a clear icon,
-            // otherwise the "N selected" count and Clear live in the footer. Each
-            // badge shows what ITS action will touch: Download takes the whole basket, so
-            // it gets `selectedCount`; Delete can only reach this project's rows, so it
-            // counts those itself rather than promising a number it will not deliver.
-            <div className="flex items-center gap-2">
-              {allowDownload && (
-                <EntityDownloadButton<EntityCoreIdentifiableNamed>
-                  expanding
-                  selectedRows={selectedRows}
-                  selectionCount={selectedCount}
-                  dataType={dataType}
-                  clearSelectedRows={clearSelection}
-                  workspace={{ virtualLabId, projectId }}
-                  onDownload={onDownloadSelection}
-                />
-              )}
-              {allowDelete && (
-                <EntityDeleteButton<EntityCoreIdentifiableNamed>
-                  expanding
-                  selectedRows={selectedRows}
-                  dataType={dataType}
-                  clearSelectedRows={clearSelection}
-                  deselectRows={deselectRows}
-                  workspace={{ virtualLabId, projectId }}
-                  // a selection keeps rows the filters now hide, and the confirm lists them apart
-                  isRowShown={
-                    requireScopeSelector
-                      ? (row) => isRowInOwnershipFilters(row as IOwnershipRow, filters, projectId)
-                      : undefined
-                  }
-                />
-              )}
-            </div>
-          )}
+          renderBulkActions={
+            showCards
+              ? undefined
+              : ({ selectedRows, selectedCount, clearSelection, deselectRows }) => (
+                  // Buttons only: framed, the grid keeps them beside Upload data with a clear icon,
+                  // otherwise the "N selected" count and Clear live in the footer. Each
+                  // badge shows what ITS action will touch: Download takes the whole basket, so
+                  // it gets `selectedCount`; Delete can only reach this project's rows, so it
+                  // counts those itself rather than promising a number it will not deliver.
+                  <div className="flex items-center gap-2">
+                    {allowDownload && (
+                      <EntityDownloadButton<EntityCoreIdentifiableNamed>
+                        expanding
+                        selectedRows={selectedRows}
+                        selectionCount={selectedCount}
+                        dataType={dataType}
+                        clearSelectedRows={clearSelection}
+                        workspace={{ virtualLabId, projectId }}
+                        onDownload={onDownloadSelection}
+                      />
+                    )}
+                    {allowDelete && (
+                      <EntityDeleteButton<EntityCoreIdentifiableNamed>
+                        expanding
+                        selectedRows={selectedRows}
+                        dataType={dataType}
+                        clearSelectedRows={clearSelection}
+                        deselectRows={deselectRows}
+                        workspace={{ virtualLabId, projectId }}
+                        // a selection keeps rows the filters now hide, and the confirm lists them apart
+                        isRowShown={
+                          requireScopeSelector
+                            ? (row) =>
+                                isRowInOwnershipFilters(row as IOwnershipRow, filters, projectId)
+                            : undefined
+                        }
+                      />
+                    )}
+                  </div>
+                )
+          }
           renderCount={({ total, loading }) =>
             loading ? (
               <span

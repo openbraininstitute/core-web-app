@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, waitFor } from '@testing-library/react';
+import { fireEvent, render, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
@@ -46,7 +46,7 @@ async function columnsFor(props: {
   if (!definition) throw new Error(`no grid definition for ${props.dataType}`);
   columnIds = [];
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  const { container } = render(
     <QueryClientProvider client={qc}>
       <FlagsProvider flags={defaultFlags}>
         <BrowseEntityGrid
@@ -65,6 +65,8 @@ async function columnsFor(props: {
       </FlagsProvider>
     </QueryClientProvider>
   );
+  const tableView = within(container).queryByTestId('grid-view-table');
+  if (tableView) fireEvent.mouseDown(tableView);
   await waitFor(() => expect(columnIds.length).toBeGreaterThan(0));
   return columnIds;
 }

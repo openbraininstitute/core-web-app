@@ -95,6 +95,8 @@ export interface IDataGridProps<Row> {
   showColumnChooser?: boolean;
   /** draws the grid and its pager as a white card, with the selection and its actions above */
   framed?: boolean;
+  /** leaves out the pager row, for a renderer that pages by itself */
+  hideFooter?: boolean;
   className?: string;
   gridClassName?: string;
   /** picker selection (single/multi) that propagates chosen rows to a host form. */
@@ -134,6 +136,7 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
     renderError,
     showColumnChooser = true,
     framed = false,
+    hideFooter = false,
     className,
     gridClassName,
     selection,
@@ -325,25 +328,27 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
         Footer: `flex-1 basis-0` on the two side cells centres the pagination exactly,
         `min-w-fit` stops them collapsing, and `flex-wrap` stacks the row when narrow.
       */}
-      <div className="flex min-h-13 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-gray-100 px-3 py-2">
-        <div className="flex min-w-fit flex-1 basis-0 items-center gap-2">
-          {selectionInToolbar ? null : bulkActions}
+      {hideFooter ? null : (
+        <div className="flex min-h-13 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-gray-100 px-3 py-2">
+          <div className="flex min-w-fit flex-1 basis-0 items-center gap-2">
+            {selectionInToolbar ? null : bulkActions}
+          </div>
+          {/* a single-page source honours no page number, so the pager would be inert */}
+          {singlePage ? null : (
+            <GridPagination
+              controller={controller}
+              total={total}
+              page={state.page}
+              pageSize={state.pageSize}
+              className="shrink-0"
+            />
+          )}
+          <div className="flex min-w-fit flex-1 basis-0 items-center justify-end gap-3">
+            {renderCount?.({ total, loading, error })}
+            {hasSelection && !selectionInToolbar ? selectionSummary : null}
+          </div>
         </div>
-        {/* a single-page source honours no page number, so the pager would be inert */}
-        {singlePage ? null : (
-          <GridPagination
-            controller={controller}
-            total={total}
-            page={state.page}
-            pageSize={state.pageSize}
-            className="shrink-0"
-          />
-        )}
-        <div className="flex min-w-fit flex-1 basis-0 items-center justify-end gap-3">
-          {renderCount?.({ total, loading, error })}
-          {hasSelection && !selectionInToolbar ? selectionSummary : null}
-        </div>
-      </div>
+      )}
     </>
   );
 

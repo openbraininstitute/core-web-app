@@ -17,7 +17,9 @@ export interface IDataGridToolbarSlots {
   brainRegion?: ReactNode;
   /** anything else the host contributes to the left cluster (e.g. a view toggle) */
   left?: ReactNode;
-  /** free-text search input — right cluster, first */
+  /** cards/table switch — right cluster, first */
+  view?: ReactNode;
+  /** free-text search input — right cluster, after the view switch */
   search?: ReactNode;
 }
 
@@ -51,7 +53,7 @@ export function DataGridToolbar({
     slots?.scope ||
     slots?.brainRegion ||
     slots?.left;
-  const hasRight = slots?.search || filters || columnChooser;
+  const hasRight = slots?.view || slots?.search || filters || columnChooser;
   if (!hasLeft && !hasRight) return null;
 
   return (
@@ -71,6 +73,7 @@ export function DataGridToolbar({
       ) : null}
       {hasRight ? (
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          {slots?.view}
           {slots?.search}
           {filters}
           {columnChooser}

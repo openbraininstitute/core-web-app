@@ -5,7 +5,7 @@
  * `EntityDataGrid` because the defect was in the host, not the controller.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -91,7 +91,7 @@ function wrap(ui: ReactNode, store: ReturnType<typeof createStore>) {
 function mountListing(store: ReturnType<typeof createStore>) {
   const definition = getEntityGridDefinition(DATA_TYPE);
   if (!definition) throw new Error(`no grid definition for ${DATA_TYPE}`);
-  return wrap(
+  const result = wrap(
     <EntityDataGrid
       definition={definition}
       requireMiniDetailView={false}
@@ -102,6 +102,8 @@ function mountListing(store: ReturnType<typeof createStore>) {
     />,
     store
   );
+  fireEvent.mouseDown(within(result.container).getByTestId('grid-view-table'));
+  return result;
 }
 
 function focusedSpecies(hierarchId: string) {
