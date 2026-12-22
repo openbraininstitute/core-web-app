@@ -55,12 +55,16 @@ export function TypesMenu({
         skipSnaps: true,
         loop: false,
       }}
-      className="relative py-2"
+      className="relative"
       plugins={[WheelGesturesPlugin()]}
       onClick={onBlank}
     >
-      <MenuHeading title="Type" className="py-2" onBlankClick={onBlankClick} />
-      <CarouselContent className="items-stretch" onClick={onBlank}>
+      <MenuHeading title="Type" onBlankClick={onBlankClick} />
+      <CarouselContent
+        className="items-stretch"
+        viewportClassName="-mx-4 -my-5 px-4 py-5"
+        onClick={onBlank}
+      >
         {options.map(({ targetType, disabled, entity, label, legacy }) => {
           return (
             <CarouselItem

@@ -66,7 +66,7 @@ describe('the workflows table’s listing', () => {
 
     expect(listed).toHaveBeenLastCalledWith(
       { authorized_project_id: 'proj', authorized_public: false },
-      ['search'],
+      ['left', 'search'],
       keyBuilder.workflowActivity({ virtualLabId: 'vlab', projectId: 'proj' })
     );
     expect(screen.queryByTestId('workflow-category-filter')).toBeNull();

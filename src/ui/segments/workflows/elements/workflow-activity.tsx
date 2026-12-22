@@ -120,7 +120,7 @@ export function WorkflowActivity() {
         className={cn('flex h-full w-full min-w-0 flex-col before:shadow-lg after:shadow-md')}
       >
         <div
-          className="flex h-full w-full min-h-0 flex-col"
+          className="flex h-full w-full min-h-0 flex-col [&_[data-testid=data-grid-toolbar]_button]:h-[42px] [&_[data-testid=data-grid-toolbar]_button]:min-w-[42px] [&_[data-testid=data-grid-toolbar]_button_svg]:size-[22px]! [&_[data-testid=data-grid-toolbar]_button_svg]:shrink-0"
           id="workflow-activities-table"
           data-testid="workflow-activities-table"
         >
@@ -135,8 +135,13 @@ export function WorkflowActivity() {
             loadingLabel="activities"
             rowHoverCard={renderHoverCard}
             className="min-h-0 flex-1"
-            gridClassName="[&_.ag-header]:bg-background [&_.ag-header-cell]:text-neutral-4"
+            framed
             toolbarSlots={{
+              left: (
+                <h2 className="text-primary-9 m-0 px-1 text-[22px] leading-[32px] font-bold">
+                  Project workflows
+                </h2>
+              ),
               search: (
                 <GridSearch
                   openOnMount
