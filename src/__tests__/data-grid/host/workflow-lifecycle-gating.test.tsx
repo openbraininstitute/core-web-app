@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { EntityLifecycleStatus } from '@/api/entitycore/types/shared/global';
@@ -69,6 +69,10 @@ function renderGrid(section: (typeof WorkspaceSection)[keyof typeof WorkspaceSec
 }
 
 describe('EntityDataGrid workflow lifecycle gating', () => {
+  beforeEach(() => {
+    lastRendererProps = undefined;
+  });
+
   it('applies isRowSelectable and gray-out on a workflow picker section', async () => {
     renderGrid(WorkspaceSection.SimulateWorkflow);
 
@@ -107,7 +111,6 @@ describe('EntityDataGrid workflow lifecycle gating', () => {
   });
 
   it('does not apply lifecycle gating on Data browse', async () => {
-    lastRendererProps = undefined;
     renderGrid(WorkspaceSection.Data);
 
     await waitFor(() => expect(lastRendererProps).toBeDefined());

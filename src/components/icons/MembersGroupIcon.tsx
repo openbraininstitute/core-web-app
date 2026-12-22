@@ -8,6 +8,7 @@ type QuoteOutlineProps = {
 export function MembersGroupIcon({ style, className }: QuoteOutlineProps) {
   return (
     <svg
+      aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
       width={style?.width || 14}
       height={style?.height || 14}

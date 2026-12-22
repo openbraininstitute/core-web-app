@@ -67,6 +67,7 @@ export default function Chat({
       !!(threadId && !isEmptyThread) // prevents suggestion refetch on navigation during active chat
     );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-sends the callbacks only when refetchSuggestions changes
   React.useEffect(() => {
     onRefetchSuggestions?.(refetchSuggestions);
     onClearSuggestions?.(clearSuggestions);
@@ -139,7 +140,7 @@ export default function Chat({
       });
     }
     prevSuggestionsRef.current = suggestions;
-  }, [suggestions, threadId, isEmptyThread, refContainer]);
+  }, [suggestions, threadId, isEmptyThread]);
 
   const hasUnresolvedApprovals = React.useMemo(
     () =>
@@ -166,6 +167,7 @@ export default function Chat({
   ]);
 
   // Clear active diff view when switching conversations
+  // biome-ignore lint/correctness/useExhaustiveDependencies: threadId resets the diff view on conversation switch
   React.useEffect(() => {
     setActiveDiffMessageId(null);
     clearDiffBarData();

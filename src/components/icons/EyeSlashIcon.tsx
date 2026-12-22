@@ -8,6 +8,7 @@ type EyeSlashIconProps = {
 export default function EyeSlashIcon({ className, style }: EyeSlashIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={style}
       width="12"

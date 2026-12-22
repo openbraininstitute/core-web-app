@@ -9,6 +9,7 @@ type EyeIconProps = {
 export default function EyeIcon({ className, style }: EyeIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={style}
       width="13"
@@ -26,6 +27,7 @@ export default function EyeIcon({ className, style }: EyeIconProps) {
 export function EyeIconOutline(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
+      aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
       width="1em"
       height="1em"
@@ -59,6 +61,7 @@ export function EyeIconOutline(props: SVGProps<SVGSVGElement>) {
 export function EyeIconWhiteWithinBox(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
+      aria-hidden="true"
       xmlns="http://www.w3.org/2000/svg"
       width="15"
       height="16"

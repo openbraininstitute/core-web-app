@@ -4,7 +4,7 @@ import { classNames } from '@/util/utils';
 
 import type { ReactNode } from 'react';
 
-export function Error({
+function ErrorBlock({
   title,
   description,
   icon = <InfoCircleFilled />,
@@ -44,3 +44,5 @@ export function Error({
     </div>
   );
 }
+
+export { ErrorBlock as Error };

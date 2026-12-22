@@ -32,17 +32,11 @@ import { SynapticInputItem } from '@/ui/segments/workflows/simulate/single-neuro
 import { keyBuilder } from '@/ui/use-query-keys/data';
 import { cn } from '@/utils/css-class';
 
-import { getColorFromGeneratedPalette } from '../shared/steps/webgl-neuron-selector/colors';
-import { useVisibleSynapsesSetter } from '../shared/steps/webgl-neuron-selector/hooks';
-
 import type {
   ISingleNeuronSynaptome,
   TSingleNeuronSynaptomeConfiguration,
 } from '@/api/entitycore/types/entities/single-neuron-synaptome';
-import type {
-  SectionSynapsesFor3D,
-  SynapseConfiguration,
-} from '@/ui/segments/workflows/simulate/single-neuron/shared/types';
+import type { SynapseConfiguration } from '@/ui/segments/workflows/simulate/single-neuron/shared/types';
 
 type Props = {
   sessionId: string;
@@ -176,8 +170,6 @@ export function SynapticsConfiguration({ sessionId, memodelId, synaptome }: Prop
     }
   });
 
-  useViewer3D(state ?? [], synapsesPlacement ?? {}, data, sessionId);
-
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center">
@@ -268,59 +260,4 @@ export function SynapticsConfiguration({ sessionId, memodelId, synaptome }: Prop
       </Form>
     </div>
   );
-}
-
-function useViewer3D(
-  synapticInputs: SynapseConfiguration[],
-  selection: Record<string, SectionSynapsesFor3D | null>,
-  data: { synapses: Array<{ id: string; color?: string }> } | null | undefined,
-  sessionId: string
-) {
-  const update = useVisibleSynapsesSetter(sessionId);
-  useEffect(() => {
-    const synapses: {
-      color: string;
-      data: Float32Array;
-    }[] = [];
-    for (let index = 0; index < synapticInputs.length; index++) {
-      const synapticInput = synapticInputs[index];
-      const match = selection[synapticInput.config_id];
-      if (match) {
-        synapses.push({
-          color:
-            findColor(data?.synapses, synapticInput.id) ??
-            synapticInput.color ??
-            getColorFromGeneratedPalette(index),
-          data: makeData(match.sectionSynapses),
-        });
-      }
-    }
-    update(synapses);
-  }, [synapticInputs, selection, data, update]);
-}
-
-function makeData(
-  sections: {
-    synapses: Array<{
-      coordinates: number[];
-    }>;
-  }[]
-) {
-  const data: number[] = [];
-  for (const section of sections) {
-    for (const { coordinates } of section.synapses) {
-      const [x, y, z] = coordinates;
-      data.push(x, y, z, 1);
-    }
-  }
-  return new Float32Array(data);
-}
-
-function findColor(
-  synapses: { id: string; color?: string }[] | undefined,
-  id: string
-): string | null | undefined {
-  if (!synapses) return null;
-
-  return synapses.find((item) => item.id === id)?.color;
 }

@@ -7,6 +7,7 @@ export default function FlatListViewIcon({
 }) {
   return (
     <svg
+      aria-hidden="true"
       width="120"
       height="103"
       viewBox="0 0 120 103"

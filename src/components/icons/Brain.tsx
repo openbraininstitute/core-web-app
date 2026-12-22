@@ -9,6 +9,7 @@ type BrainIconProps = {
 export default function BrainIcon({ className, fill = 'currentColor', style }: BrainIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={{
         ...style,

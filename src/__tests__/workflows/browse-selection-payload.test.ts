@@ -15,8 +15,8 @@ import type { TWorkflowSchemaSelection } from '@/features/scan-config/workflow/w
 
 function row(
   id: string,
-  lifecycle_status?: TEntityLifecycleStatus
-): EntityCoreIdentifiableNamed & { lifecycle_status?: TEntityLifecycleStatus } {
+  lifecycle_status: TEntityLifecycleStatus = EntityLifecycleStatus.Active
+): EntityCoreIdentifiableNamed {
   return {
     id,
     name: id,

@@ -143,7 +143,7 @@ export function AssetUpload({
           return {
             file: builtFile,
             id: crypto.randomUUID(),
-            type: finalType,
+            type: finalType ?? '',
           };
         });
 
@@ -153,11 +153,11 @@ export function AssetUpload({
             type: (addedFiles[0].file as File).type,
           }),
           id: crypto.randomUUID(),
-          type: originalFileExt,
+          type: originalFileExt ?? '',
         };
         const allFiles = [...newFiles, originalFile];
 
-        setOriginalFileType(originalFile.type ?? null);
+        setOriginalFileType(originalFileExt ?? null);
 
         form.setFieldsValue({
           assets: {

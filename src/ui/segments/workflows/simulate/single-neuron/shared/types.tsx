@@ -383,7 +383,8 @@ export type SectionSynapsesFor3D = {
   synapsePlacementConfigId: string;
   count?: number;
   color?: string;
-  visible: boolean;
+  meshId?: string;
+  visible?: boolean;
 };
 
 export type SynapsesPlacementRecord = Record<string, SectionSynapsesFor3D | null>;

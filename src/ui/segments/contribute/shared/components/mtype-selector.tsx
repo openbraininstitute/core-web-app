@@ -2,7 +2,7 @@
 
 import { CheckOutlined } from '@ant-design/icons';
 import { Form } from 'antd';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { getMtypes } from '@/api/entitycore/queries/annotations/mtype';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
@@ -70,9 +70,9 @@ export function MTypeClassificationSelector<TSchema extends ZodObject<ZodRawShap
   const { virtualLabId, projectId } = useWorkspace();
   const [mtype, setMtype] = useState<AsyncSelectOption<IMType> | undefined>(undefined);
 
-  const handleSelect = (option: AsyncSelectOption<IMType> | undefined): void => {
+  const handleSelect = useCallback((option: AsyncSelectOption<IMType> | undefined): void => {
     setMtype(option);
-  };
+  }, []);
 
   const MTypeDropdown = useMemo(
     () =>
@@ -90,7 +90,7 @@ export function MTypeClassificationSelector<TSchema extends ZodObject<ZodRawShap
         customItemRender: CustomRenderer,
         onSelect: handleSelect,
       }),
-    [virtualLabId, projectId]
+    [virtualLabId, projectId, handleSelect]
   );
 
   return (

@@ -53,7 +53,7 @@ export function useSessionStorage<T>(
       let parsed: unknown;
       try {
         parsed = JSON.parse(value);
-      } catch (error) {
+      } catch {
         return defaultValue; // Return initialValue if parsing fails
       }
 
@@ -74,7 +74,7 @@ export function useSessionStorage<T>(
     try {
       const raw = window.sessionStorage.getItem(key);
       return raw ? deserializer(raw) : initialValueToUse;
-    } catch (error) {
+    } catch {
       return initialValueToUse;
     }
   }, [initialValue, key, deserializer]);
@@ -107,7 +107,7 @@ export function useSessionStorage<T>(
 
         // We dispatch a custom event so very similar useSessionStorage hook is notified
         window.dispatchEvent(new StorageEvent('session-storage', { key }));
-      } catch (error) {
+      } catch {
         throw new Error(`Error setting sessionStorage key “${key}”:`);
       }
     },
@@ -132,6 +132,7 @@ export function useSessionStorage<T>(
     window.dispatchEvent(new StorageEvent('session-storage', { key }));
   }, [initialValue, key]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-reads storage only when key changes
   useEffect(() => {
     setStoredValue(readValue());
     // eslint-disable-next-line react-hooks/exhaustive-deps

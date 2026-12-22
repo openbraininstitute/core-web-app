@@ -1,6 +1,7 @@
 export default function PauseIcon({ className }: { className?: string }) {
   return (
     <svg
+      aria-hidden="true"
       width="251"
       height="251"
       viewBox="0 0 251 251"
