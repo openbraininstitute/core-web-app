@@ -81,14 +81,41 @@ class AiAssistantClass {
         return;
       }
 
-      this.isLoadingMessages.set(true);
-      this.messageManager.loadMessages(this.context, threadId).finally(() => {
-        this.isLoadingMessages.set(false);
-      });
+      this.loadMessages(threadId);
     });
   }
 
+  private interruptedThreadId: string | null = null;
+
+  private loadMessages(threadId: string) {
+    this.isLoadingMessages.set(true);
+    this.messageManager.loadMessages(this.context, threadId).finally(() => {
+      this.isLoadingMessages.set(false);
+    });
+  }
+
+  /** Notes that the chat closed while a reply was coming in, so reopening it reloads the thread. */
+  markReplyInterrupted(threadId: string) {
+    this.interruptedThreadId = threadId;
+    this.initialMessages.set([]);
+  }
+
+  /** Reloads `threadId` from the server if its reply was cut off by closing the chat. */
+  reloadInterruptedThread(threadId: string) {
+    if (this.interruptedThreadId !== threadId) return;
+    this.interruptedThreadId = null;
+    const { virtualLabId, projectId } = this.context;
+    this.messageManager.queryClient?.removeQueries({
+      queryKey: keyBuilderAI.messages(threadId, virtualLabId, projectId),
+    });
+    this.loadMessages(threadId);
+  }
+
   init({ accessToken, virtualLabId, projectId }: AssistantContext) {
+    const workspaceChanged =
+      virtualLabId !== this.virtualLabId.get() || projectId !== this.projectId.get();
+    // Dropped at once, not in the debounced init, so the new project never shows the old thread.
+    if (workspaceChanged) this.threadId.set(undefined);
     this.accessToken.set(accessToken);
     this.virtualLabId.set(virtualLabId);
     this.projectId.set(projectId);
@@ -177,13 +204,12 @@ class AiAssistantClass {
 
     // Skip re-initialization when only the access token changed
     // (e.g. session refresh) and a thread is already loaded.
-    if (
-      this.threadId.get() &&
-      this.lastInitLabId === virtualLabId &&
-      this.lastInitProjectId === projectId
-    ) {
-      return;
-    }
+    const workspaceChanged =
+      this.lastInitLabId !== virtualLabId || this.lastInitProjectId !== projectId;
+    if (this.threadId.get() && !workspaceChanged) return;
+
+    // The previous workspace's thread must not show, or take messages, while the new one is found.
+    if (workspaceChanged) this.threadId.set(undefined);
 
     this.lastInitLabId = virtualLabId;
     this.lastInitProjectId = projectId;

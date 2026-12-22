@@ -27,7 +27,7 @@ import { serviceAiAgentThreadSuggestTitle, serviceAiAgentUrl } from '../api';
 import { uploadFilesAndCreateParts } from '../api/upload';
 import { AiAssistant, useAiAssistant } from '../assistant';
 import { fetchMessagesFromDB } from '../assistant/manager/message';
-import { isChatIdle } from '../helpers';
+import { hasToolOutput, isChatIdle } from '../helpers';
 
 import type { Config } from '@/features/scan-config/types';
 import type { AiAgentRateLimitEndpoint } from './rate-limit';
@@ -162,19 +162,28 @@ export function useServiceAiAgentChat(threadId: string) {
   }, [assistantInitialMessages, chat.setMessages]);
 
   const latestMessagesRef = useRef(chat.messages);
+  const latestStatusRef = useRef(chat.status);
   useEffect(() => {
     latestMessagesRef.current = chat.messages;
-  }, [chat.messages]);
+    latestStatusRef.current = chat.status;
+  }, [chat.messages, chat.status]);
 
-  /** Hands the conversation back to the store on unmount, so reopening the panel shows it. */
-  useEffect(
-    () => () => {
+  /**
+   * Hands the conversation back to the store on unmount, so reopening the panel shows it.
+   * A reply cut off mid-stream is not kept: the thread is reloaded from the server instead.
+   */
+  useEffect(() => {
+    AiAssistant.reloadInterruptedThread(threadId);
+    return () => {
       if (AiAssistant.threadId.get() !== threadId) return;
+      if (!isChatIdle(latestStatusRef.current)) {
+        AiAssistant.markReplyInterrupted(threadId);
+        return;
+      }
       if (latestMessagesRef.current.length === 0) return;
       AiAssistant.initialMessages.set(latestMessagesRef.current);
-    },
-    [threadId]
-  );
+    };
+  }, [threadId]);
 
   useEffect(() => {
     const lastMessage = chat.messages[chat.messages.length - 1];
@@ -194,11 +203,10 @@ export function useServiceAiAgentChat(threadId: string) {
     // Derive a stable ID for the invocation we found (if any).
     const invocationId = editstateResult?.toolCallId ?? null;
 
-    // If the messages array matches the initial load exactly, mark the
-    // latest invocation as processed so we don't re-handle it, but don't
-    // actually run the editstate logic (these are historical messages).
-    if (assistantInitialMessages.length === chat.messages.length) {
-      if (invocationId) lastProcessedInvocationIdRef.current = invocationId;
+    // An invocation that already had its result in the loaded messages is history:
+    // mark it as processed without running the editstate logic again.
+    if (invocationId && hasToolOutput(assistantInitialMessages, invocationId)) {
+      lastProcessedInvocationIdRef.current = invocationId;
       return;
     }
 
@@ -262,7 +270,7 @@ export function useServiceAiAgentChat(threadId: string) {
     setPreMessageConfig,
     setLastConfigUpdate,
     isLoadingMessages,
-    assistantInitialMessages.length,
+    assistantInitialMessages,
     jotaiStore,
   ]);
 

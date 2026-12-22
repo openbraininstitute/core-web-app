@@ -42,6 +42,26 @@ describe('lazy-loaded layout panels', () => {
     expect(await screen.findByTestId('ai-assistant-stub')).toBeDefined();
   });
 
+  it('keeps the AI assistant mounted, hidden and out of reach, once its panel is closed', async () => {
+    render(
+      <>
+        <AiButton />
+        <AiContainer />
+      </>
+    );
+    const button = screen.getByTestId('ai-assistant-open-button');
+    if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button);
+    await screen.findByTestId('ai-assistant-stub');
+
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    expect(screen.getByTestId('ai-assistant-stub')).toBeDefined();
+    const panel = document.getElementById('workspace-ai');
+    expect(panel?.hasAttribute('inert')).toBe(true);
+    expect(panel?.dataset.state).toBe('closed');
+  });
+
   it('loads the workspace manager modal when its open event fires', async () => {
     render(<SpaceManagerContainer />);
     expect(loaded.modal).toBe(false);
