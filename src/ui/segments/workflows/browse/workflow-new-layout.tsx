@@ -46,7 +46,8 @@ export function WorkflowNewLayout({ children }: { children: ReactNode }) {
       )}
     >
       <WorkflowBreadcrumbProvider key={type}>
-        <TopBar start={<WorkflowBreadcrumb />} />
+        {/* no breadcrumb on a phone */}
+        <TopBar start={<WorkflowBreadcrumb />} className="max-md:hidden" />
         <div className="flex min-h-0 flex-1 flex-col">
           <motion.div
             id="browse-workflow-new-inner-layout"

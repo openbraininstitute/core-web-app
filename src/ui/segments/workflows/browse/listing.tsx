@@ -593,7 +593,7 @@ function WorkflowNewBrowsePage({ activity, section, targetType }: WorkflowNewBro
         toolbarStart={
           <div
             data-toolbar-breadcrumb
-            className="mr-2 flex min-w-0 items-center xl:[&_li>*]:text-lg"
+            className="mr-2 flex min-w-0 items-center max-md:hidden xl:[&_li>*]:text-lg"
           >
             <WorkflowBreadcrumb />
           </div>

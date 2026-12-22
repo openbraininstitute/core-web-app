@@ -12,6 +12,7 @@ import {
   type TScanConfigActivity,
   type TScanConfigTabs,
 } from '@/features/scan-config/types';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { cn } from '@/utils/css-class';
 
@@ -95,6 +96,9 @@ export function ScanConfigSkeleton({
   activity?: TScanConfigActivity;
   resultsTab?: TScanConfigTabs;
 }) {
+  // on a phone, its own layout (default-columns.tsx's PhoneConfigColumns): the 3D view alone as a tile at the
+  // top, the blocks' list in a box under it
+  const phone = useMediaQuery('(max-width: 767px)', false);
   return (
     <div className={cn('flex h-full min-h-0 flex-col', className)}>
       <ScanConfigTabsPanel
@@ -107,33 +111,42 @@ export function ScanConfigSkeleton({
         resultsTab={resultsTab}
         results={null}
         configuration={
-          // As the configuration first lays out: the blocks' list alone in a slim window, the form
-          // folded away, and the preview over the rest, edge to edge with the toolbar's ends.
-          <div className="flex min-h-0 flex-1 flex-col pt-2">
-            <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,0fr)_minmax(0,3fr)] gap-1.25 overflow-hidden *:min-w-0">
-              <div
-                className={cn(
-                  BOX_CLASS,
-                  BLOCKS_AND_FORM_COLUMNS_CLASS,
-                  'col-span-2 mt-px mb-3 ml-px grid min-h-0 grid-rows-1 gap-x-0 overflow-hidden py-3'
-                )}
-              >
+          phone ? (
+            <div className="flex h-full min-h-0 w-full flex-col gap-2 px-1 pb-2">
+              <div className="h-36 shrink-0 animate-pulse rounded-2xl bg-gray-100" />
+              <div className={cn(BOX_CLASS, 'min-h-0 flex-1 overflow-hidden py-3')}>
                 <LeftColumnSkeleton />
               </div>
-              {activity === ScanConfigActivity.Simulate ? (
-                <BoxedPreviewSkeleton />
-              ) : (
+            </div>
+          ) : (
+            // As the configuration first lays out: the blocks' list alone in a slim window, the form
+            // folded away, and the preview over the rest, edge to edge with the toolbar's ends.
+            <div className="flex min-h-0 flex-1 flex-col pt-2">
+              <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,0fr)_minmax(0,3fr)] gap-1.25 overflow-hidden *:min-w-0">
                 <div
                   className={cn(
-                    'h-full min-w-0 overflow-auto secondary-scrollbar',
-                    PANE_INSET_CLASS
+                    BOX_CLASS,
+                    BLOCKS_AND_FORM_COLUMNS_CLASS,
+                    'col-span-2 mt-px mb-3 ml-px grid min-h-0 grid-rows-1 gap-x-0 overflow-hidden py-3'
                   )}
                 >
-                  <ModelPreviewSkeleton />
+                  <LeftColumnSkeleton />
                 </div>
-              )}
+                {activity === ScanConfigActivity.Simulate ? (
+                  <BoxedPreviewSkeleton />
+                ) : (
+                  <div
+                    className={cn(
+                      'h-full min-w-0 overflow-auto secondary-scrollbar',
+                      PANE_INSET_CLASS
+                    )}
+                  >
+                    <ModelPreviewSkeleton />
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )
         }
       />
     </div>
