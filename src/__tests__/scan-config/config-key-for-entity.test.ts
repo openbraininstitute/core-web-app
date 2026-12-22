@@ -95,6 +95,36 @@ describe('getConfigKeyForEntity', () => {
     });
   });
 
+  describe('Extract activity', () => {
+    it('resolves circuit extraction by schemaName', () => {
+      expect(
+        getConfigKeyForEntity(
+          ExtendedEntitiesTypeDict.Circuit,
+          ScanConfigActivity.Extract,
+          undefined,
+          SchemaNameDict.CircuitExtractionScanConfig
+        )
+      ).toBe('circuit_extraction_config');
+    });
+
+    it('resolves e-feature extraction by schemaName', () => {
+      expect(
+        getConfigKeyForEntity(
+          ExtendedEntitiesTypeDict.ElectricalCellRecording,
+          ScanConfigActivity.Extract,
+          undefined,
+          SchemaNameDict.EModelEFeatureExtractionScanConfig
+        )
+      ).toBe('emodel_efeature_extraction_config');
+    });
+
+    it('returns null when schemaName is omitted', () => {
+      expect(
+        getConfigKeyForEntity(ExtendedEntitiesTypeDict.Circuit, ScanConfigActivity.Extract)
+      ).toBeNull();
+    });
+  });
+
   describe('non-Build activities (unaffected by the Build branch)', () => {
     it('resolves Process on an EM cell mesh to skeletonization_config', () => {
       expect(
