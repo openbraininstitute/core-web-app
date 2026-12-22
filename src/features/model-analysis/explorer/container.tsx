@@ -61,7 +61,7 @@ export default function Analysis({
   return (
     <ViewerContainer
       entity={entity}
-      rin={rin}
+      rin={rin ?? undefined}
       validationResults={data?.data ?? []}
       variant={variant}
     />

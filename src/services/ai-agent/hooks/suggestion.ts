@@ -74,6 +74,7 @@ export function useServiceAiAgentSuggestionFromUserJourney(
 
   const prevFrontendUrlRef = React.useRef(snapshot.frontendUrl);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fetchTrigger forces a refetch; suggestions and isActiveConversation are read from the closure on purpose
   React.useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (!open) return;

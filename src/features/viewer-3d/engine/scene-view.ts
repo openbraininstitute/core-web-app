@@ -17,7 +17,7 @@ import {
 /** Fraction of the way from the centre to the edge of the view that the farthest-reaching side of a cell comes to on reset. */
 const FIT_FILL = 0.92;
 /** Vertical field of view of the perspective camera, degrees. */
-const FOV = 45;
+export const FOV = 45;
 /** How long the camera takes to turn to an axis the gizmo was clicked on, ms. */
 const TURN_MS = 300;
 /** How long a flight to another view takes, ms. */
@@ -349,6 +349,15 @@ export abstract class SceneView implements ViewControls {
   /** Per frame, after the clip range: what else follows the orbit distance and the view's `reach` (`reach`). */
   protected cameraTied(_distance: number, _reach: number): void {}
 
+  /** Per frame: the clip range, from `range`, which keeps all of the scene; a view may cut it closer about its target. */
+  protected cutRange(
+    _distance: number,
+    _reach: number,
+    range: { near: number; far: number }
+  ): { near: number; far: number } {
+    return range;
+  }
+
   /** After the camera in use changed (`setProjection`). */
   protected projectionChanged(): void {}
 
@@ -460,16 +469,18 @@ export abstract class SceneView implements ViewControls {
     const d = camera.position.distanceTo(target);
     const radius = orbitRadius(this.clipBounds ?? this.bounds) || 50;
     // A near plane fixed at the framing distance would cut fibres tens of µm away on a mm-scale cell.
-    const { near, far } =
+    const range =
       this.projection === 'perspective'
         ? clipRange(d, camera.position.length(), radius)
         : orthoClip(d, radius + target.length());
+    const reach = this.reach(d);
+    const { near, far } = this.cutRange(d, reach, range);
     if (near !== camera.near || far !== camera.far) {
       camera.near = near;
       camera.far = far;
       camera.updateProjectionMatrix();
     }
-    this.cameraTied(d, this.reach(d));
+    this.cameraTied(d, reach);
   }
 
   private resize(): void {

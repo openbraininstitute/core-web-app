@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { FilterValueKind } from '@/features/data-grid/core/domain/filter-model';
 import { GridController } from '@/features/data-grid/core/grid-controller';
+import { OperatorId } from '@/features/data-grid/core/operators/default-operators';
 import { GridActionType } from '@/features/data-grid/core/state/grid-state';
 
 import type { IColumnModel } from '@/features/data-grid/core/domain/column-model';
@@ -131,7 +133,11 @@ describe('column layout persistence (flag ON)', () => {
     controller.store.dispatch({
       type: GridActionType.SetFilter,
       columnId: 'name',
-      filter: { operator: 'contains', value: 'x' },
+      entry: {
+        columnId: 'name',
+        operator: OperatorId.Contains,
+        value: { kind: FilterValueKind.Text, text: 'x' },
+      },
     });
     controller.dispose();
 
@@ -263,7 +269,11 @@ describe('column layout persistence (flag ON)', () => {
     first.store.dispatch({
       type: GridActionType.SetFilter,
       columnId: 'name',
-      filter: { operator: 'contains', value: 'x' },
+      entry: {
+        columnId: 'name',
+        operator: OperatorId.Contains,
+        value: { kind: FilterValueKind.Text, text: 'x' },
+      },
     });
     first.dispose();
 
@@ -301,7 +311,11 @@ describe('column layout persistence (flag OFF)', () => {
     controller.store.dispatch({
       type: GridActionType.SetFilter,
       columnId: 'name',
-      filter: { operator: 'contains', value: 'x' },
+      entry: {
+        columnId: 'name',
+        operator: OperatorId.Contains,
+        value: { kind: FilterValueKind.Text, text: 'x' },
+      },
     });
     controller.dispose();
 

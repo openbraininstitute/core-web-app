@@ -61,8 +61,9 @@ beforeEach(() => {
 describe('the assignment ID field on the create form', () => {
   /** The name check queries by `name`; the conflict check queries by `assignment_id`. */
   function answerWith(holders: Array<typeof HOLDER>) {
-    vi.mocked(getAnalysisNotebookTemplates).mockImplementation(async ({ filters }) =>
-      filters && 'assignment_id' in filters ? { data: holders } : ({ data: [] } as never)
+    vi.mocked(getAnalysisNotebookTemplates).mockImplementation(
+      async ({ filters }) =>
+        (filters && 'assignment_id' in filters ? { data: holders } : { data: [] }) as never
     );
   }
 

@@ -31,7 +31,7 @@ export class Signal<T> {
   private readonly getSnapshot = () => this.value;
 
   use(): [value: T, setValue: (value: T) => void] {
-    // biome-ignore lint/correctness/useHookAtTopLevel: use() is itself a hook, called at the top of components
+    // biome-ignore lint/correctness/useHookAtTopLevel: use() is a hook method called only from components
     const value = React.useSyncExternalStore(this.subscribe, this.getSnapshot, this.getSnapshot);
     return [value, this.set];
   }

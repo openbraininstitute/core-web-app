@@ -9,6 +9,7 @@ type CheckIconProps = {
 export default function CheckIcon({ className, fill = 'currentColor', style }: CheckIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={{
         ...style,

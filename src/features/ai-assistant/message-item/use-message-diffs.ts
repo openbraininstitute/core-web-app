@@ -21,7 +21,7 @@ import {
 import { adjustParentTypes, computeLiveDiffs, type DiffResult } from '@/utils/diff';
 
 import type { UIMessage } from '@ai-sdk/react';
-import type { Config } from '@/features/scan-config/components/components';
+import type { Config } from '@/features/scan-config/types';
 
 // ── Helpers (exported for reuse by panel-level hook) ─────────────────────────
 

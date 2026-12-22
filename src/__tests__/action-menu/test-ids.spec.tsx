@@ -3,7 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { Provider } from 'jotai';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import {
+  ExtendedEntitiesTypeDict,
+  type TExtendedEntitiesTypeDict,
+} from '@/api/entitycore/types/extended-entity-type';
 import { EntityLifecycleStatus } from '@/api/entitycore/types/shared/global';
 import ActionMenu from '@/ui/segments/action-menu';
 
@@ -65,7 +68,10 @@ function wrap(ui: ReactNode) {
   );
 }
 
-function renderActionMenu(entity: EntityTypeValue, type = ExtendedEntitiesTypeDict.Memodel) {
+function renderActionMenu(
+  entity: EntityTypeValue,
+  type: TExtendedEntitiesTypeDict = ExtendedEntitiesTypeDict.Memodel
+) {
   return wrap(
     <ActionMenu
       entity={entity}

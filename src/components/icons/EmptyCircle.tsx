@@ -8,6 +8,7 @@ type EmptyCircleIconProps = {
 export default function EmptyCircleIcon({ className, style }: EmptyCircleIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={style}
       width="12"

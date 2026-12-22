@@ -34,6 +34,8 @@ type Props = {
   sidePanelBar?: ReactNode;
   /** After it: such as which report the statistics are of. */
   sidePanelReport?: ReactNode;
+  /** False shuts the side panel. */
+  hasSidePanel?: boolean;
 };
 
 /**
@@ -118,6 +120,7 @@ export function ResultsLayout({
   campaignId,
   sidePanelBar,
   sidePanelReport,
+  hasSidePanel = true,
 }: Props) {
   const idBase = campaignId ? `scan-config-results-${campaignId}` : 'scan-config-results';
   const leftId = `${idBase}-left-column`;
@@ -139,6 +142,7 @@ export function ResultsLayout({
     // A panel opens with every pane up, whatever was shut when it closed.
     if (!next) setShuts({});
   }, []);
+  if (open && !hasSidePanel) setOpen(false);
   // A drag reports on every move: only a change is a new state.
   const setShut = useCallback((split: string, shut: PaneShut) => {
     setShuts((previous) =>

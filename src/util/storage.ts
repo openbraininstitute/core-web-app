@@ -14,6 +14,7 @@ export function useLocalStorage<T>(
   const [value, setValue] = React.useState(
     getLocalStorageHelper().get(key, defaultValue, typeGuard)
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: typeGuard re-writes the stored value when it changes
   React.useEffect(() => {
     getLocalStorageHelper().set(key, value);
   }, [value, key, typeGuard]);

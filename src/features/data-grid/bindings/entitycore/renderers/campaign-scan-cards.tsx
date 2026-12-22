@@ -3,7 +3,7 @@
 import { RiCheckLine, RiFileCopyLine } from '@remixicon/react';
 import Link from 'next/link';
 
-import { isFromIdRef } from '@/features/scan-config/helpers';
+import { isFromIdRef, neuronIdListText } from '@/features/scan-config/helpers';
 import { getParamLabel } from '@/features/task-runner/expanded-view';
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { cn } from '@/utils/css-class';
@@ -63,6 +63,8 @@ export function formatScanValue(value: unknown): string {
     // an entity reference reads as its id; raw JSON is unusable in a card this narrow
     const entityId = scanValueEntityId(value);
     if (entityId) return entityId;
+    const neuronIds = neuronIdListText(value);
+    if (neuronIds) return neuronIds;
     try {
       return JSON.stringify(value);
     } catch {

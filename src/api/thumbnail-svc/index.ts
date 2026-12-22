@@ -57,7 +57,7 @@ function buildAssetUrl(
 ) {
   let queryParams = '';
   const extension = getEntityByCoreType({ type: resource.type })?.asset.extension;
-  const asset = find(resource.assets, { content_type: extension });
+  const asset = find(resource.assets, (item) => item.content_type === extension);
 
   queryParams = buildQueryString({
     dpi: options?.dpi,

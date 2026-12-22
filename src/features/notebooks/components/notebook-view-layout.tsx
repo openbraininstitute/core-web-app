@@ -1,9 +1,6 @@
 import { notFound } from 'next/navigation';
 
-import {
-  ExtendedEntitiesTypeDict,
-  type TExtendedEntitiesTypeDict,
-} from '@/api/entitycore/types/extended-entity-type';
+import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { tryCatch } from '@/api/utils';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { config } from '@/config';
@@ -25,7 +22,6 @@ import type { PropsWithChildren } from 'react';
 import type { IAnalysisNotebookResult } from '@/api/entitycore/types/entities/analysis-notebook-result';
 import type { IAnalysisNotebookTemplate } from '@/api/entitycore/types/entities/analysis-notebook-template';
 import type { WorkspaceContext } from '@/types/common';
-import type { KebabCase } from '@/utils/type';
 
 export async function NotebookViewLayout({
   children,
@@ -34,7 +30,7 @@ export async function NotebookViewLayout({
   id,
 }: PropsWithChildren<{
   context: WorkspaceContext;
-  type: KebabCase<TExtendedEntitiesTypeDict>;
+  type: string;
   id: string;
 }>) {
   const { virtualLabId, projectId } = context;

@@ -20,6 +20,7 @@ import type { IEntity } from '@/api/entitycore/types/entities/entity';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { ActivityStatus } from '@/api/entitycore/types/shared/activity';
 import type { AssetContentType, IAsset } from '@/api/entitycore/types/shared/global';
+import type { NeuronIdListMessage } from '@/features/scan-config/constants';
 import type { Prettify } from '@/utils/type';
 
 export type SetAtom<Args extends unknown[], Result> = (...args: Args) => Result;
@@ -573,6 +574,11 @@ export interface NeuronIds extends TBlockElement {
   ui_element: typeof ScanConfigUIElementDict.NeuronIds;
 }
 
+/** One obi-one `NamedTuple` of neuron IDs; a list of them scans one coordinate each. */
+export type TNeuronIdList = { name: string; elements: number[] };
+
+export type TNeuronIdListMessage = (typeof NeuronIdListMessage)[keyof typeof NeuronIdListMessage];
+
 export interface MorphologySectionTypeSelection extends TBlockElement {
   ui_element: typeof ScanConfigUIElementDict.MorphologySectionTypeSelection;
   property: string;
@@ -871,6 +877,8 @@ export type ParamSchema =
   | Stochasticity
   | NeuronPropertyFilter
   | NeuronSetCombination;
+
+export type TBlockSchema = TBlock | IEModelOptimisationParameters;
 
 export type TBlock = {
   title: string;

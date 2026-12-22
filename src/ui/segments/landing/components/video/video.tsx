@@ -95,6 +95,7 @@ export default function ProgressiveVideo({
   }, [isHovered]);
 
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: kept as is, removing the label changes what screen readers announce
     <div
       onMouseOver={() => setIsHovered(true)}
       onFocus={() => setIsHovered(true)}

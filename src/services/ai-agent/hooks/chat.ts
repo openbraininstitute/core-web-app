@@ -438,7 +438,7 @@ export function useServiceAiAgentChat(threadId: string) {
   };
 }
 
-export const configStateAtom = atom<Config>({});
+export const configStateAtom = atom<Config | null>({});
 export const isChatReadyAtom = atom(true);
 
 export function useAgentState(key: string | null, config?: Config) {

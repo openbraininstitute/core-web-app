@@ -63,8 +63,8 @@ function plotlyParamsFactory(plot: IonChannelRecordingPlot | undefined): {
   const layout: Partial<Layout> = {
     showlegend: false,
     margin: { b: 32, t: 4, l: 64, r: 4 },
-    xaxis: { title: plot?.xAxisLabel },
-    yaxis: { title: plot?.yAxisLabel },
+    xaxis: { title: { text: plot?.xAxisLabel } },
+    yaxis: { title: { text: plot?.yAxisLabel } },
   };
 
   return { data, layout };

@@ -52,7 +52,9 @@ describe('POST /api/entity-download/[entityType]/ticket', () => {
       body: JSON.stringify({ entityIds: Array.from({ length: 101 }, () => randomUUID()) }),
     });
 
-    const response = await POST(request, { params: { entityType: 'cell-morphology' } });
+    const response = await POST(request, {
+      params: Promise.resolve({ entityType: 'cell-morphology' }),
+    });
     const body = await response.json();
 
     expect(response.status).toBe(400);

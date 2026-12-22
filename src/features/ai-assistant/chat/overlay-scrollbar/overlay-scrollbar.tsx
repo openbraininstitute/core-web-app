@@ -29,7 +29,7 @@ export default function OverlayScrollbar({
 }) {
   const thumbRef = React.useRef<HTMLDivElement>(null);
   const trackRef = React.useRef<HTMLDivElement>(null);
-  const fadeTimerRef = React.useRef<ReturnType<typeof setTimeout>>();
+  const fadeTimerRef = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   const isDraggingRef = React.useRef(false);
   const dragStartYRef = React.useRef(0);
   const dragStartScrollTopRef = React.useRef(0);
@@ -199,6 +199,7 @@ export default function OverlayScrollbar({
   );
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: pointer-only scrollbar track, the container scrolls with the keyboard
     <div ref={trackRef} className={styles.track} onClick={handleTrackClick}>
       <div ref={thumbRef} className={styles.thumb} onPointerDown={handlePointerDown} />
     </div>

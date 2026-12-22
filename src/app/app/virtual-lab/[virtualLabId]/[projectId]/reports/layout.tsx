@@ -4,11 +4,11 @@ import { ReportsLayout } from '@/ui/layouts/reports-layout';
 import { ConditionalLeftMenu } from '@/ui/segments/reports/conditional-left-menu';
 
 import type { ReactNode } from 'react';
-import type { ServerSideComponentProp, WorkspaceContext } from '@/types/common';
+import type { WorkspaceContext } from '@/types/common';
 
 export default async function Page({
   children,
-}: ServerSideComponentProp<WorkspaceContext, null> & { children: ReactNode }) {
+}: { params: Promise<WorkspaceContext> } & { children: ReactNode }) {
   return (
     <ReportsLayout>
       <ReportsInnerLayout>

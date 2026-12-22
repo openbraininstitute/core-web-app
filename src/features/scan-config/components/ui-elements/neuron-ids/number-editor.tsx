@@ -16,6 +16,7 @@ function NumberEditor({
   disabled: boolean;
 }) {
   const monacoRef = useRef<typeof monaco | null>(null);
+  const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
 
   const validate = (
     content: string,
@@ -63,6 +64,7 @@ function NumberEditor({
 
   const handleEditorDidMount: OnMount = (editor, monacoInstance) => {
     monacoRef.current = monacoInstance;
+    editorRef.current = editor;
     validate(value, editor.getModel(), monacoInstance);
   };
 
@@ -71,8 +73,7 @@ function NumberEditor({
     setValue(val);
 
     if (monacoRef.current) {
-      const model = monacoRef.current.editor.getModels()[0];
-      validate(val, model, monacoRef.current);
+      validate(val, editorRef.current?.getModel() ?? null, monacoRef.current);
     }
   };
 

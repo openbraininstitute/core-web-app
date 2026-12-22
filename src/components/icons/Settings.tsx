@@ -9,6 +9,7 @@ type SettingsIconProps = {
 export function SettingsIcon({ className, style, fill }: SettingsIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={style}
       width="19"

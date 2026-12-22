@@ -3,12 +3,12 @@ import { getQueryClient, HydrateClient } from '@/query-provider/server';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 
 import type { ReactNode } from 'react';
-import type { ServerSideComponentProp, WorkspaceContext } from '@/types/common';
+import type { WorkspaceContext } from '@/types/common';
 
 export default async function Layout({
   params,
   children,
-}: ServerSideComponentProp<WorkspaceContext & { id: string }, null> & { children: ReactNode }) {
+}: { params: Promise<WorkspaceContext & { id: string }> } & { children: ReactNode }) {
   const queryClient = await getQueryClient();
   const { virtualLabId, projectId, id } = await params;
 
