@@ -15,6 +15,7 @@ import { fetchAllPaginatedData } from '@/utils/pagination';
 
 import type { TAnalysisNotebookTemplateUpdate } from '@/api/entitycore/queries/analysis-notebook-template';
 import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
+import type { IAnalysisNotebookTemplate } from '@/api/entitycore/types/entities/analysis-notebook-template';
 import type { AssetContentType } from '@/api/entitycore/types/shared/global';
 import type { WorkspaceContext } from '@/types/common';
 
@@ -33,6 +34,19 @@ async function findChildNotebook({
   return res.data[0] ?? null;
 }
 
+function metadataDrift(
+  copy: IAnalysisNotebookTemplate,
+  template: IAnalysisNotebookTemplate
+): TAnalysisNotebookTemplateUpdate {
+  const patch: TAnalysisNotebookTemplateUpdate = {};
+  if (copy.name !== template.name) patch.name = template.name;
+  if (template.description && copy.description !== template.description)
+    patch.description = template.description;
+  if ((copy.assignment_id ?? null) !== (template.assignment_id ?? null))
+    patch.assignment_id = template.assignment_id ?? null;
+  return patch;
+}
+
 /**
  * Syncs a single notebook (assets + contributions) to a list of target projects.
  * For each target: find-or-create notebook, wipe+reupload assets, diff contributions.
@@ -43,6 +57,7 @@ export async function syncNotebookToProjects({
   templateEntityId,
   entityType,
   notebookName,
+  previousName,
   targetProjectIds,
   onProgress,
 }: {
@@ -51,6 +66,8 @@ export async function syncNotebookToProjects({
   templateEntityId: string;
   entityType: EntityCoreObjectTypes['type'];
   notebookName: string;
+  /** The template's name before a rename. */
+  previousName?: string;
   targetProjectIds: string[];
   onProgress?: (completed: number, total: number) => void;
 }) {
@@ -85,7 +102,11 @@ export async function syncNotebookToProjects({
 
   const syncOneProject = async (pid: string) => {
     const childCtx: WorkspaceContext = { virtualLabId, projectId: pid };
-    const match = await findChildNotebook({ notebookName, context: childCtx });
+    const match =
+      (await findChildNotebook({ notebookName, context: childCtx })) ??
+      (previousName
+        ? await findChildNotebook({ notebookName: previousName, context: childCtx })
+        : null);
     const targetId = match
       ? match.id
       : (await createAnalysisNotebookTemplate({ payload: templateEntity, context: childCtx })).id;
@@ -93,12 +114,9 @@ export async function syncNotebookToProjects({
     // A copy created by an earlier sync keeps the metadata it was created with. Grading resolves
     // a notebook by `assignment_id` within the student's project, so a stale copy would answer
     // for the wrong assignment — or for none at all. Fresh copies inherit it from the payload.
-    if (match && (match.assignment_id ?? null) !== (templateEntity.assignment_id ?? null)) {
-      await updateAnalysisNotebookTemplate({
-        id: targetId,
-        payload: { assignment_id: templateEntity.assignment_id ?? null },
-        context: childCtx,
-      });
+    const drift = match ? metadataDrift(match, templateEntity) : {};
+    if (Object.keys(drift).length > 0) {
+      await updateAnalysisNotebookTemplate({ id: targetId, payload: drift, context: childCtx });
     }
 
     // Assets: wipe and re-upload

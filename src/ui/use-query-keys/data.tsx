@@ -232,6 +232,10 @@ export const keyBuilder = {
     { agentType },
   ],
   ownPerson: () => [`${prefix}-own-person`],
+  notebookNameConflict: ({ projectId, name }: { projectId: string; name: string }) => [
+    `${prefix}-notebook-name-conflict`,
+    { projectId, name },
+  ],
   roles: ({ roleType }: { roleType: 'contributor' | 'owner' | 'viewer' }) => [
     `${prefix}-roles`,
     { roleType },
