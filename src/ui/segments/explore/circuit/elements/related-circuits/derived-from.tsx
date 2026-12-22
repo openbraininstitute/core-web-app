@@ -2,13 +2,13 @@
 
 import { getCircuitDerivationLabel } from '@/api/entitycore/types/entities/derivation';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import { type TViewVariant, ViewVariant } from '@/constants';
 import { EntityCoreFields } from '@/entity-configuration/definitions/fields-defs/enums';
 import { CircuitRecursiveGrid } from '@/ui/segments/explore/circuit/elements/circuit-recursive-grid';
 import { RELATED_CIRCUIT_COLUMNS } from '@/ui/segments/explore/circuit/elements/related-circuits/columns';
+import { DerivationCaption } from '@/ui/segments/explore/circuit/elements/related-circuits/derivation-caption';
 import { selectRelatedCircuit } from '@/ui/segments/explore/circuit/elements/related-circuits/select-circuit';
-import { cn } from '@/utils/css-class';
 
+import type { TViewVariant } from '@/constants';
 import type { IDerivedFromGroup } from '@/ui/segments/explore/circuit/helpers';
 
 type Props = {
@@ -21,14 +21,9 @@ export function DerivedFrom({ group, variant }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p
-        className={cn(
-          'text-sm font-semibold tracking-wide uppercase',
-          variant === ViewVariant.Default ? 'text-primary-2' : 'text-neutral-4'
-        )}
-      >
+      <DerivationCaption variant={variant}>
         {getCircuitDerivationLabel(group.derivationType)} from
-      </p>
+      </DerivationCaption>
       <CircuitRecursiveGrid
         testId="related-circuits-grid"
         gridId={`derived-from-${group.derivationType}`}

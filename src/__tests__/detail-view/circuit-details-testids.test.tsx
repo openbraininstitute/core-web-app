@@ -1,12 +1,15 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { DerivationTypeDictionary } from '@/api/entitycore/types/entities/derivation';
+import { ViewVariant } from '@/constants';
 import { EntityCoreFields } from '@/entity-configuration/definitions/fields-defs/enums';
 import { DetailViewSectionsDict } from '@/entity-configuration/definitions/types';
 import Tabs, { Tab } from '@/ui/molecules/tabbed-page';
 import { Field } from '@/ui/segments/detail-view/overview/field';
 import { CircuitRecursiveGrid } from '@/ui/segments/explore/circuit/elements/circuit-recursive-grid';
 import { RelatedCircuits } from '@/ui/segments/explore/circuit/elements/related-circuits';
+import { Derived } from '@/ui/segments/explore/circuit/elements/related-circuits/derived';
 import DetailMenu from '@/ui/segments/explore/detail-menu';
 
 import type { ComponentProps, ReactNode } from 'react';
@@ -165,6 +168,22 @@ describe('related circuits', () => {
     const grid = await screen.findByTestId('related-circuits-grid');
     expect(within(grid).getByTestId('in-memory-grid-stub')).toBeInTheDocument();
     expect(screen.getAllByTestId('related-circuits-grid')).toHaveLength(1);
+  });
+
+  it('labels each derived circuits table with its derivation type', () => {
+    render(
+      <Derived
+        variant={ViewVariant.Light}
+        groups={[
+          { derivationType: DerivationTypeDictionary.CircuitExtraction, circuits: [] },
+          { derivationType: DerivationTypeDictionary.CircuitCustomization, circuits: [] },
+        ]}
+      />
+    );
+
+    expect(screen.getByText('Extracted')).toBeInTheDocument();
+    expect(screen.getByText('Customized')).toBeInTheDocument();
+    expect(screen.getAllByTestId('in-memory-grid-stub')).toHaveLength(2);
   });
 });
 
