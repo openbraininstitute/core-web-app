@@ -36,5 +36,12 @@ it('describes the Open Brain Institute in Lausanne as JSON-LD', async () => {
     name: 'Open Brain Institute',
     url: 'https://www.openbraininstitute.org',
     address: { addressLocality: 'Lausanne', addressCountry: 'CH' },
+    location: { '@type': 'Place', hasMap: expect.stringContaining('maps.google.com') },
   });
+  expect(jsonLd.sameAs).toEqual(
+    expect.arrayContaining([
+      'https://x.com/OpenBrainInst',
+      'https://www.instagram.com/openbraininstitute/',
+    ])
+  );
 });

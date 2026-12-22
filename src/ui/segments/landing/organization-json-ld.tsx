@@ -1,3 +1,7 @@
+import shared from '@/content/website/shared.json';
+
+const INSTAGRAM_URL = 'https://www.instagram.com/openbraininstitute/';
+
 const ORGANIZATION_JSON_LD = {
   '@context': 'https://schema.org',
   '@type': 'ResearchOrganization',
@@ -13,14 +17,11 @@ const ORGANIZATION_JSON_LD = {
     addressRegion: 'VD',
     addressCountry: 'CH',
   },
-  hasMap: 'https://maps.google.com/?cid=14363301585315690490',
-  sameAs: [
-    'https://www.linkedin.com/company/openbraininstitute',
-    'https://x.com/OpenBrainInst',
-    'https://www.youtube.com/@openbraininstitute',
-    'https://www.instagram.com/openbraininstitute/',
-    'https://bsky.app/profile/openbraininst.bsky.social',
-  ],
+  location: {
+    '@type': 'Place',
+    hasMap: 'https://maps.google.com/?cid=14363301585315690490',
+  },
+  sameAs: [...shared.socialMedia.map(({ url }) => url), INSTAGRAM_URL],
 };
 
 export function OrganizationJsonLd() {
