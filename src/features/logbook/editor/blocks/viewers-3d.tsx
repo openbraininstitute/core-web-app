@@ -116,6 +116,23 @@ export function useViewTarget(
   return viewTargetOf({ ...input, ranOnType: looked.data });
 }
 
+/**
+ * The type a card's spike replay reads, or null when it has none: a campaign of any kind, or
+ * one simulation. Offered beside its 3D view only, so a run with nothing to draw (ion channels)
+ * gets neither.
+ */
+export function replayTypeOf(type: string): string | null {
+  const base = baseTypeOf(type);
+  return base === EntityTypeDict.SimulationCampaign || base === EntityTypeDict.Simulation
+    ? base
+    : null;
+}
+
+/** A simulation card's spike replay; it loads on first use, like the 3D viewers. */
+export const SimulationReplay = lazy(
+  () => import('@/features/logbook/editor/blocks/viewer-3d/simulation-replay')
+);
+
 export function Viewer3d({ target, project }: { target: IViewTarget; project: WorkspaceContext }) {
   const Viewer = VIEWERS[target.type];
   return isNil(Viewer) ? null : <Viewer entityId={target.entityId} project={project} />;

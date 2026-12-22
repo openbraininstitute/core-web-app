@@ -22,6 +22,29 @@ test('a writer notice names its clients, and renders nothing', () => {
   expect(renders).toBe(0);
 });
 
+test('the subagents of one person are numbered by session, the first keeps its label', () => {
+  const Notices = new CollaborationNotices();
+  const present = (sessionId?: string) =>
+    JSON.stringify({
+      type: 'present',
+      actor: { label: 'Ann (claude-code)', via: 'agent', ...(sessionId ? { sessionId } : {}) },
+      blockIds: [],
+      ttlSeconds: 30,
+    });
+  Notices.receive(present('s1'), 0);
+  Notices.receive(present('s2'), 0);
+  Notices.receive(writer([7], { label: 'Ann (claude-code)', sessionId: 's3' }));
+  Notices.receive(present('s1'), 0);
+  Notices.receive(present(), 0);
+  expect(Notices.snapshot().agents.map((agent) => agent.label)).toEqual([
+    'Ann (claude-code) 2',
+    'Ann (claude-code)',
+  ]);
+  expect(Notices.writerOf(7)?.label).toBe('Ann (claude-code) 3');
+  expect(Notices.receive(writer([8], { sessionId: 4 }))).not.toBeNull();
+  expect(Notices.writerOf(8)).toEqual({ userId: 'u-bob', label: 'bob-claude', via: 'agent' });
+});
+
 test('a pages notice is read and renders nothing', () => {
   const Notices = new CollaborationNotices();
   let renders = 0;

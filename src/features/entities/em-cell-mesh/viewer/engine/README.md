@@ -6,7 +6,7 @@ The in-depth reference: how each step works, why it is done that way, and what i
 
 On staging (2026-10-01) there are 2,739 EM cell meshes, each with a Draco-compressed GLB labelled `cell_surface_mesh`, of 0.13 to 19 MB (median 3.8 MB, about 5M triangles). Each holds one primitive, positions only, in nanometres, quantised to 14 bits. "The largest mesh" is the 19 MB one, of 27.5M triangles; "the 8.7M mesh" is a 6 MB one. Timings are on an M4 Pro in Chromium unless they say otherwise.
 
-Positions are in µm around the centre of the mesh's bounding box, which the view orbits.
+Positions are in µm around the centre of the mesh's bounding box, which the view orbits. The centre goes with the mesh (`centre`, µm in the file's frame) and is kept in both caches, so that a view placing the mesh among other data in that frame can put it back. A mesh cached before the centre was kept has none: a load asked for `centred` meshes takes such an entry for a miss, and makes the mesh again.
 
 ## Why the whole mesh
 
@@ -54,7 +54,7 @@ The meshes also have level-of-detail sets made by Ultraliser (`lod_mesh_block` a
    - `em-cell-mesh-full` holds the full mesh as packed, its arrays compressed with meshoptimizer's codecs (`full-cache.ts`): a quarter of the size, 86 MiB for the largest mesh, decoded in a fifth of a second. A built mesh's chunks go to the full-cache worker as they go up to the GPU, once three is done with their arrays. The worker encodes each as it comes, stores them all after the last, and is terminated. The cache is asked as the load starts, and read as soon as it has the mesh, while the stand-in's cache is read and the GLB downloads: on a hit the download stops, and nothing is decoded or built. A stand-in of a size not cached yet is clustered from the full mesh's chunks (`unpackMesh`): on Draco's grid every chunk has the same origin, so the chunks joined are the mesh again, the vertices on their borders once in each. A mesh refused at its header, or whose download fails, offline say, loads from it all the same.
 
    A key is the entitycore download URL with, for the meshes, the version of the pipeline that made them (`STAND_IN_VERSION`, `FULL_VERSION`). The version changes with anything that would make them come out differently, and an entry of another version is a miss.
-8. **Upload.** `EmMeshViewer.setStandIn` draws the stand-in at once, and frames the view on the first. `setFull` uploads the full mesh over the next frames (`uploadSome`). Chunks go up for 12 ms of a frame while the view is still and 4 ms while it moves, at least one a frame, whether or not the frame is drawn. On the largest mesh its 381 chunks go up in 130 ms.
+8. **Upload.** The two meshes are an `EmMeshLayer` (`em-mesh-layer.ts`), which the host scene tells what each chunk is drawn with and where it goes: the EM viewer draws each with the look's material and its outline. `EmMeshViewer.setStandIn` draws the stand-in at once, and frames the view on the first. `setFull` uploads the full mesh over the next frames (`uploadSome`). Chunks go up for 12 ms of a frame while the view is still and 4 ms while it moves, at least one a frame, whether or not the frame is drawn. On the largest mesh its 381 chunks go up in 130 ms.
 
    Uploading a buffer is not enough: ANGLE does its per-draw work (vertex conversions, storage made lazily) on a chunk's first draw, and that would all land on the first frame of the full mesh. So each chunk is drawn once as it goes up, writing no pixel, into a target of one pixel of the formats the scene is drawn into (`SceneViewer.drawUnseen`). The full mesh is drawn only once all of it is up, so that the stand-in and part of the full mesh never show together. Its bounds then join the stand-in's, which fall short by up to the stand-in's error.
 
@@ -148,7 +148,8 @@ chunks.ts             the split into chunks, 12-byte vertices on one grid, and t
 stand-in-cache.ts     stand-ins between visits: the entry's format, a key per size and version
 full-cache.ts         the full mesh between visits, compressed with meshoptimizer's codecs
 types.ts              the meshes as the steps hand them on
-em-mesh-viewer.ts     EmMeshViewer: the two meshes on the shared scene, the upload, the choice, timing, a lost context
+em-mesh-layer.ts      EmMeshLayer: the two meshes in a host's scene, the upload, the choice, a lost context
+em-mesh-viewer.ts     EmMeshViewer: the layer on the shared scene, framing, timing, motion quality, status
 mesh-choice.ts        which mesh a frame draws: the error on screen, what frames cost
 motion-quality.ts     the mesh's own motion options: the stand-in while moving, beside the scene's
 ```

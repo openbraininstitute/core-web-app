@@ -53,6 +53,7 @@ export function encodeFull(mesh: Omit<PackedMesh, 'chunks'>, chunks: EncodedChun
     triangles: mesh.triangles,
     vertices: mesh.vertices,
     distinctVertices: mesh.distinctVertices,
+    centre: mesh.centre,
     version: FULL_VERSION,
     chunks: chunks.map(({ parts, ...c }) => ({ ...c, sizes: parts.map((p) => p.byteLength) })),
   };

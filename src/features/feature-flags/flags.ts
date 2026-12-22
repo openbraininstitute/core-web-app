@@ -12,14 +12,6 @@ export const aiPanelStateFlag = defineFlag<PanelState>({
   visible: false,
 });
 
-export const brainRegionSimulationFlag = defineFlag<boolean>({
-  key: 'brain-region-simulation',
-  defaultValue: false,
-  values: [true, false],
-  description: 'Brain region simulations',
-  visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
-});
-
 export const circuitSimplificationFlag = defineFlag<boolean>({
   key: ExtendedEntitiesTypeDict.CircuitSimplificationCampaign,
   defaultValue: false,
@@ -78,7 +70,6 @@ export const logbookFlag = defineFlag<boolean>({
 export const flags = [
   aiPanelStateFlag,
   circuitSimplificationFlag,
-  brainRegionSimulationFlag,
   debugFlag,
   learnFlag,
   learnHiddenCoursesFlag,

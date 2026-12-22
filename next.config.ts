@@ -1,5 +1,7 @@
 import { type SentryBuildOptions, withSentryConfig } from '@sentry/nextjs';
 
+import { MediaSource } from './src/features/media/constants';
+
 import type { NextConfig } from 'next/dist/types';
 
 const appVersion = process.env.APP_VERSION;
@@ -34,6 +36,7 @@ const SentryOptions: SentryBuildOptions = {
 const config: NextConfig = {
   env: {
     APP_BUILD_TIME: new Date().toISOString(),
+    MEDIA_SOURCE: isPreviewBuild ? MediaSource.Preview : MediaSource.Production,
   },
   productionBrowserSourceMaps: !isPreviewBuild,
   experimental: {
@@ -114,6 +117,12 @@ const config: NextConfig = {
       {
         protocol: 'https',
         hostname: 'staging.openbraininstitute.org',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'media.openbraininstitute.org',
         port: '',
         pathname: '/**',
       },

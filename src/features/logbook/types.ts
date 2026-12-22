@@ -485,7 +485,12 @@ export type TNotice =
   | { readonly type: typeof CollaborationNotice.Saved; readonly own: boolean }
   | {
       readonly type: typeof CollaborationNotice.Present;
-      readonly actor: { readonly label: string; readonly via: string };
+      readonly actor: {
+        readonly label: string;
+        readonly via: string;
+        /** The agent's session id, when it sent one. */
+        readonly sessionId?: string;
+      };
       readonly blockIds: readonly string[];
       readonly ttlSeconds: number;
     }
@@ -529,6 +534,8 @@ export interface IWriterActor {
   readonly userId: string;
   readonly label: string;
   readonly via: string;
+  /** The agent's session id, when sent: one person's subagents share the label, not this. */
+  readonly sessionId?: string;
 }
 
 export type TRecord = Readonly<Record<string, unknown>>;
@@ -573,6 +580,15 @@ export interface IViewTarget {
 export interface IViewer3dProps {
   readonly entityId: string;
   readonly project: WorkspaceContext;
+}
+
+/** What an entity card shows under it: nothing, its 3D view, or a simulation's spike replay. */
+export const CardView = { Shut: 'shut', Model: 'model', Replay: 'replay' } as const;
+export type TCardView = TValueOf<typeof CardView>;
+
+/** A simulation card's replay: the card's own entity, a campaign or one simulation. */
+export interface IReplayProps extends IViewer3dProps {
+  readonly type: string;
 }
 
 export interface IToolProps {
@@ -754,8 +770,14 @@ export interface IFilesTabProps {
   readonly editor: Editor;
   /** The artifact on screen, or null when the document is. */
   readonly active: string | null;
-  readonly onShow: (at: number) => void;
-  readonly onOpenArtifact: (id: string) => void;
+  readonly onShow: (at: number, options?: IShowOptions) => void;
+  readonly onOpenArtifact: (id: string, options?: IShowOptions) => void;
+}
+
+/** How a rail list shows what it points at. */
+export interface IShowOptions {
+  /** True while the arrow keys step through the list: show it, keep the rail and its focus. */
+  readonly preview?: boolean;
 }
 
 export interface IDeleteLogDialogProps {
@@ -843,6 +865,8 @@ export interface IEditorTab {
   readonly hint: string;
   readonly icon: ReactNode;
   readonly pinned: boolean;
+  /** The preview tab: the next preview replaces it, until it is opened (Enter or a click). */
+  readonly preview: boolean;
   /** Null when the tab's name cannot be changed (a file, or no write access). */
   readonly onRename: ((name: string) => Promise<unknown>) | null;
 }
@@ -923,9 +947,11 @@ export interface IPageViewProps extends ILogViewProps {
   readonly onCool: (pageId: string) => void;
   readonly artifacts: readonly string[];
   readonly artifactId: string | null;
+  /** The artifact in the preview tab, which the next preview replaces. */
+  readonly preview: string | null;
   readonly chrome: IStackChrome;
-  readonly onOpenPage: (page: IPage) => void;
-  readonly onOpenArtifact: (id: string) => void;
+  readonly onOpenPage: (page: IPage, options?: IShowOptions) => void;
+  readonly onOpenArtifact: (id: string, options?: IShowOptions) => void;
   readonly onSelectTab: (tab: ITabRef) => void;
   readonly onCloseTab: (tab: ITabRef) => void;
   readonly onFocusPage: (pageId: string) => void;
@@ -966,6 +992,8 @@ export interface IPageStack {
   readonly live: readonly string[];
   readonly artifacts: readonly string[];
   readonly artifactId: string | null;
+  /** The preview tab: the artifact tab the next preview replaces, until it is opened for real. */
+  readonly preview: string | null;
 }
 
 /** What the scroll area shows: the pages near the screen, and the page being read. */

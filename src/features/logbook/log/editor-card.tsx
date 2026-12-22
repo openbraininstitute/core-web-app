@@ -75,6 +75,7 @@ export function EditorHead(props: ILogShared) {
       hint: title,
       icon: <Icon name="notebook" size={15} />,
       pinned: true,
+      preview: false,
       onRename: canRename ? renameLog : null,
     },
     ...props.artifacts.flatMap((id): IEditorTab[] => {
@@ -84,9 +85,10 @@ export function EditorHead(props: ILogShared) {
         {
           tab: { kind: TabKind.Artifact, id },
           label: file.name,
-          hint: `${file.name} (read-only)`,
+          hint: `${file.name} (${id === props.preview ? 'preview, ' : ''}read-only)`,
           icon: <ArtifactIcon artifact={file} size={20} />,
           pinned: false,
+          preview: id === props.preview,
           onRename: null,
         },
       ];

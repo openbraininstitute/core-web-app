@@ -76,7 +76,7 @@ export default function GenerateNewCampaignButton({
         notifyError({
           message: 'Could not generate a new campaign',
           description:
-            result.outcome === WorkflowConfigureOutcomeDict.LifecycleBlocked
+            result.outcome === WorkflowConfigureOutcomeDict.Blocked
               ? result.reason
               : 'No workflow configuration could be opened for this campaign.',
         });

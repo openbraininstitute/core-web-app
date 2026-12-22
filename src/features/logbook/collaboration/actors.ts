@@ -16,8 +16,13 @@ export const UNKNOWN_ACTOR: IActor = {
   ownerId: null,
 };
 
-const agentInitialsOf = (label: string): string =>
-  (label.split('-')[0] ?? '').slice(0, 2).toUpperCase();
+/** "Jean-Denis Courcol (claude-code) 2" -> "JD", the person's initials; an old "bob-claude" -> "BO". */
+function agentInitialsOf(label: string): string {
+  const at = label.indexOf(' (');
+  return at < 0
+    ? (label.split('-')[0] ?? '').slice(0, 2).toUpperCase()
+    : extractInitials(label.slice(0, at));
+}
 
 export const personActor = (userId: string, name: string): IActor => ({
   key: userId,

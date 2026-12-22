@@ -10,6 +10,7 @@ const tab = (id: string, pinned = false, onRename: IEditorTab['onRename'] = null
   tab: { kind: TabKind.Page, id },
   label: `Page ${id}`,
   hint: id,
+  preview: false,
   icon: null,
   pinned,
   onRename,
