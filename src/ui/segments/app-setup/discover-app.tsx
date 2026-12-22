@@ -6,10 +6,9 @@ import {
   NextStep as OnboardingSteps,
   useNextStep,
 } from 'nextstepjs';
-import { type ReactNode, useLayoutEffect, useMemo } from 'react';
+import { type ReactNode, useLayoutEffect } from 'react';
 
 import { OnboardingFeature } from '@/api/virtual-lab-svc/queries/types';
-import { aiButtonFlag, useFlag } from '@/features/feature-flags';
 import { useOnboardingStatus, useUpdateOnboardingStatus } from '@/hooks/use-onboarding';
 import { Button } from '@/ui/molecules/button';
 import { Card } from '@/ui/molecules/card';
@@ -61,12 +60,11 @@ function QuitOnboardingOnClickOutside({
 
 export function AppOnboardingProvider({ children }: { children: ReactNode }) {
   const { mutate: updateBackend } = useUpdateOnboardingStatus();
-  const aiButton = useFlag(aiButtonFlag.key) === true;
-  const tours = useMemo(() => discoverTours({ aiButton }), [aiButton]);
 
   const onSkipOrComplete = (tour: string | null, step?: number, action?: TTourAction) => {
     if (!tour) return;
-    const isComplete = (tours.find((o) => o.tour === tour)?.steps.length ?? 0) - 1 === step;
+    const isComplete =
+      (OnboardingDiscoverSteps.find((o) => o.tour === tour)?.steps.length ?? 0) - 1 === step;
     updateBackend({
       tour: tour as TOnboardingFeature,
       current_step: step,
@@ -89,7 +87,7 @@ export function AppOnboardingProvider({ children }: { children: ReactNode }) {
       <OnboardingSteps
         showNextStep
         disableConsoleLogs
-        steps={tours}
+        steps={OnboardingDiscoverSteps}
         shadowRgb="63, 92, 139"
         shadowOpacity="0.8"
         cardComponent={OnboardingDiscoverCard}
@@ -217,9 +215,11 @@ export const OnboardingDiscoverSteps: Tour[] = [
       },
       {
         icon: null,
-        title: 'Project credits',
-        content: <>View your remaining project credits and transfer credits between projects.</>,
-        selector: '#workspace-project-credits',
+        title: 'Project home',
+        content: (
+          <>View your project’s latest activities, manage project credits and invite new members.</>
+        ),
+        selector: '#workspace-home',
         side: 'bottom',
         showControls: true,
         blockKeyboardControl: true,
@@ -228,12 +228,10 @@ export const OnboardingDiscoverSteps: Tour[] = [
       },
       {
         icon: null,
-        title: 'Project home',
-        content: (
-          <>View your project’s latest activities, manage project credits and invite new members.</>
-        ),
-        selector: '#workspace-home',
-        side: 'bottom',
+        title: 'Learn',
+        content: <>Find what you need to get started: tutorial videos and a glossary.</>,
+        selector: '#workspace-learn',
+        side: 'bottom-right',
         showControls: true,
         blockKeyboardControl: true,
         pointerPadding: 4,
@@ -307,9 +305,25 @@ export const OnboardingDiscoverSteps: Tour[] = [
       },
       {
         icon: null,
-        title: 'Learn',
-        content: <>Find what you need to get started: tutorial videos and a glossary.</>,
-        selector: '#workspace-learn',
+        title: 'Project credits',
+        content: <>View your remaining project credits and transfer credits between projects.</>,
+        selector: '#workspace-project-credits',
+        side: 'bottom-right',
+        showControls: true,
+        blockKeyboardControl: true,
+        pointerPadding: 4,
+        pointerRadius: 25,
+      },
+      {
+        icon: null,
+        title: 'Feedback',
+        content: (
+          <>
+            Your feedback is really useful to us. Tell us what works, what doesn’t and what you’d
+            like to see next.
+          </>
+        ),
+        selector: '#workspace-feedbacks',
         side: 'bottom-right',
         showControls: true,
         blockKeyboardControl: true,
@@ -325,12 +339,12 @@ export const OnboardingDiscoverSteps: Tour[] = [
             a paper for you.
           </>
         ),
-        selector: '#workspace-ai',
-        side: 'left',
+        selector: '#workspace-ai-button',
+        side: 'bottom-right',
         showControls: true,
         blockKeyboardControl: true,
         pointerPadding: 4,
-        pointerRadius: 10,
+        pointerRadius: 25,
       },
     ],
   },
@@ -500,31 +514,6 @@ export const OnboardingDiscoverSteps: Tour[] = [
   //   steps: [],
   // },
 ];
-
-/**
- * The tours, as the top menu stands: the AI step on the AI button when the `ai-button` flag puts one
- * there, as no panel is left to point at while it is closed.
- */
-export function discoverTours({ aiButton }: { aiButton: boolean }): Tour[] {
-  if (!aiButton) return OnboardingDiscoverSteps;
-  return OnboardingDiscoverSteps.map((t) =>
-    t.tour !== projectTour
-      ? t
-      : {
-          ...t,
-          steps: t.steps.map((s) =>
-            s.selector === '#workspace-ai'
-              ? {
-                  ...s,
-                  selector: '#workspace-ai-button',
-                  side: 'bottom-right' as const,
-                  pointerRadius: 25,
-                }
-              : s
-          ),
-        }
-  );
-}
 
 export function useNextStepOnboarding({
   condition,

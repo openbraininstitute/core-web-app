@@ -61,7 +61,10 @@ export function usePanelWidth(): {
 
   const clamp = React.useCallback((value: number): number => {
     if (value < MINIMAL_PANEL_SIZE) return MINIMAL_PANEL_SIZE;
-    const maxWidth = (globalThis.window?.innerWidth ?? Infinity) * (2 / 3);
+    const maxWidth = Math.max(
+      MINIMAL_PANEL_SIZE,
+      (globalThis.window?.innerWidth ?? Infinity) * (2 / 3)
+    );
     if (value > maxWidth) return maxWidth;
     return value;
   }, []);

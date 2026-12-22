@@ -35,7 +35,8 @@ function pickRandomDefaults(count: number): string[] {
 export function useServiceAiAgentSuggestionFromUserJourney(
   threadId: string,
   status?: 'submitted' | 'streaming' | 'ready' | 'error',
-  isActiveConversation?: boolean
+  isActiveConversation?: boolean,
+  open = true
 ): [
   suggestions: string[],
   clearSuggestions: () => void,
@@ -72,10 +73,20 @@ export function useServiceAiAgentSuggestionFromUserJourney(
   }, []);
 
   const prevFrontendUrlRef = React.useRef(snapshot.frontendUrl);
+  const prevOpenRef = React.useRef(open);
+  const missedWhileClosedRef = React.useRef(false);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: fetchTrigger forces a refetch; suggestions and isActiveConversation are read from the closure on purpose
   React.useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    const wasOpen = prevOpenRef.current;
+    prevOpenRef.current = open;
+    if (!open) {
+      if (!wasOpen) missedWhileClosedRef.current = true;
+      return;
+    }
+    if (!wasOpen && !missedWhileClosedRef.current) return;
+    missedWhileClosedRef.current = false;
 
     // While the AI is working, show defaults instead of empty
     if (status === 'submitted' || status === 'streaming') {
@@ -130,7 +141,7 @@ export function useServiceAiAgentSuggestionFromUserJourney(
     }
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snapshot.frontendUrl, threadId, projectId, virtualLabId, status, fetchTrigger]);
+  }, [snapshot.frontendUrl, threadId, projectId, virtualLabId, status, fetchTrigger, open]);
 
   const clearSuggestions = React.useCallback(() => setSuggestions([]), []);
   const refetch = React.useCallback(() => {
