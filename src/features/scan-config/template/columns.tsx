@@ -1,5 +1,6 @@
 'use client';
 
+import { getWorkflowLimitBlockReason } from '@/entity-configuration/domain/workflow-eligibility';
 import {
   checksMEModelCompatibility,
   MEMODEL_INPUTS_BLOCK,
@@ -10,6 +11,7 @@ import { Left, Middle } from '@/features/scan-config/components/ui-columns';
 import { cn } from '@/utils/css-class';
 
 import type { ReactNode } from 'react';
+import type { TCircuitSizeCarrier } from '@/entity-configuration/domain/workflow-eligibility';
 import type { ScanConfigTemplateProps } from './types';
 import type { ScanConfigTemplateState } from './use-scan-config-template';
 
@@ -52,6 +54,10 @@ export function ConfigForm({
 
 /** Left tab/tree column, identical across every layout. */
 export function LeftColumn({ props, state, formShown }: ColumnProps & { formShown?: boolean }) {
+  const blockReason = props.entity
+    ? getWorkflowLimitBlockReason(props.entity as TCircuitSizeCarrier, props.activity)
+    : undefined;
+
   return (
     <Left
       schema={props.schema}
@@ -75,6 +81,7 @@ export function LeftColumn({ props, state, formShown }: ColumnProps & { formShow
       setSelectedMechanismsTab={state.setSelectedMechanismsTab}
       formShown={formShown ?? state.editing}
       i18n={props.i18n}
+      blockReason={blockReason}
     />
   );
 }

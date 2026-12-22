@@ -7,6 +7,7 @@ export default function DocumentationIcon({
 }) {
   return (
     <svg
+      aria-hidden="true"
       width="121"
       height="89"
       viewBox="0 0 121 89"

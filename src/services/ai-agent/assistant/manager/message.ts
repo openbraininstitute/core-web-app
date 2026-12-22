@@ -31,6 +31,7 @@ export class MessageManager {
   constructor(
     private readonly target: {
       initialMessages: Signal<UIMessage[]>;
+      threadId: Signal<string | undefined>;
     },
     public queryClient?: ReturnType<typeof useQueryClient>
   ) {}
@@ -40,6 +41,7 @@ export class MessageManager {
 
     if (this.queryClient) {
       const messages = await fetchMessagesFromDB(this.queryClient, context, threadId);
+      if (this.target.threadId.get() !== threadId) return;
       this.target.initialMessages.set(messages);
     }
   };

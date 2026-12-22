@@ -4,7 +4,7 @@ import { DataViewLayout } from '@/ui/layouts/data-view-layout';
 
 import type { ReactNode } from 'react';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import type { ServerSideComponentProp, WorkspaceContext } from '@/types/common';
+import type { WorkspaceContext } from '@/types/common';
 
 interface Params {
   id: string;
@@ -14,7 +14,7 @@ interface Params {
 export default async function Layout({
   children,
   params,
-}: ServerSideComponentProp<WorkspaceContext & Params, null> & {
+}: { params: Promise<WorkspaceContext & Params> } & {
   children: ReactNode;
 }) {
   const awaitedParams = await params;

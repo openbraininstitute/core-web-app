@@ -8,7 +8,7 @@ import { WorkspaceSection } from '@/constants';
 import type { TWorkspaceSection } from '@/constants';
 
 /** Anything that may carry entitycore's `lifecycle_status` field. Unknown wire values stay allowed. */
-export type TLifecycleStatusCarrier = {
+export type TLifecycleStatusCarrier = object & {
   lifecycle_status?: TEntityLifecycleStatus | string | null;
 };
 
@@ -37,10 +37,6 @@ export function isWorkflowPickerSection(section: TWorkspaceSection | null | unde
  * Only `draft` and `disqualified` are blocked. Active, missing, and unknown
  * statuses stay selectable so types that omit the field are not broken.
  */
-export function isEntitySelectableForWorkflow(entity: TLifecycleStatusCarrier): boolean {
-  return getWorkflowLifecycleBlockReason(entity) == null;
-}
-
 export function getWorkflowLifecycleBlockReason(
   entity: TLifecycleStatusCarrier
 ): string | undefined {
@@ -64,8 +60,3 @@ export const WORKFLOW_LIFECYCLE_BLOCKED_ROW_CLASS = [
   'hover:[&_td]:bg-neutral-1!',
   '[&_td>*]:opacity-50',
 ].join(' ');
-
-export function workflowLifecycleRowClass(entity: TLifecycleStatusCarrier): string | undefined {
-  if (isEntitySelectableForWorkflow(entity)) return undefined;
-  return WORKFLOW_LIFECYCLE_BLOCKED_ROW_CLASS;
-}

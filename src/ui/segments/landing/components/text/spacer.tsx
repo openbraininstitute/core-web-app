@@ -3,7 +3,7 @@ import React from 'react';
 import { isType } from '@/util/type-guards';
 import { classNames } from '@/util/utils';
 
-import Error from '../error';
+import ViewError from '../error';
 
 import styles from './spacer.module.css';
 
@@ -17,14 +17,14 @@ export default function Spacer({ className, value }: SpacerProps) {
     return <div className={classNames(className, styles.spacer, styles[value.value.size])} />;
   }
   return (
-    <Error>
+    <ViewError>
       <details>
         <summary>
           Unknown <strong>spacer</strong> attributes:
         </summary>
         <pre>{JSON.stringify(value, null, '  ')}</pre>
       </details>
-    </Error>
+    </ViewError>
   );
 }
 

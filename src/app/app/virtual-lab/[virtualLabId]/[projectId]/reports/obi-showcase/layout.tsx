@@ -1,6 +1,4 @@
-import type { ServerSideComponentProp } from '@/types/common';
-
-type Props = ServerSideComponentProp<{ virtualLabId: string; projectId: string }, null> & {
+type Props = { params: Promise<{ virtualLabId: string; projectId: string }> } & {
   children: React.ReactNode;
 };
 

@@ -4,14 +4,8 @@ import { useState } from 'react';
 
 import { DEFAULT_LOOK } from '@/features/viewer-3d/engine/looks';
 
-import {
-  type BuildSettings,
-  DARK_PALETTE,
-  DEFAULT_BUILD,
-  DEFAULT_BUMPS,
-  LIGHT_PALETTE,
-  MIN_WIDTH,
-} from './constants';
+import { type BuildSettings, DEFAULT_BUILD, DEFAULT_BUMPS, MIN_WIDTH } from './constants';
+import { DARK_PALETTE, LIGHT_PALETTE } from './palettes';
 
 import type { BumpParams, Look } from '@/features/viewer-3d/engine/looks';
 import type { Projection } from '@/features/viewer-3d/engine/scene-view';

@@ -7,6 +7,7 @@ export default function InformationIcon({
 }) {
   return (
     <svg
+      aria-hidden="true"
       width="14"
       height="13"
       viewBox="0 0 14 13"

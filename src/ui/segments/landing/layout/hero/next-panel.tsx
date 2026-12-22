@@ -36,7 +36,8 @@ function handleNextPage(button: HTMLElement) {
   // Where the page snaps, the next section's own top is the stop; it keeps clear of the bar itself.
   const snaps = getComputedStyle(document.documentElement).scrollSnapType !== 'none';
   const height = snaps ? 0 : (menu?.clientHeight ?? 0);
-  const foot = button.parentElement?.parentElement?.getBoundingClientRect().bottom ?? window.innerHeight;
+  const foot =
+    button.parentElement?.parentElement?.getBoundingClientRect().bottom ?? window.innerHeight;
   window.scrollTo({
     top: window.scrollY + foot - height,
     behavior: 'smooth',

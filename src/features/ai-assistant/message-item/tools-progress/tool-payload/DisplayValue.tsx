@@ -226,6 +226,7 @@ function ArrayItemCard({ item, index, depth }: { item: unknown; index: number; d
 
   if (!expanded) {
     return (
+      // biome-ignore lint/a11y/useSemanticElements: a <button> would change the card layout and its UA text alignment
       <div
         className={styles.itemCard}
         onClick={() => setExpanded(true)}
@@ -246,6 +247,7 @@ function ArrayItemCard({ item, index, depth }: { item: unknown; index: number; d
 
   return (
     <div className={styles.itemCardExpanded}>
+      {/* biome-ignore lint/a11y/useSemanticElements: a <button> would change the card layout and its UA text alignment */}
       <div
         className={styles.itemCardExpandedHeader}
         onClick={() => setExpanded(false)}

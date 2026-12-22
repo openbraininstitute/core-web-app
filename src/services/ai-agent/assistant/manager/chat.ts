@@ -1,6 +1,7 @@
 import { Signal } from '../signal';
 
 import type { UIMessage } from '@ai-sdk/react';
+import type { ChatStatus } from 'ai';
 
 type SendFn = (text: string, files?: File[]) => void;
 type StopFn = () => Promise<void>;
@@ -8,7 +9,7 @@ type StopFn = () => Promise<void>;
 export class ChatManager {
   public readonly messages = new Signal<UIMessage[]>([]);
 
-  public readonly status = new Signal<string>('ready');
+  public readonly status = new Signal<ChatStatus>('ready');
 
   public readonly error = new Signal<Error | undefined>(undefined);
 
@@ -26,7 +27,7 @@ export class ChatManager {
     sendMessage,
     stop,
   }: {
-    status: string;
+    status: ChatStatus;
     error: Error | undefined;
     sendMessage: SendFn;
     stop: StopFn;

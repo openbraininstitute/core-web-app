@@ -16,6 +16,7 @@ interface FooterProps {
   isLoadingSuggestions?: boolean;
   isUploading?: boolean;
   hasUnresolvedApprovals?: boolean;
+  open?: boolean;
 }
 
 const isStreaming = (status: FooterProps['status']) =>
@@ -29,6 +30,7 @@ export default function Footer({
   threadId,
   isUploading,
   hasUnresolvedApprovals,
+  open,
 }: FooterProps) {
   const [prompt, setPrompt] = useAtom(promptAtom);
   const { attachments, addFiles, removeAttachment, clearAttachments, handlePaste } =
@@ -55,6 +57,7 @@ export default function Footer({
         onAddFiles={addFiles}
         onRemoveAttachment={removeAttachment}
         onPaste={handlePaste}
+        open={open}
         disabledReason={
           hasUnresolvedApprovals ? 'Approve or reject the pending tool call to continue' : undefined
         }

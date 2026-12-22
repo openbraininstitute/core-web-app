@@ -8,6 +8,7 @@ type ZoomIconProps = {
 export function ZoomInIcon({ className, style }: ZoomIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={{
         height: '1em',
@@ -34,6 +35,7 @@ export function ZoomInIcon({ className, style }: ZoomIconProps) {
 export function ZoomOutIcon({ className, style }: ZoomIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={{
         height: '1em',

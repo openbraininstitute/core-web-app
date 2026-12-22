@@ -48,8 +48,8 @@ describe('card next to another dismissable panel', () => {
             <button type="button">assistant</button>
           </div>
           <div data-dismissable="">
-            <button type="button" aria-label="expand AI assistant">
-              OBI Assistant
+            <button type="button" aria-label="Open AI Assistant">
+              AI
             </button>
           </div>
           <button type="button">page</button>
@@ -58,7 +58,7 @@ describe('card next to another dismissable panel', () => {
     );
     expect(screen.getByTestId('mini-viewer').closest('[data-dismissable]')).not.toBeNull();
     fireEvent.mouseDown(screen.getByText('assistant'));
-    fireEvent.mouseDown(screen.getByText('OBI Assistant'));
+    fireEvent.mouseDown(screen.getByText('AI'));
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.mouseDown(screen.getByText('page'));
     expect(onClose).toHaveBeenCalledTimes(1);

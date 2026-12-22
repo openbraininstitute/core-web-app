@@ -7,6 +7,7 @@ export default function HierarchicalViewIcon({
 }) {
   return (
     <svg
+      aria-hidden="true"
       width="131"
       height="107"
       viewBox="0 0 131 107"

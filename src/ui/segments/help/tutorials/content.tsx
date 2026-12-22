@@ -28,6 +28,7 @@ export default function TutorialContent() {
 
   const effectiveTutorialSlug = tutorialSlug || (content.length > 0 ? content[0].slug : '');
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: redirects to the first tutorial only when the slug or the list size changes
   useEffect(() => {
     if (!tutorialSlug && content.length > 0) {
       const firstTutorial = content[0];

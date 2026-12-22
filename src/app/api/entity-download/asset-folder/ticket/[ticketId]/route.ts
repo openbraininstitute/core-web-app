@@ -8,7 +8,10 @@ import { getDownloadStreamHeaders } from '@/features/entity-download/utils';
 /**
  * Streams a tar.gz of all files under `ticket.prefix` inside a single asset.
  */
-export async function GET(request: NextRequest, { params }: { params: { ticketId: string } }) {
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ ticketId: string }> }
+) {
   const { ticketId } = await params;
 
   const session = await auth();

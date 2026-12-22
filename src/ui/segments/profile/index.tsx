@@ -168,7 +168,6 @@ function Content({ defaultKey }: { defaultKey?: string }) {
   });
 
   return match(activeTab)
-    .with(null, () => <UserProfile />)
     .with('profile', () => <UserProfile />)
     .with('subscription', () => <Subscription />)
     .with('invoices', () => (

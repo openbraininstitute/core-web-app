@@ -9,9 +9,9 @@ import { HOME_PAGE } from '@/features/learn/walkthroughs/constants';
 import { WALKTHROUGHS } from '@/features/learn/walkthroughs/content';
 import { plainFirstLine, walkthroughSections } from '@/features/learn/walkthroughs/helpers';
 import { pinnedWalkthroughAtom } from '@/features/learn/walkthroughs/pinned';
-import { Breakpoint, useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { Button } from '@/ui/molecules/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
+import { ToolbarTooltip } from '@/ui/segments/workspaces/toolbar-tooltip';
 import { cn } from '@/utils/css-class';
 import { getActiveSection } from '@/utils/get-section';
 
@@ -82,7 +82,6 @@ function Row({
 export function WalkthroughsMenu() {
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useAtom(pinnedWalkthroughAtom);
-  const breakpoint = useDefaultBreakpoint();
   const section = getActiveSection(usePathname() ?? '') || HOME_PAGE;
   if (WALKTHROUGHS.length === 0) return null;
 
@@ -114,23 +113,22 @@ export function WalkthroughsMenu() {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          data-testid="walkthroughs-menu"
-          aria-label="Walkthroughs"
-          title="Walkthroughs"
-          className={cn(
-            'rounded-full border-[1.5px] p-0 transition-all active:scale-95 has-[>svg]:p-0',
-            breakpoint === Breakpoint.Xl ? 'size-12' : 'size-10',
-            open
-              ? 'border-primary-9 bg-primary-9 hover:bg-primary-9 text-white hover:text-white'
-              : 'text-primary-9 border-primary-9/30 hover:border-primary-9 hover:bg-primary-0 bg-white'
-          )}
-        >
-          <RiFootprintLine className="size-[19px]" />
-        </Button>
-      </PopoverTrigger>
+      <ToolbarTooltip label="Walkthroughs" hidden={open}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="icon"
+            id="workspace-walkthroughs"
+            data-testid="walkthroughs-menu"
+            aria-label="Walkthroughs"
+            className={cn(
+              'hover:text-primary-9 focus-visible:text-primary-9 size-10 border-0 bg-transparent p-0 shadow-none hover:bg-transparent',
+              open ? 'text-primary-9' : 'text-neutral-4'
+            )}
+          >
+            <RiFootprintLine aria-hidden className="size-5 xl:size-[22px]" />
+          </Button>
+        </PopoverTrigger>
+      </ToolbarTooltip>
       <PopoverContent
         align="end"
         sideOffset={10}

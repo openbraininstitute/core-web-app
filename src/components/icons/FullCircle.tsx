@@ -8,6 +8,7 @@ type FullCircleIconProps = {
 export default function FullCircleIcon({ className, style }: FullCircleIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={style}
       width="12"

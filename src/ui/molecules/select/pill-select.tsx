@@ -148,7 +148,7 @@ export function PillSelect({
         <span className="truncate">{chosen?.label ?? '—'}</span>
         {chosen?.tag && <Tag>{chosen.tag}</Tag>}
       </SelectTrigger>
-      <SelectContent className="rounded-xl border-gray-100 p-1 shadow-xl backdrop-blur-xl">
+      <SelectContent className="rounded-xl border-gray-100 bg-white p-1 shadow-xl">
         {headedRuns(options).map(({ heading, items }) =>
           heading ? (
             <SelectGroup key={`${heading}:${items[0].value}`}>

@@ -10,7 +10,6 @@
   background: linear-gradient(to right, #0af0, #0af0);
   cursor: col-resize;
   z-index: 999;
-  content: "";
   transition: all 0.2s;
 }
 

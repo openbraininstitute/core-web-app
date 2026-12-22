@@ -7,6 +7,7 @@ export default function ReadMeIcon({
 }) {
   return (
     <svg
+      aria-hidden="true"
       width="122"
       height="90"
       viewBox="0 0 122 90"

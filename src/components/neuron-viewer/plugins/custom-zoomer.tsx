@@ -43,6 +43,7 @@ export function CustomZoomer({ renderer, placement = 'left' }: Props) {
     }
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: value re-runs the effect to re-attach the wheel listener once renderer.current is set
   useEffect(() => {
     const activeRenderer = renderer.current;
 

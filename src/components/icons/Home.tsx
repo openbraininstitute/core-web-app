@@ -8,6 +8,7 @@ type HomeIconProps = {
 export default function HomeIcon({ className, style }: HomeIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={{
         width: '1em',

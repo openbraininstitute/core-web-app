@@ -17,7 +17,7 @@ import type { TEntityTypeDict } from '@/api/entitycore/types';
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { entityType: string; ticketId: string } }
+  { params }: { params: Promise<{ entityType: string; ticketId: string }> }
 ) {
   const { entityType: entityTypeRaw, ticketId } = await params;
 

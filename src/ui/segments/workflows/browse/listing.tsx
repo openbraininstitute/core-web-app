@@ -5,7 +5,7 @@ import { notFound, useSearchParams } from 'next/navigation';
 import { use, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 
 import { INTERNAL_QUERY_CACHE_PREFIX } from '@/constants';
-import { isEntitySelectableForWorkflow } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
+import { isEntitySelectableForActivity } from '@/entity-configuration/domain/workflow-eligibility';
 import { limitNewPicks } from '@/features/scan-config/workflow/selection-cap';
 import {
   SelectionCapHint,
@@ -80,18 +80,19 @@ export function isWorkflowMultiEntityBrowse(opts: {
 }
 
 export function buildWorkflowBrowseSelectionPayload(opts: {
+  activity: TActivityValue;
   selectionConfig: TWorkflowSchemaSelection | null | undefined;
   configurationInputs: readonly IWorkflowConfigurationInput[];
   selectionsByType: TWorkflowBrowseSelectionsByType;
   mergeBrowseSelectionIntoSingleGroup?: boolean;
 }): TWorkflowSessionSelectionPayload | null {
-  const { selectionConfig, configurationInputs, selectionsByType } = opts;
+  const { activity, selectionConfig, configurationInputs, selectionsByType } = opts;
 
   const groups = configurationInputs
     .map((input) => ({
       name: input.label,
       items: (selectionsByType[input.type] ?? [])
-        .filter(isEntitySelectableForWorkflow)
+        .filter((row) => isEntitySelectableForActivity(row, activity))
         .map((row) => ({
           type: input.type,
           id: row.id,
@@ -167,12 +168,14 @@ function WorkflowNewBrowsePage({ activity, section, targetType }: WorkflowNewBro
       configurationInputs.reduce<Partial<Record<TExtendedEntitiesTypeDict, number>>>(
         (counts, input) => {
           counts[input.type] =
-            selectionsByType[input.type]?.filter(isEntitySelectableForWorkflow).length ?? 0;
+            selectionsByType[input.type]?.filter((row) =>
+              isEntitySelectableForActivity(row, activity)
+            ).length ?? 0;
           return counts;
         },
         {}
       ),
-    [configurationInputs, selectionsByType]
+    [activity, configurationInputs, selectionsByType]
   );
 
   const totalSelectedCount = useMemo(
@@ -400,21 +403,23 @@ function WorkflowNewBrowsePage({ activity, section, targetType }: WorkflowNewBro
           .filter((input) => input.type !== activeEntityType)
           .reduce(
             (sum, input) =>
-              sum + (previous[input.type]?.filter(isEntitySelectableForWorkflow).length ?? 0),
+              sum +
+              (previous[input.type]?.filter((row) => isEntitySelectableForActivity(row, activity))
+                .length ?? 0),
             0
           );
 
         return {
           ...previous,
           [activeEntityType]: limitNewPicks({
-            rows: rows.filter(isEntitySelectableForWorkflow),
+            rows: rows.filter((row) => isEntitySelectableForActivity(row, activity)),
             currentRows,
             room: maxSelections === undefined ? undefined : maxSelections - otherSelectedCount,
           }),
         };
       });
     },
-    [activeEntityType, configurationInputs, maxSelections]
+    [activity, activeEntityType, configurationInputs, maxSelections]
   );
 
   const shouldRedirectToConfigure =
@@ -486,6 +491,7 @@ function WorkflowNewBrowsePage({ activity, section, targetType }: WorkflowNewBro
 
   const handleConfigureSelected = useCallback(() => {
     const payload = buildWorkflowBrowseSelectionPayload({
+      activity,
       selectionConfig,
       configurationInputs,
       selectionsByType,

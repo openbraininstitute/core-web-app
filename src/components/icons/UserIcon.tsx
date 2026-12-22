@@ -7,6 +7,7 @@ export default function UserIcon({
 }) {
   return (
     <svg
+      aria-hidden="true"
       width="11"
       height="12"
       viewBox="0 0 11 12"

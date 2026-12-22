@@ -95,9 +95,9 @@ import type { TWorkflows } from '@/features/learn/workflows/types';
  * grey window's were. The page is exactly the workspace body's height, so the body does not scroll.
  */
 // on a phone the page's height too, its lists scrolling in their boxes (the user asked); on a tablet it grows
-const BOX = 'mx-3 flex h-full min-h-0 flex-col pt-2 pb-2 md:max-lg:h-auto';
+const BOX = 'mx-3 flex h-full min-h-0 flex-col md:max-lg:h-auto';
 /** TEMPORARY, the "Outer box" setting on: the grey window the boxes once sat in, Data's. */
-const OUTER_BOX = 'bg-background border-neutral-2 rounded-2xl border px-2';
+const OUTER_BOX = 'bg-background border-neutral-2 rounded-2xl border p-2';
 /**
  * The left column and the card, their tracks `--learn-columns`, a gutter between them with a grab
  * bar in its middle; on a narrow screen, one under the other.
