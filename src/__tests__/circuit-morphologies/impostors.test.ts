@@ -4,7 +4,6 @@ import { NoBlending } from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
-  cellNearMiddle,
   idMaterial,
   impostor,
   impostorUniforms,
@@ -304,36 +303,6 @@ describe("the impostors in their cells' numbers", () => {
     const draw = material.onBeforeRender as unknown as (renderer: unknown) => void;
     draw.call(material, renderer);
     expect(own.uViewport.value.toArray()).toEqual([-636, -396, 2560, 1600]);
-  });
-});
-
-describe('the cell of a pick', () => {
-  /** A square of pixels three wide with these cells drawn at these places, a row after another. */
-  function square(cells: Record<number, number>): Uint8Array {
-    const pixels = new Uint8Array(4 * 9);
-    for (const [place, cell] of Object.entries(cells)) {
-      new DataView(pixels.buffer).setUint32(4 * Number(place), cell + 1, true);
-    }
-    return pixels;
-  }
-
-  it('is none where nothing is drawn', () => {
-    expect(cellNearMiddle(square({}), 3)).toBeNull();
-  });
-
-  it('is the one drawn at the middle, whatever is around it', () => {
-    expect(cellNearMiddle(square({ 0: 5, 3: 6, 4: 7, 8: 8 }), 3)).toBe(7);
-  });
-
-  it('is the nearest to the middle where the middle has none', () => {
-    expect(cellNearMiddle(square({ 0: 5, 7: 6 }), 3)).toBe(6);
-    expect(cellNearMiddle(square({ 8: 5 }), 3)).toBe(5);
-  });
-
-  it('has its number from all four bytes', () => {
-    expect(cellNearMiddle(square({ 4: 0 }), 3)).toBe(0);
-    expect(cellNearMiddle(square({ 4: 70_000 }), 3)).toBe(70_000);
-    expect(cellNearMiddle(square({ 4: 3_000_000_000 }), 3)).toBe(3_000_000_000);
   });
 });
 

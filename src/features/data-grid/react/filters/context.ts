@@ -14,4 +14,6 @@ export interface IFilterEditorContext<Row = unknown> {
   controller: GridController<Row>;
   operators: OperatorRegistry;
   facets?: TFacets;
+  /** no facets will come: their request failed, or the source answered without them */
+  facetsUnavailable?: boolean;
 }

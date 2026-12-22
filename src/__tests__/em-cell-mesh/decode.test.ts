@@ -103,6 +103,15 @@ describe('decodeGlb', () => {
     expect(mesh.bounds.max[0] - mesh.bounds.min[0]).toBeCloseTo(98, 2);
   });
 
+  it('keeps the centre it recentred on, in µm, however the positions are read', async () => {
+    const centre = centreOf(MESH.positions).map((v) => v * EM_UNIT_UM);
+    for (const bits of [14, 20, undefined]) {
+      const { mesh } = decodeGlb(await encodeGlb(MESH, bits), bits ? draco : null);
+      expect(mesh.centre).toHaveLength(3);
+      for (const [k, v] of (mesh.centre ?? []).entries()) expect(v).toBeCloseTo(centre[k], 3);
+    }
+  });
+
   it('reads floats where the grid is finer than 16 bits', async () => {
     const { mesh } = decodeGlb(await encodeGlb(MESH, 20), draco);
     expect(mesh.positions).toBeInstanceOf(Float32Array);

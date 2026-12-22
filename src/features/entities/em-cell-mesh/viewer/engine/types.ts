@@ -1,3 +1,5 @@
+import type * as THREE from 'three';
+
 export type Vec3 = [number, number, number];
 
 /** Positions on a grid, around the mesh's centre: µm = origin + step × value, with one step for all three axes. */
@@ -17,6 +19,8 @@ export interface DecodedMesh {
   bounds: { min: Vec3; max: Vec3 };
   /** The bits Draco quantised the positions to; null where it didn't, or the file isn't Draco. */
   dracoBits: number | null;
+  /** The centre, µm in the file's frame; null for a mesh cached without it. */
+  centre: Vec3 | null;
 }
 
 /** A chunk of a packed mesh: its own vertices, at most 65,535, so that its indices fit 16 bits. */
@@ -41,6 +45,8 @@ export interface PackedMesh {
   vertices: number;
   /** The vertices the triangles use, each counted once. */
   distinctVertices: number;
+  /** As on `DecodedMesh`; missing where it was cached without it. */
+  centre?: Vec3 | null;
 }
 
 /** A coarse copy of the mesh, drawn wherever its error is under a pixel. */
@@ -52,4 +58,17 @@ export interface StandIn extends PackedMesh {
 export interface Timing {
   step: string;
   ms: number;
+}
+
+/** The scene an `EmMeshLayer` draws in: what each chunk is drawn with, and where. */
+export interface IEmMeshHost {
+  /** The groups a chunk's meshes go in, all in one frame: µm, around the mesh's centre. */
+  readonly parents: readonly THREE.Object3D[];
+  /** Where the chunks' boxes go, in the parents' frame. */
+  readonly overlay: THREE.Object3D;
+  /** The meshes a chunk is drawn with, on its geometry: for each of `parents`, those that go in it. */
+  chunkMeshes(geometry: THREE.BufferGeometry): THREE.Mesh[][];
+  /** Draw `objects`, which are in the scene, where nothing is seen: so that they go up to the GPU. */
+  drawUnseen(objects: THREE.Object3D[]): void;
+  invalidate(): void;
 }

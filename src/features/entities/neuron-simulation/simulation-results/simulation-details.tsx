@@ -2,7 +2,6 @@ import { InfoCircleOutlined, LoadingOutlined } from '@ant-design/icons';
 import { ConfigProvider, Segmented, Spin } from 'antd';
 import { get, some, startsWith } from 'es-toolkit/compat';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { downloadAsset } from '@/api/entitycore/queries/assets';
@@ -11,6 +10,7 @@ import { tryCatch } from '@/api/utils';
 import { getEntityByCoreType } from '@/entity-configuration/domain/helpers';
 import { CustomPopover } from '@/features/entities/neuron-simulation/experiment/elements/popover';
 import SimulationPlot from '@/features/entities/neuron-simulation/simulation-results/simulation-plot-dynamic';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { ButtonCopyId } from '@/ui/molecules/button-copy-id';
 import { classNames } from '@/util/utils';
 import { resolveExploreDetailsPageUrl } from '@/utils/url-builder';
@@ -21,7 +21,6 @@ import type {
   ISingleNeuronSynaptomeSimulation,
 } from '@/api/entitycore/types';
 import type { TEntityTypeDict } from '@/api/entitycore/types/entity-type';
-import type { WorkspaceContext } from '@/types/common';
 import type {
   SimulationPayload,
   SingleNeuronModelSimulationConfig,
@@ -43,7 +42,7 @@ export function SimulationDetail<T extends GenericSimulation>({
   simulation,
   children,
 }: Props<T>) {
-  const { virtualLabId, projectId } = useParams<WorkspaceContext>();
+  const { virtualLabId, projectId } = useWorkspace();
   const [configAsset, setConfigAsset] = useState<SimulationPayload | null>(null);
   const [simulationPlot, setSimulationPlot] = useState<SegmentedValue | undefined>(undefined);
   const [loadingConfig, setLoadingConfig] = useState(false);

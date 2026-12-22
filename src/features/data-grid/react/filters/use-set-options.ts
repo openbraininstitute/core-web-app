@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import sortBy from 'es-toolkit/compat/sortBy';
 import { useMemo } from 'react';
 
 import { FilterOptionsKind } from '@/features/data-grid/core';
 import { stripHtmlTags } from '@/utils/safe-html-markup';
 
-import type { TFilterOptionsSource } from '@/features/data-grid/core';
+import type { IFilterOptionBadge, TFilterOptionsSource } from '@/features/data-grid/core';
 import type { IFilterEditorContext } from '@/features/data-grid/react/filters/context';
 
 export interface ISetOption {
@@ -15,6 +16,8 @@ export interface ISetOption {
   count?: number;
   /** facet type hint ('mtype'/'etype'/…) used to fetch a per-option definition */
   type?: string | null;
+  badge?: IFilterOptionBadge;
+  hint?: string;
 }
 
 export interface ISetOptionsResult {
@@ -47,11 +50,15 @@ export function useSetOptions(
 
   return useMemo<ISetOptionsResult>(() => {
     if (!source || source.kind === FilterOptionsKind.Facets) {
-      const buckets = facets?.[facetKey] ?? [];
+      const formatLabel = source?.formatLabel;
+      const sortKey = source?.sortKey;
+      const buckets = sortKey
+        ? sortBy(facets?.[facetKey] ?? [], (b) => sortKey(b.label))
+        : (facets?.[facetKey] ?? []);
       return {
         options: buckets.map((b) => ({
           id: b.id,
-          label: b.label,
+          label: formatLabel ? formatLabel(b.label) : b.label,
           // some buckets carry IUPHAR markup (`K<SUB>v</SUB>10.1`); the wire value is the
           // tag-stripped form, which is what the matching `name` field holds
           value: stripHtmlTags(b.label),
@@ -63,7 +70,13 @@ export function useSetOptions(
     }
     if (source.kind === FilterOptionsKind.Static) {
       return {
-        options: source.items.map((i) => ({ id: i.id, label: i.label, value: i.id })),
+        options: source.items.map((i) => ({
+          id: i.id,
+          label: i.label,
+          value: i.id,
+          badge: i.badge,
+          hint: i.hint,
+        })),
         loading: false,
       };
     }

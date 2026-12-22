@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useLayoutEffect, useSyncExternalStore } from 'react';
 
 import type { GridController, IGridState } from '@/features/data-grid/core';
 
@@ -25,4 +25,13 @@ export function useGridStateSlice<Row, T>(
 ): T {
   const read = useCallback(() => select(controller.store.getSnapshot()), [controller, select]);
   return useSyncExternalStore(controller.store.subscribe, read, read);
+}
+
+/**
+ * Persist the store while the host is shown. A layout effect: a page that Next.js Cache
+ * Components kept hidden re-runs its passive effects children first, and `DataGrid`'s
+ * picker sync must run against the store that `connect()` reloads, not the stale one.
+ */
+export function useConnectedController<Row>(controller: GridController<Row>): void {
+  useLayoutEffect(() => controller.connect(), [controller]);
 }

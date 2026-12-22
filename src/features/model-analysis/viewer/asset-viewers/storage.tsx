@@ -1,15 +1,13 @@
 'use client';
 
-import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { AssetContentType as ContentType } from '@/api/entitycore/types/shared/global';
 import { getSession } from '@/auth-fetch';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { compactRecord } from '@/utils/dictionary';
 import { log } from '@/utils/logger';
 import { ProjectDataCache } from '@/utils/project-data-caches';
-
-import type { WorkspaceContext } from '@/types/common';
 
 export const AllowedTypes = [ContentType.pdf, ContentType.png, ContentType.jpeg] as const;
 export type TAllowedTypes = (typeof AllowedTypes)[number];
@@ -38,7 +36,7 @@ export const useClientCachedUrl = ({
   expireAfter?: number;
   cacheKey?: string;
 }) => {
-  const { projectId, virtualLabId } = useParams<WorkspaceContext>();
+  const { projectId, virtualLabId } = useWorkspace();
 
   const [cachedUrl, setCachedUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);

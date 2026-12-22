@@ -45,6 +45,7 @@ import { isExpanderClick } from '@/features/data-grid/renderers/aggrid/expand-ce
 import { AgHeader } from '@/features/data-grid/renderers/aggrid/header';
 import { isInteractiveClick } from '@/features/data-grid/renderers/aggrid/interactive-target';
 import { registerDataGridModules } from '@/features/data-grid/renderers/aggrid/register-modules';
+import { useRowClassRedraw } from '@/features/data-grid/renderers/aggrid/row-class-redraw';
 import {
   dataGridLocaleText,
   dataGridTheme,
@@ -346,6 +347,13 @@ export function InMemoryGrid<Row>({
   useEffect(() => setMounted(true), []);
 
   const apiRef = useRef<GridApi<TDisplayRow<Row>> | null>(null);
+  const rowClassOf = useMemo(
+    () =>
+      getRowClass &&
+      ((data: TDisplayRow<Row>) => (isDetailRow(data) ? undefined : getRowClass(data as Row))),
+    [getRowClass]
+  );
+  const redrawChangedRowClasses = useRowClassRedraw(apiRef, rowClassOf);
   const operatorRegistry = useMemo(() => operators ?? createDefaultOperatorRegistry(), [operators]);
 
   // Stable row-id resolver: use the caller's accessor, else a per-object fallback.
@@ -455,6 +463,8 @@ export function InMemoryGrid<Row>({
     [filterable, isServerMode, rows, columns]
   );
   const facets: TFacets | undefined = isServerMode ? serverResult.data?.facets : clientFacets;
+  const facetsUnavailable =
+    isServerMode && !facets && (serverResult.isError || serverResult.isSuccess);
 
   // Server mode reads the fetched page, so the in-memory pass is skipped there entirely.
   const clientPage = useMemo(
@@ -505,17 +515,19 @@ export function InMemoryGrid<Row>({
       controller,
       operators: operatorRegistry,
       facets,
+      facetsUnavailable,
       cellRenderers,
     }),
-    [controller, operatorRegistry, facets, cellRenderers]
+    [controller, operatorRegistry, facets, facetsUnavailable, cellRenderers]
   );
 
   // AG Grid doesn't re-render headers when `context` changes; refresh so the filter
   // popovers read live facet options.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refresh when either one changes
   useEffect(() => {
     const api = apiRef.current;
-    if (facets && api && !api.isDestroyed()) api.refreshHeader();
-  }, [facets]);
+    if (api && !api.isDestroyed()) api.refreshHeader();
+  }, [facets, facetsUnavailable]);
 
   // Guard on the serialized set so we don't re-notify (or loop) on unrelated renders.
   const lastHiddenKey = useRef<string | null>(null);
@@ -891,7 +903,7 @@ export function InMemoryGrid<Row>({
           getRowHeight={(p) => (isDetailRow(p.data) ? initialDetailHeight : rowHeight)}
           getRowClass={(p) =>
             cn(
-              !isDetailRow(p.data) && getRowClass && getRowClass(p.data as Row),
+              p.data != null && rowClassOf?.(p.data),
               !isDetailRow(p.data) && onRowClick && 'cursor-pointer'
             )
           }
@@ -915,8 +927,13 @@ export function InMemoryGrid<Row>({
           onGridReady={(e: GridReadyEvent<TDisplayRow<Row>>) => {
             apiRef.current = e.api;
             applySelection();
+            redrawChangedRowClasses();
+            e.api.refreshHeader();
           }}
-          onRowDataUpdated={applySelection}
+          onRowDataUpdated={() => {
+            applySelection();
+            redrawChangedRowClasses();
+          }}
         />
       </div>
       {showPagination && (

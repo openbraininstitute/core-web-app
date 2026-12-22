@@ -6,6 +6,7 @@ import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { EntityLifecycleStatus } from '@/api/entitycore/types/shared/global';
 import { WorkflowActivityDictValue } from '@/constants';
+import { getWorkflowLimitBlockReason } from '@/entity-configuration/domain/workflow-eligibility';
 import { getWorkflowLifecycleBlockReason } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
 import { circuitSimplificationFlag, flags } from '@/features/feature-flags/flags';
 import { ScanConfigCampaignOriginActionDict } from '@/features/scan-config/helpers';
@@ -627,9 +628,66 @@ describe('resolveWorkflowConfigureHrefForEntity', () => {
     });
 
     expect(resolved).toEqual({
-      outcome: WorkflowConfigureOutcomeDict.LifecycleBlocked,
+      outcome: WorkflowConfigureOutcomeDict.Blocked,
       href: null,
       reason: getWorkflowLifecycleBlockReason({ lifecycle_status }),
     });
+  });
+});
+
+describe('resolveWorkflowConfigureHrefForEntity circuit simulation limit', () => {
+  const largeCircuit = {
+    scale: CircuitScaleDictionary.Region,
+    has_electrical_cell_models: true,
+    number_neurons: 425_000,
+    target_simulator: 'NEURON',
+  };
+  const blocked = {
+    outcome: WorkflowConfigureOutcomeDict.Blocked,
+    href: null,
+    reason: getWorkflowLimitBlockReason(largeCircuit, WorkflowActivityDictValue.simulate),
+  };
+
+  function applyLargeCircuit(fixture: TFixture) {
+    applyFixture(fixture);
+    getCircuit.mockImplementation(async ({ id }: { id: string }) => ({ id, ...largeCircuit }));
+  }
+
+  const resolve = (mode?: typeof ScanConfigCampaignOriginActionDict.Duplicate) =>
+    resolveWorkflowConfigureHrefForEntity({
+      entityId: ENTITY_ID,
+      workspace,
+      flags: allFlags,
+      mode,
+    });
+
+  it('blocks a new simulation of a circuit over the limit', async () => {
+    applyLargeCircuit({ entity: { type: EntityTypeDict.Circuit } });
+
+    await expect(resolve()).resolves.toEqual(blocked);
+  });
+
+  it.each<[string, TFixture]>([
+    [
+      'simulation campaign',
+      {
+        entity: { type: EntityTypeDict.SimulationCampaign },
+        input: { type: EntityTypeDict.Circuit },
+      },
+    ],
+    [
+      'circuit simulation task config',
+      {
+        entity: { type: EntityTypeDict.TaskConfig },
+        input: { type: EntityTypeDict.Circuit },
+        taskConfigType: TaskConfigType.CircuitSimulationCampaign,
+      },
+    ],
+  ])('blocks duplicating a %s on a circuit over the limit, and still reopens it', async (_, fixture) => {
+    applyLargeCircuit(fixture);
+
+    await expect(resolve(ScanConfigCampaignOriginActionDict.Duplicate)).resolves.toEqual(blocked);
+    expect(getCircuit).toHaveBeenCalledTimes(1);
+    expect((await resolve()).outcome).toBe(WorkflowConfigureOutcomeDict.Resolved);
   });
 });

@@ -1,7 +1,6 @@
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import { type TViewVariant, ViewVariant, WorkspaceScope } from '@/constants';
-import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
-import { detailViewGridContainerClass } from '@/ui/segments/detail-view/variant-styles';
+import { type TViewVariant, ViewVariant } from '@/constants';
+import { RelatedListing } from '@/ui/segments/detail-view/related-artifacts/related-listing';
 
 import type { IonChannelModel } from '@/api/entitycore/types/entities/ion-channel';
 
@@ -13,19 +12,11 @@ export function EmodelRelatedArtifacts({
   variant?: TViewVariant;
 }) {
   return (
-    <BrowseEntityScope
-      allowFilter={false}
-      allowSearch={false}
+    <RelatedListing
+      id={`related-icm-emodel-${icm.id}`}
       dataType={ExtendedEntitiesTypeDict.Emodel}
       extraQueryParams={{ ion_channel_model__id: icm.id }}
-      scope={WorkspaceScope.Combined}
-      detailVariant={variant}
-      contentOnInsetPanel={variant === ViewVariant.Default}
-      classNames={{
-        container: detailViewGridContainerClass(variant),
-      }}
-      requireMiniDetailView={false}
-      requireBrainRegion={false}
+      variant={variant}
     />
   );
 }

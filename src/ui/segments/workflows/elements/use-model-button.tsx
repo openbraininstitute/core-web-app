@@ -2,7 +2,7 @@
 
 import { useRouter } from '@bprogress/next';
 
-import { getWorkflowLifecycleBlockReason } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
+import { getWorkflowBlockReason } from '@/entity-configuration/domain/workflow-eligibility';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { buildConfigureUrlForEntity } from '@/ui/segments/workflows/config/routes';
@@ -14,7 +14,7 @@ import { cn } from '@/utils/css-class';
 
 import type { ComponentProps, ReactNode } from 'react';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import type { TLifecycleStatusCarrier } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
+import type { TWorkflowEligibilityCarrier } from '@/entity-configuration/domain/workflow-eligibility';
 import type { TActivityValue } from '@/ui/segments/workflows/config/types';
 
 type WorkflowUseModelButtonProps = {
@@ -22,7 +22,7 @@ type WorkflowUseModelButtonProps = {
   targetType: TExtendedEntitiesTypeDict;
   entityId: string;
   entityType?: TExtendedEntitiesTypeDict;
-  entity?: TLifecycleStatusCarrier;
+  entity?: TWorkflowEligibilityCarrier;
   query?: Record<string, string | undefined>;
   children: ReactNode;
   title?: string;
@@ -44,7 +44,7 @@ export function WorkflowUseModelButton({
 }: WorkflowUseModelButtonProps) {
   const router = useRouter();
   const { virtualLabId, projectId } = useWorkspace();
-  const blockReason = entity ? getWorkflowLifecycleBlockReason(entity) : undefined;
+  const blockReason = entity ? getWorkflowBlockReason(entity, activity) : undefined;
 
   return (
     <WorkflowBlockedActionTooltip reason={blockReason} side="top" align="end">

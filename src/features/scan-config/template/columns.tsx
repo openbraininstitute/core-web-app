@@ -1,5 +1,6 @@
 'use client';
 
+import { getWorkflowLimitBlockReason } from '@/entity-configuration/domain/workflow-eligibility';
 import {
   checksMEModelCompatibility,
   MEMODEL_INPUTS_BLOCK,
@@ -16,6 +17,7 @@ import { checksSynapseGroupNames } from '@/features/scan-config/helpers';
 import { cn } from '@/utils/css-class';
 
 import type { ReactNode } from 'react';
+import type { TCircuitSizeCarrier } from '@/entity-configuration/domain/workflow-eligibility';
 import type { TIsEntryNameTaken } from '@/features/scan-config/types';
 import type { ScanConfigTemplateProps } from './types';
 import type { ScanConfigTemplateState } from './use-scan-config-template';
@@ -59,6 +61,10 @@ export function ConfigForm({
 
 /** Left tab/tree column, identical across every layout. */
 export function LeftColumn({ props, state, formShown }: ColumnProps & { formShown?: boolean }) {
+  const blockReason = props.entity
+    ? getWorkflowLimitBlockReason(props.entity as TCircuitSizeCarrier, props.activity)
+    : undefined;
+
   return (
     <Left
       schema={props.schema}
@@ -66,6 +72,7 @@ export function LeftColumn({ props, state, formShown }: ColumnProps & { formShow
       setSelectedRootElement={state.setSelectedRootElement}
       setConfig={state.setConfig}
       campaignId={state.campaignId}
+      singleScanId={props.singleScanId}
       loading={state.loading}
       selectedEntry={state.selectedEntry}
       setSelectedEntry={state.setSelectedEntry}
@@ -81,6 +88,7 @@ export function LeftColumn({ props, state, formShown }: ColumnProps & { formShow
       setSelectedMechanismsTab={state.setSelectedMechanismsTab}
       formShown={formShown ?? state.editing}
       i18n={props.i18n}
+      blockReason={blockReason}
     />
   );
 }

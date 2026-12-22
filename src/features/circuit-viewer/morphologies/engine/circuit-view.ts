@@ -13,6 +13,7 @@ import {
   MotionQuality,
   WAKE_FRAMES,
 } from '@/features/viewer-3d/engine/motion-quality';
+import { cellNearMiddle, inView } from '@/features/viewer-3d/engine/pick';
 import { SceneView } from '@/features/viewer-3d/engine/scene-view';
 import { logError, logWarn } from '@/utils/logger';
 
@@ -41,7 +42,6 @@ import {
 import {
   AXON,
   CELL_MASK,
-  cellNearMiddle,
   HOLE,
   impostorUniforms,
   NO_CELL,
@@ -72,6 +72,7 @@ import {
 import type { SectionType } from '@/features/circuit-viewer/section-type';
 import type { CircuitSpikes } from '@/features/circuit-viewer/types';
 import type { Look, ThemeColors } from '@/features/viewer-3d/engine/looks';
+import type { IPickWindow } from '@/features/viewer-3d/engine/pick';
 import type { MovingFrame } from '@/features/viewer-3d/engine/scene-viewer';
 import type { MortonSorted } from '../load/morton';
 import type { TreeSection } from '../load/tree';
@@ -187,32 +188,10 @@ export interface FrameTiming {
   motion: MotionQuality;
 }
 
-/** The pick's window of the view: the whole view's size and the window's top left corner, device pixels, y down. */
-export interface PickWindow {
-  width: number;
-  height: number;
-  left: number;
-  top: number;
-}
-
 /** Either tier's renderer, as the pick draws with it into a target `T`. */
 interface PickRenderer<T> {
   setRenderTarget(target: T | null): void;
   render(scene: THREE.Scene, camera: THREE.Camera): void;
-}
-
-/** Clears the `pixels` of the pick's window `at` (rows top down) past the view's edges: the pick draws past them. */
-function inView(pixels: Uint8Array, side: number, at: PickWindow): Uint8Array {
-  for (let row = 0; row < side; row++) {
-    for (let column = 0; column < side; column++) {
-      const x = at.left + column;
-      const y = at.top + row;
-      if (x < 0 || y < 0 || x >= at.width || y >= at.height) {
-        pixels.fill(0, 4 * (row * side + column), 4 * (row * side + column + 1));
-      }
-    }
-  }
-  return pixels;
 }
 
 /**
@@ -634,7 +613,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
   protected abstract scaleDrawing(scale: number): void;
 
   /** Draw `scene` into the pick's target (`drawPick`) for `at`, and read the target's pixels, rows top down. */
-  protected abstract readPick(scene: THREE.Scene, at: PickWindow): Promise<Uint8Array>;
+  protected abstract readPick(scene: THREE.Scene, at: IPickWindow): Promise<Uint8Array>;
 
   /**
    * Draws `scene` with `renderer` into `target`, which holds exactly the pick's window `at` of the view. A viewport
@@ -644,7 +623,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     renderer: PickRenderer<T>,
     target: T,
     scene: THREE.Scene,
-    at: PickWindow
+    at: IPickWindow
   ): void {
     const { camera } = this;
     const side = this.pickSide;

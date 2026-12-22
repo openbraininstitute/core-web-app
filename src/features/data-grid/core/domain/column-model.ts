@@ -1,3 +1,4 @@
+import type { TFilterValue } from '@/features/data-grid/core/domain/filter-model';
 import type { TContextualValue } from '@/features/data-grid/core/domain/grid-context';
 
 export const Align = {
@@ -34,12 +35,41 @@ export const FilterOptionsKind = {
 
 export type TFilterOptionsKind = (typeof FilterOptionsKind)[keyof typeof FilterOptionsKind];
 
+/** An option shown as an icon and its label in a tone; the rendering adapter resolves both names. */
+export interface IFilterOptionBadge {
+  icon: string;
+  tone: string;
+}
+
+export interface IStaticFilterOption {
+  id: string;
+  label: string;
+  badge?: IFilterOptionBadge;
+  /** shown in a tooltip beside the option's badge */
+  hint?: string;
+}
+
 /** Where a set/facet filter sources its selectable options. */
 export type TFilterOptionsSource =
-  | { kind: typeof FilterOptionsKind.Facets }
+  | {
+      kind: typeof FilterOptionsKind.Facets;
+      /** display label of a bucket; the value sent to the API stays the bucket label */
+      formatLabel?: (label: string) => string;
+      /** order of the buckets in the picker, by bucket label; default: as the API returns them */
+      sortKey?: (label: string) => string | number;
+      /** the `eq` operator picks one bucket from a list instead of typing a value */
+      pickExact?: boolean;
+    }
   | {
       kind: typeof FilterOptionsKind.Static;
-      items: ReadonlyArray<{ id: string; label: string }>;
+      items: ReadonlyArray<IStaticFilterOption>;
+      /** false drops the search box, for a list too short to need one (default: true) */
+      searchable?: boolean;
+      /**
+       * Every row matches one option: all show ticked while no filter is set, applying them
+       * all clears the filter, and Apply is off while none is ticked.
+       */
+      exhaustive?: boolean;
     }
   | {
       kind: typeof FilterOptionsKind.Async;
@@ -81,13 +111,27 @@ export interface IFilterTarget {
   /** key under which facet options are returned; defaults to {@link field} */
   facetKey?: string;
   /** short help text shown at the top of the filter popup for this target */
-  description?: string;
+  description?: TFilterDescription;
   /** overrides the placeholder derived from the active operator */
   placeholder?: string;
   /** token kind for a free-entry target (no {@link options}); defaults to UUID */
   freeEntry?: TFreeEntryKind;
   /** contextual availability (default: true) */
   available?: TContextualValue<boolean>;
+}
+
+/** One term and what it means, for a filter whose options need explaining. */
+export interface IFilterTerm {
+  term: string;
+  text: string;
+}
+
+/** Help text for a filter popup: one sentence, or one line per term. */
+export type TFilterDescription = string | ReadonlyArray<IFilterTerm>;
+
+/** The workspace a column's request params can depend on, such as the current project. */
+export interface IGridWorkspace {
+  projectId?: string;
 }
 
 export interface IColumnFilter {
@@ -100,11 +144,15 @@ export interface IColumnFilter {
   /** key facet options are returned under, when it differs from {@link field} */
   facetKey?: string;
   /** short help text shown at the top of the filter popup */
-  description?: string;
+  description?: TFilterDescription;
   /** contextual availability (default: true) */
   available?: TContextualValue<boolean>;
   /** fields this column can be filtered by; omit and the flat props above become one target */
   targets?: ReadonlyArray<IFilterTarget>;
+  /** Turns the filter's value into request params itself, for a filter no single field expresses. */
+  toParams?: (value: TFilterValue, workspace: IGridWorkspace) => Record<string, unknown>;
+  /** Changing this filter keeps the selection: it only changes which rows are in view. */
+  keepsSelection?: boolean;
 }
 
 /**
@@ -128,6 +176,8 @@ export interface IColumnModel<Row = unknown> {
   getValue?: (row: Row) => TCellValue;
   /** cell renderer key resolved by the rendering adapter's cell-renderer registry */
   cellRenderer?: string;
+  /** header renderer key, for a header that replaces the label, sort and filter icon */
+  headerRenderer?: string;
   cellRendererParams?: Record<string, unknown>;
   /** the cells show a hover card of their own, so the grid's row hover card leaves them alone */
   ownHoverCard?: boolean;

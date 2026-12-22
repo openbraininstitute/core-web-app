@@ -48,6 +48,8 @@ export interface IUseDataGridResult<Row> {
   /** see {@link IGridPage.singlePage} — the source returned everything at once. */
   singlePage: boolean;
   facets?: TFacets;
+  /** no facets will come: their request failed, or `fetch` answered without them */
+  facetsUnavailable: boolean;
   loading: boolean;
   error: unknown;
   status: 'pending' | 'error' | 'success';
@@ -128,6 +130,9 @@ export function useDataGrid<Row>(args: IUseDataGridArgs<Row>): IUseDataGridResul
     singlePage: result.data?.singlePage ?? false,
     // a source that still answers with facets on `fetch` keeps working unchanged
     facets: result.data?.facets ?? facetsResult.data,
+    facetsUnavailable: fetchFacets
+      ? facetsResult.isError && !facetsResult.data
+      : result.isSuccess && !result.data?.facets,
     loading: result.isFetching,
     error: result.error,
     status: result.status,

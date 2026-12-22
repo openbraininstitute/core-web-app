@@ -210,7 +210,7 @@ export function EditorTabs(props: IEditorTabsProps) {
                   {isNotNil(item.onRename) && selected ? (
                     <TitleField title={item.label} onRename={item.onRename} />
                   ) : (
-                    <span className="truncate">{item.label}</span>
+                    <span className={cn('truncate', item.preview && 'italic')}>{item.label}</span>
                   )}
                 </span>
                 {key === page ? (

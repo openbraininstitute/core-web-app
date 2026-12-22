@@ -1,4 +1,5 @@
 import { RedirectType, redirect } from 'next/navigation';
+import { Suspense } from 'react';
 
 import { tryCatch } from '@/api/utils';
 import { activateEnrolment } from '@/api/virtual-lab-svc/queries/course';
@@ -10,7 +11,9 @@ import { shouldRehome } from '@/features/shared-links/helpers';
 import { resolveSharedLinkRedirect } from '@/features/shared-links/server';
 import { makeRoles } from '@/hooks/use-user-membership';
 import { getQueryClient } from '@/query-provider/server';
-import { ProjectRootLayout } from '@/ui/layouts/project-root-layout';
+import { WorkspaceProvider } from '@/ui/hooks/workspace-provider';
+import { ProjectAccess, ProjectRootLayout } from '@/ui/layouts/project-root-layout';
+import { Skeleton } from '@/ui/molecules/skeleton';
 import { Container as AiContainer } from '@/ui/segments/ai/container';
 import { SpaceManagerContainer } from '@/ui/segments/workspaces/space-manager';
 import { WorkspaceTopMenu } from '@/ui/segments/workspaces/top-menu';
@@ -23,7 +26,7 @@ type Props = {
   params: Promise<{ virtualLabId: string; projectId: string }>;
 };
 
-export default async function Layout({ children, params: promisedParams }: Props) {
+async function ProjectGate({ children, params: promisedParams }: Props) {
   const [{ virtualLabId, projectId }, queryClient] = await Promise.all([
     promisedParams,
     getQueryClient(),
@@ -76,21 +79,29 @@ export default async function Layout({ children, params: promisedParams }: Props
 
   // Prefetch here only together with `HydrateClient` (`@/query-provider/server`).
 
+  return <ProjectAccess>{children}</ProjectAccess>;
+}
+
+export default function Layout({ children, params }: Props) {
   return (
-    <div className="h-screen w-full">
-      <ProjectRootLayout>
-        <div className="w-full p-3 pb-0 [grid-area:header]">
-          <WorkspaceTopMenu />
-        </div>
-        <div
-          id="workspace-body"
-          className="secondary-scrollbar w-full overflow-x-hidden overflow-y-auto pb-2 [grid-area:main]"
-        >
-          {children}
-        </div>
-        <SpaceManagerContainer />
-        <AiContainer />
-      </ProjectRootLayout>
-    </div>
+    <WorkspaceProvider>
+      <div className="h-screen w-full">
+        <ProjectRootLayout>
+          <div className="w-full p-3 pb-0 [grid-area:header]">
+            <WorkspaceTopMenu />
+          </div>
+          <div
+            id="workspace-body"
+            className="secondary-scrollbar w-full overflow-x-hidden overflow-y-auto pb-2 [grid-area:main]"
+          >
+            <Suspense fallback={<Skeleton className="h-full w-full rounded-2xl" />}>
+              <ProjectGate params={params}>{children}</ProjectGate>
+            </Suspense>
+          </div>
+          <SpaceManagerContainer />
+          <AiContainer />
+        </ProjectRootLayout>
+      </div>
+    </WorkspaceProvider>
   );
 }

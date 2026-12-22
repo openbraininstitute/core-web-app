@@ -170,7 +170,7 @@ function ResourceItem({
         notifyError({
           message: 'Example unavailable',
           description:
-            result.outcome === WorkflowConfigureOutcomeDict.LifecycleBlocked
+            result.outcome === WorkflowConfigureOutcomeDict.Blocked
               ? result.reason
               : `No workflow configuration could be opened for "${resource.label}".`,
         });

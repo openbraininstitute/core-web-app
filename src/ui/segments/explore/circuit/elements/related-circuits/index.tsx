@@ -1,20 +1,20 @@
 'use client';
 
 import { LoadingOutlined } from '@ant-design/icons';
-import { useParams } from 'next/navigation';
 
 import { type TViewVariant, ViewVariant } from '@/constants';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import Tabs, { Tab } from '@/ui/molecules/tabbed-page';
 import { Derived } from '@/ui/segments/explore/circuit/elements/related-circuits/derived';
 import { DerivedFrom } from '@/ui/segments/explore/circuit/elements/related-circuits/derived-from';
 import { Parent } from '@/ui/segments/explore/circuit/elements/related-circuits/parent';
 import { Root } from '@/ui/segments/explore/circuit/elements/related-circuits/root';
 import { Subcircuits } from '@/ui/segments/explore/circuit/elements/related-circuits/subcircuits';
+import { WithMiniDetailView } from '@/ui/segments/explore/circuit/elements/related-circuits/with-mini-detail-view';
 import { useHierarchyAllLevels } from '@/ui/segments/explore/circuit/use-hierarchy';
 import { cn } from '@/utils/css-class';
 
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
-import type { WorkspaceContext } from '@/types/common';
 
 type Props = {
   circuit: ICircuit;
@@ -22,7 +22,7 @@ type Props = {
 };
 
 export function RelatedCircuits({ circuit, variant = ViewVariant.Light }: Props) {
-  const { virtualLabId, projectId } = useParams<WorkspaceContext>();
+  const { virtualLabId, projectId } = useWorkspace();
 
   const { isLoading, derived, derivedFrom, parent, subCircuits } = useHierarchyAllLevels({
     entityId: circuit.id,
@@ -48,23 +48,33 @@ export function RelatedCircuits({ circuit, variant = ViewVariant.Light }: Props)
           testId="related-circuits-tab-root"
           visible={Boolean(circuit.root_circuit_id)}
         >
-          <Root circuit={circuit} />
+          <WithMiniDetailView>
+            <Root circuit={circuit} />
+          </WithMiniDetailView>
         </Tab>
         <Tab
           label="Parent circuit"
           testId="related-circuits-tab-parent"
           visible={Boolean(circuit.root_circuit_id)}
         >
-          <Parent data={parent} />
+          <WithMiniDetailView>
+            <Parent data={parent} />
+          </WithMiniDetailView>
         </Tab>
         <Tab label="Subcircuits" visible={Boolean(subCircuits?.at(0)?.sub_circuits?.length)}>
-          <Subcircuits data={subCircuits} />
+          <WithMiniDetailView>
+            <Subcircuits data={subCircuits} />
+          </WithMiniDetailView>
         </Tab>
         <Tab label="Derived from" visible={derivedFrom.length > 0}>
-          <DerivedFrom groups={derivedFrom} />
+          <WithMiniDetailView>
+            <DerivedFrom groups={derivedFrom} />
+          </WithMiniDetailView>
         </Tab>
         <Tab label="Derived circuits" visible={derived.length > 0}>
-          <Derived groups={derived} />
+          <WithMiniDetailView>
+            <Derived groups={derived} />
+          </WithMiniDetailView>
         </Tab>
       </Tabs>
     </div>

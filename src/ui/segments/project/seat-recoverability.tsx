@@ -1,10 +1,10 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'next/navigation';
 
 import { RECOVERABLE_SEAT_MAX_SPEND } from '@/constants';
 import { getProjectAccountBalance } from '@/services/virtual-lab/projects';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
@@ -16,8 +16,7 @@ interface SeatRecoverabilityProps {
 }
 
 export function SeatRecoverability({ course, enrolment }: SeatRecoverabilityProps) {
-  const params = useParams();
-  const virtualLabId = params.virtualLabId as string;
+  const { virtualLabId } = useWorkspace();
   const projectId = enrolment.project_id;
 
   // Calculate conditions at the top level (before any conditional returns)

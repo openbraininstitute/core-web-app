@@ -1,9 +1,11 @@
 'use client';
 
 import { redirect } from 'next/navigation';
+import { useContext, useLayoutEffect, useState } from 'react';
 
 import { aiButtonFlag, useFlag } from '@/features/feature-flags';
 import { useSuspenseWorkspaceAccessControl } from '@/hooks/use-user-membership';
+import { ProjectAccessContext } from '@/ui/hooks/use-project-access';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { usePanelState } from '@/ui/segments/ai/hooks';
 import { projectTour, useNextStepOnboarding } from '@/ui/segments/app-setup/discover-app';
@@ -15,22 +17,29 @@ type Props = {
   children: ReactNode;
 };
 
-export function ProjectRootLayout({ children }: Props) {
+export function ProjectAccess({ children }: Props) {
   const { virtualLabId, projectId } = useWorkspace();
+  const setAccessGranted = useContext(ProjectAccessContext)?.setAccessGranted;
   useNextStepOnboarding({ condition: true, tour: projectTour });
-  // no rail for the AI assistant while it is closed and the top menu has its button: no column for it
-  const aiButton = useFlag(aiButtonFlag.key);
-  const { isCollapsed } = usePanelState();
-  const noRail = aiButton && isCollapsed;
-
   const { hasWorkspaceAccess, error } = useSuspenseWorkspaceAccessControl({
     virtualLabId,
     projectId,
   });
+  useLayoutEffect(() => setAccessGranted?.(true), [setAccessGranted]);
 
   if (!error && !hasWorkspaceAccess) {
     redirect('/app/virtual-lab/forbidden');
   }
+
+  return <>{children}</>;
+}
+
+export function ProjectRootLayout({ children }: Props) {
+  // no rail for the AI assistant while it is closed and the top menu has its button: no column for it
+  const aiButton = useFlag(aiButtonFlag.key);
+  const { isCollapsed } = usePanelState();
+  const noRail = aiButton && isCollapsed;
+  const [isAccessGranted, setAccessGranted] = useState(false);
 
   return (
     <div
@@ -47,7 +56,9 @@ export function ProjectRootLayout({ children }: Props) {
         'has-[.scan-config-tabs]:[&>#workspace-ai]:mt-[calc(40px+0.5rem+1px)] has-[.scan-config-tabs]:[&>#workspace-ai]:mb-3'
       )}
     >
-      {children}
+      <ProjectAccessContext value={{ isAccessGranted, setAccessGranted }}>
+        {children}
+      </ProjectAccessContext>
     </div>
   );
 }
