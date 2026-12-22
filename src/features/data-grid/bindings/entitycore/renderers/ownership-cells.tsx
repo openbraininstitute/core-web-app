@@ -1,3 +1,4 @@
+import { GlobalOutlined, TeamOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 
 import { getProject } from '@/api/virtual-lab-svc/queries/project';
@@ -9,7 +10,6 @@ import {
   shownVisibilities,
   toggledVisibility,
   Visibility,
-  VisibilityBadge,
   VisibilityHint,
   VisibilityLabel,
   visibilityFilterEntry,
@@ -20,7 +20,6 @@ import { GRID_NESTED_OVERLAY_Z_CLASS } from '@/features/data-grid/react/molecule
 import { useGridState } from '@/features/data-grid/react/use-grid-state';
 import { EMPTY_PLACEHOLDER } from '@/features/data-grid/renderers/aggrid/empty-cell';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
-import { Icon } from '@/ui/molecules/icon';
 import { IconBadge } from '@/ui/molecules/icon-badge';
 import { IconBadgeTone } from '@/ui/molecules/icon-badge/helpers';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
@@ -28,7 +27,7 @@ import { openSpaceSwitcher } from '@/ui/segments/workspaces/space-switcher/event
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
-import type { ReactElement } from 'react';
+import type { ComponentType, ReactElement } from 'react';
 import type { EntityAuthorization } from '@/api/entitycore/types/shared/global';
 import type { TVisibility } from '@/features/data-grid/bindings/entitycore/columns/ownership';
 import type { ICellRendererProps, IHeaderRendererProps } from '@/features/data-grid/react';
@@ -41,9 +40,13 @@ export {
 
 /** Delay before a tooltip opens, so sweeping down the column does not flash one per row. */
 const TOOLTIP_DELAY_MS = 200;
+const VISIBILITY_ICON: Record<TVisibility, ComponentType> = {
+  [Visibility.Public]: GlobalOutlined,
+  [Visibility.Private]: TeamOutlined,
+};
 const VISIBILITY_ICON_CLASS: Record<TVisibility, string> = {
-  [Visibility.Public]: 'text-scope-public-fg',
-  [Visibility.Private]: 'text-primary-6',
+  [Visibility.Public]: 'text-scope-public-mark',
+  [Visibility.Private]: 'text-primary-4',
 };
 const MUTED_ON_GREYED_ROW = 'in-[.filtered-out]:opacity-50';
 
@@ -143,9 +146,10 @@ function VisibilityTooltip({
 
 /** The globe for public data, people for the project's private data. */
 function VisibilityIcon({ visibility }: { visibility: TVisibility }) {
+  const Mark = VISIBILITY_ICON[visibility];
   return (
-    <span className={cn('inline-flex', VISIBILITY_ICON_CLASS[visibility])}>
-      <Icon name={VisibilityBadge[visibility].icon} size={16} />
+    <span className={cn('inline-flex text-lg', VISIBILITY_ICON_CLASS[visibility])}>
+      <Mark />
     </span>
   );
 }
