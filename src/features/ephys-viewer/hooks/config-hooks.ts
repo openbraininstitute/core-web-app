@@ -31,7 +31,7 @@ export const useInteractivePlotConfig = (): UseConfigResponse => {
             xanchor: 'right',
             y: 1,
           },
-      margin: antBreakpoints.md ? { l: 64, r: 16, t: 56, b: 56 } : { l: 52, r: 12, t: 36, b: 40 },
+      margin: antBreakpoints.md ? { l: 64, r: 16, t: 56, b: 58 } : { l: 52, r: 12, t: 36, b: 40 },
     },
     font: antBreakpoints.md
       ? {}
@@ -84,7 +84,7 @@ export const useOverviewPlotConfig = ({
         l: 52,
         r: 0,
         t: 0,
-        b: 42,
+        b: 45,
       },
       xaxis: {
         ticks: 'outside',
@@ -98,6 +98,7 @@ export const useOverviewPlotConfig = ({
             size: 12,
           },
           text: xTitle,
+          standoff: 10,
         },
       },
       yaxis: {

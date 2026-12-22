@@ -90,12 +90,12 @@ export function TraceDetailsView({
         {(paramsStimuli.plot?.lines ?? []).length > 0 && (
           <div>
             <h3>Stimuli</h3>
-            <GenericPlot className={styles.plot} data={paramsStimuli} factory={factory} />
+            <GenericPlot className={styles.plot} data={paramsStimuli} factory={factory} toolbar />
           </div>
         )}
         <div>
           <h3>Repetition</h3>
-          <GenericPlot className={styles.plot} data={paramsRepetition} factory={factory} />
+          <GenericPlot className={styles.plot} data={paramsRepetition} factory={factory} toolbar />
         </div>
       </div>
     </div>

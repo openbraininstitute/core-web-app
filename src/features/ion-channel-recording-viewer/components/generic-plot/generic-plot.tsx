@@ -1,3 +1,4 @@
+import useBreakpoint from 'antd/lib/grid/hooks/useBreakpoint';
 import Plotly, { type Data, type Layout } from 'plotly.js-dist-min';
 import React from 'react';
 
@@ -12,9 +13,12 @@ export interface GenericPlotProps<T> {
     data: Data[];
     layout: Partial<Layout>;
   };
+  toolbar?: boolean;
 }
 
-export function GenericPlot<T>({ className, data, factory }: GenericPlotProps<T>) {
+export function GenericPlot<T>({ className, data, factory, toolbar = false }: GenericPlotProps<T>) {
+  const { md = false } = useBreakpoint();
+  const displayModeBar = toolbar && md;
   const refPlot = React.useRef<HTMLDivElement | null>(null);
   React.useEffect(() => {
     const plot = refPlot.current;
@@ -22,19 +26,22 @@ export function GenericPlot<T>({ className, data, factory }: GenericPlotProps<T>
 
     const paint = () => {
       const plotlyParams = factory(data);
-      Plotly.react(plot, plotlyParams.data, plotlyParams.layout, PLOT_CONFIG);
+      Plotly.react(plot, plotlyParams.data, plotlyParams.layout, {
+        ...PLOT_CONFIG,
+        displayModeBar,
+      });
     };
     paint();
     const observer = new ResizeObserver(paint);
     observer.observe(plot);
     return () => observer.unobserve(plot);
-  }, [data, factory]);
+  }, [data, factory, displayModeBar]);
   return <div className={classNames(className, styles.genericPlot)} ref={refPlot} />;
 }
 
 const PLOT_CONFIG: Partial<Plotly.Config> = {
-  displayModeBar: false,
   responsive: true,
   displaylogo: false,
   autosizable: true,
+  modeBarButtonsToRemove: ['select2d', 'lasso2d'],
 };

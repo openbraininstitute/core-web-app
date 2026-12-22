@@ -20,6 +20,7 @@ export function usePlotParams(
     () => ({
       paramsRepetition: {
         plot: repetition?.plot,
+        viewKey: `${protocol?.name}/${repetition?.name}`,
         colorMap,
         selectedLines,
         preview,
@@ -27,6 +28,7 @@ export function usePlotParams(
       },
       paramsStimuli: {
         plot: protocol?.stimuli,
+        viewKey: `${protocol?.name}`,
         colorMap,
         selectedLines,
         preview,
