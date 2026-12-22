@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { coreTypeOf, routeOfType } from '@/features/logbook/api/entities';
-import { viewTargetOf } from '@/features/logbook/editor/blocks/viewers-3d';
+import { replayTypeOf, viewTargetOf } from '@/features/logbook/editor/blocks/viewers-3d';
 
 import type { IEntity } from '@/features/logbook/types';
 
@@ -104,4 +104,15 @@ test.each([
   ['a simulation result', 'simulation_result', {}],
 ])('%s has no 3D view', (_, type, entity) => {
   expect(targetOf(type, entity)).toBeNull();
+});
+
+test.each([
+  [ExtendedEntitiesTypeDict.SimulationCampaign, 'simulation_campaign'],
+  [ExtendedEntitiesTypeDict.MicrocircuitSimulation, 'simulation_campaign'],
+  ['simulation', 'simulation'],
+  [ExtendedEntitiesTypeDict.SingleNeuronSimulation, null],
+  ['simulation_result', null],
+  ['circuit', null],
+])('a %s card offers a spike replay of %s', (type, replay) => {
+  expect(replayTypeOf(type)).toBe(replay);
 });

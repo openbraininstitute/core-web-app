@@ -1,7 +1,7 @@
 'use client';
 
 import { parseAsString, type SingleParserBuilder, useQueryStates } from 'nuqs';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { DEFAULT_PAGE_MEDIUM_SIZE } from '@/constants';
@@ -16,6 +16,7 @@ import {
   createDefaultPersistence,
   DataGrid,
   layoutKeyFor,
+  useConnectedController,
   useGridStateSlice,
 } from '@/features/data-grid/react';
 import { AgGridRenderer } from '@/features/data-grid/renderers/aggrid';
@@ -117,7 +118,7 @@ export function WorkflowActivity() {
       }),
     [schema, entityType, activityType, virtualLabId, projectId, gridKey]
   );
-  useEffect(() => controller.connect(), [controller]);
+  useConnectedController(controller);
 
   const handleSearch = useCallback(
     (text: string) => controller.store.dispatch({ type: GridActionType.SetFreeTextSearch, text }),

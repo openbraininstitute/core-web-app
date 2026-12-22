@@ -42,7 +42,6 @@ test('without a host, a nav row is a link to its Data route', async () => {
 test('with a host holding the nav, a row is a button that tells the host and links nowhere', async () => {
   const onListingChange = vi.fn();
   row(ExtendedEntitiesTypeDict.Circuit, {
-    scope: WorkspaceScope.Public,
     group: ExploreDataTypeTabs.Models,
     dataType: ExtendedEntitiesTypeDict.CellMorphology,
     onGroupChange: vi.fn(),

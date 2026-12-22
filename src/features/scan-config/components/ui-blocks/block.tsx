@@ -35,6 +35,14 @@ import type { ReactNode } from 'react';
 import type { TSchemaMappingConfiguration } from '@/features/scan-config/components/hooks/schema';
 import type { Nullish } from '@/utils/type';
 
+/** Inputs that draw an unset value as an empty box: locked, they say so instead. */
+const NULLABLE_INPUTS = new Set<string>([
+  ScanConfigUIElementDict.StringInput,
+  ScanConfigUIElementDict.FloatInput,
+  ScanConfigUIElementDict.FloatParameterSweep,
+  ScanConfigUIElementDict.IntParameterSweep,
+]);
+
 type TFieldRowProps = {
   fieldKey: string;
   paramSchema: ParamSchema;
@@ -141,14 +149,18 @@ function FieldRow({ required, diffClass, ...control }: TFieldRowProps) {
               !diffClass && 'border-transparent'
             )}
           >
-            {Field && (
-              <Field
-                {...control}
-                controlId={labelling.controlId}
-                controlAria={controlAria}
-                value={value}
-                setValue={setValue}
-              />
+            {disabled && isNil(value) && NULLABLE_INPUTS.has(paramSchema.ui_element) ? (
+              <span className="block px-3 py-1 text-neutral-4 italic">Not set</span>
+            ) : (
+              Field && (
+                <Field
+                  {...control}
+                  controlId={labelling.controlId}
+                  controlAria={controlAria}
+                  value={value}
+                  setValue={setValue}
+                />
+              )
             )}
           </div>
         </span>

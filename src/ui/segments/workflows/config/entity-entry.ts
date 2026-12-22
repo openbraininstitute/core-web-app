@@ -5,7 +5,11 @@ import { getTaskConfig } from '@/api/entitycore/queries/task/task-config';
 import { EntityTypeDict } from '@/api/entitycore/types';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { WorkflowActivityDictValue } from '@/constants';
-import { getWorkflowLifecycleBlockReason } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
+import {
+  getWorkflowBlockReason,
+  getWorkflowLimitBlockReason,
+  type TWorkflowEligibilityCarrier,
+} from '@/entity-configuration/domain/workflow-eligibility';
 import {
   type ScanConfigCampaignOriginActionDict,
   ScanConfigModeSearchParam,
@@ -68,17 +72,17 @@ export type TResolveWorkflowConfigureHrefForEntityParams = {
 export const WorkflowConfigureOutcomeDict = {
   Resolved: 'resolved',
   NoWorkflow: 'no-workflow',
-  LifecycleBlocked: 'lifecycle-blocked',
+  Blocked: 'blocked',
 } as const;
 
 export type TWorkflowConfigureOutcome =
   (typeof WorkflowConfigureOutcomeDict)[keyof typeof WorkflowConfigureOutcomeDict];
 
-/** `lifecycle-blocked` carries the same reason the picker tooltips show, so callers can say why. */
+/** `blocked` carries the same reason the picker tooltips show, so callers can say why. */
 export type TWorkflowConfigureHrefResult =
   | { outcome: typeof WorkflowConfigureOutcomeDict.Resolved; href: string }
   | { outcome: typeof WorkflowConfigureOutcomeDict.NoWorkflow; href: null }
-  | { outcome: typeof WorkflowConfigureOutcomeDict.LifecycleBlocked; href: null; reason: string };
+  | { outcome: typeof WorkflowConfigureOutcomeDict.Blocked; href: null; reason: string };
 
 const NO_WORKFLOW_RESULT: TWorkflowConfigureHrefResult = {
   outcome: WorkflowConfigureOutcomeDict.NoWorkflow,
@@ -87,6 +91,19 @@ const NO_WORKFLOW_RESULT: TWorkflowConfigureHrefResult = {
 
 function toConfigureHrefResult(href: string | null): TWorkflowConfigureHrefResult {
   return href ? { outcome: WorkflowConfigureOutcomeDict.Resolved, href } : NO_WORKFLOW_RESULT;
+}
+
+function blockedResult(reason: string | undefined): TWorkflowConfigureHrefResult | null {
+  return reason ? { outcome: WorkflowConfigureOutcomeDict.Blocked, href: null, reason } : null;
+}
+
+function duplicateBlockedResult(
+  mode: TWorkflowConfigureHrefMode | undefined,
+  match: TWorkflowMatch,
+  circuit: TWorkflowEligibilityCarrier | undefined
+): TWorkflowConfigureHrefResult | null {
+  if (!mode || !circuit) return null;
+  return blockedResult(getWorkflowLimitBlockReason(circuit, match.activity));
 }
 
 /**
@@ -120,7 +137,7 @@ function availableWorkflows(flags?: FeatureFlags): TWorkflowMatch[] {
  * @param role: which side of the workflow the candidates are matched against — `sourceType` for an
  *   entity fed into a workflow, `targetType` for one produced by it
  * @param candidates: extended types to try, most specific first (see
- *   {@link resolveEntityTypeCandidates})
+ *   {@link resolveSourceEntity})
  * @returns the match, or `null` when no available workflow uses any candidate in that role
  */
 function findWorkflowFor(
@@ -210,22 +227,25 @@ function findWorkflowsByTaskConfigType(
  * the raw type is kept as a fallback so type-agnostic workflows (circuit extraction, recording
  * arrays) still match
  *
- * @returns one or two extended types, most specific first; circuits cost one extra request because
- *   their scale is not on the base entity
+ * @returns one or two extended types, most specific first, and the entity with a circuit's size
+ *   and simulator; circuits cost one extra request because these are not on the base entity
  */
-async function resolveEntityTypeCandidates(
+async function resolveSourceEntity(
   entity: IEntity,
   context: WorkspaceContext
-): Promise<TExtendedEntitiesTypeDict[]> {
+): Promise<{ candidates: TExtendedEntitiesTypeDict[]; source: TWorkflowEligibilityCarrier }> {
   const extendedType = entity.type as TExtendedEntitiesTypeDict;
-  const scale =
+  const circuit =
     extendedType === ExtendedEntitiesTypeDict.Circuit
-      ? (await getCircuit({ id: entity.id, context })).scale
+      ? await getCircuit({ id: entity.id, context })
       : undefined;
 
-  const specific = resolveSimulateSourceTypeFromDataView(extendedType, { scale });
+  const specific = resolveSimulateSourceTypeFromDataView(extendedType, { scale: circuit?.scale });
 
-  return specific && specific !== extendedType ? [specific, extendedType] : [extendedType];
+  return {
+    candidates: specific && specific !== extendedType ? [specific, extendedType] : [extendedType],
+    source: circuit ?? entity,
+  };
 }
 
 function storedConfigurationQuery(
@@ -339,8 +359,8 @@ function buildNewConfigurationHref({
  * simulation campaigns identify their workflow through the model they ran on
  * (an ME-model campaign is a single neuron (beta) simulation, a circuit campaign resolves by scale)
  *
- * @returns the configure href with `?origin=`, or `null` when the campaign has no model or that
- *   model belongs to no available workflow
+ * @returns the configure href with `?origin=`, `no-workflow` when the campaign has no model or that
+ *   model belongs to no available workflow, or `blocked` when a duplicate's circuit is over the limit
  */
 async function resolveSimulationCampaignHref({
   campaignId,
@@ -352,26 +372,31 @@ async function resolveSimulationCampaignHref({
   workspace: WorkspaceContext;
   flags?: FeatureFlags;
   mode?: TWorkflowConfigureHrefMode;
-}): Promise<string | null> {
+}): Promise<TWorkflowConfigureHrefResult> {
   const campaign = await getSimulationCampaign({ id: campaignId, context: workspace });
-  if (!campaign.entity_id) return null;
+  if (!campaign.entity_id) return NO_WORKFLOW_RESULT;
 
   const model = await getEntity({ id: campaign.entity_id, context: workspace });
-  const candidates = await resolveEntityTypeCandidates(model, workspace);
+  const { candidates, source } = await resolveSourceEntity(model, workspace);
   const match = findWorkflowFor('sourceType', candidates, flags);
 
-  if (!match) return null;
+  if (!match) return NO_WORKFLOW_RESULT;
 
-  return buildActivityConfigurationHref({
-    match,
-    workspace,
-    mode,
-    row: {
-      id: campaign.id,
-      type: EntityTypeDict.SimulationCampaign,
-      entity_id: campaign.entity_id,
-    },
-  });
+  return (
+    duplicateBlockedResult(mode, match, source) ??
+    toConfigureHrefResult(
+      buildActivityConfigurationHref({
+        match,
+        workspace,
+        mode,
+        row: {
+          id: campaign.id,
+          type: EntityTypeDict.SimulationCampaign,
+          entity_id: campaign.entity_id,
+        },
+      })
+    )
+  );
 }
 
 /**
@@ -383,7 +408,8 @@ async function resolveSimulationCampaignHref({
  *
  * @param matches: workflows sharing the task family, in match order
  * @param inputId: the campaign's first input, fetched only when the family is ambiguous
- * @returns the workflow whose source type the input matches, falling back to the first match
+ * @returns the workflow whose source type the input matches, falling back to the first match, and
+ *   the input when it was fetched
  */
 async function pickWorkflowForTaskConfig({
   matches,
@@ -393,20 +419,24 @@ async function pickWorkflowForTaskConfig({
   matches: TWorkflowMatch[];
   inputId?: string;
   workspace: WorkspaceContext;
-}): Promise<TWorkflowMatch | null> {
-  if (matches.length <= 1 || !inputId) return matches.at(0) ?? null;
+}): Promise<{ match: TWorkflowMatch | null; source?: TWorkflowEligibilityCarrier }> {
+  if (matches.length <= 1 || !inputId) return { match: matches.at(0) ?? null };
 
   const input = await getEntity({ id: inputId, context: workspace });
-  const candidates = await resolveEntityTypeCandidates(input, workspace);
+  const { candidates, source } = await resolveSourceEntity(input, workspace);
 
-  return matches.find(({ workflow }) => candidates.includes(workflow.sourceType)) ?? matches[0];
+  return {
+    match: matches.find(({ workflow }) => candidates.includes(workflow.sourceType)) ?? matches[0],
+    source,
+  };
 }
 
 /**
  * task-config campaigns (extraction, skeletonization, EM synapse mapping, recording arrays, …)
  *
- * @returns the configure href with `?origin=`, or `null` when no available workflow declares this
- *   task family — a `*__config` type, or one whose workflow is behind a feature flag
+ * @returns the configure href with `?origin=`, `no-workflow` when no available workflow declares
+ *   this task family — a `*__config` type, or one whose workflow is behind a feature flag — or
+ *   `blocked` when a duplicate's circuit is over the limit
  */
 async function resolveTaskConfigHref({
   taskConfigId,
@@ -418,26 +448,39 @@ async function resolveTaskConfigHref({
   workspace: WorkspaceContext;
   flags?: FeatureFlags;
   mode?: TWorkflowConfigureHrefMode;
-}): Promise<string | null> {
+}): Promise<TWorkflowConfigureHrefResult> {
   const taskConfig = await getTaskConfig({ id: taskConfigId, context: workspace });
-  const match = await pickWorkflowForTaskConfig({
+  const input = taskConfig.inputs?.at(0);
+  const { match, source } = await pickWorkflowForTaskConfig({
     matches: findWorkflowsByTaskConfigType(taskConfig.task_config_type, flags),
-    inputId: taskConfig.inputs?.at(0)?.id,
+    inputId: input?.id,
     workspace,
   });
-  if (!match) return null;
+  if (!match) return NO_WORKFLOW_RESULT;
 
-  return buildActivityConfigurationHref({
-    match,
-    workspace,
-    mode,
-    row: {
-      id: taskConfig.id,
-      type: EntityTypeDict.TaskConfig,
-      inputs: taskConfig.inputs,
-      task_config_type: taskConfig.task_config_type,
-    },
-  });
+  const circuit =
+    mode &&
+    match.activity === WorkflowActivityDictValue.simulate &&
+    input?.type === EntityTypeDict.Circuit
+      ? (source ?? (await getCircuit({ id: input.id, context: workspace })))
+      : undefined;
+
+  return (
+    duplicateBlockedResult(mode, match, circuit) ??
+    toConfigureHrefResult(
+      buildActivityConfigurationHref({
+        match,
+        workspace,
+        mode,
+        row: {
+          id: taskConfig.id,
+          type: EntityTypeDict.TaskConfig,
+          inputs: taskConfig.inputs,
+          task_config_type: taskConfig.task_config_type,
+        },
+      })
+    )
+  );
 }
 
 /**
@@ -452,9 +495,9 @@ async function resolveTaskConfigHref({
  *   read with; public entities resolve from any workspace
  * @param flags: the viewer's feature flags, so a flag-gated workflow is never linked to
  * @param mode: `'duplicate'` opens a stored campaign editable; omitted keeps the read-only view
- * @returns `resolved` with the configure href, `lifecycle-blocked` with the reason to show when the
- *   entity's lifecycle status keeps it out of workflows, or `no-workflow` when no available
- *   workflow accepts the entity
+ * @returns `resolved` with the configure href, `blocked` with the reason to show when the entity's
+ *   lifecycle status (or, for Simulate and duplicates, its circuit size) keeps it out of the
+ *   workflow, or `no-workflow` when no available workflow accepts the entity
  *
  * @example
  * const result = await resolveWorkflowConfigureHrefForEntity({
@@ -474,18 +517,14 @@ export async function resolveWorkflowConfigureHrefForEntity({
   const entity = await getEntity({ id: entityId, context: workspace });
 
   if (entity.type === EntityTypeDict.SimulationCampaign) {
-    return toConfigureHrefResult(
-      await resolveSimulationCampaignHref({ campaignId: entityId, workspace, flags, mode })
-    );
+    return resolveSimulationCampaignHref({ campaignId: entityId, workspace, flags, mode });
   }
 
   if (entity.type === EntityTypeDict.TaskConfig) {
-    return toConfigureHrefResult(
-      await resolveTaskConfigHref({ taskConfigId: entityId, workspace, flags, mode })
-    );
+    return resolveTaskConfigHref({ taskConfigId: entityId, workspace, flags, mode });
   }
 
-  const candidates = await resolveEntityTypeCandidates(entity, workspace);
+  const { candidates, source: sourceEntity } = await resolveSourceEntity(entity, workspace);
 
   const output = findWorkflowFor('targetType', candidates.filter(isActivityOutputType), flags);
   if (output) {
@@ -496,11 +535,10 @@ export async function resolveWorkflowConfigureHrefForEntity({
 
   const source = findWorkflowFor('sourceType', candidates, flags);
   if (source) {
-    const reason = getWorkflowLifecycleBlockReason(entity);
-    if (reason) {
-      return { outcome: WorkflowConfigureOutcomeDict.LifecycleBlocked, href: null, reason };
-    }
-    return toConfigureHrefResult(buildNewConfigurationHref({ match: source, workspace, entityId }));
+    return (
+      blockedResult(getWorkflowBlockReason(sourceEntity, source.activity)) ??
+      toConfigureHrefResult(buildNewConfigurationHref({ match: source, workspace, entityId }))
+    );
   }
 
   return NO_WORKFLOW_RESULT;

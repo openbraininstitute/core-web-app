@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { tryCatch } from '@/api/utils';
 import { config } from '@/config';
-import { ViewVariant, WorkspaceScope } from '@/constants';
+import { ViewVariant } from '@/constants';
 import { EntityTypeGroup } from '@/entity-configuration/domain/group';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { retrieveEntity } from '@/entity-configuration/domain/requests';
@@ -88,11 +88,10 @@ export async function DataViewLayout({
   }
 
   const isPublicEntity = entity.authorized_public;
-  const scope = isPublicEntity ? WorkspaceScope.Public : WorkspaceScope.Project;
   // a split type (circuit scales) closes back to the sub-item the entity belongs to
   // resolved on the base type: a whole-brain opened as `whole_brain` is still a circuit
   const variant = resolveEntityVariant(resolveBaseEntityType(type), entity);
-  const parentLink = `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/data/browse/entity/${resolveConcreteEntityPathParam(type)}${variant ? `/${variant.slug}` : ''}?group=${entityType.group}&scope=${scope}`;
+  const parentLink = `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/data/browse/entity/${resolveConcreteEntityPathParam(type)}${variant ? `/${variant.slug}` : ''}?group=${entityType.group}`;
 
   const rendersFullPageWorkflowUi =
     Boolean(findScanConfigRegistryByTargetType(type)) ||
@@ -114,7 +113,6 @@ export async function DataViewLayout({
         title={entityType.title}
         type={type}
         group={entityType.group}
-        scope={scope}
         name={entity.name}
         variant={variant}
       />
@@ -122,6 +120,7 @@ export async function DataViewLayout({
   // the close lives at the far end of the details page's top bar, never inside the breadcrumb
   const closePage =
     origin === 'data' ? <ClosePage url={parentLink} variant={chromeVariant} /> : undefined;
+
   // the same top bar row the workflows pages use, above the container: breadcrumb start, close end
   const topBar = <TopBar start={breadcrumbs} end={closePage} />;
 
@@ -160,7 +159,7 @@ export async function DataViewLayout({
     return (
       <DataViewFrame topBar={topBar} className="rounded-md">
         <div className="flex min-h-0 flex-1 overflow-hidden pt-3">
-          <div className="w-1/5 pl-5">
+          <div className="primary-scrollbar h-full w-1/5 overflow-y-auto pl-5">
             <div className="flex flex-col gap-3">
               <DetailMenu sections={entityType.detailViewSections} variant={chromeVariant} />
             </div>
@@ -190,12 +189,6 @@ export async function DataViewLayout({
   return (
     <DataViewFrame topBar={topBar} className="overflow-hidden rounded-2xl bg-white">
       <DetailViewBody
-        // an e-model's/e-feature extraction result's Workflow tab is the campaign's scan-config
-        // editor, styled for a light page background rather than the blue detail panel
-        plainContentSection={
-          type === ExtendedEntitiesTypeDict.Emodel ||
-          type === ExtendedEntitiesTypeDict.EFeatureExtractionResult
-        }
         nameDisplay={
           <EntityNameDisplay
             name={entity.name}

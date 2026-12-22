@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { showRestoreAtom } from '@/features/ai-assistant/message-item/collapsible-message/collapsible-message';
 import { presignedUrlCache } from '@/features/ai-assistant/message-item/storage-image-part';
-import { atomRateLimit } from '@/features/ai-assistant/state';
+import { atomContextTokens, atomRateLimit } from '@/features/ai-assistant/state';
 import { isPlainObject } from '@/features/scan-config/components/utils';
 import { findConfigKeyInState } from '@/features/scan-config/helpers';
 import { useAccessToken } from '@/hooks/useAccessToken';
@@ -45,6 +45,7 @@ export function useServiceAiAgentChat(threadId: string) {
   const virtualLabId = useParamVirtualLabId();
   const projectId = useParamProjectId();
   const setRateLimit = useSetAtom(atomRateLimit);
+  const setContextTokens = useSetAtom(atomContextTokens);
   const setShowRestore = useSetAtom(showRestoreAtom);
 
   // Keep a ref to the latest token so the transport headers function
@@ -145,6 +146,7 @@ export function useServiceAiAgentChat(threadId: string) {
           reset_in: parseInt(resp.headers.get('x-ratelimit-reset') ?? '-1', 10),
         };
         setRateLimit(newRateLimit);
+
         return resp;
       },
     }),
@@ -248,6 +250,29 @@ export function useServiceAiAgentChat(threadId: string) {
     assistantInitialMessages.length,
     jotaiStore,
   ]);
+
+  // Real, provider-reported input tokens for the last *completed* assistant
+  // turn, plus the budget the backend compresses against — both attached
+  // server-side via messageMetadata once that turn finishes (prod-ai#2).
+  // Filtered to messages that already carry usage so the ring keeps
+  // showing the previous turn's numbers while the next one streams in,
+  // instead of disappearing the moment a new (not-yet-finished) assistant
+  // message is appended.
+  useEffect(() => {
+    const lastAssistantMetadata = chat.messages
+      .filter(
+        (m) =>
+          m.role === 'assistant' &&
+          (m.metadata as { usage?: { inputTokens?: number } } | undefined)?.usage?.inputTokens !==
+            undefined
+      )
+      .at(-1)?.metadata as
+      | { usage?: { inputTokens?: number }; contextBudgetTokens?: number }
+      | undefined;
+    const used = lastAssistantMetadata?.usage?.inputTokens;
+    const budget = lastAssistantMetadata?.contextBudgetTokens;
+    setContextTokens(used !== undefined && budget !== undefined ? { used, budget } : null);
+  }, [chat.messages, setContextTokens]);
 
   useEffect(() => {
     setIsChatReady(isChatIdle(chat.status));

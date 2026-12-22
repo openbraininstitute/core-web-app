@@ -1,10 +1,10 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { useSceneSync, useWheelHint, ViewerFrame } from '@/features/viewer-3d/viewer-frame';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 
 import { EmViewerChrome } from './chrome/em-viewer-chrome';
 import { EmMeshViewer } from './engine/em-mesh-viewer';
@@ -13,7 +13,6 @@ import { useEmMesh } from './use-em-mesh';
 import { type EmViewerSettings, useEmViewerSettings } from './use-em-viewer-settings';
 
 import type { IAsset } from '@/api/entitycore/types/shared/global';
-import type { WorkspaceContext } from '@/types/common';
 
 interface EmCellMeshViewerProps {
   className?: string;
@@ -23,7 +22,7 @@ interface EmCellMeshViewerProps {
 }
 
 function EmCellMeshViewerComponent({ className, entity, asset }: EmCellMeshViewerProps) {
-  const ctx = useParams<WorkspaceContext>();
+  const ctx = useWorkspace();
   const refHost = useRef<HTMLDivElement | null>(null);
   const [viewer, setViewer] = useState<EmMeshViewer | null>(null);
   const { settings, update, chooseLook, chooseColor } = useEmViewerSettings();

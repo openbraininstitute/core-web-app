@@ -1,11 +1,14 @@
 'use client';
 
+import { RiCloseLine } from '@remixicon/react';
 import { useEffect, useMemo, useRef } from 'react';
 
 import { GridActionType, isSelectionEnabled, SelectionMode } from '@/features/data-grid/core';
 import { ActiveFiltersButton } from '@/features/data-grid/react/active-filters';
 import { BulkActions } from '@/features/data-grid/react/bulk-actions';
 import { ColumnChooser } from '@/features/data-grid/react/column-chooser';
+import { ExpandingToolbarButton } from '@/features/data-grid/react/expanding-toolbar-button';
+import { CARD_EDGE_CLASS } from '@/features/data-grid/react/molecules-theme';
 import { GridPagination } from '@/features/data-grid/react/pagination';
 import { DataGridToolbar } from '@/features/data-grid/react/toolbar';
 import { useDataGrid } from '@/features/data-grid/react/use-data-grid';
@@ -63,6 +66,8 @@ export interface IDataGridProps<Row> {
   queryOptions?: TDataGridQueryOptions<Row>;
   /** external facets override (when the host computes facets separately) */
   facets?: TFacets;
+  /** with external `facets`: their request failed */
+  facetsUnavailable?: boolean;
   detail?: IDetailRuntime<Row>;
   onRowClick?: (row: Row) => void;
   /** id of the row whose mini-detail view is open — highlighted in the grid */
@@ -75,6 +80,8 @@ export interface IDataGridProps<Row> {
   expandColumn?: IExpandColumnConfig;
   /** noun shown in the loading overlay as `loading {label}` (default: `entities`) */
   loadingLabel?: string;
+  /** shown in place of the grid's "no rows" text */
+  noRowsOverlay?: ReactNode;
   /** a card shown under the row the pointer rests on (see `IGridRendererProps.rowHoverCard`) */
   rowHoverCard?: (row: Row) => ReactNode;
   toolbarSlots?: IDataGridToolbarSlots;
@@ -86,6 +93,8 @@ export interface IDataGridProps<Row> {
   /** replaces the grid body when the fetch fails (host-owned error UI) */
   renderError?: (error: unknown) => ReactNode;
   showColumnChooser?: boolean;
+  /** draws the grid and its pager as a white card, with the selection and its actions above */
+  framed?: boolean;
   className?: string;
   gridClassName?: string;
   /** picker selection (single/multi) that propagates chosen rows to a host form. */
@@ -108,6 +117,7 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
     enabled,
     queryOptions,
     facets: externalFacets,
+    facetsUnavailable: externalFacetsUnavailable,
     detail,
     onRowClick,
     activeRowId,
@@ -115,6 +125,7 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
     getRowTestId,
     expandColumn,
     loadingLabel,
+    noRowsOverlay,
     rowHoverCard,
     toolbarSlots,
     renderBulkActions,
@@ -122,12 +133,22 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
     onTotalChange,
     renderError,
     showColumnChooser = true,
+    framed = false,
     className,
     gridClassName,
     selection,
   } = props;
 
-  const { state, rows, total, singlePage, facets, loading, error } = useDataGrid<Row>({
+  const {
+    state,
+    rows,
+    total,
+    singlePage,
+    facets,
+    facetsUnavailable: ownFacetsUnavailable,
+    loading,
+    error,
+  } = useDataGrid<Row>({
     controller,
     dataSource,
     params,
@@ -135,6 +156,8 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
     queryKey,
     queryOptions,
   });
+  const facetsUnavailable =
+    !(facets ?? externalFacets) && (externalFacetsUnavailable ?? ownFacetsUnavailable);
 
   const columns = useMemo(() => controller.resolvedColumns(), [controller]);
 
@@ -217,6 +240,7 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
     loading,
     state,
     facets: facets ?? externalFacets,
+    facetsUnavailable,
     operators,
     cellRenderers,
     detail,
@@ -230,6 +254,7 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
     headerCheckbox: selection?.headerCheckbox,
     expandColumn,
     loadingLabel,
+    noRowsOverlay,
     rowHoverCard,
   };
 
@@ -253,34 +278,54 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
         rows={rows}
         selection={state.selection}
         selectedCount={selectionCount}
+        // framed, they stay beside the call to action, greyed while nothing is picked
+        keepWhenEmpty={framed}
       >
         {renderBulkActions}
       </BulkActions>
     ) : undefined;
 
-  return (
-    <div className={cn('flex h-full min-h-0 flex-col', className)}>
-      <DataGridToolbar
-        slots={toolbarSlots}
-        filters={
-          <ActiveFiltersButton
-            controller={controller}
-            state={state}
-            operators={operators}
-            facets={facets ?? externalFacets}
-          />
-        }
-        columnChooser={
-          showColumnChooser ? <ColumnChooser controller={controller} state={state} /> : undefined
-        }
-      />
+  const clearSelection = () =>
+    controller.store.dispatch({ type: GridActionType.SetSelection, ids: [] });
+  const hasSelection = !pickerMode && selectionEnabled && selectionCount > 0;
+  const selectionSummary = (
+    <div className="flex items-center gap-1.5">
+      <span className="text-xs font-medium text-primary-8">{selectionCount} selected</span>
+      <button
+        type="button"
+        onClick={clearSelection}
+        className="rounded-full px-1.5 py-0.5 text-xs text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700"
+      >
+        Clear
+      </button>
+    </div>
+  );
+
+  const selectionInToolbar = framed && Boolean(bulkActions);
+  const selectionControls = selectionInToolbar ? (
+    <div className="flex items-center gap-2" data-testid="data-grid-selection-controls">
+      {bulkActions}
+      {hasSelection && (
+        <ExpandingToolbarButton
+          icon={<RiCloseLine size={20} />}
+          label="Clear selection"
+          onClick={clearSelection}
+        />
+      )}
+    </div>
+  ) : undefined;
+
+  const body = (
+    <>
       <div className={cn('min-h-0 flex-1', gridClassName)}>{renderer(rendererProps)}</div>
       {/*
         Footer: `flex-1 basis-0` on the two side cells centres the pagination exactly,
         `min-w-fit` stops them collapsing, and `flex-wrap` stacks the row when narrow.
       */}
       <div className="flex min-h-13 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-gray-100 px-3 py-2">
-        <div className="flex min-w-fit flex-1 basis-0 items-center gap-2">{bulkActions}</div>
+        <div className="flex min-w-fit flex-1 basis-0 items-center gap-2">
+          {selectionInToolbar ? null : bulkActions}
+        </div>
         {/* a single-page source honours no page number, so the pager would be inert */}
         {singlePage ? null : (
           <GridPagination
@@ -293,25 +338,43 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
         )}
         <div className="flex min-w-fit flex-1 basis-0 items-center justify-end gap-3">
           {renderCount?.({ total, loading, error })}
-          {!pickerMode && selectionEnabled && selectionCount > 0 ? (
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs font-medium text-primary-8">{selectionCount} selected</span>
-              <button
-                type="button"
-                onClick={() =>
-                  controller.store.dispatch({
-                    type: GridActionType.SetSelection,
-                    ids: [],
-                  })
-                }
-                className="rounded-full px-1.5 py-0.5 text-xs text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700"
-              >
-                Clear
-              </button>
-            </div>
-          ) : null}
+          {hasSelection && !selectionInToolbar ? selectionSummary : null}
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <div className={cn('flex h-full min-h-0 flex-col', className)}>
+      <DataGridToolbar
+        slots={toolbarSlots}
+        selection={selectionControls}
+        className={framed ? 'pb-3' : undefined}
+        filters={
+          <ActiveFiltersButton
+            controller={controller}
+            state={state}
+            operators={operators}
+            facets={facets ?? externalFacets}
+            facetsUnavailable={facetsUnavailable}
+          />
+        }
+        columnChooser={
+          showColumnChooser ? <ColumnChooser controller={controller} state={state} /> : undefined
+        }
+      />
+      {framed ? (
+        <div
+          className={cn(
+            'flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl bg-white [--ag-background-color:var(--color-white)]',
+            CARD_EDGE_CLASS
+          )}
+        >
+          {body}
+        </div>
+      ) : (
+        body
+      )}
     </div>
   );
 }

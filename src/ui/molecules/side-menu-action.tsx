@@ -15,12 +15,18 @@ export const ActionKind = {
   Link: 'link',
 } as const;
 
+const DARK_BADGE_CLASS = 'border-white/40 group-hover:bg-white/10 group-hover:text-white';
+
 type Props = {
   children: ReactNode;
   icon: ReactNode;
   variant?: TViewVariant;
   /** renders the action with the destructive (red) color used for delete actions */
   destructive?: boolean;
+  /** renders the action with the prominent (green) color used to invite starting a workflow */
+  prominent?: boolean;
+  /** a smaller pill sized to its label, icon first, for actions placed inline rather than in the side menu */
+  compact?: boolean;
   disabled?: boolean;
   /** shown in a tooltip when {@link disabled} is true */
   disabledReason?: string;
@@ -45,17 +51,23 @@ export function Action(props: Props) {
     icon,
     variant = ViewVariant.Light,
     destructive,
+    prominent,
+    compact,
     disabled,
     disabledReason,
     testId,
   } = props;
   const className = cn(
-    'group border flex w-full items-center justify-between gap-3 pl-4 pr-2! py-2! rounded-full',
-    'h-10 gap-1.5 text-md py-3 px-4 has-[>svg]:px-3 xl:h-12 xl:py-3 xl:px-6 xl:text-lg xl:has-[>svg]:px-4',
+    // whitespace-normal overrides the Button's whitespace-nowrap, so a long label wraps
+    'group border flex w-full items-center justify-between gap-3 pl-4 pr-2! py-1! rounded-full whitespace-normal',
+    // h-auto overrides the Button size's fixed h-10/xl:h-12, so a wrapped label can grow the pill
+    'h-auto min-h-10 gap-1.5 text-md py-3 px-4 has-[>svg]:px-3 xl:h-auto xl:min-h-12 xl:py-3 xl:px-6 xl:text-lg xl:has-[>svg]:px-4',
+    compact && 'w-auto min-h-7 gap-2 py-0.5! pl-0.5! pr-3! text-sm! whitespace-nowrap xl:min-h-8',
     !disabled && 'cursor-pointer',
     disabled &&
       'cursor-not-allowed bg-gray-100! text-gray-400! border-gray-200! shadow-none disabled:opacity-100 hover:bg-gray-100! hover:text-gray-400! hover:shadow-none hover:border-gray-200!',
     !destructive &&
+      !prominent &&
       !disabled && {
         'border-gray-50 hover:text-primary-7! hover:shadow-xs hover:bg-gray-50  hover:border-gray-100 active:bg-primary-8 active:text-white!':
           variant === ViewVariant.Light,
@@ -64,32 +76,45 @@ export function Action(props: Props) {
       },
     destructive &&
       !disabled &&
-      'from-destructive via-destructive/80 to-destructive border-white/20 bg-linear-to-r bg-size-[200%_100%] text-white hover:text-white! hover:shadow-xs'
+      'from-destructive via-destructive/80 to-destructive border-white/20 bg-linear-to-r bg-size-[200%_100%] text-white hover:text-white! hover:shadow-xs',
+    prominent &&
+      !disabled &&
+      // same gradient as LAUNCH_GREEN in scan-config/components/shared/box-class.ts
+      'bg-[linear-gradient(94.93deg,#389E0D_18.84%,#143805_116.7%)] border-white/20 text-white hover:text-white! hover:shadow-xs hover:brightness-110 active:brightness-90'
+  );
+
+  const iconBadge = (
+    <div
+      className={cn(
+        'ml-auto flex size-7! min-h-7! min-w-7! shrink-0 p-0.5 items-center justify-center rounded-full border',
+        compact && 'ml-0 size-6! min-h-6! min-w-6! p-1 text-xs',
+        !destructive &&
+          !prominent &&
+          !disabled && {
+            [DARK_BADGE_CLASS]: variant === ViewVariant.Default && !compact,
+            'border-white bg-white text-primary-9': variant === ViewVariant.Default && compact,
+            'group-hover:text-primary-7! group-hover:shadow-sm border-gray-100 group-active:text-white!':
+              variant === ViewVariant.Light,
+          },
+        !destructive && !prominent && disabled && 'border-gray-200! text-gray-400!',
+        destructive && DARK_BADGE_CLASS,
+        prominent && !disabled && DARK_BADGE_CLASS
+      )}
+    >
+      {icon}
+    </div>
   );
 
   const content = (
     <>
-      <div className="min-w-max">{children}</div>
-      <div
-        className={cn(
-          'ml-auto flex size-8! min-h-8! min-w-8! p-0.5 items-center justify-center rounded-full border',
-          !destructive &&
-            !disabled && {
-              'border-white/40 group-hover:bg-white/10 group-hover:text-white':
-                variant === ViewVariant.Default,
-              'group-hover:text-primary-7! group-hover:shadow-sm border-gray-100 group-active:text-white!':
-                variant === ViewVariant.Light,
-            },
-          !destructive && disabled && 'border-gray-200! text-gray-400!',
-          destructive && 'border-white/40 group-hover:bg-white/10 group-hover:text-white'
-        )}
-      >
-        {icon}
-      </div>
+      {compact && iconBadge}
+      {/* py-1 gives a wrapped label the room a one-line label gets from the taller icon */}
+      <div className="min-w-0 flex-1 wrap-break-word py-1">{children}</div>
+      {!compact && iconBadge}
     </>
   );
 
-  const buttonVariant = destructive ? 'default' : 'outline';
+  const buttonVariant = destructive || prominent ? 'default' : 'outline';
   const renderAsLink = props.kind === ActionKind.Link && !disabled;
 
   const control = renderAsLink ? (

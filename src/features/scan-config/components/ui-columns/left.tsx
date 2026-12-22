@@ -29,6 +29,7 @@ export default function Left({
   setSelectedRootElement,
   setConfig,
   campaignId,
+  singleScanId,
   loading,
   selectedEntry,
   setSelectedEntry,
@@ -44,12 +45,15 @@ export default function Left({
   setSelectedMechanismsTab,
   formShown,
   i18n,
+  blockReason,
 }: {
   schema: ConfigSchema;
   selectedRootElement: string;
   setSelectedRootElement: (rootElement: string) => void;
   setConfig: (newConfig: Config) => void;
   campaignId: string;
+  /** a specific single-coordinate config to duplicate from instead of the campaign itself */
+  singleScanId?: string;
   loading: boolean;
   selectedEntry: string;
   setSelectedEntry: (selectedEntry: string) => void;
@@ -66,6 +70,7 @@ export default function Left({
   /** Whether the form column is showing a form: a second click on its block then puts it away. */
   formShown?: boolean;
   i18n?: TScanConfigWorkflowI18n;
+  blockReason?: string;
 }) {
   const { aiConfig, setAiConfig } = useAIConfig();
   const [pendingRestoreConfig, setPendingRestoreConfig] = useAtom(pendingRestoreConfigAtom);
@@ -169,6 +174,7 @@ export default function Left({
             campaignId={campaignId}
             activity={activity}
             i18n={i18n}
+            blockReason={blockReason}
           />
         </div>
       )}
@@ -176,7 +182,12 @@ export default function Left({
       {readOnly && !!campaignId && (
         <div className="mt-auto w-full border-t border-gray-200 px-2 pt-3 pb-3">
           <ScanTypePanel schema={schema} disabled onPick={showDimension} />
-          <GenerateNewCampaignButton campaignId={campaignId} activity={activity} i18n={i18n} />
+          <GenerateNewCampaignButton
+            campaignId={campaignId}
+            singleScanId={singleScanId}
+            activity={activity}
+            i18n={i18n}
+          />
         </div>
       )}
     </div>

@@ -4,9 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { EntityLifecycleStatus } from '@/api/entitycore/types/shared/global';
-import { WorkspaceScope, WorkspaceSection } from '@/constants';
+import { WorkspaceSection } from '@/constants';
 import { getEntityGridDefinition } from '@/features/data-grid/bindings/entitycore';
 import { EntityDataGrid } from '@/features/data-grid/host/browse-entity-grid';
+import { defaultFlags } from '@/features/feature-flags/config';
+import { FlagsProvider } from '@/features/feature-flags/provider';
 
 import type { ReactNode } from 'react';
 import type { EntityCoreIdentifiableNamed } from '@/api/entitycore/types/shared/global';
@@ -14,10 +16,8 @@ import type { IGridDataSource, IGridPage } from '@/features/data-grid/core';
 import type { IGridRendererProps } from '@/features/data-grid/react/renderer';
 
 let lastRendererProps: IGridRendererProps<EntityCoreIdentifiableNamed> | undefined;
+const renderedProps = (): typeof lastRendererProps => lastRendererProps;
 
-vi.mock('@/ui/hooks/use-scope', () => ({
-  useScope: () => ({ scope: WorkspaceScope.Public, isPending: false, changeScope: () => {} }),
-}));
 vi.mock('@/ui/hooks/use-workspace', () => ({
   useWorkspace: () => ({ virtualLabId: 'vl', projectId: 'pr' }),
 }));
@@ -44,7 +44,11 @@ const source: IGridDataSource<EntityCoreIdentifiableNamed> = {
 
 function wrap(ui: ReactNode) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={qc}>
+      <FlagsProvider flags={defaultFlags}>{ui}</FlagsProvider>
+    </QueryClientProvider>
+  );
 }
 
 function renderGrid(section: (typeof WorkspaceSection)[keyof typeof WorkspaceSection]) {
@@ -117,5 +121,30 @@ describe('EntityDataGrid workflow lifecycle gating', () => {
         lifecycle_status: EntityLifecycleStatus.Draft,
       } as EntityCoreIdentifiableNamed)
     ).toBeUndefined();
+  });
+
+  it('greys out a circuit over the simulation limit on Simulate only', async () => {
+    const largeCircuit = {
+      id: 'c',
+      name: 'large circuit',
+      type: ExtendedEntitiesTypeDict.Circuit,
+      legacy_id: null,
+      lifecycle_status: EntityLifecycleStatus.Active,
+      has_electrical_cell_models: true,
+      number_neurons: 425_000,
+      target_simulator: 'NEURON',
+    } as EntityCoreIdentifiableNamed;
+
+    lastRendererProps = undefined;
+    renderGrid(WorkspaceSection.SimulateWorkflow);
+    await waitFor(() => expect(renderedProps()).toBeDefined());
+    expect(renderedProps()?.isRowSelectable?.(largeCircuit)).toBe(false);
+    expect(renderedProps()?.getRowClass?.(largeCircuit)).toContain('[&_.ag-cell]:text-neutral-4!');
+
+    lastRendererProps = undefined;
+    renderGrid(WorkspaceSection.ExtractWorkflow);
+    await waitFor(() => expect(renderedProps()).toBeDefined());
+    expect(renderedProps()?.isRowSelectable?.(largeCircuit)).toBe(true);
+    expect(renderedProps()?.getRowClass?.(largeCircuit)).toBeUndefined();
   });
 });

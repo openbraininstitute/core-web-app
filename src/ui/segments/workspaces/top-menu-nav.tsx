@@ -25,6 +25,7 @@ import { config } from '@/config';
 import { WorkspaceMainPages } from '@/constants';
 import { greyMenuPillsFlag, logbookFlag, useFlag } from '@/features/feature-flags';
 import { createBreakpoint, useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
+import { useIsProjectAccessGranted } from '@/ui/hooks/use-project-access';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Badge } from '@/ui/molecules/badge';
 import { Button } from '@/ui/molecules/button';
@@ -34,6 +35,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/ui/molecules/dropdown-menu';
+import { LinkPending } from '@/ui/molecules/link-pending';
 import { keyBuilder as userKeyBuilder } from '@/ui/use-query-keys/user';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
@@ -179,6 +181,7 @@ const links: LinkItem[] = [
 export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
   const breakpoint = useDefaultBreakpoint();
   const { virtualLabId, projectId } = useWorkspace();
+  const isAccessGranted = useIsProjectAccessGranted();
   const pathname = usePathname();
   const activeSection = getActiveSection(pathname);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
@@ -186,7 +189,7 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
   const { data: virtualLabData } = useQuery({
     queryKey: keyBuilder.getOneLab({ virtualLabId }),
     queryFn: () => getVirtualLab({ id: virtualLabId }),
-    enabled: Boolean(virtualLabId),
+    enabled: Boolean(virtualLabId) && isAccessGranted,
   });
 
   const { data: userGroups } = useQuery({
@@ -296,7 +299,6 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
                   asChild
                 >
                   <Link
-                    prefetch
                     href={{
                       pathname: link.url,
                     }}
@@ -400,16 +402,17 @@ export function TopMenuNavigation({ plain = false }: { plain?: boolean } = {}) {
                     {
                       'group-hover:rounded-r-none': hasAction,
                     },
-                    'transition-all duration-400 ease-out',
+                    'transition-all duration-400 ease-out has-[[data-pending]]:animate-pulse',
                     clx
                   )}
                 >
                   <Link
-                    prefetch
+                    prefetch={isAccessGranted ? 'auto' : false}
                     href={{
                       pathname: url,
                     }}
                   >
+                    <LinkPending />
                     {allowText && <span className="group-hover:text-primary-3">{title}</span>}
                     {icon}
                   </Link>

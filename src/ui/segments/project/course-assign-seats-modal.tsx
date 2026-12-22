@@ -1,5 +1,4 @@
 import { useMutation } from '@tanstack/react-query';
-import { useParams } from 'next/navigation';
 import { type ChangeEvent, useState } from 'react';
 
 import { assignSeats, type Enrolment, type Student } from '@/api/virtual-lab-svc/queries/course';
@@ -7,6 +6,7 @@ import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { InformationIcon } from '@/components/icons';
 import { SyncProgressWheel } from '@/features/notebooks/components/sync-progress-wheel';
 import { syncTemplateNotebooksToStudents } from '@/services/notebooks/sync-template-notebooks';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { Modal } from '@/ui/molecules/modal';
 
@@ -27,8 +27,8 @@ export function AssignSeatsModal({
   onSuccess,
   virtualLabId: propVirtualLabId,
 }: AssignSeatsModalProps) {
-  const params = useParams();
-  const virtualLabId = propVirtualLabId || (params.virtualLabId as string);
+  const workspace = useWorkspace();
+  const virtualLabId = propVirtualLabId || workspace.virtualLabId;
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string>('');
   const [filteredStudents, setFilteredStudents] = useState<Student[]>([]);

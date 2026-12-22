@@ -5,10 +5,8 @@ import toPairs from 'es-toolkit/compat/toPairs';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { getAssetElement } from '@/api/entitycore/utils';
 import { type TViewVariant, ViewVariant } from '@/constants';
-import {
-  detailViewInsetPanelClass,
-  detailViewTabbedEmptyClass,
-} from '@/ui/segments/detail-view/variant-styles';
+import { EmptyInline } from '@/ui/molecules/feedback-card';
+import { detailViewInsetPanelClass } from '@/ui/segments/detail-view/variant-styles';
 import { Header } from '@/ui/segments/explore/circuit/elements/section-header';
 import { ProgressiveEntityImage } from '@/ui/segments/explore/circuit/elements/use-progressive-img';
 import { cn } from '@/utils/css-class';
@@ -70,9 +68,7 @@ export default function Overview({ circuit, variant = ViewVariant.Light }: Props
                 )}
               >
                 {items.length === 0 ? (
-                  <div className={cn(detailViewTabbedEmptyClass(variant), 'min-h-32 text-sm')}>
-                    Not available
-                  </div>
+                  <EmptyInline message="Not available" variant={variant} />
                 ) : (
                   items.map((asset, index) => (
                     <ProgressiveEntityImage

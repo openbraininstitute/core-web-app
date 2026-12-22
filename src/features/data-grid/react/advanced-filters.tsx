@@ -3,7 +3,11 @@
 import { RiArrowLeftSLine, RiArrowRightSLine, RiCheckLine } from '@remixicon/react';
 import { useMemo, useRef, useState } from 'react';
 
-import { resolveFilterPanelGroups, summarizeFilterEntry } from '@/features/data-grid/core';
+import {
+  filterDescriptionText,
+  resolveFilterPanelGroups,
+  summarizeFilterEntry,
+} from '@/features/data-grid/core';
 import { FilterEditor } from '@/features/data-grid/react/filters/filter-editor';
 import { cn } from '@/utils/css-class';
 
@@ -23,6 +27,8 @@ export interface IAdvancedFiltersMenuProps<Row> {
   state: IGridState;
   operators: OperatorRegistry;
   facets?: TFacets;
+  /** no facets will come (see `IFilterEditorContext.facetsUnavailable`) */
+  facetsUnavailable?: boolean;
   /** close the surrounding popover once a filter has been applied */
   onClose: () => void;
 }
@@ -39,6 +45,7 @@ export function AdvancedFiltersMenu<Row>({
   state,
   operators,
   facets,
+  facetsUnavailable,
   onClose,
 }: IAdvancedFiltersMenuProps<Row>) {
   // Must depend on the reactive hidden-column state: a memo keyed only on `controller`
@@ -118,6 +125,7 @@ export function AdvancedFiltersMenu<Row>({
           controller={controller}
           operators={operators}
           facets={facets}
+          facetsUnavailable={facetsUnavailable}
           filter={openFilter}
           onBack={() => setOpenFilterKey(null)}
           onClose={onClose}
@@ -177,7 +185,9 @@ function AdvancedFilterList<Row>({
                 {summary ? (
                   <span className="truncate text-xs text-primary-6">{summary}</span>
                 ) : f.def.description ? (
-                  <span className="truncate text-xs text-gray-400">{f.def.description}</span>
+                  <span className="truncate text-xs text-gray-400">
+                    {filterDescriptionText(f.def.description)}
+                  </span>
                 ) : null}
               </span>
               <span className="flex shrink-0 items-center gap-1">
@@ -225,6 +235,7 @@ function AdvancedFilterSubmenu<Row>({
   controller,
   operators,
   facets,
+  facetsUnavailable,
   filter,
   onBack,
   onClose,
@@ -232,13 +243,19 @@ function AdvancedFilterSubmenu<Row>({
   controller: GridController<Row>;
   operators: OperatorRegistry;
   facets?: TFacets;
+  facetsUnavailable?: boolean;
   filter: IResolvedAdvancedFilter;
   onBack: () => void;
   onClose: () => void;
 }) {
   const ctx = useMemo(
-    () => ({ controller: controller as GridController<unknown>, operators, facets }),
-    [controller, operators, facets]
+    () => ({
+      controller: controller as GridController<unknown>,
+      operators,
+      facets,
+      facetsUnavailable,
+    }),
+    [controller, operators, facets, facetsUnavailable]
   );
 
   return (

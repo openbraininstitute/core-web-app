@@ -1,17 +1,16 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'next/navigation';
 
 import { getProjectAccountBalance } from '@/services/virtual-lab/projects';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { Enrolment } from '@/api/virtual-lab-svc/queries/course';
 
 export function RemainingCredit({ enrolment }: { enrolment: Enrolment }) {
-  const params = useParams();
-  const virtualLabId = params.virtualLabId as string;
+  const { virtualLabId } = useWorkspace();
   const projectId = enrolment.project_id;
 
   const {

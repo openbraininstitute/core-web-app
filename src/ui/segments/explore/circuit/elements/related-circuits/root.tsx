@@ -1,26 +1,24 @@
-import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { getCircuit } from '@/api/entitycore/queries/model/circuit';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { tryCatch } from '@/api/utils';
 import { EntityCoreFields } from '@/entity-configuration/definitions/fields-defs/enums';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { CircuitRecursiveGrid } from '@/ui/segments/explore/circuit/elements/circuit-recursive-grid';
 // biome-ignore lint/suspicious/noShadowRestrictedNames: `Error` is an existing local component export used across circuit tables.
 import { Error } from '@/ui/segments/explore/circuit/elements/error';
 import { RELATED_CIRCUIT_COLUMNS } from '@/ui/segments/explore/circuit/elements/related-circuits/columns';
-import { resolveExploreDetailsPageUrl } from '@/utils/url-builder';
+import { selectRelatedCircuit } from '@/ui/segments/explore/circuit/elements/related-circuits/select-circuit';
 
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
-import type { WorkspaceContext } from '@/types/common';
 
 type Props = {
   circuit: ICircuit;
 };
 
 export function Root({ circuit }: Props) {
-  const { push: navigate } = useRouter();
-  const { virtualLabId, projectId } = useParams<WorkspaceContext>();
+  const { virtualLabId, projectId } = useWorkspace();
   const [rootCircuit, setRootCircuit] = useState<{
     loading: boolean;
     error: string | null;
@@ -30,16 +28,6 @@ export function Root({ circuit }: Props) {
     error: null,
     record: null,
   });
-
-  const onCellClick = (_basePath: string, record: ICircuit) => {
-    navigate(
-      resolveExploreDetailsPageUrl({
-        ctx: { virtualLabId, projectId },
-        dataType: ExtendedEntitiesTypeDict.Circuit,
-        entityId: record.id,
-      })
-    );
-  };
 
   useEffect(() => {
     async function getRoot() {
@@ -103,7 +91,7 @@ export function Root({ circuit }: Props) {
       expandColumnId={EntityCoreFields.CircuitSubCircuit}
       dataType={ExtendedEntitiesTypeDict.Circuit}
       circuits={rootCircuit.record ? [rootCircuit.record] : []}
-      onCellClick={onCellClick}
+      onCellClick={selectRelatedCircuit}
     />
   );
 }

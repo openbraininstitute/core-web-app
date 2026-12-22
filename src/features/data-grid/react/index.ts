@@ -22,12 +22,17 @@ export {
 export { ServerGridStateStatus } from './renderer';
 export { DataGridToolbar } from './toolbar';
 export { FACETS_STALE_MS, useDataGrid } from './use-data-grid';
-export { useGridState, useGridStateSlice } from './use-grid-state';
+export { useConnectedController, useGridState, useGridStateSlice } from './use-grid-state';
 
 export type { IActiveFiltersButtonProps } from './active-filters';
 export type { IAdvancedFiltersMenuProps } from './advanced-filters';
 export type { IBulkActionsProps, IBulkActionsRenderArgs } from './bulk-actions';
-export type { ICellRendererProps, TCellRendererComponent } from './cell-renderer-registry';
+export type {
+  ICellRendererProps,
+  IHeaderRendererProps,
+  TCellRendererComponent,
+  THeaderRendererComponent,
+} from './cell-renderer-registry';
 export type { IColumnChooserProps } from './column-chooser';
 export type { IDataGridProps, IDataGridSelection } from './data-grid';
 export type { IDetailRowHostProps } from './detail-row-host';

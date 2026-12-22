@@ -37,6 +37,7 @@ vi.mock('@/features/scan-config/hooks/use-scan-config-tab', () => ({
 const schema = {
   type: 'object',
   properties: {
+    type: { const: 'DemoScanConfig' },
     stimuli: {
       type: 'object',
       additionalProperties: {

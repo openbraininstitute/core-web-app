@@ -1,21 +1,15 @@
-import { useParams } from 'next/navigation';
-
-import { isType } from './type-guards';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 
 /**
- * @returns Value of the current URL param `projectId`, or `null` if not available.
+ * @returns The workspace `projectId`, or `null` outside a project.
  */
 export function useParamProjectId(): string | null {
-  const params = useParams();
-  return isType<{ projectId: string }>(params, { projectId: 'string' }) ? params.projectId : null;
+  return useWorkspace().projectId ?? null;
 }
 
 /**
- * @returns Value of the current URL param `virtualLabId`, or `null` if not available.
+ * @returns The workspace `virtualLabId`, or `null` outside a virtual lab.
  */
 export function useParamVirtualLabId(): string | null {
-  const params = useParams();
-  return isType<{ virtualLabId: string }>(params, { virtualLabId: 'string' })
-    ? params.virtualLabId
-    : null;
+  return useWorkspace().virtualLabId ?? null;
 }

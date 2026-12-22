@@ -10,10 +10,8 @@ import { useAnalysis } from '@/features/model-analysis/explorer/use-analysis';
 import { useInputResistance } from '@/features/model-analysis/explorer/use-input-resistance';
 import { ViewerContainer } from '@/features/model-analysis/viewer/container/container';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
-import {
-  detailViewHeadingClass,
-  detailViewValueClass,
-} from '@/ui/segments/detail-view/variant-styles';
+import { EmptyInline } from '@/ui/molecules/feedback-card';
+import { detailViewValueClass } from '@/ui/segments/detail-view/variant-styles';
 import { cn } from '@/utils/css-class';
 
 import type { TRetrieveEntityOutput } from '@/entity-configuration/domain/requests';
@@ -50,25 +48,12 @@ export default function Analysis({
 
   if (data?.data.length === 0) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-4">
-        <div
-          className={cn(
-            'flex flex-col items-center justify-center text-2xl font-bold',
-            detailViewValueClass(variant)
-          )}
-        >
-          <h2 className={detailViewHeadingClass(variant, '2xl')}>No analysis available</h2>
-          <p
-            className={cn(
-              'mt-4 max-w-2xl text-center text-sm font-light',
-              variant === ViewVariant.Default ? 'text-primary-3' : 'text-gray-500'
-            )}
-          >
-            It looks like you haven&apos;t run any analysis yet. To view your analysis here, please
-            start a new analysis. Once completed, the results will appear on this page for further
-            review and analysis.
-          </p>
-        </div>
+      <div className="flex h-full items-center justify-center">
+        <EmptyInline
+          message="No analysis available"
+          detail="It looks like you haven’t run any analysis yet. To view your analysis here, please start a new analysis. Once completed, the results will appear on this page for further review and analysis."
+          variant={variant}
+        />
       </div>
     );
   }

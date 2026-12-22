@@ -4,6 +4,7 @@ import { RiCloseLine, RiFilter3Line, RiRestartLine } from '@remixicon/react';
 import { useMemo, useState } from 'react';
 
 import {
+  filterKeepsSelection,
   GridActionType,
   resolveFilterPanelGroups,
   summarizeFilterEntry,
@@ -35,6 +36,8 @@ export interface IActiveFiltersButtonProps<Row> {
   operators?: OperatorRegistry;
   /** current facet buckets, for facet-sourced advanced filter options */
   facets?: TFacets;
+  /** no facets will come (see `IFilterEditorContext.facetsUnavailable`) */
+  facetsUnavailable?: boolean;
   className?: string;
 }
 
@@ -49,6 +52,7 @@ export function ActiveFiltersButton<Row>({
   state,
   operators,
   facets,
+  facetsUnavailable,
   className,
 }: IActiveFiltersButtonProps<Row>) {
   const [open, setOpen] = useState(false);
@@ -94,7 +98,12 @@ export function ActiveFiltersButton<Row>({
   const twoPane = hasAdvanced && active.length > 0;
 
   const clearOne = (columnId: string) =>
-    controller.store.dispatch({ type: GridActionType.SetFilter, columnId, entry: null });
+    controller.store.dispatch({
+      type: GridActionType.SetFilter,
+      columnId,
+      entry: null,
+      keepSelection: filterKeepsSelection(controller.schema, columnId),
+    });
   const clearAll = () => controller.store.dispatch({ type: GridActionType.ClearFilters });
 
   return (
@@ -155,6 +164,7 @@ export function ActiveFiltersButton<Row>({
                 state={state}
                 operators={operators}
                 facets={facets}
+                facetsUnavailable={facetsUnavailable}
                 onClose={() => setOpen(false)}
               />
             </div>

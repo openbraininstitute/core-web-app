@@ -48,7 +48,7 @@ export function Shortcuts() {
             className="h-auto w-full max-w-2/4 justify-start font-semibold shadow-md lg:max-w-full"
             size={breakpoint === 'xl' ? 'lg' : 'md'}
           >
-            <Link prefetch href={url({ virtualLabId, projectId })}>
+            <Link href={url({ virtualLabId, projectId })}>
               {title}
               <RightOutlined className="ml-auto text-current" />
             </Link>

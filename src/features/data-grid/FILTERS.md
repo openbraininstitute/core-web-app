@@ -48,9 +48,9 @@ surfaces:
 | `label` | sentence-case name shown in the menu / the "match by" switch |
 | `field` | the backend field the serializer builds the param from |
 | `operators` | ordered operator ids valid for this target; **index 0 is the default** |
-| `options` | where a set/enum picker gets its choices: `{kind:'facets'}`, `{kind:'static', items}`, `{kind:'async', load}` |
+| `options` | where a set/enum picker gets its choices: `{kind:'facets'}`, `{kind:'static', items}`, `{kind:'async', load}`. A static item may carry a `badge` (icon and tone) and a `hint` (tooltip beside the badge). A static list may set `searchable: false` (no search box) and `exhaustive: true` (every row matches one option: all start ticked, and Apply is off while none is ticked) |
 | `facetKey` | bucket key in the response's `facets` map when it differs from `field` (facets only); defaults to `field` |
-| `description` | short help line under the filter's title |
+| `description` | help under the filter's title: one sentence, or a list of `{ term, text }` shown one per line with the term in bold |
 | `placeholder` | overrides the placeholder derived from the active operator (`react/filters/placeholder.ts`) |
 | `freeEntry` | for a **set target with no `options`**: `'uuid'` (default) or `'text'` — what the paste-a-list editor accepts and validates |
 | `available` | contextual gate (see `bindings/entitycore/schemas/CONTEXTUAL.md`) |
@@ -63,6 +63,24 @@ Two behaviours worth internalising:
   invalid and Apply stays disabled (`core/domain/filter-targets.ts#freeEntryKind`).
 - for **facet** options the value sent to the API is the bucket's *label*, not its id
   (`react/filters/use-set-options.ts`); for static/async options it is the item's `id`.
+  A facet source can show a bucket under another name with `formatLabel`, and order the
+  buckets with `sortKey`; both take the bucket label as the API returns it. The value
+  sent is that label with any markup stripped (`K<SUB>v</SUB>10.1` → `Kv10.1`), so a
+  filter chip shown before the facets load passes that stripped value to `formatLabel`.
+  A chip never shows markup.
+  With `pickExact`, the `eq` operator picks one bucket from the list instead of typing
+  a value; other text operators on the same target keep the text input. The list is
+  the grid's facets, so the host must request them (`with_facets`): until they arrive
+  the list shows Loading. When none will come (the facets request failed, or the rows
+  answered without facets and there is no facets request) it says it couldn't load the
+  options. A host passing its own `facets` to `DataGrid` also passes
+  `facetsUnavailable` when its request fails. Entitycore counts a facet with its own
+  filter applied, so once a value is picked the list shows only that value. Until
+  entitycore leaves a facet's own filter out, a host that wants the other values asks
+  for that facet without the column's own filter.
+- a filter that takes **one value from a list** (a static option list, a `pickExact`
+  facet with `eq`, or a boolean) applies on the click that picks it and closes: it has
+  no Apply button, and Reset clears it. A boolean offers Yes and No; "any" is Reset.
 
 ## State keys, and why `adv:` cannot collide
 
@@ -193,8 +211,9 @@ via `*ParentFilter.Constants.ordering_model_fields`).
 ## Groups, and why today's schemas show none
 
 The popover is TWO PANES (`react/active-filters.tsx`): the left one is the filter
-list, or the open filter's editor with its Reset/Apply; the right one is everything
-already applied, with the global reset. Group TABS appear in the left pane only when
+list, or the open filter's editor with its Reset/Apply (Reset only, for a filter that
+takes one value from a list); the right one is everything already applied, with the
+global reset. Group TABS appear in the left pane only when
 `resolveAdvancedFilterGroups` returns **more than one** group — a one-tab menubar is
 a control with no choice in it.
 
@@ -217,9 +236,10 @@ shown to a user resolves that back to the label it was picked by, via
 `core/domain/filter-labels.ts`:
 
 - `filterOptionLabeler(target, facets)` — static items by id, facet buckets by label
-  and by id. Async sources and free-entry (paste-a-list) targets have no labeler; a
-  set with no labeler summarizes as `"3 selected"`, which is the right answer for
-  UUIDs.
+  and by id; with `formatLabel`, also by tag-stripped label, named by `formatLabel`
+  (before the facets arrive, every stored value is named by it, typed text included).
+  Async sources and free-entry (paste-a-list) targets have no labeler; a set with no
+  labeler summarizes as `"3 selected"`, which is the right answer for UUIDs.
 - `summarizeFilterEntry(entry, schema, facets)` — the same thing keyed off a state
   key, so the applied-filters pane needs no per-surface lookup.
 
@@ -256,7 +276,13 @@ strategy there **and** declare it on a target.
 | `OperatorId.DateRange` | dateRange | `field__gte` / `field__lte`, ISO strings |
 
 An empty value emits **nothing** — every strategy returns `{}` rather than a param
-with an empty argument. Sort is separate: `order_by: ['+field', '-field']`, built from
+with an empty argument.
+
+A column filter whose value no single field expresses sets `toParams(value, workspace)`
+on its `IColumnFilter` and returns the params itself; the serializer then skips the
+operator table for it. The Visibility and Project columns
+(`bindings/entitycore/columns/ownership.ts`) use it to send `authorized_public`,
+`authorized_project_id` or `authorized_project_id__neq`. Sort is separate: `order_by: ['+field', '-field']`, built from
 `sortField ?? field ?? id`.
 
 ### Numeric fields: range *or* one exact value
@@ -359,7 +385,7 @@ operators whose param name differs from the pinned one.
 ## Orphans: what happens when a schema changes
 
 Persisted state outlives schema edits. Session storage keeps `filters` (plus sort,
-page, free-text search) under `data-grid:v1:*`, so a user can still hold an
+page, free-text search) under `data-grid:<version>:state:*`, so a user can still hold an
 `adv:protocol:someRemovedFilter` entry after the group is renamed or the filter
 deleted. Left alone it would fall through the serializer's column lookup and be
 emitted as a query param literally named `adv:protocol:someRemovedFilter__in`.
