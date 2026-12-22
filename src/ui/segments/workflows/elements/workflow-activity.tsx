@@ -182,7 +182,6 @@ export function WorkflowActivity() {
               ),
               search: (
                 <GridSearch
-                  openOnMount
                   onSearch={handleSearch}
                   value={freeTextSearch}
                   // wider than the default so the whole hint is readable
