@@ -44,10 +44,6 @@ export const VisibilityLabel = {
   [Visibility.Public]: 'Public',
   [Visibility.Private]: 'Private',
 } as const;
-export const VisibilityBadge: Record<TVisibility, TBadgeSpec> = {
-  [Visibility.Public]: { icon: 'globe', tone: IconBadgeTone.Public },
-  [Visibility.Private]: { icon: 'people', tone: IconBadgeTone.Project },
-};
 export const VisibilityHint = {
   [Visibility.Public]: 'Anyone on the platform can view and use it (read-only).',
   [Visibility.Private]: 'Only project members can view, use, and edit it.',
@@ -198,7 +194,7 @@ export function visibilityColumn<Row>(): IColumnModel<Row> {
     filter: {
       operators: [OperatorId.In],
       field: 'authorized_public',
-      options: exhaustiveOptions(VisibilityLabel, VisibilityBadge, VisibilityHint),
+      options: exhaustiveOptions(VisibilityLabel, {}, VisibilityHint),
       toParams: visibilityParams,
       keepsSelection: true,
     },
