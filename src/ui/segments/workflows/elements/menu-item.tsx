@@ -34,13 +34,13 @@ export function MenuItem<T>({
   return (
     <Card
       className={cn(
-        'flex flex-col border-white bg-white px-4 py-2',
-        'shadow-[16px_16px_30px_0px_#0000000,-12px_-8px_32px_0px_#FFFFFF52]',
+        'flex flex-col border-0 bg-white px-4 py-2',
+        'ring-primary-9/5 shadow-[-3px_6px_16px_color-mix(in_srgb,var(--color-primary-9)_8%,transparent)] ring-1 transition-[box-shadow,transform,background-color] duration-[380ms] ease-out',
         'h-full select-none',
         'focus-visible:outline-primary-9 focus-visible:outline-2 focus-visible:outline-offset-2',
         disabled
           ? 'cursor-not-allowed border! border-gray-200 bg-gray-100/50'
-          : 'group cursor-pointer hover:bg-primary-9 hover:text-white',
+          : 'group cursor-pointer hover:-translate-y-1 hover:scale-[1.02] hover:bg-primary-9 hover:text-white hover:shadow-[-5px_10px_20px_color-mix(in_srgb,var(--color-primary-9)_14%,transparent)]',
         { 'bg-primary-9 text-white!': active },
         className
       )}

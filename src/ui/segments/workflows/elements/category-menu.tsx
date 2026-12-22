@@ -27,12 +27,16 @@ export function CategoryMenu({ current, onItemClick, onBlankClick }: Props) {
       id="workflow-category-menu"
       data-testid="workflow-category-menu"
       opts={{ align: 'start' }}
-      className="relative py-2"
+      className="relative pt-2"
       plugins={[WheelGesturesPlugin()]}
       onClick={onBlank}
     >
       <MenuHeading title="Category" onBlankClick={onBlankClick} />
-      <CarouselContent className="items-stretch" onClick={onBlank}>
+      <CarouselContent
+        className="items-stretch"
+        viewportClassName="-mx-4 -my-5 px-4 py-5"
+        onClick={onBlank}
+      >
         {listActivities(featureFlags).map((o) => {
           return (
             <CarouselItem

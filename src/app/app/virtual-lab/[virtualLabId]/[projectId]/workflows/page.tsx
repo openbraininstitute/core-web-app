@@ -87,7 +87,7 @@ export default function Page({ params }: ServerSideComponentProp<WorkspaceContex
           key="workflow-scrollable-selector"
           id="workflow-scrollable-selector"
           data-testid="workflow-scrollable-selector"
-          className="border-neutral-2 mr-1 rounded-2xl border px-5"
+          className="border-neutral-2 mr-1 shrink-0 rounded-3xl border bg-white px-4 pt-3 pb-4"
           style={{ willChange: 'opacity' }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -98,6 +98,9 @@ export default function Page({ params }: ServerSideComponentProp<WorkspaceContex
           }}
           onClick={onSelfClick(onBlankClick)}
         >
+          <h2 className="text-primary-9 m-0 text-[22px] leading-[32px] font-bold">
+            Start a new workflow
+          </h2>
           <CategoryMenu
             current={activity}
             onItemClick={onSelectCategory}
@@ -116,7 +119,7 @@ export default function Page({ params }: ServerSideComponentProp<WorkspaceContex
                   height: { duration: 0.3 },
                   y: { duration: 0.3 },
                 }}
-                className="overflow-hidden"
+                className="-mx-4 -mb-5 overflow-hidden px-4 pb-5"
               >
                 <TypesMenu
                   category={activity}
@@ -134,7 +137,7 @@ export default function Page({ params }: ServerSideComponentProp<WorkspaceContex
           key="workflow-activity-content"
           id="workflow-activity-content"
           data-testid="workflow-activity-content"
-          className="border-neutral-2 mr-1 h-full rounded-2xl border px-5"
+          className="border-neutral-2 mr-1 h-full min-h-0 rounded-3xl border bg-white px-3 pb-3"
           style={{ willChange: 'opacity' }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
