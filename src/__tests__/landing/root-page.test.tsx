@@ -24,3 +24,17 @@ it('shows no invite error without an errorcode', async () => {
 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
+
+it('describes the Open Brain Institute in Lausanne as JSON-LD', async () => {
+  const { container } = render(await RootPage({ searchParams: Promise.resolve({}) }));
+
+  const script = container.querySelector('script[type="application/ld+json"]');
+  const jsonLd = JSON.parse(script?.textContent ?? '{}');
+
+  expect(jsonLd).toMatchObject({
+    '@type': 'ResearchOrganization',
+    name: 'Open Brain Institute',
+    url: 'https://www.openbraininstitute.org',
+    address: { addressLocality: 'Lausanne', addressCountry: 'CH' },
+  });
+});
