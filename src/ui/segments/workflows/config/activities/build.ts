@@ -31,6 +31,7 @@ import {
   WorkflowConfigureRoutingDict,
   WorkflowStagePresets,
 } from '../types';
+import { simulatableCircuitFilters } from './constants';
 
 import type { ICircuit, TCircuitScaleDictionary } from '@/api/entitycore/types/entities/circuit';
 import type {
@@ -249,7 +250,7 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
     breadcrumb: {
       root: 'Synaptome build',
       steps: {
-        selection: 'Select an ME-model',
+        selection: 'Select an ME-model or synaptome',
       },
     },
     scanConfig: {
@@ -257,7 +258,14 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
       schemaName: SchemaNameDict.BuildSynaptomeScanConfig,
       configureBinding: buildSynaptomeConfigureBinding(),
     },
-    configurationInputs: [{ type: ExtendedEntitiesTypeDict.Memodel }],
+    configurationInputs: [
+      { type: ExtendedEntitiesTypeDict.Memodel, label: 'ME-model' },
+      {
+        type: ExtendedEntitiesTypeDict.SingleNeuronCircuit,
+        label: 'Synaptome',
+        filters: simulatableCircuitFilters,
+      },
+    ],
     requireFilters: true,
     order: 3,
     disabled: false,

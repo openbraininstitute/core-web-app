@@ -190,6 +190,17 @@ export function useReportIssue(path: string | undefined, message: string | undef
   }, [reported, path, message]);
 }
 
+/**
+ * Reports one issue for as long as it is mounted.
+ *
+ * A component per issue rather than one call for all of them, because `useReportIssue` keys on a
+ * single path — and because unmounting one is what clears it once that issue is resolved.
+ */
+export function IssueReporter({ path, message }: { path: string; message: string }) {
+  useReportIssue(path, message);
+  return null;
+}
+
 /** The issues reported by fields, message by path. */
 export function useReportedIssues(): ReadonlyMap<string, string> {
   const { reported } = useScanConfigIssues();

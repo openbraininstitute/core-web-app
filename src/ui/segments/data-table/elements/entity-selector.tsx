@@ -65,7 +65,8 @@ export function EntityTypeSelector({
     <Select value={value} onValueChange={handleValueChange}>
       <SelectTrigger
         className={cn(
-          'min-w-36 rounded-full text-primary-9! border-neutral-2 bg-white text-base shadow-none py-0! px-6 pl-2 ring-0',
+          'min-w-36 rounded-full text-primary-9! border-neutral-2 bg-white text-base shadow-none py-0! px-6 ring-0',
+          selectedCount != null ? 'pl-2' : 'pl-4',
           'focus-visible:ring-0',
           // bounded, not content-driven: a long entity name truncates instead of
           // stretching the control (and the menu, which mirrors this width)
@@ -90,9 +91,8 @@ export function EntityTypeSelector({
         avoidCollisions
         className={cn(
           'rounded-2xl border-white bg-white shadow-xl',
-          // pin to exactly the trigger's width; the molecule only applies Radix's
-          // measured width as a `min-w`, which reads as broken under a pill trigger
-          'w-(--radix-select-trigger-width) min-w-(--radix-select-trigger-width)'
+          // at least the trigger's width, wider when a name needs it
+          'w-max min-w-(--radix-select-trigger-width) max-w-80'
         )}
       >
         {options.map(({ label, value: optionValue, count }) => {
@@ -104,11 +104,12 @@ export function EntityTypeSelector({
               className={cn(
                 'text-primary-8! text-lg font-light cursor-pointer rounded-xl gap-5',
                 'data-highlighted:text-primary-7!',
-                // menu is pinned to the trigger width, so long names ellipse here too
                 'overflow-hidden [&>span]:min-w-0 [&>span]:truncate'
               )}
             >
-              <EntityTypeCountBadge count={count ?? 0} shrink={false} className="ml-auto mr-0.5" />
+              {count != null ? (
+                <EntityTypeCountBadge count={count} shrink={false} className="ml-auto mr-0.5" />
+              ) : null}
             </SelectItem>
           );
         })}

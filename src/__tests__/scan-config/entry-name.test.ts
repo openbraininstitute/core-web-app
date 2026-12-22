@@ -57,4 +57,16 @@ describe('nextEntryName', () => {
       )
     ).toBe('Step 2');
   });
+
+  it('skips the names isTaken reserves', () => {
+    expect(
+      nextEntryName(
+        schema,
+        'distance_dependent_distributions',
+        new Set(['Step 0']),
+        blockWithDefaultName('step'),
+        (name) => name === 'Step 1'
+      )
+    ).toBe('Step 2');
+  });
 });

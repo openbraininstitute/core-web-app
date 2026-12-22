@@ -20,6 +20,10 @@ import type { IEntity } from '@/api/entitycore/types/entities/entity';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { ActivityStatus } from '@/api/entitycore/types/shared/activity';
 import type { AssetContentType, IAsset } from '@/api/entitycore/types/shared/global';
+import type {
+  InputPopulationsStatus,
+  SynapseGroupClashKind,
+} from '@/features/scan-config/constants';
 import type { Prettify } from '@/utils/type';
 
 export type SetAtom<Args extends unknown[], Result> = (...args: Args) => Result;
@@ -1088,3 +1092,23 @@ export type TSupportedEntityTypesForScanConfiguration =
   | typeof ExtendedEntitiesTypeDict.Emodel
   | typeof ExtendedEntitiesTypeDict.IonChannelRecording
   | typeof ExtendedEntitiesTypeDict.WholeBrain;
+
+export type TSynapseGroupClashKind =
+  (typeof SynapseGroupClashKind)[keyof typeof SynapseGroupClashKind];
+
+export type TSynapseGroupClash = { group: string; kind: TSynapseGroupClashKind };
+
+/** Population names of a synaptome input, and the biophysical population its synapses target. */
+export type TInputPopulations = { target: string; existing: ReadonlySet<string> };
+
+export type TInputPopulationsStatus =
+  (typeof InputPopulationsStatus)[keyof typeof InputPopulationsStatus];
+
+export type TInputPopulationsState = {
+  status: TInputPopulationsStatus;
+  populations: TInputPopulations | undefined;
+  /** Set when the circuit config failed to download. */
+  retry: (() => void) | undefined;
+};
+
+export type TIsEntryNameTaken = (name: string) => boolean;

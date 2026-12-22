@@ -30,9 +30,13 @@ import { MORPHOLOGY_LOCATIONS_CONFIG_KEY } from '@/features/scan-config/componen
 import { useViewerConfig } from '@/features/scan-config/components/model-preview/viewer-config';
 import { NEURON_SETS_SECTION } from '@/features/scan-config/types';
 import { useConfigValue, useWholeConfig } from '@/features/scan-config/use-config-store';
-import { resolveEntityIdsFromConfigForm } from '@/features/scan-config/workflow/workflow-schema-selection';
+import {
+  resolveEntityIdsFromConfigForm,
+  resolveEntityRefsFromConfigForm,
+} from '@/features/scan-config/workflow/workflow-schema-selection';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { MiniDetailViewRenderer } from '@/ui/segments/mini-detail-view';
+import { resolveBrowseTypeForFromIdType } from '@/ui/segments/workflows/config/scan-config-binding';
 import { cn } from '@/utils/css-class';
 
 import { usePinnedEntityPreview } from './use-pinned-entity-preview';
@@ -348,9 +352,19 @@ export function Right({
     ids: useConfigValue(selectPinnedIds, isEqual),
   });
 
+  const selectInputFromIdType = useCallback(
+    (config: Config) => resolveEntityRefsFromConfigForm(schema, config)[0]?.type,
+    [schema]
+  );
+  const inputFromIdType = useConfigValue(selectInputFromIdType);
+  const inputEntityType =
+    configureBinding && inputFromIdType
+      ? resolveBrowseTypeForFromIdType(configureBinding, inputFromIdType)
+      : undefined;
+
   // Source entity owns the viewer; targetType is workflow intent only.
   const viewerFeatures = resolveViewerFeaturesForEntityType(
-    entityType as TExtendedEntitiesTypeDict,
+    inputEntityType ?? (entityType as TExtendedEntitiesTypeDict),
     {
       section: workflowField?.workspaceSection,
       activity: workflowField?.activity ?? activity,

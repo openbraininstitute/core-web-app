@@ -59,7 +59,7 @@ export function useCircuitConfig(circuit: ICircuit | undefined) {
     [circuit]
   );
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['circuit-nodes-config', circuit?.id, asset?.id],
     enabled: !!circuit?.id && !!asset?.id,
     staleTime: Infinity,
@@ -79,5 +79,5 @@ export function useCircuitConfig(circuit: ICircuit | undefined) {
     },
   });
 
-  return { config: data, asset, isLoading, error };
+  return { config: data, asset, isLoading, error, refetch };
 }
