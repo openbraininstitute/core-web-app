@@ -90,6 +90,8 @@ export interface IDataGridProps<Row> {
   renderCount?: (info: { total: number; loading: boolean; error: unknown }) => ReactNode;
   /** effect-time notification of the fetched total, for chrome outside the grid */
   onTotalChange?: (info: { total: number; loading: boolean }) => void;
+  /** effect-time notification of the rows on the current page, once this query's own have loaded */
+  onRowsChange?: (rows: Row[]) => void;
   /** replaces the grid body when the fetch fails (host-owned error UI) */
   renderError?: (error: unknown) => ReactNode;
   showColumnChooser?: boolean;
@@ -131,6 +133,7 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
     renderBulkActions,
     renderCount,
     onTotalChange,
+    onRowsChange,
     renderError,
     showColumnChooser = true,
     framed = false,
@@ -147,6 +150,8 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
     facets,
     facetsUnavailable: ownFacetsUnavailable,
     loading,
+    placeholder,
+    status,
     error,
   } = useDataGrid<Row>({
     controller,
@@ -165,6 +170,10 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
   useEffect(() => {
     onTotalChange?.({ total, loading });
   }, [total, loading, onTotalChange]);
+
+  useEffect(() => {
+    if (!loading && !placeholder && status === 'success') onRowsChange?.(rows);
+  }, [rows, loading, placeholder, status, onRowsChange]);
 
   // Picker mode forces the selection column on regardless of the schema's opt-in.
   const pickerMode = Boolean(selection);

@@ -164,6 +164,8 @@ export function EntityDataGrid({
   allowDelete,
   allowUpload,
   framed,
+  toolbarStart,
+  openFirstRowDetail,
   requireSpeciesSelector,
   requireScopeSelector,
   requireEntityTypeSelector,
@@ -229,6 +231,29 @@ export function EntityDataGrid({
 
   const operators = useMemo(() => createDefaultOperatorRegistry(), []);
   const cellRenderers = getCellRenderers(definition);
+
+  const firstRowDetailType = useRef<string | undefined>(undefined);
+  const firstRowDetailFrame = useRef<number | undefined>(undefined);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(firstRowDetailFrame.current ?? 0);
+      firstRowDetailType.current = undefined;
+    },
+    []
+  );
+  const handleRowsChange = useCallback(
+    (rows: EntityCoreIdentifiableNamed[]) => {
+      if (!openFirstRowDetail || firstRowDetailType.current === dataType) return;
+      firstRowDetailType.current = dataType;
+      const first = rows.at(0);
+      if (!first) return;
+      // Waits a frame so the panel's listeners, set up in this same commit, receive it.
+      firstRowDetailFrame.current = requestAnimationFrame(() =>
+        makeSelectEntityClickEvent({ display: true, data: first, instant: true })
+      );
+    },
+    [openFirstRowDetail, dataType]
+  );
 
   // A picker supplying `onCellClick` navigates instead of opening the mini-detail panel.
   const onCellClick = mainTableProps?.onCellClick;
@@ -515,6 +540,7 @@ export function EntityDataGrid({
           className="h-full"
           gridClassName={classNames?.tableClassNames?.container}
           onRowClick={handleRowClick}
+          onRowsChange={handleRowsChange}
           getRowTestId={(row) => `data-grid-row-${row.name}`}
           noRowsOverlay={
             detailVariant && <EmptyInline message={DATA_GRID_LOCALE_TEXT.noRowsToShow} />
@@ -523,6 +549,7 @@ export function EntityDataGrid({
           selection={pickerSelection}
           framed={framed}
           toolbarSlots={{
+            start: toolbarStart,
             action: allowUpload ? <UploadDataButton compact entityType={dataType} /> : undefined,
             brainRegion: toolbarBrainRegion,
             entityType: requireEntityTypeSelector?.enabled ? (

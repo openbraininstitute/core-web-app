@@ -10,6 +10,8 @@ import { isBrowser } from '@/utils/environment';
 export type TSelectedExploreEntity<T> = {
   display: boolean;
   data: T | null;
+  /** opens without the slide-in */
+  instant?: boolean;
 };
 
 const SelectEntityClickEvent = 'SelectEntityClickEvent' as const;

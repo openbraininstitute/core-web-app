@@ -42,6 +42,7 @@ import {
   type TActivityValue,
   WorkflowBreadcrumbPhaseDict,
 } from '@/ui/segments/workflows/config/types';
+import { WorkflowBreadcrumb } from '@/ui/segments/workflows/elements/workflow-breadcrumb';
 import { cn } from '@/utils/css-class';
 import { resolveExtendedTypeFromPathParamUrl } from '@/utils/url-builder';
 
@@ -584,10 +585,17 @@ function WorkflowNewBrowsePage({ activity, section, targetType }: WorkflowNewBro
     <>
       <BrowseEntityScope
         requireMiniDetailView
+        openFirstRowDetail
         requireBrainRegion={workflow.requireSpecies}
         requireSpeciesSelector={workflow.requireSpecies}
         requireScopeSelector
         allowFilter={workflow.requireFilters}
+        framed
+        toolbarStart={
+          <div data-toolbar-breadcrumb className="mr-2 flex min-w-0 items-center">
+            <WorkflowBreadcrumb />
+          </div>
+        }
         section={section}
         classNames={{
           container: browseLayoutClassNames.container,

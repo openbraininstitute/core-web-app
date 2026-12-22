@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 
 import { INTERNAL_QUERY_CACHE_PREFIX } from '@/constants';
+import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { ModelIdentifierEntityCard } from '@/features/scan-config/components/ui-elements/model-identifier-multiple/entity-card';
 import {
   countSelectedEntities,
@@ -286,13 +287,10 @@ export function ModelIdentifierBrowseWidget({
 
   return (
     <div
-      className={cn(
-        'grid h-full min-h-0 gap-3 overflow-hidden bg-gray-50 rounded-2xl border border-gray-50',
-        {
-          'grid-cols-1': !showCart,
-          'grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)]': showCart,
-        }
-      )}
+      className={cn('grid h-full min-h-0 gap-4 overflow-hidden px-2 pt-2 pb-3', {
+        'grid-cols-1': !showCart,
+        'grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)]': showCart,
+      })}
     >
       {showCart ? (
         <ModelIdentifierSelectionCart
@@ -310,13 +308,16 @@ export function ModelIdentifierBrowseWidget({
         />
       ) : null}
 
-      <div className="relative flex min-h-0 flex-col overflow-hidden bg-white pl-0">
+      <div className="relative -mx-2 -mt-2 -mb-3 flex min-h-0 flex-col overflow-hidden px-2 pt-2 pb-3">
         <div
-          className={cn('grid min-h-0 flex-1 gap-2 overflow-hidden', {
-            "grid-cols-[minmax(0,1fr)_minmax(30rem,44rem)] [grid-template-areas:'body_mini-view']":
-              mdv,
-            "grid-cols-1 [grid-template-areas:'body']": !mdv,
-          })}
+          className={cn(
+            '-mx-2 -mt-2 -mb-3 grid min-h-0 flex-1 gap-2 overflow-hidden px-2 pt-2 pb-3',
+            {
+              "grid-cols-[minmax(0,1fr)_minmax(30rem,44rem)] [grid-template-areas:'body_mini-view']":
+                mdv,
+              "grid-cols-1 [grid-template-areas:'body']": !mdv,
+            }
+          )}
         >
           <BrowseEntityScope
             id={instanceId}
@@ -324,6 +325,7 @@ export function ModelIdentifierBrowseWidget({
             requireBrainRegion={requireSpecies && !isCustomLoader}
             requireSpeciesSelector={requireSpecies && !isCustomLoader}
             requireScopeSelector
+            framed
             allowFilter={!isCustomLoader}
             section={workspaceSection}
             dataType={activeEntityType}
@@ -350,8 +352,7 @@ export function ModelIdentifierBrowseWidget({
               openDetailsInNewTab: true,
             }}
             classNames={{
-              container:
-                'h-full max-h-full min-h-0 w-full min-w-0 overflow-hidden rounded-2xl bg-gray-50 [grid-area:body]',
+              container: 'h-full max-h-full min-h-0 w-full min-w-0 [grid-area:body]',
               miniView:
                 'h-full max-h-full min-h-0 w-full min-w-0 overflow-hidden [grid-area:mini-view]',
             }}
@@ -361,8 +362,8 @@ export function ModelIdentifierBrowseWidget({
         {showCart ? null : (
           <div
             className={cn(
-              'z-10 flex shrink-0 items-center justify-between gap-4 px-3 py-2',
-              'border-t border-gray-200 bg-white'
+              'z-10 mt-3 flex shrink-0 items-center justify-between gap-4 px-4 py-2',
+              BOX_CLASS
             )}
           >
             <div className="flex min-w-0 flex-1 items-center gap-3">

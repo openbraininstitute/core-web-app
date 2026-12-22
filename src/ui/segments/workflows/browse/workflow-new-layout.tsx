@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react';
 import { useParams } from 'next/navigation';
+import { useState } from 'react';
 
 import { useDisableElementOverflow } from '@/ui/hooks/use-disable-element-overflow';
 import { TopBar } from '@/ui/molecules/top-bar';
@@ -24,8 +25,10 @@ export function WorkflowNewLayout({ children }: { children: ReactNode }) {
   const { type } = useParams<{ type: string }>();
   const { mdv, setMdv } = useMiniDetailView();
   useDisableElementOverflow({ id: 'workspace-body' });
+  const [instant, setInstant] = useState(false);
   useSelectEntityClickEvent((ev) => {
     setMdv(ev.detail.display);
+    setInstant(Boolean(ev.detail.instant));
   });
 
   const gridTemplate = {
@@ -35,16 +38,21 @@ export function WorkflowNewLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="mx-2 flex h-full min-h-0 w-[calc(100%-10px)] flex-col overflow-hidden">
+    <div
+      className={cn(
+        'mx-2 flex h-full min-h-0 w-[calc(100%-10px)] flex-col',
+        'has-[[data-toolbar-breadcrumb]]:[&>[data-slot=top-bar]]:hidden'
+      )}
+    >
       <WorkflowBreadcrumbProvider key={type}>
         <TopBar start={<WorkflowBreadcrumb />} />
-        <div className="bg-background border-neutral-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border">
+        <div className="flex min-h-0 flex-1 flex-col">
           <motion.div
             id="browse-workflow-new-inner-layout"
-            className={cn('grid min-h-0 flex-1 gap-2 [grid-area:main]', 'px-3 py-2')}
+            className="grid min-h-0 flex-1 gap-x-4 px-1 [grid-area:main]"
             initial={gridTemplate}
             animate={gridTemplate}
-            transition={GRID_TRANSITION}
+            transition={instant ? { duration: 0 } : GRID_TRANSITION}
             style={{ willChange: 'grid-template-columns, grid-template-areas' }}
           >
             {children}

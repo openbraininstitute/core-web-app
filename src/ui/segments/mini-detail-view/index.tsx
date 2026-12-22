@@ -94,8 +94,10 @@ export function MiniDetailView<T extends EntityCoreObjectTypes>({
   const [record, setRecord] = useState<T | null>(null);
   const { mdv, setMdv } = useMiniDetailView();
 
+  const [instant, setInstant] = useState(false);
   useSelectEntityClickEvent<T>((event) => {
     setRecord(event.detail.data);
+    setInstant(Boolean(event.detail.instant));
   });
 
   useEffect(() => {
@@ -123,6 +125,7 @@ export function MiniDetailView<T extends EntityCoreObjectTypes>({
       dataType={dataType}
       onClose={onClose}
       dismissOnOutsideInteraction
+      skipEnterAnimation={instant}
       hideUseModelAction={hideUseModelAction}
       openDetailsInNewTab={openDetailsInNewTab}
       workflowTargetType={workflowTargetType}
@@ -139,6 +142,7 @@ export function MiniDetailViewRenderer<T extends EntityCoreObjectTypes>({
   onClose,
   theme = 'default',
   enableAnimation = true,
+  skipEnterAnimation = false,
   hideUseModelAction,
   openDetailsInNewTab,
   workflowTargetType,
@@ -154,6 +158,8 @@ export function MiniDetailViewRenderer<T extends EntityCoreObjectTypes>({
   onClose?: () => void;
   theme?: TViewVariant;
   enableAnimation?: boolean;
+  /** appears in place, still animating out on close */
+  skipEnterAnimation?: boolean;
   hideUseModelAction?: boolean;
   openDetailsInNewTab?: boolean;
   workflowTargetType?: TExtendedEntitiesTypeDict;
@@ -416,7 +422,7 @@ export function MiniDetailViewRenderer<T extends EntityCoreObjectTypes>({
           key="mini-detail-view"
           ref={panelRef}
           {...{ [DISMISSABLE_ATTRIBUTE]: '' }}
-          initial={enableAnimation ? { x: 300, opacity: 0 } : undefined}
+          initial={enableAnimation && !skipEnterAnimation ? { x: 300, opacity: 0 } : undefined}
           animate={enableAnimation ? { x: 0, opacity: 1 } : undefined}
           exit={enableAnimation ? { x: 300, opacity: 0 } : undefined}
           transition={
