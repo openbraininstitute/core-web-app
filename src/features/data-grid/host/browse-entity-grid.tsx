@@ -534,7 +534,7 @@ export function EntityDataGrid({
               />
             ) : undefined,
             search: allowSearch ? (
-              <GridSearch onSearch={handleSearch} openOnMount value={freeTextSearch} />
+              <GridSearch onSearch={handleSearch} value={freeTextSearch} />
             ) : undefined,
             // Merged last so a plugin adds without disturbing the shared controls.
             ...extraToolbarSlots,
