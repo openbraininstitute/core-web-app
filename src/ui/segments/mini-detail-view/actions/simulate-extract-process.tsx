@@ -7,9 +7,9 @@ import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity
 import { config } from '@/config';
 import { type TWorkspaceSection, WorkflowActivityDictValue, WorkspaceSection } from '@/constants';
 import {
-  getWorkflowLifecycleBlockReason,
-  type TLifecycleStatusCarrier,
-} from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
+  getWorkflowBlockReason,
+  type TWorkflowEligibilityCarrier,
+} from '@/entity-configuration/domain/workflow-eligibility';
 import { resolveSimulateConfigureSegment } from '@/features/scan-config/workflow/resolve-configure-segment';
 import { createWorkflowSessionId } from '@/features/scan-config/workflow/session';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
@@ -78,7 +78,10 @@ export function WorkflowActions<T extends EntityCoreObjectTypes>({
   const useModelQuery = {
     [PanelQueryParam]: WorkflowSimulatePanels.Configuration,
   };
-  const useModelBlockReason = getWorkflowLifecycleBlockReason(record as TLifecycleStatusCarrier);
+  const useModelBlockReason = getWorkflowBlockReason(
+    record as TWorkflowEligibilityCarrier,
+    activity
+  );
   const useModelClassName =
     'hover:bg-primary-7/40 h-12 border border-white/16 px-10 font-bold shadow-[8px_8px_20px_0px_#0000005C,-12px_-8px_32px_0px_#FFFFFF1F]';
 
@@ -104,7 +107,7 @@ export function WorkflowActions<T extends EntityCoreObjectTypes>({
             targetType={workflowTargetType}
             entityId={record.id}
             entityType={dataType ?? (record.type as TExtendedEntitiesTypeDict)}
-            entity={record as TLifecycleStatusCarrier}
+            entity={record as TWorkflowEligibilityCarrier}
             query={useModelQuery}
             rounded
             title="Start simulation"
