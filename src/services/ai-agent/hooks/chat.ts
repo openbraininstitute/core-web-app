@@ -420,6 +420,9 @@ export function useServiceAiAgentChat(threadId: string) {
     });
   }, [chat.status, chat.error, sendMessage, stop]);
 
+  /** An unmounted chat streams nothing, so the store must not go on saying a reply is coming in. */
+  useEffect(() => () => AiAssistant.chat.status.set('ready'), []);
+
   useEffect(() => {
     if (chat.status === 'ready') {
       AiAssistant.chat.messages.set(chat.messages);

@@ -73,11 +73,20 @@ export function useServiceAiAgentSuggestionFromUserJourney(
   }, []);
 
   const prevFrontendUrlRef = React.useRef(snapshot.frontendUrl);
+  const prevOpenRef = React.useRef(open);
+  const missedWhileClosedRef = React.useRef(false);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: fetchTrigger forces a refetch; suggestions and isActiveConversation are read from the closure on purpose
   React.useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (!open) return;
+    const wasOpen = prevOpenRef.current;
+    prevOpenRef.current = open;
+    if (!open) {
+      if (!wasOpen) missedWhileClosedRef.current = true;
+      return;
+    }
+    if (!wasOpen && !missedWhileClosedRef.current) return;
+    missedWhileClosedRef.current = false;
 
     // While the AI is working, show defaults instead of empty
     if (status === 'submitted' || status === 'streaming') {

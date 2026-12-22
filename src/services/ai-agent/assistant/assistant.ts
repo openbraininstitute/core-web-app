@@ -257,7 +257,8 @@ export function useAiAssistant() {
     return () => AiAssistant.error.event.removeListener(handleError);
   }, [error]);
 
-  React.useEffect(() => {
+  // Before paint, so a new project's panel never shows the previous project's thread.
+  React.useLayoutEffect(() => {
     AiAssistant.init({ accessToken, virtualLabId, projectId });
     AiAssistant.setQueryClient(queryClient);
   }, [accessToken, virtualLabId, projectId, queryClient]);

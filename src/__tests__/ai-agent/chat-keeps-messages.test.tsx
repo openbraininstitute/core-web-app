@@ -174,3 +174,13 @@ it('reloads the thread from the server when the chat closed mid-reply', async ()
 
   await waitFor(() => expect(AiAssistant.initialMessages.get()).toEqual(saved));
 });
+
+it('stops saying a reply is coming in once the chat is gone', () => {
+  chatState.status = 'streaming';
+  const first = open();
+  expect(AiAssistant.chat.status.get()).toBe('streaming');
+
+  first.unmount();
+
+  expect(AiAssistant.chat.status.get()).toBe('ready');
+});
