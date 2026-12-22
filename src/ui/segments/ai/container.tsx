@@ -51,11 +51,7 @@ export function Container() {
         isFullscreen ? 'z-50' : 'z-35'
       )}
       initial={{ width: 0, marginRight: 0 }}
-      animate={
-        isCollapsed
-          ? { width: 0, marginRight: 0, transitionEnd: { visibility: 'hidden' } }
-          : { width: 400, marginRight: 10.5, visibility: 'visible' }
-      }
+      animate={isCollapsed ? { width: 0, marginRight: 0 } : { width: 400, marginRight: 10.5 }}
       transition={{ duration: 0.25, ease: 'easeInOut' }}
     >
       <div className="relative flex h-full w-full flex-col overflow-visible rounded-lg">
