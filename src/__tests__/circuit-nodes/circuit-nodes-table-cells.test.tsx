@@ -297,12 +297,11 @@ describe('CircuitNodesTable creating a neuron set', () => {
     );
   }
 
-  /** Ticks two rows, clicks "Create neuron set", and hands back the worker's pending answer. */
+  /** Filters on a value the form can't show, clicks "Create neuron set", and hands back the worker's pending answer. */
   async function clickCreate() {
     const answer = deferred<Record<string, string[]> | null>();
     fixtures.neuronSetFilter.mockReturnValueOnce(answer.promise);
-    act(() => grid().onRowClick?.(1));
-    act(() => grid().onRowClick?.(3));
+    act(() => grid().onFilterModelChange?.(FILTER));
     fireEvent.click(await screen.findByRole('button', { name: /create neuron set/i }));
     expect(fixtures.neuronSetFilter).toHaveBeenCalledOnce();
     return answer;
@@ -335,6 +334,24 @@ describe('CircuitNodesTable creating a neuron set', () => {
     } finally {
       Reflect.deleteProperty(document, 'exitFullscreen');
     }
+  });
+
+  it('makes ticked rows an ID set, asking the worker nothing', async () => {
+    const onCreateNeuronSet = vi.fn();
+    render(setTable(CIRCUIT, 'cortex', onCreateNeuronSet));
+    act(() => grid().onRowClick?.(1));
+    act(() => grid().onRowClick?.(3));
+    fireEvent.click(await screen.findByRole('button', { name: /create neuron set/i }));
+
+    await waitFor(() =>
+      expect(onCreateNeuronSet).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'BiophysicalPopulationIDNeuronSet',
+          neuron_ids: expect.objectContaining({ elements: [1, 3] }),
+        })
+      )
+    );
+    expect(fixtures.neuronSetFilter).not.toHaveBeenCalled();
   });
 
   it('adds the set the worker found', async () => {

@@ -123,7 +123,7 @@ function filterAsProperties(
   return dict;
 }
 
-/** The cells on show as a property neuron set where values say them, else by id up to `MAX_ID_SET_CELLS`; else null. */
+/** Ticked cells by id, filtered ones by the values that say them; each the other way where it can't, ids up to `MAX_ID_SET_CELLS`; else null. */
 export async function neuronSetBlock({
   population,
   cells,
@@ -138,7 +138,7 @@ export async function neuronSetBlock({
   population: NodePopulation;
   /** The cells on show, by node index, sorted. */
   cells: Uint32Array;
-  /** Whether rows are ticked: the cells are then the ticks, whatever the filter. */
+  /** Whether rows are ticked: the cells are then the ticks, whatever the filter, and go by id where they can. */
   ticked: boolean;
   filterModel: FilterModel;
   columns: readonly ColumnMeta[];
@@ -152,6 +152,9 @@ export async function neuronSetBlock({
   /** Whether the form takes this population's sets by id. */
   byId?: boolean;
 }): Promise<{ block: NeuronSetBlock; by: 'property' | 'id' } | { block: null; by: null }> {
+  const fitsIds = byId && cells.length <= MAX_ID_SET_CELLS;
+  if (ticked && fitsIds) return { block: idBlock(population, cells), by: 'id' };
+
   const asFiltered =
     byProperties && !ticked ? filterAsProperties(filterModel, columns, offered) : null;
   if (asFiltered) return { block: propertyBlock(population, asFiltered), by: 'property' };
@@ -159,7 +162,5 @@ export async function neuronSetBlock({
   const byValues =
     byProperties && Object.keys(offered).length > 0 ? await propertyFilter(cells, offered) : null;
   if (byValues) return { block: propertyBlock(population, byValues), by: 'property' };
-  return byId && cells.length <= MAX_ID_SET_CELLS
-    ? { block: idBlock(population, cells), by: 'id' }
-    : { block: null, by: null };
+  return fitsIds ? { block: idBlock(population, cells), by: 'id' } : { block: null, by: null };
 }

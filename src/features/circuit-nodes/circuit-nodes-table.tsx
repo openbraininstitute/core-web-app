@@ -65,8 +65,8 @@ export type TableCells = {
   resetRequest?: number;
   /**
    * Given, the neurons on show, while they are neither all of them nor none, can be made a
-   * neuron set: a property set where their values say exactly which they are, else their ids,
-   * while there are few enough of them.
+   * neuron set: ticked ones by their ids, while there are few enough of them, filtered ones by
+   * the property values that say exactly which they are; each the other way where it can't.
    */
   onCreateNeuronSet?: (block: NeuronSetBlock) => void;
   /** What the form's property neuron sets can show, by population; only those go in a property set. */
