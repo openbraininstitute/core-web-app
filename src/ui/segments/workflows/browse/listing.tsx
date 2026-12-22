@@ -20,7 +20,6 @@ import {
   WorkflowSessionSelectionMode,
 } from '@/features/scan-config/workflow/workflow-session-selection';
 import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
-import { useMediaQuery } from '@/hooks/use-media-query';
 import { useLatest } from '@/ui/hooks/use-latest';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
@@ -153,7 +152,6 @@ function WorkflowNewBrowsePage({ activity, section, targetType }: WorkflowNewBro
   const { virtualLabId, projectId } = useWorkspace();
   const searchParams = useSearchParams();
   const { setBreadcrumbState } = useWorkflowBreadcrumbState();
-  const roomForDetail = useMediaQuery('(min-width: 768px)');
   // confirm prerequisite → swap to the entity browser (lazy chunk + real fetch)
   // startTransition keeps the picker visible until that's ready, avoids an empty page + fallback flash
   const [isConfirmingPrerequisite, startPrerequisiteTransition] = useTransition();
@@ -587,14 +585,16 @@ function WorkflowNewBrowsePage({ activity, section, targetType }: WorkflowNewBro
     <>
       <BrowseEntityScope
         requireMiniDetailView
-        openFirstRowDetail={roomForDetail}
         requireBrainRegion={workflow.requireSpecies}
         requireSpeciesSelector={workflow.requireSpecies}
         requireScopeSelector
         allowFilter={workflow.requireFilters}
         framed
         toolbarStart={
-          <div data-toolbar-breadcrumb className="mr-2 flex min-w-0 items-center">
+          <div
+            data-toolbar-breadcrumb
+            className="mr-2 flex min-w-0 items-center xl:[&_li>*]:text-lg"
+          >
             <WorkflowBreadcrumb />
           </div>
         }

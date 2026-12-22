@@ -2,7 +2,6 @@
 
 import { motion } from 'motion/react';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
 
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useDisableElementOverflow } from '@/ui/hooks/use-disable-element-overflow';
@@ -26,10 +25,8 @@ export function WorkflowNewLayout({ children }: { children: ReactNode }) {
   const { type } = useParams<{ type: string }>();
   const { mdv, setMdv } = useMiniDetailView();
   useDisableElementOverflow({ id: 'workspace-body' });
-  const [instant, setInstant] = useState(false);
   useSelectEntityClickEvent((ev) => {
     setMdv(ev.detail.display);
-    setInstant(Boolean(ev.detail.instant));
   });
 
   const phone = useMediaQuery('(max-width: 767px)');
@@ -62,7 +59,7 @@ export function WorkflowNewLayout({ children }: { children: ReactNode }) {
             )}
             initial={gridTemplate}
             animate={gridTemplate}
-            transition={instant ? { duration: 0 } : GRID_TRANSITION}
+            transition={GRID_TRANSITION}
             style={{ willChange: 'grid-template-columns, grid-template-areas' }}
           >
             {children}

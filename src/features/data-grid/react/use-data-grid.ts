@@ -51,8 +51,6 @@ export interface IUseDataGridResult<Row> {
   /** no facets will come: their request failed, or `fetch` answered without them */
   facetsUnavailable: boolean;
   loading: boolean;
-  /** the rows are the previous query's, kept on screen while this one has none */
-  placeholder: boolean;
   error: unknown;
   status: 'pending' | 'error' | 'success';
   fetchStatus: 'fetching' | 'paused' | 'idle';
@@ -136,7 +134,6 @@ export function useDataGrid<Row>(args: IUseDataGridArgs<Row>): IUseDataGridResul
       ? facetsResult.isError && !facetsResult.data
       : result.isSuccess && !result.data?.facets,
     loading: result.isFetching,
-    placeholder: result.isPlaceholderData,
     error: result.error,
     status: result.status,
     fetchStatus: result.fetchStatus,

@@ -71,8 +71,6 @@ export type BrowseEntityScopeProps = {
   framed?: boolean;
   /** shown first in the toolbar, on the search's row (e.g. a workflow's breadcrumb) */
   toolbarStart?: ReactNode;
-  /** opens the mini detail view on the first row once the table has loaded */
-  openFirstRowDetail?: boolean;
   /** whether to display the filter controls */
   allowFilter?: boolean;
   /** whether to display the search input */
