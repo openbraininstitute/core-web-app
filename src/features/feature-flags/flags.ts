@@ -12,14 +12,6 @@ export const aiPanelStateFlag = defineFlag<PanelState>({
   visible: false,
 });
 
-export const brainRegionSimulationFlag = defineFlag<boolean>({
-  key: 'brain-region-simulation',
-  defaultValue: false,
-  values: [true, false],
-  description: 'Brain region simulations',
-  visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
-});
-
 export const circuitSimplificationFlag = defineFlag<boolean>({
   key: ExtendedEntitiesTypeDict.CircuitSimplificationCampaign,
   defaultValue: false,
@@ -55,33 +47,6 @@ export const learnHiddenCoursesFlag = defineFlag({
   visible: false,
 });
 
-/** The AI assistant opened from a round "AI" button in the top menu, rather than its side rail. */
-export const aiButtonFlag = defineFlag<boolean>({
-  key: 'ai-button',
-  defaultValue: false,
-  values: [true, false],
-  description: 'AI assistant: a round "AI" button in the top menu instead of the side rail',
-  visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
-});
-
-/** The project's top bar drawn in the style of the Learn courses' bar. */
-export const courseToolbarFlag = defineFlag<boolean>({
-  key: 'course-toolbar',
-  defaultValue: false,
-  values: [true, false],
-  description: "Top bar drawn in the style of the Learn courses' bar",
-  visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
-});
-
-/** The top menu's links, all but the active one, on the page's grey rather than white. */
-export const greyMenuPillsFlag = defineFlag<boolean>({
-  key: 'grey-menu-pills',
-  defaultValue: false,
-  values: [true, false],
-  description: "Top menu: links on the page's grey instead of white",
-  visible: () => ['local', 'preview', 'staging'].includes(config.DEPLOYMENT_ENV),
-});
-
 /** E-model validation: the Validate workflow tab and its results under Data > Simulations. */
 export const emodelValidationFlag = defineFlag<boolean>({
   key: 'emodel-validation',
@@ -105,13 +70,9 @@ export const logbookFlag = defineFlag<boolean>({
 export const flags = [
   aiPanelStateFlag,
   circuitSimplificationFlag,
-  brainRegionSimulationFlag,
   debugFlag,
   learnFlag,
   learnHiddenCoursesFlag,
-  aiButtonFlag,
-  courseToolbarFlag,
-  greyMenuPillsFlag,
   emodelValidationFlag,
   logbookFlag,
 ] as const;

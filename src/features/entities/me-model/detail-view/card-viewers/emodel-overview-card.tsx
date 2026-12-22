@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { memo } from 'react';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
@@ -11,6 +11,7 @@ import {
   renderPreview,
 } from '@/entity-configuration/definitions/renderer';
 import CardContainer from '@/features/entities/me-model/detail-view/card-viewers/card-container';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { detailViewCardBorderClass } from '@/ui/segments/detail-view/variant-styles';
 import { classNames } from '@/util/utils';
 import { resolveExploreDetailsPageUrl } from '@/utils/url-builder';
@@ -35,10 +36,7 @@ function EModelOverviewCard({
 }: Props) {
   const searchParams = useSearchParams();
 
-  const params = useParams<{
-    virtualLabId?: string;
-    projectId?: string;
-  }>();
+  const params = useWorkspace();
 
   const getSelectUrlQueryParams = () => {
     const urlSearchParams = new URLSearchParams(searchParams?.toString());

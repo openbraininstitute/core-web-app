@@ -1,6 +1,7 @@
 export function IconDownloadFile() {
   return (
     <svg
+      aria-hidden="true"
       width="1.5em"
       height="1.5em"
       fill="currentColor"

@@ -5,6 +5,7 @@ import { Suspense, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { match } from 'ts-pattern';
 
+import { EntityTypeDict } from '@/api/entitycore/types';
 import {
   cardTypeOf,
   coreTypeOf,
@@ -15,18 +16,60 @@ import {
 import { lookOfType } from '@/features/logbook/editor/blocks/entity-look';
 import { EntityThumbnail } from '@/features/logbook/editor/blocks/entity-thumbnail';
 import { ViewerMessage } from '@/features/logbook/editor/blocks/viewer-3d/frame';
-import { useViewTarget, Viewer3d } from '@/features/logbook/editor/blocks/viewers-3d';
+import {
+  replayTypeOf,
+  SimulationReplay,
+  useViewTarget,
+  Viewer3d,
+} from '@/features/logbook/editor/blocks/viewers-3d';
 import { Bone } from '@/features/logbook/elements/skeletons';
 import { dateOf } from '@/features/logbook/helpers';
 import { useEntityDetail, useEntityPicker, useLogContext } from '@/features/logbook/log/context';
+import { CardView } from '@/features/logbook/types';
 import { DISMISSABLE_ATTRIBUTE } from '@/hooks/use-dismiss-on-outside-interaction';
 import { Icon, isIconName } from '@/ui/molecules/icon';
 import { cn } from '@/utils/css-class';
 
 import type { NodeViewProps } from '@tiptap/react';
+import type { IViewTarget, TCardView } from '@/features/logbook/types';
+import type { TIconName } from '@/ui/molecules/icon';
 
 const ACTION =
   'grid size-7 flex-none place-items-center rounded-full border-0 bg-transparent text-neutral-4 transition-colors duration-150 hover:bg-white hover:text-primary-9';
+
+interface IViewOption {
+  readonly view: TCardView;
+  readonly icon: TIconName;
+  /** The button's text while its view is shut, and while it is shown. */
+  readonly openLabel: string;
+  readonly closeLabel: string;
+}
+
+const MODEL_3D: IViewOption = {
+  view: CardView.Model,
+  icon: 'cube',
+  openLabel: 'View in 3D',
+  closeLabel: 'Close 3D',
+};
+const CIRCUIT: IViewOption = {
+  view: CardView.Model,
+  icon: 'circuit',
+  openLabel: 'Circuit',
+  closeLabel: 'Close circuit',
+};
+const REPLAY: IViewOption = {
+  view: CardView.Replay,
+  icon: 'simulation',
+  openLabel: 'Replay',
+  closeLabel: 'Close replay',
+};
+
+/** The buttons of a card: its 3D view, and for a simulation also its replay. */
+function viewsOf(target: IViewTarget | null, replayType: string | null): readonly IViewOption[] {
+  if (isNil(target)) return [];
+  if (isNil(replayType)) return [MODEL_3D];
+  return [target.type === EntityTypeDict.Circuit ? CIRCUIT : MODEL_3D, REPLAY];
+}
 
 export function EntityView({ node, selected, updateAttributes, deleteNode }: NodeViewProps) {
   const { project } = useLogContext();
@@ -40,7 +83,7 @@ export function EntityView({ node, selected, updateAttributes, deleteNode }: Nod
   const type = cardTypeOf(savedType, entity.data);
   const look = lookOfType(type);
   const known = isNotNil(entityConfigOf(type)) || isNotNil(routeOfType(type));
-  const [open3d, setOpen3d] = useState(false);
+  const [view, setView] = useState<TCardView>(CardView.Shut);
 
   const region = entity.data?.brain_region?.name ?? (known ? null : 'Not in this catalogue');
   const species = entity.data?.subject?.species?.name;
@@ -50,6 +93,8 @@ export function EntityView({ node, selected, updateAttributes, deleteNode }: Nod
   const missing = entity.isError || !known;
   const viewTarget = useViewTarget({ type, entityId, entity: entity.data, project });
   const target = entity.isError ? null : viewTarget;
+  const replayType = replayTypeOf(type);
+  const views = viewsOf(target, replayType);
   const openDetail = useEntityDetail();
   const hasDetail = isNotNil(openDetail) && isNotNil(coreTypeOf(type)) && !entity.isError;
 
@@ -153,28 +198,43 @@ export function EntityView({ node, selected, updateAttributes, deleteNode }: Nod
                 .otherwise(() => `Created by ${by ?? 'unknown'}${isNil(date) ? '' : ` · ${date}`}`)}
             </div>
             {isNotNil(target) ? (
-              <button
-                type="button"
-                className="mt-2 inline-flex h-8 items-center gap-1.5 self-start rounded-full border-0 px-3 text-[12.5px] font-bold text-white transition-[filter] duration-150 hover:brightness-110"
-                aria-pressed={open3d}
-                style={{ background: open3d ? 'var(--color-primary-9)' : look.colour }}
-                onClick={() => setOpen3d((o) => !o)}
-              >
-                <Icon name="cube" size={14} />
-                {open3d ? 'Close 3D' : 'View in 3D'}
-              </button>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {views.map((option) => {
+                  const on = view === option.view;
+                  return (
+                    <button
+                      key={option.view}
+                      type="button"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border-0 px-3 text-[12.5px] font-bold text-white transition-[filter] duration-150 hover:brightness-110"
+                      aria-pressed={on}
+                      style={{ background: on ? 'var(--color-primary-9)' : look.colour }}
+                      onClick={() => setView(on ? CardView.Shut : option.view)}
+                    >
+                      <Icon name={option.icon} size={14} />
+                      {on ? option.closeLabel : option.openLabel}
+                    </button>
+                  );
+                })}
+              </div>
             ) : null}
           </div>
         </div>
         {entity.isSuccess ? <EntityThumbnail entity={entity.data} project={project} /> : null}
       </div>
-      {open3d && isNotNil(target) ? (
-        <ErrorBoundary fallback={<ViewerMessage text="The 3D view can't be shown here." />}>
-          <Suspense fallback={<ViewerMessage text="Loading the 3D view…" />}>
-            <Viewer3d target={target} project={project} />
+      {isNil(target) || view === CardView.Shut ? null : (
+        <ErrorBoundary
+          key={view}
+          fallback={<ViewerMessage text="This view can't be shown here." />}
+        >
+          <Suspense fallback={<ViewerMessage text="Loading the view…" />}>
+            {view === CardView.Replay && isNotNil(replayType) ? (
+              <SimulationReplay type={replayType} entityId={entityId} project={project} />
+            ) : (
+              <Viewer3d target={target} project={project} />
+            )}
           </Suspense>
         </ErrorBoundary>
-      ) : null}
+      )}
     </NodeViewWrapper>
   );
 }

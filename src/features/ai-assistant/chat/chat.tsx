@@ -38,6 +38,8 @@ export interface ChatProps {
   threadId: string | undefined;
   onRefetchSuggestions?: (fn: () => void) => void;
   onClearSuggestions?: (fn: () => void) => void;
+  /** false while the panel is closed: no suggestions are fetched then */
+  open?: boolean;
 }
 
 export default function Chat({
@@ -45,6 +47,7 @@ export default function Chat({
   threadId,
   onRefetchSuggestions,
   onClearSuggestions,
+  open = true,
 }: ChatProps) {
   const assistant = useAiAssistant();
   const isEmptyThread = assistant.isEmptyThread.useValue();
@@ -64,9 +67,11 @@ export default function Chat({
     useServiceAiAgentSuggestionFromUserJourney(
       threadId ?? '',
       status,
-      !!(threadId && !isEmptyThread) // prevents suggestion refetch on navigation during active chat
+      !!(threadId && !isEmptyThread), // prevents suggestion refetch on navigation during active chat
+      open
     );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-sends the callbacks only when refetchSuggestions changes
   React.useEffect(() => {
     onRefetchSuggestions?.(refetchSuggestions);
     onClearSuggestions?.(clearSuggestions);
@@ -139,7 +144,7 @@ export default function Chat({
       });
     }
     prevSuggestionsRef.current = suggestions;
-  }, [suggestions, threadId, isEmptyThread, refContainer]);
+  }, [suggestions, threadId, isEmptyThread]);
 
   const hasUnresolvedApprovals = React.useMemo(
     () =>
@@ -166,6 +171,7 @@ export default function Chat({
   ]);
 
   // Clear active diff view when switching conversations
+  // biome-ignore lint/correctness/useExhaustiveDependencies: threadId resets the diff view on conversation switch
   React.useEffect(() => {
     setActiveDiffMessageId(null);
     clearDiffBarData();
@@ -315,6 +321,7 @@ export default function Chat({
           stop={stop}
           isUploading={!!pendingUserMessage}
           hasUnresolvedApprovals={hasUnresolvedApprovals}
+          open={open}
         />
       </div>
     </div>

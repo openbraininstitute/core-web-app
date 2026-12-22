@@ -1,0 +1,50 @@
+name: Media
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "public/media/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "public/media/**"
+  workflow_dispatch:
+
+concurrency:
+  group: media-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  upload:
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Set-up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Sign in to Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars[github.event_name == 'pull_request' && 'MEDIA_PREVIEW_UPLOAD_CLIENT_ID' || 'MEDIA_UPLOAD_CLIENT_ID'] }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Upload new files
+        run: node scripts/media/sync.mjs ${{ github.event_name == 'pull_request' && 'upload-preview' || 'upload' }}
+        env:
+          MEDIA_STORAGE_ACCOUNT: obicorewebmedia
+          MEDIA_CONTAINER: media

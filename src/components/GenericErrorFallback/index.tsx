@@ -8,7 +8,7 @@ import { cn } from '@/utils/css-class';
 import type { ReactNode } from 'react';
 
 interface Props {
-  error?: Error & { cause?: unknown };
+  error?: unknown;
   cls?: { container?: string; error?: string };
   showButtons?: boolean;
   customError?: string;
@@ -32,6 +32,14 @@ export function ErrorComponent({
   showButtons = true,
   children,
 }: Props) {
+  const message =
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof error.message === 'string'
+      ? error.message
+      : undefined;
+
   return (
     <div
       className={cn(
@@ -47,7 +55,7 @@ export function ErrorComponent({
 
         <div className={cn('text-primary-8 mb-2 w-full bg-white p-6', cls?.error)}>
           <h2 className="mb-2 text-sm font-medium select-none">DESCRIPTION</h2>
-          <p className="text-lg font-bold">{error?.message || customError}</p>
+          <p className="text-lg font-bold">{message || customError}</p>
         </div>
         {children}
         {showButtons && (

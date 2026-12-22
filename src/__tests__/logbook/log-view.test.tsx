@@ -353,6 +353,26 @@ test('a file opens as a tab over the pages; the log tab shows the pages again', 
   expect(data('main', 'artifacts')).toBe('');
 });
 
+test('a preview keeps the rail drawer open; opening for real reveals the editor', async () => {
+  const close = vi.fn();
+  render(
+    <LogRailContext.Provider value={{ ...railOf(), close }}>
+      <LogView {...props(null)} />
+    </LogRailContext.Provider>
+  );
+  near(['main', true]);
+  await screen.findByTestId('view-main');
+
+  act(() => propsOf('main').onOpenArtifact('fig.png', { preview: true }));
+  act(() => propsOf('main').onOpenPage(main, { preview: true }));
+  expect(close).not.toHaveBeenCalled();
+  expect(data('main', 'file')).toBe('');
+
+  act(() => propsOf('main').onOpenArtifact('fig.png'));
+  act(() => propsOf('main').onOpenPage(main));
+  expect(close).toHaveBeenCalledTimes(2);
+});
+
 test('a page deleted while near keeps its place, marked deleted, until it is scrolled away', async () => {
   const shown = render(<LogView {...props(null)} />);
   near(['main', true], ['a', true]);

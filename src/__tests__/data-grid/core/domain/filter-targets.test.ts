@@ -5,6 +5,7 @@ import {
   activeFilterTarget,
   availableFilterTargets,
   DEFAULT_FILTER_TARGET_ID,
+  filterKeepsSelection,
   hydrateFilterTargetIds,
   isFreeEntryTarget,
   resolveFilterTargets,
@@ -227,5 +228,22 @@ describe('hydrateFilterTargetIds — persisted entries predate targetId', () => 
     });
     expect(controller.store.getSnapshot().filters.species?.targetId).toBe('name');
     controller.dispose();
+  });
+});
+
+describe('filterKeepsSelection', () => {
+  const schema = {
+    id: 't',
+    getRowId: (r: { id: string }) => r.id,
+    columns: [
+      { id: 'scope', header: 'Scope', filter: { operators: ['in'], keepsSelection: true } },
+      { id: 'mtype', header: 'M-type', filter: { operators: ['in'] } },
+    ],
+  } as IGridSchema<{ id: string }>;
+
+  it('is true only for a column whose filter keeps the selection', () => {
+    expect(filterKeepsSelection(schema, 'scope')).toBe(true);
+    expect(filterKeepsSelection(schema, 'mtype')).toBe(false);
+    expect(filterKeepsSelection(schema, 'missing')).toBe(false);
   });
 });

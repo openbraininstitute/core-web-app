@@ -112,7 +112,7 @@ class SonataWorkerImpl {
         units: timeUnits,
       };
 
-      const [numTimesteps, numColumns] = dataDataset.shape;
+      const [numTimesteps, numColumns] = dataDataset.shape ?? [];
       if (!numTimesteps || !numColumns) continue;
 
       const elementIdsDataset = mappingGroup.get('element_ids');

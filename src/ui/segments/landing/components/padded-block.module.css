@@ -2,7 +2,6 @@ div.paddedBlock {
   --S: 800px;
   --M: 1200px;
   --L: 1600px;
-  --colM: var(0.5 * (var(--M) - var(--S)));
   --colM: var(0.5 * (var(--L) - var(--M)));
   padding: 0;
   margin: 0;

@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { showRestoreAtom } from '@/features/ai-assistant/message-item/collapsible-message/collapsible-message';
 import { presignedUrlCache } from '@/features/ai-assistant/message-item/storage-image-part';
-import { atomRateLimit } from '@/features/ai-assistant/state';
+import { atomContextTokens, atomRateLimit } from '@/features/ai-assistant/state';
 import { isPlainObject } from '@/features/scan-config/components/utils';
 import { findConfigKeyInState } from '@/features/scan-config/helpers';
 import { useAccessToken } from '@/hooks/useAccessToken';
@@ -27,7 +27,7 @@ import { serviceAiAgentThreadSuggestTitle, serviceAiAgentUrl } from '../api';
 import { uploadFilesAndCreateParts } from '../api/upload';
 import { AiAssistant, useAiAssistant } from '../assistant';
 import { fetchMessagesFromDB } from '../assistant/manager/message';
-import { isChatIdle } from '../helpers';
+import { hasToolOutput, isChatIdle } from '../helpers';
 
 import type { Config } from '@/features/scan-config/types';
 import type { AiAgentRateLimitEndpoint } from './rate-limit';
@@ -45,6 +45,7 @@ export function useServiceAiAgentChat(threadId: string) {
   const virtualLabId = useParamVirtualLabId();
   const projectId = useParamProjectId();
   const setRateLimit = useSetAtom(atomRateLimit);
+  const setContextTokens = useSetAtom(atomContextTokens);
   const setShowRestore = useSetAtom(showRestoreAtom);
 
   // Keep a ref to the latest token so the transport headers function
@@ -145,6 +146,7 @@ export function useServiceAiAgentChat(threadId: string) {
           reset_in: parseInt(resp.headers.get('x-ratelimit-reset') ?? '-1', 10),
         };
         setRateLimit(newRateLimit);
+
         return resp;
       },
     }),
@@ -158,6 +160,30 @@ export function useServiceAiAgentChat(threadId: string) {
       chat.setMessages(assistantInitialMessages);
     }
   }, [assistantInitialMessages, chat.setMessages]);
+
+  const latestMessagesRef = useRef(chat.messages);
+  const latestStatusRef = useRef(chat.status);
+  useEffect(() => {
+    latestMessagesRef.current = chat.messages;
+    latestStatusRef.current = chat.status;
+  }, [chat.messages, chat.status]);
+
+  /**
+   * Hands the conversation back to the store on unmount, so reopening the panel shows it.
+   * A reply cut off mid-stream is not kept: the thread is reloaded from the server instead.
+   */
+  useEffect(() => {
+    AiAssistant.reloadInterruptedThread(threadId);
+    return () => {
+      if (AiAssistant.threadId.get() !== threadId) return;
+      if (!isChatIdle(latestStatusRef.current)) {
+        AiAssistant.markReplyInterrupted(threadId);
+        return;
+      }
+      if (latestMessagesRef.current.length === 0) return;
+      AiAssistant.initialMessages.set(latestMessagesRef.current);
+    };
+  }, [threadId]);
 
   useEffect(() => {
     const lastMessage = chat.messages[chat.messages.length - 1];
@@ -177,11 +203,10 @@ export function useServiceAiAgentChat(threadId: string) {
     // Derive a stable ID for the invocation we found (if any).
     const invocationId = editstateResult?.toolCallId ?? null;
 
-    // If the messages array matches the initial load exactly, mark the
-    // latest invocation as processed so we don't re-handle it, but don't
-    // actually run the editstate logic (these are historical messages).
-    if (assistantInitialMessages.length === chat.messages.length) {
-      if (invocationId) lastProcessedInvocationIdRef.current = invocationId;
+    // An invocation that already had its result in the loaded messages is history:
+    // mark it as processed without running the editstate logic again.
+    if (invocationId && hasToolOutput(assistantInitialMessages, invocationId)) {
+      lastProcessedInvocationIdRef.current = invocationId;
       return;
     }
 
@@ -245,9 +270,32 @@ export function useServiceAiAgentChat(threadId: string) {
     setPreMessageConfig,
     setLastConfigUpdate,
     isLoadingMessages,
-    assistantInitialMessages.length,
+    assistantInitialMessages,
     jotaiStore,
   ]);
+
+  // Real, provider-reported input tokens for the last *completed* assistant
+  // turn, plus the budget the backend compresses against — both attached
+  // server-side via messageMetadata once that turn finishes (prod-ai#2).
+  // Filtered to messages that already carry usage so the ring keeps
+  // showing the previous turn's numbers while the next one streams in,
+  // instead of disappearing the moment a new (not-yet-finished) assistant
+  // message is appended.
+  useEffect(() => {
+    const lastAssistantMetadata = chat.messages
+      .filter(
+        (m) =>
+          m.role === 'assistant' &&
+          (m.metadata as { usage?: { inputTokens?: number } } | undefined)?.usage?.inputTokens !==
+            undefined
+      )
+      .at(-1)?.metadata as
+      | { usage?: { inputTokens?: number }; contextBudgetTokens?: number }
+      | undefined;
+    const used = lastAssistantMetadata?.usage?.inputTokens;
+    const budget = lastAssistantMetadata?.contextBudgetTokens;
+    setContextTokens(used !== undefined && budget !== undefined ? { used, budget } : null);
+  }, [chat.messages, setContextTokens]);
 
   useEffect(() => {
     setIsChatReady(isChatIdle(chat.status));
@@ -372,6 +420,9 @@ export function useServiceAiAgentChat(threadId: string) {
     });
   }, [chat.status, chat.error, sendMessage, stop]);
 
+  /** An unmounted chat streams nothing, so the store must not go on saying a reply is coming in. */
+  useEffect(() => () => AiAssistant.chat.status.set('ready'), []);
+
   useEffect(() => {
     if (chat.status === 'ready') {
       AiAssistant.chat.messages.set(chat.messages);
@@ -390,7 +441,7 @@ export function useServiceAiAgentChat(threadId: string) {
   };
 }
 
-export const configStateAtom = atom<Config>({});
+export const configStateAtom = atom<Config | null>({});
 export const isChatReadyAtom = atom(true);
 
 export function useAgentState(key: string | null, config?: Config) {

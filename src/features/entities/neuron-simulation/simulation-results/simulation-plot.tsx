@@ -98,15 +98,16 @@ export default function SimulationPlot({
 
   useEffect(() => {
     if (containerRef.current) setInViewRef(containerRef.current);
-  }, [containerRef, setInViewRef]);
+  }, [setInViewRef]);
 
   const onResize = useCallback(() => setPlotRevision((prev) => prev + 1), []);
   useResizeObserver(containerRef, onResize);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: plotData, title and yTitle reset the error state
   useEffect(() => {
     try {
       setError(false);
-    } catch (err) {
+    } catch {
       setError(true);
     }
   }, [plotData, title, yTitle]);

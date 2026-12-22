@@ -1,11 +1,11 @@
 import { CloseCircleTwoTone, LoadingOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { List } from 'antd';
-import { useParams } from 'next/navigation';
 import { useState } from 'react';
 
 import { getScientificArtifactPublicationLinks } from '@/api/entitycore/queries/general/scientific-artifact-publication-link';
 import { type TViewVariant, ViewVariant } from '@/constants';
+import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { EmptyInline } from '@/ui/molecules/feedback-card';
 import { detailViewValueClass } from '@/ui/segments/detail-view/variant-styles';
 import { Card } from '@/ui/segments/explore/circuit/elements/publication-item/card';
@@ -14,7 +14,6 @@ import { cn } from '@/utils/css-class';
 
 import type { TPublicationTypeDictionary } from '@/api/entitycore/types/entities/scientific-artifact-publication-link';
 import type { TRetrieveEntityOutput } from '@/entity-configuration/domain/requests';
-import type { WorkspaceContext } from '@/types/common';
 
 export function PerTypePublications({
   entity,
@@ -25,7 +24,7 @@ export function PerTypePublications({
   type: TPublicationTypeDictionary;
   variant?: TViewVariant;
 }) {
-  const { virtualLabId, projectId } = useParams<WorkspaceContext>();
+  const { virtualLabId, projectId } = useWorkspace();
   const [pagination, setPagination] = useState<{
     page: number;
     pageSize: number;

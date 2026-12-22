@@ -97,7 +97,23 @@ test('Files: folders first, then the files at the top; no document row, no synce
   fireEvent.click(row('runs/'));
   expect(rows('Files')).toContain('3:v.csv');
   fireEvent.click(row('v.csv'));
-  expect(calls.onOpenArtifact).toHaveBeenCalledWith('data/runs/v.csv');
+  expect(calls.onOpenArtifact).toHaveBeenCalledWith('data/runs/v.csv', undefined);
+});
+
+test('the arrow keys preview the file or section they step on; Enter opens it', () => {
+  const calls = show([heading(1, 'My log'), heading(2, 'Methods')], 'notes.txt');
+  fireEvent.keyDown(row('figures/'), { key: 'ArrowDown' });
+  expect(calls.onOpenArtifact).toHaveBeenLastCalledWith('notes.txt', { preview: true });
+  fireEvent.keyDown(row('notes.txt'), { key: 'Enter' });
+  expect(calls.onOpenArtifact).toHaveBeenLastCalledWith('notes.txt', undefined);
+  fireEvent.keyDown(row('notes.txt'), { key: 'ArrowUp' });
+  expect(calls.onOpenArtifact).toHaveBeenCalledTimes(2);
+
+  fireEvent.keyDown(row('My log'), { key: 'ArrowDown' });
+  const methods = headingsOf((editor as Editor).state.doc)[1];
+  expect(calls.onShow).toHaveBeenLastCalledWith(methods?.at, { preview: true });
+  fireEvent.keyDown(row('Methods'), { key: 'ArrowLeft' });
+  expect(calls.onShow).toHaveBeenLastCalledWith(0, { preview: true });
 });
 
 test('Files: a search keeps the files whose path matches, folders open and foldable; each file says its size', () => {
@@ -138,7 +154,7 @@ test('Outline: a click shows the heading and does not fold it; the arrow keys fo
   expect(rows('Outline')).toEqual(['1:My log', '2:Methods', '3:Setup']);
 
   fireEvent.click(row('Methods'));
-  expect(calls.onShow).toHaveBeenCalledWith(editor?.state.doc.child(0).nodeSize);
+  expect(calls.onShow).toHaveBeenCalledWith(editor?.state.doc.child(0).nodeSize, undefined);
   expect(rows('Outline')).toContain('3:Setup');
 
   fireEvent.keyDown(row('Methods'), { key: 'ArrowLeft' });

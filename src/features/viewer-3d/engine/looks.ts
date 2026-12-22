@@ -432,14 +432,20 @@ function shadeBumpsPerFragment(shader: THREE.WebGLProgramParametersWithUniforms)
       );
 }
 
-export function backgroundCss(look: Look, dark: boolean): string {
+/** The look's background, top and bottom, in the theme. */
+export function backgroundStops(look: Look, dark: boolean): [string, string] {
   const [top, bottom] = look.background[dark ? 'dark' : 'light'];
+  return [top, bottom];
+}
+
+export function backgroundCss(look: Look, dark: boolean): string {
+  const [top, bottom] = backgroundStops(look, dark);
   return `linear-gradient(${top}, ${bottom})`;
 }
 
 /** Whether light text and lines read better than dark over the look's background: SEM is black in either theme. */
 export function isDarkBackground(look: Look, dark: boolean): boolean {
-  const [top, bottom] = look.background[dark ? 'dark' : 'light'];
+  const [top, bottom] = backgroundStops(look, dark);
   const middle = chroma.mix(top, bottom, 0.5, 'rgb');
   return chroma.contrast(middle, '#fff') > chroma.contrast(middle, '#000');
 }

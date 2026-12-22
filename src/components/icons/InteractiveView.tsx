@@ -13,6 +13,7 @@ export default function InteractiveViewIcon({
 }: InteractiveViewIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={{
         ...style,

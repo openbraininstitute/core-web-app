@@ -10,7 +10,7 @@ import { collectFileEntries, makeAsset, makeEntityBase, pathsOf, readEntryText }
 import { resetDownloadBoundaryMocks } from '../mock-boundaries';
 
 const { downloadAssetMock, listDirectoryOfAssetsMock, getSessionMock } = vi.hoisted(() => {
-  const downloadAssetMock = vi.fn(async () => {
+  const downloadAssetMock = vi.fn(async (_params: { assetPath?: string }) => {
     const buffer = Buffer.from('asset-bytes');
     return new Response(buffer, { headers: { 'content-length': String(buffer.length) } });
   });

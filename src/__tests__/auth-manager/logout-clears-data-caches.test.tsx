@@ -58,6 +58,7 @@ describe('logging out', () => {
       'project-data:202611201:cache:em-cell-mesh-stand-in',
       'project-data:202611201:cache:ephys-nwb',
       'project-data:202611201:cache:ephys-nwb-assets',
+      'project-data:202611301:cache:spiny-morphology-pack',
     ]);
   });
 

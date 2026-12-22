@@ -127,6 +127,29 @@ describe('ScanConfigForm', () => {
     expect(setLoading).toHaveBeenLastCalledWith(false);
   });
 
+  it('generates a list saved without a name under the name the editor shows', async () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        targets: {
+          ui_element: 'block_single',
+          type: 'object',
+          properties: { neuron_ids: { ui_element: 'neuron_ids' } },
+        },
+      },
+    } as unknown as ConfigSchema;
+    const config = { targets: { neuron_ids: { elements: [1, 2] } } } as Config;
+    const { store, setCampaignId } = renderForm({ config, schema });
+
+    fireEvent.click(submitButton());
+
+    await waitFor(() => expect(setCampaignId).toHaveBeenCalledWith('campaign-1'));
+    expect(generateScanConfigCampaign.mock.calls[0]?.[0].config).toEqual({
+      targets: { neuron_ids: { type: 'NamedTuple', name: 'List 1', elements: [1, 2] } },
+    });
+    expect(store.getSnapshot()).toEqual(config);
+  });
+
   it('does not generate when Enter is pressed in a text input', () => {
     renderForm();
     const input = screen.getByLabelText('Campaign name');

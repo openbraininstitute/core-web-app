@@ -10,14 +10,14 @@ import { dataBrowseListingUsesBrainRegionHierarchy } from '@/api/entitycore/type
 import { BrainRegionDirection } from '@/api/entitycore/types/shared/request';
 import { isNotAuthorizedError } from '@/api/error';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
-import { DEFAULT_PAGE_SIZE, FACETS_ONLY_PAGE, WorkspaceSection } from '@/constants';
+import { DEFAULT_PAGE_SIZE, FACETS_ONLY_PAGE, WorkspaceScope, WorkspaceSection } from '@/constants';
 import { mergeOrderByWithOverride } from '@/entity-configuration/definitions/types';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import {
-  isEntitySelectableForWorkflow,
-  isWorkflowPickerSection,
-  workflowLifecycleRowClass,
-} from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
+  isEntitySelectableForActivity,
+  workflowBlockedRowClass,
+} from '@/entity-configuration/domain/workflow-eligibility';
+import { isWorkflowPickerSection } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
 import { PortalRegionBanner } from '@/features/brain-region-hierarchy/components/region-banner';
 import {
   speciesSelectionModeAtom,
@@ -30,6 +30,11 @@ import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
 // whose body imports THIS host; going through the barrel would form a module-init
 // cycle (the registry's definitions would see `undefined` for the circuit entry).
 import { getCellRenderers } from '@/features/data-grid/bindings/entitycore/cell-renderers';
+import {
+  isRowInOwnershipFilters,
+  withOwnershipColumns,
+  withoutOwnershipColumns,
+} from '@/features/data-grid/bindings/entitycore/columns/ownership';
 import { createEntitycorePagedDataSource } from '@/features/data-grid/bindings/entitycore/data-source.paged';
 import {
   createDefaultOperatorRegistry,
@@ -47,25 +52,25 @@ import {
   FACETS_STALE_MS,
   layoutKeyFor,
   selectionKeyFor,
+  useConnectedController,
   useGridStateSlice,
 } from '@/features/data-grid/react';
 import { AgGridRenderer, DATA_GRID_LOCALE_TEXT } from '@/features/data-grid/renderers/aggrid';
-import { useScope } from '@/ui/hooks/use-scope';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { EmptyInline } from '@/ui/molecules/feedback-card';
 import { GenericError } from '@/ui/molecules/generic-error';
 import { EntityDeleteButton } from '@/ui/segments/data-table/elements/delete-button';
 import { EntityDownloadButton } from '@/ui/segments/data-table/elements/download-button';
 import { EntityTypeSelector } from '@/ui/segments/data-table/elements/entity-selector';
-import { makeDataKey } from '@/ui/segments/data-table/elements/helpers';
+import { makeDataKey, makeListingStateKey } from '@/ui/segments/data-table/elements/helpers';
 import { DownloadPanel } from '@/ui/segments/explore/circuit/elements/download-panel';
+import { UploadDataButton } from '@/ui/segments/explore/upload-data-button';
 import { MiniDetailView } from '@/ui/segments/mini-detail-view';
 import {
   makeSelectEntityClickEvent,
   useMiniDetailView,
   useSelectEntityClickEvent,
 } from '@/ui/segments/mini-detail-view/event';
-import { WorkflowScopeTabs } from '@/ui/segments/workflows/elements/scope-selector';
 import { keyBuilder as workspaceKeyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 import { log } from '@/utils/logger';
@@ -75,6 +80,7 @@ import type { FC, ReactNode } from 'react';
 import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
 import type { EntityCoreIdentifiableNamed } from '@/api/entitycore/types/shared/global';
 import type { TAnyEntityGridDefinition } from '@/features/data-grid/bindings/entitycore';
+import type { IOwnershipRow } from '@/features/data-grid/bindings/entitycore/columns/ownership';
 import type {
   IGridDataSource,
   IGridState,
@@ -90,8 +96,9 @@ import type {
 import type { BrowseEntityScopeProps } from '@/features/views/listing/types';
 import type { IListingVariant } from '@/features/views/listing/variants/types';
 
-/** Module-level so the slice subscription's reader identity stays stable. */
+/** Module-level, so each slice subscription keeps one reader. */
 const selectFreeTextSearch = (state: IGridState): string => state.freeTextSearch;
+const selectFilters = (state: IGridState) => state.filters;
 
 export interface IBrowseEntityGridProps extends BrowseEntityScopeProps {
   definition: TAnyEntityGridDefinition;
@@ -126,6 +133,8 @@ export interface IEntityDataGridOverrides {
    * object identity rebuilds the controller.
    */
   extraFactors?: Readonly<Record<string, TGridContextValue>>;
+  /** replaces the bulk Download's archive with the page's own download of the picks */
+  onDownloadSelection?: (rows: EntityCoreIdentifiableNamed[]) => void;
 }
 
 export type TEntityDataGridProps = IBrowseEntityGridProps & IEntityDataGridOverrides;
@@ -153,6 +162,8 @@ export function EntityDataGrid({
   allowQuery = true,
   allowDownload,
   allowDelete,
+  allowUpload,
+  framed,
   requireSpeciesSelector,
   requireScopeSelector,
   requireEntityTypeSelector,
@@ -167,11 +178,13 @@ export function EntityDataGrid({
   expandColumn,
   extraEnabled,
   extraFactors,
+  onDownloadSelection,
   detailVariant,
 }: TEntityDataGridProps) {
   const { virtualLabId, projectId } = useWorkspace();
   const pathname = usePathname();
-  const { scope } = useScope({ defaultScope, clearOnDefault: false });
+  const scope =
+    defaultScope ?? (requireScopeSelector ? WorkspaceScope.Combined : WorkspaceScope.Public);
   const { selectedBrainRegion } = useWorkspaceHierarchyRegistry();
   const speciesSelectionMode = useAtomValue(speciesSelectionModeAtom);
   const workspaceSpecies = useAtomValue(workspaceHierarchySpeciesAtom);
@@ -197,14 +210,10 @@ export function EntityDataGrid({
   const brainRegionId = defaultBrainRegion ?? selectedBrainRegion?.id;
   const hasBrainRegion = Boolean(brainRegionId);
 
-  const { dataKey } = makeDataKey({
-    virtualLabId,
-    projectId,
-    section,
-    dataType,
-    scope,
-    id,
-  });
+  const { dataKey } = makeDataKey({ virtualLabId, projectId, section, dataType, scope, id });
+  // Data's saved filters are shared by every workspace; elsewhere this is `dataKey`
+  const stateKey = makeListingStateKey({ virtualLabId, projectId, section, dataType, scope, id });
+  const stateKeyIsShared = stateKey !== dataKey;
 
   // Publish the grid's filtered total under this dataKey so the data sidebar's
   // "x of y" counters follow the grid's filters/search. Cleared on unmount so a
@@ -242,19 +251,22 @@ export function EntityDataGrid({
   const pickerIsRowSelectable = mainTableProps?.isRowSelectable;
   const pickerHideSelectAll = mainTableProps?.hideSelectAll;
   const selectionScope = mainTableProps?.selectionScope ?? SelectionScope.Shared;
-  const applyLifecycleGating = isWorkflowPickerSection(section);
+  const applyWorkflowGating = isWorkflowPickerSection(section);
+  const workflowGate = useCallback(
+    (row: EntityCoreIdentifiableNamed) => isEntitySelectableForActivity(row, section),
+    [section]
+  );
   const pickerSelection = useMemo<
     IDataGridSelection<EntityCoreIdentifiableNamed> | undefined
   >(() => {
     if (!selectionType || !onRowsSelected) return undefined;
-    // a row is selectable only if every active gate allows it: the workflow lifecycle gate
-    // (picker sections) and the caller's cap predicate (capped fields). Rows here always carry
-    // `lifecycle_status`, so the lifecycle gate reads it directly off the row.
-    const lifecycleGate = applyLifecycleGating ? isEntitySelectableForWorkflow : undefined;
+    // a row is selectable only if every active gate allows it: the workflow gate (picker
+    // sections: lifecycle, and on Simulate the circuit size) and the caller's cap predicate.
+    const gate = applyWorkflowGating ? workflowGate : undefined;
     const composedIsRowSelectable =
-      lifecycleGate && pickerIsRowSelectable
-        ? (row: EntityCoreIdentifiableNamed) => lifecycleGate(row) && pickerIsRowSelectable(row)
-        : (lifecycleGate ?? pickerIsRowSelectable);
+      gate && pickerIsRowSelectable
+        ? (row: EntityCoreIdentifiableNamed) => gate(row) && pickerIsRowSelectable(row)
+        : (gate ?? pickerIsRowSelectable);
     return {
       mode: selectionType === 'radio' ? SelectionMode.Single : SelectionMode.Multi,
       selectedRows: controlledSelectedRows,
@@ -266,7 +278,8 @@ export function EntityDataGrid({
     selectionType,
     onRowsSelected,
     controlledSelectedRows,
-    applyLifecycleGating,
+    applyWorkflowGating,
+    workflowGate,
     pickerIsRowSelectable,
     pickerHideSelectAll,
   ]);
@@ -274,12 +287,12 @@ export function EntityDataGrid({
   const composedGetRowClass = useCallback(
     (row: EntityCoreIdentifiableNamed) => {
       const pluginClass = getRowClass?.(row);
-      const lifecycleClass = applyLifecycleGating ? workflowLifecycleRowClass(row) : undefined;
-      return cn(pluginClass, lifecycleClass) || undefined;
+      const workflowClass = applyWorkflowGating ? workflowBlockedRowClass(row, section) : undefined;
+      return cn(pluginClass, workflowClass) || undefined;
     },
-    [getRowClass, applyLifecycleGating]
+    [getRowClass, applyWorkflowGating, section]
   );
-  const resolvedGetRowClass = getRowClass || applyLifecycleGating ? composedGetRowClass : undefined;
+  const resolvedGetRowClass = getRowClass || applyWorkflowGating ? composedGetRowClass : undefined;
 
   const speciesKey = isAllSpeciesMode ? 'all' : workspaceSpecies?.hierarchId;
   const controller = useMemo(
@@ -293,23 +306,25 @@ export function EntityDataGrid({
           species: speciesKey,
           factors: extraFactors,
         },
-        instanceKey: dataKey,
-        // The session slice is keyed by the full `dataKey`, but the layout slice by
-        // section + entity type only, so a layout is shared across projects/scopes. The
-        // selection slice drops the scope too, which is what carries the basket across a
-        // scope toggle — and it does so at construction, so the store is never observed
-        // empty mid-swap.
+        instanceKey: stateKey,
+        // The session slice is keyed by `stateKey` (no workspace in Data, so filters follow
+        // the user across projects, the page reset in another one), the layout slice by
+        // section + entity type only. The selection slice keeps the workspace, since its
+        // rows belong to one project, but drops the scope, which carries the basket across a
+        // scope toggle — at construction, so the store is never observed empty mid-swap.
         persistence: createDefaultPersistence(
           layoutKeyFor(section, dataType),
           selectionScope === SelectionScope.Shared
             ? selectionKeyFor({ section, dataType, virtualLabId, projectId, id })
-            : undefined
+            : undefined,
+          stateKeyIsShared ? `${virtualLabId}/${projectId}` : undefined
         ),
         defaultPageSize: DEFAULT_PAGE_SIZE,
       }),
     [
       definition,
-      dataKey,
+      stateKey,
+      stateKeyIsShared,
       dataType,
       section,
       scope,
@@ -321,7 +336,7 @@ export function EntityDataGrid({
       id,
     ]
   );
-  useEffect(() => controller.connect(), [controller]);
+  useConnectedController(controller);
 
   const handleSearch = useCallback(
     (text: string) =>
@@ -333,6 +348,7 @@ export function EntityDataGrid({
   );
 
   const freeTextSearch = useGridStateSlice(controller, selectFreeTextSearch);
+  const filters = useGridStateSlice(controller, selectFilters);
 
   const extraOrderBy = extraQueryParams?.order_by;
   const defaultDataSource = useMemo(
@@ -385,7 +401,7 @@ export function EntityDataGrid({
     return {
       ...brainRegionQuery,
       ...extras,
-      ...getWorkspaceScopeFilters(scope, { virtualLabId, projectId }),
+      ...(requireScopeSelector ? {} : getWorkspaceScopeFilters(scope, { virtualLabId, projectId })),
       // Merged last so a plugin can override; these participate in the query key.
       ...extraParams,
     };
@@ -395,6 +411,7 @@ export function EntityDataGrid({
     hasBrainRegion,
     brainRegionId,
     extraQueryParams,
+    requireScopeSelector,
     scope,
     virtualLabId,
     projectId,
@@ -457,12 +474,6 @@ export function EntityDataGrid({
   }, [definition, entity, virtualLabId, projectId]);
   const detail = detailOverride ?? schemaDetail;
 
-  // `compact` is the grid-scoped height opt-in: both pickers are taller than the
-  // h-10 search pill elsewhere, and inside one toolbar row they must agree with it.
-  const toolbarScope = useMemo<ReactNode>(
-    () => (requireScopeSelector ? <WorkflowScopeTabs compact className="max-w-max" /> : undefined),
-    [requireScopeSelector]
-  );
   const toolbarBrainRegion = useMemo<ReactNode>(
     () =>
       requireSpeciesSelector ? (
@@ -481,7 +492,9 @@ export function EntityDataGrid({
         id={`data-table-container-${dataType}`}
         data-testid="data-table-container"
         className={cn(
-          'h-full min-h-0 w-full min-w-0 overflow-hidden rounded-2xl [grid-area:body]',
+          'h-full min-h-0 w-full min-w-0 rounded-2xl [grid-area:body]',
+          // a framed table clips itself, and clipping here would cut off its card's edge
+          framed ? 'overflow-visible' : 'overflow-hidden',
           classNames?.container
         )}
       >
@@ -495,6 +508,7 @@ export function EntityDataGrid({
           params={params}
           enabled={enabled}
           facets={externalFacets}
+          facetsUnavailable={facetsQueryFn ? facetsQuery.isError && !facetsQuery.data : undefined}
           detail={detail}
           getRowClass={resolvedGetRowClass}
           expandColumn={expandColumn}
@@ -505,10 +519,11 @@ export function EntityDataGrid({
           noRowsOverlay={
             detailVariant && <EmptyInline message={DATA_GRID_LOCALE_TEXT.noRowsToShow} />
           }
-          activeRowId={activeRowId}
+          activeRowId={mdv ? activeRowId : undefined}
           selection={pickerSelection}
+          framed={framed}
           toolbarSlots={{
-            scope: toolbarScope,
+            action: allowUpload ? <UploadDataButton compact entityType={dataType} /> : undefined,
             brainRegion: toolbarBrainRegion,
             entityType: requireEntityTypeSelector?.enabled ? (
               <EntityTypeSelector
@@ -525,7 +540,8 @@ export function EntityDataGrid({
             ...extraToolbarSlots,
           }}
           renderBulkActions={({ selectedRows, selectedCount, clearSelection, deselectRows }) => (
-            // Buttons only — the "N selected" count and Clear live in the footer. Each
+            // Buttons only: framed, the grid keeps them beside Upload data with a clear icon,
+            // otherwise the "N selected" count and Clear live in the footer. Each
             // badge shows what ITS action will touch: Download takes the whole basket, so
             // it gets `selectedCount`; Delete can only reach this project's rows, so it
             // counts those itself rather than promising a number it will not deliver.
@@ -538,6 +554,7 @@ export function EntityDataGrid({
                   dataType={dataType}
                   clearSelectedRows={clearSelection}
                   workspace={{ virtualLabId, projectId }}
+                  onDownload={onDownloadSelection}
                 />
               )}
               {allowDelete && (
@@ -548,6 +565,12 @@ export function EntityDataGrid({
                   clearSelectedRows={clearSelection}
                   deselectRows={deselectRows}
                   workspace={{ virtualLabId, projectId }}
+                  // a selection keeps rows the filters now hide, and the confirm lists them apart
+                  isRowShown={
+                    requireScopeSelector
+                      ? (row) => isRowInOwnershipFilters(row as IOwnershipRow, filters, projectId)
+                      : undefined
+                  }
                 />
               )}
             </div>
@@ -610,12 +633,15 @@ export function EntityDataGrid({
  * selection); workflow surfaces and pickers get the plain shared template.
  */
 export function BrowseEntityGrid(props: IBrowseEntityGridProps) {
-  const { plugin } = props.definition;
+  const definition = props.requireScopeSelector
+    ? withOwnershipColumns(props.definition)
+    : withoutOwnershipColumns(props.definition);
   const isExplore =
     (props.section ?? WorkspaceSection.Data) === WorkspaceSection.Data &&
     !props.mainTableProps?.selectionType;
-  const Body: FC<IBrowseEntityGridProps> = plugin && isExplore ? plugin.Body : EntityDataGrid;
-  return <Body {...props} />;
+  const Body: FC<IBrowseEntityGridProps> =
+    definition.plugin && isExplore ? definition.plugin.Body : EntityDataGrid;
+  return <Body {...props} definition={definition} />;
 }
 
 /** Listing-level error UX, with a dedicated NOT_AUTHORIZED message. */

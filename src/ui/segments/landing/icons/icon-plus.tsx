@@ -1,6 +1,7 @@
 export function IconPlus() {
   return (
     <svg
+      aria-hidden="true"
       width="1em"
       height="1em"
       viewBox="0 0 14 14"

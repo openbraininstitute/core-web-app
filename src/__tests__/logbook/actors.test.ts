@@ -38,6 +38,7 @@ test('a stored agent writer is an agent', () => {
   });
   expect(agent).toMatchObject({ name: 'u-claude', agent: true, initials: 'U' });
   expect(agentActor('bob-claude').initials).toBe('BO');
+  expect(agentActor('Jean-Denis Courcol (claude-code) 2').initials).toBe('JD');
 });
 
 test('an agent keeps the person it works for, and never shares that person’s key', () => {

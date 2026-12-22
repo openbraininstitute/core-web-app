@@ -1,7 +1,7 @@
 'use client';
 
 import { AgGridReact } from 'ag-grid-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { dropPinnedColumns, GridActionType, reconcileColumnOrder } from '@/features/data-grid/core';
 import { GridLoaderOverlay } from '@/features/data-grid/react/grid-loader';
@@ -23,6 +23,7 @@ import {
 } from '@/features/data-grid/renderers/aggrid/fit-columns';
 import { isInteractiveClick } from '@/features/data-grid/renderers/aggrid/interactive-target';
 import { registerDataGridModules } from '@/features/data-grid/renderers/aggrid/register-modules';
+import { useRowClassRedraw } from '@/features/data-grid/renderers/aggrid/row-class-redraw';
 import { useRowHoverCard } from '@/features/data-grid/renderers/aggrid/row-hover-card';
 import { mergePageSelection } from '@/features/data-grid/renderers/aggrid/selection';
 import {
@@ -78,6 +79,7 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
     state,
     loading,
     facets,
+    facetsUnavailable,
     operators,
     cellRenderers,
     detail,
@@ -99,6 +101,16 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
   // AG Grid is client-only: render a sized placeholder until mounted, or hydration breaks.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+
+  // ag-grid-react builds its grid in a ref callback that keeps the first render's props. A page
+  // Next.js Cache Components kept hidden re-attaches that ref when shown and gets a grid built
+  // from them, so a column hidden since then shows again: remount it with the current props.
+  const [gridKey, setGridKey] = useState(0);
+  const shownBefore = useRef(false);
+  useLayoutEffect(() => {
+    if (shownBefore.current) setGridKey((key) => key + 1);
+    shownBefore.current = true;
+  }, []);
 
   const apiRef = useRef<GridApi<TDisplayRow<Row>> | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -219,16 +231,25 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
   );
 
   const context = useMemo<IAgGridContext<Row>>(
-    () => ({ controller, operators, facets, cellRenderers, detail, watchFittedCell }),
-    [controller, operators, facets, cellRenderers, detail, watchFittedCell]
+    () => ({
+      controller,
+      operators,
+      facets,
+      facetsUnavailable,
+      cellRenderers,
+      detail,
+      watchFittedCell,
+    }),
+    [controller, operators, facets, facetsUnavailable, cellRenderers, detail, watchFittedCell]
   );
 
   // AG Grid does not re-render header components when `context` changes, so headers would
-  // read a stale, facet-less context. Refresh them whenever facets arrive.
+  // read a stale, facet-less context. Refresh them whenever the facets or their state change.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refresh when either one changes
   useEffect(() => {
     const api = apiRef.current;
-    if (facets && api && !api.isDestroyed()) api.refreshHeader();
-  }, [facets]);
+    if (api && !api.isDestroyed()) api.refreshHeader();
+  }, [facets, facetsUnavailable]);
 
   // `getRowStyle` is only re-evaluated on redraw, so force one when the active row changes.
   // biome-ignore lint/correctness/useExhaustiveDependencies: activeRowId is the trigger, not read in the body
@@ -308,8 +329,12 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              paddingLeft: 0,
+              paddingRight: 1,
             },
-            headerClass: 'flex items-center justify-center',
+            cellClass: '[&_.ag-selection-checkbox]:mr-0!',
+            headerClass:
+              'flex items-center justify-center pr-px! pl-0! [&_.ag-header-cell-comp-wrapper]:hidden [&_.ag-header-select-all]:mr-0!',
           }
         : undefined,
     [selectionEnabled, selectionSpec?.columnWidth]
@@ -465,11 +490,17 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
   );
 
   // Optional per-row class (e.g. hierarchy gray-out); never applied to detail rows.
-  const rowClass = useCallback(
-    (p: RowClassParams<TDisplayRow<Row>>): string | undefined =>
-      getRowClass && p.data != null && !isDetailRow(p.data) ? getRowClass(p.data) : undefined,
+  const rowClassOf = useMemo(
+    () =>
+      getRowClass &&
+      ((data: TDisplayRow<Row>) => (isDetailRow(data) ? undefined : getRowClass(data))),
     [getRowClass]
   );
+  const rowClass = useCallback(
+    (p: RowClassParams<TDisplayRow<Row>>) => (p.data == null ? undefined : rowClassOf?.(p.data)),
+    [rowClassOf]
+  );
+  const redrawChangedRowClasses = useRowClassRedraw(apiRef, rowClassOf);
 
   if (!mounted) return <div className="ag-data-grid h-full min-h-0 w-full" />;
 
@@ -482,6 +513,7 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
       }`}
     >
       <AgGridReact<TDisplayRow<Row>>
+        key={gridKey}
         theme={dataGridTheme}
         localeText={DATA_GRID_LOCALE_TEXT}
         defaultColDef={DEFAULT_COL_DEF}
@@ -501,6 +533,8 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
         // context change is appended after every other column (off-screen, i.e. "gone")
         // until reload. It would equally defeat `movable: false`.
         animateRows={false}
+        // the thin scroll bars globals.css gives AG's scroll viewports
+        scrollbarWidth={8}
         headerHeight={48}
         getRowHeight={getRowHeight}
         isFullWidthRow={(p) => isDetailRow(p.rowNode.data)}
@@ -511,11 +545,14 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
         onGridReady={(e: GridReadyEvent<TDisplayRow<Row>>) => {
           apiRef.current = e.api;
           applySelection();
+          redrawChangedRowClasses();
+          e.api.refreshHeader();
         }}
         onFirstDataRendered={fitColumns}
         onGridSizeChanged={fitColumns}
         onRowDataUpdated={() => {
           applySelection();
+          redrawChangedRowClasses();
           fitColumns();
         }}
         onColumnMoved={onColumnMoved}

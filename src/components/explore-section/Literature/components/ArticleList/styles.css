@@ -1,6 +1,7 @@
 @reference "../../../../../styles/globals.css";
 
 .article-list-scrollbar {
+  /* biome-ignore lint/correctness/noUnknownFunction: Tailwind theme() is resolved at build time */
   scrollbar-color: theme("colors.primary.8") #f0f0f0;
 }
 

@@ -8,6 +8,7 @@ type ResetIconProps = {
 export default function ResetIcon({ className, style }: ResetIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={style}
       width="10"

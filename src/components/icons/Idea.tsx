@@ -11,6 +11,7 @@ type IconProps = {
 export default function IconIdea({ className, fill = 'currentColor', size = '1.5em' }: IconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={classNames(styles.icon, className)}
       viewBox="0 0 24 24"
       style={{

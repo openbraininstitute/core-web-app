@@ -12,7 +12,7 @@ import type {
   ConfigObject,
   ConfigSchema,
   ConfigValue,
-  TBlock,
+  TBlockSchema,
 } from '@/features/scan-config/types';
 
 export type ResolvedNeuronSet = {
@@ -75,7 +75,7 @@ function stableStringify(value: unknown): string {
 }
 
 function getDependentManipulationFields(
-  blockSchema: TBlock | null,
+  blockSchema: TBlockSchema | null,
   sourceField: string,
   state: ConfigObject
 ) {
@@ -107,7 +107,7 @@ function clearSourceReferenceAndDependents({
   sourceField,
 }: {
   state: ConfigObject;
-  blockSchema: TBlock | null;
+  blockSchema: TBlockSchema | null;
   rootKey: string;
   sourceField: string;
 }) {
@@ -132,7 +132,7 @@ function clearDeletedReferencesInState({
   deletedBlockName,
 }: {
   state: ConfigObject;
-  blockSchema: TBlock | null;
+  blockSchema: TBlockSchema | null;
   rootKey: string;
   deletedBlockDictionaryName: string;
   deletedBlockName: string;

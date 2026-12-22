@@ -135,6 +135,10 @@ export function Setup() {
           <Form.Item
             name={['setup', 'location', 'x']}
             required={false}
+            dependencies={[
+              ['setup', 'location', 'y'],
+              ['setup', 'location', 'z'],
+            ]}
             validateTrigger={['onChange', 'onBlur']}
             rules={[
               {
@@ -152,6 +156,10 @@ export function Setup() {
           <Form.Item
             name={['setup', 'location', 'y']}
             required={false}
+            dependencies={[
+              ['setup', 'location', 'x'],
+              ['setup', 'location', 'z'],
+            ]}
             validateTrigger={['onChange', 'onBlur']}
             rules={[
               {
@@ -169,6 +177,10 @@ export function Setup() {
           <Form.Item
             name={['setup', 'location', 'z']}
             required={false}
+            dependencies={[
+              ['setup', 'location', 'x'],
+              ['setup', 'location', 'y'],
+            ]}
             validateTrigger={['onChange', 'onBlur']}
             rules={[
               {

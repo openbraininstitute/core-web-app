@@ -7,6 +7,7 @@ export default function CloseIcon({
 }) {
   return (
     <svg
+      aria-hidden="true"
       width="129"
       height="129"
       viewBox="0 0 129 129"

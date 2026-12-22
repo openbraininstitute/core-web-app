@@ -1,6 +1,6 @@
 'use client';
 
-import { RiArrowDownSLine, RiArrowRightSLine, RiCheckFill, RiFileCopyLine } from '@remixicon/react';
+import { RiArrowUpSLine, RiCheckFill, RiFileCopyLine } from '@remixicon/react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { usePathname } from 'next/navigation';
@@ -19,6 +19,7 @@ import {
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { useOnClickOutside } from '@/hooks/useOnClickOutside';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
+import { useIsProjectAccessGranted } from '@/ui/hooks/use-project-access';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import {
@@ -29,8 +30,13 @@ import {
   type WorkspaceActionType,
 } from '@/ui/segments/workspaces/space-manager/event';
 import { GhostRoundedIconButton } from '@/ui/segments/workspaces/space-manager/sections/elements';
+import {
+  useCloseSpaceSwitcherEvent,
+  useOpenSpaceSwitcherEvent,
+} from '@/ui/segments/workspaces/space-switcher/event';
 import { Item } from '@/ui/segments/workspaces/space-switcher/item';
 import { isInsideContentModal } from '@/ui/segments/workspaces/space-switcher/outside-click';
+import { ToolbarTooltip } from '@/ui/segments/workspaces/toolbar-tooltip';
 import { keyBuilder as userKeyBuilder } from '@/ui/use-query-keys/user';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
@@ -59,6 +65,7 @@ export function resolveCurrentProjectName({
 export function SpaceSwitcher({ className }: Props) {
   const breakpoint = useDefaultBreakpoint();
   const { virtualLabId, projectId } = useWorkspace();
+  const isAccessGranted = useIsProjectAccessGranted();
   const workspaceProjectList = { virtualLabId: virtualLabId ?? '' };
   const activeWorkspace = {
     virtualLabId: virtualLabId ?? '',
@@ -128,7 +135,7 @@ export function SpaceSwitcher({ className }: Props) {
       // TODO: do not fetch by fixed page_size
       // make it loop through pages until it gets all projects
       await listProjects({ ...workspaceProjectList, pagination: { page: 1, page_size: 40 } }),
-    enabled: !!virtualLabId,
+    enabled: !!virtualLabId && isAccessGranted,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
   });
@@ -157,6 +164,7 @@ export function SpaceSwitcher({ className }: Props) {
     e.stopPropagation();
     if (!virtualLabId || !projectId) return;
     setIsExpanded(true);
+    if (breakpoint === 'mobile') return;
     makeTriggerWorkspaceConfigurationClickEvent({
       on: true,
       type: WorkspaceActions.ProjectPreview,
@@ -224,7 +232,7 @@ export function SpaceSwitcher({ className }: Props) {
   const { data: activeProject, isLoading: activeProjectLoading } = useQuery({
     queryKey: keyBuilder.getWorkspace(activeWorkspace),
     queryFn: () => getProject(activeWorkspace),
-    enabled: !!virtualLabId && !!projectId,
+    enabled: !!virtualLabId && !!projectId && isAccessGranted,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
   });
@@ -237,7 +245,9 @@ export function SpaceSwitcher({ className }: Props) {
 
   const currentProjectLabel = currentProjectName ?? (projectId ? 'Project' : 'Select project');
   const isCurrentProjectLoading =
-    !!projectId && !currentProjectName && (projectsLoading || activeProjectLoading);
+    !!projectId &&
+    !currentProjectName &&
+    (!isAccessGranted || projectsLoading || activeProjectLoading);
 
   // Modals are decoupled from the panel: opening/closing a modal only tracks
   // which trigger is active (for elevation + selection state); it never
@@ -292,14 +302,8 @@ export function SpaceSwitcher({ className }: Props) {
     setIsExpanded(false);
   }, []);
 
-  const onTogglePanel = (e: React.MouseEvent<HTMLElement>) => {
-    e.stopPropagation();
-    if (isExpanded) {
-      collapsePanel();
-    } else {
-      setIsExpanded(true);
-    }
-  };
+  useOpenSpaceSwitcherEvent(() => setIsExpanded(true));
+  useCloseSpaceSwitcherEvent(collapsePanel);
 
   const pathname = usePathname();
   const previousPathnameRef = useRef(pathname);
@@ -344,7 +348,7 @@ export function SpaceSwitcher({ className }: Props) {
 
   return (
     <div
-      className={cn('relative flex items-start justify-center gap-1.5', {
+      className={cn('relative flex max-w-full min-w-0 items-start justify-center gap-1.5', {
         'z-1001': boardModalOpen,
       })}
     >
@@ -364,8 +368,7 @@ export function SpaceSwitcher({ className }: Props) {
                 isExpanded,
             },
             {
-              'bg-background hover:shadow-sm border-neutral-2 rounded-full border text-gray-700':
-                !isExpanded,
+              'hover:bg-neutral-1 rounded-xl border border-transparent text-gray-700': !isExpanded,
             },
             { 'h-12': breakpoint === 'xl' }
           )}
@@ -376,67 +379,76 @@ export function SpaceSwitcher({ className }: Props) {
             onClick={onUserClick}
             active={profileActive}
             hidden={userStatus !== 'authenticated' || userLoading}
+            expanded={isExpanded}
           />
           {!virtualLabId ? (
             <span className="text-gray-500">Select virtual lab</span>
           ) : (
             <>
-              {labsLoading || myLabLoading ? (
-                <Skeleton className="h-4 w-16 rounded-full" />
-              ) : (
-                <button
-                  type="button"
-                  id="current-virtual-lab-name"
-                  data-testid="current-virtual-lab-name"
-                  onClick={onVlabBannerClick}
-                  title={currentVirtualLabName}
-                  className={cn(
-                    'group flex h-7 max-w-28 shrink-0 items-center overflow-hidden rounded-full px-2 transition-colors select-none',
-                    { 'bg-primary-9! text-white': vlabSegmentActive }
-                  )}
-                >
-                  <h3
-                    className={cn('min-w-0 truncate font-medium group-hover:font-bold', {
-                      'text-white!': vlabSegmentActive,
-                      'text-primary-9': !vlabSegmentActive,
-                    })}
+              <div className="flex min-w-0 flex-col items-start justify-center">
+                {labsLoading || myLabLoading ? (
+                  <Skeleton className="h-4 w-16 rounded-full" />
+                ) : (
+                  <ToolbarTooltip
+                    label={currentVirtualLabName ?? ''}
+                    hidden={isExpanded}
+                    truncatedOnly
                   >
-                    {currentVirtualLabName}
-                  </h3>
-                </button>
-              )}
-              <RiArrowRightSLine className="text-primary-8 size-5 shrink-0" />
-              {isCurrentProjectLoading ? (
-                <Skeleton className="h-5 w-24 flex-1 rounded-full" />
-              ) : (
+                    <button
+                      type="button"
+                      id="current-virtual-lab-name"
+                      data-testid="current-virtual-lab-name"
+                      aria-expanded={isExpanded}
+                      onClick={onVlabBannerClick}
+                      className={cn(
+                        'group flex h-[18px] max-w-full shrink-0 items-center overflow-hidden rounded-md px-1.5 transition-colors select-none max-md:hidden',
+                        { 'bg-primary-9! text-white': vlabSegmentActive }
+                      )}
+                    >
+                      <h3
+                        className={cn(
+                          'min-w-0 truncate text-[12px] leading-[16px] font-medium group-hover:underline',
+                          vlabSegmentActive ? 'text-white!' : 'text-neutral-4'
+                        )}
+                      >
+                        {currentVirtualLabName}
+                      </h3>
+                    </button>
+                  </ToolbarTooltip>
+                )}
+                {isCurrentProjectLoading ? (
+                  <Skeleton className="h-5 w-24 rounded-full" />
+                ) : (
+                  <ToolbarTooltip label={currentProjectLabel} hidden={isExpanded} truncatedOnly>
+                    <button
+                      type="button"
+                      id="current-project-name"
+                      data-testid="current-project-name"
+                      aria-expanded={isExpanded}
+                      onClick={onProjectBannerClick}
+                      className={cn(
+                        'max-w-full min-w-0 truncate rounded-md px-1.5 text-left text-[14px] leading-[19px] font-bold transition-colors',
+                        projectSegmentActive
+                          ? 'bg-primary-9! text-white'
+                          : 'text-primary-9 hover:underline'
+                      )}
+                    >
+                      {currentProjectLabel}
+                    </button>
+                  </ToolbarTooltip>
+                )}
+              </div>
+              {isExpanded && (
                 <button
                   type="button"
-                  id="current-project-name"
-                  data-testid="current-project-name"
-                  onClick={onProjectBannerClick}
-                  title={currentProjectLabel}
-                  className={cn(
-                    'min-w-0 flex-1 truncate rounded-full px-3 py-1 text-left font-bold transition-colors',
-                    projectSegmentActive
-                      ? 'bg-primary-9! text-white'
-                      : 'text-primary-9 hover:underline'
-                  )}
+                  aria-label="Close workspace panel"
+                  data-testid="toggle-workspace-panel"
+                  className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-full"
+                  onClick={collapsePanel}
                 >
-                  {currentProjectLabel}
+                  <RiArrowUpSLine className="text-primary-9 size-5" />
                 </button>
               )}
-              <motion.button
-                type="button"
-                aria-label="toggle-workspace-panel"
-                data-testid="toggle-workspace-panel"
-                animate={{ rotate: isExpanded ? 180 : 0 }}
-                transition={{ duration: 0.15, ease: 'easeOut' }}
-                className="bg-transparent group flex size-8 shrink-0 items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-40"
-                onClick={onTogglePanel}
-                disabled={boardModalOpen}
-              >
-                <RiArrowDownSLine className="text-primary-9 size-5" />
-              </motion.button>
             </>
           )}
         </div>
@@ -450,9 +462,10 @@ export function SpaceSwitcher({ className }: Props) {
               exit={{ opacity: 0, scaleY: 0.95 }}
               transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
               className={cn(
-                'border-neutral-2 absolute top-full left-0 z-50 w-full overflow-hidden rounded-tr-lg rounded-b-2xl border border-t-0 bg-white',
-                'relative flex flex-col pt-1 pb-2 shadow-2xl',
+                'border-neutral-2 absolute top-full left-0 z-50 w-full overflow-hidden md:min-w-[26rem] rounded-tr-lg rounded-b-2xl border border-t-0 bg-white',
+                'flex flex-col pt-1 pb-2 shadow-2xl',
                 'h-full max-h-[calc(100vh-5.5rem)] min-h-[calc(100vh-5.5rem)]',
+                'max-md:fixed max-md:inset-x-2 max-md:top-14 max-md:h-[70vh] max-md:min-h-0 max-md:w-auto',
                 { 'rounded-t-none': isExpanded }
               )}
             >
@@ -537,31 +550,32 @@ function UserIconButton({
   onClick,
   active,
   hidden,
+  expanded,
 }: {
   username?: string;
   onClick: () => void;
   active?: boolean;
   hidden?: boolean;
+  expanded: boolean;
 }) {
   if (hidden) return null;
 
   return (
-    <button
-      type="button"
-      id="user-profile-button"
-      data-testid="user-profile-button"
-      onClick={onClick}
-      title={username}
-      data-label={username}
-      aria-label={username}
-      className={cn(
-        'border-neutral-2 bg-white relative flex size-7 shrink-0 items-center justify-center rounded-full border transition-colors hover:shadow-sm xl:size-8',
-        { 'bg-primary-9! hover:bg-primary-8!': active }
-      )}
-    >
-      <UserFilled
-        className={cn('text-primary-9 text-base xl:text-lg', { 'text-white!': active })}
-      />
-    </button>
+    <ToolbarTooltip label="Profile Settings" hidden={expanded}>
+      <button
+        type="button"
+        id="user-profile-button"
+        data-testid="user-profile-button"
+        onClick={onClick}
+        data-label={username}
+        aria-label={username}
+        className={cn(
+          'hover:bg-neutral-1 relative flex size-8 shrink-0 items-center justify-center rounded-md transition-colors',
+          { 'bg-primary-0': active }
+        )}
+      >
+        <UserFilled className="text-primary-9 text-[19px]" />
+      </button>
+    </ToolbarTooltip>
   );
 }

@@ -7,16 +7,15 @@ import { DataLayout } from '@/ui/layouts/explore-layout';
 import { dataTour, useNextStepOnboarding } from '@/ui/segments/app-setup/discover-app';
 import { ContributionModal } from '@/ui/segments/contribute/modal';
 import { DefaultContent as ExploreDefaultContent } from '@/ui/segments/explore/default-content';
-import { DataHeader } from '@/ui/segments/explore/header';
 import { AppUInterfaceSection, resolveDataKey } from '@/utils/key-builder';
 
 import type { ReactNode } from 'react';
-import type { ServerSideComponentProp, WorkspaceContext } from '@/types/common';
+import type { WorkspaceContext } from '@/types/common';
 
 export default function Page({
   children,
   params,
-}: ServerSideComponentProp<WorkspaceContext, null> & {
+}: { params: Promise<WorkspaceContext> } & {
   children: ReactNode;
 }) {
   const { projectId } = use(params);
@@ -25,7 +24,6 @@ export default function Page({
 
   return (
     <DataLayout>
-      <DataHeader />
       <DataInnerLayout>
         <ExploreDefaultContent dataKey={dataKey}>{children}</ExploreDefaultContent>
         <ContributionModal />

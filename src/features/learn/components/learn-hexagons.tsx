@@ -31,11 +31,11 @@ interface ISectionsProps {
 export function LearnSectionHexes({ section, onSelect, hidden = [], className }: ISectionsProps) {
   const sections = visibleSections(hidden);
   return (
-    // no room over them: their tops level with the card's beside them
+    // room for their shadows, their tops still level with the card's beside them
     <nav
       aria-label="Learn sections"
       className={cn(
-        'no-scrollbar flex shrink-0 items-start gap-2 overflow-x-auto px-1 pb-2',
+        'no-scrollbar -mt-3 flex shrink-0 items-start gap-2 overflow-x-auto px-1 pt-3 pb-2',
         className
       )}
     >
@@ -73,7 +73,7 @@ export function LearnSectionHexes({ section, onSelect, hidden = [], className }:
 }
 
 /**
- * The sections on a phone, along the foot of the window: white hexagons in a row, the open one
+ * The sections on a phone, over the toolbar's tabs at the foot of the window: white hexagons in a row, the open one
  * navy, short names where the full one is long. It keeps its own height free at the end of the
  * page, so nothing is left under it.
  */
@@ -85,7 +85,7 @@ export function LearnHexFoot({ section, onSelect, hidden = [], className }: ISec
     <nav
       aria-label="Learn sections"
       // no strip of its own: the hexagons on the page's background
-      className="no-scrollbar fixed inset-x-0 bottom-0 z-30 flex gap-2 overflow-x-auto px-4 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
+      className="no-scrollbar fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex gap-2 overflow-x-auto px-4 pt-2 pb-3 md:hidden"
     >
       {sections.map((category, i) => {
         const on = category.key === section;

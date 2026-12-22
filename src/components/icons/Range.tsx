@@ -8,6 +8,7 @@ type RangeIconProps = {
 export default function RangeIcon({ className, style }: RangeIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={{
         ...style,

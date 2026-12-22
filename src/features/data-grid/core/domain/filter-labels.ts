@@ -10,13 +10,19 @@ import {
   resolveFilterTargets,
 } from '@/features/data-grid/core/domain/filter-targets';
 
-import type { IFilterTarget } from '@/features/data-grid/core/domain/column-model';
+import type {
+  IFilterTarget,
+  TFilterDescription,
+} from '@/features/data-grid/core/domain/column-model';
 import type {
   IFilterEntry,
   TFilterValueLabeler,
 } from '@/features/data-grid/core/domain/filter-model';
 import type { TFacets } from '@/features/data-grid/core/domain/query';
 import type { IGridSchema } from '@/features/data-grid/core/domain/schema';
+
+// `stripHtmlTags`, which core cannot import
+const TAG = /<\/?[^>]+>/g;
 
 /**
  * Wire value → display label for one target, or `undefined` when the target has no
@@ -44,12 +50,16 @@ export function filterOptionLabeler(
   // No source means the grid's facets for a picker, but free-entry has no labels.
   if (!source && isFreeEntryTarget(target)) return undefined;
 
-  const buckets = facets?.[target.facetKey ?? target.field];
+  const formatLabel = source?.kind === FilterOptionsKind.Facets ? source.formatLabel : undefined;
+  if (!facets) return formatLabel ? (raw) => formatLabel(raw).replace(TAG, '') : undefined;
+  const buckets = facets[target.facetKey ?? target.field];
   if (!buckets?.length) return undefined;
   const byValue = new Map<string, string>();
   for (const b of buckets) {
-    byValue.set(b.label, b.label);
-    byValue.set(b.id, b.label);
+    const label = formatLabel ? formatLabel(b.label).replace(TAG, '') : b.label;
+    byValue.set(b.label, label);
+    byValue.set(b.id, label);
+    if (formatLabel) byValue.set(b.label.replace(TAG, ''), label);
   }
   return (raw) => byValue.get(raw);
 }
@@ -82,4 +92,9 @@ export function summarizeFilterEntry<Row>(
   facets?: TFacets
 ): string {
   return summarizeFilter(entry, filterOptionLabeler(filterTargetForEntry(schema, entry), facets));
+}
+
+/** A description as one line of text: the sentence, or the terms joined by commas. */
+export function filterDescriptionText(description: TFilterDescription): string {
+  return typeof description === 'string' ? description : description.map((t) => t.term).join(', ');
 }

@@ -1,86 +1,59 @@
 import { WarningOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { match, P } from 'ts-pattern';
 
-import { CoinsIcon } from '@/components/icons/buttons';
+import { CoinsBoldIcon } from '@/components/icons/buttons';
 import { config } from '@/config';
 import { getProjectAccountBalance } from '@/services/virtual-lab/projects';
-import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
+import { useIsProjectAccessGranted } from '@/ui/hooks/use-project-access';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
-import { Badge } from '@/ui/molecules/badge';
+import { LinkPending } from '@/ui/molecules/link-pending';
 import { Skeleton } from '@/ui/molecules/skeleton';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
+import { ToolbarTooltip } from '@/ui/segments/workspaces/toolbar-tooltip';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { ProjectBalance } from '@/types/accounting';
 
 export function Wallet() {
-  const breakpoint = useDefaultBreakpoint();
   const { virtualLabId, projectId } = useWorkspace();
-  const { data, isLoading, isError, isSuccess, error } = useQuery({
+  const isAccessGranted = useIsProjectAccessGranted();
+  const {
+    data,
+    isLoading: isFetching,
+    isError,
+    error,
+  } = useQuery({
     queryKey: keyBuilder.wallet({ virtualLabId, projectId }),
     queryFn: () => getProjectAccountBalance({ virtualLabId, projectId }),
     select: (res: ProjectBalance) => res.balance,
+    enabled: isAccessGranted,
   });
-
-  const content = match({
-    isError,
-    isLoading,
-    isSuccess,
-    data,
-    error,
-  })
-    .with(
-      P.when((s) => s.isLoading),
-      () => <Skeleton className="h-5 w-14 rounded-full" />
-    )
-    .with({ isError: true, error: P.select() }, (err) => (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <WarningOutlined />
-        </TooltipTrigger>
-        <TooltipContent side="bottom" showArrow={false} className="max-w-48 text-wrap">
-          {err?.message}
-        </TooltipContent>
-      </Tooltip>
-    ))
-    .with({ isSuccess: true, data: P.select() }, (balance) => <>{balance}</>)
-    .otherwise(() => null);
+  const isLoading = isFetching || !isAccessGranted;
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Badge
-          asChild
-          rounded
-          id="workspace-project-credits"
-          className="min-w-16 font-bold bg-background select-none hover:shadow-sm hover:bg-background"
-          variant="outline"
-          size={breakpoint === 'xl' ? 'lg' : 'md'}
-          aria-disabled={isLoading || isError}
-        >
-          <Link
-            prefetch
-            href={`${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/credits`}
-            className="inline-block"
-          >
-            <CoinsIcon />
-            <div className="ml-2">{content}</div>
-          </Link>
-        </Badge>
-      </TooltipTrigger>
-      <TooltipContent
-        avoidCollisions
-        side="bottom"
-        sideOffset={1}
-        collisionPadding={{ bottom: 20 }}
-        className="text-primary-8 max-w-[200px] bg-white text-base text-balance shadow-lg"
-        arrowClassName="bg-white"
+    <ToolbarTooltip label={isError ? error.message : 'Project Credits'}>
+      <Link
+        prefetch={isAccessGranted ? 'auto' : false}
+        id="workspace-project-credits"
+        href={`${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/credits`}
+        aria-disabled={isLoading || isError}
+        className="group/credits text-neutral-4 hover:text-primary-9 focus-visible:text-primary-9 relative flex bg-white h-10 shrink-0 items-center px-2 text-[17px] font-bold transition-colors select-none has-[[data-pending]]:animate-pulse max-md:text-[15px]"
       >
-        <div className="font-bold">Project Credits</div>
-        <p className="hyphens-auto">Credits transferred to this project from the virtual lab.</p>
-      </TooltipContent>
-    </Tooltip>
+        <LinkPending />
+        {isError ? (
+          <WarningOutlined className="text-[20px]" />
+        ) : (
+          <CoinsBoldIcon className="size-[20px] max-md:hidden" />
+        )}
+        <span className="sr-only">Project credits</span>
+        <span className="grid grid-cols-[0fr] transition-[grid-template-columns] duration-200 ease-out group-hover/credits:grid-cols-[1fr] group-focus-visible/credits:grid-cols-[1fr] max-md:grid-cols-[1fr]">
+          <span className="overflow-hidden whitespace-nowrap">
+            <span className="md:pl-2">
+              {isLoading ? <Skeleton className="h-5 w-14 rounded-full" /> : data}
+            </span>
+          </span>
+        </span>
+      </Link>
+    </ToolbarTooltip>
   );
 }

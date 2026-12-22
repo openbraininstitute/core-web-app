@@ -39,6 +39,7 @@ export default function Tooltip({
       <div className={classNames(styles.tooltip, styles[arrow], classNameTooltip)}>
         {tooltip}
         <svg
+          aria-hidden="true"
           className={classNames(styles.arrow, styles[arrow])}
           viewBox={`0 0 ${arrowWidth} ${arrowHeight}`}
         >
