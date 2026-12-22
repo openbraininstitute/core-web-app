@@ -1,6 +1,6 @@
 import { TgdColor } from '@/morpho-viewer';
 
-import { plotLayout } from '../../helpers';
+import { detailsPlotLayout } from '../../helpers';
 
 import type { Data, Layout } from 'plotly.js-dist-min';
 import type { IonChannelRecordingPlotLine } from '../../ion-channel-recording-parser';
@@ -10,7 +10,7 @@ export function factory(params: ReturnType<typeof usePlotParams>['paramsRepetiti
   data: Data[];
   layout: Partial<Layout>;
 } {
-  const { plot, colorMap, preview, selectedLines, lineWidth = 1 } = params;
+  const { plot, viewKey, colorMap, preview, selectedLines, lineWidth = 1 } = params;
   const [invisibles, visibles] = splitLinesByVisibility(
     plot?.lines,
     selectedLines,
@@ -53,7 +53,7 @@ export function factory(params: ReturnType<typeof usePlotParams>['paramsRepetiti
       return LineData;
     }),
   ];
-  return { data, layout: plotLayout(plot) };
+  return { data, layout: detailsPlotLayout(plot, viewKey) };
 }
 
 function splitLinesByVisibility(

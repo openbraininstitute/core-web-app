@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   apWaveformInMillivolts,
+  detailsPlotLayout,
   plotLayout,
 } from '@/features/ion-channel-recording-viewer/helpers';
 
@@ -26,6 +27,21 @@ describe('plotLayout', () => {
       xaxis: { title: { text: '' } },
       yaxis: { title: { text: '' } },
     });
+  });
+});
+
+describe('detailsPlotLayout', () => {
+  it('leaves more room at the top than the overview layout and changes no other margin', () => {
+    const { margin: overview } = plotLayout(PLOT);
+    const { margin: details } = detailsPlotLayout(PLOT, 'AP/repetition1');
+
+    expect(details?.t).toBeGreaterThan(overview?.t ?? 0);
+    expect({ ...details, t: overview?.t }).toEqual(overview);
+  });
+
+  it('ties the zoom to the view key', () => {
+    expect(detailsPlotLayout(PLOT, 'AP/repetition1').uirevision).toBe('AP/repetition1');
+    expect(plotLayout(PLOT).uirevision).toBeUndefined();
   });
 });
 

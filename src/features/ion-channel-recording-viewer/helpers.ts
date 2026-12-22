@@ -14,6 +14,15 @@ export function plotLayout(plot: IonChannelRecordingPlot | undefined): Partial<L
   };
 }
 
+/** Leaves room for the toolbar, and keeps the zoom for as long as `viewKey` stays the same. */
+export function detailsPlotLayout(
+  plot: IonChannelRecordingPlot | undefined,
+  viewKey: string
+): Partial<Layout> {
+  const layout = plotLayout(plot);
+  return { ...layout, margin: { ...layout.margin, t: 30 }, uirevision: viewKey };
+}
+
 function axisTitle(text = '') {
   return { text, font: { size: 12 } };
 }
