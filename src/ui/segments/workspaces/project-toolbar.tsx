@@ -1,6 +1,6 @@
 'use client';
 
-import { RiChat3Line, RiHome5Line } from '@remixicon/react';
+import { RiChat3Line, RiFootprintLine, RiHome5Line } from '@remixicon/react';
 import { useQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -97,6 +97,8 @@ const TAB =
   'group relative flex h-full shrink-0 items-center px-4 has-[[data-pending]]:animate-pulse text-[14px] font-medium text-neutral-4 transition-colors hover:text-primary-9 select-none outline-none focus-visible:text-primary-9 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-8 max-[1100px]:px-2.5 max-[900px]:px-1.5 max-md:w-full max-md:justify-center max-md:px-1 max-md:text-[min(15px,3.75vw)]';
 const TAB_ON =
   'text-primary-9 font-semibold after:absolute after:inset-x-3 after:-bottom-px after:h-[3px] after:rounded-t-full after:bg-primary-9 max-md:after:inset-x-1 max-md:after:top-0 max-md:after:bottom-auto max-md:after:rounded-t-none max-md:after:rounded-b-full';
+const ICON_BUTTON =
+  'text-neutral-4 hover:text-primary-9 focus-visible:text-primary-9 size-9 shrink-0 rounded-full border border-current bg-white p-0 shadow-none hover:bg-white';
 
 function Tab({ on, children }: { on: boolean; children: ReactNode }) {
   return (
@@ -190,9 +192,20 @@ export function ProjectToolbar() {
         </HydrateWrapper>
       </nav>
 
-      <div className="flex min-w-0 flex-1 basis-0 items-center justify-end max-md:h-14 max-md:flex-none">
+      <div className="flex min-w-0 flex-1 basis-0 items-center justify-end gap-1.5 max-md:h-14 max-md:flex-none max-md:gap-1">
         <HydrateWrapper>
           <Wallet />
+          <ToolbarTooltip label="Walkthroughs">
+            <Button
+              variant="icon"
+              id="workspace-walkthroughs"
+              data-testid="workspace-walkthroughs"
+              aria-label="Walkthroughs"
+              className={ICON_BUTTON}
+            >
+              <RiFootprintLine aria-hidden className="size-[18px]" />
+            </Button>
+          </ToolbarTooltip>
           <ToolbarTooltip label="Send Feedback">
             <Button
               variant="icon"
@@ -200,9 +213,9 @@ export function ProjectToolbar() {
               data-testid="workspace-feedbacks"
               aria-label="Send Feedback"
               onClick={() => setIsFeedbackOpen(true)}
-              className="text-neutral-4 hover:text-primary-9 focus-visible:text-primary-9 size-10 border-0 bg-transparent p-0 shadow-none hover:bg-transparent"
+              className={ICON_BUTTON}
             >
-              <RiChat3Line aria-hidden className="size-5 xl:size-[22px]" />
+              <RiChat3Line aria-hidden className="size-[18px]" />
             </Button>
           </ToolbarTooltip>
           <AiButton />

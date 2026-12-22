@@ -76,6 +76,16 @@ describe('ProjectToolbar', () => {
     expect(await screen.findByTestId('feedback-modal-stub')).toBeInTheDocument();
   });
 
+  it('shows the walkthroughs button before feedback', () => {
+    renderToolbar();
+    const walkthroughs = screen.getByTestId('workspace-walkthroughs');
+    expect(walkthroughs).toHaveAccessibleName('Walkthroughs');
+    expect(
+      walkthroughs.compareDocumentPosition(screen.getByTestId('workspace-feedbacks')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('shows Logbook after Reports while its flag is on', () => {
     renderToolbar({ logbook: true });
     expect(tabs().slice(-2)).toEqual(['Reports', 'Logbook']);

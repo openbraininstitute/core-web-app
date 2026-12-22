@@ -4,6 +4,7 @@ import { DISMISSABLE_ATTRIBUTE } from '@/hooks/use-dismiss-on-outside-interactio
 import { usePanelState } from '@/ui/segments/ai/hooks';
 import { PanelState } from '@/ui/segments/ai/types';
 import { ToolbarTooltip } from '@/ui/segments/workspaces/toolbar-tooltip';
+import { cn } from '@/utils/css-class';
 
 const STAR = 'M0-1C.12-.3 .3-.12 1 0C.3 .12 .12 .3 0 1C-.12 .3-.3 .12-1 0C-.3-.12-.12-.3 0-1Z';
 const STARS = [
@@ -36,7 +37,12 @@ export function AiButton() {
         aria-label={label}
         aria-expanded={!isCollapsed}
         data-testid="ai-assistant-open-button"
-        className="text-primary-9 hover:text-primary-7 flex h-10 shrink-0 items-center gap-1 px-2 text-[17px] font-bold transition select-none active:scale-95"
+        className={cn(
+          'flex h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-[17px] font-bold transition select-none active:scale-95',
+          isCollapsed
+            ? 'text-neutral-4 hover:text-primary-9 focus-visible:text-primary-9 border-current bg-white'
+            : 'border-primary-9 bg-primary-9 text-white'
+        )}
       >
         AI
         <Stars />
