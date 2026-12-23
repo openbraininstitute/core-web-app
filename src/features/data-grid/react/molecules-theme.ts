@@ -47,3 +47,6 @@ export const GRID_INPUT_CLASS =
  */
 export const CARD_EDGE_CLASS =
   'ring-1 ring-primary-9/5 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_4px_12px_-6px_rgb(0_39_102/0.08),0_1px_2px_rgb(0_39_102/0.04)]';
+
+/** The toolbar above a framed table: flush with the table card's edges. */
+export const FRAMED_TOOLBAR_CLASS = 'px-0 pt-0 pb-3';

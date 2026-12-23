@@ -1,5 +1,6 @@
 'use client';
 
+import { FRAMED_TOOLBAR_CLASS } from '@/features/data-grid/react/molecules-theme';
 import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { DataInnerLayout } from '@/ui/layouts/explore-inner-layout';
 import { DataLayout } from '@/ui/layouts/explore-layout';
@@ -92,7 +93,7 @@ export function DataAtlasSkeleton() {
 export function ListingSkeleton({ startClassNames }: { startClassNames: ReadonlyArray<string> }) {
   return (
     <div className="flex h-full min-h-0 w-full flex-col [grid-area:body]">
-      <GridToolbarSkeleton className="px-0 pt-0 pb-3" startClassNames={startClassNames} />
+      <GridToolbarSkeleton className={FRAMED_TOOLBAR_CLASS} startClassNames={startClassNames} />
       <div className={cn(BOX_CLASS, 'flex min-h-0 flex-1 flex-col overflow-hidden')}>
         <GridSkeleton className="min-h-0 flex-1" rows={6} rowClassName="h-[118px]" />
         <GridPagerSkeleton />
