@@ -93,7 +93,7 @@ export default function Layout({ children, params }: Props) {
           </div>
           <div
             id="workspace-body"
-            className="secondary-scrollbar w-full overflow-x-hidden overflow-y-auto pt-3 pb-5 [grid-area:main]"
+            className="secondary-scrollbar w-full overflow-x-hidden overflow-y-auto py-3 pr-(--page-gutter) [grid-area:main]"
           >
             <Suspense fallback={<ProjectPageSkeleton />}>
               <ProjectGate params={params}>{children}</ProjectGate>

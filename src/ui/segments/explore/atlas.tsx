@@ -8,6 +8,7 @@ import { Loader } from '@/components/loader';
 import { retryAtlasViewer, useAtlasViewer } from '@/features/brain-atlas-viewer/use-atlas-viewer';
 import { speciesSelectionModeAtom } from '@/features/brain-region-hierarchy/context';
 import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
+import { BODY_TO_EDGE_CLASS } from '@/ui/layouts/explore-inner-layout';
 import { Button } from '@/ui/molecules/button';
 import { ATLAS_ZOOM, morphAtlasOnCompositor } from '@/ui/segments/explore/atlas-morph';
 import { cn } from '@/utils/css-class';
@@ -68,7 +69,8 @@ export function Atlas({ children }: Props) {
         data-testid="three-d-area"
         className={cn(
           '3d relative h-full min-h-0 w-full min-w-0 overflow-hidden rounded-2xl [grid-area:body]',
-          isAllSpeciesMode ? 'bg-transparent rounded-none' : 'bg-primary-9 p-1'
+          isAllSpeciesMode ? 'bg-transparent rounded-none' : 'bg-primary-9 p-1',
+          isAllSpeciesMode && BODY_TO_EDGE_CLASS
         )}
       >
         <div

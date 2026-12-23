@@ -69,7 +69,7 @@ export default async function Layout({
       <div
         id="project-main-content"
         data-testid="project-main-content"
-        className="secondary-scrollbar w-full overflow-y-auto [grid-area:main]"
+        className="secondary-scrollbar w-full overflow-y-auto pr-(--page-gutter) pb-3 [grid-area:main]"
       >
         {children}
       </div>

@@ -9,7 +9,7 @@ export function DataLayout({ children }: Props) {
     <div
       id="data-layout"
       data-testid="data-layout"
-      className="bg-background grid h-full w-full grid-cols-[27rem_1fr] grid-rows-[1fr] overflow-x-clip [grid-template-areas:'main_main'] pr-1"
+      className="bg-background grid h-full w-[calc(100%+var(--page-gutter))] grid-cols-[27rem_1fr] grid-rows-[1fr] overflow-x-clip [grid-template-areas:'main_main']"
     >
       {children}
     </div>

@@ -13,6 +13,9 @@ type Props = {
   className?: string;
 };
 
+export const BODY_TO_EDGE_CLASS =
+  'mr-[calc(-1*(--spacing(3)+var(--page-gutter)))] -mb-3 h-auto w-auto';
+
 export function DataInnerLayout({ children, className }: Props) {
   const { mdv, setMdv } = useMiniDetailView();
   useSelectEntityClickEvent((ev) => {
@@ -23,8 +26,8 @@ export function DataInnerLayout({ children, className }: Props) {
     <motion.div
       id="data-inner-layout"
       className={cn(
-        'bg-background mx-2 ml-3 grid min-h-0 w-[calc(100%-10px)] grid-rows-[minmax(0,1fr)]',
-        'gap-4 overflow-x-clip px-2 [grid-area:main]',
+        'bg-background grid min-h-0 w-full grid-rows-[minmax(0,1fr)]',
+        'gap-4 overflow-x-clip pr-[calc(--spacing(3)+var(--page-gutter))] pl-5 [grid-area:main]',
         className
       )}
       initial={false}

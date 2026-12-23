@@ -129,7 +129,7 @@ export function AtlasViewer({ children }: { children?: ReactNode }) {
         <div
           aria-hidden={!isAllSpeciesMode}
           className={cn(
-            'col-start-1 row-start-1 h-full min-h-0 w-full overflow-y-auto overscroll-contain secondary-scrollbar',
+            'col-start-1 row-start-1 h-full min-h-0 w-full overflow-y-auto overscroll-contain pb-3 secondary-scrollbar',
             !isAllSpeciesMode && 'pointer-events-none invisible'
           )}
         >

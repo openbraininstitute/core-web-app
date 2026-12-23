@@ -2,7 +2,7 @@
 
 import { FRAMED_TOOLBAR_CLASS } from '@/features/data-grid/react/molecules-theme';
 import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
-import { DataInnerLayout } from '@/ui/layouts/explore-inner-layout';
+import { BODY_TO_EDGE_CLASS, DataInnerLayout } from '@/ui/layouts/explore-inner-layout';
 import { DataLayout } from '@/ui/layouts/explore-layout';
 import { Skeleton, SkeletonLine } from '@/ui/molecules/skeleton';
 import {
@@ -70,8 +70,8 @@ function DataSkeletonFrame({ children, withAtlas }: { children: ReactNode; withA
 export function DataAtlasSkeleton() {
   return (
     <DataSkeletonFrame withAtlas={false}>
-      <div className="h-full min-h-0 w-full overflow-hidden [grid-area:body]">
-        <div className="mr-1.5 grid grid-cols-1 gap-2 p-1 lg:grid-cols-2 xl:grid-cols-3">
+      <div className={cn('min-h-0 overflow-hidden [grid-area:body]', BODY_TO_EDGE_CLASS)}>
+        <div className="mr-[calc(--spacing(2.5)+5px)] grid grid-cols-1 gap-2 p-1 lg:grid-cols-2 xl:grid-cols-3">
           {SPECIES.map((species) => (
             <div
               key={species}

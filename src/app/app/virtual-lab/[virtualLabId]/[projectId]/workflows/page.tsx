@@ -81,7 +81,7 @@ export default function Page({ params }: ServerSideComponentProp<WorkspaceContex
   };
 
   return (
-    <div className="mr-0 ml-3 flex h-full max-h-[calc(100vh-6rem)] flex-col gap-2.5">
+    <div className="mr-0 ml-3 flex h-full flex-col gap-2.5">
       <AnimatePresence mode="wait">
         <motion.div
           key="workflow-scrollable-selector"
