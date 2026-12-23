@@ -148,10 +148,6 @@ const config: NextConfig = {
         source: '/static/website-media/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
-      {
-        source: '/static/website-optimized/:path*',
-        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
-      },
       // These names carry no content hash, so a day and not immutable.
       {
         source: '/static/:folder(landing-v1|hexa-tiles|chapter-frame)/:path*',

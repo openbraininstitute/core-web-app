@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / 'public/static/website-optimized'
+OUT = ROOT / 'public/media/website/optimized'
 OUT.mkdir(parents=True, exist_ok=True)
 models = ['fly-brain', 'microcircuits', 'somatosensory', 'hippocampus-growth', 'full-brain', 'thalamus-growth', 'dendrite-ride', 'neocortex-growth']
 films = ['virtual-labs', 'explore-data-models', 'models-mosaic', 'simulation-configuration', 'notebooks', 'education', 'get-started-mosaic']
@@ -16,7 +16,7 @@ films = ['virtual-labs', 'explore-data-models', 'models-mosaic', 'simulation-con
 height_capped = {'microcircuits'}
 jobs = []
 for name in models:
-    source = f'/static/landing-v1/{name}.mp4'
+    source = f'/media/website/landing/{name}.mp4'
     jobs.extend([(source, 'preview'), (source, 'full')])
 for name in films:
     jobs.append((f'/images/start/walkthrough/{name}.mp4', 'chapter'))
@@ -47,7 +47,7 @@ def encode(job):
         output.unlink()
         return source, variant, {'src': source, 'bytes': original.stat().st_size, 'originalBytes': original.stat().st_size}
     print(f'{variant}: {original.name}: {original.stat().st_size:,} -> {output.stat().st_size:,}', flush=True)
-    return source, variant, {'src': '/static/website-optimized/' + output.name, 'bytes': output.stat().st_size, 'originalBytes': original.stat().st_size}
+    return source, variant, {'src': '/media/website/optimized/' + output.name, 'bytes': output.stat().st_size, 'originalBytes': original.stat().st_size}
 
 result = {}
 with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:

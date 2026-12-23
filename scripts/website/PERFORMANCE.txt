@@ -17,8 +17,9 @@ Rebuild optimized variants from the source masters:
 Requires ffmpeg/ffprobe and the project's sharp package. Review image quality
 before replacing deployed variants. Change the encoding recipe version if
 changing settings; variant URLs include a hash of the source and recipe.
-Generated variants in public/static/website-optimized MUST ship with the app;
-optimized-media.json records their names and sizes. They are not ignored by Git.
+Commit the generated variants in public/media/website/optimized: the Media
+workflow uploads them to media.openbraininstitute.org, and optimized-media.json
+records their names and sizes.
 
 Other changes:
 - Only start model video after browser idle, or an 800ms fallback.

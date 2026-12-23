@@ -25,7 +25,7 @@ for (const source of Object.keys(manifest)) {
     .split('/')
     .pop()
     .replace(/\.jpg$/, `-${digest}.webp`);
-  const src = `/static/website-optimized/${name}`;
+  const src = `/media/website/optimized/${name}`;
   await fs.writeFile(`public${src}`, buffer);
   manifest[poster] = { poster: { src, bytes: buffer.length, originalBytes: input.length } };
 }

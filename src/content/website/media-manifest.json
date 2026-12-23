@@ -13,406 +13,406 @@
       "bytes": 38993,
       "original": ".website-media-originals/images/002b67980c09808fb47af96697d8c7bc5985b431-498x600.jpg",
       "animated": false,
-      "local": "/static/website-media/images/002b67980c09808fb47af96697d8c7bc5985b431-498x600.jpg"
+      "local": "/media/website/images/002b67980c09808fb47af96697d8c7bc5985b431-498x600.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/03183705cada85dd81d8f2af24741a89e89734fe-752x608.jpg",
       "bytes": 46792,
       "original": ".website-media-originals/images/03183705cada85dd81d8f2af24741a89e89734fe-752x608.jpg",
       "animated": false,
-      "local": "/static/website-media/images/03183705cada85dd81d8f2af24741a89e89734fe-752x608.jpg"
+      "local": "/media/website/images/03183705cada85dd81d8f2af24741a89e89734fe-752x608.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/04db78f572036247b4e9e3306a1d695834eac7e1-2414x1060.jpg",
       "bytes": 171268,
       "original": ".website-media-originals/images/04db78f572036247b4e9e3306a1d695834eac7e1-2414x1060.jpg",
       "animated": false,
-      "local": "/static/website-media/images/04db78f572036247b4e9e3306a1d695834eac7e1-2414x1060.jpg"
+      "local": "/media/website/images/04db78f572036247b4e9e3306a1d695834eac7e1-2414x1060.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/0877a5cde476ff7ef9fa6596e0d17b0d3534106b-1050x1050.jpg",
       "bytes": 157534,
       "original": ".website-media-originals/images/0877a5cde476ff7ef9fa6596e0d17b0d3534106b-1050x1050.jpg",
       "animated": false,
-      "local": "/static/website-media/images/0877a5cde476ff7ef9fa6596e0d17b0d3534106b-1050x1050.jpg"
+      "local": "/media/website/images/0877a5cde476ff7ef9fa6596e0d17b0d3534106b-1050x1050.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/14280c1d94ef56ac0740914e24f05c493b144aba-1920x1080.jpg",
       "bytes": 60686,
       "original": ".website-media-originals/images/14280c1d94ef56ac0740914e24f05c493b144aba-1920x1080.jpg",
       "animated": false,
-      "local": "/static/website-media/images/14280c1d94ef56ac0740914e24f05c493b144aba-1920x1080.jpg"
+      "local": "/media/website/images/14280c1d94ef56ac0740914e24f05c493b144aba-1920x1080.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/1c32cea90988da740737f710c1b609c627fcdd0c-498x600.jpg",
       "bytes": 41238,
       "original": ".website-media-originals/images/1c32cea90988da740737f710c1b609c627fcdd0c-498x600.jpg",
       "animated": false,
-      "local": "/static/website-media/images/1c32cea90988da740737f710c1b609c627fcdd0c-498x600.jpg"
+      "local": "/media/website/images/1c32cea90988da740737f710c1b609c627fcdd0c-498x600.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/1ec64c4a806385e3be14c742b3c73e08426c6ea6-16x16.svg",
       "bytes": 792,
       "original": ".website-media-originals/images/1ec64c4a806385e3be14c742b3c73e08426c6ea6-16x16.svg",
       "animated": false,
-      "local": "/static/website-media/images/1ec64c4a806385e3be14c742b3c73e08426c6ea6-16x16.svg"
+      "local": "/media/website/images/1ec64c4a806385e3be14c742b3c73e08426c6ea6-16x16.svg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/1fe29e4eef911ed5c16718f72fcf00b97b3e8643-560x262.jpg",
       "bytes": 19149,
       "original": ".website-media-originals/images/1fe29e4eef911ed5c16718f72fcf00b97b3e8643-560x262.jpg",
       "animated": false,
-      "local": "/static/website-media/images/1fe29e4eef911ed5c16718f72fcf00b97b3e8643-560x262.jpg"
+      "local": "/media/website/images/1fe29e4eef911ed5c16718f72fcf00b97b3e8643-560x262.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/20e49c35259f3ae97edc265c2c83a8e839337c66-1050x1050.jpg",
       "bytes": 122539,
       "original": ".website-media-originals/images/20e49c35259f3ae97edc265c2c83a8e839337c66-1050x1050.jpg",
       "animated": false,
-      "local": "/static/website-media/images/20e49c35259f3ae97edc265c2c83a8e839337c66-1050x1050.jpg"
+      "local": "/media/website/images/20e49c35259f3ae97edc265c2c83a8e839337c66-1050x1050.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/333015300751d39cde0a135c50981b66944b87cf-498x600.jpg",
       "bytes": 18019,
       "original": ".website-media-originals/images/333015300751d39cde0a135c50981b66944b87cf-498x600.jpg",
       "animated": false,
-      "local": "/static/website-media/images/333015300751d39cde0a135c50981b66944b87cf-498x600.jpg"
+      "local": "/media/website/images/333015300751d39cde0a135c50981b66944b87cf-498x600.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/3399f38be1a7b9e7db7a2b47cbe9a6ef1213d6b8-2414x1060.jpg",
       "bytes": 461945,
       "original": ".website-media-originals/images/3399f38be1a7b9e7db7a2b47cbe9a6ef1213d6b8-2414x1060.jpg",
       "animated": false,
-      "local": "/static/website-media/images/3399f38be1a7b9e7db7a2b47cbe9a6ef1213d6b8-2414x1060.jpg"
+      "local": "/media/website/images/3399f38be1a7b9e7db7a2b47cbe9a6ef1213d6b8-2414x1060.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/3441ed84056a920985c743c13d126391feb2d5ac-498x600.jpg",
       "bytes": 24699,
       "original": ".website-media-originals/images/3441ed84056a920985c743c13d126391feb2d5ac-498x600.jpg",
       "animated": false,
-      "local": "/static/website-media/images/3441ed84056a920985c743c13d126391feb2d5ac-498x600.jpg"
+      "local": "/media/website/images/3441ed84056a920985c743c13d126391feb2d5ac-498x600.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/37be42afb53df8955c8d392c21d8479a57d49eea-752x608.jpg",
       "bytes": 58566,
       "original": ".website-media-originals/images/37be42afb53df8955c8d392c21d8479a57d49eea-752x608.jpg",
       "animated": false,
-      "local": "/static/website-media/images/37be42afb53df8955c8d392c21d8479a57d49eea-752x608.jpg"
+      "local": "/media/website/images/37be42afb53df8955c8d392c21d8479a57d49eea-752x608.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/3a089a729f811a7f84ec378b4ab42d897db6aad2-1050x1050.jpg",
       "bytes": 170666,
       "original": ".website-media-originals/images/3a089a729f811a7f84ec378b4ab42d897db6aad2-1050x1050.jpg",
       "animated": false,
-      "local": "/static/website-media/images/3a089a729f811a7f84ec378b4ab42d897db6aad2-1050x1050.jpg"
+      "local": "/media/website/images/3a089a729f811a7f84ec378b4ab42d897db6aad2-1050x1050.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/3b47ee5867bd53d77f795b56aca959e9142edddb-1920x1080.jpg",
       "bytes": 119531,
       "original": ".website-media-originals/images/3b47ee5867bd53d77f795b56aca959e9142edddb-1920x1080.jpg",
       "animated": false,
-      "local": "/static/website-media/images/3b47ee5867bd53d77f795b56aca959e9142edddb-1920x1080.jpg"
+      "local": "/media/website/images/3b47ee5867bd53d77f795b56aca959e9142edddb-1920x1080.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/411680bc0340653e0dc98dcf7e0ecdc64d859cc1-2414x1060.jpg",
       "bytes": 492577,
       "original": ".website-media-originals/images/411680bc0340653e0dc98dcf7e0ecdc64d859cc1-2414x1060.jpg",
       "animated": false,
-      "local": "/static/website-media/images/411680bc0340653e0dc98dcf7e0ecdc64d859cc1-2414x1060.jpg"
+      "local": "/media/website/images/411680bc0340653e0dc98dcf7e0ecdc64d859cc1-2414x1060.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/4ab025b8e08376c6d72f4abe6a78782e8d513665-560x262.jpg",
       "bytes": 15678,
       "original": ".website-media-originals/images/4ab025b8e08376c6d72f4abe6a78782e8d513665-560x262.jpg",
       "animated": false,
-      "local": "/static/website-media/images/4ab025b8e08376c6d72f4abe6a78782e8d513665-560x262.jpg"
+      "local": "/media/website/images/4ab025b8e08376c6d72f4abe6a78782e8d513665-560x262.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/4e388e5b5e37d273ffee03306c254e3622b2f944-600x400.png",
       "bytes": 3576,
       "original": ".website-media-originals/images/4e388e5b5e37d273ffee03306c254e3622b2f944-600x400.png",
       "animated": false,
-      "local": "/static/website-media/images/4e388e5b5e37d273ffee03306c254e3622b2f944-600x400.png"
+      "local": "/media/website/images/4e388e5b5e37d273ffee03306c254e3622b2f944-600x400.png"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/5f9fc7f7055fcabcc912add95527faea82e2f112-600x400.png",
       "bytes": 2590,
       "original": ".website-media-originals/images/5f9fc7f7055fcabcc912add95527faea82e2f112-600x400.png",
       "animated": false,
-      "local": "/static/website-media/images/5f9fc7f7055fcabcc912add95527faea82e2f112-600x400.png"
+      "local": "/media/website/images/5f9fc7f7055fcabcc912add95527faea82e2f112-600x400.png"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/62199b794ba82c66ecb2fca01c09229d41040fb4-1408x1408.jpg",
       "bytes": 236744,
       "original": ".website-media-originals/images/62199b794ba82c66ecb2fca01c09229d41040fb4-1408x1408.jpg",
       "animated": false,
-      "local": "/static/website-media/images/62199b794ba82c66ecb2fca01c09229d41040fb4-1408x1408.jpg"
+      "local": "/media/website/images/62199b794ba82c66ecb2fca01c09229d41040fb4-1408x1408.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/634e3b971220fc4390ae4eb229d53cae6f427553-754x608.jpg",
       "bytes": 35229,
       "original": ".website-media-originals/images/634e3b971220fc4390ae4eb229d53cae6f427553-754x608.jpg",
       "animated": false,
-      "local": "/static/website-media/images/634e3b971220fc4390ae4eb229d53cae6f427553-754x608.jpg"
+      "local": "/media/website/images/634e3b971220fc4390ae4eb229d53cae6f427553-754x608.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/7485356a4c628ffee092cc8c0cc04082bc05a2b2-1512x982.webp",
       "bytes": 47321,
       "original": ".website-media-originals/images/7485356a4c628ffee092cc8c0cc04082bc05a2b2-1512x982.webp",
       "animated": false,
-      "local": "/static/website-media/images/7485356a4c628ffee092cc8c0cc04082bc05a2b2-1512x982.jpg"
+      "local": "/media/website/images/7485356a4c628ffee092cc8c0cc04082bc05a2b2-1512x982.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/759de1479fbff78d715db6e3ab13ac5010eb7ee6-1512x982.webp",
       "bytes": 40187,
       "original": ".website-media-originals/images/759de1479fbff78d715db6e3ab13ac5010eb7ee6-1512x982.webp",
       "animated": false,
-      "local": "/static/website-media/images/759de1479fbff78d715db6e3ab13ac5010eb7ee6-1512x982.jpg"
+      "local": "/media/website/images/759de1479fbff78d715db6e3ab13ac5010eb7ee6-1512x982.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/764e9b9dc0cf60d9f4b67007c1a2cd2be474dac6-3024x1964.jpg",
       "bytes": 321068,
       "original": ".website-media-originals/images/764e9b9dc0cf60d9f4b67007c1a2cd2be474dac6-3024x1964.jpg",
       "animated": false,
-      "local": "/static/website-media/images/764e9b9dc0cf60d9f4b67007c1a2cd2be474dac6-3024x1964.jpg"
+      "local": "/media/website/images/764e9b9dc0cf60d9f4b67007c1a2cd2be474dac6-3024x1964.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/83ec28f7055f42d3565f7a13f21d43e014009810-498x600.jpg",
       "bytes": 90144,
       "original": ".website-media-originals/images/83ec28f7055f42d3565f7a13f21d43e014009810-498x600.jpg",
       "animated": false,
-      "local": "/static/website-media/images/83ec28f7055f42d3565f7a13f21d43e014009810-498x600.jpg"
+      "local": "/media/website/images/83ec28f7055f42d3565f7a13f21d43e014009810-498x600.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/87607e113684260549979c5c1f076ccc6b773ad2-1512x982.webp",
       "bytes": 36431,
       "original": ".website-media-originals/images/87607e113684260549979c5c1f076ccc6b773ad2-1512x982.webp",
       "animated": false,
-      "local": "/static/website-media/images/87607e113684260549979c5c1f076ccc6b773ad2-1512x982.jpg"
+      "local": "/media/website/images/87607e113684260549979c5c1f076ccc6b773ad2-1512x982.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/88aebd9f04056e53b3e6d1a0b388d7c34fbc3aa4-498x600.jpg",
       "bytes": 29798,
       "original": ".website-media-originals/images/88aebd9f04056e53b3e6d1a0b388d7c34fbc3aa4-498x600.jpg",
       "animated": false,
-      "local": "/static/website-media/images/88aebd9f04056e53b3e6d1a0b388d7c34fbc3aa4-498x600.jpg"
+      "local": "/media/website/images/88aebd9f04056e53b3e6d1a0b388d7c34fbc3aa4-498x600.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/88b15b87a47cc534c1e204c7485317a77ae27c9a-754x608.jpg",
       "bytes": 53648,
       "original": ".website-media-originals/images/88b15b87a47cc534c1e204c7485317a77ae27c9a-754x608.jpg",
       "animated": false,
-      "local": "/static/website-media/images/88b15b87a47cc534c1e204c7485317a77ae27c9a-754x608.jpg"
+      "local": "/media/website/images/88b15b87a47cc534c1e204c7485317a77ae27c9a-754x608.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/8e0c767ab5aeb780b10e4bff7c06e83264bc65ec-19x16.svg",
       "bytes": 826,
       "original": ".website-media-originals/images/8e0c767ab5aeb780b10e4bff7c06e83264bc65ec-19x16.svg",
       "animated": false,
-      "local": "/static/website-media/images/8e0c767ab5aeb780b10e4bff7c06e83264bc65ec-19x16.svg"
+      "local": "/media/website/images/8e0c767ab5aeb780b10e4bff7c06e83264bc65ec-19x16.svg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/94ce87b149da18997182212726ced1dd3c64f5fd-600x400.png",
       "bytes": 1646,
       "original": ".website-media-originals/images/94ce87b149da18997182212726ced1dd3c64f5fd-600x400.png",
       "animated": false,
-      "local": "/static/website-media/images/94ce87b149da18997182212726ced1dd3c64f5fd-600x400.png"
+      "local": "/media/website/images/94ce87b149da18997182212726ced1dd3c64f5fd-600x400.png"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/95d4a2d4e9400e54da912635e27706b841135931-1920x1080.jpg",
       "bytes": 82073,
       "original": ".website-media-originals/images/95d4a2d4e9400e54da912635e27706b841135931-1920x1080.jpg",
       "animated": false,
-      "local": "/static/website-media/images/95d4a2d4e9400e54da912635e27706b841135931-1920x1080.jpg"
+      "local": "/media/website/images/95d4a2d4e9400e54da912635e27706b841135931-1920x1080.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/9731d27ff575ba9e7c6b0816afc91455d19b92ec-752x608.jpg",
       "bytes": 48529,
       "original": ".website-media-originals/images/9731d27ff575ba9e7c6b0816afc91455d19b92ec-752x608.jpg",
       "animated": false,
-      "local": "/static/website-media/images/9731d27ff575ba9e7c6b0816afc91455d19b92ec-752x608.jpg"
+      "local": "/media/website/images/9731d27ff575ba9e7c6b0816afc91455d19b92ec-752x608.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/9a80f257080f5ffdb527c55d1071ffb34d20d169-800x605.jpg",
       "bytes": 29332,
       "original": ".website-media-originals/images/9a80f257080f5ffdb527c55d1071ffb34d20d169-800x605.jpg",
       "animated": false,
-      "local": "/static/website-media/images/9a80f257080f5ffdb527c55d1071ffb34d20d169-800x605.jpg"
+      "local": "/media/website/images/9a80f257080f5ffdb527c55d1071ffb34d20d169-800x605.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/9beb7430bfe38a8cc97e117a40b978ec623b4ce6-1920x1080.jpg",
       "bytes": 113339,
       "original": ".website-media-originals/images/9beb7430bfe38a8cc97e117a40b978ec623b4ce6-1920x1080.jpg",
       "animated": false,
-      "local": "/static/website-media/images/9beb7430bfe38a8cc97e117a40b978ec623b4ce6-1920x1080.jpg"
+      "local": "/media/website/images/9beb7430bfe38a8cc97e117a40b978ec623b4ce6-1920x1080.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/9ccb46e5f3229b3376c87855a350ca89f37d0463-600x400.png",
       "bytes": 4060,
       "original": ".website-media-originals/images/9ccb46e5f3229b3376c87855a350ca89f37d0463-600x400.png",
       "animated": false,
-      "local": "/static/website-media/images/9ccb46e5f3229b3376c87855a350ca89f37d0463-600x400.png"
+      "local": "/media/website/images/9ccb46e5f3229b3376c87855a350ca89f37d0463-600x400.png"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/9f8a08aff5583224b23ca17391ae9873745aa9e8-498x600.jpg",
       "bytes": 54376,
       "original": ".website-media-originals/images/9f8a08aff5583224b23ca17391ae9873745aa9e8-498x600.jpg",
       "animated": false,
-      "local": "/static/website-media/images/9f8a08aff5583224b23ca17391ae9873745aa9e8-498x600.jpg"
+      "local": "/media/website/images/9f8a08aff5583224b23ca17391ae9873745aa9e8-498x600.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/abf9360cee9b9e39dc0613ea9d260d59e8aaad30-1050x1050.jpg",
       "bytes": 97274,
       "original": ".website-media-originals/images/abf9360cee9b9e39dc0613ea9d260d59e8aaad30-1050x1050.jpg",
       "animated": false,
-      "local": "/static/website-media/images/abf9360cee9b9e39dc0613ea9d260d59e8aaad30-1050x1050.jpg"
+      "local": "/media/website/images/abf9360cee9b9e39dc0613ea9d260d59e8aaad30-1050x1050.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/ad58374ad6131e73c1800eced413771687f60f6b-2414x1568.jpg",
       "bytes": 628973,
       "original": ".website-media-originals/images/ad58374ad6131e73c1800eced413771687f60f6b-2414x1568.jpg",
       "animated": false,
-      "local": "/static/website-media/images/ad58374ad6131e73c1800eced413771687f60f6b-2414x1568.jpg"
+      "local": "/media/website/images/ad58374ad6131e73c1800eced413771687f60f6b-2414x1568.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/b1a5b4ad84aaeab034d4269086f46eea8f80b233-22x16.svg",
       "bytes": 520,
       "original": ".website-media-originals/images/b1a5b4ad84aaeab034d4269086f46eea8f80b233-22x16.svg",
       "animated": false,
-      "local": "/static/website-media/images/b1a5b4ad84aaeab034d4269086f46eea8f80b233-22x16.svg"
+      "local": "/media/website/images/b1a5b4ad84aaeab034d4269086f46eea8f80b233-22x16.svg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/bab6750c38d7ac0ccaf04b37def201150cb68dc2-600x400.png",
       "bytes": 18148,
       "original": ".website-media-originals/images/bab6750c38d7ac0ccaf04b37def201150cb68dc2-600x400.png",
       "animated": false,
-      "local": "/static/website-media/images/bab6750c38d7ac0ccaf04b37def201150cb68dc2-600x400.png"
+      "local": "/media/website/images/bab6750c38d7ac0ccaf04b37def201150cb68dc2-600x400.png"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/c1536121cc449c19424716f1f882f142780f9a0f-2560x1707.jpg",
       "bytes": 418802,
       "original": ".website-media-originals/images/c1536121cc449c19424716f1f882f142780f9a0f-2560x1707.jpg",
       "animated": false,
-      "local": "/static/website-media/images/c1536121cc449c19424716f1f882f142780f9a0f-2560x1707.jpg"
+      "local": "/media/website/images/c1536121cc449c19424716f1f882f142780f9a0f-2560x1707.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/c7e583ee0efad566584c42f2be46faf32ed22298-3024x1692.jpg",
       "bytes": 124327,
       "original": ".website-media-originals/images/c7e583ee0efad566584c42f2be46faf32ed22298-3024x1692.jpg",
       "animated": false,
-      "local": "/static/website-media/images/c7e583ee0efad566584c42f2be46faf32ed22298-3024x1692.jpg"
+      "local": "/media/website/images/c7e583ee0efad566584c42f2be46faf32ed22298-3024x1692.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/d0d1791983fb1a73b174a6b0856f941808be3135-1512x982.webp",
       "bytes": 24867,
       "original": ".website-media-originals/images/d0d1791983fb1a73b174a6b0856f941808be3135-1512x982.webp",
       "animated": false,
-      "local": "/static/website-media/images/d0d1791983fb1a73b174a6b0856f941808be3135-1512x982.jpg"
+      "local": "/media/website/images/d0d1791983fb1a73b174a6b0856f941808be3135-1512x982.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/e0098e1f273b841ad8a5e10c927e54401ad80965-600x400.png",
       "bytes": 3696,
       "original": ".website-media-originals/images/e0098e1f273b841ad8a5e10c927e54401ad80965-600x400.png",
       "animated": false,
-      "local": "/static/website-media/images/e0098e1f273b841ad8a5e10c927e54401ad80965-600x400.png"
+      "local": "/media/website/images/e0098e1f273b841ad8a5e10c927e54401ad80965-600x400.png"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/e040d8be23343156b6639be8baf5d8c99e6bc3d5-2414x1060.jpg",
       "bytes": 112759,
       "original": ".website-media-originals/images/e040d8be23343156b6639be8baf5d8c99e6bc3d5-2414x1060.jpg",
       "animated": false,
-      "local": "/static/website-media/images/e040d8be23343156b6639be8baf5d8c99e6bc3d5-2414x1060.jpg"
+      "local": "/media/website/images/e040d8be23343156b6639be8baf5d8c99e6bc3d5-2414x1060.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/e04c2969d4f2e0c8c3a0ca3efc0b5c0d960e8c38-1920x1080.jpg",
       "bytes": 221522,
       "original": ".website-media-originals/images/e04c2969d4f2e0c8c3a0ca3efc0b5c0d960e8c38-1920x1080.jpg",
       "animated": false,
-      "local": "/static/website-media/images/e04c2969d4f2e0c8c3a0ca3efc0b5c0d960e8c38-1920x1080.jpg"
+      "local": "/media/website/images/e04c2969d4f2e0c8c3a0ca3efc0b5c0d960e8c38-1920x1080.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/e65fa4327532790c8bb292a33bfe9e3428682add-498x600.jpg",
       "bytes": 33333,
       "original": ".website-media-originals/images/e65fa4327532790c8bb292a33bfe9e3428682add-498x600.jpg",
       "animated": false,
-      "local": "/static/website-media/images/e65fa4327532790c8bb292a33bfe9e3428682add-498x600.jpg"
+      "local": "/media/website/images/e65fa4327532790c8bb292a33bfe9e3428682add-498x600.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/e6cfeb18b58ec88c3ceab5f4e7ea3c323c5106c4-754x608.jpg",
       "bytes": 41043,
       "original": ".website-media-originals/images/e6cfeb18b58ec88c3ceab5f4e7ea3c323c5106c4-754x608.jpg",
       "animated": false,
-      "local": "/static/website-media/images/e6cfeb18b58ec88c3ceab5f4e7ea3c323c5106c4-754x608.jpg"
+      "local": "/media/website/images/e6cfeb18b58ec88c3ceab5f4e7ea3c323c5106c4-754x608.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/e82dac64cf73302453c985801955a3ae92332ce7-1512x929.jpg",
       "bytes": 41016,
       "original": ".website-media-originals/images/e82dac64cf73302453c985801955a3ae92332ce7-1512x929.jpg",
       "animated": false,
-      "local": "/static/website-media/images/e82dac64cf73302453c985801955a3ae92332ce7-1512x929.jpg"
+      "local": "/media/website/images/e82dac64cf73302453c985801955a3ae92332ce7-1512x929.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/ed2098c6832ea8faf1e4b5b8c4fff6fd86feac25-1200x630.jpg",
       "bytes": 62112,
       "original": ".website-media-originals/images/ed2098c6832ea8faf1e4b5b8c4fff6fd86feac25-1200x630.jpg",
       "animated": false,
-      "local": "/static/website-media/images/ed2098c6832ea8faf1e4b5b8c4fff6fd86feac25-1200x630.jpg"
+      "local": "/media/website/images/ed2098c6832ea8faf1e4b5b8c4fff6fd86feac25-1200x630.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/edd4cde0062cafbd93deb1af59d4b1983b51b85f-1512x982.webp",
       "bytes": 37862,
       "original": ".website-media-originals/images/edd4cde0062cafbd93deb1af59d4b1983b51b85f-1512x982.webp",
       "animated": false,
-      "local": "/static/website-media/images/edd4cde0062cafbd93deb1af59d4b1983b51b85f-1512x982.jpg"
+      "local": "/media/website/images/edd4cde0062cafbd93deb1af59d4b1983b51b85f-1512x982.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/ee3994d29dcb841ff647dfd146cf8ffd9b50b5a5-16x16.svg",
       "bytes": 413,
       "original": ".website-media-originals/images/ee3994d29dcb841ff647dfd146cf8ffd9b50b5a5-16x16.svg",
       "animated": false,
-      "local": "/static/website-media/images/ee3994d29dcb841ff647dfd146cf8ffd9b50b5a5-16x16.svg"
+      "local": "/media/website/images/ee3994d29dcb841ff647dfd146cf8ffd9b50b5a5-16x16.svg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/f1c4708256d8533989b20acbfc5d0db3f51a89c3-560x262.webp",
       "bytes": 13135,
       "original": ".website-media-originals/images/f1c4708256d8533989b20acbfc5d0db3f51a89c3-560x262.webp",
       "animated": false,
-      "local": "/static/website-media/images/f1c4708256d8533989b20acbfc5d0db3f51a89c3-560x262.jpg"
+      "local": "/media/website/images/f1c4708256d8533989b20acbfc5d0db3f51a89c3-560x262.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/f23889a5215db3a762b2ece61087b88799ef83cd-600x400.png",
       "bytes": 3713,
       "original": ".website-media-originals/images/f23889a5215db3a762b2ece61087b88799ef83cd-600x400.png",
       "animated": false,
-      "local": "/static/website-media/images/f23889a5215db3a762b2ece61087b88799ef83cd-600x400.png"
+      "local": "/media/website/images/f23889a5215db3a762b2ece61087b88799ef83cd-600x400.png"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/f2be72c4e139aecf349dcee740da30ae85d8b7c0-3024x1412.jpg",
       "bytes": 118076,
       "original": ".website-media-originals/images/f2be72c4e139aecf349dcee740da30ae85d8b7c0-3024x1412.jpg",
       "animated": false,
-      "local": "/static/website-media/images/f2be72c4e139aecf349dcee740da30ae85d8b7c0-3024x1412.jpg"
+      "local": "/media/website/images/f2be72c4e139aecf349dcee740da30ae85d8b7c0-3024x1412.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/f8da4c22bcc76c6f812b3293337af5e47ba09427-1512x982.webp",
       "bytes": 23414,
       "original": ".website-media-originals/images/f8da4c22bcc76c6f812b3293337af5e47ba09427-1512x982.webp",
       "animated": false,
-      "local": "/static/website-media/images/f8da4c22bcc76c6f812b3293337af5e47ba09427-1512x982.jpg"
+      "local": "/media/website/images/f8da4c22bcc76c6f812b3293337af5e47ba09427-1512x982.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/fb381c6426290fb752975c5223d2f4d04dc26d5d-560x262.jpg",
       "bytes": 13129,
       "original": ".website-media-originals/images/fb381c6426290fb752975c5223d2f4d04dc26d5d-560x262.jpg",
       "animated": false,
-      "local": "/static/website-media/images/fb381c6426290fb752975c5223d2f4d04dc26d5d-560x262.jpg"
+      "local": "/media/website/images/fb381c6426290fb752975c5223d2f4d04dc26d5d-560x262.jpg"
     },
     {
       "source": "https://cdn.sanity.io/images/fgi7eh1v/staging/fbf2bc07473590855e8272784a602571078c4699-560x262.jpg",
       "bytes": 12989,
       "original": ".website-media-originals/images/fbf2bc07473590855e8272784a602571078c4699-560x262.jpg",
       "animated": false,
-      "local": "/static/website-media/images/fbf2bc07473590855e8272784a602571078c4699-560x262.jpg"
+      "local": "/media/website/images/fbf2bc07473590855e8272784a602571078c4699-560x262.jpg"
     }
   ],
   "policy": "Website images, logos, PDF and small data files are served locally; all originals are backed up locally outside Git."

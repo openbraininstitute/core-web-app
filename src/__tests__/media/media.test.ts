@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { MEDIA_ORIGIN, MEDIA_PREVIEW_FOLDER, MediaSource } from '@/features/media/constants';
-import { buildMediaUrl, mediaUrl } from '@/features/media/helpers';
+import { buildMediaUrl, mediaPathUrl, mediaUrl, withMediaUrls } from '@/features/media/helpers';
 import manifest from '@/features/media/manifest.json';
 
 import generateConfig from '../../../next.config';
@@ -128,5 +128,34 @@ describe('next/image', () => {
 
   it('reads the CDN root outside an Amplify preview build', () => {
     expect(generateConfig().env?.MEDIA_SOURCE).toBe(MediaSource.Production);
+  });
+});
+
+describe('mediaPathUrl', () => {
+  const name = Object.keys(manifest)[0];
+
+  it('turns a /media/ path into the URL of the file', () => {
+    expect(mediaPathUrl(`/media/${name}`)).toBe(mediaUrl(name as keyof typeof manifest));
+  });
+
+  it('leaves other paths and URLs as they are', () => {
+    expect(mediaPathUrl('/images/obi_logo.svg')).toBe('/images/obi_logo.svg');
+    expect(mediaPathUrl('https://example.org/a.png')).toBe('https://example.org/a.png');
+  });
+
+  it('throws for a /media/ path the manifest does not list', () => {
+    expect(() => mediaPathUrl('/media/not/there.png')).toThrow('not/there.png is not in');
+  });
+});
+
+describe('withMediaUrls', () => {
+  it('replaces /media/ strings at any depth and keeps everything else', () => {
+    const name = Object.keys(manifest)[0];
+    const content = { title: 'A', count: 2, empty: null, items: [{ imageURL: `/media/${name}` }] };
+
+    expect(withMediaUrls(content)).toEqual({
+      ...content,
+      items: [{ imageURL: mediaUrl(name as keyof typeof manifest) }],
+    });
   });
 });
