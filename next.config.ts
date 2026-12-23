@@ -166,9 +166,9 @@ const config: NextConfig = {
         headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
       },
       { source: '/', headers: cacheHeader },
-      // Single-segment public landing pages (excluding `/app/*` and `/api/*`).
+      // Single-segment public landing pages (excluding `/app/*`, `/api/*` and the per-request `/env.js`).
       // `[^/]+` keeps the match to one segment so nested routes don't pick this up.
-      { source: '/:segment((?!app|api)[^/]+)', headers: cacheHeader },
+      { source: '/:segment((?!app|api|env\\.js$)[^/]+)', headers: cacheHeader },
     ];
   },
   async redirects() {

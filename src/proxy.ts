@@ -33,6 +33,7 @@ const FREE_ACCESS_PAGES = [
   '/api/feedback/create-ticket',
 ];
 const ASSETS = [
+  '/env.js',
   '/static*',
   '/images*',
   '/downloads*',
