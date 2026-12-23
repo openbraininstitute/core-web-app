@@ -18,7 +18,8 @@ import { cn } from '@/utils/css-class';
 import type { ComponentProps } from 'react';
 
 const ScanConfigSkeleton = dynamic(
-  () => import('@/features/scan-config/components/skeletons/full-page')
+  () => import('@/features/scan-config/components/skeletons/full-page'),
+  { loading: () => <Skeleton className="h-full w-full rounded-2xl" /> }
 );
 
 const CATEGORY_BONES = ['w-14', 'w-22', 'w-20', 'w-32', 'w-24'] as const;

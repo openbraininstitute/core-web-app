@@ -9,7 +9,6 @@ import { makeRoles } from '@/hooks/use-user-membership';
 import { getQueryClient, HydrateClient } from '@/query-provider/server';
 import { getProjectJobReports } from '@/services/virtual-lab/projects';
 import { Credits } from '@/ui/segments/project/credits';
-import { CreditsSkeleton } from '@/ui/segments/project/credits/credits-skeleton';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { Metadata } from 'next';
@@ -76,7 +75,7 @@ export default async function CreditsPage({
 
   return (
     <HydrateClient>
-      <Suspense fallback={<CreditsSkeleton />}>
+      <Suspense>
         <Credits />
       </Suspense>
     </HydrateClient>

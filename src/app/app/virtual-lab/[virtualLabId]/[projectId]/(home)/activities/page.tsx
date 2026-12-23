@@ -6,7 +6,6 @@ import { getProject } from '@/api/virtual-lab-svc/queries/project';
 import { config } from '@/config';
 import { getQueryClient, HydrateClient } from '@/query-provider/server';
 import { ProjectActivities } from '@/ui/segments/project/activities';
-import { ActivitiesSkeleton } from '@/ui/segments/project/activities/activities-skeleton';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { Metadata } from 'next';
@@ -61,7 +60,7 @@ export default async function Home({
   return (
     <HydrateClient>
       <div className="flex flex-col gap-6 pr-1.5 h-full">
-        <Suspense fallback={<ActivitiesSkeleton />}>
+        <Suspense>
           <ProjectActivities />
         </Suspense>
       </div>
