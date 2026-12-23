@@ -43,7 +43,7 @@ function InvoiceCard({ payment }: { payment: InvoicePayment }) {
   return (
     <article
       className={cn(
-        'rounded-2xl border border-gray-200 bg-white px-4 py-4',
+        'rounded-xl border border-gray-200 bg-white px-6 py-4',
         'text-primary-9',
         'hover:bg-gray-50'
       )}
@@ -130,11 +130,7 @@ export function Invoices() {
 
   return (
     <div data-testid="payments-list" className="flex min-h-0 w-full flex-1 flex-col gap-5">
-      <div
-        className={cn(
-          'secondary-scrollbar flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pr-1'
-        )}
-      >
+      <div className="secondary-scrollbar -mr-[5px] flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto [scrollbar-gutter:stable]">
         {isLoading ? (
           <div className="text-primary-9 flex min-h-32 flex-1 items-center justify-center">
             <LoadingOutlined spin />

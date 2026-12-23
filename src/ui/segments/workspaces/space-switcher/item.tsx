@@ -251,11 +251,13 @@ export function Item({
 
   return (
     <div
-      className={cn('text-primary-9 mx-3 overflow-hidden rounded-2xl border', {
-        'border-[#E9F7FF]! bg-white! shadow-xs border-3!': isActive,
-        'border-gray-200 bg-background': !isActive,
-        'border-2! border-primary-9!': isSelected,
-      })}
+      className={cn(
+        'text-primary-9 border-rule bg-background shrink-0 overflow-hidden rounded-xl border',
+        {
+          'border-primary-1 bg-white': isActive,
+          'border-primary-9 ring-primary-9 ring-1': isSelected,
+        }
+      )}
     >
       {/** biome-ignore lint/a11y/useSemanticElements: button can't have nested buttons */}
       <div
@@ -265,35 +267,31 @@ export function Item({
         aria-label="virtual-lab-item"
         data-testid="virtual-lab-item"
         className={cn(
-          'group flex cursor-pointer items-center justify-between pl-4 pr-2 py-3 transition-colors duration-150 rounded-md',
-          { 'rounded-b-none': expandedLabs.has(lab.id) },
-          {
-            'bg-[#E9F7FF]! hover:bg-[#c5e8ff]! hover:border-[#c5e8ff]!': isActive,
-          },
-          { 'hover:bg-neutral-1': !isActive }
+          'group flex min-h-14 cursor-pointer items-center justify-between gap-2 py-2 pr-2 pl-5 transition-colors duration-150',
+          isActive ? 'bg-primary-0 hover:bg-primary-1/60' : 'hover:bg-neutral-1'
         )}
         onKeyDown={onToggleClick}
         onClick={onToggleClick}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-2 select-none">
-          {isUserLab && <RiHome8Line className="size-6 shrink-0 text-gray-400" aria-hidden />}
-          <div className="flex min-w-0 flex-col">
-            {eyebrow && (
-              <span className="text-primary-7 truncate text-[11px] font-medium uppercase leading-none tracking-wide">
-                {eyebrow}
-              </span>
-            )}
-            <h4 className="text-primary-9 text-md line-clamp-1 truncate font-bold" title={lab.name}>
+        <div className="flex min-w-0 flex-1 flex-col select-none">
+          {eyebrow && (
+            <span className="text-primary-7 truncate text-[11px] font-medium uppercase leading-none tracking-wide">
+              {eyebrow}
+            </span>
+          )}
+          <div className="flex min-w-0 items-center gap-1.5">
+            <h4 className="text-primary-9 truncate text-base font-bold" title={lab.name}>
               {lab.name}
             </h4>
-            {courseNotStarted && courseStartDate && (
-              <span className="mt-0.5 truncate text-[11px] text-amber-600">
-                Course starts {courseStartDate.toLocaleDateString()}
-              </span>
-            )}
+            {isUserLab && <RiHome8Line className="text-neutral-4 size-4 shrink-0" aria-hidden />}
           </div>
+          {courseNotStarted && courseStartDate && (
+            <span className="mt-0.5 truncate text-[11px] text-amber-600">
+              Course starts {courseStartDate.toLocaleDateString()}
+            </span>
+          )}
         </div>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <Button
             rounded
             size="sm"
@@ -340,12 +338,7 @@ export function Item({
             animate={{ height: 'auto' }}
             exit={{ height: 0 }}
             transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
-            className={cn(
-              'flex flex-col gap-1 overflow-hidden bg-white px-2 py-2 will-change-auto',
-              {
-                'rounded-b-2xl': expandedLabs.has(lab.id),
-              }
-            )}
+            className="flex flex-col gap-1.5 overflow-hidden bg-white p-2 will-change-auto"
           >
             {showProjectsSkeleton &&
               Array.from({ length: 3 }).map((_, skeletonIndex) => (
@@ -380,17 +373,12 @@ export function Item({
                       size="md"
                       variant="outline"
                       className={cn(
-                        'group w-full justify-start bg-white! border shadow-none border-gray-200',
+                        'group border-rule w-full justify-start pr-1.5! pl-3! shadow-none',
                         isDisabled
-                          ? 'pointer-events-none opacity-50 text-gray-400! hover:bg-white!'
-                          : 'hover:bg-gray-100! hover:text-primary-9',
-                        {
-                          'text-primary-8 scale-101 hover:text-primary-9 bg-gray-50! font-bold shadow-[inset_0_0_0_1px_#fff,0_0_0_1px_rgba(0,0,0,0.04)]':
-                            isProjectActive && !isDisabled,
-                        },
-                        {
-                          'border-3! border-gray-200! bg-gray-50!': isProjectSelected,
-                        }
+                          ? 'pointer-events-none text-gray-400 opacity-50'
+                          : 'hover:bg-neutral-1 hover:text-primary-9',
+                        { 'bg-neutral-1 font-bold': isProjectActive && !isDisabled },
+                        { 'border-primary-9 bg-neutral-1': isProjectSelected }
                       )}
                       title={project.name}
                       onClick={() => {
@@ -405,15 +393,15 @@ export function Item({
                       id={`project-item-${project.id}`}
                       data-testid="project-item-selector"
                     >
-                      <span className="line-clamp-1 truncate" title={project.name}>
+                      <span className="min-w-0 truncate" title={project.name}>
                         {project.name}
                       </span>
                       <RiArrowRightSLine
                         className={cn(
                           'ml-auto',
                           isProjectActive
-                            ? 'text-primary-9! translate-x-0.5'
-                            : 'text-gray-300! group-hover:text-primary-9!'
+                            ? 'text-primary-9'
+                            : 'text-neutral-3 group-hover:text-primary-9'
                         )}
                       />
                     </Button>
@@ -440,20 +428,20 @@ export function Item({
               </div>
             )}
             {canCreateProject && (
-              <div className={cn('flex justify-end', hasProjects ? 'mt-1' : 'mt-2')}>
+              <div className="flex justify-end">
                 <Button
                   rounded
                   size="md"
                   variant="outline"
                   className={cn(
-                    'border-gray-200 text-gray-500 hover:text-primary-9 hover:bg-gray-50!',
-                    'min-w-32 justify-between rounded-full bg-white px-4 text-sm font-semibold'
+                    'border-rule text-neutral-4 hover:text-primary-9 hover:bg-neutral-1',
+                    'gap-3 pr-2! pl-4! text-sm font-semibold shadow-none'
                   )}
                   onClick={onCreateProject}
                   data-testid="add-project-btn"
                 >
                   Add project
-                  <PlusOutlined className="ml-3 text-sm" />
+                  <PlusOutlined className="text-sm" />
                 </Button>
               </div>
             )}
