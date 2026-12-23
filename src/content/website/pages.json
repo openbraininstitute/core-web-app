@@ -3,10 +3,10 @@
     "hero": {
       "backgroundType": "video",
       "content": "The Open Brain Institute is a non-profit organization whose mission is to empower researchers and organizations with advanced digital brain building technology to perform neuroscience at the speed of thought. \u00a0",
-      "imageURL": "/static/website-media/images/764e9b9dc0cf60d9f4b67007c1a2cd2be474dac6-3024x1964.jpg",
+      "imageURL": "/media/website/images/764e9b9dc0cf60d9f4b67007c1a2cd2be474dac6-3024x1964.jpg",
       "next": "Discover our origin",
       "posterHeight": 1964,
-      "posterURL": "/static/website-media/images/764e9b9dc0cf60d9f4b67007c1a2cd2be474dac6-3024x1964.jpg",
+      "posterURL": "/media/website/images/764e9b9dc0cf60d9f4b67007c1a2cd2be474dac6-3024x1964.jpg",
       "posterWidth": 3024,
       "title": "About",
       "videoURL": "https://player.vimeo.com/progressive_redirect/playback/1058209556/rendition/1080p/file.mp4?loc=external&log_user=0&signature=a0be9f7351965b1ed8d2793a38cfae12e0160b61f524c346fc722c93e6770584&user_id=43466136"
@@ -154,11 +154,11 @@
         "_type": "previewBlock",
         "background": {
           "height": 1412,
-          "url": "/static/website-media/images/f2be72c4e139aecf349dcee740da30ae85d8b7c0-3024x1412.jpg",
+          "url": "/media/website/images/f2be72c4e139aecf349dcee740da30ae85d8b7c0-3024x1412.jpg",
           "width": 3024
         },
         "backgroundColor": null,
-        "backgroundImage": "/static/website-media/images/f2be72c4e139aecf349dcee740da30ae85d8b7c0-3024x1412.jpg",
+        "backgroundImage": "/media/website/images/f2be72c4e139aecf349dcee740da30ae85d8b7c0-3024x1412.jpg",
         "button": {
           "label": "Discover the story in detail",
           "link": "the-real-digital-brain-story"
@@ -432,10 +432,10 @@
     "hero": {
       "backgroundType": "video",
       "content": "The Open Brain Institute (OBI) is a non-profit organization whose mission is to empower researchers and organizations with advanced tools to explore and build digital brain models. By hosting Virtual Labs, equipped with computational modeling services and a comprehensive repository of digital brain models, the OBI enables users to conduct realistic brain simulations, test hypotheses, and explore the complexities of neural circuits. ",
-      "imageURL": "/static/website-media/images/411680bc0340653e0dc98dcf7e0ecdc64d859cc1-2414x1060.jpg",
+      "imageURL": "/media/website/images/411680bc0340653e0dc98dcf7e0ecdc64d859cc1-2414x1060.jpg",
       "next": "discover our mission ",
       "posterHeight": 1080,
-      "posterURL": "/static/website-media/images/3b47ee5867bd53d77f795b56aca959e9142edddb-1920x1080.jpg",
+      "posterURL": "/media/website/images/3b47ee5867bd53d77f795b56aca959e9142edddb-1920x1080.jpg",
       "posterWidth": 1920,
       "title": "Mission",
       "videoURL": "https://player.vimeo.com/progressive_redirect/playback/1054051972/rendition/1080p/file.mp4?loc=external&log_user=0&signature=689a6231768b0dc32c457e14eb3a2b637f8c0a84acace0ced1d913478fba1e62"
@@ -569,7 +569,7 @@
               }
             },
             "imageHeight": 1050,
-            "imageURL": "/static/website-media/images/abf9360cee9b9e39dc0613ea9d260d59e8aaad30-1050x1050.jpg",
+            "imageURL": "/media/website/images/abf9360cee9b9e39dc0613ea9d260d59e8aaad30-1050x1050.jpg",
             "imageWidth": 1050,
             "title": "Explore"
           },
@@ -586,7 +586,7 @@
               }
             },
             "imageHeight": 1050,
-            "imageURL": "/static/website-media/images/0877a5cde476ff7ef9fa6596e0d17b0d3534106b-1050x1050.jpg",
+            "imageURL": "/media/website/images/0877a5cde476ff7ef9fa6596e0d17b0d3534106b-1050x1050.jpg",
             "imageWidth": 1050,
             "title": "Build"
           },
@@ -603,7 +603,7 @@
               }
             },
             "imageHeight": 1050,
-            "imageURL": "/static/website-media/images/3a089a729f811a7f84ec378b4ab42d897db6aad2-1050x1050.jpg",
+            "imageURL": "/media/website/images/3a089a729f811a7f84ec378b4ab42d897db6aad2-1050x1050.jpg",
             "imageWidth": 1050,
             "title": "Experiment"
           },
@@ -620,7 +620,7 @@
               }
             },
             "imageHeight": 1050,
-            "imageURL": "/static/website-media/images/20e49c35259f3ae97edc265c2c83a8e839337c66-1050x1050.jpg",
+            "imageURL": "/media/website/images/20e49c35259f3ae97edc265c2c83a8e839337c66-1050x1050.jpg",
             "imageWidth": 1050,
             "title": "Collaborate"
           }
@@ -738,10 +738,10 @@
     "hero": {
       "backgroundType": "video",
       "content": "Discover our world-class scientists, engineers, and innovators driving the Open Brain Institute.",
-      "imageURL": "/static/website-media/images/3399f38be1a7b9e7db7a2b47cbe9a6ef1213d6b8-2414x1060.jpg",
+      "imageURL": "/media/website/images/3399f38be1a7b9e7db7a2b47cbe9a6ef1213d6b8-2414x1060.jpg",
       "next": "Discover our team",
       "posterHeight": 1080,
-      "posterURL": "/static/website-media/images/9beb7430bfe38a8cc97e117a40b978ec623b4ce6-1920x1080.jpg",
+      "posterURL": "/media/website/images/9beb7430bfe38a8cc97e117a40b978ec623b4ce6-1920x1080.jpg",
       "posterWidth": 1920,
       "title": "Team",
       "videoURL": "https://player.vimeo.com/progressive_redirect/playback/1054052007/rendition/1080p/file.mp4?loc=external&log_user=0&signature=bea87e6399da76a5a8ae0210df8aa963a5c01d1eca74722e3c454d11758909f9"
@@ -1132,7 +1132,7 @@
         "hasCaption": true,
         "image": {
           "height": 1568,
-          "url": "/static/website-media/images/ad58374ad6131e73c1800eced413771687f60f6b-2414x1568.jpg",
+          "url": "/media/website/images/ad58374ad6131e73c1800eced413771687f60f6b-2414x1568.jpg",
           "width": 2414
         },
         "theme": null,
@@ -1178,10 +1178,10 @@
     "hero": {
       "backgroundType": "video",
       "content": "We're here to support your journey in neuroscience. Reach out for assistance, inquiries, or collaboration opportunities.",
-      "imageURL": "/static/website-media/images/04db78f572036247b4e9e3306a1d695834eac7e1-2414x1060.jpg",
+      "imageURL": "/media/website/images/04db78f572036247b4e9e3306a1d695834eac7e1-2414x1060.jpg",
       "next": "Need Help? Get in Touch!",
       "posterHeight": 1080,
-      "posterURL": "/static/website-media/images/95d4a2d4e9400e54da912635e27706b841135931-1920x1080.jpg",
+      "posterURL": "/media/website/images/95d4a2d4e9400e54da912635e27706b841135931-1920x1080.jpg",
       "posterWidth": 1920,
       "title": "Contact",
       "videoURL": "https://player.vimeo.com/progressive_redirect/playback/1054051910/rendition/1080p/file.mp4?loc=external&log_user=0&signature=070bd29998265382ef18c98a492f96e62301edb61ff90d04acbdfcccf450b997"
@@ -1261,7 +1261,7 @@
     "hero": {
       "backgroundType": "image",
       "content": "Instant AI-powered Virtual Labs, unprecedented simulation scale, fully open data & tools, and everything you need to accelerate neuroscience breakthroughs",
-      "imageURL": "/static/website-media/images/c7e583ee0efad566584c42f2be46faf32ed22298-3024x1692.jpg",
+      "imageURL": "/media/website/images/c7e583ee0efad566584c42f2be46faf32ed22298-3024x1692.jpg",
       "next": "Discover all features",
       "posterHeight": null,
       "posterURL": null,
@@ -1275,10 +1275,10 @@
     "hero": {
       "backgroundType": "video",
       "content": "The Open Brain Platform offers flexible subscription plans and different pricing tailored to your needs.",
-      "imageURL": "/static/website-media/images/e040d8be23343156b6639be8baf5d8c99e6bc3d5-2414x1060.jpg",
+      "imageURL": "/media/website/images/e040d8be23343156b6639be8baf5d8c99e6bc3d5-2414x1060.jpg",
       "next": "Discover our plans",
       "posterHeight": 1080,
-      "posterURL": "/static/website-media/images/14280c1d94ef56ac0740914e24f05c493b144aba-1920x1080.jpg",
+      "posterURL": "/media/website/images/14280c1d94ef56ac0740914e24f05c493b144aba-1920x1080.jpg",
       "posterWidth": 1920,
       "title": "Pricing",
       "videoURL": "https://player.vimeo.com/progressive_redirect/playback/1054052028/rendition/1080p/file.mp4?loc=external&log_user=0&signature=3b232e4973e9865c741bf2e1fda79318c607ebf2de4b121269609b0cbfb1eb07"
@@ -1414,7 +1414,7 @@
       "imageURL": null,
       "next": "Discover the Real Digital Brain Story",
       "posterHeight": 1080,
-      "posterURL": "/static/website-media/images/e04c2969d4f2e0c8c3a0ca3efc0b5c0d960e8c38-1920x1080.jpg",
+      "posterURL": "/media/website/images/e04c2969d4f2e0c8c3a0ca3efc0b5c0d960e8c38-1920x1080.jpg",
       "posterWidth": 1920,
       "title": "The Real Digital Brain Story",
       "videoURL": "https://player.vimeo.com/progressive_redirect/playback/1066095337/rendition/1080p/file.mp4?loc=external&log_user=0&signature=2c7e101cbe879a767d76cf33cace4c164e194760cb67b97fa6c1695788c01ada&user_id=43466136"

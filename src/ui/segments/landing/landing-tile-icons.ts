@@ -1,6 +1,8 @@
+import { mediaPathUrl } from '@/features/media/helpers';
+
 /**
  * The subjects shown on the landing's tiles, each with its icon, as in the supplied Icons_V2.pdf (in its order). Icons
- * cut from the PDF onto a see-through ground (public/static/landing-v1/icons).
+ * cut from the PDF onto a see-through ground (public/media/website/landing/icons).
  */
 const SUBJECT_WORDS = [
   'Explore',
@@ -30,6 +32,8 @@ export const LANDING_SUBJECTS: ReadonlyArray<{ word: string; icon: string }> = S
   (word) => ({
     word,
     // Retain the supplied artwork's filename while displaying the requested label.
-    icon: `/static/landing-v1/icons/${ICON_FILES[word] ?? word.toLowerCase().replace(/ /g, '-')}.png`,
+    icon: mediaPathUrl(
+      `/media/website/landing/icons/${ICON_FILES[word] ?? word.toLowerCase().replace(/ /g, '-')}.png`
+    ),
   })
 );

@@ -3,6 +3,9 @@ import { join } from 'node:path';
 
 import { expect, it } from 'vitest';
 
+import { MEDIA_LOCAL_PATH } from '@/features/media/constants';
+import mediaManifest from '@/features/media/manifest.json';
+
 import manifest from './media-manifest.json';
 
 it('serves every migrated media URL from a complete local file', () => {
@@ -16,13 +19,10 @@ it('serves every migrated media URL from a complete local file', () => {
   }
 });
 
-it('uses only valid migrated media paths in the public content snapshots', () => {
-  const paths = new Set(
-    manifest.assets.flatMap((asset) => ('local' in asset ? [asset.local] : []))
-  );
+it('uses only media files the media manifest lists in the public content snapshots', () => {
   const check = (value: unknown) => {
-    if (typeof value === 'string' && value.startsWith('/static/website-media/')) {
-      expect(paths.has(value), value).toBe(true);
+    if (typeof value === 'string' && value.startsWith(`${MEDIA_LOCAL_PATH}/`)) {
+      expect(value.slice(MEDIA_LOCAL_PATH.length + 1) in mediaManifest, value).toBe(true);
     } else if (Array.isArray(value)) {
       value.forEach(check);
     } else if (value && typeof value === 'object') {

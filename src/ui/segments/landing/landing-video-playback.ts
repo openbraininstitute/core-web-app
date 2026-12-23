@@ -79,6 +79,7 @@ export function createLandingPlayback(
         currentIndex = index;
         source = url;
         video = document.createElement('video');
+        video.crossOrigin = 'anonymous';
         video.muted = true;
         video.defaultMuted = true;
         video.setAttribute('muted', '');

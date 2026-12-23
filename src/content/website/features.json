@@ -37,7 +37,7 @@
       }
     ],
     "backgroundColor": "ffffff",
-    "backgroundImage": "/static/website-media/images/f8da4c22bcc76c6f812b3293337af5e47ba09427-1512x982.jpg",
+    "backgroundImage": "/media/website/images/f8da4c22bcc76c6f812b3293337af5e47ba09427-1512x982.jpg",
     "theme": "light"
   },
   {
@@ -65,7 +65,7 @@
       }
     ],
     "backgroundColor": "002766",
-    "backgroundImage": "/static/website-media/images/87607e113684260549979c5c1f076ccc6b773ad2-1512x982.jpg",
+    "backgroundImage": "/media/website/images/87607e113684260549979c5c1f076ccc6b773ad2-1512x982.jpg",
     "theme": "dark"
   },
   {
@@ -93,7 +93,7 @@
       }
     ],
     "backgroundColor": "003A8C",
-    "backgroundImage": "/static/website-media/images/759de1479fbff78d715db6e3ab13ac5010eb7ee6-1512x982.jpg",
+    "backgroundImage": "/media/website/images/759de1479fbff78d715db6e3ab13ac5010eb7ee6-1512x982.jpg",
     "theme": "dark"
   },
   {
@@ -121,7 +121,7 @@
       }
     ],
     "backgroundColor": "002766",
-    "backgroundImage": "/static/website-media/images/edd4cde0062cafbd93deb1af59d4b1983b51b85f-1512x982.jpg",
+    "backgroundImage": "/media/website/images/edd4cde0062cafbd93deb1af59d4b1983b51b85f-1512x982.jpg",
     "theme": "dark"
   },
   {
@@ -149,7 +149,7 @@
       }
     ],
     "backgroundColor": "0050B3",
-    "backgroundImage": "/static/website-media/images/7485356a4c628ffee092cc8c0cc04082bc05a2b2-1512x982.jpg",
+    "backgroundImage": "/media/website/images/7485356a4c628ffee092cc8c0cc04082bc05a2b2-1512x982.jpg",
     "theme": "dark"
   },
   {
@@ -179,7 +179,7 @@
       }
     ],
     "backgroundColor": "ffffff",
-    "backgroundImage": "/static/website-media/images/d0d1791983fb1a73b174a6b0856f941808be3135-1512x982.jpg",
+    "backgroundImage": "/media/website/images/d0d1791983fb1a73b174a6b0856f941808be3135-1512x982.jpg",
     "theme": "light"
   },
   {
@@ -209,7 +209,7 @@
       }
     ],
     "backgroundColor": "F0F0F0",
-    "backgroundImage": "/static/website-media/images/e82dac64cf73302453c985801955a3ae92332ce7-1512x929.jpg",
+    "backgroundImage": "/media/website/images/e82dac64cf73302453c985801955a3ae92332ce7-1512x929.jpg",
     "theme": "light"
   }
 ]
