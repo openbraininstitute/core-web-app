@@ -103,6 +103,10 @@ export function useCreateLog(project: WorkspaceContext) {
   });
 }
 
+/**
+ * Shows the answer at once, then reads again: that drops a read begun before the change, which holds the old values.
+ * The first read of a list is only dropped by a cancel: `invalidateQueries` joins a running read that has no data yet.
+ */
 export function useUpdateLog(project: WorkspaceContext) {
   const client = useQueryClient();
   return useMutation({
@@ -115,10 +119,14 @@ export function useUpdateLog(project: WorkspaceContext) {
       }),
     onSuccess: (updated) => {
       client.setQueryData(researchLogQuery(project, updated.id).queryKey, updated);
+      const lists = { queryKey: keyBuilderLogbook.logs(project.projectId) };
+      void client.cancelQueries(lists);
       client.setQueriesData<TLogPages>(
-        { queryKey: keyBuilderLogbook.logs(project.projectId) },
+        lists,
         eachPage((logs) => logs.map((log) => (log.id === updated.id ? updated : log)))
       );
+      void client.invalidateQueries({ queryKey: researchLogQuery(project, updated.id).queryKey });
+      void client.invalidateQueries(lists);
     },
   });
 }

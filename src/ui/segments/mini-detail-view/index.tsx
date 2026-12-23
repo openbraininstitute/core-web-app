@@ -27,6 +27,7 @@ import {
 } from '@/hooks/use-dismiss-on-outside-interaction';
 import { Card, CardTitle } from '@/ui/molecules/card';
 import { ExpandableText } from '@/ui/molecules/more-less-text';
+import { MiniDetailKeepOpenTestId } from '@/ui/segments/mini-detail-view/constants';
 import {
   makeSelectEntityClickEvent,
   useMiniDetailView,
@@ -68,6 +69,7 @@ const LISTING_CHROME_SELECTOR = [
   '[data-testid="data-grid-toolbar"]',
   '[data-testid="data-grid-search"]',
   '[data-testid="data-grid-pagination"]',
+  ...Object.values(MiniDetailKeepOpenTestId).map((id) => `[data-testid="${id}"]`),
 ].join(',');
 
 type Props = {

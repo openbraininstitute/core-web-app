@@ -43,7 +43,7 @@ import { ActivitiesSkeleton } from '@/ui/segments/project/activities/activities-
 import { CourseSkeleton } from '@/ui/segments/project/course-skeleton';
 import { CreditsSkeleton } from '@/ui/segments/project/credits/credits-skeleton';
 import { QuickAccessSkeleton } from '@/ui/segments/project/get-started/elements/quick-access-skeleton';
-import { GetStartedCardsSkeleton } from '@/ui/segments/project/get-started/sections/get-started-cards';
+import { GetStartedSkeleton } from '@/ui/segments/project/get-started/sections/get-started-skeletons';
 import { ProjectTeamSkeleton } from '@/ui/segments/project/team/team-skeleton';
 import { getRouteSegmentsAfterWorkspace } from '@/utils/path';
 
@@ -61,7 +61,7 @@ export function PageSkeleton({ segments }: { segments: string[] }) {
   return match(segments)
     .with([], () => (
       <HomeSkeletonFrame className="pr-2">
-        <GetStartedCardsSkeleton />
+        <GetStartedSkeleton />
       </HomeSkeletonFrame>
     ))
     .with(['team', ...REST], () => (

@@ -1,6 +1,6 @@
 import { PERSIST_COLUMN_LAYOUT } from '@/features/data-grid/config';
 
-import type { IGridState, IStatePersistence } from '@/features/data-grid/core';
+import type { IGridState, IStatePersistence, TFilterModel } from '@/features/data-grid/core';
 
 /**
  * Slices stored apart: session = transient browse state, cleared with the tab; local =
@@ -192,7 +192,12 @@ export function createLocalLayoutPersistence(layoutKey?: string): IStatePersiste
  * Selection baskets, in memory and keyed by {@link selectionKeyFor}. Not storage-backed:
  * the ids would outlive the entities they point at, and a reload should start clean.
  */
-const selectionBaskets = new Map<string, string[]>();
+interface ISelectionBasket {
+  selection: string[];
+  filtersByKey: Record<string, TFilterModel>;
+}
+
+const selectionBaskets = new Map<string, ISelectionBasket>();
 
 /**
  * Selection slice: hands the basket to the controller at construction, so a scope/species
@@ -203,12 +208,17 @@ const selectionBaskets = new Map<string, string[]>();
 export function createSelectionPersistence(selectionKey: string): IStatePersistence {
   return {
     load: () => {
-      const selection = selectionBaskets.get(selectionKey);
-      return selection ? { selection: [...selection] } : null;
+      const basket = selectionBaskets.get(selectionKey);
+      return basket ? { selection: [...basket.selection] } : null;
     },
-    save: (_key, state) => {
-      selectionBaskets.set(selectionKey, state.selection);
+    save: (key, state) => {
+      const filtersByKey = selectionBaskets.get(selectionKey)?.filtersByKey;
+      selectionBaskets.set(selectionKey, {
+        selection: state.selection,
+        filtersByKey: { ...filtersByKey, [key]: state.filters },
+      });
     },
+    filtersOfSelection: (key) => selectionBaskets.get(selectionKey)?.filtersByKey[key],
     clear: () => {
       selectionBaskets.delete(selectionKey);
     },

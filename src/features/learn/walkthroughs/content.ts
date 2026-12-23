@@ -1,10 +1,14 @@
 import { ManifestSchema } from '@/features/learn/walkthroughs/schema';
+import { mediaUrl } from '@/features/media/helpers';
 
 import type { TWalkthrough } from '@/features/learn/walkthroughs/types';
+import type { TMediaName } from '@/features/media/types';
 
 /**
  * Checks the generated manifests against `ManifestSchema` and returns the valid ones, sorted A to Z by
- * title. A broken manifest is logged with `console.error` and left out, so one bad file never breaks a page.
+ * title, with each image name turned into its URL by `mediaUrl`. A broken manifest, or one with an image
+ * that `src/features/media/manifest.json` does not list, is logged with `console.error` and left out, so
+ * one bad file never breaks a page.
  * @param modules - The imported manifest modules, keyed by file path. A module's `default` export is used when it has one.
  * @returns The valid walkthroughs, sorted by `spec.title`.
  */
@@ -13,10 +17,16 @@ export function parseWalkthroughs(modules: Record<string, unknown>): TWalkthroug
     .flatMap(([file, mod]) => {
       const data = (mod as { default?: unknown }).default ?? mod;
       const parsed = ManifestSchema.safeParse(data);
-      if (parsed.success) return [parsed.data];
-      // biome-ignore lint/suspicious/noConsole: a broken manifest must show without breaking the page
-      console.error(`Walkthrough ${file} is invalid:`, parsed.error.issues);
-      return [];
+      try {
+        if (!parsed.success) throw parsed.error.issues;
+        return [
+          { ...parsed.data, images: parsed.data.images.map((n) => mediaUrl(n as TMediaName)) },
+        ];
+      } catch (error) {
+        // biome-ignore lint/suspicious/noConsole: a broken manifest must show without breaking the page
+        console.error(`Walkthrough ${file} is invalid:`, error);
+        return [];
+      }
     })
     .sort((a, b) => a.spec.title.localeCompare(b.spec.title));
 }

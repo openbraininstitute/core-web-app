@@ -1,3 +1,5 @@
+import { isEqual } from 'es-toolkit';
+
 import { DEFAULT_PAGE_SIZE_OPTIONS } from '@/features/data-grid/config';
 import { pruneAdvancedFilters } from '@/features/data-grid/core/domain/advanced-filters';
 import {
@@ -6,7 +8,10 @@ import {
   reconcileColumnOrder,
   reconcileHiddenColumns,
 } from '@/features/data-grid/core/domain/column-layout';
-import { hydrateFilterTargetIds } from '@/features/data-grid/core/domain/filter-targets';
+import {
+  filterKeepsSelection,
+  hydrateFilterTargetIds,
+} from '@/features/data-grid/core/domain/filter-targets';
 import { resolveColumns } from '@/features/data-grid/core/domain/resolve-schema';
 import { GridActionType } from '@/features/data-grid/core/state/grid-state';
 import { GridStateStore } from '@/features/data-grid/core/state/grid-state-store';
@@ -155,6 +160,12 @@ export class GridController<Row> {
         ...hydrated,
         filters: repairPersistedFilters(hydrated.filters, this.schema),
       };
+      const selectedWith = persistence
+        .map((p) => p.filtersOfSelection?.(instanceKey))
+        .find((filters) => filters !== undefined);
+      if (selectedWith && this.filtersDropSelection(selectedWith, hydrated.filters)) {
+        hydrated = { ...hydrated, selection: [] };
+      }
       // Drop persisted page sizes that are no longer offered (e.g. legacy 50/100).
       // Only after hydration so intentional preset page sizes outside the dropdown
       // (SimpleGrid `pageSize={2}`) are left alone.
@@ -206,11 +217,27 @@ export class GridController<Row> {
     const reloaded: Partial<IGridState> = Object.fromEntries(
       Object.entries(this.loadState()).filter(([key]) => changedKeys.has(key))
     );
+    const { filters } = this.store.getSnapshot();
+    if (
+      !changedKeys.has('selection') &&
+      this.filtersDropSelection(filters, reloaded.filters ?? filters)
+    ) {
+      reloaded.selection = [];
+    }
     const collapses = KEYS_THAT_COLLAPSE_EXPANDED.some((key) => changedKeys.has(key));
     this.store.dispatch({
       type: GridActionType.Hydrate,
       state: collapses ? { ...reloaded, expanded: [] } : reloaded,
     });
+  }
+
+  private filtersDropSelection(before: TFilterModel, after: TFilterModel): boolean {
+    const repaired = repairPersistedFilters(before, this.schema);
+    return Object.keys({ ...repaired, ...after }).some(
+      (columnId) =>
+        !filterKeepsSelection(this.schema, columnId) &&
+        !isEqual(repaired[columnId], after[columnId])
+    );
   }
 
   /** Columns visible/filterable in the current context, in canonical order. */

@@ -31,7 +31,7 @@ export function BalanceCard({ onTransferCredits, onBuyCredits }: Props) {
     projectId,
   });
   const ProjectBalance = data?.data.projects?.find((p) => p.proj_id === projectId);
-  const virtualLabBalance = data?.data?.balance ?? 0;
+  const virtualLabBalance = data?.data?.balance ?? '—';
 
   return (
     <Card shadowless>
@@ -58,7 +58,7 @@ export function BalanceCard({ onTransferCredits, onBuyCredits }: Props) {
             {isLoading ? (
               <SkeletonLine className="text-xl" boneClassName="w-20" />
             ) : (
-              <div className="text-xl font-bold">{ProjectBalance?.balance}</div>
+              <div className="text-xl font-bold">{ProjectBalance?.balance ?? '—'}</div>
             )}
           </div>
         </div>

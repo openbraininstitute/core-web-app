@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -61,6 +61,63 @@ describe('invalidateProjectBalance', () => {
       { queryKey: keyBuilder.wallet(context) },
       { cancelRefetch: false }
     );
+  });
+});
+
+describe('invalidateProjectBalance during a running refetch', () => {
+  async function showBalance() {
+    const queryClient = new QueryClient();
+    const server = { balance: 3 };
+    const answers: Array<() => void> = [];
+    const queryFn = vi.fn(() => {
+      const { balance } = server;
+      return new Promise<number>((resolve) => answers.push(() => resolve(balance)));
+    });
+    const observer = new QueryObserver(queryClient, {
+      queryKey: keyBuilder.wallet(context),
+      queryFn,
+    });
+    const unsubscribe = observer.subscribe(() => {});
+    const answerNext = async () => {
+      await vi.waitFor(() => expect(answers.length).toBeGreaterThan(0));
+      answers.shift()?.();
+    };
+    await answerNext();
+    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe(3));
+    queryFn.mockClear();
+    return { queryClient, server, queryFn, observer, unsubscribe, answerNext };
+  }
+
+  it('ends on the balance after the last task, with one more request for all the late calls', async () => {
+    const { queryClient, server, queryFn, observer, unsubscribe, answerNext } = await showBalance();
+
+    server.balance = 2;
+    const first = invalidateProjectBalance({ queryClient, context });
+    server.balance = 1;
+    const second = invalidateProjectBalance({ queryClient, context });
+    server.balance = 0;
+    const third = invalidateProjectBalance({ queryClient, context });
+    await answerNext();
+    await answerNext();
+    await Promise.all([first, second, third]);
+
+    expect(observer.getCurrentResult().data).toBe(0);
+    expect(queryFn).toHaveBeenCalledTimes(2);
+    unsubscribe();
+  });
+
+  it('marks a balance stale when nothing shows it by the time the running refetch ends', async () => {
+    const { queryClient, server, unsubscribe, answerNext } = await showBalance();
+
+    server.balance = 2;
+    void invalidateProjectBalance({ queryClient, context });
+    unsubscribe();
+    server.balance = 1;
+    const second = invalidateProjectBalance({ queryClient, context });
+    await answerNext();
+    await second;
+
+    expect(queryClient.getQueryState(keyBuilder.wallet(context))?.isInvalidated).toBe(true);
   });
 });
 

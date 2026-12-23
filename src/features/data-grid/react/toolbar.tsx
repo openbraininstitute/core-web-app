@@ -7,6 +7,8 @@ import type { ReactNode } from 'react';
  * decides the order. All optional — a surface renders only the pickers it needs.
  */
 export interface IDataGridToolbarSlots {
+  /** what the listing is, e.g. a workflow's breadcrumb — left cluster, first */
+  start?: ReactNode;
   /** the page's own call to action (e.g. upload) — left cluster, before the pickers */
   action?: ReactNode;
   /** entity-type count selector — left cluster, first picker */
@@ -45,6 +47,7 @@ export function DataGridToolbar({
   className,
 }: IDataGridToolbarProps) {
   const hasLeft =
+    slots?.start ||
     slots?.action ||
     selection ||
     slots?.entityType ||
@@ -61,6 +64,7 @@ export function DataGridToolbar({
     >
       {hasLeft ? (
         <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {slots?.start}
           {slots?.action}
           {selection}
           {slots?.entityType}

@@ -401,6 +401,8 @@ export interface IDiff {
 }
 
 export interface IPausableSocket {
+  /** Read when a close ends: true connects again. */
+  shouldConnect: boolean;
   readonly status: WebSocketStatus;
   connect(): Promise<unknown>;
   disconnect(): void;
@@ -556,6 +558,12 @@ export interface ICollaborationSnapshot {
   readonly rejoinAt: number | null;
   /** The page holds a block this build does not know: it stays read-only until a reload. */
   readonly outdated: boolean;
+}
+
+/** A join the server refused for good, and the token it was asked with. */
+export interface IRefusedJoin {
+  readonly reason: string;
+  readonly token: string;
 }
 
 export interface IRejoinProvider {

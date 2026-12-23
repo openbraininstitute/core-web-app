@@ -235,5 +235,5 @@ AGENTS.md
 /.website-media-originals/
 
 # walkthrough generator: half-written output of an interrupted run
-public/images/learn/walkthroughs/.*.new/
+public/media/learn/walkthroughs/.*.new/
 src/features/learn/walkthroughs/generated/*.tmp

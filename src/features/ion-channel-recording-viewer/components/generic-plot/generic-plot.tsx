@@ -42,6 +42,7 @@ export function GenericPlot<T>({ className, data, factory, toolbar = false }: Ge
 const PLOT_CONFIG: Partial<Plotly.Config> = {
   responsive: true,
   displaylogo: false,
+  showSendToCloud: false,
   autosizable: true,
   modeBarButtonsToRemove: ['select2d', 'lasso2d'],
 };

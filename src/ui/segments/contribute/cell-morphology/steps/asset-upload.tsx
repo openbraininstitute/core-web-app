@@ -101,9 +101,12 @@ export function AssetUpload({
 
         setState((prev) => ({
           ...prev,
-          errors: isInvalidFileError(error)
-            ? [messages.ResolveNeuronFileFailed.replace('$$', file.name), detailMessage]
-            : [messages.FileCheckUnavailable.replace('$$', file.name)],
+          errors: [
+            ...prev.errors,
+            ...(isInvalidFileError(error)
+              ? [messages.ResolveNeuronFileFailed.replace('$$', file.name), detailMessage]
+              : [messages.FileCheckUnavailable.replace('$$', file.name)]),
+          ],
         }));
         return;
       }

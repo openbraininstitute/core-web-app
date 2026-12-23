@@ -47,10 +47,10 @@ export function ProjectRootLayout({ children }: Props) {
         'max-md:pb-[calc(3.5rem+env(safe-area-inset-bottom))]',
         // The workflow tabs sit closer under the toolbar than other pages' titles.
         'scan-config-page:grid-rows-[4.25rem_1fr]',
-        // On a workflow page the boxes keep their own foot inset, and the assistant spans what they
-        // span: under the tabs rail (40px), its gap (0.5rem) and the boxes' ring (1px).
+        // On a workflow page the boxes keep their own foot inset, and the assistant runs from the
+        // top of the tabs rail to the foot of the boxes.
         'scan-config-page:[&>#workspace-body]:py-0',
-        'scan-config-page:[&>#workspace-ai]:mt-[calc(40px+0.5rem+1px)]'
+        'scan-config-page:[&>#workspace-ai]:mt-0'
       )}
     >
       <ProjectAccessContext value={{ isAccessGranted, setAccessGranted }}>

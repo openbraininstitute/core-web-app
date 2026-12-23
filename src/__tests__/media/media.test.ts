@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, truncateSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -9,7 +9,12 @@ import { buildMediaUrl, mediaUrl } from '@/features/media/helpers';
 import manifest from '@/features/media/manifest.json';
 
 import generateConfig from '../../../next.config';
-import { buildManifest, MEDIA_DIR, PREVIEW_FOLDER } from '../../../scripts/media/sync.mjs';
+import {
+  buildManifest,
+  copyHashedFile,
+  MEDIA_DIR,
+  PREVIEW_FOLDER,
+} from '../../../scripts/media/sync.mjs';
 
 function folderWith(files: Record<string, string>) {
   const folder = mkdtempSync(join(tmpdir(), 'media-'));
@@ -36,8 +41,8 @@ describe('buildManifest', () => {
     expect(Object.keys(buildManifest(folder))).toEqual(['a.avif', 'a/z.png', 'b.png']);
   });
 
-  it('skips dot files', () => {
-    expect(buildManifest(folderWith({ '.DS_Store': 'x' }))).toEqual({});
+  it('skips dot files and dot folders', () => {
+    expect(buildManifest(folderWith({ '.DS_Store': 'x', '.a.new/b.avif': 'b' }))).toEqual({});
   });
 
   it('returns nothing for a folder that does not exist', () => {
@@ -57,6 +62,24 @@ describe('buildManifest', () => {
     truncateSync(join(folder, 'big.mp4'), 20 * 1024 * 1024 + 1);
 
     expect(() => buildManifest(folder)).toThrow(/20 MB/);
+  });
+});
+
+describe('copyHashedFile', () => {
+  it('copies the bytes that were hashed, which a later edit does not change', () => {
+    const folder = folderWith({ 'a.avif': 'a' });
+    const path = join(folder, 'a.avif');
+
+    const copy = copyHashedFile(path, 'ca978112ca1bbdca', folderWith({}));
+    writeFileSync(path, 'edited');
+
+    expect(readFileSync(copy, 'utf8')).toBe('a');
+  });
+
+  it('refuses a file edited after it was hashed', () => {
+    const path = join(folderWith({ 'a.avif': 'edited' }), 'a.avif');
+
+    expect(() => copyHashedFile(path, 'ca978112ca1bbdca', folderWith({}))).toThrow(/changed/);
   });
 });
 

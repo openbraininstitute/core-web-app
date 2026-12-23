@@ -1,4 +1,4 @@
-import { WebSocketStatus } from '@hocuspocus/provider';
+import { HocuspocusProviderWebsocket, WebSocketStatus } from '@hocuspocus/provider';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { coolWhenAcked, pauseWhenAway } from '@/features/logbook/collaboration/idle';
@@ -50,6 +50,7 @@ class FakeView {
 
 class FakeSocket implements IPausableSocket {
   status: WebSocketStatus = WebSocketStatus.Connected;
+  shouldConnect = true;
   calls: string[] = [];
   connect(): Promise<void> {
     this.calls.push('connect');
@@ -94,6 +95,53 @@ test('a hidden tab lets go of its socket after the pause, and takes it again whe
   expect(socket.calls).toEqual(['disconnect']);
   page.show('visible');
   expect(socket.calls).toEqual(['disconnect', 'connect']);
+});
+
+const CLOSE_MS = 40;
+class SlowClosingSocket extends EventTarget {
+  readyState: number = WebSocket.CONNECTING;
+  constructor() {
+    super();
+    setTimeout(() => {
+      this.readyState = WebSocket.OPEN;
+      this.dispatchEvent(new Event('open'));
+      this.dispatchEvent(new MessageEvent('message', { data: new Uint8Array([9]).buffer }));
+    }, 1);
+  }
+  send(): void {}
+  close(): void {
+    if (this.readyState >= WebSocket.CLOSING) return;
+    this.readyState = WebSocket.CLOSING;
+    setTimeout(() => {
+      this.readyState = WebSocket.CLOSED;
+      this.dispatchEvent(new Event('close'));
+    }, CLOSE_MS);
+  }
+}
+
+test('shown again while the socket is still closing: it connects once the close ends', async () => {
+  const real = new HocuspocusProviderWebsocket({
+    url: 'ws://logbook.test',
+    WebSocketPolyfill: SlowClosingSocket,
+  });
+  await vi.advanceTimersByTimeAsync(10);
+  const stop = pauseWhenAway({
+    socket: real,
+    unsent: () => false,
+    hiddenMs: MINUTE,
+    blurMs: 0,
+    page,
+    view,
+  });
+  page.show('hidden');
+  await vi.advanceTimersByTimeAsync(MINUTE);
+  page.show('visible');
+  await vi.advanceTimersByTimeAsync(CLOSE_MS);
+  expect(real.status).toBe(WebSocketStatus.Disconnected);
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(real.status).toBe(WebSocketStatus.Connected);
+  stop();
+  real.destroy();
 });
 
 test('shown again before the pause: the socket is never touched', () => {

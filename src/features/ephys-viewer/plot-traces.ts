@@ -6,13 +6,13 @@ import {
   type VoltageUnit,
 } from '@/util/explore-section/plotHelpers';
 
-import type { PlotData } from 'plotly.js-dist-min';
+import type { ScatterData } from 'plotly.js-dist-min';
 import type { RecordingSeries } from '@/features/ephys-viewer/trace-index';
 
 const DEFAULT_VOLTAGE_UNIT: VoltageUnit = 'mV';
 
 /** A Plotly trace tagged with the sweep it came from, so legend clicks can map back to it. */
-export type SweepTrace = Partial<PlotData> & { sweepName: string };
+export type SweepTrace = Partial<ScatterData> & { sweepName: string };
 
 /** Whether a series holds a current rather than a voltage — see `isCurrentUnit`. */
 export function isCurrentRecording(recording: RecordingSeries | undefined): boolean {

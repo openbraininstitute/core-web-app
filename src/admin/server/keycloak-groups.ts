@@ -39,6 +39,7 @@ export class BoundedCache<V> {
 
 const groupsCache = new BoundedCache<CacheEntry>(CACHE_MAX_ENTRIES);
 const lastFailure = new BoundedCache<{ at: number; error: unknown }>(CACHE_MAX_ENTRIES);
+const answerCount = new BoundedCache<number>(CACHE_MAX_ENTRIES);
 const inFlight = new Map<string, Promise<string[] | null>>();
 
 async function fetchKeycloakGroups(accessToken: string): Promise<string[] | null> {
@@ -66,12 +67,15 @@ async function refreshGroups(
   cached: CacheEntry | undefined
 ): Promise<string[] | null> {
   const now = Date.now();
+  const answersBefore = answerCount.get(key) ?? 0;
   try {
     const groups = await fetchKeycloakGroups(accessToken);
+    const answers = answerCount.get(key) ?? 0;
+    answerCount.set(key, answers + 1);
     lastFailure.delete(key);
-    if (!groups) {
+    if (!groups || answers !== answersBefore) {
       groupsCache.delete(key);
-      return null;
+      return groups;
     }
     groupsCache.set(key, { groups, fetchedAt: now });
     return groups;

@@ -23,6 +23,7 @@ import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
 import { useLatest } from '@/ui/hooks/use-latest';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
+import { MiniDetailKeepOpenTestId } from '@/ui/segments/mini-detail-view/constants';
 import { WorkflowBrowsePrerequisite } from '@/ui/segments/workflows/browse/prerequisite';
 import { useWorkflowSelectionConfig } from '@/ui/segments/workflows/browse/use-workflow-selection-config';
 import { useWorkflowBreadcrumbState } from '@/ui/segments/workflows/browse/workflow-breadcrumb-context';
@@ -42,6 +43,7 @@ import {
   type TActivityValue,
   WorkflowBreadcrumbPhaseDict,
 } from '@/ui/segments/workflows/config/types';
+import { WorkflowBreadcrumb } from '@/ui/segments/workflows/elements/workflow-breadcrumb';
 import { cn } from '@/utils/css-class';
 import { resolveExtendedTypeFromPathParamUrl } from '@/utils/url-builder';
 
@@ -142,7 +144,7 @@ function getBrowseClassNames(isMultiEntityBrowse: boolean) {
     miniView: isMultiEntityBrowse
       ? 'h-full min-h-0 [grid-area:mini-view] row-span-2 self-stretch'
       : 'h-full min-h-0 [grid-area:mini-view]',
-    footer: 'flex shrink-0 justify-end bg-background pt-3 pb-2 [grid-area:footer]',
+    footer: 'flex shrink-0 justify-end pt-3 [grid-area:footer]',
   };
 }
 
@@ -588,6 +590,15 @@ function WorkflowNewBrowsePage({ activity, section, targetType }: WorkflowNewBro
         requireSpeciesSelector={workflow.requireSpecies}
         requireScopeSelector
         allowFilter={workflow.requireFilters}
+        framed
+        toolbarStart={
+          <div
+            data-toolbar-breadcrumb
+            className="mr-2 flex min-w-0 items-center xl:[&_li>*]:text-lg"
+          >
+            <WorkflowBreadcrumb />
+          </div>
+        }
         section={section}
         classNames={{
           container: browseLayoutClassNames.container,
@@ -622,8 +633,8 @@ function WorkflowNewBrowsePage({ activity, section, targetType }: WorkflowNewBro
       />
       {isMultiEntityBrowse && (
         <div
-          id="workflow-browse-use-selection"
-          data-testid="workflow-browse-use-selection"
+          id={MiniDetailKeepOpenTestId.WorkflowUseSelection}
+          data-testid={MiniDetailKeepOpenTestId.WorkflowUseSelection}
           className={cn(browseLayoutClassNames.footer, 'items-end gap-3')}
         >
           {confirmedPrerequisite && (

@@ -7,6 +7,7 @@ import createPlotlyComponent from 'react-plotly.js/factory';
 import { usePlotListeners } from '@/features/sonata-viewer/hooks/use-plot-listeners';
 import { PlotTimeline } from '@/features/spike-viewer/components/plot-timeline';
 import { setsAxisRange, useZoomHint, ZoomHint } from '@/features/spike-viewer/components/zoom-hint';
+import { DOUBLE_CLICK_MS } from '@/features/spike-viewer/spike-statistics/figure-kit';
 import { TooltipCard } from '@/features/spike-viewer/spike-statistics/plot-tooltip';
 
 import type { Config } from 'plotly.js-dist-min';
@@ -28,8 +29,10 @@ type DrawnGraph = HTMLElement & {
 
 const CONFIG: Partial<Config> = {
   displaylogo: false,
+  showSendToCloud: false,
   responsive: true,
   displayModeBar: 'hover',
+  doubleClickDelay: DOUBLE_CLICK_MS,
   // Its zoom-out tip is ours, over the plot zoomed.
   showTips: false,
   modeBarButtonsToRemove: [

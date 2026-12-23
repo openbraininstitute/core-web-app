@@ -11,6 +11,7 @@ import { CheckOutlined } from '@ant-design/icons';
 import { Input } from 'antd';
 import { useId } from 'react';
 
+import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { renderMathInText } from '@/features/scan-config/components/shared/render-math-in-text';
 import { ModelIdentifierEntityCard } from '@/features/scan-config/components/ui-elements/model-identifier-multiple/entity-card';
 import { countSelectedEntities } from '@/features/scan-config/components/ui-elements/model-identifier-multiple/helpers';
@@ -66,8 +67,8 @@ export function ModelIdentifierSelectionCart({
     <div
       id={`selection-cart-${instanceId}`}
       className={cn(
-        'flex h-full min-h-0 w-full min-w-0 flex-col gap-4 bg-white py-4 px-2',
-        'rounded-2xl border border-gray-200',
+        'flex h-full min-h-0 w-full min-w-0 flex-col gap-4 py-4 px-2',
+        BOX_CLASS,
         className
       )}
     >
