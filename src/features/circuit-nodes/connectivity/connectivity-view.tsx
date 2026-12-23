@@ -30,6 +30,7 @@ import {
   useConnectivityMatrix,
 } from '@/features/circuit-nodes/connectivity/use-connectivity';
 import { NodesClosedError } from '@/features/circuit-nodes/hooks/nodes-worker-manager';
+import { DOUBLE_CLICK_MS } from '@/features/spike-viewer/spike-statistics/figure-kit';
 import { GenericError } from '@/ui/molecules/generic-error';
 import { PILL_CLASS, PillSelect, ROUND_PILL_CLASS } from '@/ui/molecules/select/pill-select';
 import { cn } from '@/utils/css-class';
@@ -70,8 +71,6 @@ const BY_NEURON = '__neuron';
 const MATRIX_ORDER = '__matrix';
 /** The most rows or columns in view: past it, neurons next in the order, or values, share one. */
 const MAX_ROWS = 300;
-/** How long a click waits to see if it is half of a double click, as long as Plotly gives one. */
-const DOUBLE_CLICK_MS = 300;
 
 function requestOf(groupBy: string, orderBy: string): ConnectivityRequest {
   return groupBy === BY_NEURON

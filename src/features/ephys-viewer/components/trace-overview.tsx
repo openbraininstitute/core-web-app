@@ -25,7 +25,7 @@ import {
 import useResizeObserver from '@/hooks/use-resize-observer-w-ref';
 import { cn } from '@/utils/css-class';
 
-import type { PlotData } from 'plotly.js-dist-min';
+import type { ScatterData } from 'plotly.js-dist-min';
 import type { RecordingSeries, RecordingSlot } from '@/features/ephys-viewer/trace-index';
 import type { CurrentUnit } from '@/util/explore-section/plotHelpers';
 
@@ -389,7 +389,7 @@ export default function TraceOverview({
 function usePlotData(
   recording: RecordingSeries | undefined,
   recordingType: RecordingType
-): Partial<PlotData>[] {
+): Partial<ScatterData>[] {
   return useMemo(
     () =>
       toPlotTraces(recording, { color: colorMap[recordingType], currentUnit: 'pA' }).map(

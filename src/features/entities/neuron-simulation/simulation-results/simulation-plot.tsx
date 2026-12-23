@@ -28,7 +28,6 @@ const makePlotLayout = ({
       xref: 'paper',
       yref: 'paper',
       pad: { l: 0, r: 0, t: 20, b: 40 },
-      // @ts-expect-error
       automargin: true,
     },
     plot_bgcolor: '#fff',

@@ -1,6 +1,6 @@
 import { useAtom } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
-import Plotly, { type PlotData } from 'plotly.js-dist-min';
+import Plotly, { type ScatterData } from 'plotly.js-dist-min';
 import { useEffect, useMemo, useState } from 'react';
 import createPlotlyComponent from 'react-plotly.js/factory';
 
@@ -64,7 +64,7 @@ export default function InteractivePlot({
 
   // Previewing dims everything but the hovered and selected sweeps; otherwise a selection
   // narrows to it, and an empty selection means all of them.
-  const plotData: Partial<PlotData>[] = useMemo(() => {
+  const plotData: Partial<ScatterData>[] = useMemo(() => {
     if (previewSweep) {
       return rawData.map((data) => ({
         ...data,

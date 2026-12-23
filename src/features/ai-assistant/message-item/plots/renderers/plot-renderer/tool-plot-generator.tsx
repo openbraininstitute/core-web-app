@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import React from 'react';
 
 import FullscreenDialog from '@/features/ai-assistant/message-item/plots/fullscreen-dialog/fullscreen-dialog';
+import { renameMapboxToMap } from '@/features/ai-assistant/message-item/plots/helpers';
 import { isString } from '@/util/type-guards';
 import { classNames } from '@/util/utils';
 import { logError } from '@/utils/logger';
@@ -406,7 +407,7 @@ function CustomPlot({
 
   let props;
   try {
-    props = JSON.parse(content);
+    props = JSON.parse(renameMapboxToMap(content));
   } catch {
     logError('Unable to parse JSON:', content);
     return null;
@@ -519,7 +520,7 @@ function CustomPlot({
           data={props.data}
           layout={fullscreenLayout}
           frames={props?.frames}
-          config={{ displaylogo: false, responsive: true }}
+          config={{ displaylogo: false, showSendToCloud: false, responsive: true }}
           useResizeHandler
           onInitialized={() => setFullscreenPlotReady(true)}
           onUpdate={() => setFullscreenPlotReady(true)}
