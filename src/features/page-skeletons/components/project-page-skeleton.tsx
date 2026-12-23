@@ -31,7 +31,13 @@ import {
   WorkflowPanelsSkeleton,
   WorkflowsHomeSkeleton,
 } from '@/features/page-skeletons/components/workflow-skeletons';
-import { ProcessScanConfigTabs, ScanConfigActivity } from '@/features/scan-config/types';
+import {
+  DATASET_STEP_PATH,
+  LEGACY_PANELS_PATHS,
+  LIGHT_VIEW_PATHS,
+} from '@/features/page-skeletons/constants';
+import { activityOf, resultsTabOf } from '@/features/page-skeletons/helpers';
+import { ScanConfigActivity } from '@/features/scan-config/types';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { ActivitiesSkeleton } from '@/ui/segments/project/activities/activities-skeleton';
 import { CourseSkeleton } from '@/ui/segments/project/course-skeleton';
@@ -41,39 +47,15 @@ import { GetStartedCardsSkeleton } from '@/ui/segments/project/get-started/secti
 import { ProjectTeamSkeleton } from '@/ui/segments/project/team/team-skeleton';
 import { getRouteSegmentsAfterWorkspace } from '@/utils/path';
 
-import type { TScanConfigActivity, TScanConfigTabs } from '@/features/scan-config/types';
+import type { TScanConfigActivity } from '@/features/scan-config/types';
 
 const REST = P.array(P.string);
-const LEGACY_PANELS = P.union('memodel', 'single-neuron-synaptome');
-const LIGHT_VIEW = P.union(
-  'single-neuron-simulation',
-  'single-neuron-synaptome-simulation',
-  'emodel-validation-result',
-  'simulation-campaign',
-  'build-synaptome-campaign',
-  'extracellular-recording-array-campaign'
-);
+const oneOf = (paths: string[]) => P.string.regex(new RegExp(`^(${paths.join('|')})$`));
 const SCAN_CONFIG_TYPE = P.string.regex(/-(simulation|campaign)$/);
 const VIEW_ROOT = P.union(WorkspaceMainPages.Data, WorkspaceMainPages.Workflows);
 const ACTIVITY = P.when((value: string): value is TScanConfigActivity =>
   Object.values<string>(ScanConfigActivity).includes(value)
 );
-
-function activityOf(type: string): TScanConfigActivity {
-  return match(type)
-    .with(P.string.endsWith('simulation'), () => ScanConfigActivity.Simulate)
-    .with(P.string.includes('extraction'), () => ScanConfigActivity.Extract)
-    .with(P.string.regex(/simplification|skeletonization/), () => ScanConfigActivity.Process)
-    .with(P.string.includes('optimization'), () => ScanConfigActivity.Optimize)
-    .with(P.string.includes('validation'), () => ScanConfigActivity.Validate)
-    .otherwise(() => ScanConfigActivity.Build);
-}
-
-function resultsTabOf(type?: string): TScanConfigTabs | undefined {
-  return type?.includes('simplification')
-    ? { __activity: ScanConfigActivity.Process, id: ProcessScanConfigTabs.simplifications }
-    : undefined;
-}
 
 export function PageSkeleton({ segments }: { segments: string[] }) {
   return match(segments)
@@ -113,7 +95,7 @@ export function PageSkeleton({ segments }: { segments: string[] }) {
         <AssistantSetupSkeleton />
       </HomeSkeletonFrame>
     ))
-    .with([VIEW_ROOT, 'view', LIGHT_VIEW, ...REST], () => <SimulationViewSkeleton />)
+    .with([VIEW_ROOT, 'view', oneOf(LIGHT_VIEW_PATHS), ...REST], () => <SimulationViewSkeleton />)
     .with([VIEW_ROOT, 'view', SCAN_CONFIG_TYPE, ...REST], ([, , type]) => (
       <WorkflowConfigureSkeleton activity={activityOf(type)} resultsTab={resultsTabOf(type)} />
     ))
@@ -121,10 +103,10 @@ export function PageSkeleton({ segments }: { segments: string[] }) {
     .with([WorkspaceMainPages.Data, 'browse', ...REST], () => <DataBrowseSkeleton />)
     .with([WorkspaceMainPages.Data, ...REST], () => <DataAtlasSkeleton />)
     .with([WorkspaceMainPages.Workflows, P.string, 'new', ...REST], ([, , , type]) => (
-      <WorkflowNewSkeleton withDatasetStep={type === 'em-synapse-mapping-campaign'} />
+      <WorkflowNewSkeleton withDatasetStep={type === DATASET_STEP_PATH} />
     ))
     .with(
-      [WorkspaceMainPages.Workflows, P.string, 'configure', LEGACY_PANELS, ...REST],
+      [WorkspaceMainPages.Workflows, P.string, 'configure', oneOf(LEGACY_PANELS_PATHS), ...REST],
       ([, activity]) => (
         <WorkflowPanelsSkeleton withTabs={activity === ScanConfigActivity.Simulate} />
       )
