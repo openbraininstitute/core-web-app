@@ -8,7 +8,6 @@ const media: Record<string, Partial<Record<Variant, MediaEntry>>> = manifest;
 
 /** Content-addressed URLs can be cached for a year without serving stale replacements. */
 export function optimizedMedia(source: string, variant: Variant = 'chapter'): string {
-  const key = source.split('?')[0];
-  const entry = media[key]?.[variant];
+  const entry = media[source]?.[variant];
   return mediaPathUrl(entry ? entry.src : source);
 }
