@@ -189,6 +189,9 @@ export const useFileUpload = (
       if (!newFiles || newFiles.length === 0) return;
 
       const newFilesArray = Array.from(newFiles);
+      if (inputRef.current) {
+        inputRef.current.value = '';
+      }
       const errors: string[] = [];
 
       setState((prev) => ({ ...prev, errors: [] }));
@@ -256,10 +259,6 @@ export const useFileUpload = (
           ...prev,
           errors,
         }));
-      }
-
-      if (inputRef.current) {
-        inputRef.current.value = '';
       }
     },
     [

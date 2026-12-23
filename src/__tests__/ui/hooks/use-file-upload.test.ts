@@ -27,6 +27,10 @@ function setup(options: FileUploadOptions) {
     endCheck: () => act(async () => ends.shift()?.()),
     names: () => result.current[0].files.map(({ file }) => file.name),
     errors: () => result.current[0].errors,
+    attachInput: (input: { value: string }) => {
+      const { ref } = result.current[1].getInputProps();
+      (ref as { current: unknown }).current = input;
+    },
   };
 }
 
@@ -51,6 +55,19 @@ describe('useFileUpload', () => {
     expect(upload.errors()).toEqual([messages.MaxFilesExceeded.replace('$$', '1')]);
     await upload.endCheck();
     expect(upload.names()).toEqual(['first.swc']);
+  });
+
+  it('empties the file input after a refusal, so the same file can be picked again', () => {
+    const upload = setup({ multiple: false });
+    const input = { value: '' };
+    upload.attachInput(input);
+
+    upload.add(fileOf('first.swc'));
+    input.value = 'second.swc';
+    upload.add(fileOf('second.swc'));
+
+    expect(upload.errors()).toHaveLength(1);
+    expect(input.value).toBe('');
   });
 
   it('replaces the file of a single upload once its check has ended', async () => {
