@@ -70,6 +70,7 @@ Both commands stop at the first error and exit with a non-zero code.
 | `<name>: use lowercase letters, digits, dots, dashes and underscores` | Rename the file                                                      |
 | `<name>: add ".ext" to ContentType in scripts/media/sync.mjs`         | Add the extension to `ContentType`                                   |
 | `<name>: larger than 20 MB, compress it first`                        | Compress the file                                                    |
+| `<path>: changed during the upload, run it again`                     | Run the command again                                                |
 | `MEDIA_STORAGE_ACCOUNT is not set`                                    | Set the variable, same for `MEDIA_CONTAINER`                         |
 | `usage: node scripts/media/sync.mjs manifest\|upload\|upload-preview` | Pass one of the three commands                                       |
 | An error from `az`                                                    | Check the sign-in and the role, then run again                       |
