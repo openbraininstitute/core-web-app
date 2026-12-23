@@ -59,6 +59,16 @@ describe('walkthrough manifests', () => {
     expect(list.map((w) => w.id)).toEqual(['aaa', WALKTHROUGH.id]);
   });
 
+  it('leaves out a manifest with an image the media manifest does not list', () => {
+    const missing = {
+      ...WALKTHROUGH,
+      id: 'aaa',
+      images: WALKTHROUGH.images.with(0, 'learn/walkthroughs/aaa/missing.avif'),
+    };
+    const list = parseWalkthroughs({ 'a.json': missing, 'b.json': WALKTHROUGH });
+    expect(list.map((w) => w.id)).toEqual([WALKTHROUGH.id]);
+  });
+
   it('refuses marks that do not match the steps', () => {
     const marks = WALKTHROUGH.marks.slice(1);
     expect(parseWalkthroughs({ 'x.json': { ...WALKTHROUGH, marks } })).toEqual([]);
