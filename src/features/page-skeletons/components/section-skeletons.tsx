@@ -15,7 +15,7 @@ const NOTEBOOK_FIELDS = ['description', 'scale', 'contributors', 'institutions',
 export function NotebooksSkeleton() {
   return (
     <div className="no-scrollbar h-full w-full overflow-hidden bg-background pr-1">
-      <div className="flex min-h-full flex-col gap-3 px-2 pt-2 pb-4 md:mx-2 md:ml-3 md:grid md:h-full md:max-h-[calc(100vh-6rem)] md:min-h-0 md:w-[calc(100%-10px)] md:grid-cols-[364px_1fr] md:grid-rows-[minmax(0,1fr)] md:gap-4 md:px-2 md:py-0 md:[grid-template-areas:'aside_body']">
+      <div className="flex min-h-full flex-col gap-3 px-2 pt-2 pb-4 md:mx-2 md:ml-3 md:grid md:h-full md:min-h-0 md:w-[calc(100%-10px)] md:grid-cols-[364px_1fr] md:grid-rows-[minmax(0,1fr)] md:gap-4 md:px-2 md:py-0 md:[grid-template-areas:'aside_body']">
         <div className={cn(BOX_CLASS, 'flex shrink-0 flex-col p-3 md:h-full md:[grid-area:aside]')}>
           <div className="flex w-full flex-row gap-2 *:min-w-0 *:flex-1 md:flex-col md:py-2 md:*:flex-none">
             <Skeleton className="h-12 w-full rounded-full" />

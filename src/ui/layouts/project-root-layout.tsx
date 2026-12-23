@@ -40,15 +40,17 @@ export function ProjectRootLayout({ children }: Props) {
       id="project-root-layout"
       className={cn(
         'bg-background grid h-screen w-full grid-cols-[1fr_auto]',
-        "grid-rows-[4rem_1fr] gap-x-2 overflow-clip [grid-template-areas:'header_header''main_ai']",
+        "grid-rows-[4rem_1fr] overflow-clip [grid-template-areas:'header_header''main_ai']",
+        '[--page-gutter:--spacing(2)]',
+        'has-[#workspace-ai[data-state=open]]:gap-x-2 has-[#workspace-ai[data-state=open]]:[--page-gutter:0px]',
         // The toolbar's tabs are a bar along the foot of a phone.
         'max-md:pb-[calc(3.5rem+env(safe-area-inset-bottom))]',
         // The workflow tabs sit closer under the toolbar than other pages' titles.
-        'has-[.scan-config-tabs]:grid-rows-[4.25rem_1fr]',
+        'scan-config-page:grid-rows-[4.25rem_1fr]',
         // On a workflow page the boxes keep their own foot inset, and the assistant runs from the
         // top of the tabs rail to the foot of the boxes.
-        'has-[.scan-config-tabs]:[&>#workspace-body]:py-0',
-        'has-[.scan-config-tabs]:[&>#workspace-ai]:mt-0 has-[.scan-config-tabs]:[&>#workspace-ai]:mb-3'
+        'scan-config-page:[&>#workspace-body]:py-0',
+        'scan-config-page:[&>#workspace-ai]:mt-0'
       )}
     >
       <ProjectAccessContext value={{ isAccessGranted, setAccessGranted }}>

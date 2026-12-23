@@ -1,7 +1,8 @@
 'use client';
 
+import { FRAMED_TOOLBAR_CLASS } from '@/features/data-grid/react/molecules-theme';
 import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
-import { DataInnerLayout } from '@/ui/layouts/explore-inner-layout';
+import { BODY_TO_EDGE_CLASS, DataInnerLayout } from '@/ui/layouts/explore-inner-layout';
 import { DataLayout } from '@/ui/layouts/explore-layout';
 import { Skeleton, SkeletonLine } from '@/ui/molecules/skeleton';
 import {
@@ -19,9 +20,9 @@ const SPECIES = ['a', 'b', 'c', 'd', 'e', 'f'] as const;
 
 function DataMenuSkeleton({ withAtlas }: { withAtlas: boolean }) {
   return (
-    <div className="-ml-2 h-full min-h-0 overflow-x-clip px-1 [grid-area:aside]">
+    <div className="-mx-2 h-full min-h-0 overflow-x-clip px-1 [grid-area:aside]">
       <div className="flex h-full flex-col">
-        <div className={cn('px-1 pt-1', withAtlas && 'pb-1')}>
+        <div className="px-1 pb-1">
           <div className="overflow-hidden rounded-3xl bg-white shadow-sm">
             {withAtlas && <div className="h-40 bg-primary-9 [@media(max-height:760px)]:h-28" />}
             <div className="flex h-12.5 items-center justify-between px-4">
@@ -69,8 +70,8 @@ function DataSkeletonFrame({ children, withAtlas }: { children: ReactNode; withA
 export function DataAtlasSkeleton() {
   return (
     <DataSkeletonFrame withAtlas={false}>
-      <div className="h-full min-h-0 w-full overflow-hidden [grid-area:body]">
-        <div className="mr-1.5 grid grid-cols-1 gap-2 p-1 lg:grid-cols-2 xl:grid-cols-3">
+      <div className={cn('min-h-0 overflow-hidden [grid-area:body]', BODY_TO_EDGE_CLASS)}>
+        <div className="mr-[calc(--spacing(2.5)+5px)] grid grid-cols-1 gap-2 p-1 lg:grid-cols-2 xl:grid-cols-3">
           {SPECIES.map((species) => (
             <div
               key={species}
@@ -92,7 +93,7 @@ export function DataAtlasSkeleton() {
 export function ListingSkeleton({ startClassNames }: { startClassNames: ReadonlyArray<string> }) {
   return (
     <div className="flex h-full min-h-0 w-full flex-col [grid-area:body]">
-      <GridToolbarSkeleton className="pb-3" startClassNames={startClassNames} />
+      <GridToolbarSkeleton className={FRAMED_TOOLBAR_CLASS} startClassNames={startClassNames} />
       <div className={cn(BOX_CLASS, 'flex min-h-0 flex-1 flex-col overflow-hidden')}>
         <GridSkeleton className="min-h-0 flex-1" rows={6} rowClassName="h-[118px]" />
         <GridPagerSkeleton />

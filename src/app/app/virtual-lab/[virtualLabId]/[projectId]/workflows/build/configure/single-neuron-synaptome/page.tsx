@@ -19,7 +19,7 @@ export default function Page({
   const sessionId = useLegacyWorkflowSessionFromSearchParams(searchParams);
 
   return (
-    <div className="h-full mx-2 flex flex-col max-h-[calc(100vh-6rem)] w-[calc(100%-10px)] overflow-hidden">
+    <div className="h-full mx-2 flex flex-col w-[calc(100%-10px)] overflow-hidden">
       <div className="border-neutral-2 flex h-full w-[calc(100%-10px)] flex-col rounded-2xl border p-4">
         <div className='grid min-h-0 w-full flex-1 grid-cols-[24rem_1fr] gap-4 [grid-template-areas:"menu_content"]'>
           <div

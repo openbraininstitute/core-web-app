@@ -72,7 +72,7 @@ export function NotebooksLayout({ children }: Props) {
         >
           <m.div
             id="notebooks-inner-layout"
-            className="flex min-h-full flex-col gap-3 px-2 pt-2 pb-4 md:mx-2 md:ml-3 md:grid md:h-full md:max-h-[calc(100vh-6rem)] md:min-h-0 md:w-[calc(100%-10px)] md:grid-rows-[minmax(0,1fr)] md:gap-4 md:overflow-x-clip md:px-2 md:py-0"
+            className="flex min-h-full flex-col gap-3 px-2 pt-2 pb-4 md:mx-2 md:ml-3 md:grid md:h-full md:min-h-0 md:w-[calc(100%-10px)] md:grid-rows-[minmax(0,1fr)] md:gap-4 md:overflow-x-clip md:px-2 md:py-0"
             initial={{
               gridTemplateColumns: `${RAIL_WIDTH}px 1fr`,
               gridTemplateAreas: "'aside body'",

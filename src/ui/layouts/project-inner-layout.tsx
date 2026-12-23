@@ -14,7 +14,7 @@ export function ProjectInnerLayout({ children }: Props) {
   return (
     <div
       id="project-inner-layout"
-      className="bg-background grid h-full w-full grid-cols-[24rem_1fr] grid-rows-[1fr] gap-4 overflow-hidden [grid-template-areas:'aside_main']"
+      className="bg-background -mb-3 grid h-[calc(100%+--spacing(3))] w-[calc(100%+var(--page-gutter))] grid-cols-[24rem_1fr] grid-rows-[1fr] gap-4 overflow-hidden [grid-template-areas:'aside_main']"
     >
       {children}
     </div>

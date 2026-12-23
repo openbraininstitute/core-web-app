@@ -26,7 +26,7 @@ const CATEGORY_BONES = ['w-14', 'w-22', 'w-20', 'w-32', 'w-24'] as const;
 
 export function WorkflowsHomeSkeleton() {
   return (
-    <div className="mr-0 ml-3 flex h-full max-h-[calc(100vh-6rem)] flex-col gap-2.5">
+    <div className="mr-0 ml-3 flex h-full flex-col gap-2.5">
       <div className="mr-1 rounded-2xl border border-neutral-2 px-5">
         <div className="overflow-hidden py-2">
           <SkeletonLine className="mb-1 text-lg" boneClassName="w-20" />

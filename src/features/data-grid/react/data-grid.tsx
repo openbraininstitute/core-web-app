@@ -8,7 +8,7 @@ import { ActiveFiltersButton } from '@/features/data-grid/react/active-filters';
 import { BulkActions } from '@/features/data-grid/react/bulk-actions';
 import { ColumnChooser } from '@/features/data-grid/react/column-chooser';
 import { ExpandingToolbarButton } from '@/features/data-grid/react/expanding-toolbar-button';
-import { CARD_EDGE_CLASS } from '@/features/data-grid/react/molecules-theme';
+import { CARD_EDGE_CLASS, FRAMED_TOOLBAR_CLASS } from '@/features/data-grid/react/molecules-theme';
 import { GridPagination } from '@/features/data-grid/react/pagination';
 import { DataGridToolbar } from '@/features/data-grid/react/toolbar';
 import { useDataGrid } from '@/features/data-grid/react/use-data-grid';
@@ -261,7 +261,10 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
   if (error && renderError) {
     return (
       <div className={cn('flex h-full min-h-0 flex-col', className)}>
-        <DataGridToolbar slots={toolbarSlots} className={framed ? 'pb-3' : undefined} />
+        <DataGridToolbar
+          slots={toolbarSlots}
+          className={framed ? FRAMED_TOOLBAR_CLASS : undefined}
+        />
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
           {renderError(error)}
         </div>
@@ -352,7 +355,7 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
       <DataGridToolbar
         slots={toolbarSlots}
         selection={selectionControls}
-        className={framed ? 'pb-3' : undefined}
+        className={framed ? FRAMED_TOOLBAR_CLASS : undefined}
         filters={
           <ActiveFiltersButton
             controller={controller}

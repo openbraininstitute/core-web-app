@@ -33,7 +33,7 @@ export function HomeSkeletonFrame({
           </div>
         </div>
       </div>
-      <div className="secondary-scrollbar w-full overflow-y-auto [grid-area:main]">
+      <div className="secondary-scrollbar w-full overflow-y-auto pr-(--page-gutter) pb-3 [grid-area:main]">
         <div className={cn('h-full', className)}>{children}</div>
       </div>
     </ProjectInnerLayout>

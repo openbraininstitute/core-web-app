@@ -73,7 +73,7 @@ export function AllSpeciesAtlasGrid() {
   }
 
   return (
-    <div id="all-species-atlas-grid" data-testid="all-species-atlas-grid" className="mr-1.5 p-1">
+    <div id="all-species-atlas-grid" data-testid="all-species-atlas-grid" className="mr-2.5 p-1">
       <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">
         {orderedHierarchies.map((hierarchy) => (
           <li key={hierarchy.id}>

@@ -18,6 +18,7 @@ import { EntityLinkCount } from '@/ui/segments/explore/entity-link-count';
 import { getEntityTypeFromUrlOnEntityScope } from '@/ui/segments/explore/helpers';
 import { MiniAtlas } from '@/ui/segments/explore/mini-atlas';
 import { UploadDataButton } from '@/ui/segments/explore/upload-data-button';
+import { cn } from '@/utils/css-class';
 
 import type { TTreeNode } from '@/components/tree/types';
 import type { TExploreLeftMenuContext } from '@/features/brain-region-hierarchy/components/region-banner';
@@ -107,11 +108,12 @@ export function EntityLeftMenu({ dataKey }: Props) {
             y: view === ExploreLeftMenuContext.DataGroup ? 0 : -6,
           }}
           transition={{ duration: 0.18, ease: 'easeOut' }}
-          className={`no-scrollbar absolute inset-0 flex flex-col overflow-y-auto ${
+          className={cn(
+            'absolute inset-0 flex flex-col',
             view === ExploreLeftMenuContext.DataGroup
               ? 'pointer-events-auto'
               : 'pointer-events-none'
-          }`}
+          )}
           aria-hidden={view !== ExploreLeftMenuContext.DataGroup}
         >
           <EntityLinkCount />

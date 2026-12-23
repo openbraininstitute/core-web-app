@@ -47,7 +47,7 @@ export function Container() {
       data-state={isCollapsed ? 'closed' : 'open'}
       className={cn(
         styles.aiPanel,
-        'text-primary-9 [grid-area:ai] mt-3 mb-5 max-w-[calc(100vw-20px)] [transition:none]',
+        'text-primary-9 [grid-area:ai] my-3 max-w-[calc(100vw-20px)] [transition:none]',
         isFullscreen ? 'z-50' : 'z-35'
       )}
       initial={{ width: 0, marginRight: 0 }}
