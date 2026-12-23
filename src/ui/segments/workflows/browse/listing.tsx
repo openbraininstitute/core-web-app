@@ -23,6 +23,7 @@ import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
 import { useLatest } from '@/ui/hooks/use-latest';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
+import { MiniDetailKeepOpenTestId } from '@/ui/segments/mini-detail-view/constants';
 import { WorkflowBrowsePrerequisite } from '@/ui/segments/workflows/browse/prerequisite';
 import { useWorkflowSelectionConfig } from '@/ui/segments/workflows/browse/use-workflow-selection-config';
 import { useWorkflowBreadcrumbState } from '@/ui/segments/workflows/browse/workflow-breadcrumb-context';
@@ -632,8 +633,8 @@ function WorkflowNewBrowsePage({ activity, section, targetType }: WorkflowNewBro
       />
       {isMultiEntityBrowse && (
         <div
-          id="workflow-browse-use-selection"
-          data-testid="workflow-browse-use-selection"
+          id={MiniDetailKeepOpenTestId.WorkflowUseSelection}
+          data-testid={MiniDetailKeepOpenTestId.WorkflowUseSelection}
           className={cn(browseLayoutClassNames.footer, 'items-end gap-3')}
         >
           {confirmedPrerequisite && (

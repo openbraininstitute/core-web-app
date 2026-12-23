@@ -23,6 +23,7 @@ import {
   useSelectionCap,
 } from '@/features/scan-config/workflow/selection-cap-ui';
 import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
+import { MiniDetailKeepOpenTestId } from '@/ui/segments/mini-detail-view/constants';
 import { useMiniDetailView } from '@/ui/segments/mini-detail-view/event';
 import { cn } from '@/utils/css-class';
 
@@ -308,16 +309,13 @@ export function ModelIdentifierBrowseWidget({
         />
       ) : null}
 
-      <div className="relative -mx-2 -mt-2 -mb-3 flex min-h-0 flex-col overflow-hidden px-2 pt-2 pb-3">
+      <div className="relative flex min-h-0 flex-col">
         <div
-          className={cn(
-            '-mx-2 -mt-2 -mb-3 grid min-h-0 flex-1 gap-2 overflow-hidden px-2 pt-2 pb-3',
-            {
-              "grid-cols-[minmax(0,1fr)_minmax(30rem,44rem)] [grid-template-areas:'body_mini-view']":
-                mdv,
-              "grid-cols-1 [grid-template-areas:'body']": !mdv,
-            }
-          )}
+          className={cn('grid min-h-0 flex-1 gap-2', {
+            "grid-cols-[minmax(0,1fr)_minmax(30rem,44rem)] [grid-template-areas:'body_mini-view']":
+              mdv,
+            "grid-cols-1 [grid-template-areas:'body']": !mdv,
+          })}
         >
           <BrowseEntityScope
             id={instanceId}
@@ -361,6 +359,7 @@ export function ModelIdentifierBrowseWidget({
 
         {showCart ? null : (
           <div
+            data-testid={MiniDetailKeepOpenTestId.PickerActionBar}
             className={cn(
               'z-10 mt-3 flex shrink-0 items-center justify-between gap-4 px-4 py-2',
               BOX_CLASS
