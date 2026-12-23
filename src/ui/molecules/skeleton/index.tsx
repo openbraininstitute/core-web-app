@@ -20,4 +20,18 @@ function Skeleton({
   );
 }
 
-export { Skeleton };
+function SkeletonLine({
+  className,
+  boneClassName,
+}: {
+  className?: string;
+  boneClassName?: string;
+}) {
+  return (
+    <span className={cn('box-content flex h-[1lh] items-center', className)}>
+      <Skeleton as="span" className={cn('block h-[0.7em] rounded-full', boneClassName)} />
+    </span>
+  );
+}
+
+export { Skeleton, SkeletonLine };

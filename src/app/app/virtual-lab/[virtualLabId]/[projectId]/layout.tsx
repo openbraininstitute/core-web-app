@@ -8,13 +8,13 @@ import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { config } from '@/config';
 import { PinnedWalkthrough } from '@/features/learn/walkthroughs/components/pinned-walkthrough';
+import { ProjectPageSkeleton } from '@/features/page-skeletons/components/project-page-skeleton';
 import { shouldRehome } from '@/features/shared-links/helpers';
 import { resolveSharedLinkRedirect } from '@/features/shared-links/server';
 import { makeRoles } from '@/hooks/use-user-membership';
 import { getQueryClient } from '@/query-provider/server';
 import { WorkspaceProvider } from '@/ui/hooks/workspace-provider';
 import { ProjectAccess, ProjectRootLayout } from '@/ui/layouts/project-root-layout';
-import { Skeleton } from '@/ui/molecules/skeleton';
 import { Container as AiContainer } from '@/ui/segments/ai/container';
 import { ProjectToolbar } from '@/ui/segments/workspaces/project-toolbar';
 import { SpaceManagerContainer } from '@/ui/segments/workspaces/space-manager';
@@ -95,7 +95,7 @@ export default function Layout({ children, params }: Props) {
             id="workspace-body"
             className="secondary-scrollbar w-full overflow-x-hidden overflow-y-auto pt-3 pb-5 [grid-area:main]"
           >
-            <Suspense fallback={<Skeleton className="h-full w-full rounded-2xl" />}>
+            <Suspense fallback={<ProjectPageSkeleton />}>
               <ProjectGate params={params}>{children}</ProjectGate>
             </Suspense>
           </div>

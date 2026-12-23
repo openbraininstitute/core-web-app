@@ -12,12 +12,15 @@ import { keyBuilder as keyBuilderExternal } from '@/ui/use-query-keys/third-part
 import { AiAssistantsBlock } from './ai-assistants-block';
 import { GetStartedCard, GetStartedCardSkeleton } from './get-started-card';
 
-function GetStartedCardsSkeleton() {
+export function GetStartedCardsSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {['skeleton-1', 'skeleton-2', 'skeleton-3'].map((id) => (
-        <GetStartedCardSkeleton key={id} />
-      ))}
+    <div className="flex flex-col gap-4">
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {['skeleton-1', 'skeleton-2', 'skeleton-3'].map((id) => (
+          <GetStartedCardSkeleton key={id} />
+        ))}
+      </section>
+      <AiAssistantsBlock />
     </div>
   );
 }

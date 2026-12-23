@@ -8,6 +8,7 @@ import { getVirtualLabAccountBalance } from '@/services/virtual-lab/labs';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { Card, CardContent } from '@/ui/molecules/card';
+import { SkeletonLine } from '@/ui/molecules/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
@@ -20,7 +21,7 @@ type Props = {
 export function BalanceCard({ onTransferCredits, onBuyCredits }: Props) {
   const { virtualLabId, projectId } = useWorkspace();
 
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: keyBuilder.accounting({ virtualLabId }),
     queryFn: () => getVirtualLabAccountBalance({ virtualLabId, includeProjects: true }),
   });
@@ -42,7 +43,11 @@ export function BalanceCard({ onTransferCredits, onBuyCredits }: Props) {
               data-testid="virtual-lab-credits-balance"
             >
               <div className="font-light">Virtual lab credits</div>
-              <div className="text-xl font-bold">{virtualLabBalance}</div>
+              {isLoading ? (
+                <SkeletonLine className="text-xl" boneClassName="w-20" />
+              ) : (
+                <div className="text-xl font-bold">{virtualLabBalance}</div>
+              )}
             </div>
           )}
           <div
@@ -50,7 +55,11 @@ export function BalanceCard({ onTransferCredits, onBuyCredits }: Props) {
             data-testid="project-credits-balance"
           >
             <div className="font-light">Project credits</div>
-            <div className="text-xl font-bold">{ProjectBalance?.balance}</div>
+            {isLoading ? (
+              <SkeletonLine className="text-xl" boneClassName="w-20" />
+            ) : (
+              <div className="text-xl font-bold">{ProjectBalance?.balance}</div>
+            )}
           </div>
         </div>
 

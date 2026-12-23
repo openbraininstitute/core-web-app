@@ -130,7 +130,7 @@ export function BoardSkeleton({ withLog }: { readonly withLog: boolean }) {
       ) : (
         <section className="logbook-card flex min-h-0 flex-1 flex-col overflow-hidden">
           <span className="flex animate-pulse items-center gap-3 border-b border-rule px-6 py-4">
-            <span className="mr-auto flex flex-col gap-2">
+            <span className="mr-auto flex min-h-[47px] flex-col justify-center gap-2">
               <Bone className="h-5 w-44" />
               <Bone className="h-3 w-16" />
             </span>
