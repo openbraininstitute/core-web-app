@@ -160,6 +160,12 @@ export class GridController<Row> {
         ...hydrated,
         filters: repairPersistedFilters(hydrated.filters, this.schema),
       };
+      const selectedWith = persistence
+        .map((p) => p.filtersOfSelection?.(instanceKey))
+        .find((filters) => filters !== undefined);
+      if (selectedWith && this.filtersDropSelection(selectedWith, hydrated.filters)) {
+        hydrated = { ...hydrated, selection: [] };
+      }
       // Drop persisted page sizes that are no longer offered (e.g. legacy 50/100).
       // Only after hydration so intentional preset page sizes outside the dropdown
       // (SimpleGrid `pageSize={2}`) are left alone.
@@ -198,10 +204,10 @@ export class GridController<Row> {
     const storedAtDispose = this.storedAtDispose;
     this.storedAtDispose = undefined;
     if (!storedAtDispose) return;
-    const storedNow = persistence.map((p) => p.load(instanceKey));
     const changedKeys = new Set(
-      storedNow.flatMap((now, i) => {
+      persistence.flatMap((p, i) => {
         const before = storedAtDispose[i] ?? null;
+        const now = p.load(instanceKey);
         return JSON.stringify(before) === JSON.stringify(now)
           ? []
           : Object.keys({ ...before, ...now });
@@ -211,8 +217,13 @@ export class GridController<Row> {
     const reloaded: Partial<IGridState> = Object.fromEntries(
       Object.entries(this.loadState()).filter(([key]) => changedKeys.has(key))
     );
-    const selectionIsStored = storedNow.some((slice) => slice?.selection);
-    if (!selectionIsStored && this.filtersDropSelection(reloaded.filters)) reloaded.selection = [];
+    const { filters } = this.store.getSnapshot();
+    if (
+      !changedKeys.has('selection') &&
+      this.filtersDropSelection(filters, reloaded.filters ?? filters)
+    ) {
+      reloaded.selection = [];
+    }
     const collapses = KEYS_THAT_COLLAPSE_EXPANDED.some((key) => changedKeys.has(key));
     this.store.dispatch({
       type: GridActionType.Hydrate,
@@ -220,12 +231,12 @@ export class GridController<Row> {
     });
   }
 
-  private filtersDropSelection(next?: TFilterModel): boolean {
-    if (!next) return false;
-    const { filters } = this.store.getSnapshot();
-    return Object.keys({ ...filters, ...next }).some(
+  private filtersDropSelection(before: TFilterModel, after: TFilterModel): boolean {
+    const repaired = repairPersistedFilters(before, this.schema);
+    return Object.keys({ ...repaired, ...after }).some(
       (columnId) =>
-        !filterKeepsSelection(this.schema, columnId) && !isEqual(filters[columnId], next[columnId])
+        !filterKeepsSelection(this.schema, columnId) &&
+        !isEqual(repaired[columnId], after[columnId])
     );
   }
 

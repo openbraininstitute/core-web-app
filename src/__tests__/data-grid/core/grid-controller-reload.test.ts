@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { FilterValueKind } from '@/features/data-grid/core/domain/filter-model';
 import { GridController } from '@/features/data-grid/core/grid-controller';
 import { GridActionType } from '@/features/data-grid/core/state/grid-state';
-import { createDefaultPersistence } from '@/features/data-grid/react/persistence/storage-persistence';
+import {
+  createDefaultPersistence,
+  createSelectionPersistence,
+} from '@/features/data-grid/react/persistence/storage-persistence';
 
 import type { IGridSchema } from '@/features/data-grid/core/domain/schema';
 import type { TGridAction } from '@/features/data-grid/core/state/grid-state';
@@ -40,7 +43,11 @@ const filterOn = (columnId: string, keepSelection = false) =>
 
 const select = (id: string): TGridAction => ({ type: GridActionType.SetSelection, ids: [id] });
 
-beforeEach(() => window.sessionStorage.clear());
+beforeEach(() => {
+  window.sessionStorage.clear();
+  for (const key of ['basket', 'project-a', 'project-b'])
+    createSelectionPersistence(key).clear?.('reload');
+});
 
 describe('a grid shown again after another copy of it changed', () => {
   it('drops the selection when the filters changed', () => {
@@ -87,5 +94,41 @@ describe('a grid shown again after another copy of it changed', () => {
 
     expect(hidden.store.getSnapshot().selection).toEqual(['r2']);
     hidden.dispose();
+  });
+
+  it('drops the stored selection of a project when another project changed the filters', () => {
+    const hidden = makeController('project-a');
+    hidden.store.dispatch(select('r1'));
+    hidden.dispose();
+    const other = makeController('project-b');
+    other.store.dispatch(filterOn('name'));
+    other.dispose();
+
+    hidden.connect();
+
+    expect(hidden.store.getSnapshot().selection).toEqual([]);
+    hidden.dispose();
+  });
+});
+
+describe('a new grid with a stored selection', () => {
+  it.each([
+    ['drops it when another project changed the filters', filterOn('name'), []],
+    ['keeps it when that filter keeps the selection', filterOn('owner', true), ['r1']],
+    ['keeps it when only the page changed', { type: GridActionType.SetPage, page: 2 }, ['r1']],
+  ] as Array<[string, TGridAction, string[]]>)('%s', (_name, action, selection) => {
+    const first = makeController('project-a');
+    first.store.dispatch(filterOn('name'));
+    first.store.dispatch({ type: GridActionType.SetFilter, columnId: 'name', entry: null });
+    first.store.dispatch(select('r1'));
+    first.dispose();
+    const other = makeController('project-b');
+    other.store.dispatch(action);
+    other.dispose();
+
+    const again = makeController('project-a');
+
+    expect(again.store.getSnapshot().selection).toEqual(selection);
+    again.dispose();
   });
 });
