@@ -1,14 +1,18 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  copyFileSync,
   existsSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
   realpathSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { extname, join, relative, sep } from 'node:path';
+import { tmpdir } from 'node:os';
+import { basename, extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(fileURLToPath(import.meta.url), '../../..');
@@ -88,6 +92,13 @@ export function buildManifest(directory) {
   );
 }
 
+export function copyHashedFile(path, hash, directory) {
+  const copy = join(directory, basename(path));
+  copyFileSync(path, copy);
+  if (hashOf(copy) !== hash) throw new Error(`${path}: changed during the upload, run it again`);
+  return copy;
+}
+
 /** `manifest` command: writes the manifest of `public/media/` to `manifest.json`. */
 function writeManifest() {
   writeFileSync(MANIFEST_PATH, `${JSON.stringify(buildManifest(MEDIA_DIR), null, 2)}\n`);
@@ -121,7 +132,7 @@ function az(args) {
 function upload(prefixes) {
   const files = Object.entries(buildManifest(MEDIA_DIR));
   const blobs = prefixes.flatMap((prefix) =>
-    files.map(([name, hash]) => ({ name, blobName: `${prefix}${hash}/${name}` }))
+    files.map(([name, hash]) => ({ name, hash, blobName: `${prefix}${hash}/${name}` }))
   );
   if (blobs.length === 0) return;
 
@@ -148,28 +159,33 @@ function upload(prefixes) {
   const existing = new Set(listed.split('\n'));
   const missing = blobs.filter(({ blobName }) => !existing.has(blobName));
 
+  const copies = mkdtempSync(join(tmpdir(), 'media-upload-'));
   let uploaded = 0;
-  for (const { name, blobName } of missing) {
-    const result = az([
-      'storage',
-      'blob',
-      'upload',
-      ...target,
-      '--file',
-      join(MEDIA_DIR, name),
-      '--name',
-      blobName,
-      '--content-type',
-      contentTypeOf(name),
-      '--content-cache-control',
-      CACHE_CONTROL,
-      '--overwrite',
-      'false',
-      '--only-show-errors',
-    ]);
-    if (result === null) continue;
-    uploaded += 1;
-    process.stdout.write(`uploaded ${blobName}\n`);
+  try {
+    for (const { name, hash, blobName } of missing) {
+      const result = az([
+        'storage',
+        'blob',
+        'upload',
+        ...target,
+        '--file',
+        copyHashedFile(join(MEDIA_DIR, name), hash, copies),
+        '--name',
+        blobName,
+        '--content-type',
+        contentTypeOf(name),
+        '--content-cache-control',
+        CACHE_CONTROL,
+        '--overwrite',
+        'false',
+        '--only-show-errors',
+      ]);
+      if (result === null) continue;
+      uploaded += 1;
+      process.stdout.write(`uploaded ${blobName}\n`);
+    }
+  } finally {
+    rmSync(copies, { recursive: true, force: true });
   }
   process.stdout.write(`${uploaded} uploaded, ${blobs.length - uploaded} already there\n`);
 }

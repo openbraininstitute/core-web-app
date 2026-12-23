@@ -102,15 +102,13 @@ export function useTaskLaunchMutation({
           }
         }
 
-        await Promise.all([
-          invalidateTaskExecutionActivities({
-            queryClient,
-            context,
-            executionActivityType,
-          }),
-          // Launching reserves credits, so also refetch the balance — unless nothing launched.
-          launched ? invalidateProjectBalance({ queryClient, context }) : undefined,
-        ]);
+        // Launching reserves credits, so also refetch the balance — unless nothing launched.
+        if (launched) void invalidateProjectBalance({ queryClient, context });
+        await invalidateTaskExecutionActivities({
+          queryClient,
+          context,
+          executionActivityType,
+        });
       };
 
       if (requiresConsent) {

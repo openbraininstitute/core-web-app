@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 
 import { isNil, isNotNil } from 'es-toolkit';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { IndexeddbPersistence } from 'y-indexeddb';
 import * as Y from 'yjs';
 
@@ -120,6 +120,37 @@ test('a local change marks the copy dirty; a change applied from elsewhere does 
   expect(await dirtyOf(user)).toBe(false);
 
   await typedCopy(user, 'typed here');
+  expect(await dirtyOf(user)).toBe(true);
+});
+
+test('an edit reaches the device only after its unsent mark', async () => {
+  const copy = await LocalCopy.open(PAGE, nextUser());
+  const written: string[][] = [];
+  const open = IDBDatabase.prototype.transaction;
+  const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (
+    this: IDBDatabase,
+    ...args
+  ) {
+    const transaction = open.apply(this, args);
+    transaction.addEventListener('complete', () => written.push([...transaction.objectStoreNames]));
+    return transaction;
+  });
+  type(copy.document, 'typed here');
+  await vi.waitFor(() => expect(written).toHaveLength(2));
+  spy.mockRestore();
+  await copy.close();
+
+  expect(written).toEqual([['custom', 'updates'], ['updates']]);
+});
+
+test('an edit made right after a saved notice stays marked', async () => {
+  const user = nextUser();
+  const copy = await LocalCopy.open(PAGE, user);
+  type(copy.document, 'saved');
+  copy.markClean(SYNCED);
+  type(copy.document, 'not saved');
+  await copy.close();
+
   expect(await dirtyOf(user)).toBe(true);
 });
 

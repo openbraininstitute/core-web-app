@@ -178,6 +178,23 @@ describe('getKeycloakGroups', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    ['read', false],
+    ['write', true],
+  ])('asks Keycloak again after a %s that overlapped another request', async (_name, fresh) => {
+    let answerSlow: (value: unknown) => void = () => {};
+    fetchMock.mockReturnValueOnce(new Promise((resolve) => (answerSlow = resolve)));
+    const slow = getKeycloakGroups(SESSION, { fresh });
+    fetchMock.mockResolvedValueOnce(userinfoOk(['/service/accounting/admin']));
+    await getKeycloakGroups(SESSION, { fresh: true });
+    answerSlow(userinfoOk(['/service/accounting/admin']));
+    await slow;
+
+    fetchMock.mockResolvedValueOnce(userinfoOk([]));
+    await expect(getKeycloakGroups(SESSION)).resolves.toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it('throws on an outage when fresh, instead of serving the cached value', async () => {
     fetchMock.mockResolvedValueOnce(userinfoOk(['/service/accounting/admin']));
     await getKeycloakGroups(SESSION);

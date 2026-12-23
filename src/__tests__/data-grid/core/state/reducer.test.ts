@@ -121,6 +121,16 @@ describe('reducer — filters', () => {
     expect(reducer(s, { type: GridActionType.SetPage, page: 1 })).toBe(s);
     expect(reducer(s, { type: GridActionType.SetPageSize, pageSize: 20 })).toBe(s);
     expect(reducer(s, { type: GridActionType.SetFreeTextSearch, text: '' })).toBe(s);
+
+    let filtered = reducer(s, { type: GridActionType.SetFilter, columnId: 'a', entry });
+    filtered = reducer(filtered, { type: GridActionType.SetPage, page: 3 });
+    expect(
+      reducer(filtered, {
+        type: GridActionType.SetFilter,
+        columnId: 'a',
+        entry: structuredClone(entry),
+      })
+    ).toBe(filtered);
   });
 
   it('clearFilters empties all filters and resets page', () => {

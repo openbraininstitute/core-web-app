@@ -31,6 +31,10 @@ export async function whenCopyFree<T>(name: string, use: () => Promise<T>, busy:
 
 export const DIRTY_PREFIX = 'dirty:';
 
+// y-indexeddb keeps `persistence.set` keys in this store, next to the page's updates.
+export const CUSTOM_STORE = 'custom';
+const UPDATES_STORE = 'updates';
+
 // `_db` rejects when IndexedDB can't open; `whenSynced` would just hang.
 export async function whenLoaded(persistence: IndexeddbPersistence): Promise<void> {
   // oxlint-disable-next-line eslint/no-underscore-dangle -- y-indexeddb's open promise
@@ -52,7 +56,7 @@ export class LocalCopy {
     this.#persistence = persistence;
     this.#release = release;
     this.restored = document.getXmlFragment(FRAGMENT).length > 0;
-    document.on('update', this.#onUpdate);
+    document.on('afterTransaction', this.#onEdit);
   }
 
   static async open(pageId: string, userId: string): Promise<LocalCopy> {
@@ -76,21 +80,35 @@ export class LocalCopy {
     return this.#dirty;
   }
 
-  readonly #onUpdate = (_update: Uint8Array, _origin: unknown, _doc: Y.Doc, tr: Y.Transaction) => {
-    if (!tr.local || this.#dirty || isNil(this.#persistence)) return;
+  readonly #onEdit = (tr: Y.Transaction) => {
+    if (!tr.local || tr.changed.size === 0) return;
+    if (this.#dirty || isNil(this.#persistence)) return;
     this.#dirty = true;
-    this.#written = this.#persistence.set(this.#dirtyKey, DIRTY_YES);
+    this.#written = this.#writeMark((marks) => marks.put(DIRTY_YES, this.#dirtyKey));
   };
+
+  async #writeMark(write: (marks: IDBObjectStore) => IDBRequest): Promise<void> {
+    const transaction = this.#persistence?.db?.transaction(
+      [CUSTOM_STORE, UPDATES_STORE],
+      'readwrite'
+    );
+    if (isNil(transaction)) return;
+    write(transaction.objectStore(CUSTOM_STORE));
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error);
+    });
+  }
 
   markClean(provider: IEntityCoreSyncState): void {
     if (!this.#dirty || isNil(this.#persistence)) return;
     if (!provider.isSynced || provider.hasUnsyncedChanges) return;
     this.#dirty = false;
-    this.#written = this.#persistence.del(this.#dirtyKey);
+    this.#written = this.#writeMark((marks) => marks.delete(this.#dirtyKey));
   }
 
   async close(): Promise<void> {
-    this.document.off('update', this.#onUpdate);
+    this.document.off('afterTransaction', this.#onEdit);
     await this.#written.catch(noop);
     await this.#persistence?.destroy().catch(noop);
     this.#release();

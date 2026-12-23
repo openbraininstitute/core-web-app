@@ -7,6 +7,7 @@ import { ApiError } from '@/api/error';
 import { ProblemType } from '@/api/logbook/types';
 import {
   COPY_PREFIX,
+  CUSTOM_STORE,
   closeAllCopies,
   DIRTY_PREFIX,
   openCopies,
@@ -92,9 +93,6 @@ async function sendMissing(
   await send(again);
   return CopySync.Sent;
 }
-
-// y-indexeddb keeps `persistence.set` keys in this store, next to the page's updates.
-const CUSTOM_STORE = 'custom';
 
 function dirtyKeysOf(name: string): Promise<string[]> {
   return new Promise((resolve, reject) => {
