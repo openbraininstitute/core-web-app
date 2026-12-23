@@ -11,7 +11,7 @@ import {
 } from '@/features/page-skeletons/components/data-skeletons';
 import { PageSkeleton } from '@/features/page-skeletons/components/project-page-skeleton';
 import { WorkflowConfigureSkeleton } from '@/features/page-skeletons/components/workflow-skeletons';
-import { LeftMenuUnsupportedEntityTypes } from '@/ui/layouts/data-view-layout';
+import { LeftMenuUnsupportedEntityTypes } from '@/ui/layouts/constants';
 import { findScanConfigRegistryByTargetType } from '@/ui/segments/workflows/config';
 
 const FULL_PAGE_TYPES = new Set<string>(LeftMenuUnsupportedEntityTypes);
