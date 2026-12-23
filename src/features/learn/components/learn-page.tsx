@@ -709,7 +709,7 @@ export function LearnPage({
                   <div className={lb.box}>
                     <ul
                       ref={glide}
-                      className="secondary-scrollbar -mr-[6px] grid min-h-0 content-start overflow-y-auto pr-[6px]"
+                      className={cn(lb.list, 'grid content-start')}
                       style={{
                         gridTemplateColumns: `repeat(auto-fill, minmax(min(${COURSE.least}px, 100%), 1fr))`,
                         gap: COURSE.gap,

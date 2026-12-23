@@ -96,7 +96,7 @@ export function TutorialsIndex({
           No tutorials could be loaded.
         </p>
       ) : phone ? (
-        <div className="secondary-scrollbar -mr-[6px] min-h-0 flex-1 overflow-y-auto pr-[6px]">
+        <div className={cn(lb.list, 'flex-1')}>
           {playing && (
             // pinned at the top while the cards scroll under it, on the box's own colour
             <div className="sticky top-0 z-10 flex flex-col gap-2 bg-[#f0f2f4] pb-3">

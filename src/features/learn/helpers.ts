@@ -11,8 +11,9 @@ export function listBox() {
   return {
     box: cn(
       BOX_CLASS,
-      'learn-list bg-primary-9/[0.04] flex min-h-0 flex-1 flex-col gap-[12px] p-[12px]'
+      'learn-list bg-primary-9/[0.04] flex min-h-0 flex-1 flex-col gap-[12px] p-[12px] shadow-none'
     ),
+    list: 'secondary-scrollbar -mx-[6px] -mb-[6px] min-h-0 overflow-y-auto px-[6px] pb-[6px]',
     title: 'text-[17px] leading-[23px] font-bold text-primary-9',
     count: 'text-[12px] leading-[16px] text-label',
     /** under the box's sticky headings, the box's own colour */

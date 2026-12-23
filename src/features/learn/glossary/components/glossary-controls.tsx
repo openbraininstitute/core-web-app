@@ -98,10 +98,7 @@ export function GlossaryIndex({ children }: { children: ReactNode }) {
       <div
         aria-busy={pending}
         data-testid="glossary-results"
-        className={cn(
-          'secondary-scrollbar -mr-[6px] min-h-0 flex-1 overflow-y-auto pr-[6px] transition-opacity',
-          pending && 'opacity-60'
-        )}
+        className={cn(lb.list, 'flex-1 transition-opacity', pending && 'opacity-60')}
       >
         {children}
       </div>

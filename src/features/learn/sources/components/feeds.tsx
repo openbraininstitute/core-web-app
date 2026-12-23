@@ -33,7 +33,7 @@ export function FeedIndex({
       {items.length === 0 ? (
         <p className="px-[4px] py-[20px] text-center text-[13px] text-label">{empty}</p>
       ) : (
-        <ul className="secondary-scrollbar -mr-[6px] flex min-h-0 flex-col gap-[9px] overflow-y-auto pr-[6px]">
+        <ul className={cn(lb.list, 'flex flex-col gap-[9px]')}>
           {items.map((item) => {
             const on = item.id === selected?.id;
             return (

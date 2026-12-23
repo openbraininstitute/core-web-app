@@ -58,7 +58,7 @@ export function StandardIndex({
           No entity types match.
         </p>
       ) : (
-        <div className="secondary-scrollbar -mr-[6px] flex min-h-0 flex-col gap-[14px] overflow-y-auto pr-[6px]">
+        <div className={cn(lb.list, 'flex flex-col gap-[14px]')}>
           {groups.map(({ category, items }) => (
             <section key={category.id} className="flex flex-col gap-[7px]">
               <h3 className="flex items-center gap-[7px] px-[4px] text-[11px] leading-[15px] font-bold tracking-[0.8px] text-label uppercase">

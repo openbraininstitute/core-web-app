@@ -14,6 +14,7 @@ import styles from '@/features/learn/components/learn-hexagons.module.css';
 
 /** A pointy-topped hexagon's outline, as a clip path. */
 const HEX_CLIP = 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)';
+const HEX_SHADOW = 'drop-shadow-[0_3px_5px_rgb(0_39_102/0.12)]';
 const SQRT3 = Math.sqrt(3);
 
 interface ISectionsProps {
@@ -35,39 +36,41 @@ export function LearnSectionHexes({ section, onSelect, hidden = [], className }:
     <nav
       aria-label="Learn sections"
       className={cn(
-        'no-scrollbar -mt-3 flex shrink-0 items-start gap-2 overflow-x-auto px-1 pt-3 pb-2',
+        'no-scrollbar -mx-2.5 -mt-3 -mb-2 flex shrink-0 overflow-x-auto px-3.5 pt-3 pb-4',
         className
       )}
     >
-      {sections.map((category, i) => {
-        const on = category.key === section;
-        return (
-          <button
-            key={category.key}
-            type="button"
-            aria-pressed={on}
-            title={category.label}
-            onClick={() => onSelect(category.key as TLearnSection)}
-            className="relative aspect-[0.866] w-[100px] min-w-[80px] drop-shadow-[0_5px_10px_rgb(28_40_72/0.16)] transition-transform active:scale-95"
-          >
-            <span
-              className={cn(styles.appear, 'absolute inset-0 block')}
-              style={{ '--appear-delay': `${60 + i * 70}ms` } as CSSProperties}
+      <div className={cn('flex min-w-0 flex-1 items-start gap-2', HEX_SHADOW)}>
+        {sections.map((category, i) => {
+          const on = category.key === section;
+          return (
+            <button
+              key={category.key}
+              type="button"
+              aria-pressed={on}
+              title={category.label}
+              onClick={() => onSelect(category.key as TLearnSection)}
+              className="relative aspect-[0.866] w-[100px] min-w-[80px] transition-transform active:scale-95"
             >
               <span
-                lang="en"
-                className={cn(
-                  'absolute inset-0 flex items-center justify-center px-[12%] text-center text-[12px] leading-[14px] font-bold tracking-[0.03em] uppercase hyphens-auto transition-colors duration-300',
-                  on ? 'bg-primary-9 text-white' : 'text-primary-9 bg-white'
-                )}
-                style={{ clipPath: HEX_CLIP }}
+                className={cn(styles.appear, 'absolute inset-0 block')}
+                style={{ '--appear-delay': `${60 + i * 70}ms` } as CSSProperties}
               >
-                {category.label}
+                <span
+                  lang="en"
+                  className={cn(
+                    'absolute inset-0 flex items-center justify-center px-[12%] text-center text-[12px] leading-[14px] font-bold tracking-[0.03em] uppercase hyphens-auto transition-colors duration-300',
+                    on ? 'bg-primary-9 text-white' : 'text-primary-9 bg-white'
+                  )}
+                  style={{ clipPath: HEX_CLIP }}
+                >
+                  {category.label}
+                </span>
               </span>
-            </span>
-          </button>
-        );
-      })}
+            </button>
+          );
+        })}
+      </div>
     </nav>
   );
 }
@@ -85,42 +88,41 @@ export function LearnHexFoot({ section, onSelect, hidden = [], className }: ISec
     <nav
       aria-label="Learn sections"
       // no strip of its own: the hexagons on the page's background
-      className="no-scrollbar fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex gap-2 overflow-x-auto px-4 pt-2 pb-3 md:hidden"
+      className="no-scrollbar fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex overflow-x-auto px-4 pt-2 pb-3 md:hidden"
     >
-      {sections.map((category, i) => {
-        const on = category.key === section;
-        return (
-          <button
-            key={category.key}
-            type="button"
-            aria-pressed={on}
-            title={category.label}
-            onClick={() => onSelect(category.key as TLearnSection)}
-            className="w-[74px] shrink-0 transition-transform active:scale-95"
-          >
-            <span
-              className={cn(styles.appear, 'block')}
-              style={{ '--appear-delay': `${60 + i * 80}ms` } as CSSProperties}
+      <div className={cn('flex min-w-0 flex-1 items-start gap-2', HEX_SHADOW)}>
+        {sections.map((category, i) => {
+          const on = category.key === section;
+          return (
+            <button
+              key={category.key}
+              type="button"
+              aria-pressed={on}
+              title={category.label}
+              onClick={() => onSelect(category.key as TLearnSection)}
+              className="w-[74px] shrink-0 transition-transform active:scale-95"
             >
               <span
-                className="relative block drop-shadow-[0_5px_9px_rgb(28_40_72/0.16)]"
-                style={{ aspectRatio: `${SQRT3} / 2` }}
+                className={cn(styles.appear, 'block')}
+                style={{ '--appear-delay': `${60 + i * 80}ms` } as CSSProperties}
               >
-                <span
-                  lang="en"
-                  className={cn(
-                    'absolute inset-0 flex items-center justify-center overflow-hidden px-1.5 text-center text-[10.5px] leading-[12.5px] font-bold tracking-[0.03em] uppercase hyphens-auto transition-colors duration-300',
-                    on ? 'bg-primary-9 text-white' : 'text-primary-9 bg-white'
-                  )}
-                  style={{ clipPath: HEX_CLIP }}
-                >
-                  {SECTION_SHORT_NAMES[category.key] ?? category.label}
+                <span className="relative block" style={{ aspectRatio: `${SQRT3} / 2` }}>
+                  <span
+                    lang="en"
+                    className={cn(
+                      'absolute inset-0 flex items-center justify-center overflow-hidden px-1.5 text-center text-[10.5px] leading-[12.5px] font-bold tracking-[0.03em] uppercase hyphens-auto transition-colors duration-300',
+                      on ? 'bg-primary-9 text-white' : 'text-primary-9 bg-white'
+                    )}
+                    style={{ clipPath: HEX_CLIP }}
+                  >
+                    {SECTION_SHORT_NAMES[category.key] ?? category.label}
+                  </span>
                 </span>
               </span>
-            </span>
-          </button>
-        );
-      })}
+            </button>
+          );
+        })}
+      </div>
     </nav>
   );
   return (
