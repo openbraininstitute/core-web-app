@@ -14,6 +14,7 @@ import styles from '@/features/learn/components/learn-hexagons.module.css';
 
 /** A pointy-topped hexagon's outline, as a clip path. */
 const HEX_CLIP = 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)';
+const HEX_SHADOW = 'drop-shadow-[0_3px_5px_rgb(0_39_102/0.12)]';
 const SQRT3 = Math.sqrt(3);
 
 interface ISectionsProps {
@@ -36,6 +37,7 @@ export function LearnSectionHexes({ section, onSelect, hidden = [], className }:
       aria-label="Learn sections"
       className={cn(
         'no-scrollbar -mt-3 flex shrink-0 items-start gap-2 overflow-x-auto px-1 pt-3 pb-2',
+        HEX_SHADOW,
         className
       )}
     >
@@ -48,7 +50,7 @@ export function LearnSectionHexes({ section, onSelect, hidden = [], className }:
             aria-pressed={on}
             title={category.label}
             onClick={() => onSelect(category.key as TLearnSection)}
-            className="relative aspect-[0.866] w-[100px] min-w-[80px] drop-shadow-[0_5px_10px_rgb(28_40_72/0.16)] transition-transform active:scale-95"
+            className="relative aspect-[0.866] w-[100px] min-w-[80px] transition-transform active:scale-95"
           >
             <span
               className={cn(styles.appear, 'absolute inset-0 block')}
@@ -85,7 +87,10 @@ export function LearnHexFoot({ section, onSelect, hidden = [], className }: ISec
     <nav
       aria-label="Learn sections"
       // no strip of its own: the hexagons on the page's background
-      className="no-scrollbar fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex gap-2 overflow-x-auto px-4 pt-2 pb-3 md:hidden"
+      className={cn(
+        'no-scrollbar fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex gap-2 overflow-x-auto px-4 pt-2 pb-3 md:hidden',
+        HEX_SHADOW
+      )}
     >
       {sections.map((category, i) => {
         const on = category.key === section;
@@ -102,10 +107,7 @@ export function LearnHexFoot({ section, onSelect, hidden = [], className }: ISec
               className={cn(styles.appear, 'block')}
               style={{ '--appear-delay': `${60 + i * 80}ms` } as CSSProperties}
             >
-              <span
-                className="relative block drop-shadow-[0_5px_9px_rgb(28_40_72/0.16)]"
-                style={{ aspectRatio: `${SQRT3} / 2` }}
-              >
+              <span className="relative block" style={{ aspectRatio: `${SQRT3} / 2` }}>
                 <span
                   lang="en"
                   className={cn(

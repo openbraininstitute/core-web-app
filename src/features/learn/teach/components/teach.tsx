@@ -20,7 +20,7 @@ export function TeachIndex({
   const lb = listBox();
   return (
     <div className={lb.box}>
-      <ul className="secondary-scrollbar -mr-[6px] flex min-h-0 flex-col gap-[9px] overflow-y-auto pr-[6px]">
+      <ul className={cn(lb.list, 'flex flex-col gap-[9px]')}>
         {TEACH_TOPICS.map((t, i) => {
           const on = t.id === selected.id;
           return (

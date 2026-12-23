@@ -11,6 +11,7 @@ import { retrieveEntity } from '@/entity-configuration/domain/requests';
 import { PAGE_INSET_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { ScanConfigTopBarProvider } from '@/features/scan-config/components/top-bar/context';
 import { resolveEntityVariant } from '@/features/views/listing/variants/registry';
+import { LeftMenuUnsupportedEntityTypes } from '@/ui/layouts/constants';
 import { BreadcrumbChip, BreadcrumbTrail } from '@/ui/molecules/breadcrumb';
 import { TopBar } from '@/ui/molecules/top-bar';
 import ActionMenu from '@/ui/segments/action-menu';
@@ -34,28 +35,6 @@ import { resolveBaseEntityType, resolveConcreteEntityPathParam } from '@/utils/u
 import type { PropsWithChildren, ReactNode } from 'react';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { WorkspaceContext } from '@/types/common';
-
-const LeftMenuUnsupportedEntityTypes = [
-  ExtendedEntitiesTypeDict.MemodelCircuitSimulation,
-  ExtendedEntitiesTypeDict.MicrocircuitSimulation,
-  ExtendedEntitiesTypeDict.PairedNeuronCircuitSimulation,
-  ExtendedEntitiesTypeDict.SingleNeuronCircuitSimulation,
-  ExtendedEntitiesTypeDict.SmallMicrocircuitSimulation,
-  ExtendedEntitiesTypeDict.CircuitExtractionCampaign,
-  ExtendedEntitiesTypeDict.CircuitSimplificationCampaign,
-  ExtendedEntitiesTypeDict.EFeatureExtractionCampaign,
-  ExtendedEntitiesTypeDict.IonChannelModelingCampaign,
-  ExtendedEntitiesTypeDict.IonChannelBuildCampaign,
-  ExtendedEntitiesTypeDict.MEModelBuildCampaign,
-  ExtendedEntitiesTypeDict.IonChannelModelSimulation,
-  ExtendedEntitiesTypeDict.EmSynapseMappingCampaign,
-  ExtendedEntitiesTypeDict.CircuitSynapticPhysiologyCampaign,
-  ExtendedEntitiesTypeDict.SkeletonizationCampaign,
-  ExtendedEntitiesTypeDict.RegionCircuitSimulation,
-  ExtendedEntitiesTypeDict.WholeBrainCircuitSimulation,
-  ExtendedEntitiesTypeDict.EModelOptimizationCampaign,
-  ExtendedEntitiesTypeDict.EModelValidationCampaign,
-] as const;
 
 export async function DataViewLayout({
   children,

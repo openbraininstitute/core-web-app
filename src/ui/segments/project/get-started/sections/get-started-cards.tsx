@@ -10,17 +10,8 @@ import {
 import { keyBuilder as keyBuilderExternal } from '@/ui/use-query-keys/third-parties';
 
 import { AiAssistantsBlock } from './ai-assistants-block';
-import { GetStartedCard, GetStartedCardSkeleton } from './get-started-card';
-
-function GetStartedCardsSkeleton() {
-  return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {['skeleton-1', 'skeleton-2', 'skeleton-3'].map((id) => (
-        <GetStartedCardSkeleton key={id} />
-      ))}
-    </div>
-  );
-}
+import { GetStartedCard } from './get-started-card';
+import { GetStartedCardsSkeleton } from './get-started-skeletons';
 
 export function GetStartedCards() {
   const client = getClient();
@@ -32,12 +23,11 @@ export function GetStartedCards() {
     staleTime: 0,
   });
 
-  if (isLoading) return <GetStartedCardsSkeleton />;
-
   const cards = data?.getStarted ?? [];
 
   return (
     <div className="flex flex-col gap-4">
+      {isLoading && <GetStartedCardsSkeleton />}
       {cards.length > 0 && (
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {cards.map((card) => (

@@ -12,7 +12,6 @@ import { config } from '@/config';
 import { useFlags } from '@/features/feature-flags';
 import { ScanConfigCampaignOriginActionDict } from '@/features/scan-config/helpers';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
-import { Skeleton } from '@/ui/molecules/skeleton';
 import {
   ProjectHomeResourceEntityTypeDict,
   type TProjectHomeGetStartedCard,
@@ -232,28 +231,6 @@ export function GetStartedCard({ card }: { card: TProjectHomeGetStartedCard }) {
           ))}
         </ul>
       )}
-    </div>
-  );
-}
-
-export function GetStartedCardSkeleton() {
-  return (
-    <div className="flex h-full flex-col gap-3 rounded-xl border border-neutral-300 p-5">
-      <Skeleton className="h-8 w-24 shrink-0" />
-      <Skeleton className="h-10 w-full shrink-0" />
-      <Skeleton className="aspect-video w-full shrink-0 rounded-lg" />
-      <Skeleton className="h-11 w-full shrink-0 rounded-[60px]" />
-      <ul className="flex shrink-0 flex-col">
-        {[0, 1, 2].map((idx) => (
-          <li key={idx}>
-            {idx > 0 && <div className="bg-neutral-300 my-0 h-px" />}
-            <div className="flex items-center justify-between py-2.5">
-              <Skeleton className="h-5 w-3/4" />
-              <Skeleton className="size-4 shrink-0" />
-            </div>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

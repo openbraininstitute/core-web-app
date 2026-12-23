@@ -10,9 +10,9 @@ import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { makeRoles } from '@/hooks/use-user-membership';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
-import { Skeleton } from '@/ui/molecules/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { AssignSeatsModal } from '@/ui/segments/project/course-assign-seats-modal';
+import { CourseSkeleton } from '@/ui/segments/project/course-skeleton';
 import { DropSeatButton } from '@/ui/segments/project/drop-seat-button';
 import { RemainingCredit } from '@/ui/segments/project/remaining-credit';
 import { SeatRecoverability } from '@/ui/segments/project/seat-recoverability';
@@ -132,14 +132,7 @@ export default function CoursePage() {
   }
 
   if (labQuery.isPending) {
-    return (
-      <div className="p-6">
-        <Skeleton className="mb-4 h-10" />
-        <Skeleton className="mb-4 h-10" />
-        <Skeleton className="mb-4 h-10" />
-        <Skeleton className="h-10" />
-      </div>
-    );
+    return <CourseSkeleton />;
   }
 
   if (labQuery.isError) {
@@ -165,14 +158,7 @@ export default function CoursePage() {
   }
 
   if (seatsQuery.isPending || enrolmentsQuery.isPending) {
-    return (
-      <div className="p-6">
-        <Skeleton className="mb-4 h-10" />
-        <Skeleton className="mb-4 h-10" />
-        <Skeleton className="mb-4 h-10" />
-        <Skeleton className="h-10" />
-      </div>
-    );
+    return <CourseSkeleton />;
   }
 
   if (seatsQuery.isError || enrolmentsQuery.isError) {
