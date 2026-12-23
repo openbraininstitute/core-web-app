@@ -8,9 +8,15 @@ import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import { isTerminalActivityStatus } from '../status';
 
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import type { TActivityStatus } from '@/api/entitycore/types/entities/task-activity';
 import type { WorkspaceContext } from '@/types/common';
+
+async function refetchAfterRunning(queryClient: QueryClient, queryKey: QueryKey) {
+  const running = queryClient.getQueryCache().findAll({ queryKey, fetchStatus: 'fetching' });
+  if (running.length > 0) await Promise.allSettled(running.map((query) => query.promise));
+  return queryClient.invalidateQueries({ queryKey }, { cancelRefetch: false });
+}
 
 /**
  * Refetches the project balance: virtual-lab accounting balance + project wallet.
@@ -25,18 +31,10 @@ export function invalidateProjectBalance({
 }) {
   // Build keys from explicit fields: `context` may carry extra route params, and extra
   // properties in the filter key would prevent React Query's partial matching.
-  // `cancelRefetch: false` lets concurrent calls (several task rows finishing on the same
-  // poll tick) share one in-flight refetch instead of cancel-restarting it.
   const { virtualLabId, projectId } = context;
   return Promise.all([
-    queryClient.invalidateQueries(
-      { queryKey: keyBuilder.accounting({ virtualLabId }) },
-      { cancelRefetch: false }
-    ),
-    queryClient.invalidateQueries(
-      { queryKey: keyBuilder.wallet({ virtualLabId, projectId }) },
-      { cancelRefetch: false }
-    ),
+    refetchAfterRunning(queryClient, keyBuilder.accounting({ virtualLabId })),
+    refetchAfterRunning(queryClient, keyBuilder.wallet({ virtualLabId, projectId })),
   ]);
 }
 
