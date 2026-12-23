@@ -9,8 +9,8 @@ import { getEmDenseReconstructionDatasets } from '@/api/entitycore/queries/gener
 import { DEFAULT_PAGE_SMALL_SIZE } from '@/constants';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Card } from '@/ui/molecules/card';
-import { Skeleton } from '@/ui/molecules/skeleton';
 import { EM_DENSE_RECONSTRUCTION_DATASET_TYPE } from '@/ui/segments/workflows/browse/prerequisite/em-dataset-cards.constants';
+import { EmDatasetCardsSkeleton } from '@/ui/segments/workflows/browse/prerequisite/em-dataset-cards-skeleton';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 import { cn } from '@/utils/css-class';
 
@@ -78,20 +78,7 @@ export function EmDatasetPrerequisiteCards({
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   if (isLoading) {
-    return (
-      <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton placeholders
-          <Card key={index} className="h-54 animate-pulse bg-gray-50">
-            <div className="flex flex-col gap-2">
-              <Skeleton className="h-4 w-full rounded-full bg-gray-200" />
-              <Skeleton className="h-4 w-2/3 rounded-full bg-gray-200" />
-              <Skeleton className="h-26 w-full rounded-md bg-gray-200" />
-            </div>
-          </Card>
-        ))}
-      </div>
-    );
+    return <EmDatasetCardsSkeleton />;
   }
 
   if (datasets.length === 0) {

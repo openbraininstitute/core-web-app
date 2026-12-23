@@ -67,6 +67,13 @@ describe('PageSkeleton', () => {
     expect(pick('logbook/log-1').props.withLog).toBe(true);
   });
 
+  it('draws the dataset cards of the workflow that starts with a dataset', () => {
+    const withDatasetStep = (type: string) =>
+      pick(`workflows/build/new/${type}`).props.withDatasetStep;
+    expect(withDatasetStep('em-synapse-mapping-campaign')).toBe(true);
+    expect(withDatasetStep('memodel-build-campaign')).toBe(false);
+  });
+
   it('draws the tabs of the old simulate pages only', () => {
     expect(pick('workflows/simulate/configure/memodel/id').props.withTabs).toBe(true);
     expect(pick('workflows/build/configure/single-neuron-synaptome').props.withTabs).toBe(false);

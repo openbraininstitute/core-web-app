@@ -12,6 +12,7 @@ import {
   GridToolbarSkeleton,
 } from '@/ui/molecules/skeleton/grid-skeleton';
 import { TopBar } from '@/ui/molecules/top-bar';
+import { EmDatasetCardsSkeleton } from '@/ui/segments/workflows/browse/prerequisite/em-dataset-cards-skeleton';
 import { cn } from '@/utils/css-class';
 
 import type { ComponentProps } from 'react';
@@ -52,14 +53,25 @@ export function WorkflowsHomeSkeleton() {
   );
 }
 
-export function WorkflowNewSkeleton() {
+export function WorkflowNewSkeleton({ withDatasetStep }: { withDatasetStep: boolean }) {
   return (
     <div className="mx-2 flex h-full min-h-0 w-[calc(100%-10px)] flex-col overflow-hidden">
       <TopBar start={<SkeletonLine className="text-base" boneClassName="w-72" />} />
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-neutral-2 bg-background px-3 py-2">
-        <GridToolbarSkeleton />
-        <GridSkeleton className="min-h-0 flex-1" columns={7} rows={6} rowClassName="h-[118px]" />
-        <GridPagerSkeleton />
+        {withDatasetStep ? (
+          <EmDatasetCardsSkeleton />
+        ) : (
+          <>
+            <GridToolbarSkeleton />
+            <GridSkeleton
+              className="min-h-0 flex-1"
+              columns={7}
+              rows={6}
+              rowClassName="h-[118px]"
+            />
+            <GridPagerSkeleton />
+          </>
+        )}
       </div>
     </div>
   );

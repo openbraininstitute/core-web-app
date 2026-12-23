@@ -120,7 +120,9 @@ export function PageSkeleton({ segments }: { segments: string[] }) {
     .with([VIEW_ROOT, 'view', ...REST], () => <DataViewSkeleton />)
     .with([WorkspaceMainPages.Data, 'browse', ...REST], () => <DataBrowseSkeleton />)
     .with([WorkspaceMainPages.Data, ...REST], () => <DataAtlasSkeleton />)
-    .with([WorkspaceMainPages.Workflows, P.string, 'new', ...REST], () => <WorkflowNewSkeleton />)
+    .with([WorkspaceMainPages.Workflows, P.string, 'new', ...REST], ([, , , type]) => (
+      <WorkflowNewSkeleton withDatasetStep={type === 'em-synapse-mapping-campaign'} />
+    ))
     .with(
       [WorkspaceMainPages.Workflows, P.string, 'configure', LEGACY_PANELS, ...REST],
       ([, activity]) => (

@@ -1,7 +1,7 @@
+import range from 'es-toolkit/compat/range';
+
 import { Skeleton, SkeletonLine } from '@/ui/molecules/skeleton';
 import { cn } from '@/utils/css-class';
-
-const range = (length: number) => Array.from({ length }, (_, index) => index);
 
 export function GridSkeleton({
   columns = 5,
