@@ -12,7 +12,8 @@ import type { WorkspaceContext } from '@/types/common';
 
 /**
  * Hands an `edited` notice to the log's PageEdits with its writers named from the contributors cache.
- * New writers cost one read at a time: a notice that comes while it runs waits for it, and a failed read is tried again.
+ * New writers cost one read at a time: every notice that comes while it runs waits for it, since PageEdits drops one older
+ * than the last it took. A failed read is tried again.
  */
 export function usePageEditNotice(logId: string, project: WorkspaceContext, userId: string) {
   const queries = useQueryClient();
@@ -36,7 +37,7 @@ export function usePageEditNotice(logId: string, project: WorkspaceContext, user
           loading.current = null;
         });
     }
-    if (unknown.length > 0) await loading.current;
+    await loading.current;
     const actors = editorsOf(notice.actorIds, listed(), userId);
     if (actors.length > 0) edits.receive({ pageId: notice.pageId, at: notice.at, actors });
   };
