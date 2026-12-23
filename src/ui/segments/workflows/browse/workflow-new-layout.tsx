@@ -3,6 +3,7 @@
 import { motion } from 'motion/react';
 import { useParams } from 'next/navigation';
 
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { useDisableElementOverflow } from '@/ui/hooks/use-disable-element-overflow';
 import { TopBar } from '@/ui/molecules/top-bar';
 import { useMiniDetailView, useSelectEntityClickEvent } from '@/ui/segments/mini-detail-view/event';
@@ -28,20 +29,34 @@ export function WorkflowNewLayout({ children }: { children: ReactNode }) {
     setMdv(ev.detail.display);
   });
 
+  const phone = useMediaQuery('(max-width: 767px)');
+  const detailAlone = phone && mdv;
+  const sideBySide = mdv && !phone;
   const gridTemplate = {
-    gridTemplateColumns: mdv ? '3fr 2fr' : '1fr',
+    gridTemplateColumns: sideBySide ? '3fr 2fr' : '1fr',
     gridTemplateRows: '1fr auto',
-    gridTemplateAreas: mdv ? "'body mini-view' 'footer mini-view'" : "'body' 'footer'",
+    gridTemplateAreas: sideBySide ? "'body mini-view' 'footer mini-view'" : "'body' 'footer'",
   };
 
   return (
-    <div className="mx-2 flex h-full min-h-0 w-[calc(100%-10px)] flex-col overflow-hidden">
+    <div
+      className={cn(
+        'mx-2 flex h-full min-h-0 w-[calc(100%-10px)] flex-col',
+        'has-[[data-toolbar-breadcrumb]]:[&>[data-slot=top-bar]]:hidden'
+      )}
+    >
       <WorkflowBreadcrumbProvider key={type}>
         <TopBar start={<WorkflowBreadcrumb />} />
-        <div className="bg-background border-neutral-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border">
+        <div className="flex min-h-0 flex-1 flex-col">
           <motion.div
             id="browse-workflow-new-inner-layout"
-            className={cn('grid min-h-0 flex-1 gap-2 [grid-area:main]', 'px-3 py-2')}
+            className={cn(
+              'grid min-h-0 flex-1 gap-x-4 px-1 [grid-area:main]',
+              detailAlone && [
+                'relative [&>*:not(#mini-detail-view-container)]:invisible',
+                '[&>#mini-detail-view-container]:absolute [&>#mini-detail-view-container]:inset-0',
+              ]
+            )}
             initial={gridTemplate}
             animate={gridTemplate}
             transition={GRID_TRANSITION}

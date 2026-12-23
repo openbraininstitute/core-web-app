@@ -164,6 +164,7 @@ export function EntityDataGrid({
   allowDelete,
   allowUpload,
   framed,
+  toolbarStart,
   requireSpeciesSelector,
   requireScopeSelector,
   requireEntityTypeSelector,
@@ -523,6 +524,7 @@ export function EntityDataGrid({
           selection={pickerSelection}
           framed={framed}
           toolbarSlots={{
+            start: toolbarStart,
             action: allowUpload ? <UploadDataButton compact entityType={dataType} /> : undefined,
             brainRegion: toolbarBrainRegion,
             entityType: requireEntityTypeSelector?.enabled ? (
