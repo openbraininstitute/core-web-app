@@ -49,7 +49,9 @@ beforeEach(() => {
   fullCache = null;
   vi.stubGlobal('navigator', {
     locks: {
-      async request(name: string, _options: unknown, work: () => Promise<void>) {
+      async request(name: string, ...rest: unknown[]) {
+        const work = rest.at(-1) as () => Promise<void>;
+        if (name !== DECODE_LOCK) return work();
         log.push(`lock ${name}`);
         try {
           return await work();

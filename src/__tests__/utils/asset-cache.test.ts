@@ -87,6 +87,21 @@ describe('the bounded cache', () => {
     expect(kept).not.toContain(key('b'));
   });
 
+  it('records every opening when entries are opened at the same time', async () => {
+    const bounds = { ...BOUNDS, maxBytes: 300 };
+    for (const name of ['a', 'b', 'c']) {
+      now += 1;
+      await writeEntry(bounds, key(name), bytes(100).buffer, 100);
+    }
+    now += 1;
+    await Promise.all([readEntry(bounds, key('a')), readEntry(bounds, key('b'))]);
+    now += 1;
+    await writeEntry(bounds, key('d'), bytes(100).buffer, 100);
+
+    const { entries } = storage.bucket(bounds.name);
+    expect(['a', 'b', 'c', 'd'].filter((name) => entries.has(key(name)))).toEqual(['a', 'b', 'd']);
+  });
+
   it('forgets in its index the entries deleted outside its pruning', async () => {
     await writeEntry(BOUNDS, key('a'), bytes(100).buffer, 100);
     const cache = storage.bucket(BOUNDS.name);

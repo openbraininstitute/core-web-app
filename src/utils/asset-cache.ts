@@ -103,7 +103,7 @@ async function wholeEntry<Body extends ArrayBuffer | Blob>(
     if (!hit) return null;
     const expected = size ?? Number(hit.headers.get('Content-Length'));
     // A short entry is touched too, and forgotten by the next `prune`.
-    const [body] = await Promise.all([bodyOf(hit), touch(cache, normal(key))]);
+    const [body] = await Promise.all([bodyOf(hit), touch(cache, bounds, normal(key))]);
     if ((body instanceof Blob ? body.size : body.byteLength) !== expected) {
       await cache.delete(key);
       return null;
@@ -153,7 +153,7 @@ export async function openEntry(
     const cache = await caches.open(bounds.name);
     const hit = await fresh(cache, bounds, key);
     if (!hit?.body) return null;
-    await touch(cache, normal(key));
+    await touch(cache, bounds, normal(key));
     return { body: hit.body, size: Number(hit.headers.get('Content-Length')) };
   } catch {
     return null;
@@ -191,9 +191,10 @@ export async function writeEntry(
   }
   let cache: Cache | null = null;
   try {
-    cache = await caches.open(bounds.name);
+    const opened = await caches.open(bounds.name);
+    cache = opened;
     if (await lacksRoom(size)) {
-      await prune(cache, bounds, null, size).catch(() => {});
+      await oneAtATime(bounds, () => prune(opened, bounds, null, size)).catch(() => {});
       if (await lacksRoom(size)) {
         if (body instanceof ReadableStream) await body.cancel().catch(() => {});
         return false;
@@ -212,7 +213,7 @@ export async function writeEntry(
     return false;
   }
   // Apart from the write: the entry is whole, and failing to keep the bucket's books is no reason to drop it.
-  await prune(cache, bounds, normal(key)).catch(() => {});
+  await oneAtATime(bounds, () => prune(cache, bounds, normal(key))).catch(() => {});
   return true;
 }
 
@@ -234,12 +235,18 @@ async function writeOpened(cache: Cache, index: Record<string, number>): Promise
   await cache.put(OPENED, new Response(JSON.stringify(index)));
 }
 
-/** Mark the entry as opened now. */
-async function touch(cache: Cache, key: string): Promise<void> {
-  const index = await readOpened(cache);
-  index[key] = Date.now();
-  await writeOpened(cache, index);
+async function oneAtATime<T>(bounds: CacheBounds, work: () => Promise<T>): Promise<T> {
+  if (typeof navigator === 'undefined' || !navigator.locks) return work();
+  return navigator.locks.request(`asset-cache:${bounds.name}`, work);
 }
+
+/** Mark the entry as opened now. */
+const touch = (cache: Cache, bounds: CacheBounds, key: string): Promise<void> =>
+  oneAtATime(bounds, async () => {
+    const index = await readOpened(cache);
+    index[key] = Date.now();
+    await writeOpened(cache, index);
+  });
 
 /** Delete the expired entries, then the least recently opened until `room` more bytes fit, never `written`. */
 async function prune(
