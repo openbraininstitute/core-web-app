@@ -26,7 +26,7 @@ export function ProjectCreation({ fixedVirtualLabId, showVirtualLabSelect }: Pro
   return (
     <div
       id="project-creation-container"
-      className="flex h-max p-7 bg-white rounded-2xl max-h-max min-h-0 flex-col overflow-hidden"
+      className="flex h-max max-h-max min-h-0 flex-col overflow-hidden rounded-xl bg-white p-6"
     >
       <Content fixedVirtualLabId={fixedVirtualLabId} showVirtualLabSelect={showVirtualLabSelect} />
     </div>

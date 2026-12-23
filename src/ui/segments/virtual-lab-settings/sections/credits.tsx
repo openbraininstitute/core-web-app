@@ -75,7 +75,7 @@ function History({ virtualLabId, listingTab, setListingTab }: ListingSectionProp
     <section
       id="purchase-history-header"
       data-testid="purchase-history-header"
-      className="flex h-full min-h-0 w-full flex-1 flex-col gap-3.5 rounded-2xl bg-white p-4"
+      className="flex h-full min-h-0 w-full flex-1 flex-col gap-3.5 rounded-xl bg-white p-4"
     >
       <div
         id="purchase-history-content"

@@ -148,7 +148,7 @@ function ProjectOverviewPanel({
           '[&.ant-input-outlined]:bg-transparent!'
         )
       : cn(
-          'rounded-lg min-h-[4.5rem] border-2! border-gray-100! bg-transparent! px-2! py-2!',
+          'rounded-lg min-h-[4.5rem] border-2! border-gray-100! bg-transparent! px-3! py-2! [&_.ant-input]:p-0!',
           'shadow-none ring-0 placeholder:text-primary-9!',
           'hover:border-gray-200! focus:border-pr focus-within:border-gray-300!'
         )
@@ -180,7 +180,7 @@ function ProjectOverviewPanel({
 
   return (
     <section
-      className="flex h-max flex-col justify-between rounded-2xl bg-white p-6"
+      className="flex h-max flex-col justify-between rounded-xl bg-white p-6"
       data-testid="workspace-manager-project-overview-root"
       id="workspace-manager-project-overview-root"
     >
@@ -236,20 +236,12 @@ function ProjectOverviewPanel({
               className={cn(descriptionTextareaClassName)}
             />
           </Form.Item>
-          <div className="flex flex-col mt-10">
+          <div className={cn('flex flex-col', isEditing && 'mt-6')}>
             <Label title="Virtual lab" className="text-primary-9 [&_.ant-form-item-label]:pb-0!" />
-            <div
-              className={cn(
-                'flex items-center gap-2 rounded-lg text-primary-9',
-                'transition-[padding,border-color,box-shadow] duration-200 ease-in-out border-2!',
-                'border-transparent px-0'
-              )}
-            >
-              <span className="font-bold select-none">{virtualLabName}</span>
-            </div>
+            <span className="text-primary-9 font-bold select-none">{virtualLabName}</span>
           </div>
         </div>
-        <div className="relative mt-3 min-h-14">
+        <div className="relative mt-4 min-h-12">
           {isEditing ? (
             <div
               key="project-overview-form-actions-edit"
@@ -537,7 +529,7 @@ function ProjectInviteMembers({
 
   return (
     <div
-      className="flex min-h-0 flex-1 flex-col gap-3.5 rounded-2xl bg-white w-full pb-7 px-4 pt-0"
+      className="flex min-h-0 flex-1 flex-col gap-3.5 rounded-xl bg-white w-full pb-7 px-4 pt-0"
       data-testid="workspace-manager-project-invite-root"
       id="workspace-manager-project-invite-root"
     >
@@ -901,7 +893,7 @@ function ProjectRoleModifier({
 
   if (!canChangeRole) {
     return (
-      <div className="flex w-full flex-col items-end justify-end pr-3 text-right">
+      <div className="flex w-full flex-col items-end justify-end text-right">
         <ProjectRoleBadge role={user.role} />
       </div>
     );
@@ -1124,11 +1116,11 @@ function ProjectMembersListing({
 
   return (
     <div
-      className="flex h-full min-h-0 flex-col rounded-2xl bg-white w-full p-7 px-0"
+      className="flex h-full min-h-0 w-full flex-col rounded-xl bg-white py-6"
       id="workspace-manager-project-members-container"
       data-testid="workspace-manager-project-members-container"
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-2 w-full mb-8">
+      <div className="mb-6 flex min-h-0 w-full flex-1 flex-col overflow-hidden px-4">
         <div ref={tableSlotRef} className="flex min-h-0 flex-1 flex-col overflow-hidden w-full">
           <Table
             id="workspace-manager-project-members-table"
@@ -1150,7 +1142,7 @@ function ProjectMembersListing({
               '[&_.ant-table]:bg-white!',
               '[&_.ant-table-tbody>tr]:transition-all [&_.ant-table-tbody>tr]:duration-1000',
               '[&_.ant-table-tbody>tr.ant-table-row-remove]:h-0 [&_.ant-table-tbody>tr.ant-table-row-remove]:opacity-40',
-              '[&_.ant-table-body]:secondary-scrollbar! [&_.ant-table-body]:pr-3',
+              '[&_.ant-table-body]:secondary-scrollbar!',
               '[&_.ant-table-placeholder]:bg-white!',
               '[&_.ant-table-container]:h-full [&_.ant-table-container]:min-h-0',
               '[&_.ant-empty-description]:text-primary-9!',
@@ -1161,7 +1153,7 @@ function ProjectMembersListing({
         </div>
       </div>
       {canInvite && (
-        <div className="flex justify-end w-full mt-auto px-7">
+        <div className="mt-auto flex w-full justify-end px-6">
           <GhostRoundedIconButton
             icon={<PlusOutlined />}
             label="Add member"
@@ -1269,7 +1261,7 @@ function ProjectResolvedContent({
       <div
         data-testid="workspace-manager-project-overview-section"
         id="workspace-manager-project-overview-section"
-        className="h-full grow overflow-hidden"
+        className="grow"
       >
         <ProjectOverviewPanel
           targetProjectId={targetProjectId}
@@ -1302,7 +1294,7 @@ export function ProjectContent({
       <div
         data-testid="workspace-manager-project-new-section"
         id="workspace-manager-project-new-section"
-        className="h-full grow overflow-hidden"
+        className="grow"
       >
         <ProjectCreation
           key={`project-creation-${targetVirtualLabId}`}

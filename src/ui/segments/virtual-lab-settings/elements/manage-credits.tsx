@@ -509,7 +509,7 @@ export function TransferCredits({
       id="transfer-credits__root"
       data-testid="transfer-credits__root"
       className={cn(
-        'flex h-full min-h-0 w-full flex-1 flex-col gap-3.5 rounded-2xl bg-white px-4 pt-0',
+        'flex h-full min-h-0 w-full flex-1 flex-col gap-3.5 rounded-xl bg-white px-4 pt-0',
         classnames?.root
       )}
     >

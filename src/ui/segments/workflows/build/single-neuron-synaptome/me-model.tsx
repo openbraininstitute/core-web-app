@@ -59,6 +59,7 @@ export function MEModel({ sessionId }: Props) {
         requireBrainRegion
         requireScopeSelector
         requireSpeciesSelector
+        framed
         allowDownload={false}
         allowDelete={false}
         id={sessionId}

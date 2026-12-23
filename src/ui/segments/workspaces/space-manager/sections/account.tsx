@@ -29,7 +29,7 @@ export function AccountContent({ activeSection, onExpandedChange }: Props) {
           <div
             data-testid="workspace-manager-account-subscription-section"
             id="workspace-manager-account-subscription-section"
-            className="mr-1 flex min-h-0 flex-1 flex-col"
+            className="flex min-h-0 flex-1 flex-col"
           >
             <Subscription onExpandedChange={onExpandedChange} />
           </div>
@@ -38,7 +38,7 @@ export function AccountContent({ activeSection, onExpandedChange }: Props) {
           <div
             data-testid="workspace-manager-account-invoices-section"
             id="workspace-manager-account-invoices-section"
-            className="mr-1 flex min-h-0 flex-1 flex-col"
+            className="flex min-h-0 flex-1 flex-col"
           >
             <Invoices />
           </div>
@@ -47,7 +47,7 @@ export function AccountContent({ activeSection, onExpandedChange }: Props) {
           <div
             data-testid="workspace-manager-account-profile-section"
             id="workspace-manager-account-profile-section"
-            className="mr-1 flex min-h-0 flex-1 flex-col"
+            className="flex min-h-0 flex-1 flex-col"
           >
             <UserProfile />
           </div>
@@ -56,7 +56,7 @@ export function AccountContent({ activeSection, onExpandedChange }: Props) {
           <div
             data-testid="workspace-manager-account-experimental-features-section"
             id="workspace-manager-account-experimental-features-section"
-            className="mr-1 flex min-h-0 flex-1 flex-col"
+            className="flex min-h-0 flex-1 flex-col"
           >
             <ExperimentalFeatures />
           </div>
