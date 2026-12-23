@@ -102,7 +102,7 @@
     "draco3dgltf": "^1.5.7",
     "embla-carousel-react": "^8.6.0",
     "embla-carousel-wheel-gestures": "^8.1.0",
-    "es-toolkit": "^1.46.1",
+    "es-toolkit": "^1.54.0",
     "fast-csv": "^5.0.7",
     "fast-json-patch": "^3.1.1",
     "file-saver": "^2.0.5",
