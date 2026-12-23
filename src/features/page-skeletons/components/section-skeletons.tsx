@@ -5,6 +5,8 @@ import { ReportsLayout } from '@/ui/layouts/reports-layout';
 import { Skeleton, SkeletonLine } from '@/ui/molecules/skeleton';
 import { cn } from '@/utils/css-class';
 
+import type { ReactNode } from 'react';
+
 const THREE = ['a', 'b', 'c'] as const;
 const TERMS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'] as const;
 const NOTEBOOK_ACTIONS = ['copy-id', 'download', 'readme', 'run'] as const;
@@ -61,39 +63,69 @@ export function NotebookViewSkeleton() {
   );
 }
 
-export function ReportsSkeleton() {
+function ReportsFrame({ menu, children }: { menu: ReactNode; children: ReactNode }) {
   return (
     <ReportsLayout>
       <div className="mx-2 grid h-full w-[calc(100%-10px)] grid-cols-[1fr_3fr] content-start gap-4 overflow-hidden rounded-2xl border border-neutral-2 bg-background p-5">
-        <Skeleton className="h-13 w-full rounded-full" />
-        <div className="w-full pr-3">
-          <div className="mb-8">
-            <SkeletonLine className="text-3xl" boneClassName="w-60" />
-            <SkeletonLine className="mt-2 text-base" boneClassName="w-1/2" />
-          </div>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {THREE.map((card) => (
-              <div
-                key={card}
-                className="flex flex-col overflow-hidden rounded-lg border border-neutral-2 bg-white"
-              >
-                <Skeleton className="h-48 w-full rounded-none" />
-                <div className="flex flex-col p-6">
-                  <SkeletonLine className="mb-3 text-4xl" boneClassName="w-2/3" />
-                  <div className="text-base leading-normal">
-                    <SkeletonLine boneClassName="w-full" />
-                    <SkeletonLine boneClassName="w-11/12" />
-                    <SkeletonLine boneClassName="w-4/5" />
-                  </div>
-                  <div className="my-4 h-px w-full bg-gray-200" />
-                  <SkeletonLine className="text-base" boneClassName="w-1/2" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        {menu}
+        <div className="w-full pr-3">{children}</div>
       </div>
     </ReportsLayout>
+  );
+}
+
+export function ReportsSkeleton() {
+  return (
+    <ReportsFrame menu={<Skeleton className="h-13 w-full rounded-full" />}>
+      <div className="mb-8">
+        <SkeletonLine className="text-3xl" boneClassName="w-60" />
+        <SkeletonLine className="mt-2 text-base" boneClassName="w-1/2" />
+      </div>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {THREE.map((card) => (
+          <div
+            key={card}
+            className="flex flex-col overflow-hidden rounded-lg border border-neutral-2 bg-white"
+          >
+            <Skeleton className="h-48 w-full rounded-none" />
+            <div className="flex flex-col p-6">
+              <SkeletonLine className="mb-3 text-4xl" boneClassName="w-2/3" />
+              <div className="text-base leading-normal">
+                <SkeletonLine boneClassName="w-full" />
+                <SkeletonLine boneClassName="w-11/12" />
+                <SkeletonLine boneClassName="w-4/5" />
+              </div>
+              <div className="my-4 h-px w-full bg-gray-200" />
+              <SkeletonLine className="text-base" boneClassName="w-1/2" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </ReportsFrame>
+  );
+}
+
+export function ShowcaseSkeleton() {
+  return (
+    <ReportsFrame
+      menu={
+        <div className="flex flex-col gap-2">
+          {THREE.map((section) => (
+            <Skeleton key={section} className="h-13 w-full rounded-full" />
+          ))}
+        </div>
+      }
+    >
+      <div className="mx-auto max-w-7xl">
+        <Skeleton className="h-57 w-full rounded-lg" />
+        <SkeletonLine className="mt-8 text-[40px]" boneClassName="w-50" />
+        <div className="text-[18px] leading-[1.6]">
+          <SkeletonLine boneClassName="w-full" />
+          <SkeletonLine boneClassName="w-11/12" />
+          <SkeletonLine boneClassName="w-4/5" />
+        </div>
+      </div>
+    </ReportsFrame>
   );
 }
 

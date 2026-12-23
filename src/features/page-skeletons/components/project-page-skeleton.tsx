@@ -23,6 +23,7 @@ import {
   NotebooksSkeleton,
   NotebookViewSkeleton,
   ReportsSkeleton,
+  ShowcaseSkeleton,
 } from '@/features/page-skeletons/components/section-skeletons';
 import {
   WorkflowConfigureSkeleton,
@@ -44,9 +45,11 @@ import type { TScanConfigActivity, TScanConfigTabs } from '@/features/scan-confi
 
 const REST = P.array(P.string);
 const LEGACY_PANELS = P.union('memodel', 'single-neuron-synaptome');
-const SINGLE_NEURON_SIMULATION = P.union(
+const LIGHT_VIEW = P.union(
   'single-neuron-simulation',
-  'single-neuron-synaptome-simulation'
+  'single-neuron-synaptome-simulation',
+  'emodel-validation-result',
+  'simulation-campaign'
 );
 const SCAN_CONFIG_TYPE = P.string.regex(/-(simulation|campaign)$/);
 const VIEW_ROOT = P.union(WorkspaceMainPages.Data, WorkspaceMainPages.Workflows);
@@ -108,7 +111,7 @@ export function PageSkeleton({ segments }: { segments: string[] }) {
         <AssistantSetupSkeleton />
       </HomeSkeletonFrame>
     ))
-    .with([VIEW_ROOT, 'view', SINGLE_NEURON_SIMULATION, ...REST], () => <SimulationViewSkeleton />)
+    .with([VIEW_ROOT, 'view', LIGHT_VIEW, ...REST], () => <SimulationViewSkeleton />)
     .with([VIEW_ROOT, 'view', SCAN_CONFIG_TYPE, ...REST], ([, , type]) => (
       <WorkflowConfigureSkeleton activity={activityOf(type)} resultsTab={resultsTabOf(type)} />
     ))
@@ -116,9 +119,12 @@ export function PageSkeleton({ segments }: { segments: string[] }) {
     .with([WorkspaceMainPages.Data, 'browse', ...REST], () => <DataBrowseSkeleton />)
     .with([WorkspaceMainPages.Data, ...REST], () => <DataAtlasSkeleton />)
     .with([WorkspaceMainPages.Workflows, P.string, 'new', ...REST], () => <WorkflowNewSkeleton />)
-    .with([WorkspaceMainPages.Workflows, P.string, 'configure', LEGACY_PANELS, ...REST], () => (
-      <WorkflowPanelsSkeleton />
-    ))
+    .with(
+      [WorkspaceMainPages.Workflows, P.string, 'configure', LEGACY_PANELS, ...REST],
+      ([, activity]) => (
+        <WorkflowPanelsSkeleton withTabs={activity === ScanConfigActivity.Simulate} />
+      )
+    )
     .with(
       [WorkspaceMainPages.Workflows, ACTIVITY, 'configure', ...REST],
       ([, activity, , type]) => (
@@ -128,6 +134,9 @@ export function PageSkeleton({ segments }: { segments: string[] }) {
     .with([WorkspaceMainPages.Workflows, ...REST], () => <WorkflowsHomeSkeleton />)
     .with([WorkspaceMainPages.Notebooks, 'view', ...REST], () => <NotebookViewSkeleton />)
     .with([WorkspaceMainPages.Notebooks, ...REST], () => <NotebooksSkeleton />)
+    .with([WorkspaceMainPages.Reports, 'obi-showcase', P.string, ...REST], () => (
+      <ShowcaseSkeleton />
+    ))
     .with([WorkspaceMainPages.Reports, ...REST], () => <ReportsSkeleton />)
     .with([P.union(WorkspaceMainPages.Learn, 'help'), ...REST], () => <LearnSkeleton />)
     .with([WorkspaceMainPages.Logbook, ...REST], ([, logId]) => (

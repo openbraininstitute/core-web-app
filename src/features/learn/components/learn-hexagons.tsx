@@ -36,41 +36,40 @@ export function LearnSectionHexes({ section, onSelect, hidden = [], className }:
     <nav
       aria-label="Learn sections"
       className={cn(
-        'no-scrollbar -mx-2.5 -mt-3 -mb-2 flex shrink-0 overflow-x-auto px-3.5 pt-3 pb-4',
+        'no-scrollbar -mt-3 flex shrink-0 items-start gap-2 overflow-x-auto px-1 pt-3 pb-2',
+        HEX_SHADOW,
         className
       )}
     >
-      <div className={cn('flex min-w-0 flex-1 items-start gap-2', HEX_SHADOW)}>
-        {sections.map((category, i) => {
-          const on = category.key === section;
-          return (
-            <button
-              key={category.key}
-              type="button"
-              aria-pressed={on}
-              title={category.label}
-              onClick={() => onSelect(category.key as TLearnSection)}
-              className="relative aspect-[0.866] w-[100px] min-w-[80px] transition-transform active:scale-95"
+      {sections.map((category, i) => {
+        const on = category.key === section;
+        return (
+          <button
+            key={category.key}
+            type="button"
+            aria-pressed={on}
+            title={category.label}
+            onClick={() => onSelect(category.key as TLearnSection)}
+            className="relative aspect-[0.866] w-[100px] min-w-[80px] transition-transform active:scale-95"
+          >
+            <span
+              className={cn(styles.appear, 'absolute inset-0 block')}
+              style={{ '--appear-delay': `${60 + i * 70}ms` } as CSSProperties}
             >
               <span
-                className={cn(styles.appear, 'absolute inset-0 block')}
-                style={{ '--appear-delay': `${60 + i * 70}ms` } as CSSProperties}
+                lang="en"
+                className={cn(
+                  'absolute inset-0 flex items-center justify-center px-[12%] text-center text-[12px] leading-[14px] font-bold tracking-[0.03em] uppercase hyphens-auto transition-colors duration-300',
+                  on ? 'bg-primary-9 text-white' : 'text-primary-9 bg-white'
+                )}
+                style={{ clipPath: HEX_CLIP }}
               >
-                <span
-                  lang="en"
-                  className={cn(
-                    'absolute inset-0 flex items-center justify-center px-[12%] text-center text-[12px] leading-[14px] font-bold tracking-[0.03em] uppercase hyphens-auto transition-colors duration-300',
-                    on ? 'bg-primary-9 text-white' : 'text-primary-9 bg-white'
-                  )}
-                  style={{ clipPath: HEX_CLIP }}
-                >
-                  {category.label}
-                </span>
+                {category.label}
               </span>
-            </button>
-          );
-        })}
-      </div>
+            </span>
+          </button>
+        );
+      })}
     </nav>
   );
 }
@@ -88,41 +87,42 @@ export function LearnHexFoot({ section, onSelect, hidden = [], className }: ISec
     <nav
       aria-label="Learn sections"
       // no strip of its own: the hexagons on the page's background
-      className="no-scrollbar fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex overflow-x-auto px-4 pt-2 pb-3 md:hidden"
+      className={cn(
+        'no-scrollbar fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex gap-2 overflow-x-auto px-4 pt-2 pb-3 md:hidden',
+        HEX_SHADOW
+      )}
     >
-      <div className={cn('flex min-w-0 flex-1 items-start gap-2', HEX_SHADOW)}>
-        {sections.map((category, i) => {
-          const on = category.key === section;
-          return (
-            <button
-              key={category.key}
-              type="button"
-              aria-pressed={on}
-              title={category.label}
-              onClick={() => onSelect(category.key as TLearnSection)}
-              className="w-[74px] shrink-0 transition-transform active:scale-95"
+      {sections.map((category, i) => {
+        const on = category.key === section;
+        return (
+          <button
+            key={category.key}
+            type="button"
+            aria-pressed={on}
+            title={category.label}
+            onClick={() => onSelect(category.key as TLearnSection)}
+            className="w-[74px] shrink-0 transition-transform active:scale-95"
+          >
+            <span
+              className={cn(styles.appear, 'block')}
+              style={{ '--appear-delay': `${60 + i * 80}ms` } as CSSProperties}
             >
-              <span
-                className={cn(styles.appear, 'block')}
-                style={{ '--appear-delay': `${60 + i * 80}ms` } as CSSProperties}
-              >
-                <span className="relative block" style={{ aspectRatio: `${SQRT3} / 2` }}>
-                  <span
-                    lang="en"
-                    className={cn(
-                      'absolute inset-0 flex items-center justify-center overflow-hidden px-1.5 text-center text-[10.5px] leading-[12.5px] font-bold tracking-[0.03em] uppercase hyphens-auto transition-colors duration-300',
-                      on ? 'bg-primary-9 text-white' : 'text-primary-9 bg-white'
-                    )}
-                    style={{ clipPath: HEX_CLIP }}
-                  >
-                    {SECTION_SHORT_NAMES[category.key] ?? category.label}
-                  </span>
+              <span className="relative block" style={{ aspectRatio: `${SQRT3} / 2` }}>
+                <span
+                  lang="en"
+                  className={cn(
+                    'absolute inset-0 flex items-center justify-center overflow-hidden px-1.5 text-center text-[10.5px] leading-[12.5px] font-bold tracking-[0.03em] uppercase hyphens-auto transition-colors duration-300',
+                    on ? 'bg-primary-9 text-white' : 'text-primary-9 bg-white'
+                  )}
+                  style={{ clipPath: HEX_CLIP }}
+                >
+                  {SECTION_SHORT_NAMES[category.key] ?? category.label}
                 </span>
               </span>
-            </button>
-          );
-        })}
-      </div>
+            </span>
+          </button>
+        );
+      })}
     </nav>
   );
   return (

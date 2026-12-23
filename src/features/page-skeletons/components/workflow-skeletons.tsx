@@ -80,13 +80,20 @@ export function WorkflowConfigureSkeleton({
   );
 }
 
-export function WorkflowPanelsSkeleton() {
+export function WorkflowPanelsSkeleton({ withTabs }: { withTabs: boolean }) {
   return (
-    <div className="ml-2 flex h-full max-h-[calc(100vh-4rem)] flex-col gap-4 overflow-hidden rounded-2xl border border-neutral-2 bg-background px-2 py-4">
-      <SkeletonLine className="text-2xl" boneClassName="w-72" />
+    <div
+      className={cn(
+        'ml-2 flex h-full max-h-[calc(100vh-4rem)] flex-col gap-7 overflow-hidden rounded-2xl border border-neutral-2 bg-background py-4',
+        withTabs ? 'px-2' : 'px-4'
+      )}
+    >
+      {withTabs && <Skeleton className="h-10 w-90 shrink-0 rounded-full" />}
       <div className="grid min-h-0 flex-1 grid-cols-[24rem_1fr] gap-4">
-        <div className="flex flex-col gap-2">
+        <div className={cn('flex flex-col gap-2', !withTabs && 'px-2')}>
+          <SkeletonLine className="ml-4" boneClassName="w-12" />
           <Skeleton className="h-12 w-full rounded-full" />
+          <SkeletonLine className="ml-4" boneClassName="w-20" />
           <Skeleton className="h-12 w-full rounded-full" />
           <Skeleton className="h-12 w-full rounded-full" />
         </div>

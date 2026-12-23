@@ -14,6 +14,7 @@ import {
   NotebooksSkeleton,
   NotebookViewSkeleton,
   ReportsSkeleton,
+  ShowcaseSkeleton,
 } from '@/features/page-skeletons/components/section-skeletons';
 import {
   WorkflowConfigureSkeleton,
@@ -39,6 +40,8 @@ describe('PageSkeleton', () => {
     ['data/view/cell-morphology/id', DataViewSkeleton],
     ['data/view/single-neuron-simulation/id', SimulationViewSkeleton],
     ['data/view/single-neuron-synaptome-simulation/id', SimulationViewSkeleton],
+    ['data/view/emodel-validation-result/id', SimulationViewSkeleton],
+    ['workflows/view/simulation-campaign/id', SimulationViewSkeleton],
     ['data/view/single-neuron-circuit-simulation/id', WorkflowConfigureSkeleton],
     ['workflows', WorkflowsHomeSkeleton],
     ['workflows/view/cell-morphology/id', DataViewSkeleton],
@@ -48,6 +51,8 @@ describe('PageSkeleton', () => {
     ['notebooks', NotebooksSkeleton],
     ['notebooks/view/analysis-notebook-template/id', NotebookViewSkeleton],
     ['reports', ReportsSkeleton],
+    ['reports/obi-showcase', ReportsSkeleton],
+    ['reports/obi-showcase/slug', ShowcaseSkeleton],
     ['learn', LearnSkeleton],
     ['help', LearnSkeleton],
     ['logbook', BoardSkeleton],
@@ -60,6 +65,11 @@ describe('PageSkeleton', () => {
   it('opens the log beside the board only when the path names one', () => {
     expect(pick('logbook').props.withLog).toBe(false);
     expect(pick('logbook/log-1').props.withLog).toBe(true);
+  });
+
+  it('draws the tabs of the old simulate pages only', () => {
+    expect(pick('workflows/simulate/configure/memodel/id').props.withTabs).toBe(true);
+    expect(pick('workflows/build/configure/single-neuron-synaptome').props.withTabs).toBe(false);
   });
 
   it('passes the workflow activity to the configure skeleton', () => {
