@@ -67,3 +67,27 @@ test('a renamed log keeps its new name when a read begun before the change ends 
   });
   expect(names()).toEqual(['new', 'new']);
 });
+
+test('a renamed log keeps its new name when the first read of the lists ends after the change', async () => {
+  const client = new QueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  const lateLogs = Promise.withResolvers<unknown>();
+  api.logs.mockReset();
+  api.logs.mockReturnValueOnce(lateLogs.promise).mockResolvedValue(pageOf('new'));
+  const { result } = renderHook(
+    () => ({
+      logs: useInfiniteQuery(researchLogsQuery(project, filter)),
+      update: useUpdateLog(project),
+    }),
+    { wrapper }
+  );
+  api.update.mockResolvedValueOnce(logOf('new'));
+  await act(() => result.current.update.mutateAsync({ id: 'log', name: 'new' }));
+  await act(async () => {
+    lateLogs.resolve(pageOf('old'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  await waitFor(() => expect(result.current.logs.data?.logs[0]?.name).toBe('new'));
+});
