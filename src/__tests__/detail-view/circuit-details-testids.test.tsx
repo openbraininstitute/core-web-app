@@ -1,12 +1,15 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { DerivationTypeDictionary } from '@/api/entitycore/types/entities/derivation';
+import { ViewVariant } from '@/constants';
 import { EntityCoreFields } from '@/entity-configuration/definitions/fields-defs/enums';
 import { DetailViewSectionsDict } from '@/entity-configuration/definitions/types';
 import Tabs, { Tab } from '@/ui/molecules/tabbed-page';
 import { Field } from '@/ui/segments/detail-view/overview/field';
 import { CircuitRecursiveGrid } from '@/ui/segments/explore/circuit/elements/circuit-recursive-grid';
 import { RelatedCircuits } from '@/ui/segments/explore/circuit/elements/related-circuits';
+import { Derived } from '@/ui/segments/explore/circuit/elements/related-circuits/derived';
 import DetailMenu from '@/ui/segments/explore/detail-menu';
 
 import type { ComponentProps, ReactNode } from 'react';
@@ -38,9 +41,12 @@ vi.mock('@/ui/segments/explore/circuit/use-hierarchy', () => ({
   useHierarchyAllLevels: () => ({
     isLoading: false,
     derived: [],
-    derivedFrom: [],
-    parent: { id: 'parent-1', name: 'Parent', sub_circuits: [] },
-    subCircuits: [],
+    derivedFrom: [
+      {
+        derivationType: 'circuit_extraction',
+        circuit: { id: 'parent-1', name: 'Parent', sub_circuits: [] },
+      },
+    ],
   }),
 }));
 
@@ -128,20 +134,22 @@ describe('tabbed page', () => {
 describe('related circuits', () => {
   const circuit = { id: 'c1', name: 'Circuit', root_circuit_id: 'root-1' } as unknown as ICircuit;
 
-  it('marks the root and parent choices and shows which one is selected', async () => {
+  it('marks the root and derived-from choices and shows which one is selected', async () => {
     render(<RelatedCircuits circuit={circuit} />);
 
     const root = screen.getByTestId('related-circuits-tab-root');
-    const parent = screen.getByTestId('related-circuits-tab-parent');
+    const parent = screen.getByTestId('related-circuits-tab-derived-from');
     expect(root).toBe(screen.getByRole('button', { name: 'Root circuit' }));
-    expect(parent).toBe(screen.getByRole('button', { name: 'Parent circuit' }));
+    expect(parent).toBe(screen.getByRole('button', { name: 'Derived from' }));
     expect(root).toHaveAttribute('aria-current', 'true');
     expect(parent).not.toHaveAttribute('aria-current');
+    expect(screen.queryByRole('button', { name: 'Parent circuit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Subcircuits' })).not.toBeInTheDocument();
 
     fireEvent.click(parent);
 
     expect(screen.getByTestId('related-circuits-tab-root')).not.toHaveAttribute('aria-current');
-    expect(screen.getByTestId('related-circuits-tab-parent')).toHaveAttribute(
+    expect(screen.getByTestId('related-circuits-tab-derived-from')).toHaveAttribute(
       'aria-current',
       'true'
     );
@@ -154,14 +162,30 @@ describe('related circuits', () => {
     expect(within(grid).getByTestId('in-memory-grid-stub')).toBeInTheDocument();
   });
 
-  it('marks the grid of the parent circuit', async () => {
+  it('marks the grid of the circuit it was derived from', async () => {
     render(<RelatedCircuits circuit={circuit} />);
 
-    fireEvent.click(screen.getByTestId('related-circuits-tab-parent'));
+    fireEvent.click(screen.getByTestId('related-circuits-tab-derived-from'));
 
     const grid = await screen.findByTestId('related-circuits-grid');
     expect(within(grid).getByTestId('in-memory-grid-stub')).toBeInTheDocument();
     expect(screen.getAllByTestId('related-circuits-grid')).toHaveLength(1);
+  });
+
+  it('labels each derived circuits table with its derivation type', () => {
+    render(
+      <Derived
+        variant={ViewVariant.Light}
+        groups={[
+          { derivationType: DerivationTypeDictionary.CircuitExtraction, circuits: [] },
+          { derivationType: DerivationTypeDictionary.CircuitCustomization, circuits: [] },
+        ]}
+      />
+    );
+
+    expect(screen.getByText('Extracted from this circuit')).toBeInTheDocument();
+    expect(screen.getByText('Customized from this circuit')).toBeInTheDocument();
+    expect(screen.getAllByTestId('in-memory-grid-stub')).toHaveLength(2);
   });
 });
 

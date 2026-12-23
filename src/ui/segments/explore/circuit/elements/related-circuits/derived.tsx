@@ -5,37 +5,40 @@ import { getCircuitDerivationLabel } from '@/api/entitycore/types/entities/deriv
 import { EntityCoreFields } from '@/entity-configuration/definitions/fields-defs/enums';
 import { CircuitRecursiveGrid } from '@/ui/segments/explore/circuit/elements/circuit-recursive-grid';
 import { RELATED_CIRCUIT_COLUMNS } from '@/ui/segments/explore/circuit/elements/related-circuits/columns';
+import { DerivationCaption } from '@/ui/segments/explore/circuit/elements/related-circuits/derivation-caption';
 import { selectRelatedCircuit } from '@/ui/segments/explore/circuit/elements/related-circuits/select-circuit';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import type { DerivedGroup } from '@/ui/segments/explore/circuit/use-hierarchy';
+import type { TViewVariant } from '@/constants';
+import type { IDerivedGroup } from '@/ui/segments/explore/circuit/helpers';
 import type { KebabCase } from '@/utils/type';
 
 type Props = {
-  groups: DerivedGroup[];
+  groups: IDerivedGroup[];
+  variant: TViewVariant;
 };
 
-/**
- * One grid per derivation type. Each row is the current circuit; its expander holds that
- * type's derived circuits, so the derivation label names the expander rather than the table.
- */
-export function Derived({ groups }: Props) {
+export function Derived({ groups, variant }: Props) {
   const { type } = useParams<{ type: KebabCase<TExtendedEntitiesTypeDict> }>();
   const dataType = snakeCase(type) as TExtendedEntitiesTypeDict;
 
   return (
     <div className="flex flex-col gap-5">
       {groups.map(({ derivationType, circuits }) => (
-        <CircuitRecursiveGrid
-          key={derivationType}
-          gridId={`derived-${derivationType}`}
-          simpleColumns={RELATED_CIRCUIT_COLUMNS}
-          expandColumnId={EntityCoreFields.CircuitSubCircuit}
-          expandLabel={getCircuitDerivationLabel(derivationType)}
-          dataType={dataType}
-          circuits={circuits}
-          onCellClick={selectRelatedCircuit}
-        />
+        <div key={derivationType} className="flex flex-col gap-3">
+          <DerivationCaption variant={variant}>
+            {getCircuitDerivationLabel(derivationType)} from this circuit
+          </DerivationCaption>
+          <CircuitRecursiveGrid
+            gridId={`derived-${derivationType}`}
+            simpleColumns={RELATED_CIRCUIT_COLUMNS}
+            expandColumnId={EntityCoreFields.CircuitSubCircuit}
+            expandLabel={getCircuitDerivationLabel(derivationType)}
+            dataType={dataType}
+            circuits={circuits}
+            onCellClick={selectRelatedCircuit}
+          />
+        </div>
       ))}
     </div>
   );
