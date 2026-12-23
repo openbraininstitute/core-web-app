@@ -53,7 +53,7 @@ export function VirtualLabContent({
       <div
         data-testid="workspace-manager-virtual-lab-overview-section"
         id="workspace-manager-virtual-lab-overview-section"
-        className="h-full grow overflow-hidden"
+        className="grow"
       >
         <VirtualLabOverview virtualLabId={targetVirtualLabId} />
       </div>

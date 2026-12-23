@@ -118,7 +118,7 @@ export function CreditsDistribution({ virtualLabId }: Props) {
     >
       <div
         className={cn(
-          'secondary-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden pr-1'
+          'secondary-scrollbar flex min-h-0 flex-1 -mr-[5px] flex-col gap-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable]'
         )}
       >
         {isLoading ? (
