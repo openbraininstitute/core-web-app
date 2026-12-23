@@ -121,6 +121,19 @@ describe('reducer — filters', () => {
     expect(reducer(s, { type: GridActionType.SetPage, page: 1 })).toBe(s);
     expect(reducer(s, { type: GridActionType.SetPageSize, pageSize: 20 })).toBe(s);
     expect(reducer(s, { type: GridActionType.SetFreeTextSearch, text: '' })).toBe(s);
+
+    const sort = [{ columnId: 'a', direction: SortDirection.Asc }];
+    let busy = reducer(s, { type: GridActionType.SetSort, sort });
+    busy = reducer(busy, { type: GridActionType.SetFilter, columnId: 'a', entry });
+    busy = reducer(busy, { type: GridActionType.SetPage, page: 3 });
+    expect(reducer(busy, { type: GridActionType.SetSort, sort: structuredClone(sort) })).toBe(busy);
+    expect(
+      reducer(busy, {
+        type: GridActionType.SetFilter,
+        columnId: 'a',
+        entry: structuredClone(entry),
+      })
+    ).toBe(busy);
   });
 
   it('clearFilters empties all filters and resets page', () => {

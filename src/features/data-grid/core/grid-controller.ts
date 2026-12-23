@@ -1,3 +1,5 @@
+import { isEqual } from 'es-toolkit';
+
 import { DEFAULT_PAGE_SIZE_OPTIONS } from '@/features/data-grid/config';
 import { pruneAdvancedFilters } from '@/features/data-grid/core/domain/advanced-filters';
 import {
@@ -6,7 +8,10 @@ import {
   reconcileColumnOrder,
   reconcileHiddenColumns,
 } from '@/features/data-grid/core/domain/column-layout';
-import { hydrateFilterTargetIds } from '@/features/data-grid/core/domain/filter-targets';
+import {
+  filterKeepsSelection,
+  hydrateFilterTargetIds,
+} from '@/features/data-grid/core/domain/filter-targets';
 import { resolveColumns } from '@/features/data-grid/core/domain/resolve-schema';
 import { GridActionType } from '@/features/data-grid/core/state/grid-state';
 import { GridStateStore } from '@/features/data-grid/core/state/grid-state-store';
@@ -193,10 +198,10 @@ export class GridController<Row> {
     const storedAtDispose = this.storedAtDispose;
     this.storedAtDispose = undefined;
     if (!storedAtDispose) return;
+    const storedNow = persistence.map((p) => p.load(instanceKey));
     const changedKeys = new Set(
-      persistence.flatMap((p, i) => {
+      storedNow.flatMap((now, i) => {
         const before = storedAtDispose[i] ?? null;
-        const now = p.load(instanceKey);
         return JSON.stringify(before) === JSON.stringify(now)
           ? []
           : Object.keys({ ...before, ...now });
@@ -206,11 +211,22 @@ export class GridController<Row> {
     const reloaded: Partial<IGridState> = Object.fromEntries(
       Object.entries(this.loadState()).filter(([key]) => changedKeys.has(key))
     );
+    const selectionIsStored = storedNow.some((slice) => slice?.selection);
+    if (!selectionIsStored && this.filtersDropSelection(reloaded.filters)) reloaded.selection = [];
     const collapses = KEYS_THAT_COLLAPSE_EXPANDED.some((key) => changedKeys.has(key));
     this.store.dispatch({
       type: GridActionType.Hydrate,
       state: collapses ? { ...reloaded, expanded: [] } : reloaded,
     });
+  }
+
+  private filtersDropSelection(next?: TFilterModel): boolean {
+    if (!next) return false;
+    const { filters } = this.store.getSnapshot();
+    return Object.keys({ ...filters, ...next }).some(
+      (columnId) =>
+        !filterKeepsSelection(this.schema, columnId) && !isEqual(filters[columnId], next[columnId])
+    );
   }
 
   /** Columns visible/filterable in the current context, in canonical order. */

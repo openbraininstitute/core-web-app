@@ -1,3 +1,5 @@
+import { isEqual } from 'es-toolkit';
+
 import { SortDirection } from '@/features/data-grid/core/domain/sort-model';
 import { GridActionType } from '@/features/data-grid/core/state/grid-state';
 
@@ -36,6 +38,7 @@ export function reducer(state: IGridState, action: TGridAction): IGridState {
         if (!(action.columnId in next)) return state;
         delete next[action.columnId];
       } else {
+        if (isEqual(state.filters[action.columnId], action.entry)) return state;
         next[action.columnId] = action.entry;
       }
       const selection = action.keepSelection ? state.selection : [];
@@ -46,7 +49,9 @@ export function reducer(state: IGridState, action: TGridAction): IGridState {
         ? state
         : { ...state, filters: {}, page: 1, selection: [], expanded: [] };
     case GridActionType.SetSort:
-      return { ...state, sort: action.sort, page: 1, expanded: [] };
+      return isEqual(state.sort, action.sort)
+        ? state
+        : { ...state, sort: action.sort, page: 1, expanded: [] };
     case GridActionType.ToggleSort:
       return {
         ...state,
