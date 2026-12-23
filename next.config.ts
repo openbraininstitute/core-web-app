@@ -1,4 +1,4 @@
-import { type SentryBuildOptions, withSentryConfig } from '@sentry/nextjs';
+import { type SentryBuildOptions, withSentryConfig } from '@sentry/nextjs/config';
 
 import { MediaSource } from './src/features/media/constants';
 
