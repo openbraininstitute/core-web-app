@@ -3,6 +3,7 @@ export * as entityColumns from './columns/catalog';
 export { createEntitycorePagedDataSource } from './data-source.paged';
 export {
   buildColumnLookup,
+  facetExcludeParams,
   serializeQuery,
   toContainsPattern,
 } from './query-serializer';

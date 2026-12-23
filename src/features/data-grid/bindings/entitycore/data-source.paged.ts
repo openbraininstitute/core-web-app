@@ -1,6 +1,9 @@
 import { FACETS_ONLY_PAGE } from '@/constants';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
-import { serializeQuery } from '@/features/data-grid/bindings/entitycore/query-serializer';
+import {
+  facetExcludeParams,
+  serializeQuery,
+} from '@/features/data-grid/bindings/entitycore/query-serializer';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { EntityCoreResponse } from '@/api/entitycore/types/shared/response';
@@ -84,10 +87,14 @@ export function createEntitycorePagedDataSource<Row>(
   if (!withFacets) return { fetch };
 
   const fetchFacets = async (query: IGridQuery): Promise<TFacets | undefined> => {
-    // Same filters as the rows, so counts describe exactly what is listed — but no
-    // rows, since only the buckets are read.
+    // Same filters as the rows, but each facet leaves out its own pick; no rows, only buckets.
+    const params = paramsFor(query);
     const res = await run({
-      filters: { ...paramsFor(query), ...FACETS_ONLY_PAGE },
+      filters: {
+        ...params,
+        ...facetExcludeParams(query, schema, params, { workspace: context }),
+        ...FACETS_ONLY_PAGE,
+      },
       withFacets: true,
       context,
     });
