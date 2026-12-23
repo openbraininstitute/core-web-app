@@ -120,7 +120,7 @@ export type TabItem = {
 
 const tabButtonClass = (isActive: boolean) =>
   cn(
-    'text-primary-9 h-10 min-w-28 px-7 text-lg font-normal transition-[background-color,box-shadow,color] duration-200',
+    'text-primary-9 h-10 min-w-28 shrink-0 px-7 text-lg font-normal transition-[background-color,box-shadow,color] duration-200',
     'focus-visible:ring-primary-6 focus-visible:ring-2',
     {
       'shadow-[0_18px_28px_-18px_rgba(0,39,102,0.7)] text-white! hover:bg-primary-8': isActive,
@@ -144,7 +144,7 @@ export function PanelTabs({
   return (
     <nav
       aria-label="Workspace manager sections"
-      className="flex min-w-0 items-center gap-1"
+      className="flex min-w-0 items-center gap-1 max-lg:-m-1 no-scrollbar max-lg:overflow-x-auto max-lg:p-1"
       data-testid="workspace-manager-section-tabs"
       id="workspace-manager-section-tabs"
     >

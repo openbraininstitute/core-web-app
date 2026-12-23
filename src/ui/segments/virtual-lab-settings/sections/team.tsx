@@ -240,7 +240,7 @@ function InviteMembers({ onBack, virtualLabId }: InviteMemberStepProps) {
     (invite) => invite.email && emailSchema.safeParse(invite.email).success
   ).length;
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3.5 rounded-2xl bg-white w-full pb-7 px-4 pt-0">
+    <div className="flex min-h-0 flex-1 flex-col gap-3.5 rounded-xl bg-white w-full pb-7 px-4 pt-0">
       <div className="shrink-0 pt-5">
         <GhostRoundedIconButton
           icon={<ArrowLeftOutlined />}
@@ -551,11 +551,11 @@ function ListingMembers({ onInviteMemberClick, virtualLabId }: ListingStepProps)
 
   return (
     <div
-      className="flex h-full min-h-0 flex-col rounded-2xl bg-white w-full p-7 px-0"
+      className="flex h-full min-h-0 w-full flex-col rounded-xl bg-white py-6"
       id="team-members-container"
       data-testid="team-members-container"
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-2 w-full mb-8">
+      <div className="mb-6 flex min-h-0 w-full flex-1 flex-col overflow-hidden px-4">
         <div ref={tableSlotRef} className="flex min-h-0 flex-1 flex-col overflow-hidden w-full">
           <Table
             id="team-members-table"
@@ -577,7 +577,7 @@ function ListingMembers({ onInviteMemberClick, virtualLabId }: ListingStepProps)
               '[&_.ant-table]:bg-white!',
               '[&_.ant-table-tbody>tr]:transition-all [&_.ant-table-tbody>tr]:duration-1000',
               '[&_.ant-table-tbody>tr.ant-table-row-remove]:h-0 [&_.ant-table-tbody>tr.ant-table-row-remove]:opacity-40',
-              '[&_.ant-table-body]:secondary-scrollbar! [&_.ant-table-body]:pr-3',
+              '[&_.ant-table-body]:secondary-scrollbar!',
               '[&_.ant-table-placeholder]:bg-white!',
               '[&_.ant-table-container]:h-full [&_.ant-table-container]:min-h-0',
               '[&_.ant-empty-description]:text-primary-9!',
@@ -590,7 +590,7 @@ function ListingMembers({ onInviteMemberClick, virtualLabId }: ListingStepProps)
         </div>
       </div>
       {isVirtualLabAdmin && (
-        <div className="flex justify-end w-full mt-auto px-7">
+        <div className="mt-auto flex w-full justify-end px-6">
           <GhostRoundedIconButton
             icon={<PlusOutlined />}
             label="Add administrator"

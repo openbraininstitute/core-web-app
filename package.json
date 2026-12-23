@@ -24,6 +24,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "typecheck:watch": "next typegen && tsc --noEmit --watch",
     "knip": "knip",
+    "walkthroughs": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/features/learn/walkthroughs/generator/cli.ts",
     "media:manifest": "node scripts/media/sync.mjs manifest",
     "sync-morphoviewer": "bash scripts/sync-morphoviewer.sh dev",
     "sync-morphoviewer:vendor": "bash scripts/sync-morphoviewer.sh vendor"
@@ -119,7 +120,7 @@
     "meshoptimizer": "^1.2.0",
     "motion": "^12.38.0",
     "nanoid": "^5.1.11",
-    "next": "16.5.0",
+    "next": "16.5.2",
     "next-auth": "^4.24.14",
     "next-sanity": "^12.4.5",
     "nextstepjs": "^2.2.0",
@@ -141,6 +142,7 @@
     "rehype-raw": "^7.0.0",
     "remark-breaks": "^4.0.0",
     "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
     "shiki": "^4.0.2",
     "streamdown": "^2.5.0",
     "superjson": "^2.2.6",
@@ -148,6 +150,7 @@
     "tar-stream": "^3.2.0",
     "three": "0.186.0",
     "ts-pattern": "^5.9.0",
+    "unified": "^11.0.5",
     "use-breakpoint": "^4.0.10",
     "y-indexeddb": "^9.0.12",
     "yaml": "^2.9.0",
@@ -176,13 +179,14 @@
     "knip": "6.48.0",
     "lefthook": "^2.1.6",
     "monaco-editor": "^0.55.1",
+    "playwright": "^1.60.0",
     "raw-loader": "^4.0.2",
     "react-doctor": "0.9.23",
     "sass": "^1.99.0",
     "sharp": "^0.35.5",
     "tailwindcss": "^4.2.4",
     "typescript": "7.0.2",
-    "vite": "^8.0.16",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }

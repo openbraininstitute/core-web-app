@@ -71,7 +71,7 @@ export function PromotionCode({
       id="promotion-code-form"
       data-testid="promotion-code-form"
       className={cn(
-        'flex h-full min-h-0 w-full flex-1 flex-col gap-3.5 rounded-2xl bg-white pt-0',
+        'flex h-full min-h-0 w-full flex-1 flex-col gap-3.5 rounded-xl bg-white pt-0',
         classnames?.root
       )}
     >

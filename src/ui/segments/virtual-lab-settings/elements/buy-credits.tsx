@@ -35,7 +35,7 @@ export function BuyCredits({ virtualLabId }: Props) {
   return (
     <section
       id="buy-credits-header"
-      className="flex h-full min-h-0 w-full flex-1 flex-col gap-3.5 rounded-2xl bg-white px-4 pt-4"
+      className="flex h-full min-h-0 w-full flex-1 flex-col gap-3.5 rounded-xl bg-white px-4 pt-4"
     >
       <div
         id="buy-credits-content"
