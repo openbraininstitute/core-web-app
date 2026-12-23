@@ -485,3 +485,17 @@ test('a refusal of the old token that comes after the new one joins again at onc
   act(() => state.refuse({ reason: ProblemType.Unauthenticated }));
   expect(screen.getByRole('alert').textContent).toContain('cannot be opened');
 });
+
+test.each([
+  ProblemType.Forbidden,
+  ProblemType.NotFound,
+])('a page refused as %s stays closed when the session gets a new token', async (reason) => {
+  const { rerender } = render(<LogView {...props(null)} />);
+  near(['main', true]);
+  await waitFor(() => expect(state.joins).toEqual(['token']));
+  act(() => state.refuse({ reason }));
+  state.token = 'fresh';
+  rerender(<LogView {...props(null)} />);
+  expect(screen.getByRole('alert').textContent).toContain('cannot be opened');
+  expect(state.joins).toEqual(['token']);
+});

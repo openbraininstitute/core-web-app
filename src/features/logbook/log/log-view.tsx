@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 
-import { CollaborationNotice, PageKind } from '@/api/logbook/types';
+import { CollaborationNotice, PageKind, ProblemType } from '@/api/logbook/types';
 import { collaborationUrl } from '@/api/logbook/utils';
 import { SPRING_UNFOLD } from '@/constants/motion';
 import { useArtifacts } from '@/features/logbook/api/log-files';
@@ -397,7 +397,10 @@ function PageView(props: IPageViewProps) {
   const [openedAt] = useState(() => new Date().toISOString());
   const { data: session } = useSession();
   const [refused, setRefused] = useState<IRefusedJoin | null>(null);
-  const blocked = isNotNil(refused) && refused.token === (session?.accessToken ?? '');
+  const blocked =
+    isNotNil(refused) &&
+    (refused.reason !== ProblemType.Unauthenticated ||
+      refused.token === (session?.accessToken ?? ''));
   const sentToken = useRef('');
   const joinToken = useCallback(async (): Promise<string> => {
     sentToken.current = await sessionToken();
@@ -418,7 +421,7 @@ function PageView(props: IPageViewProps) {
 
   return (
     <LogContext.Provider value={context}>
-      {/* One socket per page; the component ignores later `url` changes, hence the key on the section. The key here joins again after a refusal, once the session has another token. */}
+      {/* One socket per page; the component ignores later `url` changes, hence the key on the section. The key here joins again after an expired sign-in, once the session has another token. */}
       <HocuspocusProviderWebsocketComponent key={refused?.token} url={collaborationUrl(page.id)}>
         <HocuspocusRoom
           name={page.id}
