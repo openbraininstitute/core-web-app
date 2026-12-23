@@ -41,6 +41,7 @@ export function GetStartedBrain({ near = true }: { near?: boolean }) {
   return (
     <div data-chapter-media className={styles.brainArtwork}>
       <video
+        crossOrigin="anonymous"
         ref={videoRef}
         poster={optimizedMedia('/images/start/walkthrough/get-started-mosaic.jpg', 'poster')}
         muted
