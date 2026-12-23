@@ -28,6 +28,7 @@ type DrawnGraph = HTMLElement & {
 
 const CONFIG: Partial<Config> = {
   displaylogo: false,
+  showSendToCloud: false,
   responsive: true,
   displayModeBar: 'hover',
   // Its zoom-out tip is ours, over the plot zoomed.

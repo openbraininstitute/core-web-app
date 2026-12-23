@@ -18,7 +18,7 @@ import {
 import { TooltipCard } from '@/features/spike-viewer/spike-statistics/plot-tooltip';
 
 import type { Remote } from 'comlink';
-import type { Config, Layout, LayoutAxis, PlotData } from 'plotly.js-dist-min';
+import type { Annotation, Config, Layout, LayoutAxis, ScatterData } from 'plotly.js-dist-min';
 import type { TimeRange } from '@/features/sonata-viewer/hooks/use-plot-listeners';
 import type { TimeCursor } from '@/features/sonata-viewer/time-cursor';
 import type {
@@ -48,6 +48,7 @@ const PREVIEW_COLOR = '#334155';
 
 const CONFIG: Partial<Config> = {
   displaylogo: false,
+  showSendToCloud: false,
   responsive: true,
   displayModeBar: 'hover',
   // a double click resets through `setZoom`, which also refetches the whole run
@@ -102,7 +103,7 @@ function endLabelledTicks(
 }
 
 /** An axis title placed as the raster places its own: on the tick labels' row, between the two. */
-function axisTitle(text: string, axis: 'x' | 'y'): Partial<Layout['annotations'][number]> {
+function axisTitle(text: string, axis: 'x' | 'y'): Partial<Annotation> {
   const font = { size: 12, color: AXIS_STYLE.text, family: AXIS_STYLE.font };
   return axis === 'x'
     ? {
@@ -128,7 +129,7 @@ function axisTitle(text: string, axis: 'x' | 'y'): Partial<Layout['annotations']
         xanchor: 'right',
         yanchor: 'middle',
         xshift: -AXIS_STYLE.labelGap,
-        textangle: '-90',
+        textangle: -90,
         showarrow: false,
         borderpad: 0,
       };
@@ -368,7 +369,7 @@ function SharedTracesPlot({
       ...lines.filter((line) => hover.has(line.traceIndex)),
     ];
     const drawnLines: { traceIndex: number; color: string }[] = [];
-    const traces = ordered.flatMap((line): Partial<PlotData>[] => {
+    const traces = ordered.flatMap((line): Partial<ScatterData>[] => {
       const sampled = samples.get(line.traceIndex);
       if (!sampled) return [];
       const label = population.traces[line.traceIndex]?.label ?? String(line.traceIndex);
@@ -724,7 +725,7 @@ type LineHit = { curve: number; time: number; value: number };
  * or beside it, and misses a spike's upstroke between its two samples.
  */
 function lineAt(
-  traces: readonly Partial<PlotData>[],
+  traces: readonly Partial<ScatterData>[],
   layout: PlotlyLayoutInternals,
   x: number,
   y: number

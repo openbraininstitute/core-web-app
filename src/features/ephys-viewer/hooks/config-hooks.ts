@@ -20,6 +20,7 @@ export const useInteractivePlotConfig = (): UseConfigResponse => {
       displayModeBar: antBreakpoints.md,
       responsive: true,
       displaylogo: false,
+      showSendToCloud: false,
     },
     layout: {
       autosize: true,

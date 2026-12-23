@@ -519,7 +519,7 @@ function CustomPlot({
           data={props.data}
           layout={fullscreenLayout}
           frames={props?.frames}
-          config={{ displaylogo: false, responsive: true }}
+          config={{ displaylogo: false, showSendToCloud: false, responsive: true }}
           useResizeHandler
           onInitialized={() => setFullscreenPlotReady(true)}
           onUpdate={() => setFullscreenPlotReady(true)}

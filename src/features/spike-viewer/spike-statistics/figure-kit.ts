@@ -1,4 +1,4 @@
-import type { Layout } from 'plotly.js-dist-min';
+import type { Layout, LayoutAxis, Scene } from 'plotly.js-dist-min';
 
 /** What the statistics' figures share: their colours, their layout, and how they word a value. */
 
@@ -21,7 +21,7 @@ export const BASE_LAYOUT: Partial<Layout> = {
 
 export const axisTitle = (text: string) => ({ text, font: { size: 11 } });
 
-export const axis = (title: string, extra: Partial<Layout['xaxis']> = {}) => ({
+export const axis = (title: string, extra: Partial<LayoutAxis> & Scene['xaxis'] = {}) => ({
   title: axisTitle(title),
   automargin: true,
   gridcolor: GRID_COLOR,
