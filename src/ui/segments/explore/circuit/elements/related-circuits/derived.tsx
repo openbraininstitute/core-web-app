@@ -27,7 +27,7 @@ export function Derived({ groups, variant }: Props) {
       {groups.map(({ derivationType, circuits }) => (
         <div key={derivationType} className="flex flex-col gap-3">
           <DerivationCaption variant={variant}>
-            {getCircuitDerivationLabel(derivationType)}
+            {getCircuitDerivationLabel(derivationType)} from this circuit
           </DerivationCaption>
           <CircuitRecursiveGrid
             gridId={`derived-${derivationType}`}

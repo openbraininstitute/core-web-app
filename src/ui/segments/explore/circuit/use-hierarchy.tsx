@@ -33,15 +33,14 @@ import type { WorkspaceContext } from '@/types/common';
 import type {
   IDerivedFromGroup,
   IDerivedGroup,
-  IMergedHierarchyNode,
   TCircuitRepresentationView,
 } from '@/ui/segments/explore/circuit/helpers';
 
-export async function fetchCircuitHierarchy(
+export async function fetchCircuitHierarchyTrees(
   queryClient: QueryClient,
   { virtualLabId, projectId }: WorkspaceContext
-): Promise<IMergedHierarchyNode[]> {
-  const trees = await Promise.all(
+): Promise<HierarchyTreeResponse[]> {
+  return Promise.all(
     CIRCUIT_HIERARCHY_DERIVATION_TYPES.map((derivationType) =>
       queryClient.fetchQuery<HierarchyTreeResponse>({
         queryKey: keyBuilder.circuitsByDerivationTree({ virtualLabId, projectId, derivationType }),
@@ -54,7 +53,6 @@ export async function fetchCircuitHierarchy(
       })
     )
   );
-  return mergeHierarchyTrees(trees);
 }
 
 export function useFullRawHierarchy({
@@ -67,8 +65,8 @@ export function useFullRawHierarchy({
   const { data: circuitHierarchy, isLoading: isLoadingFullHierarchy } = useQuery({
     queryKey: keyBuilder.fullCircuitHierarchy({ virtualLabId, projectId }),
     queryFn: async () => {
-      const tree = await fetchCircuitHierarchy(queryClient, { virtualLabId, projectId });
-      const IDs = getAllCircuitIds(tree);
+      const trees = await fetchCircuitHierarchyTrees(queryClient, { virtualLabId, projectId });
+      const IDs = getAllCircuitIds(mergeHierarchyTrees(trees));
       const chunks = chunk(IDs, 30);
       const result = await pMap(
         chunks,
@@ -116,7 +114,7 @@ export function useFullRawHierarchy({
       const totalPageSize = result.reduce((sum, r) => sum + r.pagination.page_size, 0);
 
       return {
-        tree,
+        trees,
         data: allCircuits,
         facets: allFacets,
         pagination: {
@@ -142,13 +140,13 @@ export function useHierarchyAllLevels({ entityId }: WorkspaceContext & { entityI
   if (!circuitHierarchy) {
     return {
       derived: [] as IDerivedGroup[],
-      derivedFrom: undefined as IDerivedFromGroup | undefined,
+      derivedFrom: [] as IDerivedFromGroup[],
       isLoading: isLoadingFullHierarchy,
     };
   }
 
   return {
-    ...relatedCircuitsOf(circuitHierarchy.tree, keyBy(circuitHierarchy.data, 'id'), entityId),
+    ...relatedCircuitsOf(circuitHierarchy.trees, keyBy(circuitHierarchy.data, 'id'), entityId),
     isLoading: false,
   };
 }

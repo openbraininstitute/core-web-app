@@ -41,10 +41,12 @@ vi.mock('@/ui/segments/explore/circuit/use-hierarchy', () => ({
   useHierarchyAllLevels: () => ({
     isLoading: false,
     derived: [],
-    derivedFrom: {
-      derivationType: 'circuit_extraction',
-      circuit: { id: 'parent-1', name: 'Parent', sub_circuits: [] },
-    },
+    derivedFrom: [
+      {
+        derivationType: 'circuit_extraction',
+        circuit: { id: 'parent-1', name: 'Parent', sub_circuits: [] },
+      },
+    ],
   }),
 }));
 
@@ -181,8 +183,8 @@ describe('related circuits', () => {
       />
     );
 
-    expect(screen.getByText('Extracted')).toBeInTheDocument();
-    expect(screen.getByText('Customized')).toBeInTheDocument();
+    expect(screen.getByText('Extracted from this circuit')).toBeInTheDocument();
+    expect(screen.getByText('Customized from this circuit')).toBeInTheDocument();
     expect(screen.getAllByTestId('in-memory-grid-stub')).toHaveLength(2);
   });
 });

@@ -53,10 +53,10 @@ export function RelatedCircuits({ circuit, variant = ViewVariant.Light }: Props)
         <Tab
           label="Derived from"
           testId="related-circuits-tab-derived-from"
-          visible={Boolean(derivedFrom)}
+          visible={derivedFrom.length > 0}
         >
           <WithMiniDetailView>
-            <DerivedFrom group={derivedFrom} variant={variant} />
+            <DerivedFrom groups={derivedFrom} variant={variant} />
           </WithMiniDetailView>
         </Tab>
         <Tab label="Derived circuits" visible={derived.length > 0}>

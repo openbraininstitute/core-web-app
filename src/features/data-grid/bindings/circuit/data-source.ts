@@ -10,8 +10,9 @@ import {
   buildFilteredHierarchyTree,
   CircuitRepresentationView,
   getAllCircuitIds,
+  mergeHierarchyTrees,
 } from '@/ui/segments/explore/circuit/helpers';
-import { fetchCircuitHierarchy } from '@/ui/segments/explore/circuit/use-hierarchy';
+import { fetchCircuitHierarchyTrees } from '@/ui/segments/explore/circuit/use-hierarchy';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 
 import { createEntitycorePagedDataSource } from '../entitycore/data-source.paged';
@@ -86,7 +87,7 @@ export function createCircuitDataSource(
     const { virtualLabId, projectId } = workspace;
 
     // 1. derivation tree
-    const tree = await fetchCircuitHierarchy(queryClient, workspace);
+    const tree = mergeHierarchyTrees(await fetchCircuitHierarchyTrees(queryClient, workspace));
 
     // 2. every circuit in the tree, enriched with derivations
     const ids = getAllCircuitIds(tree);

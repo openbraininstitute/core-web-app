@@ -2,8 +2,6 @@ import { keyBy } from 'es-toolkit/compat';
 import { atom } from 'jotai';
 import { atomWithReset } from 'jotai/utils';
 
-import { CIRCUIT_HIERARCHY_DERIVATION_TYPES } from '@/api/entitycore/types/entities/derivation';
-
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
 import type { TDerivationType } from '@/api/entitycore/types/entities/derivation';
 import type { HierarchyNode, HierarchyTreeResponse } from '@/api/entitycore/types/shared/hierarchy';
@@ -31,48 +29,29 @@ export interface HierarchyOutputNode extends Omit<HierarchyNode, 'children'>, IC
   isFiltered: boolean;
 }
 
-export interface IMergedHierarchyNode extends Omit<HierarchyNode, 'children'> {
-  derivation_type: TDerivationType | null;
-  children: IMergedHierarchyNode[];
-}
+const byNameThenId = (a: HierarchyNode, b: HierarchyNode) =>
+  (a.name ?? '').localeCompare(b.name ?? '') || a.id.localeCompare(b.id);
 
-const byNameThenId = (
-  a: HierarchyNode | IMergedHierarchyNode,
-  b: HierarchyNode | IMergedHierarchyNode
-) => (a.name ?? '').localeCompare(b.name ?? '') || a.id.localeCompare(b.id);
-
-function sortTree(nodes: IMergedHierarchyNode[]): IMergedHierarchyNode[] {
+function sortTree(nodes: HierarchyNode[]): HierarchyNode[] {
   nodes.sort(byNameThenId);
   for (const node of nodes) sortTree(node.children);
   return nodes;
 }
 
-export function mergeHierarchyTrees(
-  trees: ReadonlyArray<HierarchyTreeResponse>
-): IMergedHierarchyNode[] {
-  const nodes = new Map<string, IMergedHierarchyNode>();
+/** One tree for the grid: a circuit has one row, under its first parent in the order of the trees. */
+export function mergeHierarchyTrees(trees: ReadonlyArray<HierarchyTreeResponse>): HierarchyNode[] {
+  const nodes = new Map<string, HierarchyNode>();
 
-  const visit = (node: HierarchyNode, derivationType: TDerivationType) => {
+  const visit = (node: HierarchyNode) => {
     const known = nodes.get(node.id);
-    if (!known) {
-      const { children: _children, ...rest } = node;
-      nodes.set(node.id, {
-        ...rest,
-        derivation_type: node.parent_id ? derivationType : null,
-        children: [],
-      });
-    } else if (!known.parent_id && node.parent_id) {
-      known.parent_id = node.parent_id;
-      known.derivation_type = derivationType;
-    }
-    for (const child of node.children) visit(child, derivationType);
+    if (!known) nodes.set(node.id, { ...node, children: [] });
+    else known.parent_id ??= node.parent_id;
+    node.children.forEach(visit);
   };
 
-  for (const tree of trees) {
-    for (const root of tree.data) visit(root, tree.derivation_type);
-  }
+  for (const tree of trees) tree.data.forEach(visit);
 
-  const isOwnAncestor = (node: IMergedHierarchyNode) => {
+  const isOwnAncestor = (node: HierarchyNode) => {
     const seen = new Set<string>();
     let id = node.parent_id;
     while (id && !seen.has(id)) {
@@ -83,7 +62,7 @@ export function mergeHierarchyTrees(
     return false;
   };
 
-  const roots: IMergedHierarchyNode[] = [];
+  const roots: HierarchyNode[] = [];
   for (const node of nodes.values()) {
     const parent = node.parent_id ? nodes.get(node.parent_id) : undefined;
     if (parent && !isOwnAncestor(node)) parent.children.push(node);
@@ -114,9 +93,10 @@ export function countDeepSubCircuits(node: ICircuitEnriched): number {
   return node.sub_circuits.reduce((sum, child) => sum + 1 + countDeepSubCircuits(child), 0);
 }
 
-type TTreeNode<T> = { id: string; children: T[] };
-
-export function findNodeInTree<T extends TTreeNode<T>>(roots: T[], targetId: string): T | null {
+export function findNodeInTree(
+  roots: ReadonlyArray<HierarchyNode>,
+  targetId: string
+): HierarchyNode | null {
   for (const node of roots) {
     if (node.id === targetId) return node;
     const found = findNodeInTree(node.children, targetId);
@@ -172,41 +152,26 @@ export interface IDerivedGroup {
   circuits: HierarchyOutputNode[];
 }
 
-function keepDerivationType(
-  node: IMergedHierarchyNode,
-  derivationType: TDerivationType
-): IMergedHierarchyNode {
-  return {
-    ...node,
-    children: node.children
-      .filter((child) => child.derivation_type === derivationType)
-      .map((child) => keepDerivationType(child, derivationType)),
-  };
-}
-
 export function relatedCircuitsOf(
-  tree: IMergedHierarchyNode[],
+  trees: ReadonlyArray<HierarchyTreeResponse>,
   fullById: Record<string, ICircuit>,
   entityId: string
-): { derivedFrom: IDerivedFromGroup | undefined; derived: IDerivedGroup[] } {
-  const node = findNodeInTree(tree, entityId);
-  if (!node) return { derivedFrom: undefined, derived: [] };
+): { derivedFrom: IDerivedFromGroup[]; derived: IDerivedGroup[] } {
+  const derivedFrom: IDerivedFromGroup[] = [];
+  const derived: IDerivedGroup[] = [];
 
-  const parentCircuit = node.parent_id ? fullById[node.parent_id] : undefined;
-  const derivedFrom =
-    parentCircuit && node.derivation_type
-      ? { derivationType: node.derivation_type, circuit: parentCircuit }
-      : undefined;
+  for (const { derivation_type: derivationType, data } of trees) {
+    const node = findNodeInTree(data, entityId);
+    if (!node) continue;
 
-  const derived = CIRCUIT_HIERARCHY_DERIVATION_TYPES.map((derivationType) => ({
-    derivationType,
-    branch: keepDerivationType(node, derivationType),
-  }))
-    .filter(({ branch }) => branch.children.length > 0)
-    .map(({ derivationType, branch }) => ({
-      derivationType,
-      circuits: filterAndEnrichTree([branch], new Set(collectIdsFromNode(branch)), fullById),
-    }));
+    const parent = node.parent_id ? fullById[node.parent_id] : undefined;
+    if (parent) derivedFrom.push({ derivationType, circuit: parent });
+
+    if (node.children.length > 0) {
+      const circuits = filterAndEnrichTree([node], new Set(collectIdsFromNode(node)), fullById);
+      derived.push({ derivationType, circuits });
+    }
+  }
 
   return { derivedFrom, derived };
 }
