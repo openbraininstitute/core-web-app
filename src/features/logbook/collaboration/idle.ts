@@ -10,7 +10,10 @@ import type { IPausableProvider, IPauseWhenAway } from '@/features/logbook/types
 
 const PRESENCE = [WindowEvent.PointerDown, WindowEvent.KeyDown] as const;
 
-/** Pauses a page's socket while hidden or blurred and acked; resumes once shown and focused. */
+/**
+ * Pauses a page's socket while hidden or blurred and acked; resumes once shown and focused.
+ * A socket still closing reads as connected and ignores `connect()`: `shouldConnect` makes it connect when the close ends.
+ */
 export function pauseWhenAway({
   socket,
   unsent,
@@ -47,6 +50,7 @@ export function pauseWhenAway({
       if (!inUse()) return;
       paused = false;
       blurred = false;
+      socket.shouldConnect = true;
       if (socket.status !== WebSocketStatus.Connected) void socket.connect();
     }
     const wait = waitOf();

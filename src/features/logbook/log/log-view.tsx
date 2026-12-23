@@ -1,6 +1,7 @@
 import { HocuspocusProviderWebsocketComponent, HocuspocusRoom } from '@hocuspocus/provider-react';
 import { isNil, isNotNil } from 'es-toolkit';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import { useSession } from 'next-auth/react';
 import {
   useCallback,
   useEffect,
@@ -12,7 +13,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 
-import { CollaborationNotice, PageKind } from '@/api/logbook/types';
+import { CollaborationNotice, PageKind, ProblemType } from '@/api/logbook/types';
 import { collaborationUrl } from '@/api/logbook/utils';
 import { SPRING_UNFOLD } from '@/constants/motion';
 import { useArtifacts } from '@/features/logbook/api/log-files';
@@ -61,6 +62,7 @@ import type {
   IPageStack,
   IPageViewProps,
   IPendingFocus,
+  IRefusedJoin,
   IShowOptions,
   IStackChrome,
   ITabRef,
@@ -393,28 +395,38 @@ function PageView(props: IPageViewProps) {
   const [notices] = useState(() => new CollaborationNotices());
   const [feed] = useState(() => new ChangeFeed());
   const [openedAt] = useState(() => new Date().toISOString());
-  const [authFailed, setAuthFailed] = useState<string | null>(null);
+  const { data: session } = useSession();
+  const [refused, setRefused] = useState<IRefusedJoin | null>(null);
+  const blocked =
+    isNotNil(refused) &&
+    (refused.reason !== ProblemType.Unauthenticated ||
+      refused.token === (session?.accessToken ?? ''));
+  const sentToken = useRef('');
+  const joinToken = useCallback(async (): Promise<string> => {
+    sentToken.current = await sessionToken();
+    return sentToken.current;
+  }, []);
   const context = useMemo(() => ({ project, logId }), [project, logId]);
   useEffect(() => {
-    if (isNotNil(authFailed) && !shown) onCool(page.id);
-  }, [authFailed, shown, onCool, page.id]);
+    if (blocked && !shown) onCool(page.id);
+  }, [blocked, shown, onCool, page.id]);
 
-  if (isNotNil(authFailed))
+  if (blocked)
     return (
       <p className="m-0 px-[60px] py-5 text-[15px] leading-normal text-neutral-4" role="alert">
-        This page cannot be opened. {authFailed}
+        This page cannot be opened. The live page refused this sign-in ({refused.reason}).
       </p>
     );
   if (isNil(copy) || copy.document.isDestroyed) return <PagePlaceholder />;
 
   return (
     <LogContext.Provider value={context}>
-      {/* One socket per page; the component ignores later `url` changes, hence the key on the section. */}
-      <HocuspocusProviderWebsocketComponent url={collaborationUrl(page.id)}>
+      {/* One socket per page; the component ignores later `url` changes, hence the key on the section. The key here joins again after an expired sign-in, once the session has another token. */}
+      <HocuspocusProviderWebsocketComponent key={refused?.token} url={collaborationUrl(page.id)}>
         <HocuspocusRoom
           name={page.id}
           document={copy.document}
-          token={sessionToken}
+          token={joinToken}
           onStateless={({ payload }) => {
             const notice = notices.receive(payload);
             if (notice?.type === CollaborationNotice.Pages) refreshPages();
@@ -423,7 +435,7 @@ function PageView(props: IPageViewProps) {
           onConnect={() => notices.connected()}
           onAuthenticationFailed={({ reason }) => {
             if (!RetryableRefusal.has(reason) && !props.deleted)
-              setAuthFailed(`The live page refused this sign-in (${reason}).`);
+              setRefused({ reason, token: sentToken.current });
           }}
         >
           <LogPage {...props} notices={notices} feed={feed} copy={copy} openedAt={openedAt} />
