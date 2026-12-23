@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render as renderBare, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { PageKind } from '@/api/logbook/types';
+import { PageKind, ProblemType } from '@/api/logbook/types';
 import { PageEdits } from '@/features/logbook/collaboration/page-edits';
 import { NEAR_MARGIN, READING_LINE, WARM_KEEP_MS } from '@/features/logbook/constants';
 import { LogRailContext } from '@/features/logbook/log/context';
@@ -30,6 +30,9 @@ const state = vi.hoisted(() => ({
   sockets: new Set<string>(),
   views: new Map<string, unknown>(),
   stateless: new Map<string, (data: { payload: string }) => void>(),
+  token: 'token',
+  joins: [] as string[],
+  refuse: (_data: { reason: string }): void => undefined,
   navigate: vi.fn(),
   refreshPages: vi.fn(),
 }));
@@ -46,7 +49,12 @@ vi.mock('@/features/logbook/api/pages', () => ({
   useRefreshPages: () => state.refreshPages,
 }));
 vi.mock('@/features/logbook/api/log-files', () => ({ useArtifacts: () => ({ data: [] }) }));
-vi.mock('@/hooks/session', () => ({ getClientSession: async () => ({ accessToken: 'token' }) }));
+vi.mock('@/hooks/session', () => ({
+  getClientSession: async () => ({ accessToken: state.token }),
+}));
+vi.mock('next-auth/react', () => ({
+  useSession: () => ({ data: { accessToken: state.token } }),
+}));
 vi.mock('@/api/logbook/utils', () => ({ collaborationUrl: (pageId: string) => pageId }));
 vi.mock('@/features/logbook/router', async (original) => ({
   ...(await original<typeof import('@/features/logbook/router')>()),
@@ -68,10 +76,17 @@ vi.mock('@hocuspocus/provider-react', async () => {
     },
     HocuspocusRoom: (props: {
       name: string;
+      token: () => Promise<string>;
       onStateless: (data: { payload: string }) => void;
+      onAuthenticationFailed: (data: { reason: string }) => void;
       children: unknown;
     }) => {
+      const { token } = props;
       state.stateless.set(props.name, props.onStateless);
+      state.refuse = props.onAuthenticationFailed;
+      useEffect(() => {
+        void token().then((sent) => state.joins.push(sent));
+      }, [token]);
       return props.children;
     },
   };
@@ -163,6 +178,8 @@ beforeEach(() => {
   state.pages = [main, a, b, c];
   state.pending = false;
   state.fetchedAt = 1;
+  state.token = 'token';
+  state.joins = [];
   state.unready.clear();
   state.sockets.clear();
   state.views.clear();
@@ -442,4 +459,29 @@ test('an edit of another page stays unseen until that page is the active one', a
 
   act(() => propsOf('b').onFocusPage('b'));
   await waitFor(() => expect(rail.edits.snapshot().unseen['b']).toBeUndefined());
+});
+
+test('a page refused with an old token joins again once the session has a new one', async () => {
+  const { rerender } = render(<LogView {...props(null)} />);
+  near(['main', true]);
+  await waitFor(() => expect(state.joins).toEqual(['token']));
+  act(() => state.refuse({ reason: ProblemType.Unauthenticated }));
+  expect(screen.getByRole('alert').textContent).toContain('cannot be opened');
+  state.token = 'fresh';
+  rerender(<LogView {...props(null)} />);
+  await screen.findByTestId('view-main');
+  await waitFor(() => expect(state.joins).toEqual(['token', 'fresh']));
+});
+
+test('a refusal of the old token that comes after the new one joins again at once', async () => {
+  const { rerender } = render(<LogView {...props(null)} />);
+  near(['main', true]);
+  await waitFor(() => expect(state.joins).toEqual(['token']));
+  state.token = 'fresh';
+  rerender(<LogView {...props(null)} />);
+  act(() => state.refuse({ reason: ProblemType.Unauthenticated }));
+  await waitFor(() => expect(state.joins).toEqual(['token', 'fresh']));
+  expect(screen.queryByRole('alert')).toBeNull();
+  act(() => state.refuse({ reason: ProblemType.Unauthenticated }));
+  expect(screen.getByRole('alert').textContent).toContain('cannot be opened');
 });

@@ -560,6 +560,12 @@ export interface ICollaborationSnapshot {
   readonly outdated: boolean;
 }
 
+/** A join the server refused for good, and the token it was asked with. */
+export interface IRefusedJoin {
+  readonly reason: string;
+  readonly token: string;
+}
+
 export interface IRejoinProvider {
   on(event: string, listener: (data: never) => void): unknown;
   off(event: string, listener: (data: never) => void): unknown;
