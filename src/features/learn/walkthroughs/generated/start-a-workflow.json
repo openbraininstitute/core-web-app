@@ -1,0 +1,332 @@
+{
+  "id": "start-a-workflow",
+  "spec": {
+    "title": "Start a workflow",
+    "description": "Simulate a single neuron. Choose the workflow, pick a neuron, add a stimulus and a recording, and generate.",
+    "page": "home",
+    "sections": [
+      "workflows"
+    ],
+    "steps": [
+      {
+        "title": "Open Workflows",
+        "actions": [
+          {
+            "action": "click",
+            "target": "Workflows",
+            "description": "Click **Workflows** in the bar at the top."
+          },
+          {
+            "action": "click",
+            "target": "Simulate",
+            "description": "Under *Start a new workflow*, click **Simulate**."
+          }
+        ]
+      },
+      {
+        "title": "Select the workflow type",
+        "actions": [
+          {
+            "action": "click",
+            "target": {
+              "id": "workflow-type-me-model-circuit-simulation"
+            },
+            "title": "Click Single neuron"
+          }
+        ]
+      },
+      {
+        "title": "Pick a neuron",
+        "actions": [
+          {
+            "action": "click",
+            "target": {
+              "selector": ".ag-center-cols-container .ag-row[row-index=\"0\"]"
+            },
+            "title": "Click a neuron",
+            "description": "Its details open on the right."
+          }
+        ]
+      },
+      {
+        "title": "Press Use model",
+        "actions": [
+          {
+            "action": "click",
+            "target": "Use model"
+          }
+        ]
+      },
+      {
+        "title": "Add a stimulus",
+        "actions": [
+          {
+            "action": "click",
+            "target": "Add stimulus",
+            "description": "Click the **+** beside *Stimuli*."
+          },
+          {
+            "action": "click",
+            "target": "Constant current clamp (relative)",
+            "title": "Choose Constant current clamp (relative)"
+          }
+        ]
+      },
+      {
+        "title": "Set the stimulus",
+        "actions": [
+          {
+            "action": "point",
+            "target": "Duration",
+            "title": "Set how long it lasts",
+            "description": "In milliseconds."
+          },
+          {
+            "action": "point",
+            "target": "Percentage of threshold current",
+            "title": "Set how strong it is",
+            "description": "As a percentage of the neuron's **threshold current**."
+          }
+        ]
+      },
+      {
+        "title": "Add a recording",
+        "actions": [
+          {
+            "action": "click",
+            "target": "Add recording",
+            "description": "Click the **+** beside *Recordings*."
+          },
+          {
+            "action": "click",
+            "target": "Soma voltage recording (full experiment)",
+            "title": "Choose Soma voltage recording (full experiment)"
+          }
+        ]
+      },
+      {
+        "title": "Generate",
+        "actions": [
+          {
+            "action": "click",
+            "target": "Generate simulation(s)",
+            "title": "Click Generate simulation(s)"
+          }
+        ]
+      },
+      {
+        "title": "Name your campaign",
+        "actions": [
+          {
+            "action": "type",
+            "target": "Campaign name",
+            "value": "My first single neuron simulation",
+            "title": "Give it a name"
+          },
+          {
+            "action": "type",
+            "target": "Description",
+            "value": "A constant current, recorded at the soma.",
+            "inside": "Name your campaign",
+            "title": "Describe it"
+          },
+          {
+            "action": "point",
+            "target": "Generate simulation(s)",
+            "inside": "Name your campaign",
+            "description": "Click **Generate simulation(s)**.\nThe *Simulations* tab opens, ready for you to launch them."
+          }
+        ]
+      }
+    ]
+  },
+  "shot": {
+    "w": 1456,
+    "h": 819
+  },
+  "images": [
+    "/images/learn/walkthroughs/start-a-workflow/1-1.avif?v=61ca72aad1",
+    "/images/learn/walkthroughs/start-a-workflow/1-2.avif?v=db6b92f656",
+    "/images/learn/walkthroughs/start-a-workflow/2-1.avif?v=bc2cd55953",
+    "/images/learn/walkthroughs/start-a-workflow/3-1.avif?v=e91db3e0f7",
+    "/images/learn/walkthroughs/start-a-workflow/4-1.avif?v=bddce98f0d",
+    "/images/learn/walkthroughs/start-a-workflow/5-1.avif?v=20868c002f",
+    "/images/learn/walkthroughs/start-a-workflow/5-2.avif?v=4705b78fff",
+    "/images/learn/walkthroughs/start-a-workflow/6-1.avif?v=e5267c54ad",
+    "/images/learn/walkthroughs/start-a-workflow/7-2.avif?v=07c4a97203",
+    "/images/learn/walkthroughs/start-a-workflow/8-1.avif?v=08fc92cb2a",
+    "/images/learn/walkthroughs/start-a-workflow/9-1.avif?v=c8de5b494f",
+    "/images/learn/walkthroughs/start-a-workflow/9-2.avif?v=16709f1f6c",
+    "/images/learn/walkthroughs/start-a-workflow/9-3.avif?v=f8f50b3170"
+  ],
+  "marks": [
+    [
+      {
+        "image": 0,
+        "box": {
+          "x": 975,
+          "y": 11,
+          "w": 125,
+          "h": 42
+        },
+        "radius": 21
+      },
+      {
+        "image": 1,
+        "box": {
+          "x": 301,
+          "y": 120,
+          "w": 258,
+          "h": 69
+        },
+        "radius": 10.5
+      }
+    ],
+    [
+      {
+        "image": 2,
+        "box": {
+          "x": 301,
+          "y": 261,
+          "w": 258,
+          "h": 93
+        },
+        "radius": 10.5
+      }
+    ],
+    [
+      {
+        "image": 3,
+        "box": {
+          "x": 19,
+          "y": 227,
+          "w": 1437,
+          "h": 118
+        },
+        "radius": 0
+      }
+    ],
+    [
+      {
+        "image": 4,
+        "box": {
+          "x": 1236,
+          "y": 747,
+          "w": 127,
+          "h": 42
+        },
+        "radius": 21
+      }
+    ],
+    [
+      {
+        "image": 5,
+        "box": {
+          "x": 310,
+          "y": 391,
+          "w": 21,
+          "h": 21
+        },
+        "radius": 10.5
+      },
+      {
+        "image": 6,
+        "box": {
+          "x": 368,
+          "y": 324,
+          "w": 323,
+          "h": 114
+        },
+        "radius": 14
+      }
+    ],
+    [
+      {
+        "image": 7,
+        "box": {
+          "x": 368,
+          "y": 341,
+          "w": 323,
+          "h": 34
+        },
+        "radius": 7
+      },
+      {
+        "image": 7,
+        "box": {
+          "x": 368,
+          "y": 579,
+          "w": 323,
+          "h": 34
+        },
+        "radius": 7
+      }
+    ],
+    [
+      {
+        "image": 7,
+        "box": {
+          "x": 310,
+          "y": 511,
+          "w": 21,
+          "h": 21
+        },
+        "radius": 10.5
+      },
+      {
+        "image": 8,
+        "box": {
+          "x": 368,
+          "y": 157,
+          "w": 323,
+          "h": 114
+        },
+        "radius": 14
+      }
+    ],
+    [
+      {
+        "image": 9,
+        "box": {
+          "x": 19,
+          "y": 744,
+          "w": 330,
+          "h": 44
+        },
+        "radius": 22
+      }
+    ],
+    [
+      {
+        "image": 10,
+        "box": {
+          "x": 519,
+          "y": 346,
+          "w": 418,
+          "h": 34
+        },
+        "radius": 10.5
+      },
+      {
+        "image": 11,
+        "box": {
+          "x": 519,
+          "y": 408,
+          "w": 418,
+          "h": 86
+        },
+        "radius": 10.5
+      },
+      {
+        "image": 12,
+        "box": {
+          "x": 783,
+          "y": 508,
+          "w": 154,
+          "h": 31
+        },
+        "radius": 15.5
+      }
+    ]
+  ]
+}

@@ -41,6 +41,7 @@ learn/
   sources/      lectures, conferences, articles, literature, constants.ts (credits), components/
   workflows/    workflows.ts, components/
   tutorials/    videos/*.md, constants.ts, content.ts, helpers.ts, types.ts, components/
+  walkthroughs/ specs/*.yaml, generator/ (pnpm walkthroughs), generated/*.json, pdf.ts, components/: see its README
   teach/        topics.ts, components/
 ```
 
