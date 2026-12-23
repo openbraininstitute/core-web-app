@@ -1,5 +1,5 @@
-import { GridSkeleton } from '@/features/page-skeletons/components/grid-skeleton';
 import { Skeleton, SkeletonLine } from '@/ui/molecules/skeleton';
+import { GridSkeleton } from '@/ui/molecules/skeleton/grid-skeleton';
 
 const DATES = ['start', 'period', 'end'] as const;
 

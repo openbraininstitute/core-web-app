@@ -5,6 +5,7 @@ import {
   DataAtlasSkeleton,
   DataBrowseSkeleton,
   DataViewSkeleton,
+  SimulationViewSkeleton,
 } from '@/features/page-skeletons/components/data-skeletons';
 import { HomeSkeletonFrame } from '@/features/page-skeletons/components/home-skeletons';
 import { PageSkeleton } from '@/features/page-skeletons/components/project-page-skeleton';
@@ -36,8 +37,9 @@ describe('PageSkeleton', () => {
     ['data', DataAtlasSkeleton],
     ['data/browse/entity/cell-morphology', DataBrowseSkeleton],
     ['data/view/cell-morphology/id', DataViewSkeleton],
-    ['data/view/single-neuron-simulation/id', DataViewSkeleton],
-    ['data/view/circuit-simulation-campaign/id', WorkflowConfigureSkeleton],
+    ['data/view/single-neuron-simulation/id', SimulationViewSkeleton],
+    ['data/view/single-neuron-synaptome-simulation/id', SimulationViewSkeleton],
+    ['data/view/single-neuron-circuit-simulation/id', WorkflowConfigureSkeleton],
     ['workflows', WorkflowsHomeSkeleton],
     ['workflows/view/cell-morphology/id', DataViewSkeleton],
     ['workflows/simulate/new/me-model-circuit-simulation', WorkflowNewSkeleton],
@@ -64,5 +66,26 @@ describe('PageSkeleton', () => {
     expect(pick('workflows/simulate/configure/circuit-simulation/id').props.activity).toBe(
       'simulate'
     );
+  });
+
+  it.each([
+    ['small-microcircuit-simulation', 'simulate'],
+    ['circuit-extraction-campaign', 'extract'],
+    ['efeature-extraction-campaign', 'extract'],
+    ['skeletonization-campaign', 'process'],
+    ['circuit-simplification-campaign', 'process'],
+    ['emodel-optimization-campaign', 'optimize'],
+    ['emodel-validation-campaign', 'validate'],
+    ['memodel-build-campaign', 'build'],
+    ['em-synapse-mapping-campaign', 'build'],
+  ])('names the results tab of a %s view after its activity', (type, activity) => {
+    expect(pick(`data/view/${type}/id`).props.activity).toBe(activity);
+  });
+
+  it('names a simplification results tab after simplifications', () => {
+    expect(pick('data/view/circuit-simplification-campaign/id').props.resultsTab.id).toBe(
+      'simplifications'
+    );
+    expect(pick('data/view/skeletonization-campaign/id').props.resultsTab).toBeUndefined();
   });
 });

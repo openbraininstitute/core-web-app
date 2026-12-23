@@ -10,6 +10,7 @@ import {
   DataAtlasSkeleton,
   DataBrowseSkeleton,
   DataViewSkeleton,
+  SimulationViewSkeleton,
 } from '@/features/page-skeletons/components/data-skeletons';
 import {
   AssistantSetupSkeleton,
@@ -29,7 +30,7 @@ import {
   WorkflowPanelsSkeleton,
   WorkflowsHomeSkeleton,
 } from '@/features/page-skeletons/components/workflow-skeletons';
-import { ScanConfigActivity } from '@/features/scan-config/types';
+import { ProcessScanConfigTabs, ScanConfigActivity } from '@/features/scan-config/types';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { ActivitiesSkeleton } from '@/ui/segments/project/activities/activities-skeleton';
 import { CourseSkeleton } from '@/ui/segments/project/course-skeleton';
@@ -39,14 +40,35 @@ import { GetStartedCardsSkeleton } from '@/ui/segments/project/get-started/secti
 import { ProjectTeamSkeleton } from '@/ui/segments/project/team/team-skeleton';
 import { getRouteSegmentsAfterWorkspace } from '@/utils/path';
 
-import type { TScanConfigActivity } from '@/features/scan-config/types';
+import type { TScanConfigActivity, TScanConfigTabs } from '@/features/scan-config/types';
 
 const REST = P.array(P.string);
 const LEGACY_PANELS = P.union('memodel', 'single-neuron-synaptome');
-const SCAN_CONFIG_TYPE = P.string.regex(/^(?!single-neuron-).*-(simulation|campaign)$/);
+const SINGLE_NEURON_SIMULATION = P.union(
+  'single-neuron-simulation',
+  'single-neuron-synaptome-simulation'
+);
+const SCAN_CONFIG_TYPE = P.string.regex(/-(simulation|campaign)$/);
+const VIEW_ROOT = P.union(WorkspaceMainPages.Data, WorkspaceMainPages.Workflows);
 const ACTIVITY = P.when((value: string): value is TScanConfigActivity =>
   Object.values<string>(ScanConfigActivity).includes(value)
 );
+
+function activityOf(type: string): TScanConfigActivity {
+  return match(type)
+    .with(P.string.endsWith('simulation'), () => ScanConfigActivity.Simulate)
+    .with(P.string.includes('extraction'), () => ScanConfigActivity.Extract)
+    .with(P.string.regex(/simplification|skeletonization/), () => ScanConfigActivity.Process)
+    .with(P.string.includes('optimization'), () => ScanConfigActivity.Optimize)
+    .with(P.string.includes('validation'), () => ScanConfigActivity.Validate)
+    .otherwise(() => ScanConfigActivity.Build);
+}
+
+function resultsTabOf(type?: string): TScanConfigTabs | undefined {
+  return type?.includes('simplification')
+    ? { __activity: ScanConfigActivity.Process, id: ProcessScanConfigTabs.simplifications }
+    : undefined;
+}
 
 export function PageSkeleton({ segments }: { segments: string[] }) {
   return match(segments)
@@ -86,33 +108,23 @@ export function PageSkeleton({ segments }: { segments: string[] }) {
         <AssistantSetupSkeleton />
       </HomeSkeletonFrame>
     ))
-    .with(
-      [
-        P.union(WorkspaceMainPages.Data, WorkspaceMainPages.Workflows),
-        'view',
-        SCAN_CONFIG_TYPE,
-        ...REST,
-      ],
-      ([, , type]) => (
-        <WorkflowConfigureSkeleton
-          activity={
-            type.endsWith('simulation') ? ScanConfigActivity.Simulate : ScanConfigActivity.Build
-          }
-        />
-      )
-    )
-    .with([P.union(WorkspaceMainPages.Data, WorkspaceMainPages.Workflows), 'view', ...REST], () => (
-      <DataViewSkeleton />
+    .with([VIEW_ROOT, 'view', SINGLE_NEURON_SIMULATION, ...REST], () => <SimulationViewSkeleton />)
+    .with([VIEW_ROOT, 'view', SCAN_CONFIG_TYPE, ...REST], ([, , type]) => (
+      <WorkflowConfigureSkeleton activity={activityOf(type)} resultsTab={resultsTabOf(type)} />
     ))
+    .with([VIEW_ROOT, 'view', ...REST], () => <DataViewSkeleton />)
     .with([WorkspaceMainPages.Data, 'browse', ...REST], () => <DataBrowseSkeleton />)
     .with([WorkspaceMainPages.Data, ...REST], () => <DataAtlasSkeleton />)
     .with([WorkspaceMainPages.Workflows, P.string, 'new', ...REST], () => <WorkflowNewSkeleton />)
     .with([WorkspaceMainPages.Workflows, P.string, 'configure', LEGACY_PANELS, ...REST], () => (
       <WorkflowPanelsSkeleton />
     ))
-    .with([WorkspaceMainPages.Workflows, ACTIVITY, 'configure', ...REST], ([, activity]) => (
-      <WorkflowConfigureSkeleton activity={activity} />
-    ))
+    .with(
+      [WorkspaceMainPages.Workflows, ACTIVITY, 'configure', ...REST],
+      ([, activity, , type]) => (
+        <WorkflowConfigureSkeleton activity={activity} resultsTab={resultsTabOf(type)} />
+      )
+    )
     .with([WorkspaceMainPages.Workflows, ...REST], () => <WorkflowsHomeSkeleton />)
     .with([WorkspaceMainPages.Notebooks, 'view', ...REST], () => <NotebookViewSkeleton />)
     .with([WorkspaceMainPages.Notebooks, ...REST], () => <NotebooksSkeleton />)

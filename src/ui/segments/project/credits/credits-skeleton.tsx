@@ -1,6 +1,6 @@
-import { GridSkeleton } from '@/features/page-skeletons/components/grid-skeleton';
 import { Card, CardContent } from '@/ui/molecules/card';
 import { Skeleton, SkeletonLine } from '@/ui/molecules/skeleton';
+import { GridSkeleton } from '@/ui/molecules/skeleton/grid-skeleton';
 
 export function CreditsSkeleton() {
   return (

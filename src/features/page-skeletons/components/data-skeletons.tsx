@@ -1,14 +1,14 @@
 'use client';
 
-import {
-  GridPagerSkeleton,
-  GridSkeleton,
-  GridToolbarSkeleton,
-} from '@/features/page-skeletons/components/grid-skeleton';
 import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { DataInnerLayout } from '@/ui/layouts/explore-inner-layout';
 import { DataLayout } from '@/ui/layouts/explore-layout';
 import { Skeleton, SkeletonLine } from '@/ui/molecules/skeleton';
+import {
+  GridPagerSkeleton,
+  GridSkeleton,
+  GridToolbarSkeleton,
+} from '@/ui/molecules/skeleton/grid-skeleton';
 import { TopBar } from '@/ui/molecules/top-bar';
 import { cn } from '@/utils/css-class';
 
@@ -136,6 +136,29 @@ export function DataViewSkeleton() {
               <Skeleton className="min-h-0 w-full flex-1 rounded-2xl bg-white/10" />
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function SimulationViewSkeleton() {
+  return (
+    <div className="ml-5 flex h-full min-h-0 flex-col" aria-busy="true">
+      <TopBar
+        start={<SkeletonLine className="text-base" boneClassName="w-80" />}
+        end={<Skeleton className="mr-3 size-6 rounded-full" />}
+      />
+      <div className="flex min-h-0 flex-1 overflow-hidden rounded-md border border-neutral-2 pt-3">
+        <div className="flex w-1/5 shrink-0 flex-col gap-3 pl-5">
+          <Skeleton className="h-12 w-full rounded-full" />
+          <Skeleton className="h-12 w-full rounded-full bg-gray-100" />
+          <Skeleton className="h-12 w-full rounded-full bg-gray-100" />
+        </div>
+        <div className="flex w-4/5 flex-col p-10 pt-0">
+          <SkeletonLine className="text-base" boneClassName="w-12" />
+          <SkeletonLine className="mb-4 text-2xl" boneClassName="w-1/3" />
+          <Skeleton className="min-h-0 w-full flex-1 rounded-2xl bg-gray-100" />
         </div>
       </div>
     </div>

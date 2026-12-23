@@ -1,8 +1,5 @@
-import {
-  GridSkeleton,
-  SelectorPillSkeleton,
-} from '@/features/page-skeletons/components/grid-skeleton';
 import { SkeletonLine } from '@/ui/molecules/skeleton';
+import { GridSkeleton, SelectorPillSkeleton } from '@/ui/molecules/skeleton/grid-skeleton';
 
 export function ActivitiesSkeleton() {
   return (

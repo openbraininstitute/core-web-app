@@ -2,15 +2,15 @@
 
 import dynamic from 'next/dynamic';
 
-import {
-  GridPagerSkeleton,
-  GridSkeleton,
-  GridToolbarSkeleton,
-} from '@/features/page-skeletons/components/grid-skeleton';
 import { PAGE_INSET_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { ScanConfigTopBarProvider } from '@/features/scan-config/components/top-bar/context';
 import { Card } from '@/ui/molecules/card';
 import { Skeleton, SkeletonLine } from '@/ui/molecules/skeleton';
+import {
+  GridPagerSkeleton,
+  GridSkeleton,
+  GridToolbarSkeleton,
+} from '@/ui/molecules/skeleton/grid-skeleton';
 import { TopBar } from '@/ui/molecules/top-bar';
 import { cn } from '@/utils/css-class';
 
@@ -67,13 +67,14 @@ export function WorkflowNewSkeleton() {
 
 export function WorkflowConfigureSkeleton({
   activity,
-}: Pick<ComponentProps<typeof ScanConfigSkeleton>, 'activity'>) {
+  resultsTab,
+}: Pick<ComponentProps<typeof ScanConfigSkeleton>, 'activity' | 'resultsTab'>) {
   return (
     <div className={cn(PAGE_INSET_CLASS, 'h-full min-h-0')}>
       <ScanConfigTopBarProvider
         start={<SkeletonLine className="h-10 text-base" boneClassName="w-40" />}
       >
-        <ScanConfigSkeleton activity={activity} />
+        <ScanConfigSkeleton activity={activity} resultsTab={resultsTab} />
       </ScanConfigTopBarProvider>
     </div>
   );
