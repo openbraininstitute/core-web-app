@@ -99,7 +99,7 @@ function VirtualLabOverviewForm({ virtualLab, virtualLabId }: Props) {
   const readOnly = !isEditing;
 
   return (
-    <section className="w-full rounded-2xl bg-white p-7">
+    <section className="w-full rounded-xl bg-white p-6">
       <Form
         id="workspace-manager-virtual-lab-overview-form"
         data-testid="workspace-manager-virtual-lab-overview-form"
@@ -141,7 +141,7 @@ function VirtualLabOverviewForm({ virtualLab, virtualLabId }: Props) {
           </Form.Item>
         </div>
         {isVirtualLabOwner && (
-          <div className="relative mt-10 min-h-14">
+          <div className="relative mt-4 min-h-12">
             {isEditing ? (
               <div
                 key="virtual-lab-overview-form-actions-edit"

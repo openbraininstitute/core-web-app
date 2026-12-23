@@ -41,6 +41,7 @@ import {
   CATEGORIES,
   DEV_DEFAULTS,
   LEARN_SECTIONS,
+  LearnSection,
   OPEN_SECTIONS,
   SELECTED_SLUGS,
   SELECTED_STYLES,
@@ -73,6 +74,11 @@ import { useTransmitter } from '@/features/learn/sources/transmitter';
 import { TeachCard, TeachIndex } from '@/features/learn/teach/components/teach';
 import { TEACH_TOPICS, teachTopic } from '@/features/learn/teach/topics';
 import { TutorialCard, TutorialsIndex } from '@/features/learn/tutorials/components/tutorials';
+import {
+  WalkthroughCard,
+  WalkthroughsIndex,
+} from '@/features/learn/walkthroughs/components/walkthroughs';
+import { walkthroughOf } from '@/features/learn/walkthroughs/content';
 import { WorkflowCard, WorkflowsIndex } from '@/features/learn/workflows/components/workflows';
 import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -215,14 +221,14 @@ export function LearnPage({
   const [hiddenParam, setHidden] = useQueryState(
     'hide',
     parseAsArrayOf(parseAsString).withDefault([
-      'features',
-      'lectures',
-      'literature',
-      'articles',
-      'conferences',
-      'showcases',
-      'teach',
-      'standard',
+      LearnSection.Features,
+      LearnSection.Lectures,
+      LearnSection.Literature,
+      LearnSection.Articles,
+      LearnSection.Conferences,
+      LearnSection.Showcases,
+      LearnSection.Teach,
+      LearnSection.Standard,
     ])
   );
   // with every course's flag off, no Courses either; and with the `learn` flag off, only the sections everyone sees
@@ -230,7 +236,7 @@ export function LearnPage({
     ...(devSections
       ? hiddenParam.filter((k) => k !== 'none')
       : CATEGORIES.map((c) => c.key).filter((k) => !OPEN_SECTIONS.includes(k))),
-    ...(courses.length === 0 ? ['free'] : []),
+    ...(courses.length === 0 ? [LearnSection.Courses] : []),
   ];
   const showSection = (key: string, on: boolean) => {
     const base = hiddenParam.filter((k) => k !== 'none');
@@ -267,11 +273,13 @@ export function LearnPage({
   const noCourses = courses.length === 0;
   const [sectionParam, setSection] = useQueryState(
     'section',
-    parseAsStringLiteral(LEARN_SECTIONS).withDefault(noCourses ? 'glossary' : 'free')
+    parseAsStringLiteral(LEARN_SECTIONS).withDefault(
+      noCourses ? LearnSection.Glossary : LearnSection.Courses
+    )
   );
   // a section left out cannot be the one showing: the first one shown instead
   const section = hidden.includes(sectionParam)
-    ? (LEARN_SECTIONS.find((k) => !hidden.includes(k)) ?? 'glossary')
+    ? (LEARN_SECTIONS.find((k) => !hidden.includes(k)) ?? LearnSection.Glossary)
     : sectionParam;
   const [termId] = useQueryState('term');
   // the outside sections and the workflows, as the server streams them in
@@ -317,13 +325,16 @@ export function LearnPage({
     parseAsStringLiteral(LITERATURE_SORTS.map((t) => t.id)).withDefault('cited')
   );
   const [litWords, setLitWords] = useState('');
-  const transmitter = useTransmitter(articles, section === 'articles' ? articleWords : '');
+  const transmitter = useTransmitter(
+    articles,
+    section === LearnSection.Articles ? articleWords : ''
+  );
   // searched only while its section is open
   const literature = useLiterature(
     litTopic,
-    section === 'literature' ? litWords : '',
+    section === LearnSection.Literature ? litWords : '',
     litSort,
-    section === 'literature'
+    section === LearnSection.Literature
   );
   const pick = (items: TFeedItem[], id: string | null) =>
     items.find((x) => x.id === id) ?? items[0];
@@ -372,6 +383,8 @@ export function LearnPage({
   const reversed = tutorialsAsFetched.toReversed();
   const tutorials = reversed.length > 2 ? [reversed[2], ...reversed.toSpliced(2, 1)] : reversed;
   const tutorial = tutorials.find((t) => t.slug === tutorialSlug) ?? tutorials[0];
+  const [walkthroughId, setWalkthroughId] = useQueryState('walkthrough');
+  const walkthrough = walkthroughOf(walkthroughId);
   // the boxes' grab bars, as the workflows' columns and panes have them: the courses' list dragged
   // wider (null: its own width), or over the whole page, its card shut into a bar; and the
   // section tiles over the list shut into one. Neither the card nor the tiles ever grow
@@ -382,7 +395,7 @@ export function LearnPage({
   // tiles' height
   const dragFrom = useRef({ wider: null as number | null, tiles: TILES_HEIGHT });
   // only the courses' list widens, and turns into the overview
-  const onCourses = section === 'free';
+  const onCourses = section === LearnSection.Courses;
   const overviewOn = onCourses && overview;
   // the card, out of sight while the courses are over the whole page
   const panel = cn(PANEL, overviewOn && 'lg:hidden');
@@ -558,8 +571,8 @@ export function LearnPage({
                 selected={feed[feedSection].selected}
                 onSelect={feed[feedSection].onSelect}
                 empty={feedEmpty}
-                filters={
-                  feedSection === 'articles' ? (
+                filters={match(feedSection)
+                  .with(LearnSection.Articles, () => (
                     <div className="flex flex-col gap-[6px]">
                       <input
                         type="search"
@@ -583,7 +596,8 @@ export function LearnPage({
                           )}
                       </span>
                     </div>
-                  ) : feedSection === 'lectures' ? (
+                  ))
+                  .with(LearnSection.Lectures, () => (
                     <div className="flex flex-col gap-[10px]">
                       <input
                         type="search"
@@ -630,7 +644,8 @@ export function LearnPage({
                         </span>
                       </div>
                     </div>
-                  ) : feedSection === 'literature' ? (
+                  ))
+                  .with(LearnSection.Literature, () => (
                     <LiteratureFilters
                       topic={litTopic}
                       onTopic={setLitTopic}
@@ -640,240 +655,253 @@ export function LearnPage({
                       onWords={setLitWords}
                       chip={lb.chip}
                     />
-                  ) : undefined
-                }
+                  ))
+                  .otherwise(() => undefined)}
               />
-            ) : section === 'standard' ? (
-              <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
-                {/* the standard's two halves */}
-                <div className="flex shrink-0 gap-[6px] px-[4px]">
-                  {Object.values(StandardHalf).map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      aria-pressed={stdHalf === k}
-                      className={lb.chip(stdHalf === k)}
-                      onClick={() => setStdHalf(k)}
-                    >
-                      {k === StandardHalf.Data ? 'Data' : 'Workflows'}
-                    </button>
-                  ))}
-                </div>
-                {stdHalf === StandardHalf.Workflows ? (
-                  <WorkflowsIndex
-                    workflows={workflows}
-                    pending={workflowsPending}
-                    selected={workflow}
-                    onSelect={setWorkflowId}
-                  />
-                ) : (
-                  <StandardIndex slug={stdSlug} onSelect={setStdSlug} />
-                )}
-              </div>
-            ) : section === 'teach' ? (
-              <TeachIndex selected={teach} onSelect={setTeachId} />
-            ) : section === 'tutorials' ? (
-              <TutorialsIndex
-                tutorials={tutorials}
-                selected={tutorial}
-                onSelect={setTutorialSlug}
-              />
-            ) : section === 'glossary' ? (
-              <GlossaryIndex>{glossaryResults}</GlossaryIndex>
             ) : (
-              // the courses in a faintly navy box, as Data's entity types are (entity-link-count.tsx
-              // on table_mini_atlas); the list scrolls inside it, in as many columns as fit: one
-              // beside the card, more as it is dragged wider and over the whole page
-              <div className={lb.box}>
-                <ul
-                  ref={glide}
-                  className="secondary-scrollbar -mr-[6px] grid min-h-0 content-start overflow-y-auto pr-[6px]"
-                  style={{
-                    gridTemplateColumns: `repeat(auto-fill, minmax(min(${COURSE.least}px, 100%), 1fr))`,
-                    gap: COURSE.gap,
-                  }}
-                >
-                  {courses.map((course, i) => {
-                    // open (a narrow screen's tap): all its words; picked (a wide screen's): the card beside the list
-                    const isOpen = !wide && openCourse === course.id;
-                    const isSelected = wide ? course.id === selected?.id : isOpen;
-                    const done = progress[course.id]?.done;
-                    // each group under its heading, across every column, its courses shown while it
-                    // is open
-                    const group = groupOf(course);
-                    const first = i === 0 || groupOf(courses[i - 1]) !== group;
-                    const open = openGroups[group];
-                    const hidden = !open;
-                    if (hidden && !first) return null;
-                    return (
-                      <Fragment key={course.id}>
-                        {first && (
-                          <li className="col-span-full">
-                            <button
-                              type="button"
-                              aria-expanded={open}
-                              onClick={() =>
-                                setOpenGroups((groups) => ({ ...groups, [group]: !groups[group] }))
-                              }
-                              className={cn(
-                                'flex w-full items-center gap-[8px] px-[4px] text-left',
-                                i > 0 && 'pt-[10px]',
-                                'text-[11px] leading-[15px] font-bold tracking-[0.8px] text-label uppercase hover:text-primary-9'
-                              )}
-                            >
-                              <span
-                                aria-hidden="true"
-                                className={cn('transition-transform', open && 'rotate-90')}
-                              >
-                                ›
-                              </span>
-                              {group === 'dev' ? 'In development' : 'Rough / Misc'}
-                              <span className="rounded-full bg-white px-[7px] py-px text-[10px] tracking-normal text-neutral-4 shadow-[inset_0_0_0_1px_#f0f0f0]">
-                                {groupCount(group)}
-                              </span>
-                            </button>
-                          </li>
-                        )}
-                        {!hidden && (
-                          <li>
-                            <button
-                              type="button"
-                              aria-pressed={isSelected}
-                              aria-expanded={isOpen}
-                              data-learn="row"
-                              // picked from the overview, the course's card slides in beside the list,
-                              // which narrows to two columns, or as many as leave the card its floor
-                              onClick={() => {
-                                setChosen(course.id);
-                                setOpenCourse((open) => (open === course.id ? null : course.id));
-                                if (!overviewOn) return;
-                                const total = gridRef.current?.offsetWidth ?? 0;
-                                const least = Math.min(LEFT.most, LEFT.share * total);
-                                const to = Math.round(
-                                  Math.max(
-                                    least,
-                                    Math.min(TWO_COURSES, total - 2 * GUTTER - CARD_FLOOR)
-                                  )
-                                );
-                                setWider(to);
-                                setOverview(false);
-                                setSlide({
-                                  from: total - 2 * GUTTER - SHUT_BAR_SIZE,
-                                  to,
-                                  card: total - 2 * GUTTER - to,
-                                  go: false,
-                                });
-                              }}
-                              className={cn(
-                                'group relative flex w-full items-center rounded-[12px] text-left transition-shadow',
-                                bigCards ? 'gap-[16px] p-[14px]' : 'gap-[12px] p-[10px]',
-                                isOpen && 'items-start',
-                                isSelected
-                                  ? 'bg-primary-1 shadow-[inset_0_0_0_1.5px_var(--color-primary-8)]'
-                                  : 'bg-white shadow-[inset_0_0_0_1px_#f0f0f0] hover:shadow-[inset_0_0_0_1px_var(--color-neutral-2)]'
-                              )}
-                            >
-                              {course.id === 'python' ? (
-                                // a tiny editor typing out its first line of Python, and running it
-                                <MiniCode
-                                  size={bigCards ? 120 : 58}
-                                  className={bigCards ? 'rounded-[12px]' : 'rounded-[8px]'}
-                                />
-                              ) : (
-                                // its picture, live: a piece of the figure the card on the right plays
-                                <MiniFigure
-                                  widget={course.preview}
-                                  focus={MINI_FOCUS[course.id] ?? MINI_FOCUS_DEFAULT}
-                                  // the brain turns when dragged, as the big one does; a click still picks the course
-                                  interactive={
-                                    course.id === 'brain-modeling' ||
-                                    course.id === 'brain-modeling-kids'
+              match(section)
+                .with(LearnSection.Standard, () => (
+                  <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
+                    {/* the standard's two halves */}
+                    <div className="flex shrink-0 gap-[6px] px-[4px]">
+                      {Object.values(StandardHalf).map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          aria-pressed={stdHalf === k}
+                          className={lb.chip(stdHalf === k)}
+                          onClick={() => setStdHalf(k)}
+                        >
+                          {k === StandardHalf.Data ? 'Data' : 'Workflows'}
+                        </button>
+                      ))}
+                    </div>
+                    {stdHalf === StandardHalf.Workflows ? (
+                      <WorkflowsIndex
+                        workflows={workflows}
+                        pending={workflowsPending}
+                        selected={workflow}
+                        onSelect={setWorkflowId}
+                      />
+                    ) : (
+                      <StandardIndex slug={stdSlug} onSelect={setStdSlug} />
+                    )}
+                  </div>
+                ))
+                .with(LearnSection.Teach, () => (
+                  <TeachIndex selected={teach} onSelect={setTeachId} />
+                ))
+                .with(LearnSection.Tutorials, () => (
+                  <TutorialsIndex
+                    tutorials={tutorials}
+                    selected={tutorial}
+                    onSelect={setTutorialSlug}
+                  />
+                ))
+                .with(LearnSection.Walkthroughs, () => (
+                  <WalkthroughsIndex selected={walkthrough} onSelect={setWalkthroughId} />
+                ))
+                .with(LearnSection.Glossary, () => <GlossaryIndex>{glossaryResults}</GlossaryIndex>)
+                .otherwise(() => (
+                  // the courses in a faintly navy box, as Data's entity types are (entity-link-count.tsx
+                  // on table_mini_atlas); the list scrolls inside it, in as many columns as fit: one
+                  // beside the card, more as it is dragged wider and over the whole page
+                  <div className={lb.box}>
+                    <ul
+                      ref={glide}
+                      className="secondary-scrollbar -mr-[6px] grid min-h-0 content-start overflow-y-auto pr-[6px]"
+                      style={{
+                        gridTemplateColumns: `repeat(auto-fill, minmax(min(${COURSE.least}px, 100%), 1fr))`,
+                        gap: COURSE.gap,
+                      }}
+                    >
+                      {courses.map((course, i) => {
+                        // open (a narrow screen's tap): all its words; picked (a wide screen's): the card beside the list
+                        const isOpen = !wide && openCourse === course.id;
+                        const isSelected = wide ? course.id === selected?.id : isOpen;
+                        const done = progress[course.id]?.done;
+                        // each group under its heading, across every column, its courses shown while it
+                        // is open
+                        const group = groupOf(course);
+                        const first = i === 0 || groupOf(courses[i - 1]) !== group;
+                        const open = openGroups[group];
+                        const hidden = !open;
+                        if (hidden && !first) return null;
+                        return (
+                          <Fragment key={course.id}>
+                            {first && (
+                              <li className="col-span-full">
+                                <button
+                                  type="button"
+                                  aria-expanded={open}
+                                  onClick={() =>
+                                    setOpenGroups((groups) => ({
+                                      ...groups,
+                                      [group]: !groups[group],
+                                    }))
                                   }
-                                  size={bigCards ? 120 : 58}
                                   className={cn(
-                                    'shadow-[inset_0_0_0_1px_#f0f0f0]',
-                                    bigCards ? 'rounded-[12px]' : 'rounded-[8px]'
-                                  )}
-                                />
-                              )}
-                              <span
-                                className={cn(
-                                  'flex min-w-0 flex-1 flex-col',
-                                  bigCards ? 'gap-[8px]' : 'gap-[5px]'
-                                )}
-                              >
-                                <span
-                                  className={cn(
-                                    'font-semibold text-primary-9',
-                                    bigCards
-                                      ? 'text-[17px] leading-[23px]'
-                                      : 'text-[14px] leading-[19px]',
-                                    isOpen && 'pr-[60px]',
-                                    !isOpen && (bigCards ? 'line-clamp-2' : 'truncate')
+                                    'flex w-full items-center gap-[8px] px-[4px] text-left',
+                                    i > 0 && 'pt-[10px]',
+                                    'text-[11px] leading-[15px] font-bold tracking-[0.8px] text-label uppercase hover:text-primary-9'
                                   )}
                                 >
-                                  {course.title}
-                                </span>
-                                {(bigCards || isOpen) && (
+                                  <span
+                                    aria-hidden="true"
+                                    className={cn('transition-transform', open && 'rotate-90')}
+                                  >
+                                    ›
+                                  </span>
+                                  {group === 'dev' ? 'In development' : 'Rough / Misc'}
+                                  <span className="rounded-full bg-white px-[7px] py-px text-[10px] tracking-normal text-neutral-4 shadow-[inset_0_0_0_1px_#f0f0f0]">
+                                    {groupCount(group)}
+                                  </span>
+                                </button>
+                              </li>
+                            )}
+                            {!hidden && (
+                              <li>
+                                <button
+                                  type="button"
+                                  aria-pressed={isSelected}
+                                  aria-expanded={isOpen}
+                                  data-learn="row"
+                                  // picked from the overview, the course's card slides in beside the list,
+                                  // which narrows to two columns, or as many as leave the card its floor
+                                  onClick={() => {
+                                    setChosen(course.id);
+                                    setOpenCourse((open) =>
+                                      open === course.id ? null : course.id
+                                    );
+                                    if (!overviewOn) return;
+                                    const total = gridRef.current?.offsetWidth ?? 0;
+                                    const least = Math.min(LEFT.most, LEFT.share * total);
+                                    const to = Math.round(
+                                      Math.max(
+                                        least,
+                                        Math.min(TWO_COURSES, total - 2 * GUTTER - CARD_FLOOR)
+                                      )
+                                    );
+                                    setWider(to);
+                                    setOverview(false);
+                                    setSlide({
+                                      from: total - 2 * GUTTER - SHUT_BAR_SIZE,
+                                      to,
+                                      card: total - 2 * GUTTER - to,
+                                      go: false,
+                                    });
+                                  }}
+                                  className={cn(
+                                    'group relative flex w-full items-center rounded-[12px] text-left transition-shadow',
+                                    bigCards ? 'gap-[16px] p-[14px]' : 'gap-[12px] p-[10px]',
+                                    isOpen && 'items-start',
+                                    isSelected
+                                      ? 'bg-primary-1 shadow-[inset_0_0_0_1.5px_var(--color-primary-8)]'
+                                      : 'bg-white shadow-[inset_0_0_0_1px_#f0f0f0] hover:shadow-[inset_0_0_0_1px_var(--color-neutral-2)]'
+                                  )}
+                                >
+                                  {course.id === 'python' ? (
+                                    // a tiny editor typing out its first line of Python, and running it
+                                    <MiniCode
+                                      size={bigCards ? 120 : 58}
+                                      className={bigCards ? 'rounded-[12px]' : 'rounded-[8px]'}
+                                    />
+                                  ) : (
+                                    // its picture, live: a piece of the figure the card on the right plays
+                                    <MiniFigure
+                                      widget={course.preview}
+                                      focus={MINI_FOCUS[course.id] ?? MINI_FOCUS_DEFAULT}
+                                      // the brain turns when dragged, as the big one does; a click still picks the course
+                                      interactive={
+                                        course.id === 'brain-modeling' ||
+                                        course.id === 'brain-modeling-kids'
+                                      }
+                                      size={bigCards ? 120 : 58}
+                                      className={cn(
+                                        'shadow-[inset_0_0_0_1px_#f0f0f0]',
+                                        bigCards ? 'rounded-[12px]' : 'rounded-[8px]'
+                                      )}
+                                    />
+                                  )}
                                   <span
                                     className={cn(
-                                      'text-neutral-4',
-                                      'text-[12.5px] leading-[18px]',
-                                      !isOpen && 'line-clamp-2'
+                                      'flex min-w-0 flex-1 flex-col',
+                                      bigCards ? 'gap-[8px]' : 'gap-[5px]'
                                     )}
                                   >
-                                    {course.description}
-                                  </span>
-                                )}
-                                <span className="flex items-center gap-[8px]">
-                                  <span className="rounded-[4px] bg-background px-[7px] py-[2px] text-[10px] leading-[14px] font-semibold tracking-[0.3px] text-neutral-4 shadow-[inset_0_0_0_1px_#f0f0f0]">
-                                    {course.level}
-                                  </span>
-                                  <span className="text-[11px] leading-[15px] text-label">
-                                    {course.slides.length} slides
-                                  </span>
-                                </span>
-                                <span className="block h-[4px] w-full rounded-[2px] bg-[#f0f0f0]">
-                                  <span
-                                    className={cn(
-                                      'block h-full rounded-[2px]',
-                                      done ? 'bg-secondary-2' : 'bg-primary-5'
+                                    <span
+                                      className={cn(
+                                        'font-semibold text-primary-9',
+                                        bigCards
+                                          ? 'text-[17px] leading-[23px]'
+                                          : 'text-[14px] leading-[19px]',
+                                        isOpen && 'pr-[60px]',
+                                        !isOpen && (bigCards ? 'line-clamp-2' : 'truncate')
+                                      )}
+                                    >
+                                      {course.title}
+                                    </span>
+                                    {(bigCards || isOpen) && (
+                                      <span
+                                        className={cn(
+                                          'text-neutral-4',
+                                          'text-[12.5px] leading-[18px]',
+                                          !isOpen && 'line-clamp-2'
+                                        )}
+                                      >
+                                        {course.description}
+                                      </span>
                                     )}
-                                    style={{
-                                      width: `max(2px, ${courseShare(course, progress[course.id]) * 100}%)`,
-                                    }}
-                                  />
-                                </span>
-                              </span>
-                              {/* into the course, top right, just right of sharing: green, as the card's
+                                    <span className="flex items-center gap-[8px]">
+                                      <span className="rounded-[4px] bg-background px-[7px] py-[2px] text-[10px] leading-[14px] font-semibold tracking-[0.3px] text-neutral-4 shadow-[inset_0_0_0_1px_#f0f0f0]">
+                                        {course.level}
+                                      </span>
+                                      <span className="text-[11px] leading-[15px] text-label">
+                                        {course.slides.length} slides
+                                      </span>
+                                    </span>
+                                    <span className="block h-[4px] w-full rounded-[2px] bg-[#f0f0f0]">
+                                      <span
+                                        className={cn(
+                                          'block h-full rounded-[2px]',
+                                          done ? 'bg-secondary-2' : 'bg-primary-5'
+                                        )}
+                                        style={{
+                                          width: `max(2px, ${courseShare(course, progress[course.id]) * 100}%)`,
+                                        }}
+                                      />
+                                    </span>
+                                  </span>
+                                  {/* into the course, top right, just right of sharing: green, as the card's
                           Start button; shown on the selected card, and on the one pointed at */}
-                              <PlayChip
-                                title={course.title}
-                                href={courseHref(course, progress[course.id], learnPath)}
-                                className={cn(
-                                  'absolute top-[8px] right-[8px] transition-opacity',
-                                  isSelected
-                                    ? 'opacity-100'
-                                    : 'opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100'
-                                )}
-                              />
-                              {/* sharing the course, top right; out of the way until the card is pointed at, but for touch */}
-                              <ShareChip
-                                what={{
-                                  title: course.title,
-                                  text: course.description,
-                                  path: `/app/learn/${course.id}`,
-                                }}
-                                className="absolute top-[8px] right-[42px] opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100"
-                              />
-                            </button>
-                          </li>
-                        )}
-                      </Fragment>
-                    );
-                  })}
-                </ul>
-              </div>
+                                  <PlayChip
+                                    title={course.title}
+                                    href={courseHref(course, progress[course.id], learnPath)}
+                                    className={cn(
+                                      'absolute top-[8px] right-[8px] transition-opacity',
+                                      isSelected
+                                        ? 'opacity-100'
+                                        : 'opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100'
+                                    )}
+                                  />
+                                  {/* sharing the course, top right; out of the way until the card is pointed at, but for touch */}
+                                  <ShareChip
+                                    what={{
+                                      title: course.title,
+                                      text: course.description,
+                                      path: `/app/learn/${course.id}`,
+                                    }}
+                                    className="absolute top-[8px] right-[42px] opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100"
+                                  />
+                                </button>
+                              </li>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))
             )}
             {/* over the whole page, the Dev settings move to the list's corner, off the card's bar */}
             {overviewOn && <div className="max-lg:hidden">{devSettings}</div>}
@@ -928,63 +956,94 @@ export function LearnPage({
                 key={`${feedSection}-${feed[feedSection].selected?.id}`}
                 item={feed[feedSection].selected}
                 source={
-                  feedSection === 'literature' && literature.source === LiteratureSource.Openalex
+                  feedSection === LearnSection.Literature &&
+                  literature.source === LiteratureSource.Openalex
                     ? OPENALEX
                     : FEED_SOURCES[feedSection]
                 }
                 empty={feedEmpty}
                 className={panel}
               />
-            ) : section === 'standard' && stdHalf === StandardHalf.Workflows ? (
-              <WorkflowCard
-                key={workflow?.id}
-                config={workflow}
-                workflows={workflows}
-                pending={workflowsPending}
-                className={panel}
-              />
-            ) : section === 'standard' ? (
-              <StandardCard key={stdSlug} slug={stdSlug} onSelect={setStdSlug} className={panel} />
-            ) : section === 'teach' ? (
-              <TeachCard
-                key={teach.id}
-                topic={teach}
-                onSelect={setTeachId}
-                className={panel}
-                callout={callout}
-              />
-            ) : section === 'tutorials' ? (
-              <TutorialCard
-                tutorial={tutorial}
-                tutorials={tutorials}
-                onSelect={setTutorialSlug}
-                className={panel}
-              />
-            ) : section === 'glossary' ? (
-              <section
-                key={termId}
-                className={cn(panel, 'pt-[12px] pr-[44px] pb-[34px] pl-[40px] max-md:px-[20px]')}
-              >
-                {glossaryTerm}
-              </section>
-            ) : selected && wide ? (
-              // (not on a narrow screen, whose course cards open in the list: hidden, its figure would draw at no size)
-              <CourseDetail
-                className={coursePanel}
-                key={selected.id}
-                course={selected}
-                progress={progress[selected.id]}
-                learnPath={learnPath}
-              />
             ) : (
-              <section
-                className={cn(
-                  PANEL,
-                  'flex items-center justify-center p-10 text-[15px] text-label'
-                )}
-              >
-                No courses to show yet.
-              </section>
+              match(section)
+                .with(LearnSection.Standard, () =>
+                  stdHalf === StandardHalf.Workflows ? (
+                    <WorkflowCard
+                      key={workflow?.id}
+                      config={workflow}
+                      workflows={workflows}
+                      pending={workflowsPending}
+                      className={panel}
+                    />
+                  ) : (
+                    <StandardCard
+                      key={stdSlug}
+                      slug={stdSlug}
+                      onSelect={setStdSlug}
+                      className={panel}
+                    />
+                  )
+                )
+                .with(LearnSection.Teach, () => (
+                  <TeachCard
+                    key={teach.id}
+                    topic={teach}
+                    onSelect={setTeachId}
+                    className={panel}
+                    callout={callout}
+                  />
+                ))
+                .with(LearnSection.Tutorials, () => (
+                  <TutorialCard
+                    tutorial={tutorial}
+                    tutorials={tutorials}
+                    onSelect={setTutorialSlug}
+                    className={panel}
+                  />
+                ))
+                .with(
+                  LearnSection.Walkthroughs,
+                  () =>
+                    walkthrough && (
+                      <WalkthroughCard
+                        key={walkthrough.id}
+                        walkthrough={walkthrough}
+                        className={panel}
+                      />
+                    )
+                )
+                .with(LearnSection.Glossary, () => (
+                  <section
+                    key={termId}
+                    className={cn(
+                      panel,
+                      'pt-[12px] pr-[44px] pb-[34px] pl-[40px] max-md:px-[20px]'
+                    )}
+                  >
+                    {glossaryTerm}
+                  </section>
+                ))
+                .otherwise(() =>
+                  selected && wide ? (
+                    // (not on a narrow screen, whose course cards open in the list: hidden, its figure would draw at no size)
+                    <CourseDetail
+                      className={coursePanel}
+                      key={selected.id}
+                      course={selected}
+                      progress={progress[selected.id]}
+                      learnPath={learnPath}
+                    />
+                  ) : (
+                    <section
+                      className={cn(
+                        PANEL,
+                        'flex items-center justify-center p-10 text-[15px] text-label'
+                      )}
+                    >
+                      No courses to show yet.
+                    </section>
+                  )
+                )
             )}
             <div className={cn(overviewOn && 'lg:hidden')}>{devSettings}</div>
           </div>

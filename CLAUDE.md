@@ -27,14 +27,18 @@
   What two sections share stays at the feature root; a section does not import from inside another section's `components/`.
 - No `ui/`, `lib/` or `utils/` folder inside a feature: components go in `components/`, everything else in a named file.
 
-### 3. Components: reuse before you build
-Before writing a component, search for one that already exists:
+### 3. Components and HTML elements: molecules first
+Before you write a component or a raw HTML element (`<button>`, `<input>`, `<select>`, `<textarea>`, a dialog, tabs, a tooltip, ...), look for it:
 1. `src/ui/molecules/` for single building blocks (button, input, select, modal, tabs, tooltip, ...).
 2. `src/ui/segments/` for larger pieces built from several molecules.
 
 Then:
-- **It exists and fits**: use it.
-- **It exists but needs a change or a new prop**: change that component. Do not create a second one next to it.
+- **It exists**: use it, also for a one-off look. Style that use through what the molecule takes (`variant`, `size`, `className`, `asChild`); do not edit the molecule's base styles for one use.
+- **It lacks something** (a prop, an `aria-*` attribute, a variant): add it to the molecule, but only as a change that breaks nothing:
+  the new prop is optional, its default keeps today's behaviour, and every current use renders and behaves as before.
+  Check the uses first: `grep -rn "@/ui/molecules/<name>'" src`.
+  Example: a new button needs `aria-label` and `Button` drops it, so `Button` learns to pass it on; its other uses do not change.
+- **The change would break current uses**: do not make it. Say so in the PR.
 - **It does not exist**: build it in the right place: a single block goes in `src/ui/molecules/`, a combination of molecules goes in `src/ui/segments/`.
 
 ### 4. One file per kind of code inside a feature
@@ -82,7 +86,7 @@ Components never call the library hook directly.
 
 ### 11. No narrative comments
 - Default to no comment.
-- At most one short factual line (`/** ... */`) on an exported symbol whose name is not clear enough.
+- An exported symbol whose name is not clear enough gets one short factual line (`/** ... */`), or a full JSDoc block (summary, `@param`, `@returns`, `@throws`, `@example`) when one line cannot say what it does. Still no comments inside function bodies.
 - No comments that tell the story of a fix, the alternatives tried, or measurements. That goes in the PR description.
 
 ### 12. Change only what was asked

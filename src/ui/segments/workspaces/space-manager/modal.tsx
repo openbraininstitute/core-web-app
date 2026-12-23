@@ -267,18 +267,18 @@ function WorkspaceMenuHeader({
             ? `Project: ${projectName}`
             : `Virtual Lab: ${labName}`
       }
-      className="relative rounded-xl  mb-3 flex h-18 shrink-0 items-center justify-between gap-4 bg-white px-4"
+      className="relative mb-3 flex h-16 shrink-0 items-center justify-between gap-4 rounded-xl bg-white pr-3 pl-6"
       data-testid="workspace-manager-wave-tab"
       id="workspace-manager-wave-tab"
     >
       <div className="flex min-w-0 flex-1 flex-col leading-tight">
         <span
-          className="truncate text-[11px] font-light uppercase tracking-[0.14em] text-primary-9"
+          className="text-primary-7 truncate text-[11px] font-medium tracking-wide uppercase"
           title={eyebrow}
         >
           {eyebrowPending ? '\u2026' : eyebrow}
         </span>
-        <span className="truncate text-sm font-bold text-primary-9" title={mainName}>
+        <span className="text-primary-9 truncate text-lg leading-snug font-bold" title={mainName}>
           {mainLinePending && !mainName ? '\u2026' : mainName || '\u00A0'}
         </span>
       </div>
@@ -342,10 +342,12 @@ export function WorkspaceManagerModal({
 
   const tabs = resolveTabs(kind, targetProjectId, targetVirtualLabId);
 
+  const isNewProject =
+    kind === WorkspaceManagerKindDict.Project && activeSection === WorkspaceManagerSectionDict.New;
+
   const waveTabVisible =
     kind === WorkspaceManagerKindDict.VirtualLab ||
-    (kind === WorkspaceManagerKindDict.Project &&
-      (activeSection === WorkspaceManagerSectionDict.New || Boolean(targetProjectId)));
+    (kind === WorkspaceManagerKindDict.Project && (isNewProject || Boolean(targetProjectId)));
 
   const panelNavigationCtx = useMemo(
     () => ({
@@ -378,13 +380,13 @@ export function WorkspaceManagerModal({
     isContentExpanded,
   });
 
-  const modalLeft = menuRight === null ? '25.85rem' : `${Math.ceil(menuRight + 3)}px`;
+  const modalLeft = menuRight === null ? '27.5rem' : `calc(${menuRight}px + 0.5rem)`;
   const modalWidth = shouldUseFullWidth
     ? undefined
-    : `min(39rem, calc(100vw - ${modalLeft} - 12px))`;
+    : `min(39rem, calc(100vw - ${modalLeft} - 0.5rem))`;
   const modalStyle: CSSProperties = match({ phone, shouldUseFullWidth })
     .with({ phone: true }, () => ({ left: 8, right: 8, width: 'auto' }))
-    .with({ shouldUseFullWidth: true }, () => ({ left: modalLeft, right: 12, width: 'auto' }))
+    .with({ shouldUseFullWidth: true }, () => ({ left: modalLeft, right: '0.5rem', width: 'auto' }))
     .otherwise(() => ({ left: modalLeft }));
 
   useLayoutEffect(() => {
@@ -490,16 +492,15 @@ export function WorkspaceManagerModal({
       width={phone ? undefined : modalWidth}
       zIndex={phone ? 1002 : undefined}
       maxWidth={phone ? 'none' : undefined}
-      className="top-3 h-full min-h-[400px] translate-0 transform-none! overflow-hidden rounded-2xl bg-zinc-100"
+      className="inset-y-2 min-h-[400px] translate-0 transform-none! overflow-hidden rounded-2xl bg-zinc-100"
       animation="fade"
-      maxHeight="calc(100vh - 5.5rem + 55px)"
       bodyClassName="flex h-full max-h-[calc(100vh-1rem)] min-h-0 flex-col overflow-hidden p-0"
       overlayClassName="bg-primary-8/10 backdrop-blur-xs"
       position="custom"
       style={modalStyle}
     >
       <div
-        className="flex h-full min-h-0 flex-col overflow-hidden px-4 py-4 text-primary-9"
+        className="flex h-full min-h-0 flex-col overflow-hidden p-3 text-primary-9"
         data-testid="workspace-manager-modal-shell"
         id="workspace-manager-modal-shell"
       >
@@ -512,43 +513,45 @@ export function WorkspaceManagerModal({
           onClose={onClose}
         />
 
-        <header
-          className="flex shrink-0 items-center justify-between gap-6"
-          data-testid="workspace-manager-modal-header"
-          id="workspace-manager-modal-header"
-        >
-          {kind === WorkspaceManagerKindDict.Project &&
-          activeSection === WorkspaceManagerSectionDict.New ? null : (
+        {!isNewProject && (
+          <header
+            className="flex shrink-0 items-center justify-between gap-6 pr-3"
+            data-testid="workspace-manager-modal-header"
+            id="workspace-manager-modal-header"
+          >
             <PanelTabs
               activeKey={activeSection}
               items={tabs}
               onMenuItemSelect={onPanelMenuItemSelect}
               onSectionSelect={onPanelSectionSelect}
             />
-          )}
-          {!waveTabVisible && (
-            <Button
-              type="button"
-              aria-label="Close workspace manager"
-              variant="icon"
-              size="md"
-              rounded
-              className={cn(
-                'text-primary-9 hover:bg-white hover:shadow-sm',
-                'shrink-0 border border-gray-200 text-xl shadow-none hover:text-primary-9'
-              )}
-              data-testid="workspace-manager-modal-close"
-              id="workspace-manager-modal-close"
-              onClick={onClose}
-            >
-              <CloseOutlined />
-            </Button>
-          )}
-        </header>
+            {!waveTabVisible && (
+              <Button
+                type="button"
+                aria-label="Close workspace manager"
+                variant="icon"
+                size="md"
+                rounded
+                className={cn(
+                  'text-primary-9 hover:bg-white hover:shadow-sm',
+                  'shrink-0 border border-gray-200 text-xl shadow-none hover:text-primary-9'
+                )}
+                data-testid="workspace-manager-modal-close"
+                id="workspace-manager-modal-close"
+                onClick={onClose}
+              >
+                <CloseOutlined />
+              </Button>
+            )}
+          </header>
+        )}
 
         <ViewTransition key={routeKey} default="none" enter="fade-in" exit="fade-out">
           <main
-            className="secondary-scrollbar mt-4 flex min-h-0 flex-1 flex-col overflow-y-auto"
+            className={cn(
+              'secondary-scrollbar -mr-3 flex min-h-0 flex-1 flex-col overflow-y-auto pr-[calc(0.75rem-5px)] [scrollbar-gutter:stable]',
+              { 'mt-3': !isNewProject, 'pb-3': footer }
+            )}
             data-testid="workspace-manager-modal-main"
             id="workspace-manager-modal-main"
           >
@@ -556,7 +559,9 @@ export function WorkspaceManagerModal({
           </main>
         </ViewTransition>
 
-        {footer}
+        {footer && (
+          <div className="border-rule -mx-3 shrink-0 border-t px-3 pt-3 pb-px">{footer}</div>
+        )}
       </div>
     </Modal>
   );

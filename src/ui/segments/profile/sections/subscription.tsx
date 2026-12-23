@@ -78,7 +78,7 @@ function CurrentSubscriptionCard({
   const isCanceling = Boolean(subscription.cancel_at_period_end || subscription.canceled_at);
 
   return (
-    <section className={cn('rounded-2xl bg-white p-6')}>
+    <section className="rounded-xl bg-white p-6">
       {/* <p className="text-gray-400 text-lg mb-1">Current</p> */}
       <div
         className={cn(
@@ -106,7 +106,7 @@ function CurrentSubscriptionCard({
         </div>
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center justify-end gap-3">
+      <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
         {isPaid && !isCanceling ? (
           <GhostRoundedIconButton
             icon={<RiCloseLine />}
@@ -137,7 +137,7 @@ function SubscriptionTiersView({
   onExpandedChange: ((expanded: boolean) => void) | undefined;
 }) {
   return (
-    <section className="flex min-h-full h-full flex-col overflow-hidden w-full rounded-2xl bg-white pb-5 px-4 pt-0">
+    <section className="flex min-h-full h-full flex-col overflow-hidden w-full rounded-xl bg-white pb-5 px-4 pt-0">
       <div className="shrink-0 pt-5">
         <GhostRoundedIconButton
           icon={<ArrowLeftOutlined />}
@@ -157,7 +157,7 @@ function SubscriptionTiersView({
 
 function SubscriptionDowngradeView({ onBack }: { onBack: () => void }) {
   return (
-    <section className="flex min-h-full h-max flex-col overflow-hidden w-full rounded-2xl bg-white pb-6 px-4 pt-0">
+    <section className="flex min-h-full h-max flex-col overflow-hidden w-full rounded-xl bg-white pb-6 px-4 pt-0">
       <div className="shrink-0 pt-5">
         <GhostRoundedIconButton
           icon={<ArrowLeftOutlined />}
