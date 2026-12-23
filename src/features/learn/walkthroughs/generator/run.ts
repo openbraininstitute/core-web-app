@@ -213,7 +213,7 @@ export async function writeManifest(manifest: TWalkthrough) {
  * After an action changes (a typed value, say), every screenshot is written again, so a small change
  * in the page is never hidden. The manifest lists each image by its media name. The images go to a
  * `.<id>.new` folder first, which replaces the old folder once the manifest is valid, and is removed
- * when anything fails, so `pnpm media:manifest` never sees it.
+ * when anything fails. `pnpm media:manifest` skips it even when a stopped run leaves it behind.
  * @param id - The walkthrough id.
  * @param spec - The spec the run played.
  * @param run - The result of {@link runWalkthrough}.

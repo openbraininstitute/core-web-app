@@ -55,7 +55,7 @@ function hashOf(path) {
 /**
  * Maps each file under `directory` to the first 16 hex characters of its SHA-256.
  *
- * Keys are `/`-separated paths relative to `directory`, sorted. Dot files are skipped.
+ * Keys are `/`-separated paths relative to `directory`, sorted. Dot files and files in dot folders are skipped.
  *
  * @param {string} directory - Folder to read, `MEDIA_DIR` for the app.
  * @returns {Record<string, string>} Path to hash, `{}` when `directory` does not exist.
@@ -69,8 +69,9 @@ export function buildManifest(directory) {
   if (!existsSync(directory)) return {};
 
   const names = readdirSync(directory, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
+    .filter((entry) => entry.isFile())
     .map((entry) => relative(directory, join(entry.parentPath, entry.name)).split(sep).join('/'))
+    .filter((name) => !name.split('/').some((part) => part.startsWith('.')))
     .sort();
 
   return Object.fromEntries(
