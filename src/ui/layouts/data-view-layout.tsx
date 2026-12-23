@@ -35,7 +35,7 @@ import type { PropsWithChildren, ReactNode } from 'react';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { WorkspaceContext } from '@/types/common';
 
-const LeftMenuUnsupportedEntityTypes = [
+export const LeftMenuUnsupportedEntityTypes = [
   ExtendedEntitiesTypeDict.MemodelCircuitSimulation,
   ExtendedEntitiesTypeDict.MicrocircuitSimulation,
   ExtendedEntitiesTypeDict.PairedNeuronCircuitSimulation,

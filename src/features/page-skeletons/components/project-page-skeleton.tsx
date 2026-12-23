@@ -49,7 +49,9 @@ const LIGHT_VIEW = P.union(
   'single-neuron-simulation',
   'single-neuron-synaptome-simulation',
   'emodel-validation-result',
-  'simulation-campaign'
+  'simulation-campaign',
+  'build-synaptome-campaign',
+  'extracellular-recording-array-campaign'
 );
 const SCAN_CONFIG_TYPE = P.string.regex(/-(simulation|campaign)$/);
 const VIEW_ROOT = P.union(WorkspaceMainPages.Data, WorkspaceMainPages.Workflows);
