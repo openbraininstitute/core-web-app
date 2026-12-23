@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { existsSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -8,8 +8,10 @@ import { WALKTHROUGH } from '@/__tests__/learn/walkthroughs/fixture';
 import { parseWalkthroughs, WALKTHROUGHS } from '@/features/learn/walkthroughs/content';
 import { parseSpec, specIds } from '@/features/learn/walkthroughs/generator/specs';
 import { shapeOf } from '@/features/learn/walkthroughs/helpers';
+import mediaManifest from '@/features/media/manifest.json';
 
 const SPECS = join(process.cwd(), 'src/features/learn/walkthroughs/specs');
+const GENERATED = join(process.cwd(), 'src/features/learn/walkthroughs/generated');
 
 describe('walkthrough manifests', () => {
   it('every manifest has its file, and was made from it as it is now', async () => {
@@ -30,11 +32,13 @@ describe('walkthrough manifests', () => {
     expect(WALKTHROUGHS.map((w) => w.id).sort()).toEqual(await specIds());
   });
 
-  it('every screenshot is in public/, and every mark is on its screenshot', () => {
+  it('every screenshot is in the media manifest, and every mark is on its screenshot', () => {
+    for (const file of readdirSync(GENERATED).filter((f) => f.endsWith('.json'))) {
+      const { images } = JSON.parse(readFileSync(join(GENERATED, file), 'utf8'));
+      for (const name of images)
+        expect(mediaManifest, `${file}: run pnpm media:manifest`).toHaveProperty([name]);
+    }
     for (const w of WALKTHROUGHS) {
-      for (const src of w.images) {
-        expect(existsSync(join(process.cwd(), 'public', src.split('?')[0])), src).toBe(true);
-      }
       for (const { image, box } of w.marks.flat()) {
         expect(image).toBeLessThan(w.images.length);
         expect(box.x).toBeGreaterThanOrEqual(0);
@@ -53,6 +57,16 @@ describe('walkthrough manifests', () => {
       'c.json': { id: 1 },
     });
     expect(list.map((w) => w.id)).toEqual(['aaa', WALKTHROUGH.id]);
+  });
+
+  it('leaves out a manifest with an image the media manifest does not list', () => {
+    const missing = {
+      ...WALKTHROUGH,
+      id: 'aaa',
+      images: WALKTHROUGH.images.with(0, 'learn/walkthroughs/aaa/missing.avif'),
+    };
+    const list = parseWalkthroughs({ 'a.json': missing, 'b.json': WALKTHROUGH });
+    expect(list.map((w) => w.id)).toEqual([WALKTHROUGH.id]);
   });
 
   it('refuses marks that do not match the steps', () => {

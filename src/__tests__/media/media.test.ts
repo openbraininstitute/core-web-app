@@ -41,8 +41,8 @@ describe('buildManifest', () => {
     expect(Object.keys(buildManifest(folder))).toEqual(['a.avif', 'a/z.png', 'b.png']);
   });
 
-  it('skips dot files', () => {
-    expect(buildManifest(folderWith({ '.DS_Store': 'x' }))).toEqual({});
+  it('skips dot files and dot folders', () => {
+    expect(buildManifest(folderWith({ '.DS_Store': 'x', '.a.new/b.avif': 'b' }))).toEqual({});
   });
 
   it('returns nothing for a folder that does not exist', () => {
