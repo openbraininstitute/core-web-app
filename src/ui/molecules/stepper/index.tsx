@@ -102,14 +102,26 @@ function Stepper({
   const currentStep = value ?? activeStep;
 
   // Keyboard navigation logic
-  const focusTrigger = (idx: number) => {
-    if (triggerNodes[idx]) triggerNodes[idx].focus();
-  };
-  const focusNext = (currentIdx: number) => focusTrigger((currentIdx + 1) % triggerNodes.length);
-  const focusPrev = (currentIdx: number) =>
-    focusTrigger((currentIdx - 1 + triggerNodes.length) % triggerNodes.length);
-  const focusFirst = () => focusTrigger(0);
-  const focusLast = () => focusTrigger(triggerNodes.length - 1);
+  const focusTrigger = React.useCallback(
+    (idx: number) => {
+      if (triggerNodes[idx]) triggerNodes[idx].focus();
+    },
+    [triggerNodes]
+  );
+  const focusNext = React.useCallback(
+    (currentIdx: number) => focusTrigger((currentIdx + 1) % triggerNodes.length),
+    [focusTrigger, triggerNodes.length]
+  );
+  const focusPrev = React.useCallback(
+    (currentIdx: number) =>
+      focusTrigger((currentIdx - 1 + triggerNodes.length) % triggerNodes.length),
+    [focusTrigger, triggerNodes.length]
+  );
+  const focusFirst = React.useCallback(() => focusTrigger(0), [focusTrigger]);
+  const focusLast = React.useCallback(
+    () => focusTrigger(triggerNodes.length - 1),
+    [focusTrigger, triggerNodes.length]
+  );
 
   // Context value
   const contextValue = React.useMemo<StepperContextValue>(
@@ -243,6 +255,7 @@ function StepperTrigger({
 
   // Register this trigger for keyboard navigation
   const btnRef = React.useRef<HTMLButtonElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: btnRef.current re-registers the trigger when the button mounts
   React.useEffect(() => {
     if (btnRef.current) {
       registerTrigger(btnRef.current);
@@ -250,6 +263,7 @@ function StepperTrigger({
   }, [btnRef.current]);
 
   // Find our index among triggers for navigation
+  // biome-ignore lint/correctness/useExhaustiveDependencies: btnRef.current recomputes the index when the button mounts
   const myIdx = React.useMemo(
     () => triggerNodes.findIndex((n: HTMLButtonElement) => n === btnRef.current),
     [triggerNodes, btnRef.current]

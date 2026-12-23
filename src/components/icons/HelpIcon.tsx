@@ -1,6 +1,7 @@
 export default function HelpIconI({ className }: { className?: string }) {
   return (
     <svg
+      aria-hidden="true"
       width="134"
       height="134"
       viewBox="0 0 134 134"

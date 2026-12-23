@@ -10,12 +10,12 @@ import { DefaultContent as ExploreDefaultContent } from '@/ui/segments/explore/d
 import { AppUInterfaceSection, resolveDataKey } from '@/utils/key-builder';
 
 import type { ReactNode } from 'react';
-import type { ServerSideComponentProp, WorkspaceContext } from '@/types/common';
+import type { WorkspaceContext } from '@/types/common';
 
 export default function Page({
   children,
   params,
-}: ServerSideComponentProp<WorkspaceContext, null> & {
+}: { params: Promise<WorkspaceContext> } & {
   children: ReactNode;
 }) {
   const { projectId } = use(params);

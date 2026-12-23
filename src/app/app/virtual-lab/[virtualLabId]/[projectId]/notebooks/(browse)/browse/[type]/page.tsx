@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation';
 
-import { WorkspaceSection } from '@/constants';
+import { DATA_PANEL_MAX_HEIGHT, WorkspaceSection } from '@/constants';
 import { EntityTypeGroup } from '@/entity-configuration/domain/group';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
+import { NotebookToolbarActions } from '@/features/notebooks/components/notebook-toolbar-actions';
 import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
 import { resolveExtendedTypeFromPathParamUrl } from '@/utils/url-builder';
 
@@ -59,6 +60,11 @@ export default async function NotebooksBrowsePage({
       requireBrainRegion={false}
       requireMiniDetailView
       requireScopeSelector
+      framed
+      extraToolbarSlots={{
+        action: <NotebookToolbarActions dataType={entity.extendedType} />,
+      }}
+      classNames={{ container: DATA_PANEL_MAX_HEIGHT, miniView: DATA_PANEL_MAX_HEIGHT }}
     />
   );
 }

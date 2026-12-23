@@ -56,7 +56,10 @@ function blockDimensions(
   at: Pick<IScanDimension, 'root' | 'entry' | 'owner'>
 ): IScanDimension[] {
   if (!isPlainObject(block)) return [];
-  const properties = blockSchemaFor(rootSchema, block)?.properties;
+  const properties: Record<string, unknown> | undefined = blockSchemaFor(
+    rootSchema,
+    block
+  )?.properties;
   if (!properties) return [];
   const base = at.entry ? [at.root, at.entry] : [at.root];
 

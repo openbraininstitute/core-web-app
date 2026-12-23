@@ -61,11 +61,11 @@ export function ExperimentalFeatures() {
   return (
     <div
       data-testid="experimental-features-list"
-      className="flex h-full min-h-0 w-full flex-1 flex-col gap-3.5 rounded-2xl bg-white px-4 pt-0"
+      className="flex h-full min-h-0 w-full flex-1 flex-col rounded-xl bg-white p-6"
     >
       <div
         id="experimental-features-content"
-        className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col p-4"
+        className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col"
       >
         <div className="space-y-3">
           {visibleFlags.map(({ key, description, values, labels }) => (

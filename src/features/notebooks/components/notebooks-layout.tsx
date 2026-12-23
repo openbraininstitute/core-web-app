@@ -1,26 +1,19 @@
 'use client';
 
-import { DownOutlined, LoadingOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Dropdown } from 'antd';
 import { domAnimation, LazyMotion, m } from 'motion/react';
-import Image from 'next/image';
 import { type ReactNode, useCallback, useRef, useState } from 'react';
 
 import { isNotebook } from '@/api/entitycore/types';
-import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { NotebookLeftMenu } from '@/features/notebooks/components/notebook-left-menu';
-import { SessionSizePanel } from '@/features/notebooks/components/session-size-panel';
 import { SyncNotebookModal } from '@/features/notebooks/components/update-notebook-modal';
-import {
-  useJupyterHubSessions,
-  useNotebookProfiles,
-} from '@/features/notebooks/hooks/use-run-notebook';
+import { JupyterHubContext } from '@/features/notebooks/hooks/use-jupyter-hub-context';
+import { useJupyterHubSessions } from '@/features/notebooks/hooks/use-run-notebook';
+import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { useContributionEntityClickEvent } from '@/ui/segments/contribute/event';
 import { ContributionModal } from '@/ui/segments/contribute/modal';
-import { UploadDataButton } from '@/ui/segments/explore/upload-data-button';
 import { useMiniDetailView, useSelectEntityClickEvent } from '@/ui/segments/mini-detail-view/event';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
@@ -31,9 +24,10 @@ type Props = {
   children: ReactNode;
 };
 
+const RAIL_WIDTH = 364;
+
 export function NotebooksLayout({ children }: Props) {
   const { virtualLabId, projectId } = useWorkspace();
-  const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
   const [isGridAnimating, setIsGridAnimating] = useState(false);
   const { mdv, setMdv } = useMiniDetailView();
 
@@ -47,22 +41,9 @@ export function NotebooksLayout({ children }: Props) {
     enabled: Boolean(virtualLabId),
   });
 
-  const { profiles, defaultProfile } = useNotebookProfiles();
-
-  const {
-    panel: sessionPanel,
-    openJupyterHub,
-    pendingLaunch,
-    launchBusy,
-    creditsModal,
-  } = useJupyterHubSessions({ cloud: virtualLabData?.compute_cell });
-  const loading = pendingLaunch !== undefined;
+  const hub = useJupyterHubSessions({ cloud: virtualLabData?.compute_cell });
 
   const course = virtualLabData?.course;
-  // Students (course projects that aren't the instructor's template project) don't choose a
-  // session size: hide the size picker and open JupyterHub with the backend default size.
-  const isCourseStudentProject = !!course && course.template_project_id !== projectId;
-
   const [syncRecord, setSyncRecord] = useState<EntityCoreObjectTypes | null>(null);
   const pendingSyncRef = useRef<EntityCoreObjectTypes | null>(null);
 
@@ -82,98 +63,54 @@ export function NotebooksLayout({ children }: Props) {
   );
 
   return (
-    <LazyMotion features={domAnimation}>
-      <div
-        id="notebooks-layout"
-        data-testid="notebooks-layout"
-        className="bg-background grid h-full w-full grid-cols-[22rem_1fr] grid-rows-[auto_1fr] gap-2 overflow-hidden [grid-template-areas:'header_header''main_main'] pr-1"
-      >
-        <div className="flex w-full items-center justify-end gap-4 pl-3 [grid-area:header]">
-          <div className="flex items-center gap-4">
-            {(!course || course.template_project_id === projectId) && (
-              <UploadDataButton
-                className="min-w-45"
-                entityType={ExtendedEntitiesTypeDict.AnalysisNotebookTemplate}
-                label="Upload notebook"
-              />
-            )}
-
-            <Dropdown
-              trigger={['click']}
-              placement="bottomRight"
-              open={sizeMenuOpen && !launchBusy && !isCourseStudentProject}
-              onOpenChange={setSizeMenuOpen}
-              disabled={launchBusy || isCourseStudentProject}
-              destroyOnHidden
-              popupRender={() => (
-                <SessionSizePanel
-                  profiles={profiles}
-                  defaultProfile={defaultProfile}
-                  sessionPanel={sessionPanel}
-                  onClose={() => setSizeMenuOpen(false)}
-                  onSelect={(profile) => openJupyterHub({ profile })}
-                />
+    <JupyterHubContext value={hub}>
+      <LazyMotion features={domAnimation}>
+        <div
+          id="notebooks-layout"
+          data-testid="notebooks-layout"
+          className="bg-background no-scrollbar h-full w-full overflow-x-hidden overflow-y-auto pr-1 md:overflow-visible"
+        >
+          <m.div
+            id="notebooks-inner-layout"
+            className="flex min-h-full flex-col gap-3 px-2 pt-2 pb-4 md:mx-2 md:ml-3 md:grid md:h-full md:max-h-[calc(100vh-6rem)] md:min-h-0 md:w-[calc(100%-10px)] md:grid-rows-[minmax(0,1fr)] md:gap-4 md:overflow-x-clip md:px-2 md:py-0"
+            initial={{
+              gridTemplateColumns: `${RAIL_WIDTH}px 1fr`,
+              gridTemplateAreas: "'aside body'",
+            }}
+            animate={{
+              gridTemplateColumns: mdv ? '3fr 2fr' : `${RAIL_WIDTH}px 1fr`,
+              gridTemplateAreas: mdv ? "'body mini-view'" : "'aside body'",
+            }}
+            transition={{ type: 'spring', stiffness: 320, damping: 30, mass: 0.6 }}
+            style={
+              isGridAnimating
+                ? { willChange: 'grid-template-columns, grid-template-areas' }
+                : undefined
+            }
+            onAnimationStart={() => setIsGridAnimating(true)}
+            onAnimationComplete={() => setIsGridAnimating(false)}
+          >
+            <aside
+              className={cn(
+                BOX_CLASS,
+                'flex min-h-0 shrink-0 flex-col overflow-y-auto p-3 md:h-full md:[grid-area:aside]',
+                { hidden: mdv }
               )}
             >
-              <button
-                disabled={launchBusy}
-                type="button"
-                className="flex h-[40px] items-center justify-between gap-2 rounded-full border border-[#F37726] bg-white px-5 text-[#F37726] transition-colors enabled:hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
-                data-testid="open-jupyterhub-button"
-                onClick={
-                  isCourseStudentProject ? () => openJupyterHub({ reuseExisting: true }) : undefined
-                }
-              >
-                <div>Open JupyterHub</div>
-                {loading ? (
-                  <LoadingOutlined className="size-5 text-[#F37726]" />
-                ) : (
-                  <Image src="/images/jupyter.svg" alt="Jupyter hub" width={20} height={20} />
-                )}
-                {!isCourseStudentProject && <DownOutlined className="text-xs" />}
-              </button>
-            </Dropdown>
-          </div>
+              <NotebookLeftMenu />
+            </aside>
+            <div
+              className={cn(
+                'flex h-[70vh] min-h-0 flex-col md:contents',
+                mdv &&
+                  'max-md:h-auto max-md:gap-3 max-md:*:h-[70vh] max-md:*:max-h-none max-md:*:shrink-0'
+              )}
+            >
+              {children}
+            </div>
+          </m.div>
         </div>
 
-        <m.div
-          id="notebooks-inner-layout"
-          className="bg-background border-neutral-2 mx-2 mb-2 ml-3 grid h-full max-h-[calc(100vh-8rem)] w-[calc(100%-10px)] gap-4 overflow-hidden rounded-2xl border p-2 [grid-area:main]"
-          initial={{
-            gridTemplateColumns: '22rem 1fr',
-            gridTemplateAreas: "'aside body'",
-          }}
-          animate={{
-            gridTemplateColumns: mdv ? '3fr 2fr' : '22rem 1fr',
-            gridTemplateAreas: mdv ? "'body mini-view'" : "'aside body'",
-          }}
-          transition={{
-            type: 'spring',
-            stiffness: 320,
-            damping: 30,
-            mass: 0.6,
-          }}
-          style={
-            isGridAnimating
-              ? { willChange: 'grid-template-columns, grid-template-areas' }
-              : undefined
-          }
-          onAnimationStart={() => setIsGridAnimating(true)}
-          onAnimationComplete={() => setIsGridAnimating(false)}
-        >
-          <aside
-            className={cn(
-              'h-full max-h-[calc(100vh-11.8rem)] min-h-0 w-full overflow-y-auto px-1 [grid-area:aside]',
-              { hidden: mdv }
-            )}
-          >
-            <NotebookLeftMenu />
-          </aside>
-
-          {children}
-        </m.div>
-
-        {creditsModal}
         <ContributionModal onCreateSuccess={onNotebookCreateSuccess} />
         {syncRecord && course && (
           <SyncNotebookModal
@@ -185,7 +122,8 @@ export function NotebooksLayout({ children }: Props) {
             courseId={course.id}
           />
         )}
-      </div>
-    </LazyMotion>
+        {hub.creditsModal}
+      </LazyMotion>
+    </JupyterHubContext>
   );
 }

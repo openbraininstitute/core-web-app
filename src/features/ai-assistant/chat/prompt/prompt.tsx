@@ -38,6 +38,8 @@ interface PromptProps {
   onRemoveAttachment?: (id: string) => void;
   onPaste?: (e: React.ClipboardEvent) => void;
   disabledReason?: string;
+  /** Focuses the prompt each time it becomes true: the assistant stays mounted while closed. */
+  open?: boolean;
 }
 
 export default function Prompt({
@@ -53,6 +55,7 @@ export default function Prompt({
   onRemoveAttachment,
   onPaste,
   disabledReason,
+  open = true,
 }: PromptProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -64,6 +67,10 @@ export default function Prompt({
   const [isDragOver, setIsDragOver] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const dragCounterRef = useRef(0);
+
+  useEffect(() => {
+    if (open) textareaRef.current?.focus({ preventScroll: true });
+  }, [open]);
   const expandedRef = useRef(false);
   const fromHeightRef = useRef<number | null>(null);
 

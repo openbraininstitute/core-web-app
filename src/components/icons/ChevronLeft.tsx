@@ -9,6 +9,7 @@ type IconDefaultProps = {
 export default function ChevronLeft({ fill, className, style }: IconDefaultProps) {
   return (
     <svg
+      aria-hidden="true"
       width="6"
       height="11"
       viewBox="0 0 6 11"

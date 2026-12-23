@@ -19,12 +19,11 @@ import { keyBuilder as keyBuilderExternal } from '@/ui/use-query-keys/third-part
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { PropsWithChildren } from 'react';
-import type { ServerSideComponentProp } from '@/types/common';
 
 export default async function Layout({
   params: promisedParams,
   children,
-}: ServerSideComponentProp<{ virtualLabId: string; projectId: string }, null> & PropsWithChildren) {
+}: { params: Promise<{ virtualLabId: string; projectId: string }> } & PropsWithChildren) {
   const [{ virtualLabId, projectId }, queryClient] = await Promise.all([
     promisedParams,
     getQueryClient(),

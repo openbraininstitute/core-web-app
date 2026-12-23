@@ -9,7 +9,6 @@ import { cn } from '@/utils/css-class';
 
 export interface IGridSearchProps {
   onSearch: (text: string) => void;
-  openOnMount?: boolean;
   className?: string;
   /** Current term from the grid store, including one hydrated from session storage. */
   value?: string;
@@ -29,13 +28,12 @@ export interface IGridSearchProps {
  */
 export function GridSearch({
   onSearch,
-  openOnMount = false,
   className,
   value,
   placeholder = 'Search for entities…',
   inputWidthClass = 'w-64',
 }: IGridSearchProps) {
-  const [open, setOpen] = useState(openOnMount || Boolean(value));
+  const [open, setOpen] = useState(Boolean(value));
   const [text, setText] = useState(value ?? '');
   const inputRef = useRef<HTMLInputElement>(null);
   /** last term this input pushed, so its own echo is not adopted back */

@@ -2,19 +2,42 @@ import { useEffect, useEffectEvent } from 'react';
 
 import { isBrowser } from '@/utils/environment';
 
-const OpenSpaceSwitcherEvent = 'OpenSpaceSwitcherEvent' as const;
+const SpaceSwitcherEvent = {
+  Open: 'OpenSpaceSwitcherEvent',
+  Close: 'CloseSpaceSwitcherEvent',
+} as const;
+
+type TSpaceSwitcherEvent = (typeof SpaceSwitcherEvent)[keyof typeof SpaceSwitcherEvent];
+
+function dispatch(name: TSpaceSwitcherEvent) {
+  if (isBrowser()) window.dispatchEvent(new CustomEvent(name));
+}
+
+function useSpaceSwitcherEvent(name: TSpaceSwitcherEvent, callback: () => void) {
+  const onEvent = useEffectEvent(callback);
+  useEffect(() => {
+    const listener = () => onEvent();
+    window.addEventListener(name, listener);
+    return () => window.removeEventListener(name, listener);
+  }, [name]);
+}
 
 /** Opens the lab/project switcher from anywhere on the page, e.g. to change project. */
 export function openSpaceSwitcher() {
-  if (isBrowser()) window.dispatchEvent(new CustomEvent(OpenSpaceSwitcherEvent));
+  dispatch(SpaceSwitcherEvent.Open);
+}
+
+/** Closes the lab/project switcher and its panel from anywhere on the page. */
+export function closeSpaceSwitcher() {
+  dispatch(SpaceSwitcherEvent.Close);
 }
 
 /** Calls `open` on {@link openSpaceSwitcher}; subscribed once, whatever `open` is. */
 export function useOpenSpaceSwitcherEvent(open: () => void) {
-  const onOpen = useEffectEvent(open);
-  useEffect(() => {
-    const listener = () => onOpen();
-    window.addEventListener(OpenSpaceSwitcherEvent, listener);
-    return () => window.removeEventListener(OpenSpaceSwitcherEvent, listener);
-  }, []);
+  useSpaceSwitcherEvent(SpaceSwitcherEvent.Open, open);
+}
+
+/** Calls `close` on {@link closeSpaceSwitcher}; subscribed once, whatever `close` is. */
+export function useCloseSpaceSwitcherEvent(close: () => void) {
+  useSpaceSwitcherEvent(SpaceSwitcherEvent.Close, close);
 }

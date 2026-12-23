@@ -14,10 +14,10 @@ import { DEFAULT_PAGE_SIZE, FACETS_ONLY_PAGE, WorkspaceScope, WorkspaceSection }
 import { mergeOrderByWithOverride } from '@/entity-configuration/definitions/types';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import {
-  isEntitySelectableForWorkflow,
-  isWorkflowPickerSection,
-  workflowLifecycleRowClass,
-} from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
+  isEntitySelectableForActivity,
+  workflowBlockedRowClass,
+} from '@/entity-configuration/domain/workflow-eligibility';
+import { isWorkflowPickerSection } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
 import { PortalRegionBanner } from '@/features/brain-region-hierarchy/components/region-banner';
 import {
   speciesSelectionModeAtom,
@@ -251,19 +251,22 @@ export function EntityDataGrid({
   const pickerIsRowSelectable = mainTableProps?.isRowSelectable;
   const pickerHideSelectAll = mainTableProps?.hideSelectAll;
   const selectionScope = mainTableProps?.selectionScope ?? SelectionScope.Shared;
-  const applyLifecycleGating = isWorkflowPickerSection(section);
+  const applyWorkflowGating = isWorkflowPickerSection(section);
+  const workflowGate = useCallback(
+    (row: EntityCoreIdentifiableNamed) => isEntitySelectableForActivity(row, section),
+    [section]
+  );
   const pickerSelection = useMemo<
     IDataGridSelection<EntityCoreIdentifiableNamed> | undefined
   >(() => {
     if (!selectionType || !onRowsSelected) return undefined;
-    // a row is selectable only if every active gate allows it: the workflow lifecycle gate
-    // (picker sections) and the caller's cap predicate (capped fields). Rows here always carry
-    // `lifecycle_status`, so the lifecycle gate reads it directly off the row.
-    const lifecycleGate = applyLifecycleGating ? isEntitySelectableForWorkflow : undefined;
+    // a row is selectable only if every active gate allows it: the workflow gate (picker
+    // sections: lifecycle, and on Simulate the circuit size) and the caller's cap predicate.
+    const gate = applyWorkflowGating ? workflowGate : undefined;
     const composedIsRowSelectable =
-      lifecycleGate && pickerIsRowSelectable
-        ? (row: EntityCoreIdentifiableNamed) => lifecycleGate(row) && pickerIsRowSelectable(row)
-        : (lifecycleGate ?? pickerIsRowSelectable);
+      gate && pickerIsRowSelectable
+        ? (row: EntityCoreIdentifiableNamed) => gate(row) && pickerIsRowSelectable(row)
+        : (gate ?? pickerIsRowSelectable);
     return {
       mode: selectionType === 'radio' ? SelectionMode.Single : SelectionMode.Multi,
       selectedRows: controlledSelectedRows,
@@ -275,7 +278,8 @@ export function EntityDataGrid({
     selectionType,
     onRowsSelected,
     controlledSelectedRows,
-    applyLifecycleGating,
+    applyWorkflowGating,
+    workflowGate,
     pickerIsRowSelectable,
     pickerHideSelectAll,
   ]);
@@ -283,12 +287,12 @@ export function EntityDataGrid({
   const composedGetRowClass = useCallback(
     (row: EntityCoreIdentifiableNamed) => {
       const pluginClass = getRowClass?.(row);
-      const lifecycleClass = applyLifecycleGating ? workflowLifecycleRowClass(row) : undefined;
-      return cn(pluginClass, lifecycleClass) || undefined;
+      const workflowClass = applyWorkflowGating ? workflowBlockedRowClass(row, section) : undefined;
+      return cn(pluginClass, workflowClass) || undefined;
     },
-    [getRowClass, applyLifecycleGating]
+    [getRowClass, applyWorkflowGating, section]
   );
-  const resolvedGetRowClass = getRowClass || applyLifecycleGating ? composedGetRowClass : undefined;
+  const resolvedGetRowClass = getRowClass || applyWorkflowGating ? composedGetRowClass : undefined;
 
   const speciesKey = isAllSpeciesMode ? 'all' : workspaceSpecies?.hierarchId;
   const controller = useMemo(
@@ -530,7 +534,7 @@ export function EntityDataGrid({
               />
             ) : undefined,
             search: allowSearch ? (
-              <GridSearch onSearch={handleSearch} openOnMount value={freeTextSearch} />
+              <GridSearch onSearch={handleSearch} value={freeTextSearch} />
             ) : undefined,
             // Merged last so a plugin adds without disturbing the shared controls.
             ...extraToolbarSlots,

@@ -13,13 +13,6 @@ Experimental Features panel), set from the Dev settings gear on the Learn page
 (`courses/hooks/use-hidden-courses.ts`). The Dev settings' Sections and Appearance options are
 TEMPORARY, kept in the URL, for judging the page's designs.
 
-The other platform changes Learn tries out are feature flags of their own, off by default:
-
-- `ai-button`: the AI assistant opened from a round "AI" button in the top menu, rather than its side
-  rail;
-- `course-toolbar`: the top bar drawn in the style of the courses' bar;
-- `grey-menu-pills`: the top menu's links on the page's grey rather than white.
-
 ## Folders
 
 One folder per section of the page; each has the same layout inside (`types.ts`, `constants.ts`,

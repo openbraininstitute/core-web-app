@@ -8,6 +8,7 @@ type Props = {
 export default function TriangleIcon({ className, style }: Props) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={style}
       width="16"

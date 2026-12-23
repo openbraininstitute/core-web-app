@@ -4,7 +4,6 @@
   --custom-foreColor: #000;
   --arrowWidth: 16px;
   --arrowHeight: 16px;
-  --borderColor: var(--custom-foreColor);
   --borderColor: color-mix(in srgb, var(--custom-foreColor) 50%, transparent 50%);
 }
 

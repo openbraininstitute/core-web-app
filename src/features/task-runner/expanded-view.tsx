@@ -2,6 +2,7 @@ import { get, lowerCase, upperFirst } from 'es-toolkit/compat';
 
 import { ActivityStatus } from '@/api/entitycore/types/entities/task-activity';
 import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
+import { neuronIdListText } from '@/features/scan-config/helpers';
 import { ActivityStatusRenderer } from '@/features/task-runner/activity-execution/status';
 
 import type { ReactNode, SVGProps } from 'react';
@@ -66,7 +67,10 @@ export function createScanParameterColumns<R extends ScanParamsRow>(
         {getParamTitle(param)}
       </div>
     ),
-    getValue: (row: R) => get(row, ['scan_parameters', param]) as TCellValue,
+    getValue: (row: R) => {
+      const value = get(row, ['scan_parameters', param]);
+      return neuronIdListText(value) ?? (value as TCellValue);
+    },
   }));
 }
 

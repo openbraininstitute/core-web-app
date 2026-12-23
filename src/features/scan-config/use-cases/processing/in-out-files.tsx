@@ -21,6 +21,7 @@ import {
   type TProcessingCampaignMeta,
 } from '@/features/scan-config/types';
 import {
+  isTaskLogsFile,
   makeLogStreamFileDescriptors,
   makeTaskConfigurationFile,
   makeTaskLogsFile,
@@ -40,6 +41,8 @@ type TInOutFilesProps = {
   campaignOrigin: TScanConfigCampaignOriginActionDict;
   /** the workflow's name for each entity it generated; without one, a row shows the entity's own */
   outputName?: string;
+  /** a finished run opens on what it generated rather than on its logs */
+  opensOnResult?: boolean;
 };
 
 export function InOutFiles({
@@ -51,6 +54,7 @@ export function InOutFiles({
   context,
   campaignOrigin,
   outputName,
+  opensOnResult = false,
 }: TInOutFilesProps) {
   const logStreamFiles = useMemo(
     () =>
@@ -116,12 +120,25 @@ export function InOutFiles({
     [generatedFiles, execution, logStreamFiles.output]
   );
 
+  const done = execStatus === ActivityStatus.DONE;
+  const resultsFirst = useMemo(
+    () =>
+      opensOnResult && done
+        ? [
+            ...outputFiles.filter((file) => !isTaskLogsFile(file)),
+            ...outputFiles.filter(isTaskLogsFile),
+          ]
+        : outputFiles,
+    [done, opensOnResult, outputFiles]
+  );
   useAutoSelectFileOnConfigChange({
     configId: config.id,
     selectedFile,
     inputFiles,
-    outputFiles,
+    outputFiles: resultsFirst,
     onSelect,
+    resultReady: opensOnResult ? done : undefined,
+    awaitingResult: opensOnResult && done && !!execution?.generated.length && isLoading,
   });
 
   return (

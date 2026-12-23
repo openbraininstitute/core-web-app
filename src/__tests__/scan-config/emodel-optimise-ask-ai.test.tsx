@@ -4,7 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import Left from '@/features/scan-config/components/ui-columns/left';
 import { createScanConfigStore } from '@/features/scan-config/store';
-import { type ConfigSchema, ScanConfigActivity } from '@/features/scan-config/types';
+import {
+  type ConfigSchema,
+  ScanConfigActivity,
+  type TScanConfigActivity,
+} from '@/features/scan-config/types';
 import {
   ScanConfigErrorsProvider,
   ScanConfigStoreProvider,
@@ -24,7 +28,10 @@ const schema = {
   },
 } as unknown as ConfigSchema;
 
-function renderLeft(aiEnabled: boolean, activity = ScanConfigActivity.Optimize) {
+function renderLeft(
+  aiEnabled: boolean,
+  activity: TScanConfigActivity = ScanConfigActivity.Optimize
+) {
   render(
     <Provider>
       <ScanConfigStoreProvider store={createScanConfigStore({})}>

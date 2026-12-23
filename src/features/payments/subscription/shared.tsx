@@ -9,7 +9,7 @@ import { getSanityTiers } from '@/services/sanity';
 import { classNames } from '@/util/utils';
 
 import type { ComponentPropsWithRef } from 'react';
-import type { ContentForPricing } from '@/components/LandingPage/content/pricing';
+import type { ContentForPricing } from '@/services/sanity/api/get-pricing-features';
 
 type JsonValue = string | number | boolean | null | JsonObject | JsonArray;
 

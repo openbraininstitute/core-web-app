@@ -161,7 +161,7 @@ export function CreationForm({
       form={form}
       layout="vertical"
       onFinish={onFormSubmit}
-      className="flex h-full flex-col p-2"
+      className="flex h-full flex-col"
       requiredMark={false}
       validateTrigger={['onChange']}
       initialValues={{

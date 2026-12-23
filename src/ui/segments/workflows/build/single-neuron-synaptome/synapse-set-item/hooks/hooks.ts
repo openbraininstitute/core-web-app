@@ -12,7 +12,7 @@ import type { Config, SessionValue } from '../types';
 
 export function useApplyChangesHandler(
   sessionId: string,
-  config: Config,
+  config: Config | undefined,
   sessionValue: SessionValue,
   setSessionValue: React.Dispatch<React.SetStateAction<SessionValue>>,
   setVisualizeLoading: (value: boolean) => void
@@ -40,6 +40,7 @@ export function useApplyChangesHandler(
   };
 
   return async () => {
+    if (!config) return;
     setVisualizeLoading(true);
     hideSynapses();
     try {

@@ -8,6 +8,7 @@ type UndoIconProps = {
 export default function UndoIcon({ className, style }: UndoIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={style}
       width="8"

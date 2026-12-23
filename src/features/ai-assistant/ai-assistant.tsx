@@ -3,10 +3,10 @@
 import {
   CloseOutlined,
   ExpandAltOutlined,
+  PlusOutlined,
   SettingOutlined,
   ShrinkOutlined,
 } from '@ant-design/icons';
-import { Button } from 'antd';
 import { AnimatePresence, motion } from 'motion/react';
 import React from 'react';
 
@@ -18,7 +18,6 @@ import Chat from './chat';
 import History from './history';
 import { AiContextProvider, MINIMAL_PANEL_SIZE, useIsDragging, usePanelWidth } from './hooks';
 import { IconHistory } from './icons/history';
-import { IconNewChat } from './icons/new-chat';
 import PanelSplitter from './panel-splitter';
 import Settings from './settings';
 
@@ -34,6 +33,8 @@ interface AiAssistantProps {
   onFullscreenToggle?: () => void;
   onClose?: () => void;
   disabled?: boolean;
+  /** false while the panel is closed: the assistant stays mounted so a reply keeps coming in */
+  open?: boolean;
 }
 
 type AssistantTab = 'chat' | 'history' | 'settings';
@@ -46,20 +47,11 @@ export default function AiAssistant({
   onFullscreenToggle,
   onClose,
   disabled,
+  open = true,
 }: AiAssistantProps) {
   const { panelWidth } = usePanelWidth();
   const isDragging = useIsDragging();
   const [tab, setTab] = React.useState<AssistantTab>('chat');
-  const [confirmCloseOpen, setConfirmCloseOpen] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!confirmCloseOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setConfirmCloseOpen(false);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [confirmCloseOpen]);
   const assistant = useAiAssistant();
   const threadId = assistant.threadId.useValue();
   const isEmptyThread = assistant.isEmptyThread.useValue();
@@ -87,7 +79,7 @@ export default function AiAssistant({
 
   // Esc only steps back (inner view, then fullscreen); collapsing is left to the collapse button
   const panelRef = useDismissOnOutsideInteraction<HTMLDivElement>({
-    enabled: tab !== 'chat' || (fullscreen && Boolean(onFullscreenToggle)),
+    enabled: open && (tab !== 'chat' || (fullscreen && Boolean(onFullscreenToggle))),
     onEscape: () => {
       if (tab !== 'chat') setTab('chat');
       else onFullscreenToggle?.();
@@ -95,6 +87,7 @@ export default function AiAssistant({
   });
 
   const animationProps = {
+    width: fullscreen ? 'calc(100vw - 20px)' : `${panelWidth}px`,
     position: fullscreen ? 'fixed' : 'absolute',
     height: fullscreen ? 'calc(100vh - 1rem)' : '100%',
     top: fullscreen ? '0.5rem' : 0,
@@ -110,17 +103,29 @@ export default function AiAssistant({
         <motion.div
           ref={panelRef}
           className={classNames(styles.overlay, panelWidth > MINIMAL_PANEL_SIZE && styles.shadow)}
-          initial={{ opacity: 0, width: 0, ...animationProps }}
-          animate={{
-            opacity: 1,
-            width: fullscreen ? 'calc(100vw - 20px)' : `${panelWidth}px`,
-            ...animationProps,
-          }}
-          exit={{ opacity: 0, width: 0 }}
+          initial={{ x: '110%', ...animationProps }}
+          animate={{ x: open ? '0%' : '110%', ...animationProps }}
+          exit={{ x: '110%' }}
           transition={isDragging ? { duration: 0 } : { duration: 0.25, ease: 'easeInOut' }}
         >
           <div className={styles.header}>
             <nav className={styles.headerNav}>
+              {onFullscreenToggle && (
+                <button
+                  type="button"
+                  onClick={onFullscreenToggle}
+                  className={classNames(styles.headerBtn, styles.fullscreenBtn)}
+                  aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                  disabled={disabled}
+                  title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                >
+                  {fullscreen ? (
+                    <ShrinkOutlined className={styles.mirrorY} />
+                  ) : (
+                    <ExpandAltOutlined className={styles.mirrorY} />
+                  )}
+                </button>
+              )}
               <button
                 type="button"
                 className={classNames(styles.navBtn, styles.newChatBtn)}
@@ -129,8 +134,13 @@ export default function AiAssistant({
                 title="New Chat"
                 data-testid="ai-assistant-new-chat-button"
               >
-                <IconNewChat />
+                <PlusOutlined />
               </button>
+            </nav>
+
+            <div className={styles.headerTitle}>OBI assistant</div>
+
+            <div className={styles.headerActions}>
               <button
                 type="button"
                 className={classNames(
@@ -159,33 +169,12 @@ export default function AiAssistant({
               >
                 <SettingOutlined />
               </button>
-            </nav>
-
-            <div className={styles.headerTitle}>OBI assistant</div>
-
-            <div className={styles.headerActions}>
-              {onFullscreenToggle && (
-                <button
-                  type="button"
-                  onClick={onFullscreenToggle}
-                  className={classNames(styles.headerBtn, styles.fullscreenBtn)}
-                  aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                  disabled={disabled}
-                  title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                >
-                  {fullscreen ? (
-                    <ShrinkOutlined className={styles.mirrorY} />
-                  ) : (
-                    <ExpandAltOutlined className={styles.mirrorY} />
-                  )}
-                </button>
-              )}
               {onClose && (
                 <button
                   type="button"
-                  onClick={() => setConfirmCloseOpen(true)}
-                  className={classNames(styles.headerBtn, styles.collapseBtn)}
-                  aria-label="Close"
+                  className={classNames(styles.navBtn, styles.closeBtn)}
+                  onClick={onClose}
+                  aria-label="Close the AI assistant"
                   title="Close"
                   data-testid="ai-assistant-close-button"
                 >
@@ -198,6 +187,7 @@ export default function AiAssistant({
           <div className={styles.contentWrapper}>
             <Chat
               className={styles.content}
+              open={open}
               threadId={threadId}
               onRefetchSuggestions={(fn) => {
                 refetchSuggestionsRef.current = fn;
@@ -235,33 +225,6 @@ export default function AiAssistant({
               )}
             </AnimatePresence>
           </div>
-
-          {confirmCloseOpen && (
-            <div className={styles.confirmBackdrop}>
-              <div className={styles.confirmCard} role="alertdialog" aria-label="Close assistant">
-                <span>Do you want to close the assistant?</span>
-                {status !== 'ready' && (
-                  <p className={styles.confirmText}>
-                    A response is still being generated. Closing now may cause data loss.
-                  </p>
-                )}
-                <div className={styles.confirmActions}>
-                  <Button onClick={() => setConfirmCloseOpen(false)}>Cancel</Button>
-                  <Button
-                    danger
-                    type="primary"
-                    data-testid="ai-assistant-close-confirm"
-                    onClick={() => {
-                      setConfirmCloseOpen(false);
-                      onClose?.();
-                    }}
-                  >
-                    Close
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
 
           {!fullscreen && <PanelSplitter />}
         </motion.div>

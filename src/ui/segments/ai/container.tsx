@@ -1,11 +1,10 @@
 'use client';
 
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import dynamic from 'next/dynamic';
+import { useState } from 'react';
 
-import IconPlus from '@/components/icons/Plus';
 import { IconSpinner } from '@/components/icons/spinner';
-import { aiButtonFlag, useFlag } from '@/features/feature-flags';
 import { DISMISSABLE_ATTRIBUTE } from '@/hooks/use-dismiss-on-outside-interaction';
 import { usePanelState } from '@/ui/segments/ai/hooks';
 import { PanelState } from '@/ui/segments/ai/types';
@@ -26,70 +25,49 @@ const AiAssistant = dynamic(() => import('@/features/ai-assistant'), {
 
 export function Container() {
   const { state, setState } = usePanelState();
-  const aiButton = useFlag(aiButtonFlag.key);
 
   const isCollapsed = state === PanelState.Collapsed;
   const isFullscreen = state === PanelState.Fullscreen;
-  const targetWidth = state === PanelState.Collapsed ? '3rem' : '400px';
 
   function updateState(next: PanelState) {
     if (next === state) return;
     setState(next);
   }
 
-  // with the AI button in the top menu, there is no rail while it is closed: the button opens it
-  if (aiButton && isCollapsed) return null;
+  // Mounted from the first open on and only hidden when closed, so a reply keeps coming in.
+  const [hasOpened, setHasOpened] = useState(!isCollapsed);
+  if (!isCollapsed && !hasOpened) setHasOpened(true);
+  if (!hasOpened) return null;
 
   return (
     <motion.div
       id="workspace-ai"
       {...{ [DISMISSABLE_ATTRIBUTE]: '' }}
+      inert={isCollapsed}
+      data-state={isCollapsed ? 'closed' : 'open'}
       className={cn(
         styles.aiPanel,
-        'text-white [grid-area:ai] z-[30] mb-2',
-        isCollapsed
-          ? 'bg-primary-9 border-primary-9 mr-3 shadow-md rounded-full! [transition:background-color_150ms_ease_200ms,border-color_150ms_ease_200ms]'
-          : cn(
-              'text-primary-9 mr-3 outline outline-1 outline-[#ddd] [outline-offset:-1px] bg-white [transition:none]',
-              isFullscreen ? 'rounded-lg!' : 'rounded-2xl!'
-            )
+        'text-primary-9 [grid-area:ai] mt-3 mb-5 max-w-[calc(100vw-20px)] [transition:none]',
+        isFullscreen ? 'z-50' : 'z-35'
       )}
-      animate={{ width: targetWidth }}
-      initial={false}
-      transition={{ duration: 0.3, ease: 'easeInOut' }}
+      initial={{ width: 0, marginRight: 0 }}
+      animate={isCollapsed ? { width: 0, marginRight: 0 } : { width: 400, marginRight: 10.5 }}
+      transition={{ duration: 0.25, ease: 'easeInOut' }}
     >
-      <AnimatePresence>
-        {isCollapsed ? (
-          <button
-            key="collapsed"
-            type="button"
-            onClick={() => updateState(PanelState.Expanded)}
-            className={styles.collapsed}
-            aria-label="expand AI assistant"
-            data-testid="ai-assistant-open-button"
-          >
-            <IconPlus />
-            <div>OBI Assistant</div>
-          </button>
-        ) : (
-          <div
-            key="expanded"
-            className="flex h-full w-full flex-col rounded-lg relative overflow-visible"
-          >
-            <HydrateWrapper key="ai-assistant">
-              <AiAssistant
-                section="explore"
-                fullscreen={isFullscreen}
-                onFullscreenToggle={() =>
-                  updateState(isFullscreen ? PanelState.Expanded : PanelState.Fullscreen)
-                }
-                aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                onClose={() => updateState(PanelState.Collapsed)}
-              />
-            </HydrateWrapper>
-          </div>
-        )}
-      </AnimatePresence>
+      <div className="relative flex h-full w-full flex-col overflow-visible rounded-lg">
+        <HydrateWrapper key="ai-assistant">
+          <AiAssistant
+            section="explore"
+            open={!isCollapsed}
+            fullscreen={isFullscreen}
+            onFullscreenToggle={() =>
+              updateState(isFullscreen ? PanelState.Expanded : PanelState.Fullscreen)
+            }
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            onClose={() => updateState(PanelState.Collapsed)}
+          />
+        </HydrateWrapper>
+      </div>
     </motion.div>
   );
 }

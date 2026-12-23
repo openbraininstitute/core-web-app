@@ -1,3 +1,5 @@
+import { describe, expect, it } from 'vitest';
+
 import Color from '@/services/brayns/common/utils/color';
 
 describe('Tfw.Color', () => {

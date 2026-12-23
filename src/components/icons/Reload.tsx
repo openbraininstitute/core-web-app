@@ -8,6 +8,7 @@ type ReloadIconProps = {
 export default function ReloadIcon({ className, style }: ReloadIconProps) {
   return (
     <svg
+      aria-hidden="true"
       className={className}
       style={style}
       width="14"

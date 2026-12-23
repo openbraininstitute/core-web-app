@@ -38,7 +38,10 @@ export function NotebookCountLink({
       size="lg"
       active={isActive}
       data-testid={`notebook-count-link-${extendedType}`}
-      className="group w-full shrink grow border-none text-base"
+      className={cn(
+        'group h-auto w-full shrink grow border-none py-3 text-base',
+        !isActive && 'bg-white shadow-none ring-1 ring-primary-9/10 ring-inset'
+      )}
     >
       <Link href={href} className="flex! w-full items-center justify-between!">
         <span className="font-bold text-current">{title}</span>

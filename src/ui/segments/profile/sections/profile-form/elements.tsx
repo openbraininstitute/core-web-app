@@ -63,7 +63,7 @@ export function XInput({
       : value;
 
   const plainClasses = cn(
-    'rounded-lg min-h-12 border-2! border-transparent! bg-transparent! p-0! font-bold tracking-wide text-primary-9! shadow-none!',
+    'rounded-lg min-h-12 border-2! border-x-0! border-transparent! bg-transparent! p-0! font-bold tracking-wide text-primary-9! shadow-none!',
     '[&_.ant-input]:m-0! [&_.ant-input]:px-0! [&_.ant-input]:py-0!',
     'transition-[border-color,box-shadow] duration-200 ease-in-out',
     'hover:border-transparent! hover:bg-transparent! hover:text-primary-9!',

@@ -17,6 +17,7 @@ function warnedTabs(paths: string[]) {
       selectedRootElement={ROOT}
       selectedMechanismsTab=""
       onSelectTab={() => {}}
+      value={null}
       errors={errors}
     />
   );

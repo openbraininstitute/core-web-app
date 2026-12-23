@@ -1,6 +1,7 @@
 export function CopyIcon({ iconColor, className }: { iconColor: string; className?: string }) {
   return (
     <svg
+      aria-hidden="true"
       width="10"
       height="10"
       viewBox="0 0 10 10"

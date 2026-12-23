@@ -69,7 +69,7 @@ export function NotebookPreviewThumbnail({ record }: { record: NotebookEntityLik
         width={PREVIEW_WIDTH}
         height={PREVIEW_HEIGHT}
         unoptimized
-        className="border-neutral-3 h-full border object-contain"
+        className="h-full object-contain"
       />
     );
   }
