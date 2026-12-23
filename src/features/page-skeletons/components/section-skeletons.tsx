@@ -6,7 +6,9 @@ import { Skeleton, SkeletonLine } from '@/ui/molecules/skeleton';
 import { cn } from '@/utils/css-class';
 
 const THREE = ['a', 'b', 'c'] as const;
-const TERMS = ['a', 'b', 'c', 'd', 'e', 'f'] as const;
+const TERMS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'] as const;
+const NOTEBOOK_ACTIONS = ['copy-id', 'download', 'readme', 'run'] as const;
+const NOTEBOOK_FIELDS = ['description', 'scale', 'contributors', 'institutions', 'date'] as const;
 
 export function NotebooksSkeleton() {
   return (
@@ -34,14 +36,25 @@ export function NotebookViewSkeleton() {
         <Skeleton className="mr-1 size-8 rounded-full" />
       </div>
       <div className="flex h-full max-h-[calc(100%-3.5rem)] min-h-0 gap-3 overflow-hidden pt-2">
-        <div className="flex w-1/5 shrink-0 flex-col gap-2 px-4 pt-6">
-          <Skeleton className="h-12 w-full rounded-full" />
-          <Skeleton className="h-12 w-full rounded-full" />
+        <div className="flex w-1/5 shrink-0 flex-col gap-2 px-3">
+          {NOTEBOOK_ACTIONS.map((action) => (
+            <Skeleton key={action} className="h-12 w-full rounded-full" />
+          ))}
         </div>
         <div className="min-h-0 w-4/5 pr-3">
-          <SkeletonLine className="text-sm" boneClassName="w-12" />
+          <SkeletonLine className="text-base" boneClassName="w-12" />
           <SkeletonLine className="mb-4 text-2xl" boneClassName="w-1/3" />
-          <Skeleton className="h-full w-full rounded-2xl" />
+          <div className="px-1">
+            <div className="mb-6 grid grid-cols-3 gap-x-12 gap-y-8 rounded-lg border border-neutral-2 p-6">
+              {NOTEBOOK_FIELDS.map((field) => (
+                <div key={field} className="text-base first:col-span-2">
+                  <SkeletonLine boneClassName="w-24" />
+                  <SkeletonLine boneClassName="w-2/3" />
+                </div>
+              ))}
+            </div>
+            <Skeleton className="h-screen w-full" />
+          </div>
         </div>
       </div>
     </div>
@@ -103,7 +116,7 @@ export function LearnSkeleton() {
       <div className="flex min-h-0 flex-1 flex-col gap-[18px] lg:grid lg:grid-cols-[min(514px,42%)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-x-[24px]">
         <div className="relative flex min-h-0 w-full min-w-0 flex-col gap-[8px] max-md:flex-1">
           <HexagonsSkeleton className="-mt-3 pt-3 pb-2 max-md:hidden [&>*]:w-[100px]" />
-          <div className={cn(listBox().box, 'overflow-hidden')}>
+          <div className={cn(listBox().box, 'overflow-hidden md:max-lg:min-h-screen')}>
             <div className="flex h-[38px] shrink-0 items-center rounded-full border border-rule bg-white px-[14px]">
               <SkeletonLine className="text-[13px]" boneClassName="w-52" />
             </div>
