@@ -135,7 +135,7 @@ export function EntityGridPicker({ multiple, onPick, onClose }: IEntityGridPicke
 
       <div className="min-h-0 flex-1">
         <DataNavContext value={nav}>
-          <DataInnerLayout className="m-0 h-full max-h-none w-full rounded-none border-0 bg-white px-3 pt-0">
+          <DataInnerLayout className="m-0 h-full max-h-none w-full bg-white px-3 pb-2">
             <ExploreDefaultContent
               dataKey={resolveDataKey({ projectId, section: AppUInterfaceSection.Data })}
             >

@@ -19,9 +19,9 @@ const SPECIES = ['a', 'b', 'c', 'd', 'e', 'f'] as const;
 
 function DataMenuSkeleton({ withAtlas }: { withAtlas: boolean }) {
   return (
-    <div className="-ml-2 h-full min-h-0 overflow-x-clip px-1 [grid-area:aside]">
+    <div className="-mx-2 h-full min-h-0 overflow-x-clip px-1 [grid-area:aside]">
       <div className="flex h-full flex-col">
-        <div className={cn('px-1 pt-1', withAtlas && 'pb-1')}>
+        <div className="px-1 pb-1">
           <div className="overflow-hidden rounded-3xl bg-white shadow-sm">
             {withAtlas && <div className="h-40 bg-primary-9 [@media(max-height:760px)]:h-28" />}
             <div className="flex h-12.5 items-center justify-between px-4">
@@ -92,7 +92,7 @@ export function DataAtlasSkeleton() {
 export function ListingSkeleton({ startClassNames }: { startClassNames: ReadonlyArray<string> }) {
   return (
     <div className="flex h-full min-h-0 w-full flex-col [grid-area:body]">
-      <GridToolbarSkeleton className="pb-3" startClassNames={startClassNames} />
+      <GridToolbarSkeleton className="px-0 pt-0 pb-3" startClassNames={startClassNames} />
       <div className={cn(BOX_CLASS, 'flex min-h-0 flex-1 flex-col overflow-hidden')}>
         <GridSkeleton className="min-h-0 flex-1" rows={6} rowClassName="h-[118px]" />
         <GridPagerSkeleton />

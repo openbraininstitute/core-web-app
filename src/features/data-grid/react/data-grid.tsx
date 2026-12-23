@@ -261,7 +261,7 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
   if (error && renderError) {
     return (
       <div className={cn('flex h-full min-h-0 flex-col', className)}>
-        <DataGridToolbar slots={toolbarSlots} className={framed ? 'pb-3' : undefined} />
+        <DataGridToolbar slots={toolbarSlots} className={framed ? 'px-0 pt-0 pb-3' : undefined} />
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
           {renderError(error)}
         </div>
@@ -352,7 +352,7 @@ export function DataGrid<Row>(props: IDataGridProps<Row>) {
       <DataGridToolbar
         slots={toolbarSlots}
         selection={selectionControls}
-        className={framed ? 'pb-3' : undefined}
+        className={framed ? 'px-0 pt-0 pb-3' : undefined}
         filters={
           <ActiveFiltersButton
             controller={controller}
