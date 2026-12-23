@@ -156,7 +156,7 @@ export function Profile({ data }: ProfileProps) {
       data-testid="profile-form-container"
       className="flex items-center justify-center"
     >
-      <section className="w-full rounded-2xl bg-white p-7">
+      <section className="w-full rounded-xl bg-white p-6">
         <Form
           id="profile-form"
           data-testid="profile-form"
@@ -176,7 +176,7 @@ export function Profile({ data }: ProfileProps) {
             '[&_.ant-form-item-explain-error]:pl-0.5! [&_.ant-form-item-explain-error]:select-none!'
           )}
         >
-          <div className="grid w-full min-w-0 grid-cols-1 gap-x-6 gap-y-4 p-4 md:grid-cols-2">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
             <Form.Item
               rules={[
                 {
@@ -427,7 +427,7 @@ export function Profile({ data }: ProfileProps) {
               Use this address as my billing address
             </Checkbox>
           </Form.Item>
-          <div className="relative mt-3 min-h-14">
+          <div className="relative mt-3 min-h-12">
             {isEditing ? (
               <div
                 key="profile-form-actions-edit"

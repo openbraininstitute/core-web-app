@@ -149,7 +149,7 @@ export function ProjectActivities({
   return (
     <div
       className={cn(
-        card ? 'border border-gray-200 rounded-2xl p-4' : 'border-none px-7',
+        card ? 'border border-gray-200 rounded-2xl p-4' : 'border-none',
         'w-full shadow-xs flex flex-col h-full overflow-hidden'
       )}
     >

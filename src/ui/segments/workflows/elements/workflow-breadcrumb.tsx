@@ -20,7 +20,7 @@ import type { KebabCase } from '@/utils/type';
 /**
  * single breadcrumb for every `/workflows/{activity}/new/{type}` page. The trail is resolved
  * from the workflow registry (explicit {@link IWorkflowDescriptor.breadcrumb}). Rendered in the
- * layout's `TopBar` start slot.
+ * listing's toolbar, or in the layout's `TopBar` while the listing has none.
  */
 export function WorkflowBreadcrumb() {
   const pathname = usePathname();

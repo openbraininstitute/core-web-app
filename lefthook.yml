@@ -3,7 +3,7 @@ pre-commit:
     check:
       priority: 1
       glob: "*.{css,js,ts,cjs,mjs,jsx,tsx,json,jsonc}"
-      run: pnpm exec biome check --formatter-enabled=true --write {staged_files}
+      run: pnpm exec biome check --formatter-enabled=true --write --no-errors-on-unmatched {staged_files}
       stage_fixed: true
     media-manifest:
       run: sh scripts/media/pre-commit.sh
