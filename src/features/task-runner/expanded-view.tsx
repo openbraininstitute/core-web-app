@@ -1,4 +1,5 @@
-import { get, lowerCase, upperFirst } from 'es-toolkit/compat';
+import { lowerCase, upperFirst } from 'es-toolkit';
+import { get } from 'es-toolkit/compat';
 
 import { ActivityStatus } from '@/api/entitycore/types/entities/task-activity';
 import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
@@ -16,7 +17,7 @@ import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
 
 export function getParamLabel(param: string) {
   // e.g. "initialize.random_seed" -> "Random seed"
-  return upperFirst(lowerCase(param.split('.').at(-1)));
+  return upperFirst(lowerCase(param.split('.').at(-1) ?? ''));
 }
 
 export function getParamTitle(param: string) {
