@@ -141,7 +141,7 @@ export function WalkthroughsIndex({
       {WALKTHROUGHS.length === 0 && (
         <p className="text-neutral-4 p-[12px] text-[13px]">No walkthroughs yet.</p>
       )}
-      <ul className="secondary-scrollbar -mr-[6px] flex min-h-0 flex-col gap-[9px] overflow-y-auto pr-[6px]">
+      <ul className={cn(lb.list, 'flex flex-col gap-[9px]')}>
         {WALKTHROUGHS.map((w) => {
           const on = w.id === selected?.id;
           return (
@@ -442,7 +442,7 @@ export function WalkthroughCard({
                       className={cn(
                         'flex h-full flex-col gap-[2px] rounded-[12px] border p-[8px] transition-[border-color,background-color,box-shadow] duration-300',
                         on
-                          ? 'border-primary-8 bg-primary-0 shadow-[0_8px_20px_-10px_color-mix(in_srgb,var(--color-primary-9)_45%,transparent)]'
+                          ? 'border-primary-8 bg-primary-0 shadow-[0_8px_10px_-10px_color-mix(in_srgb,var(--color-primary-9)_45%,transparent)]'
                           : 'border-neutral-1 hover:border-neutral-2 bg-white'
                       )}
                     >

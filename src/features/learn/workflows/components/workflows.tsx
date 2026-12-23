@@ -58,7 +58,7 @@ export function WorkflowsIndex({
             .otherwise(() => 'obi-one could not be reached.')}
         </p>
       ) : (
-        <ul className="secondary-scrollbar -mr-[6px] flex min-h-0 flex-col gap-[9px] overflow-y-auto pr-[6px]">
+        <ul className={cn(lb.list, 'flex flex-col gap-[9px]')}>
           {shown.map((c) => {
             const on = c.id === selected?.id;
             const dictionaries = c.sections.filter((s) => s.kind === 'block_dictionary').length;
