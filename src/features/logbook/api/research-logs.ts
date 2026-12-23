@@ -103,6 +103,7 @@ export function useCreateLog(project: WorkspaceContext) {
   });
 }
 
+/** Shows the answer at once, then reads again: that drops a read begun before the change, which holds the old values. */
 export function useUpdateLog(project: WorkspaceContext) {
   const client = useQueryClient();
   return useMutation({
@@ -119,6 +120,8 @@ export function useUpdateLog(project: WorkspaceContext) {
         { queryKey: keyBuilderLogbook.logs(project.projectId) },
         eachPage((logs) => logs.map((log) => (log.id === updated.id ? updated : log)))
       );
+      void client.invalidateQueries({ queryKey: researchLogQuery(project, updated.id).queryKey });
+      void client.invalidateQueries({ queryKey: keyBuilderLogbook.logs(project.projectId) });
     },
   });
 }
