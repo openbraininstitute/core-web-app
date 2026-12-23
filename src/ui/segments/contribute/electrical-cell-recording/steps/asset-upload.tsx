@@ -117,7 +117,7 @@ export function AssetUpload({
       setState((prev) => ({
         ...prev,
         files: [...prev.files, ...validFiles],
-        errors: localErrors,
+        errors: [...prev.errors, ...localErrors],
       }));
 
       setResolveNWBFileLoading(false);

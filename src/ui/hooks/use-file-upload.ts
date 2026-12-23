@@ -65,14 +65,6 @@ export type FileUploadActions = {
   };
 };
 
-async function runThen(run: () => void | Promise<void>, end: () => void): Promise<void> {
-  try {
-    await run();
-  } finally {
-    end();
-  }
-}
-
 export const useFileUpload = (
   options: FileUploadOptions = {}
 ): [FileUploadState, FileUploadActions] => {
@@ -255,11 +247,9 @@ export const useFileUpload = (
 
       if (validFiles.length > 0) {
         const count = validFiles.length;
+        const check = Promise.resolve(onFilesAdded?.(validFiles, setState));
         setChecking((prev) => prev + count);
-        void runThen(
-          () => onFilesAdded?.(validFiles, setState),
-          () => setChecking((prev) => prev - count)
-        );
+        void check.finally(() => setChecking((prev) => prev - count));
       } else if (errors.length > 0) {
         onError?.(errors);
         setState((prev) => ({
