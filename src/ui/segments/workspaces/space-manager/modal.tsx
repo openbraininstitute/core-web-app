@@ -550,7 +550,7 @@ export function WorkspaceManagerModal({
           <main
             className={cn(
               'secondary-scrollbar -mr-3 flex min-h-0 flex-1 flex-col overflow-y-auto pr-[calc(0.75rem-5px)] [scrollbar-gutter:stable]',
-              { 'mt-3': !isNewProject }
+              { 'mt-3': !isNewProject, 'pb-3': footer }
             )}
             data-testid="workspace-manager-modal-main"
             id="workspace-manager-modal-main"
@@ -559,7 +559,9 @@ export function WorkspaceManagerModal({
           </main>
         </ViewTransition>
 
-        {footer}
+        {footer && (
+          <div className="border-rule -mx-3 shrink-0 border-t px-3 pt-3 pb-px">{footer}</div>
+        )}
       </div>
     </Modal>
   );

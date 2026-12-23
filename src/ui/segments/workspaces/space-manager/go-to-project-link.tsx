@@ -36,7 +36,7 @@ export function GoToProjectLink({ targetVirtualLabId, targetProjectId, onNavigat
       rounded
       size="responsive"
       className={cn(
-        'bg-primary-9 mt-3 flex w-full shrink-0',
+        'bg-primary-9 flex w-full shrink-0',
         'justify-between px-6! text-base! shadow-none hover:bg-primary-9/90'
       )}
     >
