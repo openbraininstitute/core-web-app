@@ -401,6 +401,8 @@ export interface IDiff {
 }
 
 export interface IPausableSocket {
+  /** Read when a close ends: true connects again. */
+  shouldConnect: boolean;
   readonly status: WebSocketStatus;
   connect(): Promise<unknown>;
   disconnect(): void;
