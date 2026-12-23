@@ -49,9 +49,7 @@ export function reducer(state: IGridState, action: TGridAction): IGridState {
         ? state
         : { ...state, filters: {}, page: 1, selection: [], expanded: [] };
     case GridActionType.SetSort:
-      return isEqual(state.sort, action.sort)
-        ? state
-        : { ...state, sort: action.sort, page: 1, expanded: [] };
+      return { ...state, sort: action.sort, page: 1, expanded: [] };
     case GridActionType.ToggleSort:
       return {
         ...state,
