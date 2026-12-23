@@ -37,7 +37,7 @@ export type FileUploadOptions = {
   onFilesAdded?: (
     addedFiles: FileWithPreview[],
     setState: React.Dispatch<React.SetStateAction<FileUploadState>>
-  ) => void;
+  ) => void | Promise<void>;
   onError?: (errors: string[]) => void;
 };
 
@@ -65,6 +65,14 @@ export type FileUploadActions = {
   };
 };
 
+async function runThen(run: () => void | Promise<void>, end: () => void): Promise<void> {
+  try {
+    await run();
+  } finally {
+    end();
+  }
+}
+
 export const useFileUpload = (
   options: FileUploadOptions = {}
 ): [FileUploadState, FileUploadActions] => {
@@ -89,6 +97,8 @@ export const useFileUpload = (
     isDragging: false,
     errors: [],
   });
+
+  const [checking, setChecking] = useState(0);
 
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -191,19 +201,17 @@ export const useFileUpload = (
 
       setState((prev) => ({ ...prev, errors: [] }));
 
-      if (!multiple) {
-        clearFiles();
-      }
-
-      if (
-        multiple &&
-        maxFiles !== Number.POSITIVE_INFINITY &&
-        state.files.length + newFilesArray.length > maxFiles
-      ) {
-        errors.push(messages.MaxFilesExceeded.replace('$$', maxFiles.toString()));
+      const limit = multiple ? maxFiles : 1;
+      const occupied = checking + (multiple ? state.files.length : 0);
+      if (occupied + newFilesArray.length > limit) {
+        errors.push(messages.MaxFilesExceeded.replace('$$', limit.toString()));
         onError?.(errors);
         setState((prev) => ({ ...prev, errors }));
         return;
+      }
+
+      if (!multiple) {
+        clearFiles();
       }
 
       const validFiles: FileWithPreview[] = [];
@@ -216,7 +224,7 @@ export const useFileUpload = (
           );
 
           if (isDuplicate) {
-            return;
+            continue;
           }
         }
 
@@ -246,7 +254,12 @@ export const useFileUpload = (
       }
 
       if (validFiles.length > 0) {
-        onFilesAdded?.(validFiles, setState);
+        const count = validFiles.length;
+        setChecking((prev) => prev + count);
+        void runThen(
+          () => onFilesAdded?.(validFiles, setState),
+          () => setChecking((prev) => prev - count)
+        );
       } else if (errors.length > 0) {
         onError?.(errors);
         setState((prev) => ({
@@ -268,6 +281,7 @@ export const useFileUpload = (
       createPreview,
       generateUniqueId,
       clearFiles,
+      checking,
       onFilesAdded,
       onError,
     ]
