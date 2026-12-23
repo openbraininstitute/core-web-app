@@ -8,6 +8,8 @@ export const GRID_COLOR = '#f1f5f9';
 export const OTHER_COLOR = '#cbd5e1';
 /** Means grouped by another property than the colours': not a colour of their own, but ink. */
 export const MEAN_INK = '#334155';
+/** How long a click waits to see if it is half of a double click. */
+export const DOUBLE_CLICK_MS = 300;
 
 export const BASE_LAYOUT: Partial<Layout> = {
   autosize: true,
