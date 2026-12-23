@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=./schema.json
+# How to write this file: src/features/learn/walkthroughs/README.md
+title: Start a workflow
+description: Simulate a single neuron. Choose the workflow, pick a neuron, add a stimulus and a recording, and generate.
+page: home
+sections: [workflows]
+steps:
+  - title: Open Workflows
+    actions:
+      - action: click
+        target: Workflows
+        description: Click **Workflows** in the bar at the top.
+      - action: click
+        target: Simulate
+        description: Under *Start a new workflow*, click **Simulate**.
+
+  - title: Select the workflow type
+    actions:
+      - action: click
+        target: { id: workflow-type-me-model-circuit-simulation }
+        title: Click Single neuron
+
+  - title: Pick a neuron
+    actions:
+      - action: click
+        target: { selector: '.ag-center-cols-container .ag-row[row-index="0"]' }
+        title: Click a neuron
+        description: Its details open on the right.
+
+  - title: Press Use model
+    actions:
+      - action: click
+        target: Use model
+
+  - title: Add a stimulus
+    actions:
+      - action: click
+        target: Add stimulus
+        description: Click the **+** beside *Stimuli*.
+      - action: click
+        target: Constant current clamp (relative)
+        title: Choose Constant current clamp (relative)
+
+  - title: Set the stimulus
+    actions:
+      - action: point
+        target: Duration
+        title: Set how long it lasts
+        description: In milliseconds.
+      - action: point
+        target: Percentage of threshold current
+        title: Set how strong it is
+        description: As a percentage of the neuron's **threshold current**.
+
+  - title: Add a recording
+    actions:
+      - action: click
+        target: Add recording
+        description: Click the **+** beside *Recordings*.
+      - action: click
+        target: Soma voltage recording (full experiment)
+        title: Choose Soma voltage recording (full experiment)
+
+  - title: Generate
+    actions:
+      - action: click
+        target: Generate simulation(s)
+        title: Click Generate simulation(s)
+
+  - title: Name your campaign
+    actions:
+      - action: type
+        target: Campaign name
+        value: My first single neuron simulation
+        title: Give it a name
+      - action: type
+        target: Description
+        inside: Name your campaign
+        value: A constant current, recorded at the soma.
+        title: Describe it
+      - action: point
+        target: Generate simulation(s)
+        inside: Name your campaign
+        description: |
+          Click **Generate simulation(s)**.
+          The *Simulations* tab opens, ready for you to launch them.

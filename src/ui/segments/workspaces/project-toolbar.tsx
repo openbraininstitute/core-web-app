@@ -13,6 +13,7 @@ import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { config } from '@/config';
 import { WorkspaceMainPages } from '@/constants';
 import { logbookFlag, useFlag } from '@/features/feature-flags';
+import { WalkthroughsMenu } from '@/features/learn/walkthroughs/components/walkthroughs-menu';
 import { useIsProjectAccessGranted } from '@/ui/hooks/use-project-access';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
@@ -193,6 +194,7 @@ export function ProjectToolbar() {
       <div className="flex min-w-0 flex-1 basis-0 items-center justify-end max-md:h-14 max-md:flex-none">
         <HydrateWrapper>
           <Wallet />
+          <WalkthroughsMenu />
           <ToolbarTooltip label="Send Feedback">
             <Button
               variant="icon"

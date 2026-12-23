@@ -349,12 +349,13 @@ export function SpaceSwitcher({ className }: Props) {
   return (
     <div
       className={cn('relative flex max-w-full min-w-0 items-start justify-center gap-1.5', {
+        'z-50 justify-start md:mt-2 md:self-start': isExpanded,
         'z-1001': boardModalOpen,
       })}
     >
       <div
         id="workspace-switcher"
-        className={cn('relative', className)}
+        className={cn('relative', className, { 'md:min-w-[26rem]': isExpanded })}
         ref={dropdownRef}
         {...{ [DISMISSABLE_ATTRIBUTE]: '' }}
       >
@@ -364,7 +365,7 @@ export function SpaceSwitcher({ className }: Props) {
           className={cn(
             'relative flex h-10 w-full items-center gap-1.5 pl-2 pr-4 text-sm transition-all duration-150 ease-out',
             {
-              'border-neutral-2 h-16! rounded-2xl rounded-b-none border border-b-0 bg-white shadow-2xl':
+              'border-neutral-2 h-14! rounded-t-2xl border border-b-0 bg-white pr-5 pl-3':
                 isExpanded,
             },
             {
@@ -443,7 +444,7 @@ export function SpaceSwitcher({ className }: Props) {
                   type="button"
                   aria-label="Close workspace panel"
                   data-testid="toggle-workspace-panel"
-                  className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-full"
+                  className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-full"
                   onClick={collapsePanel}
                 >
                   <RiArrowUpSLine className="text-primary-9 size-5" />
@@ -462,24 +463,20 @@ export function SpaceSwitcher({ className }: Props) {
               exit={{ opacity: 0, scaleY: 0.95 }}
               transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
               className={cn(
-                'border-neutral-2 absolute top-full left-0 z-50 w-full overflow-hidden md:min-w-[26rem] rounded-tr-lg rounded-b-2xl border border-t-0 bg-white',
-                'flex flex-col pt-1 pb-2 shadow-2xl',
-                'h-full max-h-[calc(100vh-5.5rem)] min-h-[calc(100vh-5.5rem)]',
-                'max-md:fixed max-md:inset-x-2 max-md:top-14 max-md:h-[70vh] max-md:min-h-0 max-md:w-auto',
-                { 'rounded-t-none': isExpanded }
+                'border-neutral-2 absolute top-full left-0 z-50 w-full overflow-hidden rounded-b-2xl border border-t-0 bg-white',
+                'flex h-[calc(100vh-4.5rem)] flex-col shadow-2xl',
+                'max-md:fixed max-md:inset-x-2 max-md:top-14 max-md:h-[70vh] max-md:w-auto'
               )}
             >
               {/* list of user labs */}
-              <div className="secondary-scrollbar flex max-h-[calc(100vh-7rem)] flex-col gap-1.5 overflow-y-auto rounded-md bg-white py-2">
+              <div className="secondary-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-white pt-1 max-md:pt-3 pr-[calc(0.75rem-5px)] pb-3 pl-3 [scrollbar-gutter:stable]">
                 {labs?.map((lab, index) => (
                   <motion.div
                     key={lab.id}
                     initial={{ opacity: 0, y: -5 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.02, duration: 0.1 }}
-                    className={cn('flex flex-col gap-2 last:border-b-0', {
-                      'rounded-t-none': isExpanded,
-                    })}
+                    className="flex flex-col"
                   >
                     <Item
                       key={lab.id}
@@ -500,7 +497,7 @@ export function SpaceSwitcher({ className }: Props) {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.05, duration: 0.1 }}
-                className="border-gray-100 mt-auto grid w-full grid-cols-2 gap-2 border-t p-4 pb-2"
+                className="border-rule grid w-full shrink-0 grid-cols-2 gap-2 border-t p-3"
               >
                 <GhostRoundedIconButton
                   type="button"
@@ -514,7 +511,7 @@ export function SpaceSwitcher({ className }: Props) {
                     )
                   }
                   size="responsive"
-                  className="shrink-0 sm:max-w-[min(100%,14rem)]"
+                  className="min-w-0"
                   classNames={{
                     label: 'text-base font-semibold text-primary-9',
                     iconWrapper: 'border-neutral-2/80',
