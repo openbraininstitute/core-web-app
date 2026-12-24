@@ -30,7 +30,7 @@ export function RegionHeader({
         rounded
         variant="icon"
         data-testid="region-world-leave"
-        className="self-start border border-white/20 text-white hover:bg-white/10 focus-visible:ring-primary-3/60"
+        className="self-start border border-(--brain-ink)/20 text-(--brain-ink) hover:bg-(--brain-ink)/10 focus-visible:ring-(--brain-accent)/60"
         onClick={onLeave}
       >
         <ArrowLeftOutlined />
@@ -41,11 +41,11 @@ export function RegionHeader({
         {path.length > 0 && (
           <nav aria-label="Parent regions" className="-ml-1.5 flex flex-wrap items-center">
             {path.map((parent, index) => (
-              <span key={parent.id} className="flex items-center text-sm text-white/60">
+              <span key={parent.id} className="flex items-center text-sm text-(--brain-ink)/60">
                 <Button
                   type="button"
                   variant="icon"
-                  className="h-7 px-1.5 py-0 font-normal text-white/70 hover:text-white focus-visible:ring-primary-3/60"
+                  className="h-7 px-1.5 py-0 font-normal text-(--brain-ink)/70 hover:text-(--brain-ink) focus-visible:ring-(--brain-accent)/60"
                   onClick={() => onTravel(parent)}
                 >
                   {index > 0 ? parent.name : 'Whole brain'}
@@ -55,7 +55,7 @@ export function RegionHeader({
             ))}
           </nav>
         )}
-        <h1 className="flex items-start gap-3 text-4xl leading-tight font-semibold tracking-tight text-balance text-white">
+        <h1 className="flex items-start gap-3 text-4xl leading-tight font-semibold tracking-tight text-balance text-(--brain-ink)">
           <span
             aria-hidden
             className="mt-3.5 size-4 shrink-0 rounded-full"
@@ -69,8 +69,8 @@ export function RegionHeader({
         <dl className="flex flex-wrap gap-x-10 gap-y-3">
           {facts.map(({ label, value }) => (
             <div key={label} className="flex flex-col-reverse">
-              <dt className="text-sm text-white/60">{label}</dt>
-              <dd className="text-2xl font-semibold text-white tabular-nums">{value}</dd>
+              <dt className="text-sm text-(--brain-ink)/60">{label}</dt>
+              <dd className="text-2xl font-semibold text-(--brain-ink) tabular-nums">{value}</dd>
             </div>
           ))}
         </dl>
@@ -87,7 +87,7 @@ export function RegionHeader({
               type="button"
               rounded
               variant="icon"
-              className="h-8 border border-white/15 px-3 py-0 font-normal text-white/85 hover:border-white/40 hover:text-white focus-visible:ring-primary-3/60"
+              className="h-8 border border-(--brain-ink)/15 px-3 py-0 font-normal text-(--brain-ink)/85 hover:border-(--brain-ink)/40 hover:text-(--brain-ink) focus-visible:ring-(--brain-accent)/60"
               onClick={() => onTravel(child)}
             >
               <span

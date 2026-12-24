@@ -11,6 +11,8 @@ import { useRegionRecords } from '@/features/region-world/hooks/use-region-data'
 import { PreviewThumbnail } from '@/features/thumbnail/preview';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
+import { PanelState } from '@/ui/molecules/panel-state';
+import { PanelStatus } from '@/ui/molecules/panel-state/constants';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { buildDataUrl } from '@/ui/segments/explore/browse-link';
 import { formatCount } from '@/utils/format';
@@ -56,23 +58,17 @@ export function RegionRecords({ regionId, type }: { regionId: string; type: IReg
         .with({ isPending: true }, () => (
           <div aria-hidden className="grid grid-cols-2 gap-2 @xl/world:grid-cols-3">
             {PLACEHOLDERS.slice(0, type.count).map((key) => (
-              <Skeleton key={key} className="h-20 rounded-2xl bg-white/10" />
+              <Skeleton key={key} className="h-20 rounded-2xl bg-(--brain-ink)/10" />
             ))}
           </div>
         ))
         .with({ isError: true }, () => (
-          <p role="alert" className="flex items-center gap-3 text-sm text-white">
-            These records could not load.
-            <Button
-              type="button"
-              rounded
-              variant="outline"
-              size="sm"
-              onClick={() => void records.refetch()}
-            >
-              Try again
-            </Button>
-          </p>
+          <PanelState
+            className="text-(--brain-ink)"
+            status={PanelStatus.Failed}
+            title="These records could not load."
+            onRetry={() => void records.refetch()}
+          />
         ))
         .with({ data: P.nonNullable }, ({ data }) => (
           <ul className="grid grid-cols-2 gap-2 @xl/world:grid-cols-3">
@@ -85,7 +81,7 @@ export function RegionRecords({ regionId, type }: { regionId: string; type: IReg
                     dataType: type.type,
                   })}
                   data-testid="region-world-record"
-                  className="flex h-full flex-col gap-2 rounded-2xl border border-white/12 bg-white/5 p-2 text-white transition-colors duration-150 hover:border-white/35 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-primary-3"
+                  className="flex h-full flex-col gap-2 rounded-2xl border border-(--brain-ink)/12 bg-(--brain-ink)/5 p-2 text-(--brain-ink) transition-colors duration-150 hover:border-(--brain-ink)/35 hover:bg-(--brain-ink)/10 hover:text-(--brain-ink) focus-visible:outline-2 focus-visible:outline-(--brain-accent)"
                 >
                   <RecordPicture record={record} />
                   <span className="line-clamp-2 px-2 py-1 text-sm break-words">
@@ -101,7 +97,7 @@ export function RegionRecords({ regionId, type }: { regionId: string; type: IReg
         asChild
         rounded
         variant="icon"
-        className="self-start border border-white/20 text-white hover:border-white/40 hover:bg-white/10 hover:text-white focus-visible:ring-primary-3/60"
+        className="self-start border border-(--brain-ink)/20 text-(--brain-ink) hover:border-(--brain-ink)/40 hover:bg-(--brain-ink)/10 hover:text-(--brain-ink) focus-visible:ring-(--brain-accent)/60"
       >
         <Link
           data-testid="region-world-see-all"

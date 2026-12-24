@@ -137,7 +137,7 @@ export function RegionWorld({
         className={cn('@container/world overflow-y-auto overscroll-contain', className)}
         style={{
           backgroundImage: accent
-            ? `linear-gradient(var(--world-way), transparent, color-mix(in oklab, ${accent} 26%, var(--color-primary-10)) var(--world-fade))`
+            ? `linear-gradient(var(--world-way), transparent, color-mix(in oklab, ${accent} var(--brain-tint), var(--brain-pane)) var(--world-fade))`
             : undefined,
         }}
       >

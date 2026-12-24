@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
+import { CALM } from '@/features/brain-atlas-viewer/constants';
+
 import type { ISharedUniforms } from '@/features/brain-atlas-viewer/engine/materials';
 import type { ICellVolume } from '@/features/brain-atlas-viewer/types';
 
@@ -21,6 +23,7 @@ uniform float uCut;
 uniform float uGlow;
 uniform float uDensity;
 uniform float uSteps;
+uniform float uCalm;
 varying vec2 vUv;
 
 vec3 worldAt( vec2 uv, float depth ) {
@@ -29,6 +32,18 @@ vec3 worldAt( vec2 uv, float depth ) {
 }
 float jitter( vec2 p ) {
 	return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) );
+}
+vec3 calm( vec3 color ) {
+	float high = max( color.r, max( color.g, color.b ) ), low = min( color.r, min( color.g, color.b ) );
+	float chroma = high - low, lightness = 0.5 * ( high + low );
+	if ( chroma < 0.004 ) return color;
+	float hue = high == color.r ? mod( ( color.g - color.b ) / chroma, 6.0 )
+		: high == color.g ? ( color.b - color.r ) / chroma + 2.0 : ( color.r - color.g ) / chroma + 4.0;
+	float saturation = min( ${CALM.saturation}, chroma / max( 1.0 - abs( 2.0 * lightness - 1.0 ), 0.001 ) );
+	float at = ( ${CALM.hue.toFixed(1)} + hue / 6.0 * ${CALM.span.toFixed(1)} ) / 360.0;
+	lightness = ${CALM.darkest} + ${CALM.lightness} * lightness + ${CALM.contrast} * sin( hue / 3.0 * 6.2831853 );
+	vec3 pure = clamp( abs( mod( at * 6.0 + vec3( 0.0, 4.0, 2.0 ), 6.0 ) - 3.0 ) - 1.0, 0.0, 1.0 );
+	return lightness + saturation * ( pure - 0.5 ) * ( 1.0 - abs( 2.0 * lightness - 1.0 ) );
 }
 void main() {
 	vec3 far = worldAt( vUv, 1.0 );
@@ -58,7 +73,7 @@ void main() {
 			float toLight = texture( uCells, uvw + uLight * uVoxel * 2.5 ).a;
 			float lit = 0.55 + 2.4 * clamp( cell.a - toLight + 0.28, 0.0, 1.0 );
 			float opacity = 1.0 - exp( - cell.a * sqrt( cell.a ) * uDensity * stride );
-			vec3 color = pow( cell.rgb, vec3( 2.2 ) );
+			vec3 color = pow( uCalm > 0.5 ? calm( cell.rgb ) : cell.rgb, vec3( 2.2 ) );
 			color = mix( vec3( dot( color, vec3( 0.2126, 0.7152, 0.0722 ) ) ), color, 1.35 );
 			color /= 0.35 + 1.3 * dot( max( color, 0.0 ), vec3( 0.2126, 0.7152, 0.0722 ) );
 			light += through * opacity * max( color, 0.0 ) * lit * uGlow;
@@ -100,6 +115,7 @@ export class CellLight {
         uGlow: { value: 0 },
         uDensity: { value: 1 },
         uSteps: { value: STILL_STEPS },
+        uCalm: { value: 0 },
       },
     });
     this.quad = new FullScreenQuad(this.material);
@@ -111,6 +127,10 @@ export class CellLight {
 
   set glow(value: number) {
     this.material.uniforms.uGlow.value = value;
+  }
+
+  set isCalm(value: boolean) {
+    this.material.uniforms.uCalm.value = value ? 1 : 0;
   }
 
   setCells(volume: ICellVolume | null) {

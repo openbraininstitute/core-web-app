@@ -9,6 +9,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 
 import { Loader } from '@/components/loader';
 import { config } from '@/config';
+import { useBrainBackground } from '@/features/brain-atlas-viewer/hooks/use-brain-background';
 import { MiniBrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/mini-brain-atlas-viewer-gltf';
 import { storedBrainOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { useAtlasViewer } from '@/features/brain-atlas-viewer/use-atlas-viewer';
@@ -31,9 +32,9 @@ import type { SpeciesRuntimeHierarchy } from '@/features/brain-atlas-viewer/all-
 
 /** The card holding the atlas and the selector under it, edged like the entity selector. */
 const CARD_CLASS = cn('mx-1 mb-1 shrink-0 rounded-3xl', CARD_EDGE_CLASS);
-/** The navy atlas box at the top of the card, shorter on short screens. */
+/** The atlas box at the top of the card, shorter on short screens. */
 const ATLAS_BOX_CLASS =
-  'bg-primary-9 relative h-40 shrink-0 overflow-hidden rounded-t-3xl [@media(max-height:760px)]:h-28';
+  'relative h-40 shrink-0 overflow-hidden rounded-t-3xl [@media(max-height:760px)]:h-28';
 
 /** Back to the big atlas, with the same query. */
 function AtlasExpandLink({ href }: { href: string }) {
@@ -44,7 +45,7 @@ function AtlasExpandLink({ href }: { href: string }) {
           href={href}
           data-testid="mini-atlas-open"
           aria-label="Open the 3D atlas"
-          className="focus-visible:ring-primary-6 absolute top-2 left-2 z-20 flex size-8 items-center justify-center rounded-full bg-white/10 outline-none transition-[background-color,transform] duration-150 ease-out hover:bg-white/20 focus-visible:ring-2 active:scale-[0.94]"
+          className="focus-visible:ring-primary-6 absolute top-2 left-2 z-20 flex size-8 items-center justify-center rounded-full bg-primary-10/50 outline-none transition-[background-color,transform] duration-150 ease-out hover:bg-primary-10/70 focus-visible:ring-2 active:scale-[0.94]"
         >
           <Image src="/images/svg/atlas-expand.svg" alt="" width={14} height={14} />
         </Link>
@@ -134,6 +135,7 @@ function AllSpeciesBrains() {
 export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const { viewer, error: viewerError } = useAtlasViewer();
+  const { settings: background } = useBrainBackground();
   const { virtualLabId, projectId } = useWorkspace();
   const searchParams = useSearchParams();
   const isAllSpeciesMode = useAtomValue(speciesSelectionModeAtom) === SpeciesSelectionMode.All;
@@ -161,7 +163,7 @@ export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactN
         <div
           id="mini-atlas-all"
           data-testid="mini-atlas-all"
-          className={cn(ATLAS_BOX_CLASS, 'isolate')}
+          className={cn(ATLAS_BOX_CLASS, 'bg-primary-9 isolate')}
         >
           <AllSpeciesBrains />
           <AtlasExpandLink href={atlasHref} />
@@ -184,7 +186,11 @@ export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactN
   return (
     <div className={CARD_CLASS}>
       <AtlasMorph view="mini">
-        <div id="mini-atlas" data-testid="mini-atlas" className={cn(ATLAS_BOX_CLASS, 'group')}>
+        <div
+          id="mini-atlas"
+          data-testid="mini-atlas"
+          className={cn(background.surface, ATLAS_BOX_CLASS, 'group bg-(--brain-backdrop)')}
+        >
           {/* the picture stands in for a viewer that failed to load or to draw */}
           {hasAtlas && !viewerError ? (
             <ErrorBoundary
@@ -205,7 +211,7 @@ export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactN
                   <Loader className="text-neutral-3" />
                 </div>
               )}
-              <span className="pointer-events-none absolute right-3 bottom-2 text-xs text-white/60 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+              <span className="pointer-events-none absolute right-3 bottom-2 text-xs text-(--brain-ink)/60 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
                 Drag to rotate
               </span>
             </ErrorBoundary>

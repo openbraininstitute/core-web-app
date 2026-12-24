@@ -2,11 +2,12 @@
 
 import { ErrorBoundary } from 'react-error-boundary';
 
-import { withErrorConfig } from '@/components/GenericErrorFallback';
 import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
 import { useHierarchyRuntimeMetadataQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
 import { SPECIES_TAXONOMY_IDS } from '@/features/brain-region-hierarchy/types';
 import { CellCompositionMETypeTree } from '@/features/cell-composition/elements/m-e-type-tree';
+import { PanelState } from '@/ui/molecules/panel-state';
+import { PanelStatus } from '@/ui/molecules/panel-state/constants';
 
 export function CellCompositionExplorer() {
   const {
@@ -23,12 +24,18 @@ export function CellCompositionExplorer() {
 
   return (
     <ErrorBoundary
-      FallbackComponent={withErrorConfig({
-        customError: 'failed to load cell composition',
-        showButtons: false,
-      })}
+      fallbackRender={({ resetErrorBoundary }) => (
+        <PanelState
+          hasRows
+          className="text-(--brain-ink)"
+          status={PanelStatus.Failed}
+          title="The neuron counts could not be shown"
+          description="The 3D brain still works."
+          onRetry={resetErrorBoundary}
+        />
+      )}
     >
-      <div className="absolute top-0 right-0 flex h-full w-full flex-col gap-2 px-4 py-4 text-white">
+      <div className="absolute top-0 right-0 flex h-full w-full flex-col gap-2 px-4 py-4 text-(--brain-ink)">
         <CellCompositionMETypeTree />
       </div>
     </ErrorBoundary>

@@ -1,5 +1,6 @@
 import { ArrowRightOutlined, CloseOutlined } from '@ant-design/icons';
 
+import { WHOLE_BRAIN_COLOR } from '@/features/brain-atlas-viewer/constants';
 import { Button } from '@/ui/molecules/button';
 
 import type { IBrainPart } from '@/features/brain-atlas-viewer/types';
@@ -19,7 +20,7 @@ export function RegionBar({ region, onLeave, onExplore, exploresWhole }: IRegion
     <div
       key={region.id}
       data-testid="brain-region-bar"
-      className="flex max-w-full items-center gap-2 rounded-full border border-white/20 bg-primary-10/80 p-1.5 text-white backdrop-blur-md transition-[opacity,translate] duration-300 ease-out-expo starting:translate-y-2 starting:opacity-0"
+      className="flex max-w-full items-center gap-2 rounded-full border border-(--brain-ink)/20 bg-(--brain-pane)/80 p-1.5 text-(--brain-ink) backdrop-blur-md transition-[opacity,translate] duration-300 ease-out-expo starting:translate-y-2 starting:opacity-0"
     >
       {onLeave && (
         <Button
@@ -29,7 +30,7 @@ export function RegionBar({ region, onLeave, onExplore, exploresWhole }: IRegion
           size="sm"
           aria-label="Back to the whole brain"
           title="Back to the whole brain"
-          className="hover:bg-white/15 focus-visible:ring-primary-3/60"
+          className="hover:bg-(--brain-ink)/15 focus-visible:ring-(--brain-accent)/60"
           onClick={onLeave}
         >
           <CloseOutlined />
@@ -38,7 +39,7 @@ export function RegionBar({ region, onLeave, onExplore, exploresWhole }: IRegion
       <span
         aria-hidden
         className="ml-2 size-2.5 shrink-0 rounded-full"
-        style={{ backgroundColor: region.color }}
+        style={{ backgroundColor: onLeave ? region.color : WHOLE_BRAIN_COLOR }}
       />
       <span className="min-w-0 truncate text-sm font-medium">
         {onLeave ? region.name : 'Whole brain'}
@@ -49,7 +50,7 @@ export function RegionBar({ region, onLeave, onExplore, exploresWhole }: IRegion
         variant="outline"
         size="sm"
         data-testid="brain-region-explore"
-        className="ml-1 border-transparent hover:bg-primary-1 hover:text-primary-9"
+        className="ml-1 border-transparent bg-(--brain-ink) text-(--brain-pane) hover:bg-(--brain-ink)/85 hover:text-(--brain-pane)"
         onClick={onExplore}
       >
         {onLeave && (exploresWhole ? 'Explore whole brain' : 'Explore region')}

@@ -1,10 +1,13 @@
 import { SPECIES_TAXONOMY_IDS } from '@/features/brain-region-hierarchy/types';
+import { cn } from '@/utils/css-class';
 
 import type {
   IAtlasPresentation,
+  IBackgroundSettings,
   ILookSettings,
   IMetricSettings,
   IPartBudget,
+  TBrainBackground,
   TBrainLook,
   TDetailLevel,
   TRegionMetric,
@@ -15,6 +18,7 @@ export const DetailLevel = { Full: 'full', Preview: 'preview' } as const;
 export const Hemisphere = { Closed: 'closed', Outer: 'outer', All: 'all' } as const;
 
 export const BrainLook = {
+  Calm: 'calm',
   Atlas: 'atlas',
   Tissue: 'tissue',
   Grayscale: 'grayscale',
@@ -22,16 +26,30 @@ export const BrainLook = {
   Print: 'print',
 } as const;
 
-export const ColorTone = { Own: 'own', Tint: 'tint', Gray: 'gray' } as const;
+export const ColorTone = { Own: 'own', Calm: 'calm', Tint: 'tint', Gray: 'gray' } as const;
 
 export const RegionMetric = { None: 'none', Volume: 'volume', Density: 'density' } as const;
 
 export const NO_VALUE_COLOR = '#6B7687';
 
 export const LOOKS: Record<TBrainLook, ILookSettings> = {
+  [BrainLook.Calm]: {
+    name: 'Blue tones',
+    about: 'Each region in its own shade of blue',
+    tone: ColorTone.Calm,
+    backdrop: null,
+    spread: [1.55, 0.42],
+    sheen: 1,
+    grooves: 1,
+    xray: false,
+    cells: true,
+    glass: 1,
+    ink: 0,
+    glow: 0.13,
+  },
   [BrainLook.Atlas]: {
     name: 'Atlas colours',
-    about: 'Each region in its atlas colour',
+    about: 'The official colours of the atlas',
     tone: ColorTone.Own,
     backdrop: null,
     spread: [1.55, 0.42],
@@ -120,17 +138,66 @@ export const METRICS: Record<TRegionMetric, IMetricSettings> = {
 };
 
 export const SCALE_COLORS = [
-  '#1C5460',
-  '#3C6D56',
-  '#687B3E',
-  '#9D892B',
-  '#D29343',
-  '#F8A17B',
-  '#FDB7BC',
-  '#FACCFA',
+  '#E3EFFB',
+  '#C6DFF7',
+  '#A2CAF1',
+  '#7AB1EA',
+  '#5496E1',
+  '#357BD6',
+  '#2462C6',
+  '#1D4BAE',
 ];
 
+export const DEFAULT_BRAIN_LOOK: TBrainLook = BrainLook.Calm;
+
 export const BRAIN_LOOK_KEY = 'brain-atlas:202612241:state:look';
+
+export const BrainBackground = {
+  Glass: 'glass',
+  Blue: 'blue',
+  Black: 'black',
+} as const;
+
+export const BRAIN_BACKGROUND_KEY = 'brain-atlas:202612241:state:background';
+
+export const DEFAULT_BRAIN_BACKGROUND: TBrainBackground = BrainBackground.Glass;
+
+const FROSTED =
+  '[--brain-ink:var(--color-primary-9)] [--brain-accent:var(--color-primary-7)] [--brain-pane:var(--color-white)] [--brain-tint:9%]';
+
+const DARK =
+  '[--brain-ink:var(--color-white)] [--brain-accent:var(--color-primary-3)] [--brain-tint:26%]';
+
+/** Frosted glass over the brain; each panel adds its own `bg-(--brain-pane)` strength. */
+export const GLASS_PANEL =
+  'rounded-2xl border border-(--brain-pane)/60 shadow-xl inset-shadow-2xs inset-shadow-white/40 backdrop-blur-xl backdrop-saturate-150';
+
+export const BACKGROUNDS: Record<TBrainBackground, IBackgroundSettings> = {
+  [BrainBackground.Glass]: {
+    name: 'Glass',
+    about: 'Bright frosted glass',
+    backdrop: '#F7F9FC',
+    isFrosted: true,
+    surface: cn(FROSTED, '[--brain-backdrop:#f7f9fc]'),
+  },
+  [BrainBackground.Black]: {
+    name: 'Black',
+    about: 'Neutral and dark',
+    backdrop: '#0B0C0E',
+    isFrosted: false,
+    surface: cn(DARK, '[--brain-pane:var(--color-neutral-6)] [--brain-backdrop:#0b0c0e]'),
+  },
+  [BrainBackground.Blue]: {
+    name: 'Blue',
+    about: 'Deep navy',
+    backdrop: null,
+    isFrosted: false,
+    surface: cn(
+      DARK,
+      '[--brain-pane:var(--color-primary-10)] [--brain-backdrop:var(--color-primary-9)]'
+    ),
+  },
+};
 
 export const PART_BUDGET: Record<TDetailLevel, IPartBudget> = {
   [DetailLevel.Full]: { parts: 72, bytes: 21_000_000 },
@@ -140,6 +207,16 @@ export const PART_BUDGET: Record<TDetailLevel, IPartBudget> = {
 export const EMPTY_MESH_BYTES = 512;
 
 export const CHILDREN_COVERAGE = 0.5;
+
+/** Every atlas hue lands on a blue between these degrees, and its place there sets how light it is. */
+export const CALM = {
+  hue: 194,
+  span: 36,
+  saturation: 0.52,
+  darkest: 0.43,
+  lightness: 0.3,
+  contrast: 0.12,
+} as const;
 
 export const DEFAULT_PRESENTATION: IAtlasPresentation = {
   up: [0, 0, 1],

@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { match } from 'ts-pattern';
 
 import {
-  BrainLook,
+  BACKGROUNDS,
+  BrainBackground,
   ColorTone,
+  DEFAULT_BRAIN_LOOK,
   Hemisphere,
   LOOKS,
   NO_VALUE_COLOR,
@@ -24,6 +26,7 @@ import {
 import { Stage } from '@/features/brain-atlas-viewer/engine/stage';
 import { Tweens } from '@/features/brain-atlas-viewer/engine/tweens';
 import {
+  calmColor,
   chooseHemisphere,
   isOuter,
   outerness,
@@ -55,7 +58,7 @@ const SLOW_FRAME_MS = 22;
 const MOTION_RATIO = 1.5;
 const MOTION_SCALES = [1, 0.8, 0.65, 0.5];
 const CLOSEST_FOCUS = 0.34;
-const WORLD = { closer: 0.86, turn: 50, spread: 0.3, tint: 0.68, light: 0.16 };
+const WORLD = { closer: 0.86, turn: 50, spread: 0.3, tint: 0.68, light: 0.16, frost: 0.12 };
 const GRAY = '#B9C0CA';
 
 interface IDrawnPart {
@@ -131,7 +134,11 @@ export class BrainView extends SceneView {
 
   private cells = new CellLight(this.shared);
 
-  private appearance: IAppearance = { look: LOOKS[BrainLook.Atlas], colors: null };
+  private appearance: IAppearance = {
+    look: LOOKS[DEFAULT_BRAIN_LOOK],
+    background: BACKGROUNDS[BrainBackground.Blue],
+    colors: null,
+  };
 
   private glassOn = false;
 
@@ -296,8 +303,13 @@ export class BrainView extends SceneView {
   }
 
   setAppearance(appearance: IAppearance) {
-    const { look, colors } = this.appearance;
-    if (appearance.look === look && appearance.colors === colors) return;
+    const { look, background, colors } = this.appearance;
+    if (
+      appearance.look === look &&
+      appearance.background === background &&
+      appearance.colors === colors
+    )
+      return;
     this.appearance = appearance;
     this.applyLook(this.hasShell ? 600 : 1);
     const drawn = [...this.parts, ...this.leaving, ...(this.shell ? [this.shell.solid] : [])];
@@ -452,16 +464,24 @@ export class BrainView extends SceneView {
   }
 
   private applyLook(ms: number) {
-    const { look } = this.appearance;
+    const { look, background } = this.appearance;
     this.shared.uXray.value = look.xray ? 1 : 0;
+    this.cells.isCalm = look.tone === ColorTone.Calm;
     const uniforms = this.stage.uniforms;
     uniforms.uInk.value = look.ink;
+    uniforms.uXray.value = look.xray ? 1 : 0;
+    const isFrosted = background.isFrosted && look.ink === 0;
     uniforms.uSpread.value.set(...look.spread);
     const eased: [string, { value: number }, number][] = [
       ['sheen', this.shared.uSheen, look.sheen],
       ['grooves', this.shared.uGrooves, look.grooves],
-      ['bloom', uniforms.uGlow, look.glow],
-      ['pale', this.glassUniforms.uPale, look.tone === ColorTone.Own ? 0 : 1],
+      ['bloom', uniforms.uGlow, isFrosted ? 0 : look.glow],
+      ['frost', uniforms.uFrost, isFrosted ? 1 : 0],
+      [
+        'pale',
+        this.glassUniforms.uPale,
+        look.tone === ColorTone.Own || look.tone === ColorTone.Calm ? 0 : 1,
+      ],
     ];
     for (const [name, uniform, to] of eased) {
       this.fade(`look:${name}`, uniform.value, to, ms, (value) => {
@@ -472,11 +492,13 @@ export class BrainView extends SceneView {
   }
 
   private tintBackdrop(ms: number) {
-    const { look } = this.appearance;
-    const color = new THREE.Color(look.backdrop ?? this.options.background);
+    const { look, background } = this.appearance;
+    const own = look.backdrop ?? this.options.background;
+    const color = new THREE.Color(look.ink === 0 ? (background.backdrop ?? own) : own);
     if (this.world && look.ink === 0) {
       const tint = vivid(this.world.color);
-      color.lerp(tint.multiplyScalar(WORLD.light), WORLD.tint);
+      if (background.isFrosted) color.lerp(tint, WORLD.frost);
+      else color.lerp(tint.multiplyScalar(WORLD.light), WORLD.tint);
     }
     this.blend('backdrop', this.stage.uniforms.uBackdrop.value, color, ms);
   }
@@ -495,13 +517,13 @@ export class BrainView extends SceneView {
       const measured = new THREE.Color(colors.get(id) ?? NO_VALUE_COLOR);
       return { shown: measured, own: measured };
     }
-    const own = vivid(color);
+    const own = vivid(look.tone === ColorTone.Calm ? calmColor(color) : color);
     return { shown: this.toneOf(look.tone) ?? own, own };
   }
 
   private toneOf(tone: TColorTone): THREE.Color | null {
     return match(tone)
-      .with(ColorTone.Own, () => null)
+      .with(ColorTone.Own, ColorTone.Calm, () => null)
       .with(ColorTone.Tint, () => vivid(this.options.presentation.tint))
       .with(ColorTone.Gray, () => new THREE.Color(GRAY))
       .exhaustive();

@@ -3,7 +3,13 @@ import { useMemo } from 'react';
 
 import { config } from '@/config';
 import { getRegionMeasures } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/services/services';
-import { listRegions, regionValues, toRegionNode } from '@/features/brain-atlas-viewer/helpers';
+import {
+  listRegions,
+  recolor,
+  regionValues,
+  toRegionNode,
+} from '@/features/brain-atlas-viewer/helpers';
+import { useBrainLook } from '@/features/brain-atlas-viewer/hooks/use-brain-look';
 import { useStoredBrain } from '@/features/brain-atlas-viewer/hooks/use-stored-brain';
 import { measuresOf, toStoredTree } from '@/features/brain-atlas-viewer/load/stored-brain';
 import { useCellCompositionSummaryQuery } from '@/features/cell-composition/context';
@@ -26,6 +32,7 @@ export function useRegionValues({
   withNeurons: boolean;
 }) {
   const queryClient = useQueryClient();
+  const { toColor } = useBrainLook();
   const hasNeurons = withNeurons && atlasId === config.MOUSE_ATLAS__ID;
   const brain = useStoredBrain(stored);
   const { data: serverMeasures } = useQuery({
@@ -41,8 +48,8 @@ export function useRegionValues({
     [brain, serverMeasures]
   );
   const tree = useMemo(
-    () => root && (brain ? toStoredTree(root, brain) : toRegionNode(root)),
-    [root, brain]
+    () => root && recolor(brain ? toStoredTree(root, brain) : toRegionNode(root), toColor),
+    [root, brain, toColor]
   );
   const regions = useMemo(() => (tree ? listRegions(tree, measures) : []), [tree, measures]);
   const values = useMemo(() => {

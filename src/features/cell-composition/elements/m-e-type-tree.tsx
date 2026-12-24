@@ -8,11 +8,13 @@ import {
   useAnnotationTypesQuery,
   useCellCompositionQuery,
 } from '@/features/cell-composition/context';
-import { CellCompositionSkeleton } from '@/features/cell-composition/elements/cell-composition-skeleton';
 import { DensityOrCountToggle } from '@/features/cell-composition/elements/composition-type-toggle';
 import Node from '@/features/cell-composition/elements/default-node';
 import { getMetric, metricToUnit } from '@/features/cell-composition/elements/helpers';
+import { useRetryFailedQueries } from '@/ui/hooks/use-retry-failed-queries';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
+import { PanelState } from '@/ui/molecules/panel-state';
+import { PanelStatus } from '@/ui/molecules/panel-state/constants';
 import { classNames } from '@/util/utils';
 import { cn } from '@/utils/css-class';
 
@@ -39,6 +41,8 @@ export function CellCompositionMETypeTree() {
   } = useCellCompositionQuery({
     brainRegionId: selectedBrainRegion?.id,
   });
+
+  const retry = useRetryFailedQueries();
 
   const defaultNode = useCallback(
     (props: RenderNodeProps<TreeNode>) => {
@@ -69,44 +73,42 @@ export function CellCompositionMETypeTree() {
 
   return match({
     composition,
-    annotations,
-    loadingAnnotation,
-    loadingComposition,
-    compositionError,
-    annotationError,
+    isLoading: loadingComposition || loadingAnnotation,
+    hasFailed: !!compositionError || !!annotationError,
   })
-    .when(
-      ({ loadingComposition, loadingAnnotation }) => {
-        if (loadingComposition || loadingAnnotation) return true;
-        return false;
-      },
-      () => <CellCompositionSkeleton />
-    )
-    .when(
-      ({ compositionError, annotationError }) => {
-        if (compositionError || annotationError) return true;
-        return false;
-      },
-      ({ compositionError, annotationError }) => {
-        return (
-          <div>
-            {!!compositionError &&
-              !!annotationError &&
-              'loading data for cell composition and annotations failed'}
-            {!!annotationError && 'loading data for annotations failed'}
-            {!!compositionError && 'loading data for cell composition failed'}
-          </div>
-        );
-      }
-    )
+    .with({ isLoading: true }, () => (
+      <PanelState
+        hasRows
+        status={PanelStatus.Loading}
+        title="Counting neurons"
+        description="Gathering the cell types of this region."
+      />
+    ))
+    .with({ hasFailed: true }, () => (
+      <PanelState
+        hasRows
+        status={PanelStatus.Failed}
+        title="The neuron counts did not arrive"
+        description="The 3D brain still works. Try again in a moment."
+        onRetry={retry}
+      />
+    ))
+    .with({ composition: { neurons: [] } }, () => (
+      <PanelState
+        hasRows
+        status={PanelStatus.Empty}
+        title="No neurons counted here"
+        description="This region has no counts yet. Pick another one to see its cell types."
+      />
+    ))
     .with({ composition: P.select() }, (testComposition) => (
       <div className="relative flex h-90percent w-full flex-col gap-2">
         <h2
-          className="sticky top-0 flex justify-between text-lg font-bold text-white"
+          className="sticky top-0 flex justify-between text-lg font-bold text-(--brain-ink)"
           data-testid="total-count-or-density"
         >
           <span className="justify-self-start">Neurons [{metricToUnit[densityOrCount]}]</span>
-          <small className="text-base font-normal text-gray-300">
+          <small className="text-base font-normal text-(--brain-ink)/75">
             ~ {getMetric(testComposition.totalComposition.neuron, densityOrCount)}
           </small>
         </h2>
@@ -119,11 +121,11 @@ export function CellCompositionMETypeTree() {
           id="cell-composition-tree-container"
           data-testid="cell-composition-tree-container"
           className={cn(
-            'white-scrollbar border-primary-7 mt-2 h-full overflow-y-auto',
-            'rounded-md border bg-white/2 p-4 backdrop-blur-md'
+            'white-scrollbar border-(--brain-ink)/20 mt-2 h-full overflow-y-auto',
+            'rounded-md border bg-(--brain-ink)/2 p-4 backdrop-blur-md'
           )}
         >
-          <h6 className="text-primary-3 px-1.5 text-sm font-normal">M-TYPES</h6>
+          <h6 className="text-(--brain-accent) px-1.5 text-sm font-normal">M-TYPES</h6>
           <Tree<TreeNode>
             dataKey="cell-composition-tree-container"
             data={testComposition.neurons as Array<TreeNode>}

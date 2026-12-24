@@ -1,6 +1,5 @@
 'use client';
 
-import { LoadingOutlined } from '@ant-design/icons';
 import { useAtomValue, useSetAtom } from 'jotai';
 
 import { userJourneyTracker } from '@/components/explore-section/Literature/user-journey';
@@ -16,6 +15,9 @@ import {
 import { makeBrainRegionClickEvent } from '@/features/brain-region-hierarchy/event';
 import { useWorkspaceHierarchyRegistry } from '@/features/brain-region-hierarchy/hooks';
 import { useHierarchyRuntimeMetadataQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
+import { useRetryFailedQueries } from '@/ui/hooks/use-retry-failed-queries';
+import { PanelState } from '@/ui/molecules/panel-state';
+import { PanelStatus } from '@/ui/molecules/panel-state/constants';
 import { corePageNumberAtom } from '@/ui/segments/data-table/elements/context';
 import { classNames } from '@/util/utils';
 import { HydrateWrapper } from '@/wrappers/hydrate-wrapper';
@@ -37,22 +39,29 @@ export function BrainRegionHierarchy({
     useWorkspaceHierarchyRegistry();
   const { runtimeHierarchyById } = useHierarchyRuntimeMetadataQuery();
   const setPageNumber = useSetAtom(corePageNumberAtom(dataKey));
+  const retry = useRetryFailedQueries();
 
   if (loading) {
     return (
-      <div className="w-full py-5 flex items-center justify-center">
-        <LoadingOutlined spin />
-      </div>
+      <PanelState
+        hasRows
+        className="text-primary-9"
+        status={PanelStatus.Loading}
+        title="Loading brain regions"
+      />
     );
   }
 
   if (!brainRegionHierarchyResult) {
     return (
-      <div className="p-4 text-center text-yellow-600">
-        <p className="text-lg font-semibold">
-          Brain region data processed, but the target node was not found or result is null.
-        </p>
-      </div>
+      <PanelState
+        hasRows
+        className="text-primary-9"
+        status={PanelStatus.Failed}
+        title="The brain regions did not arrive"
+        description="Try again in a moment."
+        onRetry={retry}
+      />
     );
   }
   const fallbackDefaultRegionId =

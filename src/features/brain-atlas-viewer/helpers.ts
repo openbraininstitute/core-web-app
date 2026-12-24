@@ -1,6 +1,8 @@
+import chroma from 'chroma-js';
 import { match } from 'ts-pattern';
 
 import {
+  CALM,
   CHILDREN_COVERAGE,
   EMPTY_MESH_BYTES,
   Hemisphere,
@@ -337,4 +339,28 @@ export function formatRegionValue(metric: TRegionMetric, value: number): string 
     .with(RegionMetric.Volume, () => SHARE.format(value))
     .with(RegionMetric.Density, () => `${AMOUNT.format(value)} per mm³`)
     .otherwise(() => String(value));
+}
+
+/** The shade of blue that stands for an atlas colour; greys keep no hue. */
+export function calmColor(color: string): string {
+  if (!chroma.valid(color)) return color;
+  const [hue, saturation, lightness] = chroma(color).hsl();
+  if (Number.isNaN(hue)) return color;
+  return chroma
+    .hsl(
+      CALM.hue + (hue / 360) * CALM.span,
+      Math.min(CALM.saturation, saturation),
+      CALM.darkest +
+        CALM.lightness * lightness +
+        CALM.contrast * Math.sin((hue / 180) * 2 * Math.PI)
+    )
+    .hex();
+}
+
+export function recolor(node: IRegionNode, toColor: (color: string) => string): IRegionNode {
+  return {
+    ...node,
+    color: toColor(node.color),
+    children: node.children.map((child) => recolor(child, toColor)),
+  };
 }

@@ -1,6 +1,7 @@
 import { CameraFilled } from '@ant-design/icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { BackgroundMenu } from '@/features/brain-atlas-viewer/components/background-menu';
 import { PartLabel } from '@/features/brain-atlas-viewer/components/part-label';
 import { RegionBar } from '@/features/brain-atlas-viewer/components/region-bar';
 import { RegionSearch } from '@/features/brain-atlas-viewer/components/region-search';
@@ -9,6 +10,7 @@ import { ViewMenu } from '@/features/brain-atlas-viewer/components/view-menu';
 import { DetailLevel, WHOLE_BRAIN_COLOR } from '@/features/brain-atlas-viewer/constants';
 import { formatRegionValue } from '@/features/brain-atlas-viewer/helpers';
 import { useAppearance } from '@/features/brain-atlas-viewer/hooks/use-appearance';
+import { useBrainLook } from '@/features/brain-atlas-viewer/hooks/use-brain-look';
 import { useBrainView } from '@/features/brain-atlas-viewer/hooks/use-brain-view';
 import { useRegionValues } from '@/features/brain-atlas-viewer/hooks/use-region-values';
 import { useRegionWorld } from '@/features/brain-atlas-viewer/hooks/use-region-world';
@@ -75,6 +77,7 @@ export function BrainAtlasViewerGltf({
   const isWorldOpen = !compact && world.isOpen;
   const [previewId, setPreviewId] = useState<string | null>(null);
   const selectedId = stored ? (storedPartId ?? root?.id) : selectedBrainRegion?.id;
+  const { toColor } = useBrainLook();
   const { regions, values } = useRegionValues({
     atlasId,
     stored,
@@ -168,12 +171,20 @@ export function BrainAtlasViewerGltf({
       {...{ [WHEEL_ZOOMS]: '' }}
       className={classNames(
         className,
+        appearance.background.surface,
         styles.brainAtlasViewerGltf,
-        compact ? styles.compact : '@container/brain'
+        compact ? styles.compact : '@container/brain rounded-xl'
       )}
     >
       <div ref={containerRef} className="absolute inset-0" />
-      <header className={classNames(isCameraMoved && styles.show)}>
+      <header
+        className={cn(
+          isCameraMoved && styles.show,
+          isCameraMoved && !compact && 'top-14!',
+          isCameraMoved && !isWorldOpen && '@5xl/brain:top-0!'
+        )}
+        style={isWorldOpen ? { width: `${(1 - x) * 100}%` } : undefined}
+      >
         <button type="button" data-testid="atlas-reset-camera-button" onClick={resetCamera}>
           <CameraFilled /> <div>Reset camera</div>
         </button>
@@ -191,7 +202,12 @@ export function BrainAtlasViewerGltf({
               }}
               className="w-80 min-w-0 shrink"
             />
-            {!isWorldOpen && <ViewMenu metrics={metrics} />}
+            {!isWorldOpen && (
+              <div className="flex shrink-0 gap-2">
+                <BackgroundMenu />
+                <ViewMenu metrics={metrics} />
+              </div>
+            )}
           </div>
           {shown && !isWorldOpen && (
             <div className="absolute inset-x-3 bottom-4 z-10 flex justify-center">
@@ -215,7 +231,9 @@ export function BrainAtlasViewerGltf({
           {atlasLabel}
         </span>
       )}
-      {hovered && <PartLabel part={hovered} hint={hintOf(hovered.id)} />}
+      {hovered && (
+        <PartLabel part={{ ...hovered, color: toColor(hovered.color) }} hint={hintOf(hovered.id)} />
+      )}
     </div>
   );
 }

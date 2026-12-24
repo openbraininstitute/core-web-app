@@ -30,19 +30,19 @@ function TypeCard({
       data-testid={`region-world-type-${type.type}`}
       onClick={onChoose}
       className={cn(
-        'h-auto flex-col items-start gap-0.5 rounded-2xl border border-white/12 bg-white/5 px-4 py-3 text-left whitespace-normal text-white',
-        'hover:border-white/35 hover:bg-white/10 active:scale-[0.98] focus-visible:ring-primary-3/60',
-        isChosen && 'border-white bg-white/15 hover:border-white'
+        'h-auto flex-col items-start gap-0.5 rounded-2xl border border-(--brain-ink)/12 bg-(--brain-ink)/5 px-4 py-3 text-left whitespace-normal text-(--brain-ink)',
+        'hover:border-(--brain-ink)/35 hover:bg-(--brain-ink)/10 active:scale-[0.98] focus-visible:ring-(--brain-accent)/60',
+        isChosen && 'border-(--brain-ink) bg-(--brain-ink)/15 hover:border-(--brain-ink)'
       )}
     >
       <span className="text-2xl font-semibold tabular-nums">
         {isCounted(type) ? (
           (type.count !== undefined && formatCount(type.count)) || '–'
         ) : (
-          <Skeleton as="span" className="my-1.5 block h-5 w-12 bg-white/20" />
+          <Skeleton as="span" className="my-1.5 block h-5 w-12 bg-(--brain-ink)/20" />
         )}
       </span>
-      <span className="text-sm font-normal text-white/75">
+      <span className="text-sm font-normal text-(--brain-ink)/75">
         {type.title}
         {type.isFailed && ' (could not be counted)'}
       </span>
@@ -63,7 +63,7 @@ export function RegionData({ regionId, groups }: { regionId: string; groups: IRe
 
   return (
     <section aria-labelledby="region-world-data" className="flex flex-col gap-4">
-      <h2 id="region-world-data" className="text-xl font-semibold text-white">
+      <h2 id="region-world-data" className="text-xl font-semibold text-(--brain-ink)">
         Data in this region
       </h2>
       <SegmentedTabs
@@ -102,7 +102,7 @@ export function RegionData({ regionId, groups }: { regionId: string; groups: IRe
         </div>
       )}
       {isKnown && empty.length > 0 && (
-        <p className="text-sm text-white/60">
+        <p className="text-sm text-(--brain-ink)/60">
           Nothing here yet for: {empty.map(({ title }) => title).join(', ')}.
         </p>
       )}

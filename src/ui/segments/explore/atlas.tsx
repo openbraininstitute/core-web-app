@@ -5,11 +5,13 @@ import { useEffect, ViewTransition } from 'react';
 import { match, P } from 'ts-pattern';
 
 import { Loader } from '@/components/loader';
+import { useBrainBackground } from '@/features/brain-atlas-viewer/hooks/use-brain-background';
 import { retryAtlasViewer, useAtlasViewer } from '@/features/brain-atlas-viewer/use-atlas-viewer';
 import { speciesSelectionModeAtom } from '@/features/brain-region-hierarchy/context';
 import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
 import { BODY_TO_EDGE_CLASS } from '@/ui/layouts/explore-inner-layout';
-import { Button } from '@/ui/molecules/button';
+import { PanelState } from '@/ui/molecules/panel-state';
+import { PanelStatus } from '@/ui/molecules/panel-state/constants';
 import { ATLAS_ZOOM, morphAtlasOnCompositor } from '@/ui/segments/explore/atlas-morph';
 import { cn } from '@/utils/css-class';
 import { logError } from '@/utils/logger';
@@ -43,24 +45,19 @@ type Props = {
 function AtlasLoadFailed({ error, onDark }: { error: Error; onDark: boolean }) {
   useEffect(() => logError('Failed to load the 3D brain atlas viewer', error), [error]);
   return (
-    <div
-      role="alert"
-      className={cn(
-        'flex h-full w-full flex-col items-center justify-center gap-3 text-sm',
-        onDark ? 'text-white' : 'text-primary-9'
-      )}
-    >
-      <span>The 3D atlas could not load.</span>
-      <Button type="button" rounded variant="outline" size="sm" onClick={retryAtlasViewer}>
-        Try again
-      </Button>
-    </div>
+    <PanelState
+      className={onDark ? 'text-(--brain-ink)' : 'text-primary-9'}
+      status={PanelStatus.Failed}
+      title="The 3D atlas could not load."
+      onRetry={retryAtlasViewer}
+    />
   );
 }
 
 export function Atlas({ children }: Props) {
   const isAllSpeciesMode = useAtomValue(speciesSelectionModeAtom) === SpeciesSelectionMode.All;
   const atlas = useAtlasViewer();
+  const { settings: background } = useBrainBackground();
 
   return (
     <AtlasMorph view="full">
@@ -69,7 +66,8 @@ export function Atlas({ children }: Props) {
         data-testid="three-d-area"
         className={cn(
           '3d relative h-full min-h-0 w-full min-w-0 overflow-hidden rounded-2xl [grid-area:body]',
-          isAllSpeciesMode ? 'bg-transparent rounded-none' : 'bg-primary-9 p-1',
+          background.surface,
+          isAllSpeciesMode ? 'bg-transparent rounded-none' : 'bg-(--brain-backdrop) p-1',
           isAllSpeciesMode && BODY_TO_EDGE_CLASS
         )}
       >

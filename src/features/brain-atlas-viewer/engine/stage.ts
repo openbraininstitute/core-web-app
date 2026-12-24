@@ -4,6 +4,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import type { CellLight } from '@/features/brain-atlas-viewer/engine/cell-light';
 
 const GLOW_LEVELS = 4;
+const FROST_LEVELS = 6;
 const GLOW_SCALE = 0.25;
 
 interface IQuality {
@@ -20,6 +21,8 @@ export interface IStageUniforms {
   uSpread: { value: THREE.Vector2 };
   uInk: { value: number };
   uGlow: { value: number };
+  uFrost: { value: number };
+  uXray: { value: number };
 }
 
 export interface IStageContent {
@@ -40,6 +43,8 @@ uniform sampler2D tCells;
 uniform vec2 uCellTexel;
 uniform float uCellsOn;
 uniform float uInk;
+uniform float uFrost;
+uniform float uXray;
 varying vec2 vUv;
 vec4 cellsAt( vec2 uv ) {
 	if ( uCellsOn < 0.5 ) return vec4( 0.0 );
@@ -50,12 +55,17 @@ vec4 cellsAt( vec2 uv ) {
 	light += 0.16 * texture2D( tCells, uv - uCellTexel * vec2( 0.0, 1.0 ) );
 	return light;
 }
-vec3 compose( vec2 uv, vec3 backdrop ) {
+vec4 bodyAt( vec2 uv ) {
 	vec4 scene = texture2D( tScene, uv );
 	vec4 cells = cellsAt( uv );
+	float dense = mix( cells.a, 1.0 - pow( 1.0 - cells.a, 1.8 ), uFrost );
+	cells = vec4( cells.rgb * dense / max( cells.a, 0.001 ) * mix( 1.0, 0.5, uFrost ), dense );
+	return vec4( scene.rgb * ( 1.0 - cells.a ) + cells.rgb, 1.0 - ( 1.0 - scene.a ) * ( 1.0 - cells.a ) );
+}
+vec3 compose( vec2 uv, vec3 backdrop ) {
+	vec4 body = bodyAt( uv );
 	vec4 glass = texture2D( tGlass, uv );
-	vec3 color = backdrop * ( 1.0 - scene.a ) + scene.rgb;
-	color = color * ( 1.0 - cells.a ) + cells.rgb;
+	vec3 color = backdrop * ( 1.0 - body.a ) + body.rgb;
 	return mix( color + glass.rgb, color * ( 1.0 - 0.75 * clamp( glass.a, 0.0, 1.0 ) ), uInk );
 }
 `;
@@ -63,6 +73,11 @@ vec3 compose( vec2 uv, vec3 backdrop ) {
 const BRIGHT = /* glsl */ `
 ${COMPOSE_GLSL}
 void main() {
+	if ( uFrost > 0.5 ) {
+		vec4 body = bodyAt( vUv );
+		gl_FragColor = vec4( min( body.rgb, vec3( 1.0 ) ), max( body.a, 0.35 * min( texture2D( tGlass, vUv ).a, 1.0 ) ) );
+		return;
+	}
 	vec3 color = compose( vUv, vec3( 0.0 ) );
 	float level = dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );
 	gl_FragColor = vec4( color * smoothstep( 0.72, 1.3, level ), 1.0 );
@@ -103,6 +118,28 @@ uniform vec3 uBackdrop;
 uniform vec2 uSpread;
 uniform float uGlow;
 ${COMPOSE_GLSL}
+vec3 frostedPane() {
+	vec2 at = vUv * 2.0 - 1.0;
+	vec4 through = texture2D( tGlow, vUv );
+	vec4 below = texture2D( tGlow, vUv + vec2( 0.0, 0.07 ) );
+	vec3 hue = through.rgb / max( max( through.r, max( through.g, through.b ) ), 0.001 );
+	float lamp = smoothstep( 1.9, 0.0, length( at - vec2( -0.45, 0.7 ) ) );
+	vec3 pane = uBackdrop * mix( 0.955, 1.02, lamp );
+	pane *= mix( vec3( 1.0 ), hue, 0.34 * smoothstep( 0.0, 0.9, through.a ) );
+	pane *= 1.0 - 0.13 * smoothstep( 0.1, 1.0, below.a );
+	return pane;
+}
+vec3 frosted( vec3 lit, float cover ) {
+	vec3 pane = frostedPane();
+	float shell = clamp( texture2D( tGlass, vUv ).a, 0.0, 1.0 );
+	if ( uXray > 0.5 ) {
+		float dense = max( lit.r, max( lit.g, lit.b ) );
+		pane *= mix( vec3( 1.0 ), 0.82 * lit / max( dense, 0.001 ), 1.0 - exp( - 2.4 * dense ) );
+	} else {
+		pane = pane * ( 1.0 - cover ) + lit;
+	}
+	return pane * mix( vec3( 1.0 ), vec3( 0.42, 0.53, 0.68 ), 0.8 * shell );
+}
 void main() {
 	vec2 at = vUv * 2.0 - 1.0;
 	float away = length( at * vec2( 0.85, 1.0 ) - vec2( 0.0, 0.05 ) );
@@ -111,6 +148,13 @@ void main() {
 	vec3 plain = min( gl_FragColor.rgb, vec3( 1.0 ) );
 	#include <tonemapping_fragment>
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, plain, uInk );
+	if ( uFrost > 0.0 ) {
+		vec3 dark = gl_FragColor.rgb;
+		vec4 body = bodyAt( vUv );
+		gl_FragColor.rgb = body.rgb;
+		#include <tonemapping_fragment>
+		gl_FragColor.rgb = mix( dark, frosted( gl_FragColor.rgb, body.a ), uFrost );
+	}
 	#include <colorspace_fragment>
 	float grain = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
 	gl_FragColor.rgb += ( grain - 0.5 ) / 255.0;
@@ -150,7 +194,7 @@ class Targets {
     this.glass = new THREE.WebGLRenderTarget(1, 1, half);
     this.cells = new THREE.WebGLRenderTarget(1, 1, { ...half, depthBuffer: false });
     this.glow = Array.from(
-      { length: GLOW_LEVELS },
+      { length: FROST_LEVELS },
       () => new THREE.WebGLRenderTarget(1, 1, { ...half, depthBuffer: false })
     );
   }
@@ -184,6 +228,8 @@ export class Stage {
     uSpread: { value: new THREE.Vector2(1, 1) },
     uInk: { value: 0 },
     uGlow: { value: 0 },
+    uFrost: { value: 0 },
+    uXray: { value: 0 },
   };
 
   private targets = { still: new Targets(STILL), moving: new Targets(MOVING) };
@@ -215,6 +261,7 @@ export class Stage {
     const { material } = this.quads.spread;
     (material as THREE.ShaderMaterial).blending = THREE.AdditiveBlending;
     (material as THREE.ShaderMaterial).transparent = true;
+    (material as THREE.ShaderMaterial).premultipliedAlpha = true;
   }
 
   setSize(width: number, height: number) {
@@ -237,7 +284,9 @@ export class Stage {
     sources.tCells.value = targets.cells.texture;
     sources.uCellTexel.value.set(1 / targets.cells.width, 1 / targets.cells.height);
     sources.uCellsOn.value = cells.on ? 1 : 0;
-    if (this.uniforms.uGlow.value > 0) this.glow(targets.glow);
+    const isFrosted = this.uniforms.uFrost.value > 0.5;
+    if (isFrosted) this.glow(targets.glow, true);
+    else if (this.uniforms.uGlow.value > 0) this.glow(targets.glow.slice(0, GLOW_LEVELS), false);
     sources.tGlow.value = targets.glow[0].texture;
     this.paint(this.quads.finish, null);
   }
@@ -261,7 +310,7 @@ export class Stage {
     quad.render(this.renderer);
   }
 
-  private glow(levels: THREE.WebGLRenderTarget[]) {
+  private glow(levels: THREE.WebGLRenderTarget[], keepsWidestOnly: boolean) {
     const { renderer, step } = this;
     this.paint(this.quads.bright, levels[0]);
     const from = (target: THREE.WebGLRenderTarget) => {
@@ -273,7 +322,7 @@ export class Stage {
       this.paint(this.quads.shrink, levels[level]);
     }
     const { autoClear } = renderer;
-    renderer.autoClear = false;
+    renderer.autoClear = keepsWidestOnly;
     for (let level = levels.length - 1; level > 0; level -= 1) {
       from(levels[level]);
       this.paint(this.quads.spread, levels[level - 1]);

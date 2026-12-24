@@ -1,7 +1,14 @@
+import chroma from 'chroma-js';
 import { describe, expect, it } from 'vitest';
 
-import { Hemisphere, RegionMetric, SCALE_COLORS } from '@/features/brain-atlas-viewer/constants';
 import {
+  CALM,
+  Hemisphere,
+  RegionMetric,
+  SCALE_COLORS,
+} from '@/features/brain-atlas-viewer/constants';
+import {
+  calmColor,
   chooseHemisphere,
   chooseParts,
   colorScale,
@@ -256,5 +263,32 @@ describe('formatRegionValue', () => {
   it('writes the unit', () => {
     expect(formatRegionValue(RegionMetric.Volume, 0.1234)).toBe('12%');
     expect(formatRegionValue(RegionMetric.Density, 112_345)).toBe('112,000 per mm³');
+  });
+});
+
+describe('calmColor', () => {
+  it.each([
+    '#FFE14D',
+    '#FF6A8A',
+    '#1F9D5A',
+    '#E8642C',
+  ])('turns %s into a shade of blue', (color) => {
+    const [hue] = chroma(calmColor(color)).hsl();
+    expect(hue).toBeGreaterThanOrEqual(CALM.hue - 1);
+    expect(hue).toBeLessThanOrEqual(CALM.hue + CALM.span + 1);
+  });
+
+  it('keeps different colours different', () => {
+    expect(calmColor('#1F9D5A')).not.toBe(calmColor('#FF6A8A'));
+  });
+
+  it('keeps white and grey', () => {
+    expect(calmColor('#FFFFFF')).toBe('#FFFFFF');
+    expect(calmColor('#AAAAAA')).toBe('#AAAAAA');
+  });
+
+  it('keeps a colour that cannot be read', () => {
+    expect(calmColor('')).toBe('');
+    expect(calmColor('unknown')).toBe('unknown');
   });
 });

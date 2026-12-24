@@ -1,4 +1,5 @@
 import type {
+  BrainBackground,
   BrainLook,
   ColorTone,
   DetailLevel,
@@ -12,6 +13,7 @@ export type TDetailLevel = (typeof DetailLevel)[keyof typeof DetailLevel];
 export type THemisphere = (typeof Hemisphere)[keyof typeof Hemisphere];
 
 export type TBrainLook = (typeof BrainLook)[keyof typeof BrainLook];
+export type TBrainBackground = (typeof BrainBackground)[keyof typeof BrainBackground];
 export type TColorTone = (typeof ColorTone)[keyof typeof ColorTone];
 export type TRegionMetric = (typeof RegionMetric)[keyof typeof RegionMetric];
 
@@ -30,8 +32,19 @@ export interface ILookSettings {
   glow: number;
 }
 
+export interface IBackgroundSettings {
+  name: string;
+  about: string;
+  /** Null keeps the backdrop of the chosen style. */
+  backdrop: string | null;
+  isFrosted: boolean;
+  /** The colours of the text and panels that lie on it. */
+  surface: string;
+}
+
 export interface IAppearance {
   look: ILookSettings;
+  background: IBackgroundSettings;
   colors: ReadonlyMap<string, string> | null;
 }
 

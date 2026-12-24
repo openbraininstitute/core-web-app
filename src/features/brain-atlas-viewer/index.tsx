@@ -7,7 +7,6 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { match } from 'ts-pattern';
 
-import { withErrorConfig } from '@/components/GenericErrorFallback';
 import { Loader } from '@/components/loader';
 import { AllSpeciesAtlasGrid } from '@/features/brain-atlas-viewer/all-species/all-species-atlas-grid';
 import { BrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf';
@@ -26,6 +25,8 @@ import {
 } from '@/features/brain-region-hierarchy/types';
 import { RegionWorld } from '@/features/region-world/components/region-world';
 import { useMediaQuery } from '@/ui/hooks/use-media-query';
+import { PanelState } from '@/ui/molecules/panel-state';
+import { PanelStatus } from '@/ui/molecules/panel-state/constants';
 import { cn } from '@/utils/css-class';
 
 const WORLD_COVERS_HALF = { x: 0.5, y: 0 };
@@ -89,18 +90,21 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
       FallbackComponent={
         picture
           ? () => <div className="flex h-full items-center justify-center p-8">{picture}</div>
-          : withErrorConfig({
-              cls: { container: 'bg-primary-9/40' },
-              customError: 'Failed to show 3D brain atlas visualization',
-              showButtons: false,
-            })
+          : ({ resetErrorBoundary }) => (
+              <PanelState
+                className="text-(--brain-ink)"
+                status={PanelStatus.Failed}
+                title="The 3D brain could not be shown"
+                onRetry={resetErrorBoundary}
+              />
+            )
       }
     >
       <div className="relative h-full min-h-0 w-full">
         <FullScreen isFullScreen={isFullScreen} onToggle={handleFullScreenToggle} />
         {isLoading && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-primary-9/40">
-            <Loader className="text-neutral-3" />
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-(--brain-backdrop)/50">
+            <Loader className="text-(--brain-ink)/60" />
           </div>
         )}
         <BrainAtlasViewerGltf
@@ -118,9 +122,11 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
         {picture ? (
           picture
         ) : (
-          <p className="text-lg font-semibold text-white">
-            No 3D atlas nor an image available for this species.
-          </p>
+          <PanelState
+            className="text-(--brain-ink)"
+            status={PanelStatus.Empty}
+            title="No 3D atlas or image for this species yet"
+          />
         )}
       </div>
     );
@@ -128,12 +134,12 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
 
   if (isFullScreen) {
     return (
-      <div className="fixed inset-0 z-9999 bg-black">
+      <div className="fixed inset-0 z-9999 bg-(--brain-backdrop)">
         <div className="relative h-full w-full">
           <FullScreen isFullScreen={isFullScreen} onToggle={handleFullScreenToggle} />
           {isLoading && (
             <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/5">
-              <Loader className="text-neutral-3" />
+              <Loader className="text-(--brain-ink)/60" />
             </div>
           )}
           <BrainAtlasViewerGltf
