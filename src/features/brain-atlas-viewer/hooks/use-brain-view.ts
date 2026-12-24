@@ -1,0 +1,191 @@
+'use client';
+
+import { useQueryClient } from '@tanstack/react-query';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+
+import { useAppNotification } from '@/components/notification';
+import { BRAIN_REGION_DOES_NOT_EXIST } from '@/constants/errors';
+import { ATLAS_3D_VIEWER_ERROR_MESSAGE_KEY } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/constants';
+import { RegionMeshNotAvailableError } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/services/errors';
+import {
+  ATLAS_PRESENTATIONS,
+  DEFAULT_PRESENTATION,
+  DetailLevel,
+  PART_BUDGET,
+} from '@/features/brain-atlas-viewer/constants';
+import { BrainView, type IBrainViewOptions } from '@/features/brain-atlas-viewer/engine/brain-view';
+import { findRegion, toRegionNode } from '@/features/brain-atlas-viewer/helpers';
+import { useStoredBrain } from '@/features/brain-atlas-viewer/hooks/use-stored-brain';
+import { showBrain } from '@/features/brain-atlas-viewer/load/show-brain';
+import { createBrainSource } from '@/features/brain-atlas-viewer/load/source';
+import { createStoredSource, toStoredTree } from '@/features/brain-atlas-viewer/load/stored-brain';
+import { useHierarchyRuntimeMetadataQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
+import { useAccessToken } from '@/hooks/useAccessToken';
+import { logError } from '@/utils/logger';
+
+import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brain-region';
+import type {
+  IAppearance,
+  IHoveredPart,
+  IStoredBrain,
+  IWorldView,
+  TDetailLevel,
+} from '@/features/brain-atlas-viewer/types';
+
+const DEFAULT_BACKGROUND = '#002766';
+
+function createView(container: HTMLElement, options: IBrainViewOptions): BrainView | null {
+  try {
+    return new BrainView(container, options);
+  } catch (error) {
+    logError('Unable to start the 3D brain:', error);
+    return null;
+  }
+}
+
+export interface IUseBrainViewOptions {
+  containerRef: RefObject<HTMLDivElement | null>;
+  atlasId?: string;
+  /** A brain kept in the app, for a species whose atlas the server does not have. */
+  stored?: IStoredBrain | null;
+  root: IBrainRegionHierarchy | null;
+  regionId?: string;
+  detail: TDetailLevel;
+  background?: string;
+  zoom?: number;
+  appearance?: IAppearance;
+  world?: IWorldView | null;
+  onPick?: (regionId: string) => void;
+  onLoading?: (loading: boolean) => void;
+}
+
+export function useBrainView({
+  containerRef,
+  atlasId,
+  stored = null,
+  root,
+  regionId,
+  detail,
+  background = DEFAULT_BACKGROUND,
+  zoom = 1,
+  appearance,
+  world = null,
+  onPick,
+  onLoading,
+}: IUseBrainViewOptions) {
+  const queryClient = useQueryClient();
+  const accessToken = useAccessToken();
+  const notifier = useAppNotification();
+  const { runtimeHierarchies, loading } = useHierarchyRuntimeMetadataQuery();
+  const brain = useStoredBrain(stored);
+  const taxonomyId = runtimeHierarchies.find((one) => one.atlasId === atlasId)?.species.taxonomyId;
+  const presentation =
+    stored?.presentation ?? ATLAS_PRESENTATIONS[taxonomyId ?? ''] ?? DEFAULT_PRESENTATION;
+  const isReady = !loading && (!!atlasId || !!stored);
+  const interactive = !!onPick;
+
+  const [view, setView] = useState<BrainView | null>(null);
+  const [hovered, setHovered] = useState<IHoveredPart | null>(null);
+  const [arrivedAt, setArrivedAt] = useState<string>();
+  const [isCameraMoved, setIsCameraMoved] = useState(false);
+
+  const latest = useRef({ onPick, onLoading, notifier });
+  useEffect(() => {
+    latest.current = { onPick, onLoading, notifier };
+  });
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !isReady) return;
+    const created = createView(container, {
+      presentation,
+      background,
+      zoom,
+      interactive,
+      onHover: setHovered,
+      onPick: ({ id }) => latest.current.onPick?.(id),
+      onCameraMove: () => setIsCameraMoved(true),
+    });
+    if (!created) {
+      if (detail === DetailLevel.Full) latest.current.onLoading?.(false);
+      return;
+    }
+    setView(created);
+    return () => {
+      created.dispose();
+      setView(null);
+      setHovered(null);
+      setIsCameraMoved(false);
+    };
+  }, [containerRef, isReady, presentation, background, zoom, interactive, detail]);
+
+  useEffect(() => {
+    if (appearance) view?.setAppearance(appearance);
+  }, [view, appearance]);
+
+  useEffect(() => {
+    view?.setWorld(world);
+  }, [view, world]);
+
+  const tree = useMemo(
+    () => root && (brain ? toStoredTree(root, brain) : toRegionNode(root)),
+    [root, brain]
+  );
+  const source = useMemo(() => {
+    if (stored) return brain && root ? createStoredSource(stored, brain, root.id) : null;
+    if (!atlasId || !accessToken) return null;
+    return createBrainSource({
+      atlasId,
+      presentation,
+      accessToken,
+      queryClient,
+      withCells: detail === DetailLevel.Full,
+    });
+  }, [stored, brain, root, atlasId, accessToken, presentation, queryClient, detail]);
+
+  useEffect(() => {
+    if (!view || !tree || !source) return;
+    const controller = new AbortController();
+    const warn = (message: string) =>
+      latest.current.notifier.warning({
+        message,
+        key: ATLAS_3D_VIEWER_ERROR_MESSAGE_KEY,
+        duration: 2,
+      });
+    if (!view.hasShell) latest.current.onLoading?.(true);
+    void showBrain(view, source, {
+      root: tree,
+      region: (regionId && findRegion(tree, regionId)) || tree,
+      budget: PART_BUDGET[detail],
+      signal: controller.signal,
+      onShown: () => latest.current.onLoading?.(false),
+      onArrived: () => setArrivedAt(regionId),
+      onMeshError: (part, error) => {
+        logError(`Unable to load the mesh of region "${part.name}":`, error);
+        if (error instanceof RegionMeshNotAvailableError) return;
+        warn(`An error occurred while attempting to visualize "${part.name}".`);
+      },
+      onCellsError: (region, error) => {
+        logError(`Unable to load the cells of region "${region.name}":`, error);
+        if (error instanceof Error && error.message === BRAIN_REGION_DOES_NOT_EXIST) return;
+        warn('Unable to load the cells of this region.');
+      },
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      logError('Unable to show the 3D brain:', error);
+      latest.current.onLoading?.(false);
+    });
+    return () => controller.abort();
+  }, [view, tree, source, regionId, detail]);
+
+  return {
+    view,
+    hovered,
+    isTravelling: !!view && arrivedAt !== regionId,
+    isCameraMoved,
+    resetCamera: () => {
+      view?.resetCamera();
+      setIsCameraMoved(false);
+    },
+  };
+}

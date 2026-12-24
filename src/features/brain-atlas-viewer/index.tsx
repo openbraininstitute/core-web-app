@@ -1,15 +1,19 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
+import { AnimatePresence } from 'motion/react';
 import Image from 'next/image';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
+import { match } from 'ts-pattern';
 
 import { withErrorConfig } from '@/components/GenericErrorFallback';
 import { Loader } from '@/components/loader';
 import { AllSpeciesAtlasGrid } from '@/features/brain-atlas-viewer/all-species/all-species-atlas-grid';
 import { BrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf';
 import { FullScreen } from '@/features/brain-atlas-viewer/full-screen';
+import { useRegionWorld } from '@/features/brain-atlas-viewer/hooks/use-region-world';
+import { storedBrainOf } from '@/features/brain-atlas-viewer/stored-brains';
 import {
   speciesSelectionModeAtom,
   useBrainRegionRootHierarchyQuery,
@@ -20,7 +24,14 @@ import {
   SPECIES_TAXONOMY_IDS,
   SpeciesSelectionMode,
 } from '@/features/brain-region-hierarchy/types';
+import { RegionWorld } from '@/features/region-world/components/region-world';
+import { useMediaQuery } from '@/ui/hooks/use-media-query';
 import { cn } from '@/utils/css-class';
+
+const WORLD_COVERS_HALF = { x: 0.5, y: 0 };
+const WORLD_COVERS_QUARTER = { x: 0.25, y: 0 };
+const WORLD_COVERS_BOTTOM = { x: 0, y: 0.5 };
+const WORLD_COVERS_NOTHING = { x: 0, y: 0 };
 
 function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -33,21 +44,57 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
 
   const hierarchyMeta = runtimeHierarchyById.get(workspaceHierarchyId);
   const taxonomyId = hierarchyMeta?.species.taxonomyId;
-  const hasAtlas = !!hierarchyMeta?.atlasId;
+  const hasAtlas = !!hierarchyMeta?.atlasId || !!storedBrainOf(hierarchyMeta);
   const isMouse = taxonomyId === SPECIES_TAXONOMY_IDS.MUS_MUSCULUS;
   const speciesImage = taxonomyId ? SPECIES_IMAGE_MAP[taxonomyId] : undefined;
+
+  const world = useRegionWorld();
+  const isSideBySide = useMediaQuery('(min-width: 1024px)');
+  const hasChart = isMouse && !isFullScreen;
+  const covered = match({ isSideBySide, hasChart })
+    .with({ isSideBySide: true, hasChart: true }, () => WORLD_COVERS_QUARTER)
+    .with({ isSideBySide: true, hasChart: false }, () => WORLD_COVERS_HALF)
+    .with({ isSideBySide: false, hasChart: true }, () => WORLD_COVERS_NOTHING)
+    .otherwise(() => WORLD_COVERS_BOTTOM);
+  const regionWorld = (
+    <AnimatePresence>
+      {world.isOpen && (
+        <RegionWorld
+          key="region-world"
+          atlasId={hierarchyMeta?.atlasId}
+          onLeave={world.close}
+          className="absolute inset-x-0 bottom-0 z-30 h-1/2 [--world-fade:0%] [--world-way:to_bottom] lg:inset-y-0 lg:left-1/2 lg:h-auto lg:[--world-fade:14%] lg:[--world-way:to_right]"
+        />
+      )}
+    </AnimatePresence>
+  );
 
   const handleFullScreenToggle = useCallback(() => {
     setIsFullScreen((prev) => !prev);
   }, []);
 
+  const picture = speciesImage && (
+    <Image
+      src={speciesImage}
+      alt={hierarchyMeta?.species.name ?? 'Species'}
+      width={960}
+      height={720}
+      className="max-h-full max-w-full object-contain"
+      priority
+    />
+  );
+
   const atlasViewer = (
     <ErrorBoundary
-      FallbackComponent={withErrorConfig({
-        cls: { container: 'bg-primary-9/40' },
-        customError: 'Failed to show 3D brain atlas visualization',
-        showButtons: false,
-      })}
+      FallbackComponent={
+        picture
+          ? () => <div className="flex h-full items-center justify-center p-8">{picture}</div>
+          : withErrorConfig({
+              cls: { container: 'bg-primary-9/40' },
+              customError: 'Failed to show 3D brain atlas visualization',
+              showButtons: false,
+            })
+      }
     >
       <div className="relative h-full min-h-0 w-full">
         <FullScreen isFullScreen={isFullScreen} onToggle={handleFullScreenToggle} />
@@ -56,7 +103,11 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
             <Loader className="text-neutral-3" />
           </div>
         )}
-        <BrainAtlasViewerGltf className="h-full w-full" onLoading={setIsLoading} />
+        <BrainAtlasViewerGltf
+          className="h-full w-full"
+          covered={covered}
+          onLoading={setIsLoading}
+        />
       </div>
     </ErrorBoundary>
   );
@@ -64,15 +115,8 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
   if (!hasAtlas) {
     return (
       <div className="flex h-full min-h-0 w-full items-center justify-center p-8">
-        {speciesImage ? (
-          <Image
-            src={speciesImage}
-            alt={hierarchyMeta?.species.name ?? 'Species'}
-            width={960}
-            height={720}
-            className="max-h-full max-w-full object-contain"
-            priority
-          />
+        {picture ? (
+          picture
         ) : (
           <p className="text-lg font-semibold text-white">
             No 3D atlas nor an image available for this species.
@@ -92,22 +136,33 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
               <Loader className="text-neutral-3" />
             </div>
           )}
-          <BrainAtlasViewerGltf className="h-full w-full" onLoading={setIsLoading} />
+          <BrainAtlasViewerGltf
+            className="h-full w-full"
+            covered={covered}
+            onLoading={setIsLoading}
+          />
+          {regionWorld}
         </div>
       </div>
     );
   }
 
   if (!isMouse) {
-    return <div className="h-full min-h-0 w-full">{atlasViewer}</div>;
+    return (
+      <div className="relative h-full min-h-0 w-full">
+        {atlasViewer}
+        {regionWorld}
+      </div>
+    );
   }
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col lg:flex-row">
+    <div className="relative flex h-full min-h-0 w-full flex-col lg:flex-row">
       <div className="relative h-1/2 min-h-0 w-full lg:h-full lg:min-h-0 lg:flex-2">
         {atlasViewer}
       </div>
       <div className="relative h-1/2 min-h-0 w-full lg:h-full lg:min-h-0 lg:flex-1">{children}</div>
+      {regionWorld}
     </div>
   );
 }

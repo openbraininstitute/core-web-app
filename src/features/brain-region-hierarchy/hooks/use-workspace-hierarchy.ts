@@ -32,7 +32,10 @@ import {
   useHierarchyRuntimeMetadataQuery,
 } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
 import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
-import { shouldClearAppliedUrlOverrideState } from '@/features/brain-region-hierarchy/url-boundary-state';
+import {
+  isRegionInAddress,
+  shouldClearAppliedUrlOverrideState,
+} from '@/features/brain-region-hierarchy/url-boundary-state';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { keyBuilderHierarchy } from '@/ui/use-query-keys/atlas';
@@ -647,6 +650,7 @@ export function useWorkspaceHierarchyRegistry() {
     }
 
     if (!focusedUrlOverride) return;
+    if (!isRegionInAddress(focusedUrlOverride.brainRegionId, window.location.search)) return;
 
     const overrideKey = `${focusedUrlOverride.hierarchyId}:${focusedUrlOverride.brainRegionId}`;
     if (lastAppliedUrlOverride === overrideKey) return;

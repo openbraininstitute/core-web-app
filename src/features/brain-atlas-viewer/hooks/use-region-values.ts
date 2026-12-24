@@ -1,0 +1,58 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
+
+import { config } from '@/config';
+import { getRegionMeasures } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/services/services';
+import { listRegions, regionValues, toRegionNode } from '@/features/brain-atlas-viewer/helpers';
+import { useStoredBrain } from '@/features/brain-atlas-viewer/hooks/use-stored-brain';
+import { measuresOf, toStoredTree } from '@/features/brain-atlas-viewer/load/stored-brain';
+import { useCellCompositionSummaryQuery } from '@/features/cell-composition/context';
+import { neuronDensities } from '@/features/cell-composition/helpers';
+import { keyBuilderAtlas } from '@/ui/use-query-keys/atlas';
+
+import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brain-region';
+import type { IStoredBrain } from '@/features/brain-atlas-viewer/types';
+
+/** The regions of an atlas and what is known of each: its share of the volume and its neurons. */
+export function useRegionValues({
+  atlasId,
+  stored = null,
+  root,
+  withNeurons,
+}: {
+  atlasId?: string;
+  stored?: IStoredBrain | null;
+  root: IBrainRegionHierarchy | null;
+  withNeurons: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const hasNeurons = withNeurons && atlasId === config.MOUSE_ATLAS__ID;
+  const brain = useStoredBrain(stored);
+  const { data: serverMeasures } = useQuery({
+    queryKey: keyBuilderAtlas.measures(atlasId ?? ''),
+    queryFn: () => getRegionMeasures({ atlasId: atlasId ?? '', queryClient }),
+    enabled: !!atlasId,
+    staleTime: Infinity,
+  });
+  const { result: composition } = useCellCompositionSummaryQuery({ enabled: hasNeurons });
+
+  const measures = useMemo(
+    () => (brain ? measuresOf(brain) : serverMeasures),
+    [brain, serverMeasures]
+  );
+  const tree = useMemo(
+    () => root && (brain ? toStoredTree(root, brain) : toRegionNode(root)),
+    [root, brain]
+  );
+  const regions = useMemo(() => (tree ? listRegions(tree, measures) : []), [tree, measures]);
+  const values = useMemo(() => {
+    if (!tree || !measures) return null;
+    return regionValues(
+      tree,
+      new Map([...measures].map(([id, { volume }]) => [id, volume])),
+      hasNeurons && composition ? neuronDensities(composition) : undefined
+    );
+  }, [tree, measures, hasNeurons, composition]);
+
+  return { tree, regions, values };
+}

@@ -117,6 +117,7 @@ export abstract class SceneView implements ViewControls {
     to: TCameraPose;
     start: number;
     ms: number;
+    lift: number;
     landed?: () => void;
   } | null = null;
 
@@ -294,8 +295,8 @@ export abstract class SceneView implements ViewControls {
     if (!flight) return;
     const t = Math.min(1, (performance.now() - flight.start) / flight.ms);
     this.setPose(
-      poseBetween(flight.from, flight.to, t),
-      flight.from.distance !== flight.to.distance
+      poseBetween(flight.from, flight.to, t, flight.lift),
+      flight.lift !== 0 || flight.from.distance !== flight.to.distance
     );
     this.dirty = true;
     if (t < 1) return;
@@ -636,7 +637,7 @@ export abstract class SceneView implements ViewControls {
     this.viewSet();
     const from = this.pose();
     const to = { ...from, orientation: axisView(axis, sign, from.orientation) };
-    this.flight = { from, to, start: performance.now(), ms: TURN_MS };
+    this.flight = { from, to, start: performance.now(), ms: TURN_MS, lift: 0 };
     this.invalidate();
   }
 
@@ -644,7 +645,7 @@ export abstract class SceneView implements ViewControls {
    * Move the camera smoothly to the pose given, any part left out staying as it is, and call `landed` once there. A
    * gesture, a turn to an axis or a reset takes over part-way, and `landed` is not called.
    */
-  flyTo(to: Partial<TCameraPose>, landed?: () => void): void {
+  flyTo(to: Partial<TCameraPose>, landed?: () => void, ms = FLIGHT_MS, lift = 0): void {
     this.stopCamera();
     this.viewSet();
     const from = this.pose();
@@ -653,7 +654,7 @@ export abstract class SceneView implements ViewControls {
       target: (to.target ?? from.target).clone(),
       distance: to.distance ?? from.distance,
     };
-    this.flight = { from, to: end, start: performance.now(), ms: FLIGHT_MS, landed };
+    this.flight = { from, to: end, start: performance.now(), ms, lift, landed };
     this.invalidate();
   }
 

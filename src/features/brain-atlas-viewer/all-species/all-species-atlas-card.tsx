@@ -66,7 +66,6 @@ export function AllSpeciesAtlasCard({ hierarchy }: AllSpeciesAtlasCardProps) {
         <SpeciesAtlasPreview
           hierarchyId={hierarchy.id}
           preview={preview}
-          regionName={species.displayName}
           speciesName={species.name}
         />
       </div>

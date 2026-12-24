@@ -10,6 +10,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { Loader } from '@/components/loader';
 import { config } from '@/config';
 import { MiniBrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/mini-brain-atlas-viewer-gltf';
+import { storedBrainOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { useAtlasViewer } from '@/features/brain-atlas-viewer/use-atlas-viewer';
 import {
   speciesSelectionModeAtom,
@@ -85,8 +86,7 @@ function SpeciesBrain({
     >
       <MiniBrainAtlasViewerGltf
         atlasId={hierarchy.atlasId}
-        regionId={root.id}
-        regionName={hierarchy.species.displayName}
+        root={root}
         onLoading={setIsDrawing}
         backgroundColor="#000000"
         className={cn('transition-opacity duration-300', isDrawing ? 'opacity-0' : 'opacity-100')}
@@ -145,7 +145,7 @@ export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactN
   const hierarchyMeta = runtimeHierarchyById.get(workspaceHierarchyId);
   const taxonomyId = hierarchyMeta?.species.taxonomyId;
   const speciesImage = taxonomyId ? SPECIES_IMAGE_MAP[taxonomyId] : undefined;
-  const hasAtlas = !!hierarchyMeta?.atlasId;
+  const hasAtlas = !!hierarchyMeta?.atlasId || !!storedBrainOf(hierarchyMeta);
 
   useEffect(() => {
     if (viewerError) logError('Failed to load the 3D brain atlas viewer', viewerError);

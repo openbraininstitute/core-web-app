@@ -44,7 +44,7 @@ import type { TSavedListingFilters } from '@/features/data-grid/saved-listing-fi
 import type { IListingVariant } from '@/features/views/listing/variants/types';
 import type { WorkspaceContext } from '@/types/common';
 
-function buildDataUrl({
+export function buildDataUrl({
   virtualLabId,
   projectId,
   extendedType,
@@ -208,7 +208,7 @@ type Props = {
   onClick?: (event: MouseEvent<HTMLElement>) => void;
 };
 
-function buildQuery({
+export function buildEntityCountQuery({
   virtualLabId,
   projectId,
   hierarchyId,
@@ -264,14 +264,14 @@ function buildQuery({
   return { query, queryKey };
 }
 
-async function resolveEntityCount({
+export async function resolveEntityCount({
   query: baseQuery,
   entity,
   extendedType,
   savedFilters,
   variant,
 }: {
-  query: ReturnType<typeof buildQuery>['query'];
+  query: ReturnType<typeof buildEntityCountQuery>['query'];
   entity: ReturnType<typeof getEntityByExtendedType>;
   extendedType: TExtendedEntitiesTypeDict;
   savedFilters?: TSavedListingFilters | null;
@@ -332,7 +332,7 @@ export function BrowseLink({
   const scopesListingByBrainRegion = dataBrowseListingUsesBrainRegionHierarchy(extendedType);
 
   // fallback count query: used when this entity type is NOT the active table entity
-  const fallbackQuery = buildQuery({
+  const fallbackQuery = buildEntityCountQuery({
     virtualLabId,
     projectId,
     hierarchyId: hierarchyId ?? '',
@@ -345,7 +345,7 @@ export function BrowseLink({
   });
 
   // root count query: always fetch results (unfiltered total)
-  const rootQuery = buildQuery({
+  const rootQuery = buildEntityCountQuery({
     virtualLabId,
     projectId,
     hierarchyId: hierarchyId ?? '',

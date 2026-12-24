@@ -1,29 +1,42 @@
 import { CameraFilled } from '@ant-design/icons';
-import React from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { Settings } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/settings/settings';
+import { PartLabel } from '@/features/brain-atlas-viewer/components/part-label';
+import { RegionBar } from '@/features/brain-atlas-viewer/components/region-bar';
+import { RegionSearch } from '@/features/brain-atlas-viewer/components/region-search';
+import { ScaleLegend } from '@/features/brain-atlas-viewer/components/scale-legend';
+import { ViewMenu } from '@/features/brain-atlas-viewer/components/view-menu';
+import { DetailLevel, WHOLE_BRAIN_COLOR } from '@/features/brain-atlas-viewer/constants';
+import { formatRegionValue } from '@/features/brain-atlas-viewer/helpers';
+import { useAppearance } from '@/features/brain-atlas-viewer/hooks/use-appearance';
+import { useBrainView } from '@/features/brain-atlas-viewer/hooks/use-brain-view';
+import { useRegionValues } from '@/features/brain-atlas-viewer/hooks/use-region-values';
+import { useRegionWorld } from '@/features/brain-atlas-viewer/hooks/use-region-world';
+import { storedBrainOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
+import { useWorkspaceHierarchyRegistry } from '@/features/brain-region-hierarchy/hooks';
 import { useHierarchyRuntimeMetadataQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
 import { SPECIES_TAXONOMY_IDS } from '@/features/brain-region-hierarchy/types';
-import { useAccessToken } from '@/hooks/useAccessToken';
+import { WHEEL_ZOOMS } from '@/features/viewer-3d/wheel-zooms';
 import { classNames } from '@/util/utils';
+import { cn } from '@/utils/css-class';
 
 import { COMPACT_CAMERA_ZOOM } from './constants';
-import {
-  useAtlasViewerSettingsValues,
-  usePainter,
-  usePainterLoadingListener,
-  useVisibleRegions,
-} from './hooks';
+
+import type { IWorldView } from '@/features/brain-atlas-viewer/types';
 
 import styles from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/brain-atlas-viewer-gltf.module.css';
 
 export interface BrainAtlasViewerGltfProps {
   className?: string;
-  /** A small preview: no settings or atlas label, and a smaller camera reset. */
+  /** A small preview: no atlas label, no picking, and a smaller camera reset. */
   compact?: boolean;
+  /** The share of this view that an open region world lies over. */
+  covered?: IWorldView['covered'];
   onLoading(loading: boolean): void;
 }
+
+const UNCOVERED = { x: 0, y: 0 };
 
 const ATLAS_LABELS: Record<string, string> = {
   [SPECIES_TAXONOMY_IDS.HOMO_SAPIENS]: 'Julich Human Brain Atlas',
@@ -33,80 +46,89 @@ const ATLAS_LABELS: Record<string, string> = {
 export function BrainAtlasViewerGltf({
   className,
   compact = false,
+  covered = UNCOVERED,
   onLoading,
 }: BrainAtlasViewerGltfProps) {
-  const [showResetCamera, setShowResetCamera] = React.useState(false);
-  const accessToken = useAccessToken();
-  const containerRef = React.useRef<HTMLDivElement | null>(null);
-  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const {
     loading,
-    result: { workspaceHierarchyId },
+    result: { root, options, workspaceHierarchyId },
   } = useBrainRegionRootHierarchyQuery();
   const { runtimeHierarchyById } = useHierarchyRuntimeMetadataQuery();
+  const { selectedBrainRegion, changeBrainRegion } = useWorkspaceHierarchyRegistry();
   const hierarchyMeta = runtimeHierarchyById.get(workspaceHierarchyId);
-  const resolvedAtlasId = hierarchyMeta?.atlasId;
-  const atlasLabel = hierarchyMeta?.species.taxonomyId
-    ? ATLAS_LABELS[hierarchyMeta.species.taxonomyId]
-    : undefined;
-  const painter = usePainter({
-    loading: loading || !resolvedAtlasId,
-    atlasId: resolvedAtlasId,
-    cameraZoom: compact ? COMPACT_CAMERA_ZOOM : 1,
+  const atlasId = loading ? undefined : hierarchyMeta?.atlasId;
+  const stored = loading ? null : storedBrainOf(hierarchyMeta);
+  const atlasLabel = stored?.label ?? ATLAS_LABELS[hierarchyMeta?.species.taxonomyId ?? ''];
+  const [storedPartId, setStoredPartId] = useState<string | null>(null);
+
+  const selectRegion = (regionId: string) => {
+    if (stored) {
+      setStoredPartId(regionId);
+      return;
+    }
+    const region = options.find(({ value }) => value === regionId)?.data;
+    if (region) changeBrainRegion(region);
+  };
+
+  const world = useRegionWorld();
+  const isWorldOpen = !compact && world.isOpen;
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const selectedId = stored ? (storedPartId ?? root?.id) : selectedBrainRegion?.id;
+  const { regions, values } = useRegionValues({
+    atlasId,
+    stored,
+    root,
+    withNeurons: !compact,
   });
-  const [values, setValues] = useAtlasViewerSettingsValues(painter);
+  const {
+    appearance,
+    metrics,
+    metric,
+    scale,
+    shown: metricValues,
+  } = useAppearance(values, isWorldOpen);
+  const shown = regions.find(({ id }) => id === (previewId ?? selectedId)) ?? regions[0];
+  const isWhole = !shown || shown.id === root?.id;
 
-  React.useEffect(() => {
-    if (!painter) {
-      setShowResetCamera(false);
-      onLoading(false);
-      if (canvasRef.current) {
-        // Force-clear stale WebGL frame when no atlas is available.
-        const width = canvasRef.current.width;
-        canvasRef.current.width = width + 1;
-        canvasRef.current.width = width;
-      }
-    }
-  }, [painter, onLoading]);
+  const accent = isWhole || stored ? WHOLE_BRAIN_COLOR : shown.color;
+  const worldColor = isWorldOpen ? accent : undefined;
+  const { x, y } = covered;
+  const worldView = useMemo(
+    () => (worldColor ? { color: worldColor, covered: { x, y } } : null),
+    [worldColor, x, y]
+  );
 
-  React.useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!painter || !canvas) return;
+  const pick = (regionId: string) => {
+    if (isWhole || isWorldOpen) selectRegion(regionId);
+    else world.open();
+  };
 
-    painter.start(canvas);
+  const hintOf = (regionId: string) => {
+    const value = metricValues?.get(regionId);
+    if (value !== undefined) return formatRegionValue(metric, value);
+    return isWhole || isWorldOpen ? undefined : 'Click to explore';
+  };
 
-    return () => {
-      painter.start(null);
-    };
-  }, [painter]);
+  const { hovered, isTravelling, isCameraMoved, resetCamera } = useBrainView({
+    containerRef,
+    atlasId,
+    stored,
+    root,
+    regionId: previewId ?? selectedId,
+    detail: DetailLevel.Full,
+    zoom: compact ? COMPACT_CAMERA_ZOOM : 1,
+    appearance,
+    world: worldView,
+    onPick: compact ? undefined : pick,
+    onLoading,
+  });
 
-  // Temporary disabled
-  // const [values, setValues] = useAtlasViewerSettingsValues(painter);
-  const { region, regions } = useVisibleRegions();
+  useEffect(() => {
+    if (!atlasId && !stored) onLoading(false);
+  }, [atlasId, stored, onLoading]);
 
-  usePainterLoadingListener(painter, onLoading);
-
-  React.useEffect(() => {
-    const handleCameraChange = () => {
-      setShowResetCamera(true);
-    };
-    painter?.eventCameraChange.addListener(handleCameraChange);
-
-    if (accessToken && painter) {
-      painter.setRegions(regions, accessToken);
-      painter.setPointCloud(
-        region?.annotation_value ?? -1,
-        `#${region?.color_hex_triplet ?? 'FFFFFF'}`,
-        accessToken
-      );
-    }
-
-    return () => {
-      painter?.eventCameraChange.removeListener(handleCameraChange);
-    };
-  }, [painter, region, regions, accessToken]);
-
-  React.useEffect(() => {
+  useEffect(() => {
     const element = containerRef.current;
     if (!element) return;
 
@@ -143,24 +165,57 @@ export function BrainAtlasViewerGltf({
 
   return (
     <div
-      ref={containerRef}
-      className={classNames(className, styles.brainAtlasViewerGltf, compact && styles.compact)}
+      {...{ [WHEEL_ZOOMS]: '' }}
+      className={classNames(
+        className,
+        styles.brainAtlasViewerGltf,
+        compact ? styles.compact : '@container/brain'
+      )}
     >
-      <canvas ref={canvasRef} />
-      <header className={classNames(showResetCamera && styles.show)}>
-        <button
-          type="button"
-          data-testid="atlas-reset-camera-button"
-          onClick={() => {
-            painter?.resetCamera();
-            setShowResetCamera(false);
-          }}
-        >
+      <div ref={containerRef} className="absolute inset-0" />
+      <header className={classNames(isCameraMoved && styles.show)}>
+        <button type="button" data-testid="atlas-reset-camera-button" onClick={resetCamera}>
           <CameraFilled /> <div>Reset camera</div>
         </button>
       </header>
-      {!compact && <Settings values={values} onChange={setValues} />}
-      {!compact && atlasLabel && <span className={styles.atlasLabel}>{atlasLabel}</span>}
+      {!compact && (
+        <>
+          <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-start justify-between gap-3 pl-10 *:pointer-events-auto">
+            <RegionSearch
+              regions={regions}
+              isTravelling={isTravelling}
+              onPreview={setPreviewId}
+              onChoose={(regionId) => {
+                setPreviewId(null);
+                selectRegion(regionId);
+              }}
+              className="w-80 min-w-0 shrink"
+            />
+            {!isWorldOpen && <ViewMenu metrics={metrics} />}
+          </div>
+          {shown && !isWorldOpen && (
+            <div className="absolute inset-x-3 bottom-4 z-10 flex justify-center">
+              <RegionBar
+                region={shown}
+                onLeave={isWhole || !root ? undefined : () => selectRegion(root.id)}
+                onExplore={world.open}
+                exploresWhole={!!stored}
+              />
+            </div>
+          )}
+          {scale && !isWorldOpen && (
+            <div className="absolute bottom-20 left-4 z-10 @4xl/brain:bottom-4">
+              <ScaleLegend metric={metric} scale={scale} />
+            </div>
+          )}
+        </>
+      )}
+      {!compact && atlasLabel && !isWorldOpen && (
+        <span className={cn(styles.atlasLabel, 'bottom-20! @4xl/brain:bottom-4!')}>
+          {atlasLabel}
+        </span>
+      )}
+      {hovered && <PartLabel part={hovered} hint={hintOf(hovered.id)} />}
     </div>
   );
 }

@@ -20,7 +20,6 @@ import { cn } from '@/utils/css-class';
 type SpeciesAtlasPreviewProps = {
   hierarchyId: string;
   preview: SpeciesAtlasPreviewSource;
-  regionName?: string;
   speciesName: string;
 };
 
@@ -104,12 +103,10 @@ function SpeciesAtlasPlaceholder({
 function SpeciesAtlasGltfPreview({
   hierarchyId,
   preview,
-  regionName,
   speciesName,
 }: {
   hierarchyId: string;
   preview: Extract<SpeciesAtlasPreviewSource, { kind: typeof AtlasKindDict.Atlas }>;
-  regionName?: string;
   speciesName: string;
 }) {
   const {
@@ -142,8 +139,8 @@ function SpeciesAtlasGltfPreview({
         >
           <MiniBrainAtlasViewerGltf
             atlasId={preview.atlasId}
-            regionId={root.id}
-            regionName={regionName}
+            stored={preview.stored}
+            root={root}
             onLoading={setMeshLoading}
           />
         </div>
@@ -160,12 +157,7 @@ function SpeciesAtlasGltfPreview({
   );
 }
 
-function AtlasPreviewContent({
-  hierarchyId,
-  preview,
-  regionName,
-  speciesName,
-}: SpeciesAtlasPreviewProps) {
+function AtlasPreviewContent({ hierarchyId, preview, speciesName }: SpeciesAtlasPreviewProps) {
   if (preview.kind === AtlasKindDict.Image) {
     return <SpeciesAtlasImage src={preview.imageSrc} alt={speciesName} />;
   }
@@ -174,7 +166,6 @@ function AtlasPreviewContent({
     <SpeciesAtlasGltfPreview
       hierarchyId={hierarchyId}
       preview={preview}
-      regionName={regionName}
       speciesName={speciesName}
     />
   );
@@ -183,7 +174,6 @@ function AtlasPreviewContent({
 export function SpeciesAtlasPreview({
   hierarchyId,
   preview,
-  regionName,
   speciesName,
 }: SpeciesAtlasPreviewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -240,7 +230,6 @@ export function SpeciesAtlasPreview({
         <AtlasPreviewContent
           hierarchyId={hierarchyId}
           preview={preview}
-          regionName={regionName}
           speciesName={speciesName}
         />
       ) : (

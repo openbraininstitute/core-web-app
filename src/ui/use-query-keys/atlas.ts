@@ -3,6 +3,8 @@ export const keyBuilderAtlas = {
   atlas: ({ atlasId }: { atlasId: string }) => [prefix, { atlasId }],
   byId: (atlasId: string) => [prefix, 'by-id', { atlasId }],
   all: () => [prefix, 'all'],
+  measures: (atlasId: string) => [prefix, 'measures', { atlasId }],
+  stored: (file: string) => [prefix, 'stored', { file }],
 };
 
 const hierarchyPrefix = 'brain-region-hierarchy-with-species';

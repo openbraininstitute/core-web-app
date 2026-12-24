@@ -47,12 +47,13 @@ export type TCameraPose = {
 };
 
 /** The pose `t` of the way along an eased flight between two; the distance changes by equal ratios. */
-export function poseBetween(from: TCameraPose, to: TCameraPose, t: number): TCameraPose {
+export function poseBetween(from: TCameraPose, to: TCameraPose, t: number, lift = 0): TCameraPose {
   const s = THREE.MathUtils.smoothstep(t, 0, 1);
   return {
     orientation: new THREE.Quaternion().slerpQuaternions(from.orientation, to.orientation, s),
     target: new THREE.Vector3().lerpVectors(from.target, to.target, s),
-    distance: from.distance * (to.distance / from.distance) ** s,
+    distance:
+      from.distance * (to.distance / from.distance) ** s * Math.exp(lift * Math.sin(Math.PI * s)),
   };
 }
 
