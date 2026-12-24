@@ -12,7 +12,7 @@ import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
 import { BODY_TO_EDGE_CLASS } from '@/ui/layouts/explore-inner-layout';
 import { PanelState } from '@/ui/molecules/panel-state';
 import { PanelStatus } from '@/ui/molecules/panel-state/constants';
-import { ATLAS_ZOOM, morphAtlasOnCompositor } from '@/ui/segments/explore/atlas-morph';
+import { morphAtlasOnCompositor } from '@/ui/segments/explore/atlas-morph';
 import { cn } from '@/utils/css-class';
 import { logError } from '@/utils/logger';
 
@@ -21,17 +21,14 @@ import type { ReactNode } from 'react';
 /** Shared by the full atlas and the mini atlas, so navigating between them morphs one into the other. */
 const ATLAS_VIEW_TRANSITION = 'data-atlas';
 
-/** The atlas box on one side of the full/mini morph; `view` is the side it wraps. */
-export function AtlasMorph({ view, children }: { view: 'full' | 'mini'; children: ReactNode }) {
-  const other = view === 'full' ? 'mini' : 'full';
+/** The atlas box on one side of the full/mini morph. */
+export function AtlasMorph({ children }: { children: ReactNode }) {
   return (
     <ViewTransition
       name={ATLAS_VIEW_TRANSITION}
       share="atlas-morph"
       default="none"
-      onShare={(morph) =>
-        morphAtlasOnCompositor(morph, { from: ATLAS_ZOOM[view], to: ATLAS_ZOOM[other] })
-      }
+      onShare={morphAtlasOnCompositor}
     >
       {children}
     </ViewTransition>
@@ -60,7 +57,7 @@ export function Atlas({ children }: Props) {
   const { settings: background } = useBrainBackground();
 
   return (
-    <AtlasMorph view="full">
+    <AtlasMorph>
       <div
         id="three-d-area"
         data-testid="three-d-area"

@@ -16,7 +16,7 @@ interface IQuality {
 const STILL: IQuality = { samples: 4, glass: 1, cells: 0.5 };
 const MOVING: IQuality = { samples: 2, glass: 1, cells: 0.3 };
 
-export interface IStageUniforms {
+interface IStageUniforms {
   uBackdrop: { value: THREE.Color };
   uSpread: { value: THREE.Vector2 };
   uInk: { value: number };
@@ -25,7 +25,7 @@ export interface IStageUniforms {
   uXray: { value: number };
 }
 
-export interface IStageContent {
+interface IStageContent {
   anatomy: THREE.Scene;
   glass: THREE.Scene;
   camera: THREE.Camera;
@@ -160,7 +160,11 @@ void main() {
 	gl_FragColor.rgb += ( grain - 0.5 ) / 255.0;
 }`;
 
-function pass(fragmentShader: string, uniforms: Record<string, { value: unknown }>) {
+function pass(
+  fragmentShader: string,
+  uniforms: Record<string, { value: unknown }>,
+  blend: THREE.ShaderMaterialParameters = { blending: THREE.NoBlending }
+) {
   return new FullScreenQuad(
     new THREE.ShaderMaterial({
       vertexShader: QUAD_VERTEX,
@@ -168,7 +172,7 @@ function pass(fragmentShader: string, uniforms: Record<string, { value: unknown 
       uniforms,
       depthTest: false,
       depthWrite: false,
-      blending: THREE.NoBlending,
+      ...blend,
     })
   );
 }
@@ -251,18 +255,17 @@ export class Stage {
   private quads = {
     bright: pass(BRIGHT, { ...this.sources, ...this.uniforms }),
     shrink: pass(SHRINK, this.step),
-    spread: pass(SPREAD, this.step),
+    spread: pass(SPREAD, this.step, {
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      premultipliedAlpha: true,
+    }),
     finish: pass(FINISH, { ...this.sources, ...this.uniforms }),
   };
 
   private size = { width: 1, height: 1 };
 
-  constructor(private readonly renderer: THREE.WebGLRenderer) {
-    const { material } = this.quads.spread;
-    (material as THREE.ShaderMaterial).blending = THREE.AdditiveBlending;
-    (material as THREE.ShaderMaterial).transparent = true;
-    (material as THREE.ShaderMaterial).premultipliedAlpha = true;
-  }
+  constructor(private readonly renderer: THREE.WebGLRenderer) {}
 
   setSize(width: number, height: number) {
     this.size = { width, height };

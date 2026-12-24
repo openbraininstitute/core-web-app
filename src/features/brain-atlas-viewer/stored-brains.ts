@@ -4,6 +4,7 @@ import type {
   IAtlasFiles,
   IAtlasPresentation,
   IStoredBrain,
+  TBrainOrigin,
 } from '@/features/brain-atlas-viewer/types';
 
 const FROM_DRAWING = 'Shape estimated from a drawing';
@@ -23,7 +24,7 @@ const view = (
   ...solid,
 });
 
-const STORED_BRAINS: Record<string, IStoredBrain> = {
+const STORED_BRAINS: Partial<Record<string, IStoredBrain>> = {
   [SPECIES_TAXONOMY_IDS.FELIS_CATUS]: {
     file: '/images/species-brains/felis-catus.brain',
     label: 'CATLAS cat brain atlas (Stolzberg et al., 2017)',
@@ -51,11 +52,16 @@ const STORED_BRAINS: Record<string, IStoredBrain> = {
   },
 };
 
-export const storedBrainOf = (hierarchy?: {
+export function brainOriginOf(hierarchy?: {
   atlasId?: string;
   species: { taxonomyId: string };
-}): IStoredBrain | null =>
-  (hierarchy && !hierarchy.atlasId && STORED_BRAINS[hierarchy.species.taxonomyId]) || null;
+}): TBrainOrigin | null {
+  if (!hierarchy) return null;
+  const { atlasId, species } = hierarchy;
+  if (atlasId) return { atlasId };
+  const stored = STORED_BRAINS[species.taxonomyId];
+  return stored ? { stored } : null;
+}
 
 const atlasFiles = (name: string): IAtlasFiles => ({
   full: `/images/species-brains/${name}.brain`,

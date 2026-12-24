@@ -12,6 +12,7 @@ import {
   markSpeciesAtlasPreviewMounted,
   type SpeciesAtlasPreviewSource,
 } from '@/features/brain-atlas-viewer/all-species/helpers';
+import { BrainUnavailable } from '@/features/brain-atlas-viewer/components/brain-unavailable';
 import { MiniBrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/mini-brain-atlas-viewer-gltf';
 import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
 import { cn } from '@/utils/css-class';
@@ -117,9 +118,7 @@ function SpeciesAtlasGltfPreview({
   const fallback = preview.fallbackImageSrc ? (
     <SpeciesAtlasImage src={preview.fallbackImageSrc} alt={speciesName} />
   ) : (
-    <div className="flex h-full items-center justify-center">
-      <Loader className="text-neutral-3" />
-    </div>
+    <BrainUnavailable className="text-white" />
   );
 
   if (loading || !root) {
@@ -137,9 +136,9 @@ function SpeciesAtlasGltfPreview({
           )}
         >
           <MiniBrainAtlasViewerGltf
-            atlasId={preview.atlasId}
-            stored={preview.stored}
+            origin={preview.origin}
             root={root}
+            fills
             onLoading={setMeshLoading}
           />
         </div>

@@ -1,11 +1,12 @@
 import { ArrowLeftOutlined } from '@ant-design/icons';
+import { useEffect, useRef } from 'react';
 
 import { WHOLE_BRAIN_COLOR } from '@/features/brain-atlas-viewer/constants';
 import { Button } from '@/ui/molecules/button';
 
 import type { IBrainPart, IRegionNode } from '@/features/brain-atlas-viewer/types';
 
-export interface IRegionFact {
+interface IRegionFact {
   label: string;
   value: string;
 }
@@ -23,6 +24,12 @@ export function RegionHeader({
   onLeave: () => void;
   onTravel: (region: IBrainPart) => void;
 }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (document.activeElement !== document.body) return;
+    headingRef.current?.focus({ preventScroll: true });
+  }, []);
+
   return (
     <header className="flex flex-col gap-5">
       <Button
@@ -55,7 +62,11 @@ export function RegionHeader({
             ))}
           </nav>
         )}
-        <h1 className="flex items-start gap-3 text-4xl leading-tight font-semibold tracking-tight text-balance text-(--brain-ink)">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="outline-none flex items-start gap-3 text-4xl leading-tight font-semibold tracking-tight text-balance text-(--brain-ink)"
+        >
           <span
             aria-hidden
             className="mt-3.5 size-4 shrink-0 rounded-full"

@@ -36,11 +36,7 @@ export function listDataGroups(
     title,
     types: Object.values(GROUP_TYPES[key])
       .filter((entity) => isShownInData(entity, flags) && belongsToRegion(entity.extendedType))
-      .map(({ extendedType, title: name }) => ({
-        type: extendedType,
-        title: name,
-        isFailed: false,
-      })),
+      .map(({ extendedType, title: name }) => ({ type: extendedType, title: name })),
   })).filter(({ types }) => types.length > 0);
 }
 
@@ -62,12 +58,12 @@ export function listStarts(flags: FeatureFlags): IRegionStart[] {
   );
 }
 
-const countOf = ({ count = 0 }: IRegionDataType) => count;
+const countOf = ({ count }: IRegionDataType) => count ?? 0;
 
 export const totalOf = (types: IRegionDataType[]) =>
   types.reduce((total, type) => total + countOf(type), 0);
 
-export const isCounted = ({ count, isFailed }: IRegionDataType) => isFailed || count !== undefined;
+export const isCounted = ({ count }: IRegionDataType) => count !== undefined;
 
 export function splitByContent(types: IRegionDataType[]): {
   filled: IRegionDataType[];

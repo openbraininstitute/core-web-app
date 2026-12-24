@@ -15,17 +15,14 @@ import { useBrainLook } from '@/features/brain-atlas-viewer/hooks/use-brain-look
 import { useBrainView } from '@/features/brain-atlas-viewer/hooks/use-brain-view';
 import { useRegionValues } from '@/features/brain-atlas-viewer/hooks/use-region-values';
 import { useRegionWorld } from '@/features/brain-atlas-viewer/hooks/use-region-world';
-import { storedBrainOf } from '@/features/brain-atlas-viewer/stored-brains';
+import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
 import { useWorkspaceHierarchyRegistry } from '@/features/brain-region-hierarchy/hooks';
 import { useHierarchyRuntimeMetadataQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
 import { SPECIES_TAXONOMY_IDS } from '@/features/brain-region-hierarchy/types';
 import { useRegionForecast } from '@/features/region-world/hooks/use-region-data';
 import { WHEEL_ZOOMS } from '@/features/viewer-3d/wheel-zooms';
-import { classNames } from '@/util/utils';
 import { cn } from '@/utils/css-class';
-
-import { COMPACT_CAMERA_ZOOM } from './constants';
 
 import type { IWorldView } from '@/features/brain-atlas-viewer/types';
 
@@ -59,14 +56,14 @@ export function BrainAtlasViewerGltf({
   const { runtimeHierarchyById } = useHierarchyRuntimeMetadataQuery();
   const { selectedBrainRegion, changeBrainRegion } = useWorkspaceHierarchyRegistry();
   const hierarchyMeta = runtimeHierarchyById.get(workspaceHierarchyId);
-  const atlasId = loading ? undefined : hierarchyMeta?.atlasId;
-  const stored = loading ? null : storedBrainOf(hierarchyMeta);
+  const origin = loading ? null : brainOriginOf(hierarchyMeta);
+  const stored = origin?.stored;
   const atlasLabel = stored?.label ?? ATLAS_LABELS[hierarchyMeta?.species.taxonomyId ?? ''];
-  const [storedPartId, setStoredPartId] = useState<string | null>(null);
+  const [storedPart, setStoredPart] = useState<{ file: string; id: string } | null>(null);
 
   const selectRegion = (regionId: string) => {
     if (stored) {
-      setStoredPartId(regionId);
+      setStoredPart({ file: stored.file, id: regionId });
       return;
     }
     const region = options.find(({ value }) => value === regionId)?.data;
@@ -76,11 +73,11 @@ export function BrainAtlasViewerGltf({
   const world = useRegionWorld();
   const isWorldOpen = !compact && world.isOpen;
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const storedPartId = storedPart && storedPart.file === stored?.file ? storedPart.id : undefined;
   const selectedId = stored ? (storedPartId ?? root?.id) : selectedBrainRegion?.id;
   const { toColor } = useBrainLook();
   const { regions, values } = useRegionValues({
-    atlasId,
-    stored,
+    origin,
     root,
     withNeurons: !compact,
   });
@@ -117,14 +114,12 @@ export function BrainAtlasViewerGltf({
     return isWhole || isWorldOpen ? undefined : 'Click to explore';
   };
 
-  const { hovered, isTravelling, isCameraMoved, actions } = useBrainView({
+  const { isUnavailable, hovered, isTravelling, isCameraMoved, actions } = useBrainView({
     containerRef,
-    atlasId,
-    stored,
+    origin,
     root,
     regionId: previewId ?? selectedId,
     detail: DetailLevel.Full,
-    zoom: compact ? COMPACT_CAMERA_ZOOM : 1,
     appearance,
     world: worldView,
     onPick: compact ? undefined : pick,
@@ -136,9 +131,17 @@ export function BrainAtlasViewerGltf({
     hierarchyId: workspaceHierarchyId,
   });
 
+  const hasBrain = !!origin;
   useEffect(() => {
-    if (!atlasId && !stored) onLoading(false);
-  }, [atlasId, stored, onLoading]);
+    if (!hasBrain) onLoading(false);
+  }, [hasBrain, onLoading]);
+
+  const exploreRef = useRef<HTMLButtonElement>(null);
+  const wasWorldOpen = useRef(isWorldOpen);
+  useEffect(() => {
+    if (wasWorldOpen.current && !isWorldOpen) exploreRef.current?.focus({ preventScroll: true });
+    wasWorldOpen.current = isWorldOpen;
+  }, [isWorldOpen]);
 
   useEffect(() => {
     const element = containerRef.current;
@@ -175,10 +178,12 @@ export function BrainAtlasViewerGltf({
     };
   }, []);
 
+  if (isUnavailable) throw new Error('This browser cannot draw the 3D brain');
+
   return (
     <div
       {...{ [WHEEL_ZOOMS]: '' }}
-      className={classNames(
+      className={cn(
         className,
         appearance.background.surface,
         styles.brainAtlasViewerGltf,
@@ -223,6 +228,7 @@ export function BrainAtlasViewerGltf({
             <div className="absolute inset-x-3 bottom-4 z-10 flex justify-center">
               <RegionBar
                 region={shown}
+                exploreRef={exploreRef}
                 onLeave={isWhole || !root ? undefined : () => selectRegion(root.id)}
                 onExplore={world.open}
                 exploresWhole={!!stored}

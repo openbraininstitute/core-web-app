@@ -69,7 +69,7 @@ function RegionOption({
   );
 }
 
-export interface IRegionSearchProps {
+interface IRegionSearchProps {
   regions: IRegionEntry[];
   isTravelling: boolean;
   onPreview: (regionId: string | null) => void;

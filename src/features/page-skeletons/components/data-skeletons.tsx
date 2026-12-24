@@ -1,6 +1,9 @@
 'use client';
 
-import { SPECIES_GRID_CLASS } from '@/features/brain-atlas-viewer/all-species/constants';
+import {
+  SPECIES_CARD_CLASS,
+  SPECIES_GRID_CLASS,
+} from '@/features/brain-atlas-viewer/all-species/constants';
 import { FRAMED_TOOLBAR_CLASS } from '@/features/data-grid/react/molecules-theme';
 import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { BODY_TO_EDGE_CLASS, DataInnerLayout } from '@/ui/layouts/explore-inner-layout';
@@ -76,14 +79,11 @@ export function DataAtlasSkeleton() {
           <div className="@container mr-[calc(--spacing(2.5)+5px)] grid min-h-full p-1">
             <div className={SPECIES_GRID_CLASS}>
               {SPECIES.map((species) => (
-                <div
-                  key={species}
-                  className="flex min-h-0 min-w-0 flex-col rounded-2xl bg-white p-1.5 shadow-sm"
-                >
+                <div key={species} className={SPECIES_CARD_CLASS}>
                   <div className="min-h-0 w-full flex-1 rounded-xl bg-primary-9" />
-                  <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1">
-                    <SkeletonLine className="text-lg leading-tight" boneClassName="w-20" />
-                    <SkeletonLine className="text-base leading-tight" boneClassName="w-28" />
+                  <div className="px-2 pt-2 pb-1">
+                    <SkeletonLine className="text-base leading-snug" boneClassName="w-20" />
+                    <SkeletonLine className="text-xs" boneClassName="w-28" />
                   </div>
                 </div>
               ))}

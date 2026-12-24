@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { PART_BUDGET } from '@/features/brain-atlas-viewer/constants';
 import { unpackBrain, unpackCells } from '@/features/brain-atlas-viewer/load/pack';
 import { measuresOf, toStoredTree } from '@/features/brain-atlas-viewer/load/pack-file';
-import { atlasFilesOf, storedBrainOf } from '@/features/brain-atlas-viewer/stored-brains';
+import { atlasFilesOf, brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { SPECIES_IMAGE_MAP, SPECIES_TAXONOMY_IDS } from '@/features/brain-region-hierarchy/types';
 
 import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brain-region';
@@ -53,15 +53,15 @@ describe('stored brains', () => {
   });
 
   it.each(Object.keys(SPECIES_IMAGE_MAP))('has a brain for %s, which had only a picture', (id) => {
-    const stored = storedBrainOf({ species: { taxonomyId: id } });
-    expect(read(stored?.file ?? '').byteLength).toBeGreaterThan(0);
+    const origin = brainOriginOf({ species: { taxonomyId: id } });
+    expect(read(origin?.stored?.file ?? '').byteLength).toBeGreaterThan(0);
   });
 
   it("gives way to the server's atlas", () => {
     const species = { taxonomyId: SPECIES_TAXONOMY_IDS.FELIS_CATUS };
-    expect(storedBrainOf({ atlasId: 'atlas', species })).toBeNull();
+    expect(brainOriginOf({ atlasId: 'atlas', species })).toEqual({ atlasId: 'atlas' });
     expect(
-      storedBrainOf({ species: { taxonomyId: SPECIES_TAXONOMY_IDS.MUS_MUSCULUS } })
+      brainOriginOf({ species: { taxonomyId: SPECIES_TAXONOMY_IDS.MUS_MUSCULUS } })
     ).toBeNull();
   });
 

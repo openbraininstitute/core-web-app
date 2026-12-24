@@ -9,9 +9,9 @@ import { cn } from '@/utils/css-class';
 import type { ComponentProps, ReactNode } from 'react';
 
 export const MENU_TRIGGER =
-  'h-10 border border-(--brain-ink)/20 bg-(--brain-pane)/80 px-2.5 text-(--brain-ink) backdrop-blur-md hover:border-(--brain-ink)/40 focus-visible:border-(--brain-accent) focus-visible:ring-(--brain-accent)/40';
+  'h-10 border border-(--brain-ink)/20 bg-(--brain-pane)/80 px-2.5 text-(--brain-ink) backdrop-blur-md active:scale-[0.97] hover:border-(--brain-ink)/40 focus-visible:border-(--brain-accent) focus-visible:ring-(--brain-accent)/40';
 
-export function GlassMenuPanel({
+function GlassMenuPanel({
   className,
   sideOffset = 8,
   ...props
@@ -87,12 +87,12 @@ export function GlassMenuGroup({
   children: ReactNode;
 }) {
   return (
-    <div role="radiogroup" aria-labelledby={id} className={className}>
+    <fieldset aria-labelledby={id} className={cn('min-w-0', className)}>
       <p id={id} className="px-2.5 pt-1.5 pb-1 text-xs font-semibold text-(--brain-ink)/75">
         {title}
       </p>
       {children}
-    </div>
+    </fieldset>
   );
 }
 
@@ -115,8 +115,7 @@ export function GlassMenuChoice({
     <Button
       type="button"
       variant="ghost"
-      role="radio"
-      aria-checked={isChosen}
+      aria-pressed={isChosen}
       data-testid={testId}
       onClick={onChoose}
       className={cn(

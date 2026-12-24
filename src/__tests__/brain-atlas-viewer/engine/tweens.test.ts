@@ -29,4 +29,15 @@ describe('Tweens', () => {
     new Tweens(true).to('cut', { from: 0, to: 10, ms: 1000, delay: 500, apply });
     expect(apply).toHaveBeenCalledExactlyOnceWith(10);
   });
+
+  it('tells a colour change from a change of shape', () => {
+    const tweens = new Tweens(false);
+    const change = { from: 0, to: 1, ms: 100, apply: vi.fn() };
+    tweens.to('hover', { ...change, isColor: true });
+    expect(tweens.reshapes).toBe(false);
+    tweens.to('cut', change);
+    expect(tweens.reshapes).toBe(true);
+    tweens.step(performance.now() + 500);
+    expect(tweens.reshapes).toBe(false);
+  });
 });

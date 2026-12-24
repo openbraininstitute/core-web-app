@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
 import { AnimatePresence } from 'motion/react';
 import Image from 'next/image';
@@ -12,7 +13,7 @@ import { AllSpeciesAtlasGrid } from '@/features/brain-atlas-viewer/all-species/a
 import { BrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf';
 import { FullScreen } from '@/features/brain-atlas-viewer/full-screen';
 import { useRegionWorld } from '@/features/brain-atlas-viewer/hooks/use-region-world';
-import { storedBrainOf } from '@/features/brain-atlas-viewer/stored-brains';
+import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
 import {
   speciesSelectionModeAtom,
   useBrainRegionRootHierarchyQuery,
@@ -36,7 +37,8 @@ const WORLD_COVERS_NOTHING = { x: 0, y: 0 };
 
 function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
   const [isFullScreen, setIsFullScreen] = useState(false);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState(true);
+  const { reset: resetQueries } = useQueryErrorResetBoundary();
 
   const {
     result: { workspaceHierarchyId },
@@ -45,7 +47,7 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
 
   const hierarchyMeta = runtimeHierarchyById.get(workspaceHierarchyId);
   const taxonomyId = hierarchyMeta?.species.taxonomyId;
-  const hasAtlas = !!hierarchyMeta?.atlasId || !!storedBrainOf(hierarchyMeta);
+  const hasAtlas = !!brainOriginOf(hierarchyMeta);
   const isMouse = taxonomyId === SPECIES_TAXONOMY_IDS.MUS_MUSCULUS;
   const speciesImage = taxonomyId ? SPECIES_IMAGE_MAP[taxonomyId] : undefined;
 
@@ -57,19 +59,6 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
     .with({ isSideBySide: true, hasChart: false }, () => WORLD_COVERS_HALF)
     .with({ isSideBySide: false, hasChart: true }, () => WORLD_COVERS_NOTHING)
     .otherwise(() => WORLD_COVERS_BOTTOM);
-  const regionWorld = (
-    <AnimatePresence>
-      {world.isOpen && (
-        <RegionWorld
-          key="region-world"
-          atlasId={hierarchyMeta?.atlasId}
-          onLeave={world.close}
-          className="absolute inset-x-0 bottom-0 z-30 h-1/2 [--world-fade:0%] [--world-way:to_bottom] lg:inset-y-0 lg:left-1/2 lg:h-auto lg:[--world-fade:14%] lg:[--world-way:to_right]"
-        />
-      )}
-    </AnimatePresence>
-  );
-
   const handleFullScreenToggle = useCallback(() => {
     setIsFullScreen((prev) => !prev);
   }, []);
@@ -80,42 +69,36 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
       alt={hierarchyMeta?.species.name ?? 'Species'}
       width={960}
       height={720}
-      className="max-h-full max-w-full object-contain"
+      className="max-h-full max-w-full rounded-2xl bg-primary-9 object-contain p-8"
       priority
     />
   );
 
   const atlasViewer = (
     <ErrorBoundary
-      FallbackComponent={
-        picture
-          ? () => <div className="flex h-full items-center justify-center p-8">{picture}</div>
-          : ({ resetErrorBoundary }) => (
-              <PanelState
-                className="text-(--brain-ink)"
-                status={PanelStatus.Failed}
-                title="The 3D brain could not be shown"
-                onRetry={resetErrorBoundary}
-              />
-            )
+      resetKeys={[workspaceHierarchyId]}
+      onReset={resetQueries}
+      fallbackRender={({ resetErrorBoundary }) =>
+        picture ? (
+          <div className="flex h-full items-center justify-center p-8">{picture}</div>
+        ) : (
+          <PanelState
+            className="text-(--brain-ink)"
+            status={PanelStatus.Failed}
+            title="The 3D brain could not be shown"
+            onRetry={resetErrorBoundary}
+          />
+        )
       }
     >
-      <div className="relative h-full min-h-0 w-full">
-        <FullScreen isFullScreen={isFullScreen} onToggle={handleFullScreenToggle} />
-        {isLoading && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-(--brain-backdrop)/50">
-            <Loader className="text-(--brain-ink)/60" />
-          </div>
-        )}
-        <BrainAtlasViewerGltf
-          className="h-full w-full"
-          covered={covered}
-          onLoading={setIsLoading}
-        />
-      </div>
+      {isLoading && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-(--brain-backdrop)/50">
+          <Loader className="text-(--brain-ink)/60" />
+        </div>
+      )}
+      <BrainAtlasViewerGltf className="h-full w-full" covered={covered} onLoading={setIsLoading} />
     </ErrorBoundary>
   );
-
   if (!hasAtlas) {
     return (
       <div className="flex h-full min-h-0 w-full items-center justify-center p-8">
@@ -132,43 +115,34 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
     );
   }
 
-  if (isFullScreen) {
-    return (
-      <div className="fixed inset-0 z-9999 bg-(--brain-backdrop)">
-        <div className="relative h-full w-full">
-          <FullScreen isFullScreen={isFullScreen} onToggle={handleFullScreenToggle} />
-          {isLoading && (
-            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/5">
-              <Loader className="text-(--brain-ink)/60" />
-            </div>
-          )}
-          <BrainAtlasViewerGltf
-            className="h-full w-full"
-            covered={covered}
-            onLoading={setIsLoading}
-          />
-          {regionWorld}
-        </div>
-      </div>
-    );
-  }
-
-  if (!isMouse) {
-    return (
-      <div className="relative h-full min-h-0 w-full">
-        {atlasViewer}
-        {regionWorld}
-      </div>
-    );
-  }
-
   return (
-    <div className="relative flex h-full min-h-0 w-full flex-col lg:flex-row">
-      <div className="relative h-1/2 min-h-0 w-full lg:h-full lg:min-h-0 lg:flex-2">
+    <div
+      className={cn(
+        'flex flex-col lg:flex-row',
+        isFullScreen
+          ? 'fixed inset-0 z-9999 bg-(--brain-backdrop)'
+          : 'relative h-full min-h-0 w-full'
+      )}
+    >
+      <div
+        className={cn('relative min-h-0 w-full', hasChart ? 'h-1/2 lg:h-full lg:flex-2' : 'h-full')}
+      >
+        <FullScreen isFullScreen={isFullScreen} onToggle={handleFullScreenToggle} />
         {atlasViewer}
       </div>
-      <div className="relative h-1/2 min-h-0 w-full lg:h-full lg:min-h-0 lg:flex-1">{children}</div>
-      {regionWorld}
+      {hasChart && (
+        <div className="relative h-1/2 min-h-0 w-full lg:h-full lg:flex-1">{children}</div>
+      )}
+      <AnimatePresence>
+        {world.isOpen && (
+          <RegionWorld
+            key="region-world"
+            atlasId={hierarchyMeta?.atlasId}
+            onLeave={world.close}
+            className="absolute inset-x-0 bottom-0 z-30 h-1/2 [--world-fade:0%] [--world-way:to_bottom] lg:inset-y-0 lg:left-1/2 lg:h-auto lg:[--world-fade:14%] lg:[--world-way:to_right]"
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

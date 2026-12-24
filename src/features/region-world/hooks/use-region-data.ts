@@ -21,7 +21,7 @@ import {
 import { keyBuilderRegionWorld } from '@/ui/use-query-keys/region-world';
 
 import type { EntityCoreResponse } from '@/api/entitycore/types/shared/response';
-import type { IRegionDataGroup, IRegionRecord } from '@/features/region-world/types';
+import type { IRegionDataGroup, TRegionRecord } from '@/features/region-world/types';
 
 function regionCountQuery({
   type,
@@ -108,7 +108,7 @@ export function useRegionData({
     ...group,
     types: group.types.map((one) => {
       const { data, isError } = counts[types.indexOf(one.type)];
-      return { ...one, count: data, isFailed: isError };
+      return { ...one, count: isError ? null : data };
     }),
   }));
 }
@@ -118,16 +118,16 @@ export function useRegionRecords({
   type,
 }: {
   regionId: string;
-  type?: TExtendedEntitiesTypeDict;
+  type: TExtendedEntitiesTypeDict;
 }) {
   const workspace = useWorkspace();
   return useQuery({
     queryKey: keyBuilderRegionWorld.records({
       workspace,
       regionId,
-      type: type as TExtendedEntitiesTypeDict,
+      type,
     }),
-    queryFn: async (): Promise<IRegionRecord[]> => {
+    queryFn: async (): Promise<TRegionRecord[]> => {
       const response = await getEntityByExtendedType({ type })?.api.query.list?.({
         withFacets: false,
         context: workspace,
@@ -139,9 +139,8 @@ export function useRegionRecords({
           within_brain_region_direction: BrainRegionDirection.ASCENDANTS_AND_DESCENDANTS,
         },
       });
-      return (response as EntityCoreResponse<IRegionRecord> | undefined)?.data ?? [];
+      return (response as EntityCoreResponse<TRegionRecord> | undefined)?.data ?? [];
     },
-    enabled: !!type,
     staleTime: 60_000,
   });
 }

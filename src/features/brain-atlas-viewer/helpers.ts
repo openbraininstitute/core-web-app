@@ -189,6 +189,8 @@ export function isOuter(value: number): boolean {
   return value >= OUTER_FROM;
 }
 
+export const vectorOf = (at: (axis: number) => number): TVec3 => [at(0), at(1), at(2)];
+
 export function cross(a: TVec3, b: TVec3): TVec3 {
   return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }

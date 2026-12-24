@@ -118,7 +118,7 @@ float gloss( float nh, float nl, float nv, float a2 ) {
 }
 void main() {
 	float edge = dissolveEdge();
-	vec3 tissue = mix( uColor, uOwn, uHover );
+	vec3 tissue = mix( uColor, uOwn, uHover ) * ( 1.0 + 0.55 * uHover );
 	vec3 n = normalize( vSide );
 	vec3 v = normalize( - vAt );
 	if ( ! gl_FrontFacing ) n = - n;
@@ -147,7 +147,6 @@ void main() {
 		light += uSheen * ( KEY_LIGHT * keyGloss * 1.45 + BACK_LIGHT * backGloss * ( 1.0 + 6.0 * grazing ) );
 		light += tissue * grazing * 0.4;
 	}
-	light += tissue * uHover * ( 0.22 + 0.9 * grazing );
 	light += mix( tissue, vec3( 1.0 ), 0.3 ) * edge * 0.7;
 	gl_FragColor = vec4( light, 1.0 );
 }

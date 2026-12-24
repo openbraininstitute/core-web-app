@@ -8,40 +8,39 @@ import { WHEEL_ZOOMS } from '@/features/viewer-3d/wheel-zooms';
 import { cn } from '@/utils/css-class';
 
 import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brain-region';
-import type { IStoredBrain } from '@/features/brain-atlas-viewer/types';
+import type { TBrainOrigin } from '@/features/brain-atlas-viewer/types';
 
 import styles from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/brain-atlas-viewer-gltf.module.css';
 
-export type TMiniBrainAtlasViewerGltfProps = {
-  atlasId?: string;
-  stored?: IStoredBrain | null;
+type TMiniBrainAtlasViewerGltfProps = {
+  origin: TBrainOrigin;
   root: IBrainRegionHierarchy;
   className?: string;
   onLoading?: (loading: boolean) => void;
-  cameraZoom?: number;
   backgroundColor?: string;
+  fills?: boolean;
 };
 
 export function MiniBrainAtlasViewerGltf({
-  atlasId,
-  stored,
+  origin,
   root,
   className,
   onLoading,
-  cameraZoom,
   backgroundColor,
+  fills,
 }: TMiniBrainAtlasViewerGltfProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  useBrainView({
+  const { isUnavailable } = useBrainView({
     containerRef,
-    atlasId,
-    stored,
+    origin,
     root,
     detail: DetailLevel.Preview,
-    zoom: cameraZoom,
     background: backgroundColor,
+    fills,
     onLoading,
   });
+
+  if (isUnavailable) throw new Error('This browser cannot draw the 3D brain');
 
   return (
     <div

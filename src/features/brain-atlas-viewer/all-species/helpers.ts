@@ -1,9 +1,9 @@
 import { kebabCase } from 'es-toolkit/compat';
 
-import { storedBrainOf } from '@/features/brain-atlas-viewer/stored-brains';
+import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { SPECIES_IMAGE_MAP } from '@/features/brain-region-hierarchy/types';
 
-import type { IStoredBrain } from '@/features/brain-atlas-viewer/types';
+import type { TBrainOrigin } from '@/features/brain-atlas-viewer/types';
 import type { IHierarchyWithSpecies } from '@/features/brain-region-hierarchy/types';
 
 export type SpeciesRuntimeHierarchy = IHierarchyWithSpecies & {
@@ -19,13 +19,10 @@ export const AtlasKindDict = {
   Image: 'image',
 } as const;
 
-export type AtlasKind = (typeof AtlasKindDict)[keyof typeof AtlasKindDict];
-
 export type SpeciesAtlasPreviewSource =
   | {
       kind: typeof AtlasKindDict.Atlas;
-      atlasId?: string;
-      stored: IStoredBrain | null;
+      origin: TBrainOrigin;
       fallbackImageSrc?: string;
     }
   | { kind: typeof AtlasKindDict.Image; imageSrc: string };
@@ -35,13 +32,12 @@ export function resolveSpeciesAtlasPreview(
 ): SpeciesAtlasPreviewSource | null {
   const fallbackImageSrc = SPECIES_IMAGE_MAP[hierarchy.species.taxonomyId];
 
-  const stored = storedBrainOf(hierarchy);
+  const origin = brainOriginOf(hierarchy);
 
-  if (hierarchy.atlasId || stored) {
+  if (origin) {
     return {
       kind: AtlasKindDict.Atlas,
-      atlasId: hierarchy.atlasId,
-      stored,
+      origin,
       fallbackImageSrc,
     };
   }

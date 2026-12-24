@@ -3,6 +3,7 @@ interface ITween {
   to: number;
   start: number;
   ms: number;
+  isColor: boolean;
   apply: (value: number) => void;
   done?: () => void;
 }
@@ -23,6 +24,7 @@ export class Tweens {
       to,
       ms,
       delay = 0,
+      isColor = false,
       apply,
       done,
     }: {
@@ -30,6 +32,7 @@ export class Tweens {
       to: number;
       ms: number;
       delay?: number;
+      isColor?: boolean;
       apply: (value: number) => void;
       done?: () => void;
     }
@@ -44,7 +47,19 @@ export class Tweens {
     }
     this.values.set(name, start);
     apply(start);
-    this.running.set(name, { from: start, to, start: performance.now() + delay, ms, apply, done });
+    this.running.set(name, {
+      from: start,
+      to,
+      start: performance.now() + delay,
+      ms,
+      isColor,
+      apply,
+      done,
+    });
+  }
+
+  get reshapes(): boolean {
+    return [...this.running.values()].some(({ isColor }) => !isColor);
   }
 
   forget(name: string) {

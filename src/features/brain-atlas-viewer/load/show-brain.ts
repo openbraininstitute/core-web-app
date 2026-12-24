@@ -1,3 +1,5 @@
+import { isNotNil } from 'es-toolkit';
+
 import { chooseParts, colorsByAcronym, standIns } from '@/features/brain-atlas-viewer/helpers';
 
 import type { BrainView } from '@/features/brain-atlas-viewer/engine/brain-view';
@@ -27,7 +29,7 @@ export interface IBrainSource {
   ): Promise<ICellVolume | null>;
 }
 
-export interface IShowBrainRequest {
+interface IShowBrainRequest {
   root: IRegionNode;
   region: IRegionNode;
   budget: IPartBudget;
@@ -76,7 +78,7 @@ export async function showBrain(
   });
 
   const load = async (parts: IBrainPart[]) => {
-    const loaded: IShownPart[] = new Array(parts.length);
+    const loaded: (IShownPart | undefined)[] = parts.map(() => undefined);
     await eachOf([...parts.entries()], DOWNLOADS_AT_ONCE, async ([at, part]) => {
       if (signal.aborted) return;
       try {
@@ -85,7 +87,7 @@ export async function showBrain(
         if (!signal.aborted) onMeshError(part, error);
       }
     });
-    return loaded.filter(Boolean);
+    return loaded.filter(isNotNil);
   };
   const known = new Set([...(source.whole ?? []).map(({ id }) => id), ...view.partIds]);
   const near = isWhole ? (source.whole ?? []) : standIns(root, region.id, known);

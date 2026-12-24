@@ -15,32 +15,7 @@ import type { IRegionMeasure } from '@/features/brain-atlas-viewer/types';
 const isRegionMesh = ({ label, content_type }: IAsset) =>
   label === 'brain_atlas_region_mesh' && content_type === AssetContentType.gltf_binary;
 
-const cacheMeshes = new Map<string, Promise<ArrayBuffer>>();
-
-export async function getCachedBrainRegionMeshArrayBuffer({
-  atlasId,
-  regionId,
-  queryClient,
-}: {
-  regionId: string;
-  atlasId: string;
-  queryClient: QueryClient;
-}): Promise<ArrayBuffer> {
-  const cacheKey = `${atlasId}:${regionId}`;
-  const fromCache = cacheMeshes.get(cacheKey);
-  if (fromCache) return fromCache;
-
-  const promise = getBrainRegionMeshArrayBufferQuery({ atlasId, regionId, queryClient });
-  cacheMeshes.set(cacheKey, promise);
-
-  promise.catch(() => {
-    cacheMeshes.delete(cacheKey);
-  });
-
-  return promise;
-}
-
-async function getBrainRegionMeshArrayBufferQuery({
+export async function getBrainRegionMeshArrayBuffer({
   atlasId,
   regionId,
   queryClient,
@@ -49,7 +24,7 @@ async function getBrainRegionMeshArrayBufferQuery({
   regionId: string;
   queryClient: QueryClient;
 }): Promise<ArrayBuffer> {
-  log('info', '[GetBrainRegionMeshArrayBufferQuery]', {
+  log('info', '[GetBrainRegionMeshArrayBuffer]', {
     atlasId,
     regionId,
   });
@@ -114,26 +89,14 @@ async function getAtlas({ atlasId, queryClient }: { atlasId: string; queryClient
   return ensureBrainRegionAtlasData(queryClient, atlasId);
 }
 
-const cacheCells = new Map<number, Promise<ArrayBuffer>>();
-
-export async function getCachedCellsArrayBuffer(
+export function getCellsArrayBuffer(
   annotationValue: number,
   accessToken: string
 ): Promise<ArrayBuffer> {
-  const fromCache = cacheCells.get(annotationValue);
-  if (fromCache) return fromCache;
-
-  const promise = fetchPointCloud(
+  return fetchPointCloud(
     { circuitId: config.LEGACY_DEFAULT_CIRCUIT_ID || '', annotationValue },
     accessToken
   );
-  cacheCells.set(annotationValue, promise);
-
-  promise.catch(() => {
-    cacheCells.delete(annotationValue);
-  });
-
-  return promise;
 }
 
 export async function getRegionMeasures({

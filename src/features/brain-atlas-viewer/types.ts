@@ -86,6 +86,10 @@ export interface IStoredBrain {
   presentation: IAtlasPresentation;
 }
 
+export type TBrainOrigin =
+  | { atlasId: string; stored?: undefined }
+  | { atlasId?: undefined; stored: IStoredBrain };
+
 export interface IAtlasFiles {
   full: string;
   preview: string;
@@ -101,7 +105,7 @@ export interface IPackedMesh {
   sizes: number[];
 }
 
-export interface IPackedRegion extends IBrainPart {
+interface IPackedRegion extends IBrainPart {
   acronym: string;
   volume: number;
 }
@@ -142,7 +146,7 @@ export interface IPlacedSurface {
 }
 
 export interface ICellVolume {
-  data: Uint8Array;
+  data: Uint8Array<ArrayBuffer>;
   size: TVec3;
   min: TVec3;
   max: TVec3;

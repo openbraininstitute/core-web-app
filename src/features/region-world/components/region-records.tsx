@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowRightOutlined } from '@ant-design/icons';
+import { isNotNil } from 'es-toolkit';
 import Link from 'next/link';
 import { match, P } from 'ts-pattern';
 
@@ -23,8 +24,7 @@ import { cn } from '@/utils/css-class';
 import { formatCount } from '@/utils/format';
 import { resolveExploreDetailsPageUrl } from '@/utils/url-builder';
 
-import type { IEntity } from '@/features/logbook/types';
-import type { IRegionDataType, IRegionRecord } from '@/features/region-world/types';
+import type { IRegionDataType, TRegionRecord } from '@/features/region-world/types';
 
 const PICTURE = {
   fill: true,
@@ -38,8 +38,8 @@ const CARD_TITLE = 'px-2 py-1 text-sm';
 
 const PLACEHOLDERS = Array.from({ length: RECORDS_SHOWN }, (_, i) => `record-${i + 1}`);
 
-function RecordPicture({ record }: { record: IRegionRecord }) {
-  const source = thumbnailSourceOf(record as unknown as IEntity);
+function RecordPicture({ record }: { record: TRegionRecord }) {
+  const source = thumbnailSourceOf(record);
   if (!source) return null;
   return (
     <span className={cn(CARD_PICTURE, 'relative overflow-hidden')}>
@@ -78,7 +78,7 @@ export function RegionRecords({ regionId, type }: { regionId: string; type: IReg
       {match(records)
         .with({ isPending: true }, () => (
           <div aria-hidden className="grid grid-cols-2 gap-2 @xl/world:grid-cols-3">
-            {PLACEHOLDERS.slice(0, type.count).map((key) => (
+            {PLACEHOLDERS.slice(0, type.count ?? RECORDS_SHOWN).map((key) => (
               <RecordSkeleton key={key} hasPicture={hasPicture} />
             ))}
           </div>
@@ -129,7 +129,7 @@ export function RegionRecords({ regionId, type }: { regionId: string; type: IReg
           href={buildDataUrl({ ...workspace, extendedType: type.type })}
         >
           See all {type.title}
-          {type.count !== undefined && ` (${formatCount(type.count)})`}
+          {isNotNil(type.count) && ` (${formatCount(type.count)})`}
           <ArrowRightOutlined />
         </Link>
       </Button>

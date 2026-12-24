@@ -12,6 +12,7 @@ import {
   NO_VALUE_COLOR,
 } from '@/features/brain-atlas-viewer/constants';
 import { CellLight } from '@/features/brain-atlas-viewer/engine/cell-light';
+import { fitAround } from '@/features/brain-atlas-viewer/engine/fit-around';
 import {
   glassMaterial,
   type IGlassUniforms,
@@ -35,7 +36,7 @@ import {
   radiusMap,
 } from '@/features/brain-atlas-viewer/helpers';
 import { orientationFrom } from '@/features/viewer-3d/engine/gizmo';
-import { placeCamera } from '@/features/viewer-3d/engine/rotation';
+import { placeCamera, type TCameraPose } from '@/features/viewer-3d/engine/rotation';
 import { MAX_PIXEL_RATIO, SceneView } from '@/features/viewer-3d/engine/scene-view';
 
 import type {
@@ -68,6 +69,7 @@ const REVEAL_MS = 650;
 const SPIN_SPEED = 2.4;
 const PICTURE = { side: 2560, ratio: 4 };
 const WORLD = { closer: 0.86, turn: 50, spread: 0.3, tint: 0.68, light: 0.16, frost: 0.12 };
+const PREVIEW_FILL = 0.86;
 const GRAY = '#B9C0CA';
 
 interface IDrawnPart {
@@ -82,7 +84,7 @@ interface IDrawnPart {
 export interface IBrainViewOptions {
   presentation: IAtlasPresentation;
   background: string;
-  zoom: number;
+  fills: boolean;
   interactive: boolean;
   onHover: (part: IHoveredPart | null) => void;
   onPick: (part: IBrainPart) => void;
@@ -163,6 +165,8 @@ export class BrainView extends SceneView {
 
   private spread = 0;
 
+  private spreadFrom = new THREE.Vector3();
+
   private isWhole = true;
 
   private settled: { hasCells: boolean } | null = null;
@@ -170,6 +174,8 @@ export class BrainView extends SceneView {
   private shell: { solid: IDrawnPart; glass: THREE.Mesh } | null = null;
 
   private shellRadius: Float32Array | null = null;
+
+  private outline: Float32Array | null = null;
 
   private parts: IDrawnPart[] = [];
 
@@ -181,7 +187,6 @@ export class BrainView extends SceneView {
 
   private focus = {
     target: new THREE.Vector3(),
-    centre: new THREE.Vector3(),
     orientation: new THREE.Quaternion(),
     distance: 1,
   };
@@ -204,9 +209,13 @@ export class BrainView extends SceneView {
 
   private busy = false;
 
+  private reshapes = false;
+
   private movedFrameAt: number | null = null;
 
   private hasDrawnShell = false;
+
+  private isTurned = false;
 
   constructor(
     container: HTMLElement,
@@ -239,6 +248,7 @@ export class BrainView extends SceneView {
     canvas.addEventListener('pointermove', this.onPointerMove);
     canvas.addEventListener('pointerup', this.onPointerUp);
     canvas.addEventListener('pointerleave', this.onPointerLeave);
+    canvas.addEventListener('webglcontextrestored', this.onContextRestored);
     this.fitCanvas();
     this.focus.orientation = facing(this.restEye());
     this.setCamera(this.restPose());
@@ -264,6 +274,7 @@ export class BrainView extends SceneView {
     glass.visible = false;
     this.shell = { solid, glass };
     this.shellRadius = radiusMap(surface.positions);
+    if (this.options.fills) this.outline = surface.positions;
     this.scene.add(solid.mesh);
     this.glassScene.add(glass);
     if (!isArriving) this.setStill(true);
@@ -404,6 +415,10 @@ export class BrainView extends SceneView {
     this.fitLens();
   }
 
+  protected override frameChanged() {
+    if (this.outline && !this.isTurned) this.setCamera(this.restPose());
+  }
+
   protected override animate(loop: (() => void) | null) {
     this.renderer.setAnimationLoop(loop);
   }
@@ -411,12 +426,13 @@ export class BrainView extends SceneView {
   protected override work(): boolean {
     const busy = this.tweens.step();
     if (busy || this.busy) this.invalidate();
+    this.reshapes = this.tweens.reshapes;
     this.busy = busy;
     return busy;
   }
 
   protected override draw(cameraMoves: boolean) {
-    const moving = cameraMoves || this.busy;
+    const moving = cameraMoves || this.reshapes;
     this.keepPace(moving);
     this.paintStage(moving, this.ratio(moving));
     this.hasDrawnShell = this.hasShell;
@@ -424,7 +440,7 @@ export class BrainView extends SceneView {
   }
 
   private paintStage(moving: boolean, ratio: number) {
-    this.setDetail(moving);
+    this.setDetail(moving && this.motionLevel >= 1);
     this.stage.draw(
       {
         anatomy: this.scene,
@@ -446,7 +462,7 @@ export class BrainView extends SceneView {
   private keepPace(moving: boolean) {
     const now = performance.now();
     if (moving && this.movedFrameAt !== null && now - this.movedFrameAt > SLOW_FRAME_MS) {
-      this.motionLevel = Math.min(MOTION_SCALES.length - 1, this.motionLevel + 0.08);
+      this.motionLevel = Math.min(MOTION_SCALES.length - 1, this.motionLevel + 0.2);
     }
     this.movedFrameAt = moving ? now : null;
   }
@@ -535,7 +551,7 @@ export class BrainView extends SceneView {
       ],
     ];
     for (const [name, uniform, to] of eased) {
-      this.fade(`look:${name}`, uniform.value, to, ms, (value) => {
+      this.tint(`look:${name}`, uniform.value, to, ms, (value) => {
         uniform.value = value;
       });
     }
@@ -557,7 +573,7 @@ export class BrainView extends SceneView {
   private blend(name: string, color: THREE.Color, to: THREE.Color, ms: number) {
     const from = color.clone();
     this.tweens.forget(name);
-    this.fade(name, 0, 1, ms, (value) => {
+    this.tint(name, 0, 1, ms, (value) => {
       color.lerpColors(from, to, value);
     });
   }
@@ -594,8 +610,17 @@ export class BrainView extends SceneView {
   private placePart({ mesh }: IDrawnPart) {
     mesh.position.set(0, 0, 0);
     if (this.spread === 0 || !mesh.geometry.boundingSphere) return;
-    const from = mesh.geometry.boundingSphere.center.clone().sub(this.focus.centre);
+    const from = mesh.geometry.boundingSphere.center.clone().sub(this.spreadFrom);
     mesh.position.addScaledVector(from, WORLD.spread * this.spread);
+  }
+
+  private moveSpread(centre: THREE.Vector3) {
+    const from = this.spreadFrom.clone();
+    this.tweens.forget('centre');
+    this.fade('centre', 0, 1, this.spread > 0 ? 900 : 0, (value) => {
+      this.spreadFrom.lerpVectors(from, centre, value);
+      for (const drawn of this.parts) this.placePart(drawn);
+    });
   }
 
   private setStill(still: boolean) {
@@ -612,7 +637,22 @@ export class BrainView extends SceneView {
     );
   }
 
-  private restPose() {
+  private restPose(): TCameraPose {
+    return this.filledPose() ?? this.usualPose();
+  }
+
+  private filledPose(): TCameraPose | null {
+    if (!this.outline || !this.isWhole) return null;
+    const { orientation } = this.focus;
+    const { elements } = this.camera.projectionMatrix;
+    const [wide, tall] = [PREVIEW_FILL / elements[0], PREVIEW_FILL / elements[5]];
+    return {
+      orientation: orientation.clone(),
+      ...fitAround(this.outline, orientation, wide, tall),
+    };
+  }
+
+  private usualPose(): TCameraPose {
     const { world } = this;
     const { x, y } = world?.covered ?? { x: 0, y: 0 };
     const narrow = Math.max(1 / (1 - y), this.height / (this.width * (1 - x)));
@@ -624,11 +664,11 @@ export class BrainView extends SceneView {
       target: target.clone(),
       distance:
         (REST_DISTANCE * narrow * distance * (world ? WORLD.closer : 1)) /
-        (this.options.zoom * (this.options.presentation.zoom ?? 1)),
+        (this.options.presentation.zoom ?? 1),
     };
   }
 
-  private setCamera({ orientation, target, distance }: ReturnType<BrainView['restPose']>) {
+  private setCamera({ orientation, target, distance }: TCameraPose) {
     this.controls.minDistance = distance * NEAREST;
     this.controls.maxDistance = (distance * FARTHEST) / this.focus.distance;
     placeCamera(this.controls, orientation, target, distance);
@@ -654,10 +694,10 @@ export class BrainView extends SceneView {
     }
     this.focus = {
       target: centre.clone().multiplyScalar(1 - distance ** 3),
-      centre,
       orientation: facing(eye),
       distance,
     };
+    this.moveSpread(centre);
     this.fly();
   }
 
@@ -735,6 +775,11 @@ export class BrainView extends SceneView {
     this.invalidate();
   }
 
+  private tint(name: string, from: number, to: number, ms: number, apply: (value: number) => void) {
+    this.tweens.to(name, { from, to, ms, apply, isColor: true });
+    this.invalidate();
+  }
+
   private moveCut(to: number, ms: number, delay = 0) {
     this.fade(
       'cut',
@@ -802,7 +847,7 @@ export class BrainView extends SceneView {
         [drawn, 1],
       ] as const) {
         if (!one) continue;
-        this.fade(`${one.key}:hover`, 1 - to, to, 160, (value) => {
+        this.tint(`${one.key}:hover`, 1 - to, to, 160, (value) => {
           one.uniforms.uHover.value = value;
         });
       }
@@ -812,6 +857,8 @@ export class BrainView extends SceneView {
     const { pointer } = this;
     this.options.onHover(drawn && pointer ? { ...drawn.part, x: pointer.x, y: pointer.y } : null);
   }
+
+  private onContextRestored = () => this.invalidate();
 
   private hover = () => {
     const now = performance.now();
@@ -853,7 +900,10 @@ export class BrainView extends SceneView {
     return { x: clientX - box.left, y: clientY - box.top, at: performance.now() };
   }
 
-  private onGesture = () => this.options.onCameraMove();
+  private onGesture = () => {
+    this.isTurned = true;
+    this.options.onCameraMove();
+  };
 
   private onPointerDown = (event: PointerEvent) => {
     this.pressedAt = this.placeOf(event);
@@ -890,6 +940,7 @@ export class BrainView extends SceneView {
     canvas.removeEventListener('pointermove', this.onPointerMove);
     canvas.removeEventListener('pointerup', this.onPointerUp);
     canvas.removeEventListener('pointerleave', this.onPointerLeave);
+    canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
     for (const drawn of [...this.parts, ...this.leaving]) this.discard(drawn);
     if (this.shell) this.discard(this.shell.solid);
   }

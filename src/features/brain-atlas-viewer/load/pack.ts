@@ -1,3 +1,6 @@
+import { vectorOf } from '@/features/brain-atlas-viewer/helpers';
+import { boundsOf } from '@/features/brain-atlas-viewer/load/surface';
+
 import type { MeshoptDecoder } from 'meshoptimizer/decoder';
 import type { MeshoptEncoder } from 'meshoptimizer/encoder';
 import type {
@@ -6,7 +9,6 @@ import type {
   ICellVolume,
   IPackedMesh,
   IPackHeader,
-  TVec3,
 } from '@/features/brain-atlas-viewer/types';
 
 const MAGIC = 0x314e5242;
@@ -56,13 +58,8 @@ export function packBrain(
   const chunks: Uint8Array[] = [];
   const add = ({ positions, normals, indices, fine }: IBrainSurface): IPackedMesh => {
     const vertices = positions.length / 3;
-    const min: TVec3 = [Infinity, Infinity, Infinity];
-    const max: TVec3 = [-Infinity, -Infinity, -Infinity];
-    positions.forEach((value, i) => {
-      min[i % 3] = Math.min(min[i % 3], value);
-      max[i % 3] = Math.max(max[i % 3], value);
-    });
-    const step = min.map((low, axis) => (max[axis] - low) / STEPS || 1) as TVec3;
+    const { min, max } = boundsOf(positions);
+    const step = vectorOf((axis) => (max[axis] - min[axis]) / STEPS || 1);
     const places = new Uint16Array(4 * vertices);
     positions.forEach((value, i) => {
       const axis = i % 3;

@@ -171,7 +171,7 @@ const DARK =
   '[--brain-ink:var(--color-white)] [--brain-accent:var(--color-primary-3)] [--brain-tint:26%]';
 
 export const GLASS_PANEL =
-  'rounded-2xl border border-(--brain-pane)/60 shadow-xl inset-shadow-2xs inset-shadow-white/40 backdrop-blur-xl backdrop-saturate-150';
+  '[@media(prefers-reduced-transparency:reduce)]:bg-(--brain-pane) rounded-2xl border border-(--brain-pane)/60 shadow-xl inset-shadow-2xs inset-shadow-white/40 backdrop-blur-xl backdrop-saturate-150';
 
 export const BACKGROUNDS: Record<TBrainBackground, IBackgroundSettings> = {
   [BrainBackground.Glass]: {

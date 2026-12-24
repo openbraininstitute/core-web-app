@@ -1,5 +1,3 @@
-import { COMPACT_CAMERA_ZOOM } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/constants';
-
 import type { ViewTransitionInstance } from 'react';
 
 /** Keyframes per morph: a snapshot's counter-scale is not linear in the box's scale. */
@@ -11,9 +9,6 @@ const MORPH_SAMPLES = 24;
  * with its mesh decoded), and the box goes blank: the leaving view holds until then.
  */
 const CROSSFADE = { from: 0.3, to: 0.8 };
-
-/** The camera zoom each atlas view draws its brain at. */
-export const ATLAS_ZOOM = { full: 1, mini: COMPACT_CAMERA_ZOOM };
 
 /** The morph's `cubic-bezier(0.19, 1, 0.22, 1)` in globals.css, which approximates this. */
 function easeOutExpo(t: number) {
@@ -28,15 +23,12 @@ function lerp(from: number, to: number, progress: number) {
  * Runs the atlas morph on the compositor. The browser animates a morphing box's width and
  * height, which needs the main thread, and the arriving view keeps that busy, so the box
  * scales instead. Each snapshot is counter-scaled to keep its proportions, and its brain
- * (as tall as its view times the camera zoom, and centred) grows from one view's size to
+ * (as tall as its view, and centred) grows from one view's size to
  * the other's, so the two brains stay on top of each other while they cross-fade. The scales
  * ride on the browser's own fades: a second animation of a view would keep both off the
  * compositor, and these end with the transition.
  */
-export function morphAtlasOnCompositor(
-  { group, old, new: next }: ViewTransitionInstance,
-  zoom: { from: number; to: number }
-) {
+export function morphAtlasOnCompositor({ group, old, new: next }: ViewTransitionInstance) {
   const effect = group.getAnimations()[0]?.effect;
   const [oldFade, newFade] = [old, next].map((view) => fadeOf(view.getAnimations()));
   if (!(effect instanceof KeyframeEffect && oldFade && newFade)) return;
@@ -61,9 +53,8 @@ export function morphAtlasOnCompositor(
     const progress = easeOutExpo(offset);
     const height = lerp(h0, h1, progress);
     const [sx, sy] = [lerp(w0, w1, progress) / w1, height / h1];
-    const brainZoom = lerp(zoom.from, zoom.to, progress);
-    const oldScale = (height / h0) * (brainZoom / zoom.from);
-    const newScale = (height / h1) * (brainZoom / zoom.to);
+    const oldScale = height / h0;
+    const newScale = height / h1;
     const fade = Math.min(
       1,
       Math.max(0, (offset - CROSSFADE.from) / (CROSSFADE.to - CROSSFADE.from))

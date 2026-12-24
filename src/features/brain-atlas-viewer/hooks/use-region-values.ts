@@ -17,19 +17,18 @@ import { neuronDensities } from '@/features/cell-composition/helpers';
 import { keyBuilderAtlas } from '@/ui/use-query-keys/atlas';
 
 import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brain-region';
-import type { IStoredBrain } from '@/features/brain-atlas-viewer/types';
+import type { TBrainOrigin } from '@/features/brain-atlas-viewer/types';
 
 export function useRegionValues({
-  atlasId,
-  stored = null,
+  origin,
   root,
   withNeurons,
 }: {
-  atlasId?: string;
-  stored?: IStoredBrain | null;
+  origin: TBrainOrigin | null;
   root: IBrainRegionHierarchy | null;
   withNeurons: boolean;
 }) {
+  const { atlasId, stored = null } = origin ?? {};
   const queryClient = useQueryClient();
   const { toColor } = useBrainLook();
   const hasNeurons = withNeurons && atlasId === config.MOUSE_ATLAS__ID;

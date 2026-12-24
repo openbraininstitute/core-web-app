@@ -3,16 +3,24 @@ import { ArrowRightOutlined, CloseOutlined } from '@ant-design/icons';
 import { WHOLE_BRAIN_COLOR } from '@/features/brain-atlas-viewer/constants';
 import { Button } from '@/ui/molecules/button';
 
+import type { Ref } from 'react';
 import type { IBrainPart } from '@/features/brain-atlas-viewer/types';
 
-export interface IRegionBarProps {
+interface IRegionBarProps {
   region: IBrainPart;
+  exploreRef: Ref<HTMLButtonElement>;
   onLeave?: () => void;
   onExplore: () => void;
   exploresWhole?: boolean;
 }
 
-export function RegionBar({ region, onLeave, onExplore, exploresWhole }: IRegionBarProps) {
+export function RegionBar({
+  region,
+  exploreRef,
+  onLeave,
+  onExplore,
+  exploresWhole,
+}: IRegionBarProps) {
   return (
     <div
       key={region.id}
@@ -42,6 +50,7 @@ export function RegionBar({ region, onLeave, onExplore, exploresWhole }: IRegion
         {onLeave ? region.name : 'Whole brain'}
       </span>
       <Button
+        ref={exploreRef}
         type="button"
         rounded
         variant="outline"

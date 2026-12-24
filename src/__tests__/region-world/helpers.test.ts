@@ -10,8 +10,8 @@ import {
 
 import type { IRegionDataType } from '@/features/region-world/types';
 
-const type = (title: string, count?: number, isFailed = false) =>
-  ({ type: title, title, count, isFailed }) as unknown as IRegionDataType;
+const type = (title: string, count?: number | null) =>
+  ({ type: title, title, count }) as unknown as IRegionDataType;
 const titles = (types: IRegionDataType[]) => types.map(({ title }) => title);
 
 describe('listDataGroups', () => {
@@ -51,6 +51,6 @@ describe('splitByContent', () => {
   });
 
   it('counts a type that failed as nothing', () => {
-    expect(totalOf([type('a', 2), type('b', undefined, true)])).toBe(2);
+    expect(totalOf([type('a', 2), type('b', null)])).toBe(2);
   });
 });

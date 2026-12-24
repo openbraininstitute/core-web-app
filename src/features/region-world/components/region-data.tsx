@@ -1,6 +1,8 @@
 'use client';
 
+import { isNotNil } from 'es-toolkit';
 import { useState } from 'react';
+import { match } from 'ts-pattern';
 
 import { RegionRecords } from '@/features/region-world/components/region-records';
 import { CARD } from '@/features/region-world/constants';
@@ -37,15 +39,16 @@ function TypeCard({
       )}
     >
       <span className="text-2xl font-semibold tabular-nums">
-        {isCounted(type) ? (
-          (type.count !== undefined && formatCount(type.count)) || '–'
-        ) : (
-          <Skeleton as="span" className="my-1.5 block h-5 w-12 bg-neutral-1" />
-        )}
+        {match(type.count)
+          .with(undefined, () => (
+            <Skeleton as="span" className="my-1.5 block h-5 w-12 bg-neutral-1" />
+          ))
+          .with(null, () => '–')
+          .otherwise(formatCount)}
       </span>
       <span className="text-sm font-normal text-primary-9/75">
         {type.title}
-        {type.isFailed && ' (could not be counted)'}
+        {type.count === null && ' (could not be counted)'}
       </span>
     </Button>
   );
@@ -80,7 +83,7 @@ export function RegionData({ regionId, groups }: { regionId: string; groups: IRe
           label: (
             <>
               {title}
-              {types.every(isCounted) && (
+              {types.every(({ count }) => isNotNil(count)) && (
                 <span className="font-normal opacity-70 tabular-nums">
                   {formatCount(totalOf(types))}
                 </span>

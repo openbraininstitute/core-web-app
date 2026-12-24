@@ -1,7 +1,6 @@
 const prefix = 'atlas';
 export const keyBuilderAtlas = {
   atlas: ({ atlasId }: { atlasId: string }) => [prefix, { atlasId }],
-  byId: (atlasId: string) => [prefix, 'by-id', { atlasId }],
   all: () => [prefix, 'all'],
   measures: (atlasId: string) => [prefix, 'measures', { atlasId }],
   pack: (file: string) => [prefix, 'pack', { file }],

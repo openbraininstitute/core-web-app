@@ -2,8 +2,8 @@ import { transfer } from 'comlink';
 
 import { config } from '@/config';
 import {
-  getCachedBrainRegionMeshArrayBuffer,
-  getCachedCellsArrayBuffer,
+  getBrainRegionMeshArrayBuffer,
+  getCellsArrayBuffer,
   getRegionMeasures,
   getRegionMeshId,
 } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/services/services';
@@ -22,10 +22,12 @@ import type {
 
 const SURFACES_KEPT = 128;
 const VOLUMES_KEPT = 3;
+const POINT_CLOUDS_KEPT = 12;
 
 const surfaces = new Map<string, Promise<IPlacedSurface>>();
 const ready = new Set<string>();
-const volumes = new Map<ArrayBuffer | string, Promise<ICellVolume | null>>();
+const pointClouds = new Map<number, Promise<ArrayBuffer>>();
+const volumes = new Map<string, Promise<ICellVolume | null>>();
 
 function kept<K, V>(cache: Map<K, Promise<V>>, most: number, key: K, make: () => Promise<V>) {
   const found = cache.get(key);
@@ -55,7 +57,7 @@ export function createBrainSource({
   pack,
   cellFiles,
   presentation,
-  accessToken,
+  getAccessToken,
   queryClient,
   withCells,
 }: {
@@ -65,7 +67,7 @@ export function createBrainSource({
   pack: IBrainPack | null;
   cellFiles?: Readonly<Record<string, string>>;
   presentation: IAtlasPresentation;
-  accessToken: string;
+  getAccessToken: () => string;
   queryClient: QueryClient;
   withCells: boolean;
 }): IBrainSource {
@@ -87,7 +89,7 @@ export function createBrainSource({
       const region = { atlasId, regionId, queryClient };
       const key = surfaceKey(await getRegionMeshId(region), placement);
       const surface = await keepSurface(key, async () => {
-        const data = await getCachedBrainRegionMeshArrayBuffer(region);
+        const data = await getBrainRegionMeshArrayBuffer(region);
         return inBrainWorker((api) => {
           const bytes = data.slice(0);
           return api.surface(transfer(bytes, [bytes]), presentation, placement, key);
@@ -105,13 +107,15 @@ export function createBrainSource({
         ).catch(() => null);
         if (stored) return stored;
       }
-      const data = await getCachedCellsArrayBuffer(region.annotation, accessToken);
-      return kept(volumes, VOLUMES_KEPT, data, () =>
-        inBrainWorker((api) => {
+      return kept(volumes, VOLUMES_KEPT, `region-${region.annotation}`, async () => {
+        const data = await kept(pointClouds, POINT_CLOUDS_KEPT, region.annotation, () =>
+          getCellsArrayBuffer(region.annotation, getAccessToken())
+        );
+        return inBrainWorker((api) => {
           const bytes = data.slice(0);
           return api.cells(transfer(bytes, [bytes]), colors, placement);
-        })
-      );
+        });
+      });
     },
   };
 }

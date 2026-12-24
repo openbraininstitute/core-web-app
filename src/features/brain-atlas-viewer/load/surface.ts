@@ -1,4 +1,4 @@
-import { cross } from '@/features/brain-atlas-viewer/helpers';
+import { cross, vectorOf } from '@/features/brain-atlas-viewer/helpers';
 
 import type {
   IAtlasPresentation,
@@ -13,7 +13,7 @@ const INFLATE = -0.53;
 const FOLD_ROUNDS = 36;
 const INT16 = 32767;
 
-export interface IRawMesh {
+interface IRawMesh {
   positions: Float32Array;
   indices: Uint32Array;
 }
@@ -23,7 +23,7 @@ interface INeighbours {
   list: Uint32Array;
 }
 
-function boundsOf(positions: Float32Array): { min: TVec3; max: TVec3 } {
+export function boundsOf(positions: Float32Array): { min: TVec3; max: TVec3 } {
   const min: TVec3 = [Infinity, Infinity, Infinity];
   const max: TVec3 = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < positions.length; i += 1) {
@@ -39,7 +39,7 @@ export function placementOf(
   { up, front }: Pick<IAtlasPresentation, 'up' | 'front'>
 ): IPlacement {
   const { min, max } = boundsOf(positions);
-  const centre = min.map((value, axis) => (value + max[axis]) / 2) as TVec3;
+  const centre = vectorOf((axis) => (min[axis] + max[axis]) / 2);
   let radius = 0;
   for (let i = 0; i + 2 < positions.length; i += 3) {
     radius = Math.max(
@@ -203,7 +203,7 @@ function faceOut(positions: Float32Array, indices: Uint32Array) {
   }
 }
 
-export function foldDepths(
+function foldDepths(
   positions: Float32Array,
   normals: Float32Array,
   neighbours: INeighbours

@@ -1,4 +1,5 @@
-import { place } from '@/features/brain-atlas-viewer/load/surface';
+import { vectorOf } from '@/features/brain-atlas-viewer/helpers';
+import { boundsOf, place } from '@/features/brain-atlas-viewer/load/surface';
 
 import type { ICellVolume, IPlacement, TVec3 } from '@/features/brain-atlas-viewer/types';
 
@@ -40,19 +41,11 @@ export function splatCells(
   const count = colors.length;
   if (count === 0) return null;
   const positions = place(raw, placement);
-  const min: TVec3 = [Infinity, Infinity, Infinity];
-  const max: TVec3 = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < positions.length; i += 1) {
-    const axis = i % 3;
-    min[axis] = Math.min(min[axis], positions[i]);
-    max[axis] = Math.max(max[axis], positions[i]);
-  }
+  const { min, max } = boundsOf(positions);
   const extent = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2], 1e-3);
   const voxel = extent / (longestSide - 2 * MARGIN);
-  const size = min.map(
-    (value, axis) => Math.ceil((max[axis] - value) / voxel) + 2 * MARGIN
-  ) as TVec3;
-  const origin = min.map((value) => value - MARGIN * voxel) as TVec3;
+  const size = vectorOf((axis) => Math.ceil((max[axis] - min[axis]) / voxel) + 2 * MARGIN);
+  const origin = vectorOf((axis) => min[axis] - MARGIN * voxel);
 
   const values = new Float32Array(CHANNELS * size[0] * size[1] * size[2]);
   for (let cell = 0; cell < count; cell += 1) {
@@ -93,7 +86,7 @@ export function splatCells(
     data,
     size,
     min: origin,
-    max: origin.map((value, axis) => value + size[axis] * voxel) as TVec3,
+    max: vectorOf((axis) => origin[axis] + size[axis] * voxel),
     count,
   };
 }

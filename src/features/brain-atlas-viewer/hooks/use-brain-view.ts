@@ -28,9 +28,9 @@ import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brai
 import type {
   IAppearance,
   IHoveredPart,
-  IStoredBrain,
   IWorldView,
   TBrainAngle,
+  TBrainOrigin,
   TDetailLevel,
 } from '@/features/brain-atlas-viewer/types';
 
@@ -45,15 +45,14 @@ function createView(container: HTMLElement, options: IBrainViewOptions): BrainVi
   }
 }
 
-export interface IUseBrainViewOptions {
+interface IUseBrainViewOptions {
   containerRef: RefObject<HTMLDivElement | null>;
-  atlasId?: string;
-  stored?: IStoredBrain | null;
+  origin: TBrainOrigin | null;
   root: IBrainRegionHierarchy | null;
   regionId?: string;
   detail: TDetailLevel;
   background?: string;
-  zoom?: number;
+  fills?: boolean;
   appearance?: IAppearance;
   world?: IWorldView | null;
   onPick?: (regionId: string) => void;
@@ -62,18 +61,18 @@ export interface IUseBrainViewOptions {
 
 export function useBrainView({
   containerRef,
-  atlasId,
-  stored = null,
+  origin,
   root,
   regionId,
   detail,
   background = DEFAULT_BACKGROUND,
-  zoom = 1,
+  fills = false,
   appearance,
   world = null,
   onPick,
   onLoading,
 }: IUseBrainViewOptions) {
+  const { atlasId, stored = null } = origin ?? {};
   const queryClient = useQueryClient();
   const accessToken = useAccessToken();
   const notifier = useAppNotification();
@@ -88,14 +87,15 @@ export function useBrainView({
   const interactive = !!onPick;
 
   const [view, setView] = useState<BrainView | null>(null);
+  const [isUnavailable, setIsUnavailable] = useState(false);
   const [hovered, setHovered] = useState<IHoveredPart | null>(null);
   const [arrivedAt, setArrivedAt] = useState<string>();
   const [isCameraMoved, setIsCameraMoved] = useState(false);
   const [isSpinning, setSpinning] = useState(false);
 
-  const latest = useRef({ onPick, onLoading, notifier });
+  const latest = useRef({ onPick, onLoading, notifier, accessToken });
   useEffect(() => {
-    latest.current = { onPick, onLoading, notifier };
+    latest.current = { onPick, onLoading, notifier, accessToken };
   });
 
   useEffect(() => {
@@ -104,14 +104,15 @@ export function useBrainView({
     const created = createView(container, {
       presentation,
       background,
-      zoom,
+      fills,
       interactive,
       onHover: setHovered,
       onPick: ({ id }) => latest.current.onPick?.(id),
       onCameraMove: () => setIsCameraMoved(true),
     });
     if (!created) {
-      if (detail === DetailLevel.Full) latest.current.onLoading?.(false);
+      setIsUnavailable(true);
+      latest.current.onLoading?.(false);
       return;
     }
     setView(created);
@@ -121,7 +122,7 @@ export function useBrainView({
       setHovered(null);
       setIsCameraMoved(false);
     };
-  }, [containerRef, isReady, presentation, background, zoom, interactive, detail]);
+  }, [containerRef, isReady, presentation, background, fills, interactive]);
 
   useEffect(() => {
     if (appearance) view?.setAppearance(appearance);
@@ -142,37 +143,21 @@ export function useBrainView({
   const rootId = root?.id;
   const cellFiles = files?.cells;
   const id = stored?.file ?? atlasId;
-  const source = useMemo(() => {
-    if (!id || !rootId || !isSettled) return null;
-    if (stored ? !brain : !accessToken) return null;
-    return createBrainSource({
+  const packed = stored ? brain : pack;
+  const canLoad = !!packed || (!stored && !!accessToken);
+  useEffect(() => {
+    if (!view || !tree || !id || !rootId || !isSettled || !canLoad) return;
+    const source = createBrainSource({
       id,
       rootId,
-      atlasId: stored ? undefined : atlasId,
-      pack: brain ?? pack,
+      atlasId,
+      pack: packed,
       cellFiles,
       presentation,
-      accessToken: accessToken ?? '',
+      getAccessToken: () => latest.current.accessToken ?? '',
       queryClient,
       withCells: detail === DetailLevel.Full,
     });
-  }, [
-    id,
-    rootId,
-    isSettled,
-    stored,
-    brain,
-    pack,
-    cellFiles,
-    atlasId,
-    accessToken,
-    presentation,
-    queryClient,
-    detail,
-  ]);
-
-  useEffect(() => {
-    if (!view || !tree || !source) return;
     const controller = new AbortController();
     const warn = (message: string) =>
       latest.current.notifier.warning({
@@ -204,10 +189,25 @@ export function useBrainView({
       latest.current.onLoading?.(false);
     });
     return () => controller.abort();
-  }, [view, tree, source, regionId, detail]);
+  }, [
+    view,
+    tree,
+    id,
+    rootId,
+    isSettled,
+    canLoad,
+    packed,
+    cellFiles,
+    atlasId,
+    presentation,
+    queryClient,
+    regionId,
+    detail,
+  ]);
 
   return {
     view,
+    isUnavailable,
     hovered,
     isTravelling: !!view && arrivedAt !== regionId,
     isCameraMoved,

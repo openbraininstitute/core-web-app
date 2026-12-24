@@ -20,16 +20,16 @@ import type { IRegionNode, IRegionValues } from '@/features/brain-atlas-viewer/t
 const EASE = [0.19, 1, 0.22, 1] as const;
 
 const panel = {
-  hidden: { opacity: 0, x: 80 },
-  shown: { opacity: 1, x: 0, transition: { duration: 0.9, ease: EASE, delay: 0.15 } },
-  gone: { opacity: 0, x: 60, transition: { duration: 0.35, ease: 'easeIn' } },
+  hidden: { opacity: 0, x: 24 },
+  shown: { opacity: 1, x: 0, transition: { duration: 0.45, ease: EASE } },
+  gone: { opacity: 0, x: 24, transition: { duration: 0.2, ease: 'easeOut' } },
 } as const;
 
-const list = { shown: { transition: { staggerChildren: 0.09, delayChildren: 0.3 } } };
+const list = { shown: { transition: { staggerChildren: 0.05 } } };
 
 const item = {
-  hidden: { opacity: 0, y: 24 },
-  shown: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE } },
+  hidden: { opacity: 0, y: 8 },
+  shown: { opacity: 1, y: 0, transition: { duration: 0.35, ease: EASE } },
 } as const;
 
 function factsOf(region: IRegionNode, values: IRegionValues | null) {
@@ -105,7 +105,11 @@ export function RegionWorld({
     result: { root, options, workspaceHierarchyId },
   } = useBrainRegionRootHierarchyQuery();
   const { selectedBrainRegion, changeBrainRegion } = useWorkspaceHierarchyRegistry();
-  const { tree, values } = useRegionValues({ atlasId, root, withNeurons: true });
+  const { tree, values } = useRegionValues({
+    origin: atlasId ? { atlasId } : null,
+    root,
+    withNeurons: true,
+  });
   const region =
     tree && ((selectedBrainRegion && findRegion(tree, selectedBrainRegion.id)) || tree);
 

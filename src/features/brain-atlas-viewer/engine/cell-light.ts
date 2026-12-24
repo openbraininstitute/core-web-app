@@ -137,20 +137,18 @@ export class CellLight {
     this.texture?.dispose();
     this.texture = null;
     if (volume) {
-      const texture = new THREE.Data3DTexture(
-        volume.data as Uint8Array<ArrayBuffer>,
-        ...volume.size
-      );
+      const texture = new THREE.Data3DTexture(volume.data, ...volume.size);
       texture.format = THREE.RGBAFormat;
       texture.minFilter = THREE.LinearFilter;
       texture.magFilter = THREE.LinearFilter;
       texture.needsUpdate = true;
       this.texture = texture;
       const { uniforms } = this.material;
-      uniforms.uMin.value.set(...volume.min);
-      uniforms.uMax.value.set(...volume.max);
+      const [low, high] = [volume.min, volume.max].map((at) => new THREE.Vector3(...at));
+      uniforms.uMin.value.copy(low);
+      uniforms.uMax.value.copy(high);
       uniforms.uVoxel.value.set(1 / volume.size[0], 1 / volume.size[1], 1 / volume.size[2]);
-      this.radius = 0.5 * uniforms.uMax.value.distanceTo(uniforms.uMin.value as THREE.Vector3) || 1;
+      this.radius = 0.5 * high.distanceTo(low) || 1;
     }
     this.material.uniforms.uCells.value = this.texture;
   }

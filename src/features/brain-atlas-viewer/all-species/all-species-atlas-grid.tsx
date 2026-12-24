@@ -1,48 +1,17 @@
 'use client';
 
-import { type QueryClient, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 
 import { Loader } from '@/components/loader';
 import { AllSpeciesAtlasCard } from '@/features/brain-atlas-viewer/all-species/all-species-atlas-card';
 import { SPECIES_GRID_CLASS } from '@/features/brain-atlas-viewer/all-species/constants';
-import { getCachedBrainRegionMeshArrayBuffer } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/services/services';
-import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
 import {
   hasSpeciesAtlasPreview,
   orderHierarchiesBySpeciesDisplayNames,
 } from '@/features/brain-region-hierarchy/helpers';
 import { useHierarchyRuntimeMetadataQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
-import { log } from '@/utils/logger';
-
-import type { SpeciesRuntimeHierarchy } from '@/features/brain-atlas-viewer/all-species/helpers';
-
-function warmSpeciesAtlasMeshCache(
-  queryClient: QueryClient,
-  queryOption: ReturnType<typeof useBrainRegionRootHierarchyQuery>['queryOption'],
-  hierarchies: SpeciesRuntimeHierarchy[]
-) {
-  for (const hierarchy of hierarchies) {
-    const { atlasId } = hierarchy;
-    if (!atlasId) continue;
-
-    void queryClient
-      .ensureQueryData(queryOption(hierarchy.id))
-      .then((root) =>
-        getCachedBrainRegionMeshArrayBuffer({ atlasId, regionId: root.id, queryClient })
-      )
-      .catch((error) => {
-        log('debug', '[AllSpeciesAtlasGrid] mesh prefetch failed', {
-          hierarchyId: hierarchy.id,
-          error,
-        });
-      });
-  }
-}
 
 export function AllSpeciesAtlasGrid() {
-  const queryClient = useQueryClient();
-  const { queryOption } = useBrainRegionRootHierarchyQuery();
   const { runtimeHierarchies, loading } = useHierarchyRuntimeMetadataQuery();
   const orderedHierarchies = useMemo(
     () =>
@@ -51,11 +20,6 @@ export function AllSpeciesAtlasGrid() {
       ),
     [runtimeHierarchies]
   );
-
-  useEffect(() => {
-    if (loading) return;
-    warmSpeciesAtlasMeshCache(queryClient, queryOption, orderedHierarchies);
-  }, [loading, orderedHierarchies, queryClient, queryOption]);
 
   if (loading) {
     return (

@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -9,9 +10,10 @@ import { ErrorBoundary } from 'react-error-boundary';
 
 import { Loader } from '@/components/loader';
 import { config } from '@/config';
+import { BrainUnavailable } from '@/features/brain-atlas-viewer/components/brain-unavailable';
 import { useBrainBackground } from '@/features/brain-atlas-viewer/hooks/use-brain-background';
 import { MiniBrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/mini-brain-atlas-viewer-gltf';
-import { storedBrainOf } from '@/features/brain-atlas-viewer/stored-brains';
+import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { useAtlasViewer } from '@/features/brain-atlas-viewer/use-atlas-viewer';
 import {
   speciesSelectionModeAtom,
@@ -85,7 +87,7 @@ function SpeciesBrain({
       )}
     >
       <MiniBrainAtlasViewerGltf
-        atlasId={hierarchy.atlasId}
+        origin={{ atlasId: hierarchy.atlasId }}
         root={root}
         onLoading={setIsDrawing}
         backgroundColor="#000000"
@@ -133,6 +135,7 @@ function AllSpeciesBrains() {
 /** The region's atlas beside the data table; `children` is its lower part, or stands alone. */
 export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
+  const { reset: resetQueries } = useQueryErrorResetBoundary();
   const { viewer, error: viewerError } = useAtlasViewer();
   const { settings: background } = useBrainBackground();
   const { virtualLabId, projectId } = useWorkspace();
@@ -146,7 +149,7 @@ export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactN
   const hierarchyMeta = runtimeHierarchyById.get(workspaceHierarchyId);
   const taxonomyId = hierarchyMeta?.species.taxonomyId;
   const speciesImage = taxonomyId ? SPECIES_IMAGE_MAP[taxonomyId] : undefined;
-  const hasAtlas = !!hierarchyMeta?.atlasId || !!storedBrainOf(hierarchyMeta);
+  const hasAtlas = !!brainOriginOf(hierarchyMeta);
 
   useEffect(() => {
     if (viewerError) logError('Failed to load the 3D brain atlas viewer', viewerError);
@@ -164,7 +167,9 @@ export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactN
           data-testid="mini-atlas-all"
           className={cn(ATLAS_BOX_CLASS, 'bg-primary-9 isolate')}
         >
-          <AllSpeciesBrains />
+          <ErrorBoundary fallback={<BrainUnavailable className="text-white" />}>
+            <AllSpeciesBrains />
+          </ErrorBoundary>
           <AtlasExpandLink href={atlasHref} />
         </div>
         {children?.(true)}
@@ -178,13 +183,14 @@ export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactN
       alt={hierarchyMeta?.species.name ?? 'Species'}
       fill
       sizes="300px"
-      className="object-contain p-3"
+      className="bg-primary-9 object-contain p-3"
     />
   );
+  const standIn = picture ?? <BrainUnavailable className="text-(--brain-ink)" />;
 
   return (
     <div className={CARD_CLASS}>
-      <AtlasMorph view="mini">
+      <AtlasMorph>
         <div
           id="mini-atlas"
           data-testid="mini-atlas"
@@ -193,7 +199,9 @@ export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactN
           {/* the picture stands in for a viewer that failed to load or to draw */}
           {hasAtlas && !viewerError ? (
             <ErrorBoundary
-              fallback={picture ?? null}
+              resetKeys={[workspaceHierarchyId]}
+              onReset={resetQueries}
+              fallback={standIn}
               onError={(error) => logError('Failed to show the mini 3D brain atlas', error)}
             >
               <div className="absolute inset-0 cursor-grab active:cursor-grabbing">
@@ -215,7 +223,7 @@ export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactN
               </span>
             </ErrorBoundary>
           ) : (
-            picture
+            standIn
           )}
           <AtlasExpandLink href={atlasHref} />
         </div>
