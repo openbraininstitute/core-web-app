@@ -16,7 +16,6 @@ const SWATCHES: Record<TBrainBackground, string> = {
   [BrainBackground.Black]: 'linear-gradient(135deg,#33363b,#0b0c0e)',
 };
 
-/** Chooses what lies behind the brain. */
 export function BackgroundMenu() {
   const { name, choose } = useBrainBackground();
   return (

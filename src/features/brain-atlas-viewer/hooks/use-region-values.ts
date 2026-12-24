@@ -10,8 +10,8 @@ import {
   toRegionNode,
 } from '@/features/brain-atlas-viewer/helpers';
 import { useBrainLook } from '@/features/brain-atlas-viewer/hooks/use-brain-look';
-import { useStoredBrain } from '@/features/brain-atlas-viewer/hooks/use-stored-brain';
-import { measuresOf, toStoredTree } from '@/features/brain-atlas-viewer/load/stored-brain';
+import { useStoredBrain } from '@/features/brain-atlas-viewer/hooks/use-brain-pack';
+import { measuresOf, toStoredTree } from '@/features/brain-atlas-viewer/load/pack-file';
 import { useCellCompositionSummaryQuery } from '@/features/cell-composition/context';
 import { neuronDensities } from '@/features/cell-composition/helpers';
 import { keyBuilderAtlas } from '@/ui/use-query-keys/atlas';
@@ -19,7 +19,6 @@ import { keyBuilderAtlas } from '@/ui/use-query-keys/atlas';
 import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brain-region';
 import type { IStoredBrain } from '@/features/brain-atlas-viewer/types';
 
-/** The regions of an atlas and what is known of each: its share of the volume and its neurons. */
 export function useRegionValues({
   atlasId,
   stored = null,

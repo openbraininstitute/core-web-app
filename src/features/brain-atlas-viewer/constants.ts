@@ -170,7 +170,6 @@ const FROSTED =
 const DARK =
   '[--brain-ink:var(--color-white)] [--brain-accent:var(--color-primary-3)] [--brain-tint:26%]';
 
-/** Frosted glass over the brain; each panel adds its own `bg-(--brain-pane)` strength. */
 export const GLASS_PANEL =
   'rounded-2xl border border-(--brain-pane)/60 shadow-xl inset-shadow-2xs inset-shadow-white/40 backdrop-blur-xl backdrop-saturate-150';
 
@@ -218,7 +217,6 @@ export const EMPTY_MESH_BYTES = 512;
 
 export const CHILDREN_COVERAGE = 0.5;
 
-/** Every atlas hue lands on a blue between these degrees, and its place there sets how light it is. */
 export const CALM = {
   hue: 194,
   span: 36,
@@ -273,5 +271,4 @@ export const ATLAS_PRESENTATIONS: Record<string, IAtlasPresentation> = {
   },
 };
 
-/** Stands for the whole brain, whose own atlas colour is white. */
 export const WHOLE_BRAIN_COLOR = '#096dd9';

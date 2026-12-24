@@ -2,6 +2,7 @@ import { tableFromIPC } from '@apache-arrow/es2015-esm';
 import * as Comlink from 'comlink';
 
 import { type ICells, splatCells } from '@/features/brain-atlas-viewer/load/cells';
+import { unpackBrain, unpackCells } from '@/features/brain-atlas-viewer/load/pack';
 import { buildSurface, place, placementOf } from '@/features/brain-atlas-viewer/load/surface';
 import { readSurface, writeSurface } from '@/features/brain-atlas-viewer/load/surface-cache';
 import { type IMeshTools, thinSurface } from '@/features/brain-atlas-viewer/load/thin';
@@ -11,8 +12,11 @@ import {
   EM_UNIT_UM,
 } from '@/features/entities/em-cell-mesh/viewer/engine/decode';
 
+import type { MeshoptDecoder } from 'meshoptimizer/decoder';
 import type {
   IAtlasPresentation,
+  IBrainPack,
+  IBrainSurface,
   ICellVolume,
   IPlacedSurface,
   IPlacement,
@@ -68,20 +72,36 @@ export function readCells(bytes: ArrayBuffer, colors: Record<string, string>): I
   return { positions, colors: cellColors, palette };
 }
 
-const handOver = (placed: IPlacedSurface) =>
-  Comlink.transfer(placed, [
-    placed.surface.positions.buffer,
-    placed.surface.normals.buffer,
-    placed.surface.indices.buffer,
-  ]);
+const buffersOf = ({ positions, normals, indices }: IBrainSurface) => [
+  positions.buffer,
+  normals.buffer,
+  indices.buffer,
+];
+
+const handOver = (placed: IPlacedSurface) => Comlink.transfer(placed, buffersOf(placed.surface));
+
+async function unzip(bytes: ArrayBuffer): Promise<ArrayBuffer> {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream).arrayBuffer();
+}
 
 export function createBrainApi(
   loadDraco: () => Promise<unknown>,
-  loadTools: () => Promise<IMeshTools>
+  loadTools: () => Promise<IMeshTools>,
+  loadDecoder: () => Promise<typeof MeshoptDecoder>
 ) {
   let draco: Promise<unknown> | null = null;
   let tools: Promise<IMeshTools> | null = null;
   return {
+    async brain(bytes: ArrayBuffer): Promise<IBrainPack> {
+      const pack = unpackBrain(bytes, await loadDecoder());
+      const surfaces = [pack.shell, ...pack.parts.map(({ surface }) => surface)];
+      return Comlink.transfer(pack, surfaces.flatMap(buffersOf));
+    },
+    async packedCells(bytes: ArrayBuffer): Promise<ICellVolume> {
+      const volume = unpackCells(await unzip(bytes));
+      return Comlink.transfer(volume, [volume.data.buffer]);
+    },
     async kept(key: string): Promise<IPlacedSurface | null> {
       const placed = await readSurface(key).catch(() => null);
       return placed && handOver(placed);

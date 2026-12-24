@@ -8,7 +8,9 @@ import { cn } from '@/utils/css-class';
 
 import type { ComponentProps, ReactNode } from 'react';
 
-/** The frosted glass a dropdown opens, on the brain's own background. */
+export const MENU_TRIGGER =
+  'h-10 border border-(--brain-ink)/20 bg-(--brain-pane)/80 px-2.5 text-(--brain-ink) backdrop-blur-md hover:border-(--brain-ink)/40 focus-visible:border-(--brain-accent) focus-visible:ring-(--brain-accent)/40';
+
 export function GlassMenuPanel({
   className,
   sideOffset = 8,
@@ -29,7 +31,6 @@ export function GlassMenuPanel({
   );
 }
 
-/** A dropdown of frosted glass that lies on the brain's own background. */
 export function GlassMenu({
   label,
   name,
@@ -56,7 +57,7 @@ export function GlassMenu({
           variant="icon"
           data-testid={testId}
           aria-label={label}
-          className="h-10 border border-(--brain-ink)/20 bg-(--brain-pane)/80 px-2.5 text-(--brain-ink) backdrop-blur-md hover:border-(--brain-ink)/40 focus-visible:border-(--brain-accent) focus-visible:ring-(--brain-accent)/40"
+          className={MENU_TRIGGER}
         >
           <span
             aria-hidden

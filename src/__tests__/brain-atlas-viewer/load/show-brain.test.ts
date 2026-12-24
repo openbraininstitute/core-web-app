@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { type IBrainSource, showBrain } from '@/features/brain-atlas-viewer/load/show-brain';
 
-import type { IPlacedSurface, IRegionNode } from '@/features/brain-atlas-viewer/types';
+import type { IPlacedSurface, IRegionNode, IShownPart } from '@/features/brain-atlas-viewer/types';
 
 const region = (id: string, children: IRegionNode[] = []): IRegionNode => ({
   id,
@@ -13,30 +13,42 @@ const region = (id: string, children: IRegionNode[] = []): IRegionNode => ({
   children,
 });
 
-const LEFT = region('left');
+const TIP = region('tip');
+const LEFT = region('left', [TIP, region('base')]);
 const ROOT = region('root', [LEFT, region('right')]);
+const WHOLE = [LEFT, region('right')];
 
 function setup(changes: Partial<IBrainSource> = {}) {
   const calls: string[] = [];
   let hasShell = false;
+  let partIds: string[] = [];
   const view = {
     get hasShell() {
       return hasShell;
+    },
+    get partIds() {
+      return partIds;
     },
     setShell: (_surface: unknown, name: string, isArriving: boolean) => {
       hasShell = true;
       calls.push(`shell ${name} ${isArriving ? 'arriving' : 'still'}`);
     },
     startRegion: () => void calls.push('start'),
-    addPart: ({ id }: { id: string }) => void calls.push(`part ${id}`),
+    showParts: (shown: IShownPart[]) => {
+      partIds = shown.map(({ part }) => part.id);
+      calls.push(`parts ${partIds.join()}`);
+    },
     focusRegion: (isWhole: boolean) => void calls.push(`focus ${isWhole ? 'whole' : 'region'}`),
     settleRegion: ({ cells }: { cells: unknown }) =>
       void calls.push(`settle ${cells ? 'cells' : 'no cells'}`),
   };
   const source: IBrainSource = {
+    whole: null,
     isReady: () => false,
     measures: async () =>
-      new Map(['root', 'left', 'right'].map((id) => [id, { bytes: 2000, volume: 1 }])),
+      new Map(
+        ['root', 'left', 'right', 'tip', 'base'].map((id) => [id, { bytes: 2000, volume: 1 }])
+      ),
     surface: async () => ({ placement: {} }) as IPlacedSurface,
     cells: async () => null,
     ...changes,
@@ -60,18 +72,30 @@ function setup(changes: Partial<IBrainSource> = {}) {
 }
 
 describe('showBrain', () => {
-  it('shows the whole brain, then its parts, then settles', async () => {
+  it('shows the whole brain, then all its parts together, then settles', async () => {
     const { calls, show, onShown, onArrived } = setup();
     await show(ROOT);
     expect(calls).toEqual([
       'shell root arriving',
-      'part left',
-      'part right',
+      'parts tip,base,right',
       'focus whole',
       'settle no cells',
     ]);
     expect(onShown).toHaveBeenCalled();
     expect(onArrived).toHaveBeenCalledOnce();
+  });
+
+  it('shows a brain that comes in one file at once, without asking for its sizes', async () => {
+    const measures = vi.fn();
+    const { calls, show } = setup({ whole: WHOLE, measures });
+    await show(ROOT);
+    expect(calls).toEqual([
+      'shell root arriving',
+      'parts left,right',
+      'focus whole',
+      'settle no cells',
+    ]);
+    expect(measures).not.toHaveBeenCalled();
   });
 
   it('shows a brain already loaded without its arrival', async () => {
@@ -80,26 +104,56 @@ describe('showBrain', () => {
     expect(calls[0]).toBe('shell root still');
   });
 
-  it('keeps the brain when another region is chosen', async () => {
-    const { calls, show } = setup();
+  it('goes to a chosen region with the part at hand, then shows its finer parts', async () => {
+    const { calls, show } = setup({ whole: WHOLE });
     await show(ROOT);
     calls.length = 0;
     await show(LEFT);
-    expect(calls).toEqual(['start', 'part left', 'focus region', 'settle no cells']);
+    expect(calls).toEqual([
+      'start',
+      'parts left',
+      'focus region',
+      'parts tip,base',
+      'focus region',
+      'settle no cells',
+    ]);
+  });
+
+  it('stands the part around a region in for it until its own shape is there', async () => {
+    const { calls, show } = setup({ whole: WHOLE });
+    await show(ROOT);
+    calls.length = 0;
+    await show(TIP);
+    expect(calls).toEqual([
+      'start',
+      'parts left',
+      'focus region',
+      'parts tip',
+      'focus region',
+      'settle no cells',
+    ]);
+  });
+
+  it('asks for nothing more when a region without parts is already shown', async () => {
+    const measures = vi.fn();
+    const { calls, show } = setup({ whole: [TIP], measures });
+    await show(TIP);
+    expect(calls).toEqual(['shell root arriving', 'parts tip', 'focus region', 'settle no cells']);
+    expect(measures).not.toHaveBeenCalled();
   });
 
   it('shows the other parts when one fails, and tells which', async () => {
     const failure = new Error('gone');
     const { calls, show, onMeshError } = setup({
       surface: async (id) => {
-        if (id === 'left') throw failure;
+        if (id === 'tip') throw failure;
         return { placement: {} } as IPlacedSurface;
       },
     });
     await show(ROOT);
-    expect(calls).toContain('part right');
+    expect(calls).toContain('parts base,right');
     expect(onMeshError).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ id: 'left' }),
+      expect.objectContaining({ id: 'tip' }),
       failure
     );
   });

@@ -23,15 +23,30 @@ const show = (changes: Partial<TBrainActions> = {}) => {
     ...changes,
   };
   render(<BrainActions actions={actions} pictureName="Mus musculus Thalamus" />);
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Actions' }), { key: 'Enter' });
   return actions;
 };
 
 describe('BrainActions', () => {
   beforeEach(() => downloads.save.mockClear());
 
+  it('lists every action with its icon and title', () => {
+    show();
+    const items = screen.getAllByRole('menuitem');
+    expect(items.map(({ textContent }) => textContent)).toEqual([
+      'Recenter',
+      'Capture image',
+      'Rotate',
+      'Front view',
+      'Side view',
+      'Top view',
+    ]);
+    expect(items.every((item) => item.querySelector('svg'))).toBe(true);
+  });
+
   it('recenters the camera', () => {
     const { recenter } = show();
-    fireEvent.click(screen.getByRole('button', { name: 'Recenter' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Recenter' }));
     expect(recenter).toHaveBeenCalledOnce();
   });
 
@@ -41,30 +56,27 @@ describe('BrainActions', () => {
   ])('saves the picture under the region name and says so', ({ isDark, canvas }) => {
     const image = document.createElement('canvas');
     show({ capture: () => ({ image, isDark }) });
-    fireEvent.click(screen.getByRole('button', { name: 'Capture image' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Capture image' }));
     expect(downloads.save).toHaveBeenCalledWith(image, 'Mus musculus Thalamus', canvas);
     expect(screen.getByRole('button', { name: 'Image saved' })).toBeInTheDocument();
   });
 
   it('saves nothing while there is no brain', () => {
     show();
-    fireEvent.click(screen.getByRole('button', { name: 'Capture image' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Capture image' }));
     expect(downloads.save).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Capture image' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Image saved' })).not.toBeInTheDocument();
   });
 
   it.each(Object.values(BrainAngle))('looks from the %s', (angle) => {
     const { lookFrom } = show();
-    fireEvent.click(screen.getByRole('button', { name: 'Views' }));
     fireEvent.click(screen.getByTestId(`brain-angle-${angle}`));
     expect(lookFrom).toHaveBeenCalledWith(angle);
   });
 
   it('starts and stops the rotation', () => {
     const { setSpinning } = show({ isSpinning: true });
-    const button = screen.getByRole('button', { name: 'Stop rotating' });
-    expect(button).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(button);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Stop rotating' }));
     expect(setSpinning).toHaveBeenCalledWith(false);
   });
 });

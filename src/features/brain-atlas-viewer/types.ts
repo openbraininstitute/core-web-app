@@ -36,10 +36,8 @@ export interface ILookSettings {
 export interface IBackgroundSettings {
   name: string;
   about: string;
-  /** Null keeps the backdrop of the chosen style. */
   backdrop: string | null;
   isFrosted: boolean;
-  /** The colours of the text and panels that lie on it. */
   surface: string;
 }
 
@@ -53,16 +51,13 @@ export type TBrainAngle = (typeof BrainAngle)[keyof typeof BrainAngle];
 
 export interface IBrainAngleSettings {
   name: string;
-  /** Where the camera stands and what is up in the picture; x is the side, y the top and z the front. */
   eye: TVec3;
   up: TVec3;
-  /** How much farther than usual the camera stands. */
   away: number;
 }
 
 export interface IBrainPicture {
   image: HTMLCanvasElement;
-  /** Whether the corner where the watermark goes is dark. */
   isDark: boolean;
 }
 
@@ -81,9 +76,7 @@ export interface IAtlasPresentation {
   azimuth: number;
   elevation: number;
   tint: string;
-  /** 1 by default; more brings the camera closer. */
   zoom?: number;
-  /** Every part is on the surface, so nothing is cut away to look inside. */
   isSolid?: boolean;
 }
 
@@ -93,20 +86,41 @@ export interface IStoredBrain {
   presentation: IAtlasPresentation;
 }
 
-export interface IStoredMesh {
-  start: number;
-  size: number;
+export interface IAtlasFiles {
+  full: string;
+  preview: string;
+  cells?: Readonly<Record<string, string>>;
 }
 
-export interface IStoredRegion extends IStoredMesh, IBrainPart {
+export interface IPackedMesh {
+  vertices: number;
+  indices: number;
+  fine: number;
+  min: TVec3;
+  step: TVec3;
+  sizes: number[];
+}
+
+export interface IPackedRegion extends IBrainPart {
   acronym: string;
   volume: number;
 }
 
-export interface IStoredBrainFile {
-  shell: IStoredMesh;
-  regions: IStoredRegion[];
-  meshes: ArrayBuffer;
+export interface IPackHeader {
+  placement: IPlacement;
+  shell: IPackedMesh;
+  parts: (IPackedRegion & { mesh: IPackedMesh })[];
+}
+
+export interface IBrainPack {
+  placement: IPlacement;
+  shell: IBrainSurface;
+  parts: (IPackedRegion & { surface: IBrainSurface })[];
+}
+
+export interface IShownPart {
+  part: IBrainPart;
+  surface: IBrainSurface;
 }
 
 export interface IPlacement {

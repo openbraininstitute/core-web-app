@@ -1,6 +1,5 @@
 import type { ICellCompositionRoot } from '@/api/entitycore/types/entities/cell-composition';
 
-/** Neurons per cubic millimetre of each region the composition lists. */
 export function neuronDensities({ hasPart }: ICellCompositionRoot): Map<string, number> {
   return new Map(
     Object.entries(hasPart).map(([regionId, region]) => [

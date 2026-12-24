@@ -21,7 +21,6 @@ import type { IRegionInput, IRegionStart } from '@/features/region-world/types';
 
 const nameOf = ({ type, filters }: IRegionInput) => JSON.stringify([type, filters ?? null]);
 
-/** The workflows a region can start, each with how many of its inputs the region holds. */
 export function useRegionStarts({ regionId }: { regionId: string }) {
   const workspace = useWorkspace();
   const flags = useFlags();

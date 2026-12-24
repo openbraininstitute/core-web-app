@@ -32,7 +32,6 @@ import type { SpeciesRuntimeHierarchy } from '@/features/brain-atlas-viewer/all-
 
 /** The card holding the atlas and the selector under it, edged like the entity selector. */
 const CARD_CLASS = cn('mx-1 mb-1 shrink-0 rounded-3xl', CARD_EDGE_CLASS);
-/** The atlas box at the top of the card, shorter on short screens. */
 const ATLAS_BOX_CLASS =
   'relative h-40 shrink-0 overflow-hidden rounded-t-3xl [@media(max-height:760px)]:h-28';
 

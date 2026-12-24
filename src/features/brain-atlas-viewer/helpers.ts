@@ -49,6 +49,29 @@ export function findRegion(root: IRegionNode, id: string): IRegionNode | null {
   return null;
 }
 
+export function standIns(
+  root: IRegionNode,
+  regionId: string,
+  known: ReadonlySet<string>
+): IBrainPart[] {
+  const toPart = ({ id, name, color }: IRegionNode) => ({ id, name, color });
+  const inside = (node: IRegionNode): IBrainPart[] =>
+    known.has(node.id) ? [toPart(node)] : node.children.flatMap(inside);
+  const pending: { node: IRegionNode; around: IRegionNode | null }[] = [
+    { node: root, around: null },
+  ];
+  for (let next = pending.pop(); next; next = pending.pop()) {
+    const { node, around } = next;
+    if (node.id === regionId) {
+      const parts = inside(node);
+      return parts.length > 0 || !around ? parts : [toPart(around)];
+    }
+    const closest = known.has(node.id) ? node : around;
+    pending.push(...node.children.map((child) => ({ node: child, around: closest })));
+  }
+  return [];
+}
+
 export function colorsByAcronym(root: IRegionNode): Record<string, string> {
   const colors: Record<string, string> = {};
   const pending = [root];
@@ -170,7 +193,6 @@ export function cross(a: TVec3, b: TVec3): TVec3 {
   return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }
 
-/** Every region of the tree with its place in it, the root first. */
 export function listRegions(
   root: IRegionNode,
   measures?: ReadonlyMap<string, IRegionMeasure>
@@ -237,7 +259,6 @@ function searchScore({ name, acronym }: IRegionEntry, query: string, words: stri
   return words.every((word) => slack(word) > 0 && isClose(word)) ? 20 : 0;
 }
 
-/** The regions that answer a search, the best first; a small typing mistake still finds them. */
 export function searchRegions(entries: IRegionEntry[], text: string, most: number): IRegionEntry[] {
   const query = text.trim().toLowerCase();
   const words = wordsOf(query);
@@ -267,12 +288,6 @@ function addUp(root: IRegionNode, ownValue: (id: string) => number): Map<string,
   return sums;
 }
 
-/**
- * Sums volumes and neurons over each region's subtree.
- *
- * @param volumes each region's own volume, in cubic micrometres when `densities` is given
- * @param densities each region's own neurons per cubic millimetre
- */
 export function regionValues(
   root: IRegionNode,
   volumes: ReadonlyMap<string, number>,
@@ -309,7 +324,6 @@ export function scaleColor(t: number): string {
   return mixHex(SCALE_COLORS[from], SCALE_COLORS[from + 1], at - from);
 }
 
-/** Colours each region by its value, from the 5th to the 95th percentile. */
 export function colorScale(
   values: ReadonlyMap<string, number>,
   isLog: boolean
@@ -342,7 +356,6 @@ export function formatRegionValue(metric: TRegionMetric, value: number): string 
     .otherwise(() => String(value));
 }
 
-/** The shade of blue that stands for an atlas colour; greys keep no hue. */
 export function calmColor(color: string): string {
   if (!chroma.valid(color)) return color;
   const [hue, saturation, lightness] = chroma(color).hsl();
@@ -358,7 +371,6 @@ export function calmColor(color: string): string {
     .hex();
 }
 
-/** Whether RGBA pixels are dark on average. */
 export function areDark(pixels: ArrayLike<number>): boolean {
   const sums = [0, 0, 0];
   for (let i = 0; i < pixels.length; i += 1) {

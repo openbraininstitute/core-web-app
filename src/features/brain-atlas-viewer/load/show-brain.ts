@@ -1,4 +1,4 @@
-import { chooseParts, colorsByAcronym } from '@/features/brain-atlas-viewer/helpers';
+import { chooseParts, colorsByAcronym, standIns } from '@/features/brain-atlas-viewer/helpers';
 
 import type { BrainView } from '@/features/brain-atlas-viewer/engine/brain-view';
 import type {
@@ -9,11 +9,14 @@ import type {
   IPlacement,
   IRegionMeasure,
   IRegionNode,
+  IShownPart,
 } from '@/features/brain-atlas-viewer/types';
 
 const DOWNLOADS_AT_ONCE = 8;
+const ENOUGH_PARTS = 12;
 
 export interface IBrainSource {
+  whole: IBrainPart[] | null;
   isReady(regionId: string): boolean;
   measures(): Promise<ReadonlyMap<string, IRegionMeasure>>;
   surface(regionId: string, placement: IPlacement | null): Promise<IPlacedSurface>;
@@ -37,7 +40,7 @@ export interface IShowBrainRequest {
 
 type TBrainStage = Pick<
   BrainView,
-  'hasShell' | 'setShell' | 'startRegion' | 'addPart' | 'focusRegion' | 'settleRegion'
+  'hasShell' | 'partIds' | 'setShell' | 'startRegion' | 'showParts' | 'focusRegion' | 'settleRegion'
 >;
 
 async function eachOf<T>(items: T[], lanes: number, run: (item: T) => Promise<void>) {
@@ -66,42 +69,53 @@ export async function showBrain(
   }
   if (signal.aborted) return;
   const { placement } = shell;
-  const isFirst = !view.hasShell;
-  if (isFirst) {
-    view.setShell(shell.surface, root.name, isArriving);
-    onShown();
-  } else {
-    view.startRegion();
-  }
-
   const isWhole = region.id === root.id;
   const cells = source.cells(region, colorsByAcronym(root), placement).catch((error: unknown) => {
     if (!signal.aborted) onCellsError(region, error);
     return null;
   });
 
-  const measures = await source.measures().catch(() => new Map<string, IRegionMeasure>());
-  if (signal.aborted) return;
-  const chosen = chooseParts(region, measures, budget);
-  const parts = isWhole ? chosen.filter((part) => part.id !== root.id) : chosen;
-  let shown = 0;
-  await eachOf(parts, DOWNLOADS_AT_ONCE, async (part) => {
-    if (signal.aborted) return;
-    try {
-      const { surface } = await source.surface(part.id, placement);
+  const load = async (parts: IBrainPart[]) => {
+    const loaded: IShownPart[] = new Array(parts.length);
+    await eachOf([...parts.entries()], DOWNLOADS_AT_ONCE, async ([at, part]) => {
       if (signal.aborted) return;
-      view.addPart(part, surface);
-      shown += 1;
-      if (shown === 1) onShown();
-    } catch (error) {
-      if (!signal.aborted) onMeshError(part, error);
-    }
-  });
+      try {
+        loaded[at] = { part, surface: (await source.surface(part.id, placement)).surface };
+      } catch (error) {
+        if (!signal.aborted) onMeshError(part, error);
+      }
+    });
+    return loaded.filter(Boolean);
+  };
+  const known = new Set([...(source.whole ?? []).map(({ id }) => id), ...view.partIds]);
+  const near = isWhole ? (source.whole ?? []) : standIns(root, region.id, known);
+  const nearby = await load(near);
   if (signal.aborted) return;
-  view.focusRegion(isWhole);
-  onArrived();
+
+  const isComplete = isWhole
+    ? source.whole !== null
+    : near.length >= ENOUGH_PARTS || (near[0]?.id === region.id && region.children.length === 0);
+  if (view.hasShell) view.startRegion();
+  else view.setShell(shell.surface, root.name, isArriving);
+  if (nearby.length > 0 || !isWhole || isComplete) view.showParts(nearby);
+  if (nearby.length > 0 || isComplete) {
+    view.focusRegion(isWhole);
+    onArrived();
+  }
+  onShown();
+
+  if (!isComplete) {
+    const measures = await source.measures().catch(() => new Map<string, IRegionMeasure>());
+    if (signal.aborted) return;
+    const chosen = chooseParts(region, measures, budget);
+    const parts = await load(isWhole ? chosen.filter(({ id }) => id !== root.id) : chosen);
+    if (signal.aborted) return;
+    if (parts.length > 0) view.showParts(parts);
+    view.focusRegion(isWhole);
+    onArrived();
+  }
+
   const volume = await cells;
   if (signal.aborted) return;
   view.settleRegion({ cells: volume });
-  onShown();
 }

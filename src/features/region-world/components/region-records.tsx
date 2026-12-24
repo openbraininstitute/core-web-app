@@ -4,17 +4,22 @@ import { ArrowRightOutlined } from '@ant-design/icons';
 import Link from 'next/link';
 import { match, P } from 'ts-pattern';
 
-import { thumbnailSourceOf } from '@/features/logbook/editor/blocks/thumbnail-source';
+import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
+import {
+  showsThumbnail,
+  thumbnailSourceOf,
+} from '@/features/logbook/editor/blocks/thumbnail-source';
 import { ThumbnailFrom } from '@/features/logbook/types';
-import { RECORDS_SHOWN } from '@/features/region-world/constants';
+import { CARD, RECORDS_SHOWN } from '@/features/region-world/constants';
 import { useRegionRecords } from '@/features/region-world/hooks/use-region-data';
 import { PreviewThumbnail } from '@/features/thumbnail/preview';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { PanelState } from '@/ui/molecules/panel-state';
 import { PanelStatus } from '@/ui/molecules/panel-state/constants';
-import { Skeleton } from '@/ui/molecules/skeleton';
+import { Skeleton, SkeletonLine } from '@/ui/molecules/skeleton';
 import { buildDataUrl } from '@/ui/segments/explore/browse-link';
+import { cn } from '@/utils/css-class';
 import { formatCount } from '@/utils/format';
 import { resolveExploreDetailsPageUrl } from '@/utils/url-builder';
 
@@ -27,13 +32,17 @@ const PICTURE = {
   rootClassName: 'relative h-full w-full',
 } as const;
 
+const CARD_LAYOUT = 'flex h-full flex-col gap-2 p-2';
+const CARD_PICTURE = 'block h-28 w-full rounded-xl';
+const CARD_TITLE = 'px-2 py-1 text-sm';
+
 const PLACEHOLDERS = Array.from({ length: RECORDS_SHOWN }, (_, i) => `record-${i + 1}`);
 
 function RecordPicture({ record }: { record: IRegionRecord }) {
   const source = thumbnailSourceOf(record as unknown as IEntity);
   if (!source) return null;
   return (
-    <span className="relative block h-28 w-full overflow-hidden rounded-xl bg-white">
+    <span className={cn(CARD_PICTURE, 'relative overflow-hidden')}>
       {source.from === ThumbnailFrom.Asset ? (
         <PreviewThumbnail
           entity={record}
@@ -48,9 +57,21 @@ function RecordPicture({ record }: { record: IRegionRecord }) {
   );
 }
 
+function RecordSkeleton({ hasPicture }: { hasPicture: boolean }) {
+  return (
+    <div className={cn(CARD, CARD_LAYOUT)}>
+      {hasPicture && <Skeleton as="span" className={cn(CARD_PICTURE, 'bg-neutral-1')} />}
+      <span className={cn(CARD_TITLE, 'flex flex-col')}>
+        <SkeletonLine boneClassName="w-4/5 bg-neutral-1" />
+      </span>
+    </div>
+  );
+}
+
 export function RegionRecords({ regionId, type }: { regionId: string; type: IRegionDataType }) {
   const workspace = useWorkspace();
   const records = useRegionRecords({ regionId, type: type.type });
+  const hasPicture = showsThumbnail(getEntityByExtendedType({ type: type.type })?.type);
 
   return (
     <div className="flex flex-col gap-3">
@@ -58,7 +79,7 @@ export function RegionRecords({ regionId, type }: { regionId: string; type: IReg
         .with({ isPending: true }, () => (
           <div aria-hidden className="grid grid-cols-2 gap-2 @xl/world:grid-cols-3">
             {PLACEHOLDERS.slice(0, type.count).map((key) => (
-              <Skeleton key={key} className="h-20 rounded-2xl bg-(--brain-ink)/10" />
+              <RecordSkeleton key={key} hasPicture={hasPicture} />
             ))}
           </div>
         ))
@@ -81,10 +102,14 @@ export function RegionRecords({ regionId, type }: { regionId: string; type: IReg
                     dataType: type.type,
                   })}
                   data-testid="region-world-record"
-                  className="flex h-full flex-col gap-2 rounded-2xl border border-(--brain-ink)/12 bg-(--brain-ink)/5 p-2 text-(--brain-ink) transition-colors duration-150 hover:border-(--brain-ink)/35 hover:bg-(--brain-ink)/10 hover:text-(--brain-ink) focus-visible:outline-2 focus-visible:outline-(--brain-accent)"
+                  className={cn(
+                    CARD,
+                    CARD_LAYOUT,
+                    'transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--brain-accent)'
+                  )}
                 >
                   <RecordPicture record={record} />
-                  <span className="line-clamp-2 px-2 py-1 text-sm break-words">
+                  <span className={cn(CARD_TITLE, 'line-clamp-2 break-words')}>
                     {record.name || record.id}
                   </span>
                 </Link>

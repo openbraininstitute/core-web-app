@@ -7,14 +7,11 @@ import type { IBrainPart } from '@/features/brain-atlas-viewer/types';
 
 export interface IRegionBarProps {
   region: IBrainPart;
-  /** Goes back to the whole brain; missing when it is already shown. */
   onLeave?: () => void;
   onExplore: () => void;
-  /** The region has no data of its own, so the whole brain's data opens. */
   exploresWhole?: boolean;
 }
 
-/** Names the region the brain shows and opens its world. */
 export function RegionBar({ region, onLeave, onExplore, exploresWhole }: IRegionBarProps) {
   return (
     <div

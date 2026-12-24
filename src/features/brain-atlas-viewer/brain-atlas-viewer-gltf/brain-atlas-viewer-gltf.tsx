@@ -20,6 +20,7 @@ import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierar
 import { useWorkspaceHierarchyRegistry } from '@/features/brain-region-hierarchy/hooks';
 import { useHierarchyRuntimeMetadataQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
 import { SPECIES_TAXONOMY_IDS } from '@/features/brain-region-hierarchy/types';
+import { useRegionForecast } from '@/features/region-world/hooks/use-region-data';
 import { WHEEL_ZOOMS } from '@/features/viewer-3d/wheel-zooms';
 import { classNames } from '@/util/utils';
 import { cn } from '@/utils/css-class';
@@ -32,9 +33,7 @@ import styles from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/brain-
 
 export interface BrainAtlasViewerGltfProps {
   className?: string;
-  /** A small preview: no atlas label, no picking, and a smaller camera reset. */
   compact?: boolean;
-  /** The share of this view that an open region world lies over. */
   covered?: IWorldView['covered'];
   onLoading(loading: boolean): void;
 }
@@ -132,6 +131,11 @@ export function BrainAtlasViewerGltf({
     onLoading,
   });
 
+  useRegionForecast({
+    regionId: compact || stored ? undefined : (previewId ?? hovered?.id),
+    hierarchyId: workspaceHierarchyId,
+  });
+
   useEffect(() => {
     if (!atlasId && !stored) onLoading(false);
   }, [atlasId, stored, onLoading]);
@@ -202,18 +206,18 @@ export function BrainAtlasViewerGltf({
               }}
               className="w-80 min-w-0 shrink"
             />
-            {!isWorldOpen && (
-              <div className="flex shrink-0 gap-2">
-                <BackgroundMenu />
-                <ViewMenu metrics={metrics} />
-              </div>
-            )}
-          </div>
-          <div
-            className="absolute top-16 z-10 mr-3"
-            style={{ right: isWorldOpen ? `${x * 100}%` : 0 }}
-          >
-            <BrainActions actions={actions} pictureName={pictureName} />
+            <div
+              className="flex shrink-0 gap-2"
+              style={{ marginRight: isWorldOpen ? `${x * 100}%` : 0 }}
+            >
+              {!isWorldOpen && (
+                <>
+                  <BackgroundMenu />
+                  <ViewMenu metrics={metrics} />
+                </>
+              )}
+              <BrainActions actions={actions} pictureName={pictureName} />
+            </div>
           </div>
           {shown && !isWorldOpen && (
             <div className="absolute inset-x-3 bottom-4 z-10 flex justify-center">

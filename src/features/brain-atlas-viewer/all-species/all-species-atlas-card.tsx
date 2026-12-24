@@ -1,5 +1,7 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
+
 import { useAppNotification } from '@/components/notification';
 import {
   resolveSpeciesAtlasPreview,
@@ -8,6 +10,8 @@ import {
 } from '@/features/brain-atlas-viewer/all-species/helpers';
 import { SpeciesAtlasPreview } from '@/features/brain-atlas-viewer/all-species/species-atlas-preview';
 import { ATLAS_3D_VIEWER_ERROR_MESSAGE_KEY } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/constants';
+import { brainPackQuery } from '@/features/brain-atlas-viewer/hooks/use-brain-pack';
+import { atlasFilesOf, storedBrainOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { useWorkspaceHierarchyRegistry } from '@/features/brain-region-hierarchy/hooks';
 import { cn } from '@/utils/css-class';
 
@@ -27,7 +31,14 @@ export function AllSpeciesAtlasCard({ hierarchy }: AllSpeciesAtlasCardProps) {
   const { changeBulkStoreHierarchySpecies } = useWorkspaceHierarchyRegistry();
   const notifier = useAppNotification();
 
+  const queryClient = useQueryClient();
+
   if (!preview) return null;
+
+  const prepareBrain = () => {
+    const file = storedBrainOf(hierarchy)?.file ?? atlasFilesOf(hierarchy.atlasId)?.full;
+    if (file) void queryClient.prefetchQuery(brainPackQuery(file));
+  };
 
   const handleSelectSpecies = () => {
     changeBulkStoreHierarchySpecies(hierarchy.id);
@@ -50,24 +61,39 @@ export function AllSpeciesAtlasCard({ hierarchy }: AllSpeciesAtlasCardProps) {
     <article
       data-testid={speciesAtlasCardTestId(species.name)}
       id={speciesAtlasCardTestId(species.name)}
+      onPointerEnter={prepareBrain}
+      onFocus={prepareBrain}
       onClick={handleCardClick}
       onKeyDown={handleCardKeyDown}
       className={cn(
-        'flex min-w-0 cursor-pointer flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm outline-none',
+        'flex min-h-0 min-w-0 cursor-pointer flex-col rounded-2xl bg-white p-1.5 shadow-sm outline-none',
         'transition-colors hover:bg-gray-100'
       )}
     >
-      <div className="min-w-0">
-        <h3 className="truncate text-xl font-semibold text-primary-9">{species.displayName}</h3>
-        <p className="truncate text-base text-primary-8/80">{species.name}</p>
-      </div>
-
-      <div data-species-atlas-preview className="cursor-default">
+      <div data-species-atlas-preview className="min-h-0 flex-1 cursor-default">
         <SpeciesAtlasPreview
           hierarchyId={hierarchy.id}
           preview={preview}
           speciesName={species.name}
         />
+      </div>
+
+      <div className="@container min-w-0 px-2 pt-1.5 pb-1">
+        <div className="flex flex-wrap items-center gap-x-2">
+          <h3 className="shrink-0 text-base leading-tight font-semibold text-primary-9 @xs:text-lg">
+            {species.displayName}
+          </h3>
+          <span
+            aria-hidden
+            className={cn(
+              'relative h-px min-w-3 flex-1 bg-primary-9/20',
+              'before:absolute before:top-1/2 before:left-0 before:size-1.5 before:-translate-y-1/2 before:rounded-full before:bg-primary-6'
+            )}
+          />
+          <p className="max-w-full truncate font-serif text-sm leading-tight text-primary-7 italic @xs:text-base">
+            {species.name}
+          </p>
+        </div>
       </div>
     </article>
   );

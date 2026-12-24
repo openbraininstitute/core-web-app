@@ -21,7 +21,6 @@ const stateOf = (shown: TShownStart) =>
       count > 0 ? `${formatCount(count)} inputs in this region` : 'Inputs could not be counted'
     );
 
-/** The workflows a person can start with this region's data. */
 export function RegionStarts({ regionId }: { regionId: string }) {
   const { starts, start } = useRegionStarts({ regionId });
   const isCounted = starts.every(({ isCounting }) => !isCounting);

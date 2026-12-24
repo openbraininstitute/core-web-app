@@ -5,6 +5,7 @@ import { useEffect, useMemo } from 'react';
 
 import { Loader } from '@/components/loader';
 import { AllSpeciesAtlasCard } from '@/features/brain-atlas-viewer/all-species/all-species-atlas-card';
+import { SPECIES_GRID_CLASS } from '@/features/brain-atlas-viewer/all-species/constants';
 import { getCachedBrainRegionMeshArrayBuffer } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/services/services';
 import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
 import {
@@ -73,10 +74,14 @@ export function AllSpeciesAtlasGrid() {
   }
 
   return (
-    <div id="all-species-atlas-grid" data-testid="all-species-atlas-grid" className="mr-2.5 p-1">
-      <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">
+    <div
+      id="all-species-atlas-grid"
+      data-testid="all-species-atlas-grid"
+      className="@container mr-2.5 grid min-h-full p-1"
+    >
+      <ul className={SPECIES_GRID_CLASS}>
         {orderedHierarchies.map((hierarchy) => (
-          <li key={hierarchy.id}>
+          <li key={hierarchy.id} className="grid min-h-0 min-w-0">
             <AllSpeciesAtlasCard hierarchy={hierarchy} />
           </li>
         ))}

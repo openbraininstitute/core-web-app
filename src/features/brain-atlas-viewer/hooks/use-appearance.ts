@@ -27,7 +27,6 @@ const valuesOf = (values: IRegionValues | null, metric: TRegionMetric) =>
     .with(RegionMetric.Density, () => values?.densities ?? null)
     .exhaustive();
 
-/** How the brain is drawn now, and the metrics this atlas has values for. */
 export function useAppearance(values: IRegionValues | null, isInWorld: boolean) {
   const { name: chosenLook } = useBrainLook();
   const look = isInWorld && chosenLook === BrainLook.Print ? DEFAULT_BRAIN_LOOK : chosenLook;

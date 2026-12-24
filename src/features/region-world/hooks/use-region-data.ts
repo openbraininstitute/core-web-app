@@ -1,24 +1,92 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { queryOptions, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo } from 'react';
 
 import {
   dataBrowseListingUsesBrainRegionHierarchy,
   type TExtendedEntitiesTypeDict,
 } from '@/api/entitycore/types/extended-entity-type';
 import { BrainRegionDirection } from '@/api/entitycore/types/shared/request';
+import { useTabs } from '@/components/detail-view-tabs';
 import { DATA_SECTION_SCOPE } from '@/constants';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { useFlags } from '@/features/feature-flags';
-import { RECORDS_SHOWN } from '@/features/region-world/constants';
+import { POINTED_FOR_MS, RECORDS_SHOWN } from '@/features/region-world/constants';
 import { listDataGroups } from '@/features/region-world/helpers';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { buildEntityCountQuery, resolveEntityCount } from '@/ui/segments/explore/browse-link';
+import {
+  DataSectionDataTypeTabsConfig,
+  type TExploreDataTypeTabs,
+} from '@/ui/segments/explore/helpers';
 import { keyBuilderRegionWorld } from '@/ui/use-query-keys/region-world';
 
 import type { EntityCoreResponse } from '@/api/entitycore/types/shared/response';
 import type { IRegionDataGroup, IRegionRecord } from '@/features/region-world/types';
 
-/** Every data type of a region with its number of records; shares its counts with the data menu. */
+function regionCountQuery({
+  type,
+  ...place
+}: {
+  virtualLabId: string;
+  projectId: string;
+  hierarchyId: string;
+  brainRegionId: string;
+  type: TExtendedEntitiesTypeDict;
+}) {
+  const { query, queryKey } = buildEntityCountQuery({
+    ...place,
+    scope: DATA_SECTION_SCOPE,
+    extendedType: type,
+    applyBrainRegionFilter: dataBrowseListingUsesBrainRegionHierarchy(type),
+  });
+  return queryOptions({
+    queryKey,
+    queryFn: async () =>
+      (await resolveEntityCount({
+        query,
+        entity: getEntityByExtendedType({ type }),
+        extendedType: type,
+      })) ?? 0,
+    staleTime: Infinity,
+  });
+}
+
+const isAnyType = () => true;
+
+function useDataGroups(isListed: (type: TExtendedEntitiesTypeDict) => boolean): IRegionDataGroup[] {
+  const flags = useFlags();
+  return useMemo(() => listDataGroups(flags, isListed), [flags, isListed]);
+}
+
+export function useRegionForecast({
+  regionId,
+  hierarchyId,
+}: {
+  regionId?: string;
+  hierarchyId: string;
+}) {
+  const queryClient = useQueryClient();
+  const { virtualLabId, projectId } = useWorkspace();
+  const groups = useDataGroups(isAnyType);
+  const { activeTab } = useTabs<TExploreDataTypeTabs>({
+    tabsConfig: DataSectionDataTypeTabsConfig,
+    tabKey: 'group',
+    shallow: true,
+  });
+
+  useEffect(() => {
+    if (!regionId || !hierarchyId) return;
+    const timer = setTimeout(() => {
+      for (const { type } of groups.find(({ key }) => key === activeTab)?.types ?? []) {
+        void queryClient.prefetchQuery(
+          regionCountQuery({ virtualLabId, projectId, hierarchyId, brainRegionId: regionId, type })
+        );
+      }
+    }, POINTED_FOR_MS);
+    return () => clearTimeout(timer);
+  }, [regionId, hierarchyId, virtualLabId, projectId, groups, activeTab, queryClient]);
+}
+
 export function useRegionData({
   regionId,
   hierarchyId,
@@ -27,34 +95,13 @@ export function useRegionData({
   hierarchyId: string;
 }): IRegionDataGroup[] {
   const workspace = useWorkspace();
-  const flags = useFlags();
-  const groups = useMemo(
-    () => listDataGroups(flags, dataBrowseListingUsesBrainRegionHierarchy),
-    [flags]
-  );
+  const groups = useDataGroups(dataBrowseListingUsesBrainRegionHierarchy);
   const types = groups.flatMap((group) => group.types.map(({ type }) => type));
 
   const counts = useQueries({
-    queries: types.map((type) => {
-      const { query, queryKey } = buildEntityCountQuery({
-        ...workspace,
-        hierarchyId,
-        brainRegionId: regionId,
-        scope: DATA_SECTION_SCOPE,
-        extendedType: type,
-        applyBrainRegionFilter: true,
-      });
-      return {
-        queryKey,
-        queryFn: async () =>
-          (await resolveEntityCount({
-            query,
-            entity: getEntityByExtendedType({ type }),
-            extendedType: type,
-          })) ?? 0,
-        staleTime: Infinity,
-      };
-    }),
+    queries: types.map((type) =>
+      regionCountQuery({ ...workspace, hierarchyId, brainRegionId: regionId, type })
+    ),
   });
 
   return groups.map((group) => ({
@@ -66,7 +113,6 @@ export function useRegionData({
   }));
 }
 
-/** The newest records of one data type in a region. */
 export function useRegionRecords({
   regionId,
   type,

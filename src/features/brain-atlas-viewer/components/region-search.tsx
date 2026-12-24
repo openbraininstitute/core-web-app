@@ -72,13 +72,11 @@ function RegionOption({
 export interface IRegionSearchProps {
   regions: IRegionEntry[];
   isTravelling: boolean;
-  /** The region under the cursor of the list, or null when the search ends without a choice. */
   onPreview: (regionId: string | null) => void;
   onChoose: (regionId: string) => void;
   className?: string;
 }
 
-/** Finds a brain region by name or acronym; the brain flies to each answer as it is pointed at. */
 export function RegionSearch({
   regions,
   isTravelling,

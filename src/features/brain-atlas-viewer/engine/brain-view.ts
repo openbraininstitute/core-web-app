@@ -46,6 +46,7 @@ import type {
   IBrainSurface,
   ICellVolume,
   IHoveredPart,
+  IShownPart,
   IWorldView,
   TBrainAngle,
   TColorTone,
@@ -63,6 +64,7 @@ const SLOW_FRAME_MS = 22;
 const MOTION_RATIO = 1.5;
 const MOTION_SCALES = [1, 0.8, 0.65, 0.5];
 const CLOSEST_FOCUS = 0.34;
+const REVEAL_MS = 650;
 const SPIN_SPEED = 2.4;
 const PICTURE = { side: 2560, ratio: 4 };
 const WORLD = { closer: 0.86, turn: 50, spread: 0.3, tint: 0.68, light: 0.16, frost: 0.12 };
@@ -74,7 +76,6 @@ interface IDrawnPart {
   uniforms: ITissueUniforms;
   fine: number;
   outerness: number;
-  away: THREE.Vector3;
   key: string;
 }
 
@@ -205,6 +206,8 @@ export class BrainView extends SceneView {
 
   private movedFrameAt: number | null = null;
 
+  private hasDrawnShell = false;
+
   constructor(
     container: HTMLElement,
     private readonly options: IBrainViewOptions
@@ -246,6 +249,10 @@ export class BrainView extends SceneView {
     return this.shell !== null;
   }
 
+  get partIds(): string[] {
+    return this.parts.map(({ part }) => part.id);
+  }
+
   setShell(surface: IBrainSurface, name: string, isArriving: boolean) {
     if (this.shell) return;
     const solid = this.drawnPart(
@@ -260,21 +267,19 @@ export class BrainView extends SceneView {
     this.scene.add(solid.mesh);
     this.glassScene.add(glass);
     if (!isArriving) this.setStill(true);
-    this.reveal(solid, 1100);
-    this.showGlass(false);
+    this.reveal(solid, 0);
+    this.showGlass(false, 0);
     if (this.isStill) return;
     const rest = this.restPose();
     this.setCamera({
       ...rest,
-      orientation: facing(this.restEye(55, 8)),
-      distance: rest.distance * 1.25,
+      orientation: facing(this.restEye(40, 6)),
+      distance: rest.distance * 1.18,
     });
-    this.flyTo(rest, undefined, 2400);
+    this.flyTo(rest, undefined, 1500);
   }
 
   startRegion() {
-    for (const drawn of this.parts) this.leave(drawn);
-    this.parts = [];
     this.setHovered(null);
     this.glassUniforms.uHalf.value = 0;
     this.settled = null;
@@ -282,26 +287,21 @@ export class BrainView extends SceneView {
     this.moveCut(WHOLE, 500);
   }
 
-  addPart(part: IBrainPart, surface: IBrainSurface) {
-    const drawn = this.drawnPart(
-      part,
-      surface,
-      this.shellRadius ? outerness(surface.positions, this.shellRadius) : 1
-    );
-    this.parts.push(drawn);
-    this.anatomy.add(drawn.mesh);
-    const centre = drawn.mesh.geometry.boundingSphere?.center.clone() ?? new THREE.Vector3();
-    this.tweens.to(`${drawn.key}:away`, {
-      from: 1,
-      to: 0,
-      ms: 1100,
-      apply: (value) => {
-        drawn.away.copy(centre).multiplyScalar(0.45 * value);
-        this.placePart(drawn);
-      },
-    });
-    this.reveal(drawn, 1000);
-    this.showGlass(true);
+  showParts(shown: IShownPart[]) {
+    const ms = this.hasDrawnShell ? REVEAL_MS : 0;
+    const here = new Map(this.parts.map((drawn) => [drawn.part.id, drawn]));
+    const next = shown.map(({ part, surface }) => ({
+      isNew: !here.has(part.id),
+      drawn: here.get(part.id) ?? this.newPart(part, surface),
+    }));
+    const staying = new Set(next.map(({ drawn }) => drawn));
+    const hasNew = next.some(({ isNew }) => isNew);
+    for (const drawn of this.parts) {
+      if (!staying.has(drawn)) this.leave(drawn, hasNew ? ms : 0);
+    }
+    this.parts = next.map(({ drawn }) => drawn);
+    for (const { isNew, drawn } of next) if (isNew) this.reveal(drawn, ms);
+    this.showGlass(this.parts.length > 0, ms);
   }
 
   focusRegion(isWhole: boolean) {
@@ -378,7 +378,6 @@ export class BrainView extends SceneView {
     );
   }
 
-  /** The brain as it is on screen now, drawn sharper and without the part a region page covers. */
   capture(): IBrainPicture {
     const { renderer, width, height } = this;
     const { x, y } = this.world?.covered ?? { x: 0, y: 0 };
@@ -420,6 +419,7 @@ export class BrainView extends SceneView {
     const moving = cameraMoves || this.busy;
     this.keepPace(moving);
     this.paintStage(moving, this.ratio(moving));
+    this.hasDrawnShell = this.hasShell;
     if (this.pointer) this.hover();
   }
 
@@ -591,8 +591,8 @@ export class BrainView extends SceneView {
     setDissolves(mesh.material, uniforms.uOpens.value > 0 || uniforms.uReveal.value < 1);
   }
 
-  private placePart({ mesh, away }: IDrawnPart) {
-    mesh.position.copy(away);
+  private placePart({ mesh }: IDrawnPart) {
+    mesh.position.set(0, 0, 0);
     if (this.spread === 0 || !mesh.geometry.boundingSphere) return;
     const from = mesh.geometry.boundingSphere.center.clone().sub(this.focus.centre);
     mesh.position.addScaledVector(from, WORLD.spread * this.spread);
@@ -690,7 +690,6 @@ export class BrainView extends SceneView {
       uniforms,
       fine: surface.fine,
       outerness: outer,
-      away: new THREE.Vector3(),
       key: `part-${this.serial}`,
     };
     this.paint(drawn, 1);
@@ -702,6 +701,17 @@ export class BrainView extends SceneView {
       this.ids.uniforms.uReveal.value = uniforms.uReveal.value;
       this.ids.uniformsNeedUpdate = true;
     };
+    return drawn;
+  }
+
+  private newPart(part: IBrainPart, surface: IBrainSurface): IDrawnPart {
+    const drawn = this.drawnPart(
+      part,
+      surface,
+      this.shellRadius ? outerness(surface.positions, this.shellRadius) : 1
+    );
+    this.anatomy.add(drawn.mesh);
+    this.placePart(drawn);
     return drawn;
   }
 
@@ -738,8 +748,12 @@ export class BrainView extends SceneView {
     );
   }
 
-  private leave(drawn: IDrawnPart) {
+  private leave(drawn: IDrawnPart, delay = 0) {
     this.leaving.add(drawn);
+    const { material } = drawn.mesh;
+    material.polygonOffset = true;
+    material.polygonOffsetFactor = 2;
+    material.polygonOffsetUnits = 4;
     this.fade(
       `${drawn.key}:reveal`,
       1,
@@ -749,7 +763,7 @@ export class BrainView extends SceneView {
         drawn.uniforms.uReveal.value = value;
         this.refit(drawn);
       },
-      0,
+      delay,
       () => {
         this.leaving.delete(drawn);
         this.discard(drawn);
@@ -761,21 +775,20 @@ export class BrainView extends SceneView {
     mesh.removeFromParent();
     mesh.geometry.dispose();
     mesh.material.dispose();
-    for (const name of ['reveal', 'away', 'hover', 'color', 'opens'])
-      this.tweens.forget(`${key}:${name}`);
+    for (const name of ['reveal', 'hover', 'color', 'opens']) this.tweens.forget(`${key}:${name}`);
   }
 
-  private showGlass(on: boolean) {
+  private showGlass(on: boolean, ms = 900) {
     const { shell } = this;
     if (!shell) return;
     this.glassOn = on;
     const { glass } = this.appearance.look;
     const strength = glass * (on ? 1 : SOLID_GLASS) * (this.world ? 0.3 : 1);
-    this.fade('glass', 0, strength, 900, (value) => {
+    this.fade('glass', 0, strength, ms, (value) => {
       this.glassUniforms.uStrength.value = value;
       shell.glass.visible = value > 0;
     });
-    this.fade(`${shell.solid.key}:reveal`, 1, on ? 0 : 1, 900, (value) => {
+    this.fade(`${shell.solid.key}:reveal`, 1, on ? 0 : 1, ms, (value) => {
       shell.solid.uniforms.uReveal.value = value;
       shell.solid.mesh.visible = value > 0;
       this.refit(shell.solid);

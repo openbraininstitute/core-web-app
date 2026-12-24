@@ -34,7 +34,8 @@ function percentile(values: Float32Array, share: number): number {
 
 export function splatCells(
   { positions: raw, colors, palette }: ICells,
-  placement: IPlacement
+  placement: IPlacement,
+  longestSide = LONGEST_SIDE
 ): ICellVolume | null {
   const count = colors.length;
   if (count === 0) return null;
@@ -47,7 +48,7 @@ export function splatCells(
     max[axis] = Math.max(max[axis], positions[i]);
   }
   const extent = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2], 1e-3);
-  const voxel = extent / (LONGEST_SIDE - 2 * MARGIN);
+  const voxel = extent / (longestSide - 2 * MARGIN);
   const size = min.map(
     (value, axis) => Math.ceil((max[axis] - value) / voxel) + 2 * MARGIN
   ) as TVec3;

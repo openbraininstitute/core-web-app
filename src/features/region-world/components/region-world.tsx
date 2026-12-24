@@ -92,7 +92,6 @@ function RegionContent({
   );
 }
 
-/** The page of one brain region: its place, its data and what can be started from it. */
 export function RegionWorld({
   atlasId,
   onLeave,

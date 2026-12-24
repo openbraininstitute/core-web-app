@@ -27,7 +27,6 @@ const GROUP_TYPES = {
   [ExploreDataTypeTabs.Simulations]: SimulationDataExtendedTypes,
 };
 
-/** The data types that belong to a brain region, in the order the data menu lists them. */
 export function listDataGroups(
   flags: FeatureFlags,
   belongsToRegion: (type: TExtendedEntitiesTypeDict) => boolean
@@ -45,7 +44,6 @@ export function listDataGroups(
   })).filter(({ types }) => types.length > 0);
 }
 
-/** The workflows that take their input from a brain region's data. */
 export function listStarts(flags: FeatureFlags): IRegionStart[] {
   return START_ACTIVITIES.flatMap((activity) =>
     listWorkflows({
@@ -71,7 +69,6 @@ export const totalOf = (types: IRegionDataType[]) =>
 
 export const isCounted = ({ count, isFailed }: IRegionDataType) => isFailed || count !== undefined;
 
-/** Splits types into those with records, the fullest first, and those known to be empty. */
 export function splitByContent(types: IRegionDataType[]): {
   filled: IRegionDataType[];
   empty: IRegionDataType[];

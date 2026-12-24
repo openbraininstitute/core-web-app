@@ -11,7 +11,6 @@ export interface IRegionRecord extends EntityCoreResource {
 export interface IRegionDataType {
   type: TExtendedEntitiesTypeDict;
   title: string;
-  /** Undefined until counted. */
   count?: number;
   isFailed: boolean;
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { RegionRecords } from '@/features/region-world/components/region-records';
+import { CARD } from '@/features/region-world/constants';
 import { isCounted, splitByContent, totalOf } from '@/features/region-world/helpers';
 import { Button } from '@/ui/molecules/button';
 import { Skeleton } from '@/ui/molecules/skeleton';
@@ -30,19 +31,19 @@ function TypeCard({
       data-testid={`region-world-type-${type.type}`}
       onClick={onChoose}
       className={cn(
-        'h-auto flex-col items-start gap-0.5 rounded-2xl border border-(--brain-ink)/12 bg-(--brain-ink)/5 px-4 py-3 text-left whitespace-normal text-(--brain-ink)',
-        'hover:border-(--brain-ink)/35 hover:bg-(--brain-ink)/10 active:scale-[0.98] focus-visible:ring-(--brain-accent)/60',
-        isChosen && 'border-(--brain-ink) bg-(--brain-ink)/15 hover:border-(--brain-ink)'
+        CARD,
+        'h-auto flex-col items-start gap-0.5 px-4 py-3 text-left whitespace-normal active:scale-[0.98]',
+        isChosen && 'border-primary-7 ring-1 ring-primary-7 hover:border-primary-7'
       )}
     >
       <span className="text-2xl font-semibold tabular-nums">
         {isCounted(type) ? (
           (type.count !== undefined && formatCount(type.count)) || '–'
         ) : (
-          <Skeleton as="span" className="my-1.5 block h-5 w-12 bg-(--brain-ink)/20" />
+          <Skeleton as="span" className="my-1.5 block h-5 w-12 bg-neutral-1" />
         )}
       </span>
-      <span className="text-sm font-normal text-(--brain-ink)/75">
+      <span className="text-sm font-normal text-primary-9/75">
         {type.title}
         {type.isFailed && ' (could not be counted)'}
       </span>
@@ -50,7 +51,6 @@ function TypeCard({
   );
 }
 
-/** What the region holds, by kind of data; a chosen kind shows its newest records. */
 export function RegionData({ regionId, groups }: { regionId: string; groups: IRegionDataGroup[] }) {
   const [groupKey, setGroupKey] = useState<string>(groups[0]?.key ?? '');
   const [chosenType, setChosenType] = useState<TExtendedEntitiesTypeDict | null>(null);

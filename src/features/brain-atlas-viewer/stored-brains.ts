@@ -1,6 +1,10 @@
 import { SPECIES_TAXONOMY_IDS } from '@/features/brain-region-hierarchy/types';
 
-import type { IAtlasPresentation, IStoredBrain } from '@/features/brain-atlas-viewer/types';
+import type {
+  IAtlasFiles,
+  IAtlasPresentation,
+  IStoredBrain,
+} from '@/features/brain-atlas-viewer/types';
 
 const FROM_DRAWING = 'Shape estimated from a drawing';
 
@@ -47,9 +51,29 @@ const STORED_BRAINS: Record<string, IStoredBrain> = {
   },
 };
 
-/** The brain kept in the app for a species, until the server has an atlas for it. */
 export const storedBrainOf = (hierarchy?: {
   atlasId?: string;
   species: { taxonomyId: string };
 }): IStoredBrain | null =>
   (hierarchy && !hierarchy.atlasId && STORED_BRAINS[hierarchy.species.taxonomyId]) || null;
+
+const atlasFiles = (name: string): IAtlasFiles => ({
+  full: `/images/species-brains/${name}.brain`,
+  preview: `/images/species-brains/${name}-preview.brain`,
+});
+
+const ATLAS_FILES: Record<string, IAtlasFiles> = {
+  'd2fe7b47-257c-4068-9d15-ed12fd7d0510': {
+    ...atlasFiles('mus-musculus'),
+    cells: {
+      'eb1167b3-67a9-4378-bc65-c1e582e2e662': '/images/species-brains/mus-musculus-997.cells',
+      '5c60bf3e-5335-4971-a8ec-6597292452b2': '/images/species-brains/mus-musculus-567.cells',
+    },
+  },
+  'c053fe44-dcc3-4c35-9c0e-6cca6edde56d': atlasFiles('homo-sapiens'),
+  'd604b2e4-17f7-42ca-b67d-5fb11d453caf': atlasFiles('rattus-norvegicus'),
+  'cc15ae09-ba32-4596-aa8a-0f94d1fee82b': atlasFiles('drosophila-melanogaster'),
+};
+
+export const atlasFilesOf = (atlasId?: string): IAtlasFiles | null =>
+  ATLAS_FILES[atlasId ?? ''] ?? null;

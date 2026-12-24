@@ -4,7 +4,6 @@ import Image from 'next/image';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 
-import { IcRound3dRotation } from '@/components/icons/IcRound3dRotation';
 import { Loader } from '@/components/loader';
 import {
   AtlasKindDict,
@@ -211,21 +210,8 @@ export function SpeciesAtlasPreview({
       id="species-atlas-preview"
       data-testid="species-atlas-preview"
       ref={containerRef}
-      className="relative aspect-4/3 w-full overflow-hidden rounded-xl bg-primary-9"
+      className="relative h-full w-full overflow-hidden rounded-xl bg-primary-9"
     >
-      {preview.kind === AtlasKindDict.Atlas && (
-        <div
-          aria-hidden
-          className={cn(
-            'pointer-events-none absolute top-3 right-3 z-10 flex size-8 lg:size-6 xl:size-8 items-center justify-center rounded-full',
-            'bg-[radial-gradient(circle_at_32%_28%,#ffffff_0%,#f5f7fa_42%,#d8dee8_100%)]',
-            'shadow-[0_3px_8px_rgba(0,12,30,0.35),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-4px_8px_rgba(0,12,30,0.14)]',
-            'ring-1 ring-white/70'
-          )}
-        >
-          <IcRound3dRotation className="size-4.5 lg:size-4 xl:size-4.5 text-primary-9" />
-        </div>
-      )}
       {isVisible ? (
         <AtlasPreviewContent
           hierarchyId={hierarchyId}

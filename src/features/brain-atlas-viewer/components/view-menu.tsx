@@ -22,7 +22,6 @@ const SWATCHES: Record<TBrainLook, string> = {
   [BrainLook.Print]: 'linear-gradient(135deg,#ffffff 0 50%,#0050b3 50%)',
 };
 
-/** Chooses how the brain looks and what its colours tell. */
 export function ViewMenu({ metrics }: { metrics: TRegionMetric[] }) {
   const { name: look, choose: chooseLook } = useBrainLook();
   const [metric, setMetric] = useAtom(regionMetricAtom);

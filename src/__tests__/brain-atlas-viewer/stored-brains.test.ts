@@ -1,0 +1,84 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import { PART_BUDGET } from '@/features/brain-atlas-viewer/constants';
+import { unpackBrain, unpackCells } from '@/features/brain-atlas-viewer/load/pack';
+import { measuresOf, toStoredTree } from '@/features/brain-atlas-viewer/load/pack-file';
+import { atlasFilesOf, storedBrainOf } from '@/features/brain-atlas-viewer/stored-brains';
+import { SPECIES_IMAGE_MAP, SPECIES_TAXONOMY_IDS } from '@/features/brain-region-hierarchy/types';
+
+import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brain-region';
+
+const PUBLIC = join(process.cwd(), 'public');
+const DIRECTORY = 'images/species-brains';
+const MOUSE_ATLAS = 'd2fe7b47-257c-4068-9d15-ed12fd7d0510';
+
+const FILES = readdirSync(join(PUBLIC, DIRECTORY));
+const read = (file: string) => Uint8Array.from(readFileSync(join(PUBLIC, file))).buffer;
+const open = (name: string) => unpackBrain(read(`${DIRECTORY}/${name}`), MeshoptDecoder);
+
+const ROOT = {
+  id: 'root',
+  name: 'brain',
+  acronym: 'brain',
+  color_hex_triplet: 'FFFFFF',
+  annotation_value: 1,
+  children: [],
+} as unknown as IBrainRegionHierarchy;
+
+describe('stored brains', () => {
+  beforeAll(() => MeshoptDecoder.ready);
+
+  it.each(FILES.filter((name) => name.endsWith('.brain')))('%s holds a finished brain', (name) => {
+    const { shell, parts } = open(name);
+    expect(new Set(parts.map(({ id }) => id)).size).toBe(parts.length);
+    expect(parts.length).toBeLessThanOrEqual(PART_BUDGET.full.parts + 9);
+    for (const { positions, indices, fine } of [shell, ...parts.map(({ surface }) => surface)]) {
+      expect(fine).toBeGreaterThan(0);
+      expect(fine).toBeLessThanOrEqual(indices.length);
+      expect(indices.every((vertex) => vertex < positions.length / 3)).toBe(true);
+      expect(positions.every((value) => Math.abs(value) < 1.05)).toBe(true);
+    }
+  });
+
+  it.each(FILES.filter((name) => name.endsWith('.cells')))('%s holds cells', (name) => {
+    const bytes = Uint8Array.from(gunzipSync(readFileSync(join(PUBLIC, DIRECTORY, name))));
+    const { data, size, count } = unpackCells(bytes.buffer);
+    expect(data.length).toBe(4 * size[0] * size[1] * size[2]);
+    expect(count).toBeGreaterThan(0);
+  });
+
+  it.each(Object.keys(SPECIES_IMAGE_MAP))('has a brain for %s, which had only a picture', (id) => {
+    const stored = storedBrainOf({ species: { taxonomyId: id } });
+    expect(read(stored?.file ?? '').byteLength).toBeGreaterThan(0);
+  });
+
+  it("gives way to the server's atlas", () => {
+    const species = { taxonomyId: SPECIES_TAXONOMY_IDS.FELIS_CATUS };
+    expect(storedBrainOf({ atlasId: 'atlas', species })).toBeNull();
+    expect(
+      storedBrainOf({ species: { taxonomyId: SPECIES_TAXONOMY_IDS.MUS_MUSCULUS } })
+    ).toBeNull();
+  });
+
+  it('has files for the atlases it knows and none for a newer one', () => {
+    const { full = '', preview = '', cells = {} } = atlasFilesOf(MOUSE_ATLAS) ?? {};
+    for (const file of [full, preview, ...Object.values(cells)]) {
+      expect(read(file).byteLength).toBeGreaterThan(0);
+    }
+    expect(atlasFilesOf('another-atlas')).toBeNull();
+    expect(atlasFilesOf()).toBeNull();
+  });
+
+  it("puts the parts under the species' own root region", () => {
+    const brain = open('xenopus-laevis.brain');
+    const tree = toStoredTree(ROOT, brain);
+    expect(tree.id).toBe('root');
+    expect(tree.children.map(({ name }) => name)).toContain('Optic tectum');
+    expect(measuresOf(brain).size).toBe(tree.children.length);
+  });
+});

@@ -33,12 +33,10 @@ type TPanelStateProps = {
   title: string;
   description?: ReactNode;
   onRetry?: () => void;
-  /** Faint rows behind the message, where a list stands otherwise. */
   hasRows?: boolean;
   className?: string;
 };
 
-/** Fills a panel that is loading, has nothing to show or failed; drawn in the current text colour. */
 export function PanelState({
   status,
   title,

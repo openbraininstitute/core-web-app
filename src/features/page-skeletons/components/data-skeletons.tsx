@@ -1,5 +1,6 @@
 'use client';
 
+import { SPECIES_GRID_CLASS } from '@/features/brain-atlas-viewer/all-species/constants';
 import { FRAMED_TOOLBAR_CLASS } from '@/features/data-grid/react/molecules-theme';
 import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { BODY_TO_EDGE_CLASS, DataInnerLayout } from '@/ui/layouts/explore-inner-layout';
@@ -16,7 +17,7 @@ import { cn } from '@/utils/css-class';
 import type { ReactNode } from 'react';
 
 const LINKS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
-const SPECIES = ['a', 'b', 'c', 'd', 'e', 'f'] as const;
+const SPECIES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'] as const;
 
 function DataMenuSkeleton({ withAtlas }: { withAtlas: boolean }) {
   return (
@@ -71,19 +72,23 @@ export function DataAtlasSkeleton() {
   return (
     <DataSkeletonFrame withAtlas={false}>
       <div className={cn('min-h-0 overflow-hidden [grid-area:body]', BODY_TO_EDGE_CLASS)}>
-        <div className="mr-[calc(--spacing(2.5)+5px)] grid grid-cols-1 gap-2 p-1 lg:grid-cols-2 xl:grid-cols-3">
-          {SPECIES.map((species) => (
-            <div
-              key={species}
-              className="flex min-w-0 flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm"
-            >
-              <div>
-                <SkeletonLine className="text-xl" boneClassName="w-24" />
-                <SkeletonLine className="text-base" boneClassName="w-32" />
-              </div>
-              <div className="aspect-4/3 w-full rounded-xl bg-primary-9" />
+        <div className="h-full pb-3">
+          <div className="@container mr-[calc(--spacing(2.5)+5px)] grid min-h-full p-1">
+            <div className={SPECIES_GRID_CLASS}>
+              {SPECIES.map((species) => (
+                <div
+                  key={species}
+                  className="flex min-h-0 min-w-0 flex-col rounded-2xl bg-white p-1.5 shadow-sm"
+                >
+                  <div className="min-h-0 w-full flex-1 rounded-xl bg-primary-9" />
+                  <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1">
+                    <SkeletonLine className="text-lg leading-tight" boneClassName="w-20" />
+                    <SkeletonLine className="text-base leading-tight" boneClassName="w-28" />
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
       </div>
     </DataSkeletonFrame>

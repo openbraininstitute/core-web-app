@@ -31,7 +31,6 @@ function Cell({ x, branches }: { x: number; branches: string[] }) {
   );
 }
 
-/** Two nerve cells: a signal travels while loading, and has nowhere to go when it fails. */
 export function NeuronSignal({ status }: { status: TPanelStatus }) {
   return (
     <svg

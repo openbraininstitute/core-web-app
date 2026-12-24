@@ -15,10 +15,11 @@ import {
 } from '@/features/brain-atlas-viewer/constants';
 import { BrainView, type IBrainViewOptions } from '@/features/brain-atlas-viewer/engine/brain-view';
 import { findRegion, toRegionNode } from '@/features/brain-atlas-viewer/helpers';
-import { useStoredBrain } from '@/features/brain-atlas-viewer/hooks/use-stored-brain';
+import { useBrainPack, useStoredBrain } from '@/features/brain-atlas-viewer/hooks/use-brain-pack';
+import { toStoredTree } from '@/features/brain-atlas-viewer/load/pack-file';
 import { showBrain } from '@/features/brain-atlas-viewer/load/show-brain';
 import { createBrainSource } from '@/features/brain-atlas-viewer/load/source';
-import { createStoredSource, toStoredTree } from '@/features/brain-atlas-viewer/load/stored-brain';
+import { atlasFilesOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { useHierarchyRuntimeMetadataQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
 import { useAccessToken } from '@/hooks/useAccessToken';
 import { logError } from '@/utils/logger';
@@ -47,7 +48,6 @@ function createView(container: HTMLElement, options: IBrainViewOptions): BrainVi
 export interface IUseBrainViewOptions {
   containerRef: RefObject<HTMLDivElement | null>;
   atlasId?: string;
-  /** A brain kept in the app, for a species whose atlas the server does not have. */
   stored?: IStoredBrain | null;
   root: IBrainRegionHierarchy | null;
   regionId?: string;
@@ -79,6 +79,8 @@ export function useBrainView({
   const notifier = useAppNotification();
   const { runtimeHierarchies, loading } = useHierarchyRuntimeMetadataQuery();
   const brain = useStoredBrain(stored);
+  const files = stored ? null : atlasFilesOf(atlasId);
+  const { pack, isSettled } = useBrainPack(files?.[detail] ?? null);
   const taxonomyId = runtimeHierarchies.find((one) => one.atlasId === atlasId)?.species.taxonomyId;
   const presentation =
     stored?.presentation ?? ATLAS_PRESENTATIONS[taxonomyId ?? ''] ?? DEFAULT_PRESENTATION;
@@ -137,17 +139,37 @@ export function useBrainView({
     () => root && (brain ? toStoredTree(root, brain) : toRegionNode(root)),
     [root, brain]
   );
+  const rootId = root?.id;
+  const cellFiles = files?.cells;
+  const id = stored?.file ?? atlasId;
   const source = useMemo(() => {
-    if (stored) return brain && root ? createStoredSource(stored, brain, root.id) : null;
-    if (!atlasId || !accessToken) return null;
+    if (!id || !rootId || !isSettled) return null;
+    if (stored ? !brain : !accessToken) return null;
     return createBrainSource({
-      atlasId,
+      id,
+      rootId,
+      atlasId: stored ? undefined : atlasId,
+      pack: brain ?? pack,
+      cellFiles,
       presentation,
-      accessToken,
+      accessToken: accessToken ?? '',
       queryClient,
       withCells: detail === DetailLevel.Full,
     });
-  }, [stored, brain, root, atlasId, accessToken, presentation, queryClient, detail]);
+  }, [
+    id,
+    rootId,
+    isSettled,
+    stored,
+    brain,
+    pack,
+    cellFiles,
+    atlasId,
+    accessToken,
+    presentation,
+    queryClient,
+    detail,
+  ]);
 
   useEffect(() => {
     if (!view || !tree || !source) return;
