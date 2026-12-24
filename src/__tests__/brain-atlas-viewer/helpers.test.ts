@@ -8,6 +8,7 @@ import {
   SCALE_COLORS,
 } from '@/features/brain-atlas-viewer/constants';
 import {
+  areDark,
   calmColor,
   chooseHemisphere,
   chooseParts,
@@ -266,6 +267,21 @@ describe('formatRegionValue', () => {
   });
 });
 
+describe('areDark', () => {
+  it.each([
+    { name: 'black', pixels: [11, 12, 14, 255], expected: true },
+    { name: 'navy', pixels: [1, 45, 79, 255], expected: true },
+    { name: 'frosted glass', pixels: [247, 249, 252, 255], expected: false },
+    {
+      name: 'mostly white',
+      pixels: [255, 255, 255, 0, 255, 255, 255, 0, 0, 0, 0, 0],
+      expected: false,
+    },
+  ])('knows whether $name is dark', ({ pixels, expected }) => {
+    expect(areDark(pixels)).toBe(expected);
+  });
+});
+
 describe('calmColor', () => {
   it.each([
     '#FFE14D',
@@ -276,6 +292,11 @@ describe('calmColor', () => {
     const [hue] = chroma(calmColor(color)).hsl();
     expect(hue).toBeGreaterThanOrEqual(CALM.hue - 1);
     expect(hue).toBeLessThanOrEqual(CALM.hue + CALM.span + 1);
+  });
+
+  it('gives a pale colour a clear blue', () => {
+    const [, saturation] = chroma(calmColor('#C9BDB4')).hsl();
+    expect(saturation).toBeGreaterThan(CALM.saturation - 0.02);
   });
 
   it('keeps different colours different', () => {

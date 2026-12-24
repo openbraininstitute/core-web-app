@@ -6,7 +6,28 @@ import { Button } from '@/ui/molecules/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
 import { cn } from '@/utils/css-class';
 
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+
+/** The frosted glass a dropdown opens, on the brain's own background. */
+export function GlassMenuPanel({
+  className,
+  sideOffset = 8,
+  ...props
+}: ComponentProps<typeof PopoverContent>) {
+  const { settings: background } = useBrainBackground();
+  return (
+    <PopoverContent
+      sideOffset={sideOffset}
+      className={cn(
+        background.surface,
+        GLASS_PANEL,
+        'z-[10000] max-h-(--radix-popover-content-available-height) w-80 overflow-y-auto bg-(--brain-pane)/45 p-2 transition-[opacity,scale] duration-150 ease-out starting:scale-[0.97] starting:opacity-0',
+        className
+      )}
+      {...props}
+    />
+  );
+}
 
 /** A dropdown of frosted glass that lies on the brain's own background. */
 export function GlassMenu({
@@ -26,7 +47,6 @@ export function GlassMenu({
   className?: string;
   children: ReactNode;
 }) {
-  const { settings: background } = useBrainBackground();
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -47,18 +67,9 @@ export function GlassMenu({
           <DownOutlined className="text-xs" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        sideOffset={8}
-        className={cn(
-          background.surface,
-          GLASS_PANEL,
-          'z-[10000] max-h-(--radix-popover-content-available-height) w-80 overflow-y-auto bg-(--brain-pane)/45 p-2 transition-[opacity,scale] duration-150 ease-out starting:scale-[0.97] starting:opacity-0',
-          className
-        )}
-      >
+      <GlassMenuPanel align="end" className={className}>
         {children}
-      </PopoverContent>
+      </GlassMenuPanel>
     </Popover>
   );
 }

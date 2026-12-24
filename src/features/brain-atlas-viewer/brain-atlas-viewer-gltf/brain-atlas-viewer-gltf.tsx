@@ -2,6 +2,7 @@ import { CameraFilled } from '@ant-design/icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { BackgroundMenu } from '@/features/brain-atlas-viewer/components/background-menu';
+import { BrainActions } from '@/features/brain-atlas-viewer/components/brain-actions';
 import { PartLabel } from '@/features/brain-atlas-viewer/components/part-label';
 import { RegionBar } from '@/features/brain-atlas-viewer/components/region-bar';
 import { RegionSearch } from '@/features/brain-atlas-viewer/components/region-search';
@@ -94,6 +95,10 @@ export function BrainAtlasViewerGltf({
   const shown = regions.find(({ id }) => id === (previewId ?? selectedId)) ?? regions[0];
   const isWhole = !shown || shown.id === root?.id;
 
+  const pictureName = [hierarchyMeta?.species.name, isWhole ? 'whole brain' : shown.name]
+    .filter(Boolean)
+    .join(' ');
+
   const accent = isWhole || stored ? WHOLE_BRAIN_COLOR : shown.color;
   const worldColor = isWorldOpen ? accent : undefined;
   const { x, y } = covered;
@@ -113,7 +118,7 @@ export function BrainAtlasViewerGltf({
     return isWhole || isWorldOpen ? undefined : 'Click to explore';
   };
 
-  const { hovered, isTravelling, isCameraMoved, resetCamera } = useBrainView({
+  const { hovered, isTravelling, isCameraMoved, actions } = useBrainView({
     containerRef,
     atlasId,
     stored,
@@ -177,18 +182,13 @@ export function BrainAtlasViewerGltf({
       )}
     >
       <div ref={containerRef} className="absolute inset-0" />
-      <header
-        className={cn(
-          isCameraMoved && styles.show,
-          isCameraMoved && !compact && 'top-14!',
-          isCameraMoved && !isWorldOpen && '@5xl/brain:top-0!'
-        )}
-        style={isWorldOpen ? { width: `${(1 - x) * 100}%` } : undefined}
-      >
-        <button type="button" data-testid="atlas-reset-camera-button" onClick={resetCamera}>
-          <CameraFilled /> <div>Reset camera</div>
-        </button>
-      </header>
+      {compact && (
+        <header className={cn(isCameraMoved && styles.show)}>
+          <button type="button" data-testid="atlas-reset-camera-button" onClick={actions.recenter}>
+            <CameraFilled /> <div>Reset camera</div>
+          </button>
+        </header>
+      )}
       {!compact && (
         <>
           <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-start justify-between gap-3 pl-10 *:pointer-events-auto">
@@ -208,6 +208,12 @@ export function BrainAtlasViewerGltf({
                 <ViewMenu metrics={metrics} />
               </div>
             )}
+          </div>
+          <div
+            className="absolute top-16 z-10 mr-3"
+            style={{ right: isWorldOpen ? `${x * 100}%` : 0 }}
+          >
+            <BrainActions actions={actions} pictureName={pictureName} />
           </div>
           {shown && !isWorldOpen && (
             <div className="absolute inset-x-3 bottom-4 z-10 flex justify-center">

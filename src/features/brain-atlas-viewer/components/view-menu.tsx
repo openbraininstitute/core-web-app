@@ -15,7 +15,7 @@ import type { TBrainLook, TRegionMetric } from '@/features/brain-atlas-viewer/ty
 
 const SWATCHES: Record<TBrainLook, string> = {
   [BrainLook.Calm]: 'linear-gradient(135deg,#a9d3ee,#3a84db 55%,#174a86)',
-  [BrainLook.Atlas]: 'linear-gradient(135deg,#1f9d5a,#0e5f6b)',
+  [BrainLook.Atlas]: 'linear-gradient(135deg,#5fb3b3,#0e5f6b)',
   [BrainLook.Tissue]: 'linear-gradient(135deg,#f3b9aa,#b86a5e)',
   [BrainLook.Grayscale]: 'linear-gradient(135deg,#e6e8ec,#5c626c)',
   [BrainLook.Glass]: 'radial-gradient(circle at 50% 50%,#04122e 45%,#7fe3ff 100%)',

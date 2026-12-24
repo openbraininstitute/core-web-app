@@ -29,6 +29,7 @@ import type {
   IHoveredPart,
   IStoredBrain,
   IWorldView,
+  TBrainAngle,
   TDetailLevel,
 } from '@/features/brain-atlas-viewer/types';
 
@@ -88,6 +89,7 @@ export function useBrainView({
   const [hovered, setHovered] = useState<IHoveredPart | null>(null);
   const [arrivedAt, setArrivedAt] = useState<string>();
   const [isCameraMoved, setIsCameraMoved] = useState(false);
+  const [isSpinning, setSpinning] = useState(false);
 
   const latest = useRef({ onPick, onLoading, notifier });
   useEffect(() => {
@@ -126,6 +128,10 @@ export function useBrainView({
   useEffect(() => {
     view?.setWorld(world);
   }, [view, world]);
+
+  useEffect(() => {
+    view?.setSpin(isSpinning);
+  }, [view, isSpinning]);
 
   const tree = useMemo(
     () => root && (brain ? toStoredTree(root, brain) : toRegionNode(root)),
@@ -183,9 +189,19 @@ export function useBrainView({
     hovered,
     isTravelling: !!view && arrivedAt !== regionId,
     isCameraMoved,
-    resetCamera: () => {
-      view?.resetCamera();
-      setIsCameraMoved(false);
+    actions: {
+      recenter: () => {
+        view?.resetCamera();
+        setIsCameraMoved(false);
+        setSpinning(false);
+      },
+      lookFrom: (angle: TBrainAngle) => {
+        view?.lookFrom(angle);
+        setSpinning(false);
+      },
+      capture: () => view?.capture(),
+      isSpinning,
+      setSpinning,
     },
   };
 }

@@ -39,7 +39,7 @@ vec3 calm( vec3 color ) {
 	if ( chroma < 0.004 ) return color;
 	float hue = high == color.r ? mod( ( color.g - color.b ) / chroma, 6.0 )
 		: high == color.g ? ( color.b - color.r ) / chroma + 2.0 : ( color.r - color.g ) / chroma + 4.0;
-	float saturation = min( ${CALM.saturation}, chroma / max( 1.0 - abs( 2.0 * lightness - 1.0 ), 0.001 ) );
+	float saturation = ${CALM.saturation} * min( 1.0, chroma / max( 1.0 - abs( 2.0 * lightness - 1.0 ), 0.001 ) / ${CALM.pale} );
 	float at = ( ${CALM.hue.toFixed(1)} + hue / 6.0 * ${CALM.span.toFixed(1)} ) / 360.0;
 	lightness = ${CALM.darkest} + ${CALM.lightness} * lightness + ${CALM.contrast} * sin( hue / 3.0 * 6.2831853 );
 	vec3 pure = clamp( abs( mod( at * 6.0 + vec3( 0.0, 4.0, 2.0 ), 6.0 ) - 3.0 ) - 1.0, 0.0, 1.0 );

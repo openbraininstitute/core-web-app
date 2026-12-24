@@ -1,4 +1,5 @@
 import type {
+  BrainAngle,
   BrainBackground,
   BrainLook,
   ColorTone,
@@ -47,6 +48,31 @@ export interface IAppearance {
   background: IBackgroundSettings;
   colors: ReadonlyMap<string, string> | null;
 }
+
+export type TBrainAngle = (typeof BrainAngle)[keyof typeof BrainAngle];
+
+export interface IBrainAngleSettings {
+  name: string;
+  /** Where the camera stands and what is up in the picture; x is the side, y the top and z the front. */
+  eye: TVec3;
+  up: TVec3;
+  /** How much farther than usual the camera stands. */
+  away: number;
+}
+
+export interface IBrainPicture {
+  image: HTMLCanvasElement;
+  /** Whether the corner where the watermark goes is dark. */
+  isDark: boolean;
+}
+
+export type TBrainActions = {
+  recenter: () => void;
+  lookFrom: (angle: TBrainAngle) => void;
+  capture: () => IBrainPicture | undefined;
+  isSpinning: boolean;
+  setSpinning: (isSpinning: boolean) => void;
+};
 
 export interface IAtlasPresentation {
   up: TVec3;

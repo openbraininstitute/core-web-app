@@ -3,6 +3,7 @@ import { match } from 'ts-pattern';
 
 import {
   BACKGROUNDS,
+  BRAIN_ANGLES,
   BrainBackground,
   ColorTone,
   DEFAULT_BRAIN_LOOK,
@@ -26,12 +27,14 @@ import {
 import { Stage } from '@/features/brain-atlas-viewer/engine/stage';
 import { Tweens } from '@/features/brain-atlas-viewer/engine/tweens';
 import {
+  areDark,
   calmColor,
   chooseHemisphere,
   isOuter,
   outerness,
   radiusMap,
 } from '@/features/brain-atlas-viewer/helpers';
+import { orientationFrom } from '@/features/viewer-3d/engine/gizmo';
 import { placeCamera } from '@/features/viewer-3d/engine/rotation';
 import { MAX_PIXEL_RATIO, SceneView } from '@/features/viewer-3d/engine/scene-view';
 
@@ -39,10 +42,12 @@ import type {
   IAppearance,
   IAtlasPresentation,
   IBrainPart,
+  IBrainPicture,
   IBrainSurface,
   ICellVolume,
   IHoveredPart,
   IWorldView,
+  TBrainAngle,
   TColorTone,
 } from '@/features/brain-atlas-viewer/types';
 
@@ -58,6 +63,8 @@ const SLOW_FRAME_MS = 22;
 const MOTION_RATIO = 1.5;
 const MOTION_SCALES = [1, 0.8, 0.65, 0.5];
 const CLOSEST_FOCUS = 0.34;
+const SPIN_SPEED = 2.4;
+const PICTURE = { side: 2560, ratio: 4 };
 const WORLD = { closer: 0.86, turn: 50, spread: 0.3, tint: 0.68, light: 0.16, frost: 0.12 };
 const GRAY = '#B9C0CA';
 
@@ -99,6 +106,13 @@ const spansBrain = ({ mesh }: IDrawnPart) =>
   (mesh.geometry.boundingSphere?.radius ?? 0) > SPANNING_RADIUS;
 
 const UP = new THREE.Vector3(0, 1, 0);
+
+function hasDarkCorner(context: CanvasRenderingContext2D): boolean {
+  const { width, height } = context.canvas;
+  const [w, h] = [Math.ceil(width * 0.25), Math.ceil(height * 0.08)];
+  const { data } = context.getImageData(width - w, height - h, w, h);
+  return areDark(data);
+}
 
 function facing(eye: THREE.Vector3): THREE.Quaternion {
   const matrix = new THREE.Matrix4().lookAt(eye, new THREE.Vector3(), UP);
@@ -215,6 +229,7 @@ export class BrainView extends SceneView {
     this.applyLook(1);
 
     this.controls.enablePan = false;
+    this.controls.autoRotateSpeed = SPIN_SPEED;
     this.controls.addEventListener('start', this.onGesture);
     const canvas = renderer.domElement;
     canvas.addEventListener('pointerdown', this.onPointerDown);
@@ -352,6 +367,38 @@ export class BrainView extends SceneView {
     this.flyTo(this.restPose(), undefined, this.isStill ? 1 : 700);
   }
 
+  lookFrom(angle: TBrainAngle) {
+    const { eye, up, away } = BRAIN_ANGLES[angle];
+    const rest = this.restPose();
+    const orientation = orientationFrom(new THREE.Vector3(...eye), new THREE.Vector3(...up));
+    this.flyTo(
+      { target: rest.target, distance: rest.distance * away, orientation },
+      undefined,
+      this.isStill ? 1 : 900
+    );
+  }
+
+  /** The brain as it is on screen now, drawn sharper and without the part a region page covers. */
+  capture(): IBrainPicture {
+    const { renderer, width, height } = this;
+    const { x, y } = this.world?.covered ?? { x: 0, y: 0 };
+    const usual = renderer.getPixelRatio();
+    const ratio = Math.max(
+      usual,
+      Math.min(PICTURE.ratio, PICTURE.side / Math.max(width, height, 1))
+    );
+    renderer.setPixelRatio(ratio);
+    this.paintStage(false, ratio);
+    const image = document.createElement('canvas');
+    image.width = Math.round(this.canvas.width * (1 - x));
+    image.height = Math.round(this.canvas.height * (1 - y));
+    const context = image.getContext('2d');
+    context?.drawImage(this.canvas, 0, 0);
+    renderer.setPixelRatio(usual);
+    this.paintStage(false, usual);
+    return { image, isDark: !!context && hasDarkCorner(context) };
+  }
+
   protected override sizeStage(width: number, height: number) {
     this.renderer.setSize(width, height, false);
     this.stage?.setSize(width, height);
@@ -372,6 +419,11 @@ export class BrainView extends SceneView {
   protected override draw(cameraMoves: boolean) {
     const moving = cameraMoves || this.busy;
     this.keepPace(moving);
+    this.paintStage(moving, this.ratio(moving));
+    if (this.pointer) this.hover();
+  }
+
+  private paintStage(moving: boolean, ratio: number) {
     this.setDetail(moving);
     this.stage.draw(
       {
@@ -381,9 +433,8 @@ export class BrainView extends SceneView {
         cells: this.cells,
         moving,
       },
-      this.ratio(moving)
+      ratio
     );
-    if (this.pointer) this.hover();
   }
 
   private ratio(moving: boolean): number {

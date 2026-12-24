@@ -331,6 +331,7 @@ export function colorScale(
   };
 }
 
+const DARK_BELOW = 0.25;
 const SHARE = new Intl.NumberFormat('en-US', { style: 'percent', maximumSignificantDigits: 2 });
 const AMOUNT = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 3 });
 
@@ -349,12 +350,22 @@ export function calmColor(color: string): string {
   return chroma
     .hsl(
       CALM.hue + (hue / 360) * CALM.span,
-      Math.min(CALM.saturation, saturation),
+      CALM.saturation * Math.min(1, saturation / CALM.pale),
       CALM.darkest +
         CALM.lightness * lightness +
         CALM.contrast * Math.sin((hue / 180) * 2 * Math.PI)
     )
     .hex();
+}
+
+/** Whether RGBA pixels are dark on average. */
+export function areDark(pixels: ArrayLike<number>): boolean {
+  const sums = [0, 0, 0];
+  for (let i = 0; i < pixels.length; i += 1) {
+    if (i % 4 < 3) sums[i % 4] += pixels[i];
+  }
+  const count = Math.max(1, pixels.length / 4);
+  return chroma.rgb(sums[0] / count, sums[1] / count, sums[2] / count).luminance() < DARK_BELOW;
 }
 
 export function recolor(node: IRegionNode, toColor: (color: string) => string): IRegionNode {

@@ -4,9 +4,11 @@ import { cn } from '@/utils/css-class';
 import type {
   IAtlasPresentation,
   IBackgroundSettings,
+  IBrainAngleSettings,
   ILookSettings,
   IMetricSettings,
   IPartBudget,
+  TBrainAngle,
   TBrainBackground,
   TBrainLook,
   TDetailLevel,
@@ -92,7 +94,7 @@ export const LOOKS: Record<TBrainLook, ILookSettings> = {
   [BrainLook.Glass]: {
     name: 'Glass brain',
     about: 'See through every region',
-    tone: ColorTone.Own,
+    tone: ColorTone.Calm,
     backdrop: '#000B1F',
     spread: [1.8, 0.4],
     sheen: 0,
@@ -106,7 +108,7 @@ export const LOOKS: Record<TBrainLook, ILookSettings> = {
   [BrainLook.Print]: {
     name: 'Print',
     about: 'Matte colours on white, for figures',
-    tone: ColorTone.Own,
+    tone: ColorTone.Calm,
     backdrop: '#FFFFFF',
     spread: [1, 1],
     sheen: 0,
@@ -199,6 +201,14 @@ export const BACKGROUNDS: Record<TBrainBackground, IBackgroundSettings> = {
   },
 };
 
+export const BrainAngle = { Front: 'front', Side: 'side', Top: 'top' } as const;
+
+export const BRAIN_ANGLES: Record<TBrainAngle, IBrainAngleSettings> = {
+  [BrainAngle.Front]: { name: 'Front', eye: [0, 0, 1], up: [0, 1, 0], away: 1 },
+  [BrainAngle.Side]: { name: 'Side', eye: [1, 0, 0], up: [0, 1, 0], away: 1 },
+  [BrainAngle.Top]: { name: 'Top', eye: [0, 1, 0], up: [0, 0, 1], away: 1.18 },
+};
+
 export const PART_BUDGET: Record<TDetailLevel, IPartBudget> = {
   [DetailLevel.Full]: { parts: 72, bytes: 21_000_000 },
   [DetailLevel.Preview]: { parts: 24, bytes: 2_500_000 },
@@ -213,6 +223,7 @@ export const CALM = {
   hue: 194,
   span: 36,
   saturation: 0.52,
+  pale: 0.14,
   darkest: 0.43,
   lightness: 0.3,
   contrast: 0.12,
