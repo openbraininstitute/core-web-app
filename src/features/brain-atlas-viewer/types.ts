@@ -184,6 +184,11 @@ export interface IHoveredPart extends IBrainPart {
   y: number;
 }
 
+export interface IPointedRegion {
+  part: IBrainPart;
+  within: ReadonlySet<string>;
+}
+
 export interface IWorldView {
   color: string;
   covered: { x: number; y: number };

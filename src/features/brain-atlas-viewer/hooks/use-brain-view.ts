@@ -14,7 +14,7 @@ import {
   PART_BUDGET,
 } from '@/features/brain-atlas-viewer/constants';
 import { BrainView, type IBrainViewOptions } from '@/features/brain-atlas-viewer/engine/brain-view';
-import { findRegion, toRegionNode } from '@/features/brain-atlas-viewer/helpers';
+import { findRegion, idsWithin, toRegionNode } from '@/features/brain-atlas-viewer/helpers';
 import { useBrainPack, useStoredBrain } from '@/features/brain-atlas-viewer/hooks/use-brain-pack';
 import { toStoredTree } from '@/features/brain-atlas-viewer/load/pack-file';
 import { showBrain } from '@/features/brain-atlas-viewer/load/show-brain';
@@ -55,6 +55,7 @@ interface IUseBrainViewOptions {
   fills?: boolean;
   appearance?: IAppearance;
   world?: IWorldView | null;
+  pointedId?: string | null;
   onPick?: (regionId: string) => void;
   onLoading?: (loading: boolean) => void;
 }
@@ -69,6 +70,7 @@ export function useBrainView({
   fills = false,
   appearance,
   world = null,
+  pointedId = null,
   onPick,
   onLoading,
 }: IUseBrainViewOptions) {
@@ -140,6 +142,11 @@ export function useBrainView({
     () => root && (brain ? toStoredTree(root, brain) : toRegionNode(root)),
     [root, brain]
   );
+  useEffect(() => {
+    const pointed = pointedId && tree ? findRegion(tree, pointedId) : null;
+    view?.pointAt(pointed && { part: pointed, within: idsWithin(pointed) });
+  }, [view, tree, pointedId]);
+
   const rootId = root?.id;
   const cellFiles = files?.cells;
   const id = stored?.file ?? atlasId;

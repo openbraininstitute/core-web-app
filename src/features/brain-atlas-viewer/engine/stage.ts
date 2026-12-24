@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 import type { CellLight } from '@/features/brain-atlas-viewer/engine/cell-light';
+import type { RegionMark } from '@/features/brain-atlas-viewer/engine/region-mark';
 
 const GLOW_LEVELS = 4;
 const FROST_LEVELS = 6;
@@ -30,6 +31,7 @@ interface IStageContent {
   glass: THREE.Scene;
   camera: THREE.Camera;
   cells: CellLight;
+  mark: RegionMark;
   moving: boolean;
 }
 
@@ -273,7 +275,7 @@ export class Stage {
     this.size = { width, height };
   }
 
-  draw({ anatomy, glass, camera, cells, moving }: IStageContent, ratio: number) {
+  draw({ anatomy, glass, camera, cells, mark, moving }: IStageContent, ratio: number) {
     const { renderer, sources } = this;
     const targets = moving ? this.targets.moving : this.targets.still;
     targets.fit(this.size.width, this.size.height, ratio);
@@ -294,6 +296,7 @@ export class Stage {
     else if (this.uniforms.uGlow.value > 0) this.glow(targets.glow.slice(0, GLOW_LEVELS), false);
     sources.tGlow.value = targets.glow[0].texture;
     this.paint(this.quads.finish, null);
+    if (mark.on) mark.render({ renderer, camera, scene: targets.scene, ratio, isVeiled: cells.on });
   }
 
   dispose() {

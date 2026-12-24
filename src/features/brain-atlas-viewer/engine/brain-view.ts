@@ -25,6 +25,7 @@ import {
   tissueUniforms,
   vivid,
 } from '@/features/brain-atlas-viewer/engine/materials';
+import { RegionMark } from '@/features/brain-atlas-viewer/engine/region-mark';
 import { Stage } from '@/features/brain-atlas-viewer/engine/stage';
 import { Tweens } from '@/features/brain-atlas-viewer/engine/tweens';
 import {
@@ -47,6 +48,7 @@ import type {
   IBrainSurface,
   ICellVolume,
   IHoveredPart,
+  IPointedRegion,
   IShownPart,
   IWorldView,
   TBrainAngle,
@@ -71,6 +73,7 @@ const PICTURE = { side: 2560, ratio: 4 };
 const WORLD = { closer: 0.86, turn: 50, spread: 0.3, tint: 0.68, light: 0.16, frost: 0.12 };
 const PREVIEW_FILL = 0.86;
 const GRAY = '#B9C0CA';
+const ANCHOR_SAMPLES = 600;
 
 interface IDrawnPart {
   part: IBrainPart;
@@ -151,6 +154,8 @@ export class BrainView extends SceneView {
 
   private cells = new CellLight(this.shared);
 
+  private mark = new RegionMark(this.shared);
+
   private appearance: IAppearance = {
     look: LOOKS[DEFAULT_BRAIN_LOOK],
     background: BACKGROUNDS[BrainBackground.Blue],
@@ -192,6 +197,16 @@ export class BrainView extends SceneView {
   };
 
   private hovered: IDrawnPart | null = null;
+
+  private pointed: IPointedRegion | null = null;
+
+  private anchor: { mesh: THREE.Mesh; at: THREE.Vector3 } | null = null;
+
+  private lit = new Set<IDrawnPart>();
+
+  private isMarked = false;
+
+  private label: IHoveredPart | null = null;
 
   private pointer: { x: number; y: number; at: number } | null = null;
 
@@ -321,6 +336,17 @@ export class BrainView extends SceneView {
     this.parts = next.map(({ drawn }) => drawn);
     for (const { isNew, drawn } of next) if (isNew) this.reveal(drawn, ms);
     this.showGlass(this.parts.length > 0, ms);
+    if (this.pointed) this.pointAt(this.pointed);
+  }
+
+  pointAt(pointed: IPointedRegion | null) {
+    this.pointed = pointed;
+    const parts = this.parts.filter(({ part }) => pointed?.within.has(part.id));
+    this.anchor = this.anchorOf(parts);
+    if (pointed && parts.length > 0) {
+      this.mark.setParts(parts, this.colorsOf(pointed.part).own);
+    }
+    this.showHover();
   }
 
   focusRegion(isWhole: boolean) {
@@ -444,6 +470,7 @@ export class BrainView extends SceneView {
     this.keepPace(moving);
     this.paintStage(moving, this.ratio(moving));
     this.hasDrawnShell = this.hasShell;
+    if (this.anchor) this.showLabel();
     if (this.pointer) this.hover();
   }
 
@@ -455,6 +482,7 @@ export class BrainView extends SceneView {
         glass: this.glassScene,
         camera: this.camera,
         cells: this.cells,
+        mark: this.mark,
         moving,
       },
       ratio
@@ -849,21 +877,85 @@ export class BrainView extends SceneView {
   }
 
   private setHovered(drawn: IDrawnPart | null) {
-    if (drawn !== this.hovered) {
-      for (const [one, to] of [
-        [this.hovered, 0],
-        [drawn, 1],
-      ] as const) {
-        if (!one) continue;
-        this.tint(`${one.key}:hover`, 1 - to, to, 160, (value) => {
-          one.uniforms.uHover.value = value;
-        });
-      }
-    }
     this.hovered = drawn;
     this.canvas.style.cursor = drawn ? 'pointer' : '';
-    const { pointer } = this;
-    this.options.onHover(drawn && pointer ? { ...drawn.part, x: pointer.x, y: pointer.y } : null);
+    this.showHover();
+  }
+
+  private showHover() {
+    const { pointed, hovered } = this;
+    const isMarked = !hovered && this.anchor !== null;
+    if (isMarked !== this.isMarked) {
+      this.isMarked = isMarked;
+      this.tint('mark', 0, isMarked ? 1 : 0, 160, (value) => {
+        this.mark.strength = value;
+      });
+    }
+    this.light(
+      this.parts.filter((one) => (hovered ? one === hovered : pointed?.within.has(one.part.id)))
+    );
+    this.showLabel();
+  }
+
+  private light(parts: IDrawnPart[]) {
+    const next = new Set(parts);
+    for (const one of new Set([...this.lit, ...next])) {
+      const to = next.has(one) ? 1 : 0;
+      if (this.lit.has(one) === next.has(one)) continue;
+      this.tint(`${one.key}:hover`, 1 - to, to, 160, (value) => {
+        one.uniforms.uHover.value = value;
+      });
+    }
+    this.lit = next;
+  }
+
+  private showLabel() {
+    const label = this.hovered ? this.hoveredLabel() : this.pointedLabel();
+    const isSame =
+      label?.id === this.label?.id && label?.x === this.label?.x && label?.y === this.label?.y;
+    if (isSame) return;
+    this.label = label;
+    this.options.onHover(label);
+  }
+
+  private hoveredLabel(): IHoveredPart | null {
+    const { hovered, pointer } = this;
+    return hovered && pointer ? { ...hovered.part, x: pointer.x, y: pointer.y } : null;
+  }
+
+  private pointedLabel(): IHoveredPart | null {
+    const { pointed, anchor } = this;
+    if (!pointed || !anchor) return null;
+    const { x, y } = this.onCanvas(anchor.at.clone().add(anchor.mesh.position));
+    return { ...pointed.part, x: Math.round(x), y: Math.round(y) };
+  }
+
+  private onCanvas(at: THREE.Vector3): { x: number; y: number } {
+    at.project(this.camera);
+    return { x: ((at.x + 1) / 2) * this.width, y: ((1 - at.y) / 2) * this.height };
+  }
+
+  private anchorOf(parts: IDrawnPart[]): { mesh: THREE.Mesh; at: THREE.Vector3 } | null {
+    const places = parts.flatMap(({ mesh, uniforms }) => {
+      const { uOpens, uCut } = uniforms;
+      const cut = THREE.MathUtils.lerp(WHOLE, uCut.value, uOpens.value);
+      const { array } = mesh.geometry.attributes.position;
+      const step = 3 * Math.max(1, Math.floor((array.length * parts.length) / 3 / ANCHOR_SAMPLES));
+      const found: { mesh: THREE.Mesh; at: THREE.Vector3; x: number; y: number }[] = [];
+      for (let i = 0; i < array.length; i += step) {
+        if (array[i] > cut) continue;
+        const at = new THREE.Vector3().fromArray(array, i);
+        found.push({ mesh, at, ...this.onCanvas(at.clone().add(mesh.position)) });
+      }
+      return found;
+    });
+    if (places.length === 0) return null;
+    const middle = {
+      x: places.reduce((sum, { x }) => sum + x, 0) / places.length,
+      y: places.reduce((sum, { y }) => sum + y, 0) / places.length,
+    };
+    const away = ({ x, y }: { x: number; y: number }) => Math.hypot(x - middle.x, y - middle.y);
+    return places.reduce((best, place) => (away(place) < away(best) ? place : best));
   }
 
   private onContextRestored = () => this.invalidate();
@@ -956,6 +1048,7 @@ export class BrainView extends SceneView {
   protected override disposeStage() {
     for (const material of [this.glassSurface, this.ids]) material.dispose();
     this.cells.dispose();
+    this.mark.dispose();
     this.pickTarget.dispose();
     this.stage.dispose();
     this.renderer.dispose();

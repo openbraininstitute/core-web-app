@@ -18,7 +18,7 @@ float brainNoise( vec3 x ) {
 }
 `;
 
-const DISSOLVE_GLSL = /* glsl */ `
+export const DISSOLVE_GLSL = /* glsl */ `
 uniform float uCut;
 uniform float uOpens;
 uniform float uReveal;

@@ -49,6 +49,16 @@ export function findRegion(root: IRegionNode, id: string): IRegionNode | null {
   return null;
 }
 
+export function idsWithin(region: IRegionNode): Set<string> {
+  const ids = new Set<string>();
+  const pending = [region];
+  for (let node = pending.pop(); node; node = pending.pop()) {
+    ids.add(node.id);
+    pending.push(...node.children);
+  }
+  return ids;
+}
+
 export function standIns(
   root: IRegionNode,
   regionId: string,

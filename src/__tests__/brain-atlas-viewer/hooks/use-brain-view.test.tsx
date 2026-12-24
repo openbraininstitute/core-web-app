@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   token: 'first' as string | undefined,
   canDraw: true,
+  pointAt: vi.fn(),
   showBrain: vi.fn(async () => {}),
   createBrainSource: vi.fn((options: { getAccessToken: () => string }) => options),
 }));
@@ -20,6 +21,8 @@ vi.mock('@/features/brain-atlas-viewer/engine/brain-view', () => ({
     setWorld() {}
 
     setSpin() {}
+
+    pointAt = mocks.pointAt;
 
     dispose() {}
   },
@@ -50,10 +53,28 @@ const root = {
   acronym: 'root',
   annotation_value: 1,
   color_hex_triplet: 'ffffff',
-  children: [],
+  children: [
+    {
+      id: 'lobe',
+      name: 'Lobe',
+      acronym: 'L',
+      annotation_value: 2,
+      color_hex_triplet: 'ff0000',
+      children: [
+        {
+          id: 'area',
+          name: 'Area',
+          acronym: 'A',
+          annotation_value: 3,
+          color_hex_triplet: '00ff00',
+          children: [],
+        },
+      ],
+    },
+  ],
 } as unknown as IBrainRegionHierarchy;
 
-function show(onLoading = vi.fn()) {
+function show(onLoading = vi.fn(), pointedId: string | null = null) {
   const client = new QueryClient();
   const containerRef = { current: document.createElement('div') };
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -62,15 +83,16 @@ function show(onLoading = vi.fn()) {
   return {
     onLoading,
     ...renderHook(
-      () =>
+      (props: { pointedId: string | null }) =>
         useBrainView({
           containerRef,
           origin: { atlasId: 'atlas' },
           root,
           detail: DetailLevel.Preview,
           onLoading,
+          ...props,
         }),
-      { wrapper }
+      { wrapper, initialProps: { pointedId } }
     ),
   };
 }
@@ -87,10 +109,24 @@ describe('useBrainView', () => {
     await waitFor(() => expect(mocks.showBrain).toHaveBeenCalledTimes(1));
 
     mocks.token = 'second';
-    rerender();
+    rerender({ pointedId: null });
 
     expect(mocks.showBrain).toHaveBeenCalledTimes(1);
     expect(mocks.createBrainSource.mock.calls[0][0].getAccessToken()).toBe('second');
+  });
+
+  it('points at a region with everything inside it, and lets go of it again', async () => {
+    const { rerender } = show(vi.fn(), 'lobe');
+    await waitFor(() =>
+      expect(mocks.pointAt).toHaveBeenLastCalledWith({
+        part: expect.objectContaining({ id: 'lobe', name: 'Lobe' }),
+        within: new Set(['lobe', 'area']),
+      })
+    );
+
+    rerender({ pointedId: null });
+
+    expect(mocks.pointAt).toHaveBeenLastCalledWith(null);
   });
 
   it('stops loading and says so in a browser that cannot draw', async () => {

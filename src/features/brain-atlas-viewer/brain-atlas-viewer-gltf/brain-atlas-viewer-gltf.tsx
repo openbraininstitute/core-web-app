@@ -1,6 +1,8 @@
 import { CameraFilled } from '@ant-design/icons';
+import { useAtomValue } from 'jotai';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { pointedRegionAtom } from '@/features/brain-atlas-viewer/atoms';
 import { BackgroundMenu } from '@/features/brain-atlas-viewer/components/background-menu';
 import { BrainActions } from '@/features/brain-atlas-viewer/components/brain-actions';
 import { PartLabel } from '@/features/brain-atlas-viewer/components/part-label';
@@ -114,6 +116,7 @@ export function BrainAtlasViewerGltf({
     return isWhole || isWorldOpen ? undefined : 'Click to explore';
   };
 
+  const pointedId = useAtomValue(pointedRegionAtom);
   const { isUnavailable, hovered, isTravelling, isCameraMoved, actions } = useBrainView({
     containerRef,
     origin,
@@ -122,6 +125,7 @@ export function BrainAtlasViewerGltf({
     detail: DetailLevel.Full,
     appearance,
     world: worldView,
+    pointedId: isWorldOpen ? pointedId : null,
     onPick: compact ? undefined : pick,
     onLoading,
   });

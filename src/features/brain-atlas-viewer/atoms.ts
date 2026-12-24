@@ -22,4 +22,6 @@ export const brainBackgroundAtom = atomWithStorage<TBrainBackground>(
   DEFAULT_BRAIN_BACKGROUND
 );
 
+export const pointedRegionAtom = atom<string | null>(null);
+
 export const regionMetricAtom = atom<TRegionMetric>(RegionMetric.None);

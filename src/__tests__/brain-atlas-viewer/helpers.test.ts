@@ -16,6 +16,7 @@ import {
   colorsByAcronym,
   findRegion,
   formatRegionValue,
+  idsWithin,
   listRegions,
   outerness,
   radiusMap,
@@ -38,6 +39,14 @@ function measuresOf(entries: Record<string, [bytes: number, volume?: number]>) {
 }
 
 const ids = (parts: { id: string }[]) => parts.map(({ id }) => id).sort();
+
+describe('idsWithin', () => {
+  it('names a region and everything below it', () => {
+    const lobe = region('lobe', '#f00', [region('gyrus', '#a00', [region('area', '#b00')])]);
+
+    expect([...idsWithin(lobe)].sort()).toEqual(['area', 'gyrus', 'lobe']);
+  });
+});
 
 describe('chooseParts', () => {
   const tree = region('root', '#fff', [

@@ -1,6 +1,8 @@
 import { ArrowLeftOutlined } from '@ant-design/icons';
+import { useSetAtom } from 'jotai';
 import { useEffect, useRef } from 'react';
 
+import { pointedRegionAtom } from '@/features/brain-atlas-viewer/atoms';
 import { WHOLE_BRAIN_COLOR } from '@/features/brain-atlas-viewer/constants';
 import { Button } from '@/ui/molecules/button';
 
@@ -29,6 +31,9 @@ export function RegionHeader({
     if (document.activeElement !== document.body) return;
     headingRef.current?.focus({ preventScroll: true });
   }, []);
+
+  const setPointed = useSetAtom(pointedRegionAtom);
+  useEffect(() => () => setPointed(null), [setPointed]);
 
   return (
     <header className="flex flex-col gap-5">
@@ -99,6 +104,12 @@ export function RegionHeader({
               rounded
               variant="icon"
               className="h-8 border border-(--brain-ink)/15 px-3 py-0 font-normal text-(--brain-ink)/85 hover:border-(--brain-ink)/40 hover:text-(--brain-ink) focus-visible:ring-(--brain-accent)/60"
+              onPointerEnter={({ pointerType }) => {
+                if (pointerType !== 'touch') setPointed(child.id);
+              }}
+              onPointerLeave={() => setPointed(null)}
+              onFocus={() => setPointed(child.id)}
+              onBlur={() => setPointed(null)}
               onClick={() => onTravel(child)}
             >
               <span
