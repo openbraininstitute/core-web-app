@@ -29,7 +29,7 @@ function setup(changes: Partial<IBrainSource> = {}) {
     get partIds() {
       return partIds;
     },
-    setShell: (_surface: unknown, name: string, isArriving: boolean) => {
+    setShell: ({ name, isArriving }: { name: string; isArriving: boolean }) => {
       hasShell = true;
       calls.push(`shell ${name} ${isArriving ? 'arriving' : 'still'}`);
     },

@@ -108,6 +108,18 @@ describe('brain files', () => {
     expect(unpackCells(packCells(cells).buffer)).toEqual(cells);
   });
 
+  it('refuses a brain file whose header misses a part', () => {
+    const { buffer } = packCells({
+      data: new Uint8Array(4),
+      size: [1, 1, 1],
+      min: [0, 0, 0],
+      max: [1, 1, 1],
+      count: 1,
+    });
+    expect(() => unpackBrain(buffer, MeshoptDecoder)).toThrow(/placement/);
+    expect(() => unpackCells(packBrain(PACK, MeshoptEncoder).buffer)).toThrow(/size/);
+  });
+
   it('refuses another kind of file', () => {
     expect(() => unpackBrain(new ArrayBuffer(16), MeshoptDecoder)).toThrow();
   });

@@ -98,7 +98,7 @@ export async function showBrain(
     ? source.whole !== null
     : near.length >= ENOUGH_PARTS || (near[0]?.id === region.id && region.children.length === 0);
   if (view.hasShell) view.startRegion();
-  else view.setShell(shell.surface, root.name, isArriving);
+  else view.setShell({ surface: shell.surface, name: root.name, isArriving });
   if (nearby.length > 0 || !isWhole || isComplete) view.showParts(nearby);
   if (nearby.length > 0 || isComplete) {
     view.focusRegion(isWhole);

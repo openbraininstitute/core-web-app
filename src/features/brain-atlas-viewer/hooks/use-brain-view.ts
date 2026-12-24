@@ -144,14 +144,15 @@ export function useBrainView({
   const cellFiles = files?.cells;
   const id = stored?.file ?? atlasId;
   const packed = stored ? brain : pack;
-  const canLoad = !!packed || (!stored && !!accessToken);
+  const canLoad = !!packed || !!accessToken;
   useEffect(() => {
     if (!view || !tree || !id || !rootId || !isSettled || !canLoad) return;
+    const contents = atlasId ? { atlasId, pack: packed } : packed && { pack: packed };
+    if (!contents) return;
     const source = createBrainSource({
       id,
       rootId,
-      atlasId,
-      pack: packed,
+      ...contents,
       cellFiles,
       presentation,
       getAccessToken: () => latest.current.accessToken ?? '',

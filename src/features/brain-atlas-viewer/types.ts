@@ -102,7 +102,7 @@ export interface IPackedMesh {
   fine: number;
   min: TVec3;
   step: TVec3;
-  sizes: number[];
+  sizes: [places: number, facings: number, fine: number, rest: number];
 }
 
 interface IPackedRegion extends IBrainPart {
@@ -121,6 +121,10 @@ export interface IBrainPack {
   shell: IBrainSurface;
   parts: (IPackedRegion & { surface: IBrainSurface })[];
 }
+
+export type TBrainContents =
+  | { atlasId: string; pack: IBrainPack | null }
+  | { atlasId?: undefined; pack: IBrainPack };
 
 export interface IShownPart {
   part: IBrainPart;

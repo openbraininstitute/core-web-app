@@ -263,7 +263,15 @@ export class BrainView extends SceneView {
     return this.parts.map(({ part }) => part.id);
   }
 
-  setShell(surface: IBrainSurface, name: string, isArriving: boolean) {
+  setShell({
+    surface,
+    name,
+    isArriving,
+  }: {
+    surface: IBrainSurface;
+    name: string;
+    isArriving: boolean;
+  }) {
     if (this.shell) return;
     const solid = this.drawnPart(
       { id: '', name, color: this.options.presentation.tint },

@@ -160,6 +160,8 @@ void main() {
 	gl_FragColor.rgb += ( grain - 0.5 ) / 255.0;
 }`;
 
+const textureSlot = (): THREE.IUniform<THREE.Texture | null> => ({ value: null });
+
 function pass(
   fragmentShader: string,
   uniforms: Record<string, { value: unknown }>,
@@ -239,16 +241,16 @@ export class Stage {
   private targets = { still: new Targets(STILL), moving: new Targets(MOVING) };
 
   private sources = {
-    tScene: { value: null as THREE.Texture | null },
-    tGlass: { value: null as THREE.Texture | null },
-    tCells: { value: null as THREE.Texture | null },
-    tGlow: { value: null as THREE.Texture | null },
+    tScene: textureSlot(),
+    tGlass: textureSlot(),
+    tCells: textureSlot(),
+    tGlow: textureSlot(),
     uCellTexel: { value: new THREE.Vector2() },
     uCellsOn: { value: 0 },
   };
 
   private step = {
-    tFrom: { value: null as THREE.Texture | null },
+    tFrom: textureSlot(),
     uTexel: { value: new THREE.Vector2() },
   };
 

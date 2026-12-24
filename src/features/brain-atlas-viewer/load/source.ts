@@ -15,9 +15,9 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { IBrainSource } from '@/features/brain-atlas-viewer/load/show-brain';
 import type {
   IAtlasPresentation,
-  IBrainPack,
   ICellVolume,
   IPlacedSurface,
+  TBrainContents,
 } from '@/features/brain-atlas-viewer/types';
 
 const SURFACES_KEPT = 128;
@@ -63,21 +63,18 @@ export function createBrainSource({
 }: {
   id: string;
   rootId: string;
-  atlasId?: string;
-  pack: IBrainPack | null;
   cellFiles?: Readonly<Record<string, string>>;
   presentation: IAtlasPresentation;
   getAccessToken: () => string;
   queryClient: QueryClient;
   withCells: boolean;
-}): IBrainSource {
+} & TBrainContents): IBrainSource {
   const packed = new Map(pack?.parts.map(({ surface, ...part }) => [part.id, surface]));
   return {
     whole: pack?.parts.map(({ id, name, color }) => ({ id, name, color })) ?? null,
     isReady: (regionId) => ready.has(`${id}:${regionId}`),
     async measures() {
-      if (atlasId) return getRegionMeasures({ atlasId, queryClient });
-      return pack ? measuresOf(pack) : new Map();
+      return atlasId === undefined ? measuresOf(pack) : getRegionMeasures({ atlasId, queryClient });
     },
     async surface(regionId, placement) {
       const own = regionId === rootId ? pack?.shell : packed.get(regionId);

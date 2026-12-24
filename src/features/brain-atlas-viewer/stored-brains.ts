@@ -68,7 +68,7 @@ const atlasFiles = (name: string): IAtlasFiles => ({
   preview: `/images/species-brains/${name}-preview.brain`,
 });
 
-const ATLAS_FILES: Record<string, IAtlasFiles> = {
+const ATLAS_FILES: Partial<Record<string, IAtlasFiles>> = {
   'd2fe7b47-257c-4068-9d15-ed12fd7d0510': {
     ...atlasFiles('mus-musculus'),
     cells: {
