@@ -10,7 +10,11 @@ import { RegionBar } from '@/features/brain-atlas-viewer/components/region-bar';
 import { RegionSearch } from '@/features/brain-atlas-viewer/components/region-search';
 import { ScaleLegend } from '@/features/brain-atlas-viewer/components/scale-legend';
 import { ViewMenu } from '@/features/brain-atlas-viewer/components/view-menu';
-import { DetailLevel, WHOLE_BRAIN_COLOR } from '@/features/brain-atlas-viewer/constants';
+import {
+  ANATOMY_ONLY,
+  DetailLevel,
+  WHOLE_BRAIN_COLOR,
+} from '@/features/brain-atlas-viewer/constants';
 import { formatRegionValue } from '@/features/brain-atlas-viewer/helpers';
 import { useAppearance } from '@/features/brain-atlas-viewer/hooks/use-appearance';
 import { useBrainLook } from '@/features/brain-atlas-viewer/hooks/use-brain-look';
@@ -75,7 +79,8 @@ export function BrainAtlasViewerGltf({
   const world = useRegionWorld();
   const isWorldOpen = !compact && world.isOpen;
   const [previewId, setPreviewId] = useState<string | null>(null);
-  const storedPartId = storedPart && storedPart.file === stored?.file ? storedPart.id : undefined;
+  const storedPartId =
+    !isWorldOpen && storedPart?.file === stored?.file ? storedPart?.id : undefined;
   const selectedId = stored ? (storedPartId ?? root?.id) : selectedBrainRegion?.id;
   const { toColor } = useBrainLook();
   const { regions, values } = useRegionValues({
@@ -106,13 +111,15 @@ export function BrainAtlasViewerGltf({
   );
 
   const pick = (regionId: string) => {
-    if (isWhole || isWorldOpen) selectRegion(regionId);
+    if (stored && isWorldOpen) return;
+    if (stored || isWhole || isWorldOpen) selectRegion(regionId);
     else world.open();
   };
 
   const hintOf = (regionId: string) => {
     const value = metricValues?.get(regionId);
     if (value !== undefined) return formatRegionValue(metric, value);
+    if (stored) return ANATOMY_ONLY;
     return isWhole || isWorldOpen ? undefined : 'Click to explore';
   };
 
@@ -193,7 +200,8 @@ export function BrainAtlasViewerGltf({
         className,
         appearance.background.surface,
         styles.brainAtlasViewerGltf,
-        compact ? styles.compact : '@container/brain rounded-xl'
+        compact ? styles.compact : '@container/brain rounded-xl',
+        stored && isWorldOpen && '[&_canvas]:cursor-default!'
       )}
     >
       <div ref={containerRef} className="absolute inset-0" />
@@ -207,18 +215,20 @@ export function BrainAtlasViewerGltf({
       {!compact && (
         <>
           <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-start justify-between gap-3 pl-10 *:pointer-events-auto">
-            <RegionSearch
-              regions={regions}
-              isTravelling={isTravelling}
-              onPreview={setPreviewId}
-              onChoose={(regionId) => {
-                setPreviewId(null);
-                selectRegion(regionId);
-              }}
-              className="w-80 min-w-0 shrink"
-            />
+            {!(stored && isWorldOpen) && (
+              <RegionSearch
+                regions={regions}
+                isTravelling={isTravelling}
+                onPreview={setPreviewId}
+                onChoose={(regionId) => {
+                  setPreviewId(null);
+                  selectRegion(regionId);
+                }}
+                className="w-80 min-w-0 shrink"
+              />
+            )}
             <div
-              className="flex shrink-0 gap-2"
+              className="ml-auto flex shrink-0 gap-2"
               style={{ marginRight: isWorldOpen ? `${x * 100}%` : 0 }}
             >
               {!isWorldOpen && (
@@ -237,7 +247,7 @@ export function BrainAtlasViewerGltf({
                 exploreRef={exploreRef}
                 onLeave={isWhole || !root ? undefined : () => selectRegion(root.id)}
                 onExplore={world.open}
-                exploresWhole={!!stored}
+                isAnatomyOnly={!!stored}
               />
             </div>
           )}

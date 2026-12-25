@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
+import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { defaultFlags } from '@/features/feature-flags/config';
 import {
+  belongsToRegion,
+  hasNoData,
   listDataGroups,
   listStarts,
   splitByContent,
   totalOf,
 } from '@/features/region-world/helpers';
 
-import type { IRegionDataType } from '@/features/region-world/types';
+import type { IRegionDataGroup, IRegionDataType } from '@/features/region-world/types';
 
 const type = (title: string, count?: number | null) =>
   ({ type: title, title, count }) as unknown as IRegionDataType;
@@ -24,6 +27,31 @@ describe('listDataGroups', () => {
     const [wanted] = all[0].types;
     const some = listDataGroups(defaultFlags, (one) => one === wanted.type);
     expect(some.flatMap(({ types }) => types)).toEqual([wanted]);
+  });
+});
+
+describe('belongsToRegion', () => {
+  it('leaves out a type the server cannot filter by region', () => {
+    expect(belongsToRegion(ExtendedEntitiesTypeDict.CellMorphology)).toBe(true);
+    expect(belongsToRegion(ExtendedEntitiesTypeDict.SimulatableExtracellularRecordingArray)).toBe(
+      false
+    );
+  });
+});
+
+describe('hasNoData', () => {
+  const group = (...counts: (number | null | undefined)[]) =>
+    ({
+      key: 'k',
+      title: 'k',
+      types: counts.map((n) => type('a', n)),
+    }) as unknown as IRegionDataGroup;
+
+  it('is true only when every count is a known zero', () => {
+    expect(hasNoData([group(0, 0), group(0)])).toBe(true);
+    expect(hasNoData([group(0), group(0, 1)])).toBe(false);
+    expect(hasNoData([group(0), group(undefined)])).toBe(false);
+    expect(hasNoData([group(0), group(null)])).toBe(false);
   });
 });
 

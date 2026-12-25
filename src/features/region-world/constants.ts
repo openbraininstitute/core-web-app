@@ -1,5 +1,7 @@
 import { WorkflowActivityDictValue } from '@/constants';
 
+export const Place = { Region: 'this region', WholeBrain: 'the whole brain' } as const;
+
 export const RECORDS_SHOWN = 6;
 
 export const POINTED_FOR_MS = 250;

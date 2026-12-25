@@ -10,18 +10,20 @@ import { Button } from '@/ui/molecules/button';
 import { ActivityRegistry } from '@/ui/segments/workflows/config';
 import { formatCount } from '@/utils/format';
 
+import type { TPlace } from '@/features/region-world/types';
+
 type TShownStart = ReturnType<typeof useRegionStarts>['starts'][number];
 
-const stateOf = (shown: TShownStart) =>
+const stateOf = (shown: TShownStart, place: TPlace) =>
   match(shown)
     .with({ isCounting: true }, () => 'Looking for inputs')
-    .with({ isReady: false }, () => 'No input in this region')
-    .with({ count: 1 }, () => '1 input in this region')
+    .with({ isReady: false }, () => `No input in ${place}`)
+    .with({ count: 1 }, () => `1 input in ${place}`)
     .otherwise(({ count }) =>
-      count > 0 ? `${formatCount(count)} inputs in this region` : 'Inputs could not be counted'
+      count > 0 ? `${formatCount(count)} inputs in ${place}` : 'Inputs could not be counted'
     );
 
-export function RegionStarts({ regionId }: { regionId: string }) {
+export function RegionStarts({ regionId, place }: { regionId: string; place: TPlace }) {
   const { starts, start } = useRegionStarts({ regionId });
   const isCounted = starts.every(({ isCounting }) => !isCounting);
   const ordered = isCounted ? sortBy(starts, [({ isReady }) => !isReady]) : starts;
@@ -30,7 +32,7 @@ export function RegionStarts({ regionId }: { regionId: string }) {
   return (
     <section aria-labelledby="region-world-starts" className="flex flex-col gap-4">
       <h2 id="region-world-starts" className="text-xl font-semibold text-(--brain-ink)">
-        Start from this region
+        Start from {place}
       </h2>
       <div className="grid gap-x-6 gap-y-5 @xl/world:grid-cols-2">
         {START_ACTIVITIES.filter((activity) => byActivity[activity]).map((activity) => (
@@ -51,7 +53,7 @@ export function RegionStarts({ regionId }: { regionId: string }) {
                 <span className="flex min-w-0 flex-col">
                   <span className="text-sm font-medium">{shown.start.workflow.label}</span>
                   <span className="text-xs font-normal text-(--brain-ink)/65">
-                    {stateOf(shown)}
+                    {stateOf(shown, place)}
                   </span>
                 </span>
                 {shown.isStarting ? (

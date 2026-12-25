@@ -8,14 +8,20 @@ import { ancestorsOf, findRegion, formatRegionValue } from '@/features/brain-atl
 import { useRegionValues } from '@/features/brain-atlas-viewer/hooks/use-region-values';
 import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
 import { useWorkspaceHierarchyRegistry } from '@/features/brain-region-hierarchy/hooks';
+import { NoData } from '@/features/region-world/components/no-data';
 import { RegionData } from '@/features/region-world/components/region-data';
 import { RegionHeader } from '@/features/region-world/components/region-header';
 import { RegionStarts } from '@/features/region-world/components/region-starts';
+import { Place } from '@/features/region-world/constants';
+import { hasNoData } from '@/features/region-world/helpers';
 import { useRegionData } from '@/features/region-world/hooks/use-region-data';
 import { cn } from '@/utils/css-class';
 import { formatCompactNumber } from '@/utils/format';
 
 import type { IRegionNode, IRegionValues } from '@/features/brain-atlas-viewer/types';
+
+const WHOLE_BRAIN_NOTE =
+  'Data for this species is linked to the whole brain, not to single regions.';
 
 const EASE = [0.19, 1, 0.22, 1] as const;
 
@@ -55,6 +61,7 @@ function RegionContent({
   hierarchyId,
   path,
   values,
+  taxonomyId,
   onLeave,
   onTravel,
 }: {
@@ -62,10 +69,14 @@ function RegionContent({
   hierarchyId: string;
   path: IRegionNode[];
   values: IRegionValues | null;
-  onLeave: () => void;
+  taxonomyId?: string;
+  onLeave?: () => void;
   onTravel: (regionId: string) => void;
 }) {
   const groups = useRegionData({ regionId: region.id, hierarchyId });
+  const place = path.length > 0 ? Place.Region : Place.WholeBrain;
+  const hasOnlyWhole = path.length === 0 && region.children.length === 0;
+  const isEmpty = hasOnlyWhole && hasNoData(groups);
   return (
     <motion.div
       variants={list}
@@ -78,27 +89,38 @@ function RegionContent({
           region={region}
           path={path}
           facts={factsOf(region, values)}
+          note={hasOnlyWhole && !isEmpty ? WHOLE_BRAIN_NOTE : undefined}
           onLeave={onLeave}
           onTravel={({ id }) => onTravel(id)}
         />
       </motion.div>
-      <motion.div variants={item}>
-        <RegionData regionId={region.id} groups={groups} />
-      </motion.div>
-      <motion.div variants={item}>
-        <RegionStarts regionId={region.id} />
-      </motion.div>
+      {isEmpty ? (
+        <motion.div variants={item}>
+          <NoData taxonomyId={taxonomyId} />
+        </motion.div>
+      ) : (
+        <>
+          <motion.div variants={item}>
+            <RegionData regionId={region.id} place={place} groups={groups} />
+          </motion.div>
+          <motion.div variants={item}>
+            <RegionStarts regionId={region.id} place={place} />
+          </motion.div>
+        </>
+      )}
     </motion.div>
   );
 }
 
 export function RegionWorld({
   atlasId,
+  taxonomyId,
   onLeave,
   className,
 }: {
   atlasId?: string;
-  onLeave: () => void;
+  taxonomyId?: string;
+  onLeave?: () => void;
   className?: string;
 }) {
   const {
@@ -116,6 +138,7 @@ export function RegionWorld({
   const accent = region && region === tree ? WHOLE_BRAIN_COLOR : region?.color;
 
   useEffect(() => {
+    if (!onLeave) return;
     const leaveOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) onLeave();
     };
@@ -151,6 +174,7 @@ export function RegionWorld({
             hierarchyId={workspaceHierarchyId}
             path={ancestorsOf(tree, region.id)}
             values={values}
+            taxonomyId={taxonomyId}
             onLeave={onLeave}
             onTravel={travel}
           />

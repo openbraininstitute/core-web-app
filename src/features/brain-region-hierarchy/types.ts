@@ -57,6 +57,13 @@ export const SPECIES_IMAGE_MAP: Record<string, string> = {
   [SPECIES_TAXONOMY_IDS.XENOPUS_LAEVIS]: '/images/species/xenopus_laevis__african_clawed_frog.png',
 } as const;
 
+export const PARENT_SPECIES: Partial<Record<string, readonly string[]>> = {
+  [SPECIES_TAXONOMY_IDS.HYBRID_HUMAN_MOUSE]: [
+    SPECIES_TAXONOMY_IDS.HOMO_SAPIENS,
+    SPECIES_TAXONOMY_IDS.MUS_MUSCULUS,
+  ],
+};
+
 /**
  * species selection mode:
  * - 'focused': a single species/hierarchy is selected and brain-region filters apply

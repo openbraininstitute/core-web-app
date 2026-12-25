@@ -32,6 +32,8 @@ export const ColorTone = { Own: 'own', Calm: 'calm', Tint: 'tint', Gray: 'gray' 
 
 export const RegionMetric = { None: 'none', Volume: 'volume', Density: 'density' } as const;
 
+export const ANATOMY_ONLY = 'Anatomy only';
+
 export const NO_VALUE_COLOR = '#6B7687';
 
 export const LOOKS: Record<TBrainLook, ILookSettings> = {

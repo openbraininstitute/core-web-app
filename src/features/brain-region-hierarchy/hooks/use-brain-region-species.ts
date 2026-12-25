@@ -8,7 +8,7 @@ import { getBrainRegionHierarchiesWithSpecies } from '@/api/entitycore/queries/g
 import { getWorkspaceHierarchySpeciesPreference } from '@/api/virtual-lab-svc/queries/user';
 import { config } from '@/config';
 import { transformSpecies } from '@/features/brain-region-hierarchy/helpers';
-import { SPECIES_TAXONOMY_IDS } from '@/features/brain-region-hierarchy/types';
+import { PARENT_SPECIES, SPECIES_TAXONOMY_IDS } from '@/features/brain-region-hierarchy/types';
 import { keyBuilderAtlas, keyBuilderHierarchy } from '@/ui/use-query-keys/atlas';
 
 import type { IBrainAtlas } from '@/api/entitycore/types/entities/brain-atlas';
@@ -133,6 +133,13 @@ export function useHierarchyRuntimeMetadataQuery() {
     loading: loadingHierarchies || loadingAtlases,
     error: hierarchyError ?? atlasError,
   };
+}
+
+export function useParentHierarchies(taxonomyId?: string) {
+  const { runtimeHierarchies } = useHierarchyRuntimeMetadataQuery();
+  return (PARENT_SPECIES[taxonomyId ?? ''] ?? []).flatMap(
+    (parent) => runtimeHierarchies.find(({ species }) => species.taxonomyId === parent) ?? []
+  );
 }
 
 export function useRemoteUserPreferenceHierarchySpeciesQuery() {

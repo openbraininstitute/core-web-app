@@ -11,6 +11,7 @@ import { match } from 'ts-pattern';
 import { Loader } from '@/components/loader';
 import { AllSpeciesAtlasGrid } from '@/features/brain-atlas-viewer/all-species/all-species-atlas-grid';
 import { BrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf';
+import { NoBrain } from '@/features/brain-atlas-viewer/components/no-brain';
 import { FullScreen } from '@/features/brain-atlas-viewer/full-screen';
 import { useRegionWorld } from '@/features/brain-atlas-viewer/hooks/use-region-world';
 import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
@@ -30,6 +31,8 @@ import { PanelState } from '@/ui/molecules/panel-state';
 import { PanelStatus } from '@/ui/molecules/panel-state/constants';
 import { cn } from '@/utils/css-class';
 
+const WORLD_PLACE =
+  'absolute inset-x-0 bottom-0 z-30 h-1/2 [--world-fade:0%] [--world-way:to_bottom] lg:inset-y-0 lg:left-1/2 lg:h-auto lg:[--world-fade:14%] lg:[--world-way:to_right]';
 const WORLD_COVERS_HALF = { x: 0.5, y: 0 };
 const WORLD_COVERS_QUARTER = { x: 0.25, y: 0 };
 const WORLD_COVERS_BOTTOM = { x: 0, y: 0.5 };
@@ -43,7 +46,7 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
   const {
     result: { workspaceHierarchyId },
   } = useBrainRegionRootHierarchyQuery();
-  const { runtimeHierarchyById } = useHierarchyRuntimeMetadataQuery();
+  const { runtimeHierarchyById, loading } = useHierarchyRuntimeMetadataQuery();
 
   const hierarchyMeta = runtimeHierarchyById.get(workspaceHierarchyId);
   const taxonomyId = hierarchyMeta?.species.taxonomyId;
@@ -99,18 +102,21 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
       <BrainAtlasViewerGltf className="h-full w-full" covered={covered} onLoading={setIsLoading} />
     </ErrorBoundary>
   );
+  if (loading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Loader className="text-(--brain-ink)/60" />
+      </div>
+    );
+  }
+
   if (!hasAtlas) {
     return (
-      <div className="flex h-full min-h-0 w-full items-center justify-center p-8">
-        {picture ? (
-          picture
-        ) : (
-          <PanelState
-            className="text-(--brain-ink)"
-            status={PanelStatus.Empty}
-            title="No 3D atlas or image for this species yet"
-          />
-        )}
+      <div className="relative h-full min-h-0 w-full">
+        <div className="flex h-1/2 items-center justify-center overflow-y-auto p-6 lg:h-full lg:w-1/2">
+          {picture ?? <NoBrain taxonomyId={taxonomyId} />}
+        </div>
+        <RegionWorld taxonomyId={taxonomyId} className={WORLD_PLACE} />
       </div>
     );
   }
@@ -138,8 +144,9 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
           <RegionWorld
             key="region-world"
             atlasId={hierarchyMeta?.atlasId}
+            taxonomyId={taxonomyId}
             onLeave={world.close}
-            className="absolute inset-x-0 bottom-0 z-30 h-1/2 [--world-fade:0%] [--world-way:to_bottom] lg:inset-y-0 lg:left-1/2 lg:h-auto lg:[--world-fade:14%] lg:[--world-way:to_right]"
+            className={WORLD_PLACE}
           />
         )}
       </AnimatePresence>

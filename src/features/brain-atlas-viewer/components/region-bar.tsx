@@ -1,6 +1,6 @@
 import { ArrowRightOutlined, CloseOutlined } from '@ant-design/icons';
 
-import { WHOLE_BRAIN_COLOR } from '@/features/brain-atlas-viewer/constants';
+import { ANATOMY_ONLY, WHOLE_BRAIN_COLOR } from '@/features/brain-atlas-viewer/constants';
 import { Button } from '@/ui/molecules/button';
 
 import type { Ref } from 'react';
@@ -11,7 +11,7 @@ interface IRegionBarProps {
   exploreRef: Ref<HTMLButtonElement>;
   onLeave?: () => void;
   onExplore: () => void;
-  exploresWhole?: boolean;
+  isAnatomyOnly?: boolean;
 }
 
 export function RegionBar({
@@ -19,7 +19,7 @@ export function RegionBar({
   exploreRef,
   onLeave,
   onExplore,
-  exploresWhole,
+  isAnatomyOnly,
 }: IRegionBarProps) {
   return (
     <div
@@ -46,8 +46,15 @@ export function RegionBar({
         className="ml-2 size-2.5 shrink-0 rounded-full"
         style={{ backgroundColor: onLeave ? region.color : WHOLE_BRAIN_COLOR }}
       />
-      <span className="min-w-0 truncate text-sm font-medium">
-        {onLeave ? region.name : 'Whole brain'}
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-sm font-medium">
+          {onLeave ? region.name : 'Whole brain'}
+        </span>
+        {onLeave && isAnatomyOnly && (
+          <span className="text-xs leading-snug text-(--brain-ink)/75">
+            {ANATOMY_ONLY}. Data is linked to the whole brain.
+          </span>
+        )}
       </span>
       <Button
         ref={exploreRef}
@@ -59,7 +66,7 @@ export function RegionBar({
         className="ml-1 border-transparent bg-(--brain-ink) text-(--brain-pane) hover:bg-(--brain-ink)/85 hover:text-(--brain-pane)"
         onClick={onExplore}
       >
-        {onLeave && (exploresWhole ? 'Explore whole brain' : 'Explore region')}
+        {onLeave && (isAnatomyOnly ? 'Explore whole brain' : 'Explore region')}
         {!onLeave && 'Explore'}
         <ArrowRightOutlined />
       </Button>

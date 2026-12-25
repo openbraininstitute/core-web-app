@@ -14,7 +14,7 @@ import { cn } from '@/utils/css-class';
 import { formatCount } from '@/utils/format';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import type { IRegionDataGroup, IRegionDataType } from '@/features/region-world/types';
+import type { IRegionDataGroup, IRegionDataType, TPlace } from '@/features/region-world/types';
 
 function TypeCard({
   type,
@@ -54,10 +54,21 @@ function TypeCard({
   );
 }
 
-export function RegionData({ regionId, groups }: { regionId: string; groups: IRegionDataGroup[] }) {
-  const [groupKey, setGroupKey] = useState<string>(groups[0]?.key ?? '');
+export function RegionData({
+  regionId,
+  place,
+  groups,
+}: {
+  regionId: string;
+  place: TPlace;
+  groups: IRegionDataGroup[];
+}) {
+  const [groupKey, setGroupKey] = useState<string | null>(null);
   const [chosenType, setChosenType] = useState<TExtendedEntitiesTypeDict | null>(null);
-  const group = groups.find(({ key }) => key === groupKey) ?? groups[0];
+  const group =
+    groups.find(({ key }) => key === groupKey) ??
+    groups.find(({ types }) => !types.every(isCounted) || totalOf(types) > 0) ??
+    groups[0];
   if (!group) return null;
 
   const { filled, empty } = splitByContent(group.types);
@@ -67,7 +78,7 @@ export function RegionData({ regionId, groups }: { regionId: string; groups: IRe
   return (
     <section aria-labelledby="region-world-data" className="flex flex-col gap-4">
       <h2 id="region-world-data" className="text-xl font-semibold text-(--brain-ink)">
-        Data in this region
+        Data in {place}
       </h2>
       <SegmentedTabs
         id="region-world-groups"

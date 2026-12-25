@@ -19,13 +19,15 @@ export function RegionHeader({
   region,
   path,
   facts,
+  note,
   onLeave,
   onTravel,
 }: {
   region: IRegionNode;
   path: IRegionNode[];
   facts: IRegionFact[];
-  onLeave: () => void;
+  note?: string;
+  onLeave?: () => void;
   onTravel: (region: IBrainPart) => void;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -55,17 +57,19 @@ export function RegionHeader({
 
   return (
     <header className="flex flex-col gap-5">
-      <Button
-        type="button"
-        rounded
-        variant="icon"
-        data-testid="region-world-leave"
-        className="self-start border border-(--brain-ink)/20 text-(--brain-ink) hover:bg-(--brain-ink)/10 focus-visible:ring-(--brain-accent)/60"
-        onClick={onLeave}
-      >
-        <ArrowLeftOutlined />
-        Back to the brain
-      </Button>
+      {onLeave && (
+        <Button
+          type="button"
+          rounded
+          variant="icon"
+          data-testid="region-world-leave"
+          className="self-start border border-(--brain-ink)/20 text-(--brain-ink) hover:bg-(--brain-ink)/10 focus-visible:ring-(--brain-accent)/60"
+          onClick={onLeave}
+        >
+          <ArrowLeftOutlined />
+          Back to the brain
+        </Button>
+      )}
 
       <div>
         {path.length > 0 && (
@@ -97,6 +101,9 @@ export function RegionHeader({
           />
           {path.length > 0 ? region.name : 'Whole brain'}
         </h1>
+        {note && (
+          <p className="mt-2 max-w-prose text-base text-pretty text-(--brain-ink)/80">{note}</p>
+        )}
       </div>
 
       {facts.length > 0 && (

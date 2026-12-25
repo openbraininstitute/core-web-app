@@ -11,7 +11,7 @@ import { DATA_SECTION_SCOPE } from '@/constants';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { useFlags } from '@/features/feature-flags';
 import { POINTED_FOR_MS, RECORDS_SHOWN } from '@/features/region-world/constants';
-import { listDataGroups } from '@/features/region-world/helpers';
+import { belongsToRegion, listDataGroups } from '@/features/region-world/helpers';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { buildEntityCountQuery, resolveEntityCount } from '@/ui/segments/explore/browse-link';
 import {
@@ -95,7 +95,7 @@ export function useRegionData({
   hierarchyId: string;
 }): IRegionDataGroup[] {
   const workspace = useWorkspace();
-  const groups = useDataGroups(dataBrowseListingUsesBrainRegionHierarchy);
+  const groups = useDataGroups(belongsToRegion);
   const types = groups.flatMap((group) => group.types.map(({ type }) => type));
 
   const counts = useQueries({
