@@ -54,6 +54,7 @@ export {
 export {
   EntityGroupDict,
   WORKFLOW_SESSION_ID_SEARCH_PARAM,
+  WORKFLOW_WITHIN_REGION_SEARCH_PARAM,
   WorkflowBrowseDefaults,
   WorkflowConfigureRoutingDict,
   WorkflowInitialStageDict,

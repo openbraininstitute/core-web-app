@@ -1,86 +1,55 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useRef } from 'react';
 
-import {
-  makeColor,
-  usePainter,
-  usePainterLoadingListener,
-} from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/hooks';
-import { useAccessToken } from '@/hooks/useAccessToken';
-import { classNames } from '@/util/utils';
+import { DetailLevel } from '@/features/brain-atlas-viewer/constants';
+import { useBrainView } from '@/features/brain-atlas-viewer/hooks/use-brain-view';
+import { WHEEL_ZOOMS } from '@/features/viewer-3d/wheel-zooms';
+import { cn } from '@/utils/css-class';
 
-import type { VisibleRegion } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/types';
+import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brain-region';
+import type { IAppearance, TBrainOrigin } from '@/features/brain-atlas-viewer/types';
 
 import styles from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/brain-atlas-viewer-gltf.module.css';
 
-export type MiniBrainAtlasViewerGltfProps = {
-  atlasId: string;
-  regionId: string;
-  regionName?: string;
+type TMiniBrainAtlasViewerGltfProps = {
+  origin: TBrainOrigin;
+  root: IBrainRegionHierarchy;
   className?: string;
   onLoading?: (loading: boolean) => void;
-  /** above 1 the brain fills more of the canvas */
-  cameraZoom?: number;
-  /** the colour the canvas clears to; navy by default */
   backgroundColor?: string;
+  fills?: boolean;
+  appearance?: IAppearance;
 };
 
 export function MiniBrainAtlasViewerGltf({
-  atlasId,
-  regionId,
-  regionName = 'Brain',
+  origin,
+  root,
   className,
   onLoading,
-  cameraZoom,
   backgroundColor,
-}: MiniBrainAtlasViewerGltfProps) {
-  const accessToken = useAccessToken();
+  fills,
+  appearance,
+}: TMiniBrainAtlasViewerGltfProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const painter = usePainter({
-    loading: false,
-    atlasId,
-    cameraZoom,
-    backgroundColor,
+  const { isUnavailable } = useBrainView({
+    containerRef,
+    origin,
+    root,
+    detail: fills ? DetailLevel.Card : DetailLevel.Preview,
+    background: backgroundColor,
+    fills,
+    appearance,
+    onLoading,
   });
 
-  const regions = useMemo<VisibleRegion[]>(
-    () => [
-      {
-        id: regionId,
-        name: regionName,
-        color: makeColor('#FFFFFF'),
-      },
-    ],
-    [regionId, regionName]
-  );
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!painter || !canvas) return;
-
-    painter.start(canvas);
-
-    return () => {
-      painter.start(null);
-    };
-  }, [painter]);
-
-  usePainterLoadingListener(painter, onLoading);
-
-  useEffect(() => {
-    if (!painter || !accessToken) return;
-
-    void painter.setRegions(regions, accessToken);
-  }, [accessToken, painter, regions]);
+  if (isUnavailable) throw new Error('This browser cannot draw the 3D brain');
 
   return (
     <div
       ref={containerRef}
-      className={classNames(className, styles.brainAtlasViewerGltf, 'h-full w-full')}
-    >
-      <canvas ref={canvasRef} />
-    </div>
+      {...{ [WHEEL_ZOOMS]: '' }}
+      className={cn(className, styles.brainAtlasViewerGltf, 'h-full w-full')}
+    />
   );
 }

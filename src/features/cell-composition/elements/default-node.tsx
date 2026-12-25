@@ -32,7 +32,7 @@ export default function DefaultNode<TNode extends TTreeNode>({
       tabIndex={0}
       className={cn(
         'flex min-w-0 flex-1 cursor-default items-center transition-colors duration-200 ease-in-out',
-        'hover:text-primary-1 px-2 py-1 text-white hover:font-bold',
+        'hover:text-(--brain-accent) px-2 py-1 text-(--brain-ink) hover:font-bold',
         figureOutMargin(hasChildren, isExpanded)
       )}
       onClick={onClick}
@@ -57,7 +57,7 @@ export default function DefaultNode<TNode extends TTreeNode>({
                 <CaretRightFilled
                   size={14}
                   className={classNames(
-                    'text-base text-gray-300 transition-transform duration-300 ease-in-out',
+                    'text-base text-(--brain-ink)/75 transition-transform duration-300 ease-in-out',
                     isExpanded ? 'rotate-90' : ''
                   )}
                 />
@@ -67,7 +67,7 @@ export default function DefaultNode<TNode extends TTreeNode>({
         </div>
         {hasChildren && isExpanded && (
           <div
-            className="text-primary-3 mt-2 text-sm font-light! uppercase"
+            className="text-(--brain-accent) mt-2 text-sm font-light! uppercase"
             style={{ marginLeft: indentation?.size || 18 }}
           >
             E-Types

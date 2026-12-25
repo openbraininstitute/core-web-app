@@ -24,6 +24,9 @@ const HELD: Readonly<Partial<Record<string, AssetLabel>>> = {
   [EntityTypeDict.SimulatableExtracellularRecordingArray]: AssetLabel.electrode_array_image,
 };
 
+export const showsThumbnail = (type?: string): boolean =>
+  isNotNil(type) && (DRAWN.has(type) || isNotNil(HELD[type]));
+
 /** Null when the entity has no picture, so the card asks nothing and keeps no space for one. */
 export function thumbnailSourceOf(entity: IEntity): TThumbnailSource | null {
   const { type, assets = [] } = entity;

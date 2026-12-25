@@ -1,19 +1,22 @@
 import { FullscreenExitOutlined, FullscreenOutlined } from '@ant-design/icons';
 
+import { CornerButton } from '@/features/brain-atlas-viewer/components/corner-button';
+
 interface FullScreenProps {
   isFullScreen: boolean;
   onToggle: () => void;
 }
 
 export function FullScreen({ isFullScreen, onToggle }: FullScreenProps) {
+  const Icon = isFullScreen ? FullscreenExitOutlined : FullscreenOutlined;
   return (
-    <div className="hover:text-primary-2 absolute top-4 left-4 z-50 h-8 w-7 cursor-pointer rounded-md p-1 text-white hover:bg-black/10">
-      {isFullScreen ? (
-        <FullscreenExitOutlined className="text-xl" onClick={onToggle} />
-      ) : (
-        <FullscreenOutlined className="text-xl" onClick={onToggle} />
-      )}
-    </div>
+    <CornerButton
+      data-testid="atlas-full-screen"
+      aria-label={isFullScreen ? 'Exit full screen' : 'Full screen'}
+      onClick={onToggle}
+    >
+      <Icon className="text-xl" />
+    </CornerButton>
   );
 }
 

@@ -9,6 +9,7 @@ import type { TWorkflowBrowseConfig } from '@/ui/segments/workflows/browse/brows
 import type { TScanConfigConfigureBinding } from './scan-config-binding';
 
 export const WORKFLOW_SESSION_ID_SEARCH_PARAM = 'session' as const;
+export const WORKFLOW_WITHIN_REGION_SEARCH_PARAM = 'within_region' as const;
 
 export const WorkflowConfigureRoutingDict = {
   Session: 'session',

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ATLAS_ZOOM, morphAtlasOnCompositor } from '@/ui/segments/explore/atlas-morph';
+import { morphAtlasOnCompositor } from '@/ui/segments/explore/atlas-morph';
 
 import type { ViewTransitionInstance } from 'react';
 
@@ -79,7 +79,7 @@ afterEach(() => {
 describe('morphAtlasOnCompositor', () => {
   it('moves the box with a transform only, from the old box to the new one', () => {
     const { instance, box } = morphInstance();
-    morphAtlasOnCompositor(instance, { from: ATLAS_ZOOM.mini, to: ATLAS_ZOOM.full });
+    morphAtlasOnCompositor(instance);
 
     expect(box.keyframes.every((k) => Object.keys(k).join() === 'offset,transform')).toBe(true);
     const [x0, y0, sx0, sy0] = numbers(box.keyframes[0].transform);
@@ -91,7 +91,7 @@ describe('morphAtlasOnCompositor', () => {
 
   it('keeps both brains the same size and undistorted, each true to its own view at its end', () => {
     const { instance, box, scales } = morphInstance();
-    morphAtlasOnCompositor(instance, { from: ATLAS_ZOOM.mini, to: ATLAS_ZOOM.full });
+    morphAtlasOnCompositor(instance);
 
     box.keyframes.forEach((frame, i) => {
       const [, , sx, sy] = numbers(frame.transform);
@@ -100,8 +100,8 @@ describe('morphAtlasOnCompositor', () => {
       // on screen a view scales by the box's scale times its own
       expect(ox * sx).toBeCloseTo(oy * sy);
       expect(nx * sx).toBeCloseTo(ny * sy);
-      // a brain is as tall as its view times its zoom: the mini's and the full's match
-      expect(oy * sy * 140 * ATLAS_ZOOM.mini).toBeCloseTo(ny * sy * 790 * ATLAS_ZOOM.full);
+      // a brain is as tall as its view: the mini's and the full's match
+      expect(oy * sy * 140).toBeCloseTo(ny * sy * 790);
     });
     const [ox0, oy0] = numbers(scales.old[0].transform);
     const [, , sx0, sy0] = numbers(box.keyframes[0].transform);
@@ -111,7 +111,7 @@ describe('morphAtlasOnCompositor', () => {
 
   it('holds the leaving view until the arriving one has drawn, then cross-fades', () => {
     const { instance, scales } = morphInstance();
-    morphAtlasOnCompositor(instance, { from: ATLAS_ZOOM.mini, to: ATLAS_ZOOM.full });
+    morphAtlasOnCompositor(instance);
 
     const early = scales.old.filter((frame) => Number(frame.offset) <= 0.3);
     expect(early.every((frame) => frame.opacity === 1)).toBe(true);
@@ -123,7 +123,7 @@ describe('morphAtlasOnCompositor', () => {
 
   it("leaves the browser's morph to a rotated or scaled box", () => {
     const { instance, box, scales } = morphInstance('matrix(0, 1, -1, 0, 18.5, 88.5)');
-    morphAtlasOnCompositor(instance, { from: ATLAS_ZOOM.mini, to: ATLAS_ZOOM.full });
+    morphAtlasOnCompositor(instance);
 
     expect(box.keyframes[0].width).toBe('329px');
     expect(scales.old).toEqual([{ opacity: 1 }, { opacity: 0 }]);

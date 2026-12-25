@@ -1,0 +1,59 @@
+.pulse {
+  stroke-dasharray: 14 100;
+  stroke-dashoffset: 14;
+  animation: travel 2s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+
+.answer {
+  opacity: 0.25;
+  animation: answer 2s linear infinite;
+}
+
+.spark {
+  animation: spark 2.4s ease-in-out infinite;
+}
+
+@keyframes travel {
+  0% {
+    stroke-dashoffset: 14;
+  }
+  60%,
+  100% {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes answer {
+  0%,
+  52% {
+    opacity: 0.25;
+  }
+  62% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes spark {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse,
+  .answer,
+  .spark {
+    animation: none;
+  }
+
+  .pulse {
+    stroke-dashoffset: -40;
+  }
+}

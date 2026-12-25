@@ -1,5 +1,3 @@
-import { tableFromIPC } from '@apache-arrow/es2015-esm';
-
 import { swrCacheConfig } from '@/api/cache-storage';
 import { AssetContentType } from '@/api/entitycore/types/shared/global';
 import { entityCoreApi } from '@/api/entitycore/utils';
@@ -11,33 +9,13 @@ import { log } from '@/utils/logger';
 import { RegionMeshNotAvailableError } from './errors';
 
 import type { QueryClient } from '@tanstack/react-query';
+import type { IAsset } from '@/api/entitycore/types/shared/global';
+import type { IRegionMeasure } from '@/features/brain-atlas-viewer/types';
 
-const cacheMeshes = new Map<string, Promise<ArrayBuffer>>();
+const isRegionMesh = ({ label, content_type }: IAsset) =>
+  label === 'brain_atlas_region_mesh' && content_type === AssetContentType.gltf_binary;
 
-export async function getCachedBrainRegionMeshArrayBuffer({
-  atlasId,
-  regionId,
-  queryClient,
-}: {
-  regionId: string;
-  atlasId: string;
-  queryClient: QueryClient;
-}): Promise<ArrayBuffer> {
-  const cacheKey = `${atlasId}:${regionId}`;
-  const fromCache = cacheMeshes.get(cacheKey);
-  if (fromCache) return fromCache;
-
-  const promise = getBrainRegionMeshArrayBufferQuery({ atlasId, regionId, queryClient });
-  cacheMeshes.set(cacheKey, promise);
-
-  promise.catch(() => {
-    cacheMeshes.delete(cacheKey);
-  });
-
-  return promise;
-}
-
-async function getBrainRegionMeshArrayBufferQuery({
+export async function getBrainRegionMeshArrayBuffer({
   atlasId,
   regionId,
   queryClient,
@@ -46,32 +24,11 @@ async function getBrainRegionMeshArrayBufferQuery({
   regionId: string;
   queryClient: QueryClient;
 }): Promise<ArrayBuffer> {
-  log('info', '[GetBrainRegionMeshArrayBufferQuery]', {
+  log('info', '[GetBrainRegionMeshArrayBuffer]', {
     atlasId,
     regionId,
   });
-  const atlas = await getAtlas({ atlasId, queryClient });
-  const entity = atlas.data.find((elem) => elem.brain_region_id === regionId);
-  if (!entity) {
-    throw new RegionMeshNotAvailableError(
-      regionId,
-      atlasId,
-      `Unable to find region "${regionId}" in current Atlas ${atlasId}!`
-    );
-  }
-
-  const contentType = AssetContentType.gltf_binary;
-  // const contentType = 'application/obj';
-  const asset = entity.assets.find(
-    (elem) => elem.label === 'brain_atlas_region_mesh' && elem.content_type === contentType
-  );
-  if (!asset) {
-    throw new RegionMeshNotAvailableError(
-      regionId,
-      atlasId,
-      `Unable to find entity "brain_atlas_region_mesh" of type "${contentType}" for entity "${entity.id}" (region "${regionId}")!`
-    );
-  }
+  const { entity, asset } = await findRegionMesh({ atlasId, regionId, queryClient });
 
   const time = performance.now();
   const api = await entityCoreApi();
@@ -89,42 +46,71 @@ async function getBrainRegionMeshArrayBufferQuery({
   return mesh;
 }
 
+async function findRegionMesh({
+  atlasId,
+  regionId,
+  queryClient,
+}: {
+  atlasId: string;
+  regionId: string;
+  queryClient: QueryClient;
+}) {
+  const atlas = await getAtlas({ atlasId, queryClient });
+  const entity = atlas.data.find((elem) => elem.brain_region_id === regionId);
+  if (!entity) {
+    throw new RegionMeshNotAvailableError(
+      regionId,
+      atlasId,
+      `Unable to find region "${regionId}" in current Atlas ${atlasId}!`
+    );
+  }
+
+  const asset = entity.assets.find(isRegionMesh);
+  if (!asset) {
+    throw new RegionMeshNotAvailableError(
+      regionId,
+      atlasId,
+      `Unable to find entity "brain_atlas_region_mesh" of type "${AssetContentType.gltf_binary}" for entity "${entity.id}" (region "${regionId}")!`
+    );
+  }
+  return { entity, asset };
+}
+
+export async function getRegionMeshId(options: {
+  atlasId: string;
+  regionId: string;
+  queryClient: QueryClient;
+}): Promise<string> {
+  const { asset } = await findRegionMesh(options);
+  return asset.id;
+}
+
 async function getAtlas({ atlasId, queryClient }: { atlasId: string; queryClient: QueryClient }) {
   return ensureBrainRegionAtlasData(queryClient, atlasId);
 }
 
-const cachePointClouds = new Map<number, Promise<Float32Array>>();
-
-export async function getPointCouldData(annotationValue: number, accessToken: string) {
-  const fromCache = cachePointClouds.get(annotationValue);
-  if (fromCache) return fromCache;
-
-  const promise = actualGetPointCouldData(annotationValue, accessToken);
-  cachePointClouds.set(annotationValue, promise);
-
-  // Evict from cache on failure so retries can succeed
-  promise.catch(() => {
-    cachePointClouds.delete(annotationValue);
-  });
-
-  return promise;
-}
-
-async function actualGetPointCouldData(annotationValue: number, accessToken: string) {
-  const rawData = await fetchPointCloud(
+export function getCellsArrayBuffer(
+  annotationValue: number,
+  accessToken: string
+): Promise<ArrayBuffer> {
+  return fetchPointCloud(
     { circuitId: config.LEGACY_DEFAULT_CIRCUIT_ID || '', annotationValue },
     accessToken
   );
-  const table = tableFromIPC(rawData);
-  const array = table.toArray();
-  const dataPoint = new Float32Array(array.length * 4);
-  let index = 0;
-  for (const dataStr of array) {
-    const data = JSON.parse(dataStr);
-    dataPoint[index++] = data.x;
-    dataPoint[index++] = data.y;
-    dataPoint[index++] = data.z;
-    dataPoint[index++] = 100;
-  }
-  return dataPoint;
+}
+
+export async function getRegionMeasures({
+  atlasId,
+  queryClient,
+}: {
+  atlasId: string;
+  queryClient: QueryClient;
+}): Promise<Map<string, IRegionMeasure>> {
+  const atlas = await getAtlas({ atlasId, queryClient });
+  return new Map(
+    atlas.data.map(({ brain_region_id, assets, volume }) => [
+      brain_region_id,
+      { bytes: assets.find(isRegionMesh)?.size ?? 0, volume: volume ?? 0 },
+    ])
+  );
 }

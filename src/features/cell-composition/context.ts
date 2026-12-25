@@ -24,7 +24,7 @@ import type { WorkspaceContext } from '@/types/common';
 
 const defaultCellCompositionName = 'Cell Composition from Blue Brain Atlas';
 
-const useCellCompositionSummaryQuery = () => {
+export const useCellCompositionSummaryQuery = ({ enabled = true }: { enabled?: boolean } = {}) => {
   const {
     data: cellComposition,
     error: summaryError,
@@ -35,6 +35,7 @@ const useCellCompositionSummaryQuery = () => {
       getCellCompositions({
         filters: { name: defaultCellCompositionName },
       }),
+    enabled,
     refetchOnWindowFocus: false,
     staleTime: Infinity,
     select: (data) => data.data,
