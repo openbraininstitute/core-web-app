@@ -214,7 +214,7 @@ export function BrainAtlasViewerGltf({
       {!compact && (
         <>
           <div
-            className="@container/controls pointer-events-none absolute top-3 left-3 z-20 flex items-start justify-between gap-3 pl-10 *:pointer-events-auto"
+            className="@container/controls pointer-events-none absolute top-3 left-3 z-20 flex items-start justify-between gap-3 pl-(--brain-corner) *:pointer-events-auto"
             style={{ right: `calc(${isWorldOpen ? x * 100 : 0}% + 0.75rem)` }}
           >
             {!(stored && isWorldOpen) && (

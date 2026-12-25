@@ -229,6 +229,8 @@ export const PART_BUDGET: Record<TDetailLevel, IPartBudget> = {
   [DetailLevel.Card]: { parts: 24, bytes: 2_500_000 },
 };
 
+export const DATA_MENU_ID = 'explore-left-menu';
+
 export const EMPTY_MESH_BYTES = 512;
 
 export const CHILDREN_COVERAGE = 0.5;

@@ -60,6 +60,8 @@ const NEAREST = 0.25;
 const FARTHEST = 1.7;
 const WHOLE = 1.05;
 const SOLID_GLASS = 0.4;
+const RESIZE_SETTLES_MS = 150;
+const canvasSize = new THREE.Vector2();
 const SPANNING_RADIUS = 0.85;
 const CLICK_PX = 5;
 const HOVER_EVERY_MS = 60;
@@ -232,7 +234,7 @@ export class BrainView extends SceneView {
 
   private hasDrawnShell = false;
 
-  private isTurned = false;
+  private held: (() => TCameraPose) | null = () => this.restPose();
 
   constructor(
     container: HTMLElement,
@@ -410,17 +412,25 @@ export class BrainView extends SceneView {
     if (this.settled) this.fly(1900, world ? -0.35 : 0.25);
   }
 
+  override setSpin(on: boolean) {
+    if (on) this.held = null;
+    super.setSpin(on);
+  }
+
   resetCamera() {
+    this.held = () => this.restPose();
     this.flyTo(this.restPose(), undefined, this.isStill ? 1 : 700);
   }
 
   showWhole() {
+    this.held = () => this.wholePose();
     const pose = this.wholePose();
     this.controls.maxDistance = Math.max(this.controls.maxDistance, pose.distance);
     this.flyTo(pose, undefined, this.isStill ? 1 : 900);
   }
 
   lookFrom(angle: TBrainAngle) {
+    this.held = null;
     const { eye, up, away } = BRAIN_ANGLES[angle];
     const rest = this.restPose();
     const orientation = orientationFrom(new THREE.Vector3(...eye), new THREE.Vector3(...up));
@@ -452,13 +462,17 @@ export class BrainView extends SceneView {
   }
 
   protected override sizeStage(width: number, height: number) {
-    this.renderer.setSize(width, height, false);
     this.stage?.setSize(width, height);
     this.fitLens();
+    if (!this.hasDrawnShell) return;
+    this.tweens.forget('size');
+    this.tweens.to('size', { from: 0, to: 1, ms: RESIZE_SETTLES_MS, apply: () => {} });
   }
 
   protected override frameChanged() {
-    if (this.outline && !this.isTurned) this.setCamera(this.restPose());
+    if (!this.held) return;
+    const pose = this.held();
+    if (!this.retarget(pose)) this.setCamera(pose);
   }
 
   protected override animate(loop: (() => void) | null) {
@@ -483,6 +497,10 @@ export class BrainView extends SceneView {
   }
 
   private paintStage(moving: boolean, ratio: number) {
+    this.renderer.getSize(canvasSize);
+    if (canvasSize.x !== this.width || canvasSize.y !== this.height) {
+      this.renderer.setSize(this.width, this.height, false);
+    }
     this.setDetail(moving && this.motionLevel >= 1);
     this.stage.draw(
       {
@@ -764,6 +782,7 @@ export class BrainView extends SceneView {
   }
 
   private fly(least = 900, lift?: number) {
+    this.held = () => this.restPose();
     const rest = this.restPose();
     const camera = this.camera;
     const turned = camera.quaternion.angleTo(rest.orientation);
@@ -1029,7 +1048,7 @@ export class BrainView extends SceneView {
   }
 
   private onGesture = () => {
-    this.isTurned = true;
+    this.held = null;
     this.options.onCameraMove();
   };
 

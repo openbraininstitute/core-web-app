@@ -11,6 +11,7 @@ import { match } from 'ts-pattern';
 import { Loader } from '@/components/loader';
 import { AllSpeciesAtlasGrid } from '@/features/brain-atlas-viewer/all-species/all-species-atlas-grid';
 import { BrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf';
+import { DataMenuToggle } from '@/features/brain-atlas-viewer/components/data-menu-toggle';
 import { NoBrain } from '@/features/brain-atlas-viewer/components/no-brain';
 import { FullScreen } from '@/features/brain-atlas-viewer/full-screen';
 import { useRegionWorld } from '@/features/brain-atlas-viewer/hooks/use-region-world';
@@ -137,9 +138,16 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
       )}
     >
       <div
-        className={cn('relative min-h-0 w-full', hasChart ? 'h-1/2 lg:h-full lg:flex-2' : 'h-full')}
+        className={cn(
+          'relative min-h-0 w-full',
+          isFullScreen ? '[--brain-corner:2.5rem]' : '[--brain-corner:5rem]',
+          hasChart ? 'h-1/2 lg:h-full lg:flex-2' : 'h-full'
+        )}
       >
-        <FullScreen isFullScreen={isFullScreen} onToggle={handleFullScreenToggle} />
+        <div className="absolute top-4 left-3 z-50 flex gap-2">
+          <FullScreen isFullScreen={isFullScreen} onToggle={handleFullScreenToggle} />
+          <DataMenuToggle className={cn(isFullScreen && 'hidden')} />
+        </div>
         {atlasViewer}
       </div>
       {hasChart && (

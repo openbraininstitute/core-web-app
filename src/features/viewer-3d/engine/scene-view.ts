@@ -658,6 +658,13 @@ export abstract class SceneView implements ViewControls {
     this.invalidate();
   }
 
+  /** Has a flight under way end at another pose; false where the camera is not flying. */
+  protected retarget(to: TCameraPose): boolean {
+    if (!this.flight) return false;
+    this.flight.to = to;
+    return true;
+  }
+
   /** The camera's orientation now and whenever it turns. */
   onViewChange(listener: (orientation: Readonly<THREE.Quaternion>) => void): () => void {
     this.viewListeners.add(listener);
