@@ -190,10 +190,7 @@ export function RegionWorld({
         initial="hidden"
         animate="shown"
         exit="gone"
-        className={cn(
-          '@container/world scroll-pt-16 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]',
-          className
-        )}
+        className={cn('@container/world flex flex-col', className)}
         style={{
           backgroundImage: accent
             ? `linear-gradient(var(--world-way), transparent, color-mix(in oklab, ${accent} var(--brain-tint), var(--brain-pane)) var(--world-fade))`
@@ -206,24 +203,26 @@ export function RegionWorld({
             rounded
             variant="icon"
             data-testid="region-world-leave"
-            className={cn(MENU_TRIGGER, 'sticky top-3 z-10 mt-3 ml-6 pr-4 lg:ml-16')}
+            className={cn(MENU_TRIGGER, 'mt-3 ml-6 shrink-0 self-start pr-4 lg:ml-16')}
             onClick={onLeave}
           >
             <ArrowLeftOutlined />
             Back to the brain
           </Button>
         )}
-        {tree && region && (
-          <RegionContent
-            key={region.id}
-            region={region}
-            hierarchyId={workspaceHierarchyId}
-            path={ancestorsOf(tree, region.id)}
-            facts={factsOf(region, !!atlasId, regionValues)}
-            taxonomyId={taxonomyId}
-            onTravel={travel}
-          />
-        )}
+        <div className="min-h-0 flex-1 scroll-pt-5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [mask-image:linear-gradient(transparent,black_1.25rem)]">
+          {tree && region && (
+            <RegionContent
+              key={region.id}
+              region={region}
+              hierarchyId={workspaceHierarchyId}
+              path={ancestorsOf(tree, region.id)}
+              facts={factsOf(region, !!atlasId, regionValues)}
+              taxonomyId={taxonomyId}
+              onTravel={travel}
+            />
+          )}
+        </div>
       </motion.section>
     </MotionConfig>
   );
