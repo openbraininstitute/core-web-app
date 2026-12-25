@@ -38,6 +38,7 @@ export interface IBackgroundSettings {
   about: string;
   backdrop: string | null;
   isFrosted: boolean;
+  isNeutral: boolean;
   surface: string;
 }
 

@@ -181,6 +181,7 @@ export const BACKGROUNDS: Record<TBrainBackground, IBackgroundSettings> = {
     about: 'Bright frosted glass',
     backdrop: '#F7F9FC',
     isFrosted: true,
+    isNeutral: false,
     surface: cn(FROSTED, '[--brain-backdrop:#f7f9fc]'),
   },
   [BrainBackground.Black]: {
@@ -188,13 +189,18 @@ export const BACKGROUNDS: Record<TBrainBackground, IBackgroundSettings> = {
     about: 'Neutral and dark',
     backdrop: '#0B0C0E',
     isFrosted: false,
-    surface: cn(DARK, '[--brain-pane:var(--color-neutral-6)] [--brain-backdrop:#0b0c0e]'),
+    isNeutral: true,
+    surface: cn(
+      DARK,
+      '[--brain-pane:var(--color-neutral-6)] [--brain-backdrop:#0b0c0e] [--brain-tint:0%]'
+    ),
   },
   [BrainBackground.Blue]: {
     name: 'Blue',
     about: 'Deep navy',
     backdrop: null,
     isFrosted: false,
+    isNeutral: false,
     surface: cn(
       DARK,
       '[--brain-pane:var(--color-primary-10)] [--brain-backdrop:var(--color-primary-9)]'

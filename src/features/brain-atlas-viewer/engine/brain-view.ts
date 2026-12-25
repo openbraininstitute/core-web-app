@@ -599,7 +599,7 @@ export class BrainView extends SceneView {
     const { look, background } = this.appearance;
     const own = look.backdrop ?? this.options.background;
     const color = new THREE.Color(look.ink === 0 ? (background.backdrop ?? own) : own);
-    if (this.world && look.ink === 0) {
+    if (this.world && look.ink === 0 && !background.isNeutral) {
       const tint = vivid(this.world.color);
       if (background.isFrosted) color.lerp(tint, WORLD.frost);
       else color.lerp(tint.multiplyScalar(WORLD.light), WORLD.tint);
