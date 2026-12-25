@@ -539,7 +539,7 @@ export class BrainView extends SceneView {
     const { look, colors } = this.appearance;
     const withCells = !!this.settled?.hasCells && look.cells && !colors;
     const hemisphere =
-      look.xray || this.options.presentation.isSolid
+      look.xray || this.options.presentation.isSolid || this.options.fills
         ? Hemisphere.Closed
         : chooseHemisphere(
             this.parts.map((drawn) => drawn.outerness),
@@ -890,7 +890,8 @@ export class BrainView extends SceneView {
     if (!shell) return;
     this.glassOn = on;
     const { glass } = this.appearance.look;
-    const strength = glass * (on ? 1 : SOLID_GLASS) * (this.world ? 0.3 : 1);
+    const isCovered = on && this.options.fills;
+    const strength = isCovered ? 0 : glass * (on ? 1 : SOLID_GLASS) * (this.world ? 0.3 : 1);
     this.fade('glass', 0, strength, ms, (value) => {
       this.glassUniforms.uStrength.value = value;
       shell.glass.visible = value > 0;

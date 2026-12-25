@@ -65,9 +65,20 @@ describe('stored brains', () => {
     ).toBeNull();
   });
 
+  it.each([
+    'homo-sapiens',
+    'mus-musculus',
+    'rattus-norvegicus',
+  ])('gives the card of %s every part of the atlas in its colour', (name) => {
+    const colorsOf = (file: string) => open(file).parts.map(({ id, color }) => ({ id, color }));
+    const card = colorsOf(`${name}-card.brain`);
+    expect(card.length).toBeGreaterThan(40);
+    expect(card).toEqual(colorsOf(`${name}.brain`));
+  });
+
   it('has files for the atlases it knows and none for a newer one', () => {
-    const { full = '', preview = '', cells = {} } = atlasFilesOf(MOUSE_ATLAS) ?? {};
-    for (const file of [full, preview, ...Object.values(cells)]) {
+    const { full = '', preview = '', card = '', cells = {} } = atlasFilesOf(MOUSE_ATLAS) ?? {};
+    for (const file of [full, preview, card, ...Object.values(cells)]) {
       expect(read(file).byteLength).toBeGreaterThan(0);
     }
     expect(atlasFilesOf('another-atlas')).toBeNull();

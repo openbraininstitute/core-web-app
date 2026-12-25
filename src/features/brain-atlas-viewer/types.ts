@@ -94,6 +94,7 @@ export type TBrainOrigin =
 export interface IAtlasFiles {
   full: string;
   preview: string;
+  card: string;
   cells?: Readonly<Record<string, string>>;
 }
 

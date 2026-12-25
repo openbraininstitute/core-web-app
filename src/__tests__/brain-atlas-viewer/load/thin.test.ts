@@ -3,7 +3,7 @@ import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildSurface } from '@/features/brain-atlas-viewer/load/surface';
-import { thinSurface } from '@/features/brain-atlas-viewer/load/thin';
+import { lightSurface, thinSurface } from '@/features/brain-atlas-viewer/load/thin';
 
 const ROWS = 80;
 const COLUMNS = 160;
@@ -28,11 +28,11 @@ function sphere() {
   return { positions, indices: Uint32Array.from(indices) };
 }
 
-describe('thinSurface', () => {
-  beforeAll(async () => {
-    await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready]);
-  });
+beforeAll(async () => {
+  await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready]);
+});
 
+describe('thinSurface', () => {
   it('keeps the shape with far fewer triangles, in a fine and a coarse level', () => {
     const whole = buildSurface(sphere(), 0);
     const thin = thinSurface(whole, { simplifier: MeshoptSimplifier, encoder: MeshoptEncoder });
@@ -45,6 +45,21 @@ describe('thinSurface', () => {
     expect(thin.normals).toHaveLength(4 * vertices);
     for (let i = 0; i < thin.positions.length; i += 3) {
       expect(Math.hypot(...thin.positions.subarray(i, i + 3))).toBeCloseTo(1, 2);
+    }
+  });
+});
+
+describe('lightSurface', () => {
+  it('keeps the shape of a finished surface in one lighter level', () => {
+    const tools = { simplifier: MeshoptSimplifier, encoder: MeshoptEncoder };
+    const thin = thinSurface(buildSurface(sphere(), 0), tools);
+    const light = lightSurface(thin, tools);
+
+    expect(light.fine).toBeGreaterThan(0);
+    expect(light.fine).toBeLessThan(thin.fine);
+    expect(light.indices).toHaveLength(light.fine);
+    for (let i = 0; i < light.positions.length; i += 3) {
+      expect(Math.hypot(...light.positions.subarray(i, i + 3))).toBeCloseTo(1, 2);
     }
   });
 });

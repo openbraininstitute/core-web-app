@@ -66,6 +66,7 @@ export function brainOriginOf(hierarchy?: {
 const atlasFiles = (name: string): IAtlasFiles => ({
   full: `/images/species-brains/${name}.brain`,
   preview: `/images/species-brains/${name}-preview.brain`,
+  card: `/images/species-brains/${name}-card.brain`,
 });
 
 const ATLAS_FILES: Partial<Record<string, IAtlasFiles>> = {

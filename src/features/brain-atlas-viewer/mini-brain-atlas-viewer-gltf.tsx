@@ -36,7 +36,7 @@ export function MiniBrainAtlasViewerGltf({
     containerRef,
     origin,
     root,
-    detail: DetailLevel.Preview,
+    detail: fills ? DetailLevel.Card : DetailLevel.Preview,
     background: backgroundColor,
     fills,
     appearance,

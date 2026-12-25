@@ -16,7 +16,7 @@ import type {
   TRegionMetric,
 } from '@/features/brain-atlas-viewer/types';
 
-export const DetailLevel = { Full: 'full', Preview: 'preview' } as const;
+export const DetailLevel = { Full: 'full', Preview: 'preview', Card: 'card' } as const;
 
 export const Hemisphere = { Closed: 'closed', Outer: 'outer', All: 'all' } as const;
 
@@ -226,6 +226,7 @@ export const BRAIN_ANGLES: Record<TBrainAngle, IBrainAngleSettings> = {
 export const PART_BUDGET: Record<TDetailLevel, IPartBudget> = {
   [DetailLevel.Full]: { parts: 72, bytes: 21_000_000 },
   [DetailLevel.Preview]: { parts: 24, bytes: 2_500_000 },
+  [DetailLevel.Card]: { parts: 24, bytes: 2_500_000 },
 };
 
 export const EMPTY_MESH_BYTES = 512;

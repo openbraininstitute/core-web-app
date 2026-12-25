@@ -17,14 +17,11 @@ import { useWorkspaceHierarchyRegistry } from '@/features/brain-region-hierarchy
 import { Button } from '@/ui/molecules/button';
 import { cn } from '@/utils/css-class';
 
-import type { IAppearance } from '@/features/brain-atlas-viewer/types';
-
 type AllSpeciesAtlasCardProps = {
   hierarchy: SpeciesRuntimeHierarchy;
-  appearance?: IAppearance;
 };
 
-export function AllSpeciesAtlasCard({ hierarchy, appearance }: AllSpeciesAtlasCardProps) {
+export function AllSpeciesAtlasCard({ hierarchy }: AllSpeciesAtlasCardProps) {
   const { species } = hierarchy;
   const preview = resolveSpeciesAtlasPreview(hierarchy);
   const { changeBulkStoreHierarchySpecies } = useWorkspaceHierarchyRegistry();
@@ -60,7 +57,6 @@ export function AllSpeciesAtlasCard({ hierarchy, appearance }: AllSpeciesAtlasCa
           hierarchyId={hierarchy.id}
           preview={preview}
           speciesName={species.name}
-          appearance={appearance}
         />
       </div>
 

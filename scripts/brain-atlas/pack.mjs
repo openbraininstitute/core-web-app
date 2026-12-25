@@ -82,16 +82,15 @@ try {
   const { createBrainApi, readCells } = await vite.ssrLoadModule(`${FEATURE}/load/brain-api.ts`);
   const { splatCells } = await vite.ssrLoadModule(`${FEATURE}/load/cells.ts`);
   const { packBrain, packCells } = await vite.ssrLoadModule(`${FEATURE}/load/pack.ts`);
+  const { lightSurface } = await vite.ssrLoadModule(`${FEATURE}/load/thin.ts`);
   const { chooseParts, colorsByAcronym, findRegion, toRegionNode } = await vite.ssrLoadModule(
     `${FEATURE}/helpers.ts`
   );
   const { ATLAS_PRESENTATIONS, PART_BUDGET } = await vite.ssrLoadModule(`${FEATURE}/constants.ts`);
 
   await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready]);
-  const api = createBrainApi(loadDraco, async () => ({
-    simplifier: MeshoptSimplifier,
-    encoder: MeshoptEncoder,
-  }));
+  const tools = { simplifier: MeshoptSimplifier, encoder: MeshoptEncoder };
+  const api = createBrainApi(loadDraco, async () => tools);
 
   const hierarchies = await getAll('/brain-region-hierarchy');
   const hierarchy = hierarchies.find(({ species }) => species?.taxonomy_id === taxonomyId);
@@ -146,6 +145,15 @@ try {
       return { ...part, acronym, volume, surface: surfaces.get(part.id) };
     });
     write(`${name}${suffix}.brain`, packBrain({ placement, shell, parts }, MeshoptEncoder));
+    if (level === 'full') {
+      const light = (surface) => (parts.length > 0 ? lightSurface(surface, tools) : surface);
+      const card = {
+        placement,
+        shell: light(shell),
+        parts: parts.map((part) => ({ ...part, surface: light(part.surface) })),
+      };
+      write(`${name}-card.brain`, packBrain(card, MeshoptEncoder));
+    }
   }
 
   for (const regionId of CELL_API_URL && CIRCUIT_ID ? cellRegionIds : []) {
