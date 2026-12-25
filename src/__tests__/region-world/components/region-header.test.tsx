@@ -6,12 +6,13 @@ import { pointedRegionAtom, regionUnderMouseAtom } from '@/features/brain-atlas-
 import { RegionHeader } from '@/features/region-world/components/region-header';
 
 import type { IRegionNode } from '@/features/brain-atlas-viewer/types';
+import type { IRegionFact } from '@/features/region-world/types';
 
 function region(id: string, children: IRegionNode[] = []): IRegionNode {
   return { id, name: id, acronym: id, color: '#ff0000', annotation: 0, children };
 }
 
-function show() {
+function show(facts: IRegionFact[] = []) {
   const store = createStore();
   const onTravel = vi.fn();
   const view = render(
@@ -22,8 +23,7 @@ function show() {
           region('insula'),
         ])}
         path={[]}
-        facts={[]}
-        onLeave={vi.fn()}
+        facts={facts}
         onTravel={onTravel}
       />
     </Provider>
@@ -99,5 +99,24 @@ describe('RegionHeader', () => {
 
     enter('frontal lobe');
     expect(list.scrollTop).toBe(28);
+  });
+
+  it('keeps the place of a fact while it loads and when it has no value', () => {
+    show([
+      { label: 'of the brain', value: '2%' },
+      { label: 'neurons' },
+      { label: 'neurons per mm³', value: null },
+    ]);
+
+    expect(screen.getAllByRole('term').map(({ textContent }) => textContent)).toEqual([
+      'of the brain',
+      'neurons',
+      'neurons per mm³',
+    ]);
+    expect(screen.getAllByRole('definition').map(({ textContent }) => textContent)).toEqual([
+      '2%',
+      '',
+      '–',
+    ]);
   });
 });

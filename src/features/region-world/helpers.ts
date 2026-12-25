@@ -1,3 +1,5 @@
+import { maxBy } from 'es-toolkit';
+
 import {
   dataBrowseListingUsesBrainRegionHierarchy,
   ExtendedEntitiesTypeDict,
@@ -76,14 +78,11 @@ export const isCounted = ({ count }: IRegionDataType) => count !== undefined;
 export const hasNoData = (groups: IRegionDataGroup[]) =>
   groups.every(({ types }) => types.every(({ count }) => count === 0));
 
-export function splitByContent(types: IRegionDataType[]): {
-  filled: IRegionDataType[];
-  empty: IRegionDataType[];
-} {
-  const empty = types.filter(({ count }) => count === 0);
-  const filled = types.filter(({ count }) => count !== 0);
-  return {
-    filled: types.every(isCounted) ? filled.sort((a, b) => countOf(b) - countOf(a)) : filled,
-    empty,
-  };
-}
+export const isAllCounted = (groups: IRegionDataGroup[]) =>
+  groups.every(({ types }) => types.every(isCounted));
+
+export const fullestOf = (types: IRegionDataType[]) =>
+  maxBy(
+    types.filter(({ count }) => count !== 0),
+    countOf
+  );

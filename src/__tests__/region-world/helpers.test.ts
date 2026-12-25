@@ -4,10 +4,10 @@ import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity
 import { defaultFlags } from '@/features/feature-flags/config';
 import {
   belongsToRegion,
+  fullestOf,
   hasNoData,
   listDataGroups,
   listStarts,
-  splitByContent,
   totalOf,
 } from '@/features/region-world/helpers';
 
@@ -15,7 +15,6 @@ import type { IRegionDataGroup, IRegionDataType } from '@/features/region-world/
 
 const type = (title: string, count?: number | null) =>
   ({ type: title, title, count }) as unknown as IRegionDataType;
-const titles = (types: IRegionDataType[]) => types.map(({ title }) => title);
 
 describe('listDataGroups', () => {
   it('leaves out a category with no type of the region', () => {
@@ -66,18 +65,17 @@ describe('listStarts', () => {
   });
 });
 
-describe('splitByContent', () => {
-  it('puts the fullest type first and the empty ones apart', () => {
-    const { filled, empty } = splitByContent([type('a', 2), type('b', 0), type('c', 9)]);
-    expect(titles(filled)).toEqual(['c', 'a']);
-    expect(titles(empty)).toEqual(['b']);
+describe('fullestOf', () => {
+  it('finds the type with the most records', () => {
+    expect(fullestOf([type('a', 2), type('b', 0), type('c', 9)])?.title).toBe('c');
   });
 
-  it('keeps the order while a count is on its way', () => {
-    const { filled } = splitByContent([type('a', 2), type('b'), type('c', 9)]);
-    expect(titles(filled)).toEqual(['a', 'b', 'c']);
+  it('finds nothing when every type is empty', () => {
+    expect(fullestOf([type('a', 0), type('b', 0)])).toBeUndefined();
   });
+});
 
+describe('totalOf', () => {
   it('counts a type that failed as nothing', () => {
     expect(totalOf([type('a', 2), type('b', null)])).toBe(2);
   });

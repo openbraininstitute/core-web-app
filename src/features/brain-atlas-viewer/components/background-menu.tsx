@@ -24,7 +24,7 @@ export function BackgroundMenu() {
       name="Background"
       swatch={SWATCHES[name]}
       testId="brain-background-menu"
-      labelClassName="@4xl/brain:inline"
+      labelClassName="@min-[52rem]/controls:inline"
       className="w-64"
     >
       <GlassMenuGroup id="brain-background-title" title="Background">

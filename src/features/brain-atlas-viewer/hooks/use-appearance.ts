@@ -3,13 +3,7 @@ import { useMemo } from 'react';
 import { match } from 'ts-pattern';
 
 import { regionMetricAtom } from '@/features/brain-atlas-viewer/atoms';
-import {
-  BrainLook,
-  DEFAULT_BRAIN_LOOK,
-  LOOKS,
-  METRICS,
-  RegionMetric,
-} from '@/features/brain-atlas-viewer/constants';
+import { LOOKS, METRICS, RegionMetric } from '@/features/brain-atlas-viewer/constants';
 import { colorScale } from '@/features/brain-atlas-viewer/helpers';
 import { useBrainBackground } from '@/features/brain-atlas-viewer/hooks/use-brain-background';
 import { useBrainLook } from '@/features/brain-atlas-viewer/hooks/use-brain-look';
@@ -27,9 +21,8 @@ const valuesOf = (values: IRegionValues | null, metric: TRegionMetric) =>
     .with(RegionMetric.Density, () => values?.densities ?? null)
     .exhaustive();
 
-export function useAppearance(values: IRegionValues | null, isInWorld: boolean) {
-  const { name: chosenLook } = useBrainLook();
-  const look = isInWorld && chosenLook === BrainLook.Print ? DEFAULT_BRAIN_LOOK : chosenLook;
+export function useAppearance(values: IRegionValues | null) {
+  const { name: look } = useBrainLook();
   const metric = useAtomValue(regionMetricAtom);
   const { settings: background } = useBrainBackground();
 

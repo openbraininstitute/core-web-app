@@ -21,6 +21,11 @@ export interface IRegionDataGroup {
   types: IRegionDataType[];
 }
 
+export interface IRegionFact {
+  label: string;
+  value?: string | null;
+}
+
 export interface IRegionInput {
   type: TExtendedEntitiesTypeDict;
   filters?: Record<string, unknown>;

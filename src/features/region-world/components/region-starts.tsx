@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowRightOutlined, LoadingOutlined } from '@ant-design/icons';
-import { groupBy, sortBy } from 'es-toolkit';
+import { groupBy } from 'es-toolkit';
 import { match } from 'ts-pattern';
 
 import { START_ACTIVITIES } from '@/features/region-world/constants';
@@ -25,9 +25,7 @@ const stateOf = (shown: TShownStart, place: TPlace) =>
 
 export function RegionStarts({ regionId, place }: { regionId: string; place: TPlace }) {
   const { starts, start } = useRegionStarts({ regionId });
-  const isCounted = starts.every(({ isCounting }) => !isCounting);
-  const ordered = isCounted ? sortBy(starts, [({ isReady }) => !isReady]) : starts;
-  const byActivity = groupBy(ordered, ({ start: { activity } }) => activity);
+  const byActivity = groupBy(starts, ({ start: { activity } }) => activity);
 
   return (
     <section aria-labelledby="region-world-starts" className="flex flex-col gap-4">

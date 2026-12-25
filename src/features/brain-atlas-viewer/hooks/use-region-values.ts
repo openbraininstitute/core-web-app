@@ -33,13 +33,15 @@ export function useRegionValues({
   const { toColor } = useBrainLook();
   const hasNeurons = withNeurons && atlasId === config.MOUSE_ATLAS__ID;
   const brain = useStoredBrain(stored);
-  const { data: serverMeasures } = useQuery({
+  const { data: serverMeasures, isLoading: isMeasuring } = useQuery({
     queryKey: keyBuilderAtlas.measures(atlasId ?? ''),
     queryFn: () => getRegionMeasures({ atlasId: atlasId ?? '', queryClient }),
     enabled: !!atlasId,
     staleTime: Infinity,
   });
-  const { result: composition } = useCellCompositionSummaryQuery({ enabled: hasNeurons });
+  const { result: composition, loading: isCounting } = useCellCompositionSummaryQuery({
+    enabled: hasNeurons,
+  });
 
   const measures = useMemo(
     () => (brain ? measuresOf(brain) : serverMeasures),
@@ -59,5 +61,12 @@ export function useRegionValues({
     );
   }, [tree, measures, hasNeurons, composition]);
 
-  return { tree, regions, values };
+  return {
+    tree,
+    regions,
+    values,
+    isMeasuring,
+    hasNeurons,
+    isCountingNeurons: isMeasuring || (hasNeurons && !!isCounting),
+  };
 }

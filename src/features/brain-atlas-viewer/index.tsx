@@ -99,7 +99,13 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
           <Loader className="text-(--brain-ink)/60" />
         </div>
       )}
-      <BrainAtlasViewerGltf className="h-full w-full" covered={covered} onLoading={setIsLoading} />
+      <BrainAtlasViewerGltf
+        className="h-full w-full"
+        covered={covered}
+        isWorldOpen={world.isOpen}
+        onExplore={world.open}
+        onLoading={setIsLoading}
+      />
     </ErrorBoundary>
   );
   if (loading) {

@@ -1,8 +1,11 @@
 'use client';
 
+import { ArrowLeftOutlined } from '@ant-design/icons';
+import { isNil } from 'es-toolkit';
 import { MotionConfig, motion } from 'motion/react';
 import { useEffect } from 'react';
 
+import { MENU_TRIGGER } from '@/features/brain-atlas-viewer/components/glass-menu';
 import { RegionMetric, WHOLE_BRAIN_COLOR } from '@/features/brain-atlas-viewer/constants';
 import { ancestorsOf, findRegion, formatRegionValue } from '@/features/brain-atlas-viewer/helpers';
 import { useRegionValues } from '@/features/brain-atlas-viewer/hooks/use-region-values';
@@ -13,12 +16,14 @@ import { RegionData } from '@/features/region-world/components/region-data';
 import { RegionHeader } from '@/features/region-world/components/region-header';
 import { RegionStarts } from '@/features/region-world/components/region-starts';
 import { Place } from '@/features/region-world/constants';
-import { hasNoData } from '@/features/region-world/helpers';
+import { hasNoData, isAllCounted } from '@/features/region-world/helpers';
 import { useRegionData } from '@/features/region-world/hooks/use-region-data';
+import { Button } from '@/ui/molecules/button';
 import { cn } from '@/utils/css-class';
 import { formatCompactNumber } from '@/utils/format';
 
-import type { IRegionNode, IRegionValues } from '@/features/brain-atlas-viewer/types';
+import type { IRegionNode } from '@/features/brain-atlas-viewer/types';
+import type { IRegionFact } from '@/features/region-world/types';
 
 const WHOLE_BRAIN_NOTE =
   'Data for this species is linked to the whole brain, not to single regions.';
@@ -34,24 +39,47 @@ const panel = {
 const list = { shown: { transition: { staggerChildren: 0.05 } } };
 
 const item = {
-  hidden: { opacity: 0, y: 8 },
-  shown: { opacity: 1, y: 0, transition: { duration: 0.35, ease: EASE } },
+  hidden: { opacity: 0 },
+  shown: { opacity: 1, transition: { duration: 0.35, ease: EASE } },
 } as const;
 
-function factsOf(region: IRegionNode, values: IRegionValues | null) {
-  const share = values?.shares.get(region.id);
-  const neurons = values?.neurons.get(region.id);
-  const density = values?.densities.get(region.id);
+type TRegionValues = ReturnType<typeof useRegionValues>;
+
+const shownValue = (
+  value: number | undefined,
+  isLoading: boolean,
+  format: (n: number) => string
+) => {
+  if (isNil(value)) return isLoading ? undefined : null;
+  return format(value);
+};
+
+const compact = (value: number) => formatCompactNumber(value, 'en-US', 1);
+
+function factsOf(
+  region: IRegionNode,
+  hasAtlas: boolean,
+  { values, isMeasuring, hasNeurons, isCountingNeurons }: TRegionValues
+): IRegionFact[] {
+  const inside = region.children.length;
   return [
-    share && { label: 'of the brain', value: formatRegionValue(RegionMetric.Volume, share) },
-    neurons && { label: 'neurons', value: formatCompactNumber(neurons, 'en-US', 1) },
-    density && {
-      label: 'neurons per mm³',
-      value: formatCompactNumber(density, 'en-US', 1),
+    hasAtlas && {
+      label: 'of the brain',
+      value: shownValue(values?.shares.get(region.id), isMeasuring, (share) =>
+        formatRegionValue(RegionMetric.Volume, share)
+      ),
     },
-    region.children.length > 0 && {
-      label: region.children.length === 1 ? 'region inside' : 'regions inside',
-      value: String(region.children.length),
+    hasNeurons && {
+      label: 'neurons',
+      value: shownValue(values?.neurons.get(region.id), isCountingNeurons, compact),
+    },
+    hasNeurons && {
+      label: 'neurons per mm³',
+      value: shownValue(values?.densities.get(region.id), isCountingNeurons, compact),
+    },
+    inside > 0 && {
+      label: inside === 1 ? 'region inside' : 'regions inside',
+      value: String(inside),
     },
   ].filter((fact) => !!fact);
 }
@@ -60,37 +88,36 @@ function RegionContent({
   region,
   hierarchyId,
   path,
-  values,
+  facts,
   taxonomyId,
-  onLeave,
   onTravel,
 }: {
   region: IRegionNode;
   hierarchyId: string;
   path: IRegionNode[];
-  values: IRegionValues | null;
+  facts: IRegionFact[];
   taxonomyId?: string;
-  onLeave?: () => void;
   onTravel: (regionId: string) => void;
 }) {
   const groups = useRegionData({ regionId: region.id, hierarchyId });
   const place = path.length > 0 ? Place.Region : Place.WholeBrain;
   const hasOnlyWhole = path.length === 0 && region.children.length === 0;
+  const isSettled = isAllCounted(groups);
   const isEmpty = hasOnlyWhole && hasNoData(groups);
   return (
     <motion.div
       variants={list}
       initial="hidden"
       animate="shown"
-      className="flex flex-col gap-9 px-6 py-6 lg:pl-16 lg:pr-8"
+      className="flex flex-col gap-9 px-6 pt-5 pb-6 lg:pl-16 lg:pr-8"
     >
       <motion.div variants={item}>
         <RegionHeader
           region={region}
           path={path}
-          facts={factsOf(region, values)}
-          note={hasOnlyWhole && !isEmpty ? WHOLE_BRAIN_NOTE : undefined}
-          onLeave={onLeave}
+          facts={facts}
+          note={hasOnlyWhole ? WHOLE_BRAIN_NOTE : undefined}
+          isNoteReady={isSettled && !isEmpty}
           onTravel={({ id }) => onTravel(id)}
         />
       </motion.div>
@@ -103,9 +130,11 @@ function RegionContent({
           <motion.div variants={item}>
             <RegionData regionId={region.id} place={place} groups={groups} />
           </motion.div>
-          <motion.div variants={item}>
-            <RegionStarts regionId={region.id} place={place} />
-          </motion.div>
+          {isSettled && (
+            <motion.div variants={item}>
+              <RegionStarts regionId={region.id} place={place} />
+            </motion.div>
+          )}
         </>
       )}
     </motion.div>
@@ -127,11 +156,12 @@ export function RegionWorld({
     result: { root, options, workspaceHierarchyId },
   } = useBrainRegionRootHierarchyQuery();
   const { selectedBrainRegion, changeBrainRegion } = useWorkspaceHierarchyRegistry();
-  const { tree, values } = useRegionValues({
+  const regionValues = useRegionValues({
     origin: atlasId ? { atlasId } : null,
     root,
     withNeurons: true,
   });
+  const { tree } = regionValues;
   const region =
     tree && ((selectedBrainRegion && findRegion(tree, selectedBrainRegion.id)) || tree);
 
@@ -160,22 +190,37 @@ export function RegionWorld({
         initial="hidden"
         animate="shown"
         exit="gone"
-        className={cn('@container/world overflow-y-auto overscroll-contain', className)}
+        className={cn(
+          '@container/world scroll-pt-16 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]',
+          className
+        )}
         style={{
           backgroundImage: accent
             ? `linear-gradient(var(--world-way), transparent, color-mix(in oklab, ${accent} var(--brain-tint), var(--brain-pane)) var(--world-fade))`
             : undefined,
         }}
       >
+        {onLeave && (
+          <Button
+            type="button"
+            rounded
+            variant="icon"
+            data-testid="region-world-leave"
+            className={cn(MENU_TRIGGER, 'sticky top-3 z-10 mt-3 ml-6 pr-4 lg:ml-16')}
+            onClick={onLeave}
+          >
+            <ArrowLeftOutlined />
+            Back to the brain
+          </Button>
+        )}
         {tree && region && (
           <RegionContent
             key={region.id}
             region={region}
             hierarchyId={workspaceHierarchyId}
             path={ancestorsOf(tree, region.id)}
-            values={values}
+            facts={factsOf(region, !!atlasId, regionValues)}
             taxonomyId={taxonomyId}
-            onLeave={onLeave}
             onTravel={travel}
           />
         )}

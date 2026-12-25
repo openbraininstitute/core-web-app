@@ -1,19 +1,20 @@
 'use client';
 
 import {
-  type RemixiconComponentType,
   RiCameraLine,
   RiCheckLine,
   RiFocus3Line,
-  RiLayoutRightLine,
-  RiLayoutTopLine,
   RiLoopRightLine,
   RiMoreLine,
   RiPauseLine,
-  RiSquareLine,
 } from '@remixicon/react';
-import { useEffect, useState } from 'react';
+import { type ComponentType, useEffect, useState } from 'react';
 
+import {
+  FrontViewIcon,
+  SideViewIcon,
+  TopViewIcon,
+} from '@/features/brain-atlas-viewer/components/angle-icons';
 import { MENU_TRIGGER } from '@/features/brain-atlas-viewer/components/glass-menu';
 import { BRAIN_ANGLES, BrainAngle, GLASS_PANEL } from '@/features/brain-atlas-viewer/constants';
 import { useBrainBackground } from '@/features/brain-atlas-viewer/hooks/use-brain-background';
@@ -33,10 +34,12 @@ import type { TBrainActions, TBrainAngle } from '@/features/brain-atlas-viewer/t
 
 const SAVED_FOR_MS = 1600;
 
-const ANGLE_ICONS: Record<TBrainAngle, RemixiconComponentType> = {
-  [BrainAngle.Front]: RiSquareLine,
-  [BrainAngle.Side]: RiLayoutRightLine,
-  [BrainAngle.Top]: RiLayoutTopLine,
+type TActionIcon = ComponentType<{ className?: string }>;
+
+const ANGLE_ICONS: Record<TBrainAngle, TActionIcon> = {
+  [BrainAngle.Front]: FrontViewIcon,
+  [BrainAngle.Side]: SideViewIcon,
+  [BrainAngle.Top]: TopViewIcon,
 };
 
 function Action({
@@ -46,7 +49,7 @@ function Action({
   onChoose,
 }: {
   title: string;
-  icon: RemixiconComponentType;
+  icon: TActionIcon;
   testId: string;
   onChoose: () => void;
 }) {
@@ -56,7 +59,7 @@ function Action({
       onSelect={onChoose}
       className="cursor-pointer gap-3 rounded-xl px-2.5 py-2 text-sm font-semibold text-(--brain-ink) focus:bg-(--brain-ink)/10 focus:text-(--brain-ink)"
     >
-      <Icon aria-hidden className="size-5 text-(--brain-ink)" />
+      <Icon className="size-5 text-(--brain-ink)" />
       {title}
     </DropdownMenuItem>
   );

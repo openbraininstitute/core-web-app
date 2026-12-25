@@ -32,7 +32,7 @@ export function ViewMenu({ metrics }: { metrics: TRegionMetric[] }) {
       name={LOOKS[look].name}
       swatch={SWATCHES[look]}
       testId="brain-view-menu"
-      labelClassName="@2xl/brain:inline"
+      labelClassName="@min-[38rem]/controls:inline"
     >
       <GlassMenuGroup id="brain-look-title" title="Style">
         {Object.values(BrainLook).map((one) => (

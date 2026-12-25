@@ -20,7 +20,6 @@ import { useAppearance } from '@/features/brain-atlas-viewer/hooks/use-appearanc
 import { useBrainLook } from '@/features/brain-atlas-viewer/hooks/use-brain-look';
 import { useBrainView } from '@/features/brain-atlas-viewer/hooks/use-brain-view';
 import { useRegionValues } from '@/features/brain-atlas-viewer/hooks/use-region-values';
-import { useRegionWorld } from '@/features/brain-atlas-viewer/hooks/use-region-world';
 import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
 import { useWorkspaceHierarchyRegistry } from '@/features/brain-region-hierarchy/hooks';
@@ -38,6 +37,8 @@ export interface BrainAtlasViewerGltfProps {
   className?: string;
   compact?: boolean;
   covered?: IWorldView['covered'];
+  isWorldOpen?: boolean;
+  onExplore?: () => void;
   onLoading(loading: boolean): void;
 }
 
@@ -52,6 +53,8 @@ export function BrainAtlasViewerGltf({
   className,
   compact = false,
   covered = UNCOVERED,
+  isWorldOpen = false,
+  onExplore,
   onLoading,
 }: BrainAtlasViewerGltfProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -76,8 +79,6 @@ export function BrainAtlasViewerGltf({
     if (region) changeBrainRegion(region);
   };
 
-  const world = useRegionWorld();
-  const isWorldOpen = !compact && world.isOpen;
   const [previewId, setPreviewId] = useState<string | null>(null);
   const storedPartId =
     !isWorldOpen && storedPart?.file === stored?.file ? storedPart?.id : undefined;
@@ -88,13 +89,7 @@ export function BrainAtlasViewerGltf({
     root,
     withNeurons: !compact,
   });
-  const {
-    appearance,
-    metrics,
-    metric,
-    scale,
-    shown: metricValues,
-  } = useAppearance(values, isWorldOpen);
+  const { appearance, metrics, metric, scale, shown: metricValues } = useAppearance(values);
   const shown = regions.find(({ id }) => id === (previewId ?? selectedId)) ?? regions[0];
   const isWhole = !shown || shown.id === root?.id;
 
@@ -113,7 +108,7 @@ export function BrainAtlasViewerGltf({
   const pick = (regionId: string) => {
     if (stored && isWorldOpen) return;
     if (stored || isWhole || isWorldOpen) selectRegion(regionId);
-    else world.open();
+    else onExplore?.();
   };
 
   const hintOf = (regionId: string) => {
@@ -214,7 +209,10 @@ export function BrainAtlasViewerGltf({
       )}
       {!compact && (
         <>
-          <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-start justify-between gap-3 pl-10 *:pointer-events-auto">
+          <div
+            className="@container/controls pointer-events-none absolute top-3 left-3 z-20 flex items-start justify-between gap-3 pl-10 *:pointer-events-auto"
+            style={{ right: `calc(${isWorldOpen ? x * 100 : 0}% + 0.75rem)` }}
+          >
             {!(stored && isWorldOpen) && (
               <RegionSearch
                 regions={regions}
@@ -227,16 +225,9 @@ export function BrainAtlasViewerGltf({
                 className="w-80 min-w-0 shrink"
               />
             )}
-            <div
-              className="ml-auto flex shrink-0 gap-2"
-              style={{ marginRight: isWorldOpen ? `${x * 100}%` : 0 }}
-            >
-              {!isWorldOpen && (
-                <>
-                  <BackgroundMenu />
-                  <ViewMenu metrics={metrics} />
-                </>
-              )}
+            <div className="ml-auto flex shrink-0 gap-2">
+              <BackgroundMenu />
+              <ViewMenu metrics={metrics} />
               <BrainActions actions={actions} pictureName={pictureName} />
             </div>
           </div>
@@ -246,12 +237,12 @@ export function BrainAtlasViewerGltf({
                 region={shown}
                 exploreRef={exploreRef}
                 onLeave={isWhole || !root ? undefined : () => selectRegion(root.id)}
-                onExplore={world.open}
+                onExplore={() => onExplore?.()}
                 isAnatomyOnly={!!stored}
               />
             </div>
           )}
-          {scale && !isWorldOpen && (
+          {scale && (
             <div className="absolute bottom-20 left-4 z-10 @4xl/brain:bottom-4">
               <ScaleLegend metric={metric} scale={scale} />
             </div>

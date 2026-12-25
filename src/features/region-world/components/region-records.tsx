@@ -30,17 +30,31 @@ const PICTURE = {
   fill: true,
   className: 'object-contain p-2',
   rootClassName: 'relative h-full w-full',
+  loadingClassName: 'bg-none! bg-neutral-1! [&_.ant-skeleton-image-svg]:hidden!',
 } as const;
 
 const CARD_LAYOUT = 'flex h-full flex-col gap-2 p-2';
 const CARD_PICTURE = 'block h-28 w-full rounded-xl';
-const CARD_TITLE = 'px-2 py-1 text-sm';
+const CARD_TITLE = 'min-h-12 px-2 py-1 text-sm';
+
+const RECORD_GRID = 'grid grid-cols-2 gap-2 @xl/world:grid-cols-3';
 
 const PLACEHOLDERS = Array.from({ length: RECORDS_SHOWN }, (_, i) => `record-${i + 1}`);
 
 function RecordPicture({ record }: { record: TRegionRecord }) {
   const source = thumbnailSourceOf(record);
-  if (!source) return null;
+  if (!source) {
+    return (
+      <span
+        className={cn(
+          CARD_PICTURE,
+          'flex items-center justify-center bg-neutral-1 px-2 text-center text-xs text-primary-9/60'
+        )}
+      >
+        No thumbnail available
+      </span>
+    );
+  }
   return (
     <span className={cn(CARD_PICTURE, 'relative overflow-hidden')}>
       {source.from === ThumbnailFrom.Asset ? (
@@ -68,6 +82,22 @@ function RecordSkeleton({ hasPicture }: { hasPicture: boolean }) {
   );
 }
 
+export function RecordSkeletons({
+  count = RECORDS_SHOWN,
+  hasPicture,
+}: {
+  count?: number;
+  hasPicture: boolean;
+}) {
+  return (
+    <div aria-hidden className={RECORD_GRID}>
+      {PLACEHOLDERS.slice(0, count).map((key) => (
+        <RecordSkeleton key={key} hasPicture={hasPicture} />
+      ))}
+    </div>
+  );
+}
+
 export function RegionRecords({ regionId, type }: { regionId: string; type: IRegionDataType }) {
   const workspace = useWorkspace();
   const records = useRegionRecords({ regionId, type: type.type });
@@ -77,11 +107,7 @@ export function RegionRecords({ regionId, type }: { regionId: string; type: IReg
     <div className="flex flex-col gap-3">
       {match(records)
         .with({ isPending: true }, () => (
-          <div aria-hidden className="grid grid-cols-2 gap-2 @xl/world:grid-cols-3">
-            {PLACEHOLDERS.slice(0, type.count ?? RECORDS_SHOWN).map((key) => (
-              <RecordSkeleton key={key} hasPicture={hasPicture} />
-            ))}
-          </div>
+          <RecordSkeletons count={type.count ?? undefined} hasPicture={hasPicture} />
         ))
         .with({ isError: true }, () => (
           <PanelState
@@ -92,7 +118,7 @@ export function RegionRecords({ regionId, type }: { regionId: string; type: IReg
           />
         ))
         .with({ data: P.nonNullable }, ({ data }) => (
-          <ul className="grid grid-cols-2 gap-2 @xl/world:grid-cols-3">
+          <ul className={RECORD_GRID}>
             {data.map((record) => (
               <li key={record.id} className="min-w-0">
                 <Link
@@ -108,7 +134,7 @@ export function RegionRecords({ regionId, type }: { regionId: string; type: IReg
                     'transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--brain-accent)'
                   )}
                 >
-                  <RecordPicture record={record} />
+                  {hasPicture && <RecordPicture record={record} />}
                   <span className={cn(CARD_TITLE, 'line-clamp-2 break-words')}>
                     {record.name || record.id}
                   </span>

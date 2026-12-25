@@ -1,4 +1,3 @@
-import { ArrowLeftOutlined } from '@ant-design/icons';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef } from 'react';
 
@@ -6,28 +5,25 @@ import { pointedRegionAtom, regionUnderMouseAtom } from '@/features/brain-atlas-
 import { WHOLE_BRAIN_COLOR } from '@/features/brain-atlas-viewer/constants';
 import { findRegion } from '@/features/brain-atlas-viewer/helpers';
 import { Button } from '@/ui/molecules/button';
+import { Skeleton } from '@/ui/molecules/skeleton';
 import { cn } from '@/utils/css-class';
 
 import type { IBrainPart, IRegionNode } from '@/features/brain-atlas-viewer/types';
-
-interface IRegionFact {
-  label: string;
-  value: string;
-}
+import type { IRegionFact } from '@/features/region-world/types';
 
 export function RegionHeader({
   region,
   path,
   facts,
   note,
-  onLeave,
+  isNoteReady = true,
   onTravel,
 }: {
   region: IRegionNode;
   path: IRegionNode[];
   facts: IRegionFact[];
   note?: string;
-  onLeave?: () => void;
+  isNoteReady?: boolean;
   onTravel: (region: IBrainPart) => void;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -57,20 +53,6 @@ export function RegionHeader({
 
   return (
     <header className="flex flex-col gap-5">
-      {onLeave && (
-        <Button
-          type="button"
-          rounded
-          variant="icon"
-          data-testid="region-world-leave"
-          className="self-start border border-(--brain-ink)/20 text-(--brain-ink) hover:bg-(--brain-ink)/10 focus-visible:ring-(--brain-accent)/60"
-          onClick={onLeave}
-        >
-          <ArrowLeftOutlined />
-          Back to the brain
-        </Button>
-      )}
-
       <div>
         {path.length > 0 && (
           <nav aria-label="Parent regions" className="-ml-1.5 flex flex-wrap items-center">
@@ -102,7 +84,14 @@ export function RegionHeader({
           {path.length > 0 ? region.name : 'Whole brain'}
         </h1>
         {note && (
-          <p className="mt-2 max-w-prose text-base text-pretty text-(--brain-ink)/80">{note}</p>
+          <p
+            className={cn(
+              'mt-2 max-w-prose text-base text-pretty text-(--brain-ink)/80',
+              !isNoteReady && 'invisible'
+            )}
+          >
+            {note}
+          </p>
         )}
       </div>
 
@@ -111,7 +100,13 @@ export function RegionHeader({
           {facts.map(({ label, value }) => (
             <div key={label} className="flex flex-col-reverse">
               <dt className="text-sm text-(--brain-ink)/60">{label}</dt>
-              <dd className="text-2xl font-semibold text-(--brain-ink) tabular-nums">{value}</dd>
+              <dd className="text-2xl font-semibold text-(--brain-ink) tabular-nums">
+                {value === undefined ? (
+                  <Skeleton as="span" className="my-1.5 block h-5 w-12 bg-(--brain-ink)/10" />
+                ) : (
+                  (value ?? '–')
+                )}
+              </dd>
             </div>
           ))}
         </dl>
