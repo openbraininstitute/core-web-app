@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   token: 'first' as string | undefined,
   canDraw: true,
   pointAt: vi.fn(),
+  options: null as IBrainViewOptions | null,
   showBrain: vi.fn(async () => {}),
   createBrainSource: vi.fn((options: { getAccessToken: () => string }) => options),
 }));
@@ -14,8 +15,9 @@ vi.mock('@/features/brain-atlas-viewer/engine/brain-view', () => ({
   BrainView: class {
     hasShell = false;
 
-    constructor() {
+    constructor(_container: HTMLElement, options: IBrainViewOptions) {
       if (!mocks.canDraw) throw new Error('no WebGL');
+      mocks.options = options;
     }
 
     setWorld() {}
@@ -46,6 +48,7 @@ import { useBrainView } from '@/features/brain-atlas-viewer/hooks/use-brain-view
 
 import type { ReactNode } from 'react';
 import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brain-region';
+import type { IBrainViewOptions } from '@/features/brain-atlas-viewer/engine/brain-view';
 
 const root = {
   id: 'root',
@@ -75,12 +78,14 @@ const root = {
 } as unknown as IBrainRegionHierarchy;
 
 function show(onLoading = vi.fn(), pointedId: string | null = null) {
+  const onEnter = vi.fn();
   const client = new QueryClient();
   const containerRef = { current: document.createElement('div') };
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
   return {
+    onEnter,
     onLoading,
     ...renderHook(
       (props: { pointedId: string | null }) =>
@@ -89,6 +94,7 @@ function show(onLoading = vi.fn(), pointedId: string | null = null) {
           origin: { atlasId: 'atlas' },
           root,
           detail: DetailLevel.Preview,
+          onEnter,
           onLoading,
           ...props,
         }),
@@ -100,6 +106,7 @@ function show(onLoading = vi.fn(), pointedId: string | null = null) {
 afterEach(() => {
   mocks.token = 'first';
   mocks.canDraw = true;
+  mocks.options = null;
   vi.clearAllMocks();
 });
 
@@ -127,6 +134,17 @@ describe('useBrainView', () => {
     rerender({ pointedId: null });
 
     expect(mocks.pointAt).toHaveBeenLastCalledWith(null);
+  });
+
+  it('tells which region the mouse enters, and lets go of it when the brain goes away', async () => {
+    const { onEnter, unmount } = show();
+    await waitFor(() => expect(mocks.options).not.toBeNull());
+
+    mocks.options?.onEnter({ id: 'area', name: 'Area', color: '#00ff00' });
+    expect(onEnter).toHaveBeenLastCalledWith('area');
+
+    unmount();
+    expect(onEnter).toHaveBeenLastCalledWith(null);
   });
 
   it('stops loading and says so in a browser that cannot draw', async () => {

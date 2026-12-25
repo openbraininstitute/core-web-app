@@ -1,8 +1,8 @@
 import { CameraFilled } from '@ant-design/icons';
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { pointedRegionAtom } from '@/features/brain-atlas-viewer/atoms';
+import { pointedRegionAtom, regionUnderMouseAtom } from '@/features/brain-atlas-viewer/atoms';
 import { BackgroundMenu } from '@/features/brain-atlas-viewer/components/background-menu';
 import { BrainActions } from '@/features/brain-atlas-viewer/components/brain-actions';
 import { PartLabel } from '@/features/brain-atlas-viewer/components/part-label';
@@ -117,6 +117,7 @@ export function BrainAtlasViewerGltf({
   };
 
   const pointedId = useAtomValue(pointedRegionAtom);
+  const setRegionUnderMouse = useSetAtom(regionUnderMouseAtom);
   const { isUnavailable, hovered, isTravelling, isCameraMoved, actions } = useBrainView({
     containerRef,
     origin,
@@ -126,6 +127,7 @@ export function BrainAtlasViewerGltf({
     appearance,
     world: worldView,
     pointedId: isWorldOpen ? pointedId : null,
+    onEnter: compact ? undefined : setRegionUnderMouse,
     onPick: compact ? undefined : pick,
     onLoading,
   });

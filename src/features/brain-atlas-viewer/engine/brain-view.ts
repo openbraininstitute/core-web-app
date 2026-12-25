@@ -90,6 +90,7 @@ export interface IBrainViewOptions {
   fills: boolean;
   interactive: boolean;
   onHover: (part: IHoveredPart | null) => void;
+  onEnter: (part: IBrainPart | null) => void;
   onPick: (part: IBrainPart) => void;
   onCameraMove: () => void;
 }
@@ -877,6 +878,7 @@ export class BrainView extends SceneView {
   }
 
   private setHovered(drawn: IDrawnPart | null) {
+    if (drawn !== this.hovered) this.options.onEnter(drawn?.part ?? null);
     this.hovered = drawn;
     this.canvas.style.cursor = drawn ? 'pointer' : '';
     this.showHover();

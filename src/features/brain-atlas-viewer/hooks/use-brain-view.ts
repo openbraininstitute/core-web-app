@@ -56,6 +56,7 @@ interface IUseBrainViewOptions {
   appearance?: IAppearance;
   world?: IWorldView | null;
   pointedId?: string | null;
+  onEnter?: (regionId: string | null) => void;
   onPick?: (regionId: string) => void;
   onLoading?: (loading: boolean) => void;
 }
@@ -71,6 +72,7 @@ export function useBrainView({
   appearance,
   world = null,
   pointedId = null,
+  onEnter,
   onPick,
   onLoading,
 }: IUseBrainViewOptions) {
@@ -95,9 +97,9 @@ export function useBrainView({
   const [isCameraMoved, setIsCameraMoved] = useState(false);
   const [isSpinning, setSpinning] = useState(false);
 
-  const latest = useRef({ onPick, onLoading, notifier, accessToken });
+  const latest = useRef({ onEnter, onPick, onLoading, notifier, accessToken });
   useEffect(() => {
-    latest.current = { onPick, onLoading, notifier, accessToken };
+    latest.current = { onEnter, onPick, onLoading, notifier, accessToken };
   });
 
   useEffect(() => {
@@ -109,6 +111,7 @@ export function useBrainView({
       fills,
       interactive,
       onHover: setHovered,
+      onEnter: (part) => latest.current.onEnter?.(part?.id ?? null),
       onPick: ({ id }) => latest.current.onPick?.(id),
       onCameraMove: () => setIsCameraMoved(true),
     });
@@ -122,6 +125,7 @@ export function useBrainView({
       created.dispose();
       setView(null);
       setHovered(null);
+      latest.current.onEnter?.(null);
       setIsCameraMoved(false);
     };
   }, [containerRef, isReady, presentation, background, fills, interactive]);

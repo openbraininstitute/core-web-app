@@ -1,10 +1,12 @@
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { useSetAtom } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useRef } from 'react';
 
-import { pointedRegionAtom } from '@/features/brain-atlas-viewer/atoms';
+import { pointedRegionAtom, regionUnderMouseAtom } from '@/features/brain-atlas-viewer/atoms';
 import { WHOLE_BRAIN_COLOR } from '@/features/brain-atlas-viewer/constants';
+import { findRegion } from '@/features/brain-atlas-viewer/helpers';
 import { Button } from '@/ui/molecules/button';
+import { cn } from '@/utils/css-class';
 
 import type { IBrainPart, IRegionNode } from '@/features/brain-atlas-viewer/types';
 
@@ -34,6 +36,22 @@ export function RegionHeader({
 
   const setPointed = useSetAtom(pointedRegionAtom);
   useEffect(() => () => setPointed(null), [setPointed]);
+
+  const underMouse = useAtomValue(regionUnderMouseAtom);
+  const markedId =
+    underMouse && region.children.find((child) => findRegion(child, underMouse) !== null)?.id;
+  const listRef = useRef<HTMLElement>(null);
+  const markedRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const list = listRef.current;
+    const marked = markedRef.current;
+    if (!markedId || !list || !marked) return;
+    const { top, bottom } = list.getBoundingClientRect();
+    const place = marked.getBoundingClientRect();
+    const above = Math.floor(Math.min(0, place.top - top));
+    const below = Math.ceil(Math.max(0, place.bottom - bottom));
+    list.scrollTop += above + below;
+  }, [markedId]);
 
   return (
     <header className="flex flex-col gap-5">
@@ -94,16 +112,23 @@ export function RegionHeader({
 
       {region.children.length > 0 && (
         <nav
+          ref={listRef}
           aria-label="Regions inside"
           className="flex max-h-20 flex-wrap gap-1.5 overflow-y-auto secondary-scrollbar"
         >
           {region.children.map((child) => (
             <Button
               key={child.id}
+              ref={child.id === markedId ? markedRef : undefined}
               type="button"
               rounded
               variant="icon"
-              className="h-8 border border-(--brain-ink)/15 px-3 py-0 font-normal text-(--brain-ink)/85 hover:border-(--brain-ink)/40 hover:text-(--brain-ink) focus-visible:ring-(--brain-accent)/60"
+              data-marked={child.id === markedId}
+              className={cn(
+                'h-8 border border-(--brain-ink)/15 px-3 py-0 font-normal text-(--brain-ink)/85 hover:border-(--brain-ink)/40 hover:text-(--brain-ink) focus-visible:ring-(--brain-accent)/60',
+                child.id === markedId &&
+                  'border-(--brain-ink)/40 bg-(--brain-ink)/10 text-(--brain-ink)'
+              )}
               onPointerEnter={({ pointerType }) => {
                 if (pointerType !== 'touch') setPointed(child.id);
               }}

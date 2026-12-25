@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 import { describe, expect, it, vi } from 'vitest';
 
-import { pointedRegionAtom } from '@/features/brain-atlas-viewer/atoms';
+import { pointedRegionAtom, regionUnderMouseAtom } from '@/features/brain-atlas-viewer/atoms';
 import { RegionHeader } from '@/features/region-world/components/region-header';
 
 import type { IRegionNode } from '@/features/brain-atlas-viewer/types';
@@ -17,7 +17,10 @@ function show() {
   const view = render(
     <Provider store={store}>
       <RegionHeader
-        region={region('cortex', [region('frontal lobe'), region('insula')])}
+        region={region('cortex', [
+          region('frontal lobe', [region('frontal pole')]),
+          region('insula'),
+        ])}
         path={[]}
         facts={[]}
         onLeave={vi.fn()}
@@ -25,7 +28,8 @@ function show() {
       />
     </Provider>
   );
-  return { ...view, onTravel, pointed: () => store.get(pointedRegionAtom) };
+  const enter = (id: string | null) => act(() => store.set(regionUnderMouseAtom, id));
+  return { ...view, onTravel, enter, pointed: () => store.get(pointedRegionAtom) };
 }
 
 const chip = (name: string) => screen.getByRole('button', { name });
@@ -58,5 +62,42 @@ describe('RegionHeader', () => {
     unmount();
 
     expect(pointed()).toBeNull();
+  });
+
+  it('marks the region that holds the part under the mouse in the 3D brain', () => {
+    const { enter } = show();
+    enter('frontal pole');
+    expect(chip('frontal lobe')).toHaveAttribute('data-marked', 'true');
+    expect(chip('insula')).toHaveAttribute('data-marked', 'false');
+
+    enter('insula');
+    expect(chip('frontal lobe')).toHaveAttribute('data-marked', 'false');
+    expect(chip('insula')).toHaveAttribute('data-marked', 'true');
+
+    enter(null);
+    expect(chip('insula')).toHaveAttribute('data-marked', 'false');
+  });
+
+  it('marks nothing for a region that is not in the list', () => {
+    const { enter } = show();
+    enter('cerebellum');
+    expect(chip('frontal lobe')).toHaveAttribute('data-marked', 'false');
+    expect(chip('insula')).toHaveAttribute('data-marked', 'false');
+  });
+
+  it('scrolls the list just enough to show the marked region', () => {
+    const { enter } = show();
+    const list = screen.getByRole('navigation', { name: 'Regions inside' });
+    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 300, 80));
+    vi.spyOn(chip('insula'), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 176, 90, 32));
+    vi.spyOn(chip('frontal lobe'), 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 110, 90, 32)
+    );
+
+    enter('insula');
+    expect(list.scrollTop).toBe(28);
+
+    enter('frontal lobe');
+    expect(list.scrollTop).toBe(28);
   });
 });
