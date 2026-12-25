@@ -2,6 +2,14 @@ import * as THREE from 'three';
 
 import type { TCameraPose } from '@/features/viewer-3d/engine/rotation';
 
+const LEAST_SHARE = 0.6;
+
+/** The share of a view's side that is free of what covers it and of the controls on both ends. */
+export function freeShare(side: number, covered: number, margin: number): number {
+  const open = 1 - covered;
+  return Math.max(open - (2 * margin) / side, open * LEAST_SHARE);
+}
+
 export function fitAround(
   points: Float32Array,
   orientation: THREE.Quaternion,

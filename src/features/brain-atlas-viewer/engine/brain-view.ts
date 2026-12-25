@@ -12,7 +12,7 @@ import {
   NO_VALUE_COLOR,
 } from '@/features/brain-atlas-viewer/constants';
 import { CellLight } from '@/features/brain-atlas-viewer/engine/cell-light';
-import { fitAround } from '@/features/brain-atlas-viewer/engine/fit-around';
+import { fitAround, freeShare } from '@/features/brain-atlas-viewer/engine/fit-around';
 import {
   glassMaterial,
   type IGlassUniforms,
@@ -70,6 +70,7 @@ const CLOSEST_FOCUS = 0.34;
 const REVEAL_MS = 650;
 const SPIN_SPEED = 2.4;
 const PICTURE = { side: 2560, ratio: 4 };
+const FREE_MARGIN = { x: 40, y: 76 };
 const WORLD = { closer: 0.86, turn: 50, spread: 0.3, tint: 0.68, light: 0.16, frost: 0.12 };
 const PREVIEW_FILL = 0.86;
 const GRAY = '#B9C0CA';
@@ -413,6 +414,12 @@ export class BrainView extends SceneView {
     this.flyTo(this.restPose(), undefined, this.isStill ? 1 : 700);
   }
 
+  showWhole() {
+    const pose = this.wholePose();
+    this.controls.maxDistance = Math.max(this.controls.maxDistance, pose.distance);
+    this.flyTo(pose, undefined, this.isStill ? 1 : 900);
+  }
+
   lookFrom(angle: TBrainAngle) {
     const { eye, up, away } = BRAIN_ANGLES[angle];
     const rest = this.restPose();
@@ -680,12 +687,30 @@ export class BrainView extends SceneView {
 
   private filledPose(): TCameraPose | null {
     if (!this.outline || !this.isWhole) return null;
-    const { orientation } = this.focus;
+    return this.fittedPose(this.outline, this.focus.orientation, PREVIEW_FILL, PREVIEW_FILL);
+  }
+
+  private wholePose(): TCameraPose {
+    if (!this.shell) return this.restPose();
+    const { x, y } = this.world?.covered ?? { x: 0, y: 0 };
+    return this.fittedPose(
+      this.shell.solid.mesh.geometry.getAttribute('position').array as Float32Array,
+      facing(this.restEye()),
+      freeShare(this.width, x, FREE_MARGIN.x),
+      freeShare(this.height, y, FREE_MARGIN.y)
+    );
+  }
+
+  private fittedPose(
+    points: Float32Array,
+    orientation: THREE.Quaternion,
+    wide: number,
+    tall: number
+  ): TCameraPose {
     const { elements } = this.camera.projectionMatrix;
-    const [wide, tall] = [PREVIEW_FILL / elements[0], PREVIEW_FILL / elements[5]];
     return {
       orientation: orientation.clone(),
-      ...fitAround(this.outline, orientation, wide, tall),
+      ...fitAround(points, orientation, wide / elements[0], tall / elements[5]),
     };
   }
 

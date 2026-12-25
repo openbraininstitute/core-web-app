@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   token: 'first' as string | undefined,
   canDraw: true,
   pointAt: vi.fn(),
+  showWhole: vi.fn(),
+  resetCamera: vi.fn(),
   options: null as IBrainViewOptions | null,
   showBrain: vi.fn(async () => {}),
   createBrainSource: vi.fn((options: { getAccessToken: () => string }) => options),
@@ -25,6 +27,10 @@ vi.mock('@/features/brain-atlas-viewer/engine/brain-view', () => ({
     setSpin() {}
 
     pointAt = mocks.pointAt;
+
+    showWhole = mocks.showWhole;
+
+    resetCamera = mocks.resetCamera;
 
     dispose() {}
   },
@@ -145,6 +151,16 @@ describe('useBrainView', () => {
 
     unmount();
     expect(onEnter).toHaveBeenLastCalledWith(null);
+  });
+
+  it('recenters on the whole brain, not on the selected region', async () => {
+    const { result } = show();
+    await waitFor(() => expect(result.current.view).not.toBeNull());
+
+    act(() => result.current.actions.recenter());
+
+    expect(mocks.showWhole).toHaveBeenCalledOnce();
+    expect(mocks.resetCamera).not.toHaveBeenCalled();
   });
 
   it('stops loading and says so in a browser that cannot draw', async () => {

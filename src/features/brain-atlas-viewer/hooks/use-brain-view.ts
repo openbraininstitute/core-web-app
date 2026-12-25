@@ -224,9 +224,12 @@ export function useBrainView({
     isTravelling: !!view && arrivedAt !== regionId,
     isCameraMoved,
     actions: {
-      recenter: () => {
+      resetCamera: () => {
         view?.resetCamera();
         setIsCameraMoved(false);
+      },
+      recenter: () => {
+        view?.showWhole();
         setSpinning(false);
       },
       lookFrom: (angle: TBrainAngle) => {

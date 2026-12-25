@@ -202,7 +202,11 @@ export function BrainAtlasViewerGltf({
       <div ref={containerRef} className="absolute inset-0" />
       {compact && (
         <header className={cn(isCameraMoved && styles.show)}>
-          <button type="button" data-testid="atlas-reset-camera-button" onClick={actions.recenter}>
+          <button
+            type="button"
+            data-testid="atlas-reset-camera-button"
+            onClick={actions.resetCamera}
+          >
             <CameraFilled /> <div>Reset camera</div>
           </button>
         </header>

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { fitAround } from '@/features/brain-atlas-viewer/engine/fit-around';
+import { fitAround, freeShare } from '@/features/brain-atlas-viewer/engine/fit-around';
 
 const TALL = 0.4;
 
@@ -24,6 +24,20 @@ function seen(points: Float32Array, orientation: THREE.Quaternion, wide: number)
 
 const long = new Float32Array([-3, 0, 0, 1, 0, 0, 0, 0.2, 0, 0, -0.1, 0.5]);
 const turned = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.4, 0.9, 0));
+
+describe('freeShare', () => {
+  it('leaves room for the controls on both ends', () => {
+    expect(freeShare(800, 0, 80)).toBeCloseTo(0.8);
+  });
+
+  it('counts only the side that no panel covers', () => {
+    expect(freeShare(800, 0.5, 40)).toBeCloseTo(0.4);
+  });
+
+  it('keeps the brain readable in a very small view', () => {
+    expect(freeShare(100, 0, 80)).toBeCloseTo(0.6);
+  });
+});
 
 describe('fitAround', () => {
   it.each([
