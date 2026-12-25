@@ -12,6 +12,7 @@ import { orderHierarchiesBySpeciesDisplayNames } from '@/features/brain-region-h
 import {
   type IHierarchyWithSpecies,
   type IWorkspaceSpecies,
+  SPECIES_SHORT_NAMES,
   SPECIES_SUBTITLES,
   SpeciesSelectionMode,
 } from '@/features/brain-region-hierarchy/types';
@@ -134,7 +135,7 @@ export function SpeciesSelector({
               key={SpeciesSelectionMode.All}
               value={SpeciesSelectionMode.All}
               className={cn(
-                'group/option cursor-pointer py-2.5 px-3',
+                'group/option cursor-pointer py-2.5 pr-10 pl-3',
                 '[&_.select-icon-wrapper]:top-4'
               )}
               checkIconClassName="text-primary-8 size-5 ite"
@@ -163,7 +164,7 @@ export function SpeciesSelector({
               key={species.hierarchId}
               value={species.hierarchId}
               className={cn(
-                'group/option cursor-pointer py-2.5 px-3',
+                'group/option cursor-pointer py-2.5 pr-10 pl-3',
                 '[&_.select-icon-wrapper]:top-4'
               )}
               checkIconClassName="text-primary-8 size-5 ite"
@@ -182,7 +183,7 @@ export function SpeciesSelector({
                       'font-bold': !isAllMode && selectedHierarchyId === species.hierarchId,
                     })}
                   >
-                    {species.displayName}
+                    {SPECIES_SHORT_NAMES[species.name] ?? species.displayName}
                   </span>
                   <span className="text-xs text-gray-400">
                     {SPECIES_SUBTITLES[species.name] ?? species.name}

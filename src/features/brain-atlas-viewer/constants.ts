@@ -2,6 +2,7 @@ import { SPECIES_TAXONOMY_IDS } from '@/features/brain-region-hierarchy/types';
 import { cn } from '@/utils/css-class';
 
 import type {
+  IAppearance,
   IAtlasPresentation,
   IBackgroundSettings,
   IBrainAngleSettings,
@@ -206,6 +207,12 @@ export const BACKGROUNDS: Record<TBrainBackground, IBackgroundSettings> = {
       '[--brain-pane:var(--color-primary-10)] [--brain-backdrop:var(--color-primary-9)]'
     ),
   },
+};
+
+export const ATLAS_APPEARANCE: IAppearance = {
+  look: LOOKS[BrainLook.Atlas],
+  background: BACKGROUNDS[BrainBackground.Blue],
+  colors: null,
 };
 
 export const BrainAngle = { Front: 'front', Side: 'side', Top: 'top' } as const;

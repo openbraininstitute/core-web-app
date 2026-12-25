@@ -17,10 +17,13 @@ import { MiniBrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/mini-bra
 import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
 import { cn } from '@/utils/css-class';
 
+import type { IAppearance } from '@/features/brain-atlas-viewer/types';
+
 type SpeciesAtlasPreviewProps = {
   hierarchyId: string;
   preview: SpeciesAtlasPreviewSource;
   speciesName: string;
+  appearance?: IAppearance;
 };
 
 const IMAGE_SIZES = '(max-width: 768px) 100vw, 33vw';
@@ -104,10 +107,12 @@ function SpeciesAtlasGltfPreview({
   hierarchyId,
   preview,
   speciesName,
+  appearance,
 }: {
   hierarchyId: string;
   preview: Extract<SpeciesAtlasPreviewSource, { kind: typeof AtlasKindDict.Atlas }>;
   speciesName: string;
+  appearance?: IAppearance;
 }) {
   const {
     result: { root },
@@ -139,6 +144,7 @@ function SpeciesAtlasGltfPreview({
             origin={preview.origin}
             root={root}
             fills
+            appearance={appearance}
             onLoading={setMeshLoading}
           />
         </div>
@@ -155,7 +161,12 @@ function SpeciesAtlasGltfPreview({
   );
 }
 
-function AtlasPreviewContent({ hierarchyId, preview, speciesName }: SpeciesAtlasPreviewProps) {
+function AtlasPreviewContent({
+  hierarchyId,
+  preview,
+  speciesName,
+  appearance,
+}: SpeciesAtlasPreviewProps) {
   if (preview.kind === AtlasKindDict.Image) {
     return <SpeciesAtlasImage src={preview.imageSrc} alt={speciesName} />;
   }
@@ -165,6 +176,7 @@ function AtlasPreviewContent({ hierarchyId, preview, speciesName }: SpeciesAtlas
       hierarchyId={hierarchyId}
       preview={preview}
       speciesName={speciesName}
+      appearance={appearance}
     />
   );
 }
@@ -173,6 +185,7 @@ export function SpeciesAtlasPreview({
   hierarchyId,
   preview,
   speciesName,
+  appearance,
 }: SpeciesAtlasPreviewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [isVisible, setIsVisible] = useState(() => hasMountedSpeciesAtlasPreview(hierarchyId));
@@ -216,6 +229,7 @@ export function SpeciesAtlasPreview({
           hierarchyId={hierarchyId}
           preview={preview}
           speciesName={speciesName}
+          appearance={appearance}
         />
       ) : (
         <SpeciesAtlasPlaceholder

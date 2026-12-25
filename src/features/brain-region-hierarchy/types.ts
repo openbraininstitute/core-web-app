@@ -13,6 +13,10 @@ export const SPECIES_DISPLAY_NAMES: Record<string, string> = {
   'Xenopus laevis': 'African Clawed Frog',
 } as const;
 
+export const SPECIES_SHORT_NAMES: Record<string, string> = {
+  'Hybrid human-mouse': 'Hybrid',
+} as const;
+
 export const SPECIES_SUBTITLES: Record<string, string> = {
   'Homo sapiens': 'Homo sapiens',
   'Mus musculus': 'Mus musculus',
@@ -21,7 +25,7 @@ export const SPECIES_SUBTITLES: Record<string, string> = {
   'Aquarana catesbeiana': 'Aquarana catesbeiana',
   'Cricetulus griseus': 'Cricetulus griseus',
   'Felis catus': 'Felis catus',
-  'Hybrid human-mouse': 'Hybrid human-mouse',
+  'Hybrid human-mouse': 'Human-Mouse',
   'Loligo pealeii': 'Loligo pealeii',
   'Xenopus laevis': 'Xenopus laevis',
 } as const;

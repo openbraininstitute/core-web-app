@@ -8,7 +8,7 @@ import { WHEEL_ZOOMS } from '@/features/viewer-3d/wheel-zooms';
 import { cn } from '@/utils/css-class';
 
 import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brain-region';
-import type { TBrainOrigin } from '@/features/brain-atlas-viewer/types';
+import type { IAppearance, TBrainOrigin } from '@/features/brain-atlas-viewer/types';
 
 import styles from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/brain-atlas-viewer-gltf.module.css';
 
@@ -19,6 +19,7 @@ type TMiniBrainAtlasViewerGltfProps = {
   onLoading?: (loading: boolean) => void;
   backgroundColor?: string;
   fills?: boolean;
+  appearance?: IAppearance;
 };
 
 export function MiniBrainAtlasViewerGltf({
@@ -28,6 +29,7 @@ export function MiniBrainAtlasViewerGltf({
   onLoading,
   backgroundColor,
   fills,
+  appearance,
 }: TMiniBrainAtlasViewerGltfProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { isUnavailable } = useBrainView({
@@ -37,6 +39,7 @@ export function MiniBrainAtlasViewerGltf({
     detail: DetailLevel.Preview,
     background: backgroundColor,
     fills,
+    appearance,
     onLoading,
   });
 

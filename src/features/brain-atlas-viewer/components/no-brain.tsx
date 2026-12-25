@@ -1,4 +1,5 @@
 import { AllSpeciesAtlasCard } from '@/features/brain-atlas-viewer/all-species/all-species-atlas-card';
+import { ATLAS_APPEARANCE } from '@/features/brain-atlas-viewer/constants';
 import { useParentHierarchies } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
 import { PanelState } from '@/ui/molecules/panel-state';
 import { PanelStatus } from '@/ui/molecules/panel-state/constants';
@@ -33,7 +34,7 @@ export function NoBrain({ taxonomyId }: { taxonomyId?: string }) {
       <ul className="grid auto-rows-[minmax(10rem,20rem)] grid-cols-2 gap-3">
         {parents.map((hierarchy) => (
           <li key={hierarchy.id} className="grid min-h-0 min-w-0">
-            <AllSpeciesAtlasCard hierarchy={hierarchy} />
+            <AllSpeciesAtlasCard hierarchy={hierarchy} appearance={ATLAS_APPEARANCE} />
           </li>
         ))}
       </ul>

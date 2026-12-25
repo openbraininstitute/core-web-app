@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRightOutlined } from '@ant-design/icons';
+import { RiArrowRightUpLine } from '@remixicon/react';
 import { isNotNil } from 'es-toolkit';
 
 import { useRegionWorld } from '@/features/brain-atlas-viewer/hooks/use-region-world';
@@ -50,12 +50,14 @@ function ParentData({ hierarchy, rootId }: { hierarchy: IHierarchyWithSpecies; r
       }}
       className={cn(
         CARD,
-        'group h-auto w-full flex-col items-stretch gap-3 px-5 py-4 text-left whitespace-normal'
+        'group h-auto w-full flex-col items-stretch gap-3 px-5 py-4 text-left whitespace-normal transition-colors duration-200 hover:bg-primary-0 focus-visible:bg-primary-0'
       )}
     >
       <span className="flex items-center justify-between text-base font-semibold">
         {hierarchy.species.displayName} data
-        <ArrowRightOutlined className="opacity-60 transition-transform duration-200 ease-out-expo group-hover:translate-x-1 group-hover:opacity-100" />
+        <span className="grid size-9 shrink-0 place-items-center rounded-full border border-neutral-2 bg-white transition duration-200 ease-out-expo group-hover:border-primary-4 group-hover:shadow-lift-hover group-focus-visible:border-primary-4 group-focus-visible:shadow-lift-hover motion-safe:group-hover:scale-110 motion-safe:group-focus-visible:scale-110">
+          <RiArrowRightUpLine className="size-5" />
+        </span>
       </span>
       <span className="grid grid-cols-3 gap-4">
         {groups.map((group) => (
