@@ -23,7 +23,12 @@ const base = { isLoading: false, error: null, unresolvedMessage: null, ready: nu
 function renderContainer() {
   return render(
     <ScanConfigTopBarProvider start={<span>crumbs</span>}>
-      <ScanConfigContainer {...({ activity: 'simulate' } as ScanConfigContainerProps)} />
+      <ScanConfigContainer
+        {...({
+          activity: 'simulate',
+          scanConfig: { configureBinding: { scanConfigEntityType: 'circuit' } },
+        } as ScanConfigContainerProps)}
+      />
     </ScanConfigTopBarProvider>
   );
 }

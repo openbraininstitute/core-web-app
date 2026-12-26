@@ -278,7 +278,8 @@ describe('CircuitNodesTable creating a neuron set', () => {
   function setTable(
     circuit: ICircuit,
     populationName: string,
-    onCreateNeuronSet: TableCells['onCreateNeuronSet']
+    onCreateNeuronSet: TableCells['onCreateNeuronSet'],
+    neuronSetTypes?: readonly string[]
   ) {
     return (
       <CircuitNodesTable
@@ -290,21 +291,68 @@ describe('CircuitNodesTable creating a neuron set', () => {
           onHoveredCellChange,
           onCreateNeuronSet,
           neuronSetProperties: { cortex: { mtype: ['L5_TPC'] } },
+          neuronSetTypes,
         }}
       />
     );
   }
 
-  /** Ticks two rows, clicks "Create neuron set", and hands back the worker's pending answer. */
+  /** Filters on a value the form can't show, clicks "Create neuron set", and hands back the worker's pending answer. */
   async function clickCreate() {
     const answer = deferred<Record<string, string[]> | null>();
     fixtures.neuronSetFilter.mockReturnValueOnce(answer.promise);
-    act(() => grid().onRowClick?.(1));
-    act(() => grid().onRowClick?.(3));
+    act(() => grid().onFilterModelChange?.(FILTER));
     fireEvent.click(await screen.findByRole('button', { name: /create neuron set/i }));
     expect(fixtures.neuronSetFilter).toHaveBeenCalledOnce();
     return answer;
   }
+
+  it('leaves full screen, where the set’s form and warnings would be hidden', async () => {
+    const exit = vi.fn(() => Promise.resolve());
+    Object.defineProperty(document, 'exitFullscreen', { configurable: true, value: exit });
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      value: document.body,
+    });
+    try {
+      render(setTable(CIRCUIT, 'cortex', vi.fn()));
+      await clickCreate();
+      expect(exit).toHaveBeenCalledOnce();
+    } finally {
+      Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: null });
+      Reflect.deleteProperty(document, 'exitFullscreen');
+    }
+  });
+
+  it('asks nothing of the browser when nothing is full screen', async () => {
+    const exit = vi.fn(() => Promise.resolve());
+    Object.defineProperty(document, 'exitFullscreen', { configurable: true, value: exit });
+    try {
+      render(setTable(CIRCUIT, 'cortex', vi.fn()));
+      await clickCreate();
+      expect(exit).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(document, 'exitFullscreen');
+    }
+  });
+
+  it('makes ticked rows an ID set, asking the worker nothing', async () => {
+    const onCreateNeuronSet = vi.fn();
+    render(setTable(CIRCUIT, 'cortex', onCreateNeuronSet));
+    act(() => grid().onRowClick?.(1));
+    act(() => grid().onRowClick?.(3));
+    fireEvent.click(await screen.findByRole('button', { name: /create neuron set/i }));
+
+    await waitFor(() =>
+      expect(onCreateNeuronSet).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'BiophysicalPopulationIDNeuronSet',
+          neuron_ids: expect.objectContaining({ elements: [1, 3] }),
+        })
+      )
+    );
+    expect(fixtures.neuronSetFilter).not.toHaveBeenCalled();
+  });
 
   it('adds the set the worker found', async () => {
     const onCreateNeuronSet = vi.fn();
@@ -352,5 +400,46 @@ describe('CircuitNodesTable creating a neuron set', () => {
 
     rerender(setTable(CIRCUIT, 'cortex', onCreateNeuronSet));
     expect(await screen.findByRole('button', { name: /create neuron set/i })).toBeEnabled();
+  });
+
+  describe('for a form that takes only some neuron set types', () => {
+    it('offers no set of a population whose sets it does not take, and says why', async () => {
+      const onCreateNeuronSet = vi.fn();
+      render(
+        setTable(CIRCUIT, 'cortex', onCreateNeuronSet, [
+          'VirtualPopulationPropertyNeuronSet',
+          'VirtualPopulationIDNeuronSet',
+        ])
+      );
+      act(() => grid().onRowClick?.(1));
+      const button = await screen.findByRole('button', { name: /create neuron set/i });
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+
+      fireEvent.click(button);
+      fireEvent.focus(button);
+      expect(fixtures.neuronSetFilter).not.toHaveBeenCalled();
+      expect(onCreateNeuronSet).not.toHaveBeenCalled();
+      expect(
+        (await screen.findAllByText('This workflow takes no sets of biophysical neurons')).length
+      ).toBeGreaterThan(0);
+    });
+
+    it('says the cells by id where it takes no property set of them', async () => {
+      const onCreateNeuronSet = vi.fn();
+      render(setTable(CIRCUIT, 'cortex', onCreateNeuronSet, ['BiophysicalPopulationIDNeuronSet']));
+      act(() => grid().onRowClick?.(1));
+      act(() => grid().onRowClick?.(3));
+      fireEvent.click(await screen.findByRole('button', { name: /create neuron set/i }));
+
+      await waitFor(() =>
+        expect(onCreateNeuronSet).toHaveBeenCalledWith(
+          expect.objectContaining({
+            type: 'BiophysicalPopulationIDNeuronSet',
+            neuron_ids: expect.objectContaining({ elements: [1, 3] }),
+          })
+        )
+      );
+      expect(fixtures.neuronSetFilter).not.toHaveBeenCalled();
+    });
   });
 });

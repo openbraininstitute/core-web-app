@@ -36,6 +36,7 @@ export function ScanConfigContainer(props: ScanConfigContainerProps) {
     return (
       <ScanConfigSkeleton
         activity={configurationParams.activity}
+        entityType={configurationParams.scanConfig.configureBinding.scanConfigEntityType}
         className={className}
         resultsTab={configurationParams.resultsTab}
       />

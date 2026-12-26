@@ -1,5 +1,8 @@
+import { match } from 'ts-pattern';
+
 import { NodePopulationType } from '@/api/entitycore/types/entities/circuit';
 
+import { isBiophysical } from './population-utils';
 import { canShow } from './property-filter';
 import { ColumnKindDict } from './types';
 
@@ -21,15 +24,61 @@ export type NeuronSetBlock = Record<string, unknown>;
 export const MAX_ID_SET_CELLS = 250_000;
 
 /** obi-one's neuron set types come by the kind of population they select from. */
-function typePrefix(population: NodePopulation): string {
-  if (population.type === NodePopulationType.Biophysical) return 'BiophysicalPopulation';
-  if (population.type === NodePopulationType.Virtual) return 'VirtualPopulation';
-  return 'PointPopulation';
+function populationKind(population: NodePopulation): 'Biophysical' | 'Virtual' | 'Point' {
+  if (isBiophysical(population)) return 'Biophysical';
+  return population.type === NodePopulationType.Virtual ? 'Virtual' : 'Point';
+}
+
+/** The neuron set types a population's cells make: by their property values, else by id. */
+export function neuronSetTypesOf(population: NodePopulation) {
+  const prefix = `${populationKind(population)}Population`;
+  return { property: `${prefix}PropertyNeuronSet`, id: `${prefix}IDNeuronSet` };
+}
+
+/** Which sets of a population's cells a form taking `accepted` types allows; any while unknown. */
+export function neuronSetSupport(
+  population: NodePopulation,
+  accepted: readonly string[] | undefined
+): { refusal: string | null; byProperties: boolean; byId: boolean } {
+  if (!accepted?.length) return { refusal: null, byProperties: true, byId: true };
+  const types = neuronSetTypesOf(population);
+  const byProperties = accepted.includes(types.property);
+  const byId = accepted.includes(types.id);
+  return {
+    refusal:
+      byProperties || byId
+        ? null
+        : `This workflow takes no sets of ${populationKind(population).toLowerCase()} neurons`,
+    byProperties,
+    byId,
+  };
+}
+
+/** Why no set the form takes holds exactly the `count` neurons on show. */
+export function noSetWarning(
+  support: { byProperties: boolean; byId: boolean } | null,
+  count: number
+): { message: string; description: string } {
+  const neurons = `${count.toLocaleString()} neurons`;
+  const most = MAX_ID_SET_CELLS.toLocaleString();
+  return match(support)
+    .with({ byId: false }, () => ({
+      message: 'No property values pick out these neurons',
+      description: `This workflow takes sets of them by property values only, and none pick out exactly these ${neurons}. Filter by property values instead.`,
+    }))
+    .with({ byProperties: false }, () => ({
+      message: 'Too many neurons for an ID neuron set',
+      description: `This workflow takes sets of them by ID only, and an ID neuron set holds at most ${most}. Select fewer.`,
+    }))
+    .otherwise(() => ({
+      message: 'Too many neurons for an ID neuron set',
+      description: `Their property values don't pick out exactly these ${neurons}, and an ID neuron set holds at most ${most}. Select fewer, or filter by property values instead.`,
+    }));
 }
 
 function propertyBlock(population: NodePopulation, filterDict: Record<string, string[]>) {
   return {
-    type: `${typePrefix(population)}PropertyNeuronSet`,
+    type: neuronSetTypesOf(population).property,
     population: population.name,
     sample_percentage: 100,
     sample_seed: 1,
@@ -39,7 +88,7 @@ function propertyBlock(population: NodePopulation, filterDict: Record<string, st
 
 function idBlock(population: NodePopulation, cells: Uint32Array) {
   return {
-    type: `${typePrefix(population)}IDNeuronSet`,
+    type: neuronSetTypesOf(population).id,
     population: population.name,
     sample_percentage: 100,
     sample_seed: 1,
@@ -74,7 +123,7 @@ function filterAsProperties(
   return dict;
 }
 
-/** The cells on show as a property neuron set where values say them, else by id; null past `MAX_ID_SET_CELLS` ids. */
+/** Ticked cells by id, filtered ones by the values that say them; each the other way where it can't, ids up to `MAX_ID_SET_CELLS`; else null. */
 export async function neuronSetBlock({
   population,
   cells,
@@ -83,11 +132,13 @@ export async function neuronSetBlock({
   columns,
   offered,
   propertyFilter,
+  byProperties = true,
+  byId = true,
 }: {
   population: NodePopulation;
   /** The cells on show, by node index, sorted. */
   cells: Uint32Array;
-  /** Whether rows are ticked: the cells are then the ticks, whatever the filter. */
+  /** Whether rows are ticked: the cells are then the ticks, whatever the filter, and go by id where they can. */
   ticked: boolean;
   filterModel: FilterModel;
   columns: readonly ColumnMeta[];
@@ -96,13 +147,20 @@ export async function neuronSetBlock({
     cells: Uint32Array,
     offered: TOfferedProperties
   ) => Promise<TPropertyFilter | null>;
+  /** Whether the form takes this population's sets by property values. */
+  byProperties?: boolean;
+  /** Whether the form takes this population's sets by id. */
+  byId?: boolean;
 }): Promise<{ block: NeuronSetBlock; by: 'property' | 'id' } | { block: null; by: null }> {
-  const asFiltered = ticked ? null : filterAsProperties(filterModel, columns, offered);
+  const fitsIds = byId && cells.length <= MAX_ID_SET_CELLS;
+  if (ticked && fitsIds) return { block: idBlock(population, cells), by: 'id' };
+
+  const asFiltered =
+    byProperties && !ticked ? filterAsProperties(filterModel, columns, offered) : null;
   if (asFiltered) return { block: propertyBlock(population, asFiltered), by: 'property' };
 
-  const byValues = Object.keys(offered).length > 0 ? await propertyFilter(cells, offered) : null;
+  const byValues =
+    byProperties && Object.keys(offered).length > 0 ? await propertyFilter(cells, offered) : null;
   if (byValues) return { block: propertyBlock(population, byValues), by: 'property' };
-  return cells.length > MAX_ID_SET_CELLS
-    ? { block: null, by: null }
-    : { block: idBlock(population, cells), by: 'id' };
+  return fitsIds ? { block: idBlock(population, cells), by: 'id' } : { block: null, by: null };
 }

@@ -713,3 +713,10 @@ function collectBlockTypeToConfigKey(schema: ConfigSchema): Record<string, strin
 export function useBlockTypeToConfigKey(schema: ConfigSchema) {
   return useMemo(() => collectBlockTypeToConfigKey(schema), [schema]);
 }
+
+/** The block types whose blocks go under `configKey`. */
+export function blockTypesUnder(blockTypeToConfigKey: Record<string, string>, configKey: string) {
+  return Object.keys(blockTypeToConfigKey).filter(
+    (type) => blockTypeToConfigKey[type] === configKey
+  );
+}

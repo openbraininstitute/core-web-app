@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { MAX_ID_SET_CELLS, neuronSetBlock } from '@/features/circuit-nodes/neuron-set-block';
 import { propertyFilterOf } from '@/features/circuit-nodes/property-filter';
 
-import type { ColumnMeta, TOfferedProperties } from '@/features/circuit-nodes/types';
+import type { ColumnMeta, FilterModel, TOfferedProperties } from '@/features/circuit-nodes/types';
 
 // Six cells: two L5_TPC in layer 5, one L5_MC in layer 5, three L6_BPC in layer 6.
 const MTYPE = { library: ['L5_TPC', 'L5_MC', 'L6_BPC'], indices: Uint32Array.of(0, 0, 1, 2, 2, 2) };
@@ -33,6 +33,8 @@ const filterOver =
   async (cells: Uint32Array, offered: TOfferedProperties) =>
     propertyFilterOf({ cells, rowCount, columns: COLUMNS, offered, read: readColumn });
 const population = { name: 'S1', type: 'biophysical', file: 'nodes.h5' };
+// A filter no property set can copy, so the cells it keeps are said by their values or ids.
+const NUMERIC: FilterModel = { x: { filterType: 'number', type: 'greaterThan', filter: '10' } };
 const build = (cells: number[], ticked: boolean, filterModel = {}, offered: object = OFFERED) =>
   neuronSetBlock({
     population,
@@ -57,16 +59,45 @@ describe('neuronSetBlock', () => {
     });
   });
 
-  it('says ticked cells by the fewest values that pick out exactly them', async () => {
+  it('takes ticked cells by id, asking the worker nothing, though values pick out exactly them', async () => {
+    // The two L5_TPC, which mtype alone would say.
+    const propertyFilter = vi.fn(filterOver(6));
+    const { block, by } = await neuronSetBlock({
+      population,
+      cells: Uint32Array.of(0, 1),
+      ticked: true,
+      filterModel: {},
+      columns: COLUMNS,
+      offered: OFFERED,
+      propertyFilter,
+    });
+    expect(propertyFilter).not.toHaveBeenCalled();
+    expect(by).toBe('id');
+    expect(block).toMatchObject({
+      type: 'BiophysicalPopulationIDNeuronSet',
+      neuron_ids: { elements: [0, 1] },
+    });
+  });
+
+  it('says ticked cells by the fewest values that pick out exactly them where the form takes no id set', async () => {
     // The two L5_TPC: also all the layer 5 cADpyr ones, but mtype alone says it.
-    const { block, by } = await build([0, 1], true);
+    const { block, by } = await neuronSetBlock({
+      population,
+      cells: Uint32Array.of(0, 1),
+      ticked: true,
+      filterModel: {},
+      columns: COLUMNS,
+      offered: OFFERED,
+      propertyFilter: filterOver(6),
+      byId: false,
+    });
     expect(by).toBe('property');
     expect(block).toMatchObject({ property_filter: { filter_dict: { mtype: ['L5_TPC'] } } });
   });
 
-  it('takes the ids of cells their values cannot pick out', async () => {
+  it('takes the ids of filtered cells their values cannot pick out', async () => {
     // One of the three L6_BPC: nothing tells it from the other two.
-    const { block, by } = await build([3], true);
+    const { block, by } = await build([3], false, NUMERIC);
     expect(by).toBe('id');
     expect(block).toMatchObject({
       type: 'BiophysicalPopulationIDNeuronSet',
@@ -75,9 +106,7 @@ describe('neuronSetBlock', () => {
   });
 
   it('reads a filter it cannot copy, a numeric one, by the cells it keeps', async () => {
-    const { block, by } = await build([3, 4, 5], false, {
-      x: { filterType: 'number', type: 'greaterThan', filter: '10' },
-    });
+    const { block, by } = await build([3, 4, 5], false, NUMERIC);
     expect(by).toBe('property');
     expect(block).toMatchObject({ property_filter: { filter_dict: { mtype: ['L6_BPC'] } } });
   });
@@ -87,14 +116,46 @@ describe('neuronSetBlock', () => {
     const { by } = await neuronSetBlock({
       population,
       cells: Uint32Array.of(0),
-      ticked: true,
-      filterModel: {},
+      ticked: false,
+      filterModel: NUMERIC,
       columns: COLUMNS,
       offered: {},
       propertyFilter,
     });
     expect(propertyFilter).not.toHaveBeenCalled();
     expect(by).toBe('id');
+  });
+
+  it('takes the ids, asking the worker nothing, where the form takes no property set', async () => {
+    const propertyFilter = vi.fn();
+    const { block, by } = await neuronSetBlock({
+      population,
+      cells: Uint32Array.of(0, 1, 2),
+      ticked: false,
+      filterModel: { layer: { filterType: 'set', values: ['5'] } },
+      columns: COLUMNS,
+      offered: OFFERED,
+      propertyFilter,
+      byProperties: false,
+    });
+    expect(propertyFilter).not.toHaveBeenCalled();
+    expect(by).toBe('id');
+    expect(block).toMatchObject({ type: 'BiophysicalPopulationIDNeuronSet' });
+  });
+
+  it('makes no set of cells values cannot pick out where the form takes no id set', async () => {
+    const { block, by } = await neuronSetBlock({
+      population,
+      cells: Uint32Array.of(3),
+      ticked: true,
+      filterModel: {},
+      columns: COLUMNS,
+      offered: OFFERED,
+      propertyFilter: filterOver(6),
+      byId: false,
+    });
+    expect(block).toBeNull();
+    expect(by).toBeNull();
   });
 
   it('names point populations', async () => {
@@ -147,7 +208,7 @@ describe('neuronSetBlock', () => {
   });
 
   it('takes the ids of cells a blank value picks out, which the form cannot show', async () => {
-    const { by } = await build([5], true, {}, { cell_type: CELL_TYPE.library });
+    const { by } = await build([5], false, NUMERIC, { cell_type: CELL_TYPE.library });
     expect(by).toBe('id');
   });
 
@@ -191,9 +252,27 @@ describe('neuronSetBlock', () => {
         population,
         cells: Uint32Array.from(upTo(many)),
         ticked: false,
-        filterModel: { x: { filterType: 'number', type: 'greaterThan', filter: '10' } },
+        filterModel: NUMERIC,
         columns: COLUMNS,
         offered,
+        propertyFilter: filterOver(many * 2, () => ({
+          library: ['A', 'B'],
+          indices: Uint32Array.from({ length: many * 2 }, (_, row) => (row < many ? 0 : 1)),
+        })),
+      });
+      expect(by).toBe('property');
+      expect(block).toMatchObject({ property_filter: { filter_dict: { mtype: ['A'] } } });
+    });
+
+    it('says more ticked cells than that by values that pick out exactly them', async () => {
+      const many = MAX_ID_SET_CELLS + 1;
+      const { block, by } = await neuronSetBlock({
+        population,
+        cells: Uint32Array.from(upTo(many)),
+        ticked: true,
+        filterModel: {},
+        columns: COLUMNS,
+        offered: { mtype: ['A', 'B'] },
         propertyFilter: filterOver(many * 2, () => ({
           library: ['A', 'B'],
           indices: Uint32Array.from({ length: many * 2 }, (_, row) => (row < many ? 0 : 1)),
