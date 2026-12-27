@@ -4,12 +4,12 @@ import { useEffect } from 'react';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
-import { MiniDetailView } from '@/ui/segments/mini-detail-view';
 import {
   makeSelectEntityClickEvent,
   useMiniDetailView,
   useSelectEntityClickEvent,
 } from '@/ui/segments/mini-detail-view/event';
+import { MiniDetailView } from '@/ui/segments/mini-detail-view/mini-detail-view';
 import { cn } from '@/utils/css-class';
 import { isProjectPrivateRecord } from '@/utils/workspace-scope';
 

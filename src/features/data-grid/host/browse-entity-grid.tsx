@@ -66,12 +66,12 @@ import { EntityTypeSelector } from '@/ui/segments/data-table/elements/entity-sel
 import { makeDataKey, makeListingStateKey } from '@/ui/segments/data-table/elements/helpers';
 import { DownloadPanel } from '@/ui/segments/explore/circuit/elements/download-panel';
 import { UploadDataButton } from '@/ui/segments/explore/upload-data-button';
-import { MiniDetailView } from '@/ui/segments/mini-detail-view';
 import {
   makeSelectEntityClickEvent,
   useMiniDetailView,
   useSelectEntityClickEvent,
 } from '@/ui/segments/mini-detail-view/event';
+import { MiniDetailView } from '@/ui/segments/mini-detail-view/mini-detail-view';
 import { keyBuilder as workspaceKeyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 import { log } from '@/utils/logger';

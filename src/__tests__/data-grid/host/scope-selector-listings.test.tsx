@@ -27,7 +27,7 @@ vi.mock('@/features/data-grid/renderers/table/table-renderer', () => ({
     return null;
   },
 }));
-vi.mock('@/ui/segments/mini-detail-view', () => ({ MiniDetailView: () => null }));
+vi.mock('@/ui/segments/mini-detail-view/mini-detail-view', () => ({ MiniDetailView: () => null }));
 vi.mock('@/ui/segments/explore/circuit/elements/download-panel', () => ({
   DownloadPanel: () => null,
 }));

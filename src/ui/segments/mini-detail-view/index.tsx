@@ -3,7 +3,6 @@
 import { CloseOutlined } from '@ant-design/icons';
 import { Image } from 'antd';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useState } from 'react';
 import { match, P } from 'ts-pattern';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
@@ -28,11 +27,6 @@ import {
 import { Card, CardTitle } from '@/ui/molecules/card';
 import { ExpandableText } from '@/ui/molecules/more-less-text';
 import { MiniDetailKeepOpenTestId } from '@/ui/segments/mini-detail-view/constants';
-import {
-  makeSelectEntityClickEvent,
-  useMiniDetailView,
-  useSelectEntityClickEvent,
-} from '@/ui/segments/mini-detail-view/event';
 import { CircuitPreview } from '@/ui/segments/mini-detail-view/previews/circuit-preview';
 import { EFeatureExtractionResultPreview } from '@/ui/segments/mini-detail-view/previews/efeature-extraction-result-preview';
 import { ExtracellularRecordingArrayPreview } from '@/ui/segments/mini-detail-view/previews/extracellular-recording-array-preview';
@@ -72,68 +66,6 @@ const LISTING_CHROME_SELECTOR = [
   '[data-testid="data-grid-pagination"]',
   ...Object.values(MiniDetailKeepOpenTestId).map((id) => `[data-testid="${id}"]`),
 ].join(',');
-
-type Props = {
-  section?: TWorkspaceSection;
-  dataType: TExtendedEntitiesTypeDict;
-  hideUseModelAction?: boolean;
-  /** open "View details" in a new tab, e.g. from a config editor that navigating away would lose */
-  openDetailsInNewTab?: boolean;
-  workflowTargetType?: TExtendedEntitiesTypeDict;
-  /** Pass a predicate where the listing can mix public and owned records. */
-  isPrivate?: boolean | ((record: EntityCoreObjectTypes) => boolean);
-  virtualLabData?: TVirtualLab;
-};
-
-export function MiniDetailView<T extends EntityCoreObjectTypes>({
-  section = WorkspaceSection.Data,
-  dataType,
-  hideUseModelAction,
-  openDetailsInNewTab,
-  workflowTargetType,
-  isPrivate = true,
-  virtualLabData,
-}: Props) {
-  const [record, setRecord] = useState<T | null>(null);
-  const { mdv, setMdv } = useMiniDetailView();
-
-  useSelectEntityClickEvent<T>((event) => {
-    setRecord(event.detail.data);
-  });
-
-  useEffect(() => {
-    if (!mdv && record) {
-      setRecord(null);
-    }
-  }, [mdv, record]);
-
-  const onClose = () => {
-    setMdv(false);
-    setRecord(null);
-    makeSelectEntityClickEvent({ data: null, display: false });
-  };
-
-  useEffect(() => {
-    return () => {
-      setMdv(false);
-    };
-  }, [setMdv]);
-
-  return (
-    <MiniDetailViewRenderer
-      section={section}
-      record={record}
-      dataType={dataType}
-      onClose={onClose}
-      dismissOnOutsideInteraction
-      hideUseModelAction={hideUseModelAction}
-      openDetailsInNewTab={openDetailsInNewTab}
-      workflowTargetType={workflowTargetType}
-      isPrivate={typeof isPrivate === 'function' ? Boolean(record && isPrivate(record)) : isPrivate}
-      virtualLabData={virtualLabData}
-    />
-  );
-}
 
 export function MiniDetailViewRenderer<T extends EntityCoreObjectTypes>({
   section,
@@ -572,5 +504,3 @@ export function MiniDetailViewRenderer<T extends EntityCoreObjectTypes>({
     </AnimatePresence>
   );
 }
-
-export default MiniDetailView;

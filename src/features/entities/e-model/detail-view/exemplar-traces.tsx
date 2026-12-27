@@ -19,12 +19,12 @@ import {
   detailViewInsetPanelClass,
   detailViewPaginationClass,
 } from '@/ui/segments/detail-view/variant-styles';
-import { MiniDetailView } from '@/ui/segments/mini-detail-view';
 import {
   makeSelectEntityClickEvent,
   useMiniDetailView,
   useSelectEntityClickEvent,
 } from '@/ui/segments/mini-detail-view/event';
+import { MiniDetailView } from '@/ui/segments/mini-detail-view/mini-detail-view';
 import { cn } from '@/utils/css-class';
 import { isProjectPrivateRecord } from '@/utils/workspace-scope';
 
