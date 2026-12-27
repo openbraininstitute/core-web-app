@@ -61,9 +61,7 @@ function Slot({
         cls?.container
       )}
     >
-      <div className="group-has-[input[data-input-otp-placeholder-shown]]:opacity-20">
-        {char ?? placeholderChar}
-      </div>
+      <div className={cn(placeholderChar !== null && 'opacity-20')}>{char ?? placeholderChar}</div>
       {hasFakeCaret && <Caret className={cls?.caret} />}
     </div>
   );

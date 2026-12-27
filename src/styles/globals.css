@@ -49,7 +49,7 @@
 
 /* @import 'tailwindcss'; */
 
-@custom-variant scan-config-page (&:has(.scan-config-tabs:not([style*="display: none"] *)));
+@custom-variant scan-config-page (&:has([data-scan-config-tabs]));
 
 @theme {
   --color-accent-dark: #389e0d;
