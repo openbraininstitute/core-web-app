@@ -26,7 +26,6 @@ import { keyBuilder as userKeyBuilder } from '@/ui/use-query-keys/user';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 import { getActiveSection } from '@/utils/get-section';
-import { HydrateWrapper } from '@/wrappers/hydrate-wrapper';
 
 import type { ReactNode } from 'react';
 
@@ -154,61 +153,57 @@ export function ProjectToolbar() {
         aria-label="Project"
         className="flex shrink-0 items-stretch justify-center max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:h-[calc(3.5rem+env(safe-area-inset-bottom))] max-md:border-t max-md:border-neutral-2 max-md:bg-white max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-[0_-4px_14px] max-md:shadow-primary-9/6"
       >
-        <HydrateWrapper>
-          <Tab on={homeOn}>
-            <Link
-              id="workspace-home"
-              data-testid="workspace-home"
-              prefetch={prefetch}
-              href={`${base}/`}
-              aria-label="Home"
-              aria-current={homeOn ? 'page' : undefined}
-              className={cn(TAB, homeOn && TAB_ON)}
-            >
-              <LinkPending />
-              <RiHome5Line aria-hidden className="size-[22px] md:hidden" />
-              <span className="max-md:hidden">Home</span>
-            </Link>
-          </Tab>
-          {tabs.map(({ id, title, path, section }) => {
-            const on = active === section;
-            return (
-              <Tab key={id} on={on}>
-                <Link
-                  id={id}
-                  data-testid={id}
-                  prefetch={prefetch}
-                  href={`${base}/${path}`}
-                  aria-current={on ? 'page' : undefined}
-                  className={cn(TAB, on && TAB_ON)}
-                >
-                  <LinkPending />
-                  {title}
-                </Link>
-              </Tab>
-            );
-          })}
-        </HydrateWrapper>
+        <Tab on={homeOn}>
+          <Link
+            id="workspace-home"
+            data-testid="workspace-home"
+            prefetch={prefetch}
+            href={`${base}/`}
+            aria-label="Home"
+            aria-current={homeOn ? 'page' : undefined}
+            className={cn(TAB, homeOn && TAB_ON)}
+          >
+            <LinkPending />
+            <RiHome5Line aria-hidden className="size-[22px] md:hidden" />
+            <span className="max-md:hidden">Home</span>
+          </Link>
+        </Tab>
+        {tabs.map(({ id, title, path, section }) => {
+          const on = active === section;
+          return (
+            <Tab key={id} on={on}>
+              <Link
+                id={id}
+                data-testid={id}
+                prefetch={prefetch}
+                href={`${base}/${path}`}
+                aria-current={on ? 'page' : undefined}
+                className={cn(TAB, on && TAB_ON)}
+              >
+                <LinkPending />
+                {title}
+              </Link>
+            </Tab>
+          );
+        })}
       </nav>
 
       <div className="flex min-w-0 flex-1 basis-0 items-center justify-end max-md:h-14 max-md:flex-none">
-        <HydrateWrapper>
-          <Wallet />
-          <WalkthroughsMenu />
-          <ToolbarTooltip label="Send Feedback">
-            <Button
-              variant="icon"
-              id="workspace-feedbacks"
-              data-testid="workspace-feedbacks"
-              aria-label="Send Feedback"
-              onClick={() => setIsFeedbackOpen(true)}
-              className="text-neutral-4 hover:text-primary-9 focus-visible:text-primary-9 size-10 border-0 bg-transparent p-0 shadow-none hover:bg-transparent"
-            >
-              <RiChat3Line aria-hidden className="size-5 xl:size-[22px]" />
-            </Button>
-          </ToolbarTooltip>
-          <AiButton />
-        </HydrateWrapper>
+        <Wallet />
+        <WalkthroughsMenu />
+        <ToolbarTooltip label="Send Feedback">
+          <Button
+            variant="icon"
+            id="workspace-feedbacks"
+            data-testid="workspace-feedbacks"
+            aria-label="Send Feedback"
+            onClick={() => setIsFeedbackOpen(true)}
+            className="text-neutral-4 hover:text-primary-9 focus-visible:text-primary-9 size-10 border-0 bg-transparent p-0 shadow-none hover:bg-transparent"
+          >
+            <RiChat3Line aria-hidden className="size-5 xl:size-[22px]" />
+          </Button>
+        </ToolbarTooltip>
+        <AiButton />
       </div>
       {isFeedbackOpen && (
         <FeedbackModal open={isFeedbackOpen} onClose={() => setIsFeedbackOpen(false)} />

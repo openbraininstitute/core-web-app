@@ -21,6 +21,13 @@ export function getRouteSegmentsAfterWorkspace(fullPath: string, ROOT_PATH: stri
   return segments.slice(2);
 }
 
+/** True for a project's home and every page below it. */
+export function isProjectPath(fullPath: string, ROOT_PATH: string): boolean {
+  if (!fullPath.startsWith(`${ROOT_PATH}/`)) return false;
+  const [virtualLabId, projectId] = split(fullPath.slice(ROOT_PATH.length + 1), '/');
+  return Boolean(virtualLabId && projectId);
+}
+
 const INTERNAL_ORIGIN = 'http://internal.local';
 
 /** Parses a same-origin path (`/app/...?q`); returns null for absolute or protocol-relative URLs. */
