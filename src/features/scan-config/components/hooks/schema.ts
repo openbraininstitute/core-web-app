@@ -11,7 +11,7 @@ import { CircuitScaleDictionary, type ICircuit } from '@/api/entitycore/types/en
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { getEntityCoreContext } from '@/api/entitycore/utils';
 import { obioneApi } from '@/api/one/utils';
-import { config } from '@/config';
+import { getWorkflowSchema } from '@/api/one/workflow-schema';
 import { isPlainObject } from '@/features/scan-config/components/utils';
 import { createScanConfigStore } from '@/features/scan-config/store';
 import {
@@ -198,8 +198,10 @@ export function isRootBlockSingle(schema: ConfigSchema, key: string) {
 
 const OPENAPI_FIELD_SIBLING_PROPERTIES = ['title', 'description'];
 
+const loadRefParser = () => import('@apidevtools/json-schema-ref-parser');
+
 export async function dereferenceObiOneOpenApi(json: object) {
-  const { default: $RefParser } = await import('@apidevtools/json-schema-ref-parser');
+  const { default: $RefParser } = await loadRefParser();
   return $RefParser.dereference(json, {
     dereference: {
       preservedProperties: OPENAPI_FIELD_SIBLING_PROPERTIES,
@@ -208,9 +210,8 @@ export async function dereferenceObiOneOpenApi(json: object) {
 }
 
 export async function fetchSchema({ schemaName }: { schemaName: SchemaName }) {
-  const res = await fetch(`${config.OBI_ONE_URL}/openapi.json`);
-  const json = await res.json();
-  const dereferenced = await dereferenceObiOneOpenApi(json);
+  const [document] = await Promise.all([getWorkflowSchema(schemaName), loadRefParser()]);
+  const dereferenced = await dereferenceObiOneOpenApi(document);
 
   // @ts-expect-error: dereferenced is a JSONSchema6 object, but we know it has the components property
   const theSchema = dereferenced.components.schemas[schemaName] as ConfigSchema;

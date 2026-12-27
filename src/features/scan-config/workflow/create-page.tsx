@@ -2,7 +2,9 @@
 
 import { notFound } from 'next/navigation';
 import { use, useMemo } from 'react';
+import { preload } from 'react-dom';
 
+import { workflowSchemaUrl } from '@/api/one/workflow-schema';
 import { ScanConfigWorkflowConfigurePage } from '@/features/scan-config/workflow/page-template';
 import { getSimulateCircuitWorkflow } from '@/features/scan-config/workflow/simulate-circuit-workflows';
 import {
@@ -122,6 +124,8 @@ export function makeActivityScanConfigConfigureCatchAllPage(activity: TActivityV
     if (definition.entity.mode === ScanConfigEntitySourceMode.StaticType) {
       notFound();
     }
+
+    preload(workflowSchemaUrl(schemaName), { as: 'fetch', crossOrigin: 'anonymous' });
 
     return (
       <ScanConfigWorkflowConfigurePage
