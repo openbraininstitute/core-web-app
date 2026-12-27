@@ -10,7 +10,7 @@ import {
 } from '@/features/views/listing/data-browse-entities';
 import { DataListing } from '@/features/views/listing/data-listing';
 import { prefetchFirstRows } from '@/features/views/listing/server';
-import { addFirstData, isFullPageLoad, waitForFirstData } from '@/query-provider/first-data';
+import { addFirstData, waitForFirstData, wantsFirstData } from '@/query-provider/first-data';
 import { HydrateClient } from '@/query-provider/server';
 import { AntdStylesFirst } from '@/theme/antd-styles-first';
 
@@ -38,7 +38,7 @@ export default async function Page({
   if (!entity || !isAllowed) notFound();
 
   const listing = { dataType, virtualLabId, projectId };
-  const withRows = await isFullPageLoad();
+  const withRows = await wantsFirstData();
   if (withRows) {
     addFirstData(prefetchFirstRows(listing, searchParams));
     await waitForFirstData(ROWS_LIMIT_MS);

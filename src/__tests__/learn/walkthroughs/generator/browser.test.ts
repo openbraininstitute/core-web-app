@@ -8,6 +8,7 @@ import {
   forgetSpeciesChoice,
   watchNetwork,
 } from '@/features/learn/walkthroughs/generator/browser';
+import { NO_FIRST_DATA_HEADER } from '@/query-provider/constants';
 
 import type { BrowserContext, Page, Route } from 'playwright';
 
@@ -69,14 +70,35 @@ describe('blockWrites', () => {
 });
 
 describe('forgetSpeciesChoice', () => {
-  it('answers a read of the saved species with none saved, and passes a save on to the guard', async () => {
-    let handle: ((route: Route) => unknown) | undefined;
+  async function routes() {
+    const added: [string | ((url: URL) => boolean), (route: Route) => unknown][] = [];
     const context = {
-      route: async (_: string, handler: (route: Route) => unknown) => {
-        handle = handler;
+      route: async (...route: (typeof added)[number]) => {
+        added.push(route);
       },
     };
     await forgetSpeciesChoice(context as unknown as BrowserContext);
+    return added;
+  }
+
+  it('asks for the pages of a project without first data, which holds the saved species', async () => {
+    const [[matches, handle]] = await routes();
+    const isPage = (url: string) => typeof matches === 'function' && matches(new URL(url));
+    const fallback = vi.fn();
+    handle({
+      request: () => ({ headers: () => ({ accept: 'text/html' }) }),
+      fallback,
+    } as unknown as Route);
+
+    expect(isPage('http://localhost:3000/app/virtual-lab/lab-1/project-1/data?s=all')).toBe(true);
+    expect(isPage('https://api.test/users/preferences/workspace-hierarchy-species')).toBe(false);
+    expect(fallback).toHaveBeenCalledWith({
+      headers: { accept: 'text/html', [NO_FIRST_DATA_HEADER]: '1' },
+    });
+  });
+
+  it('answers a read of the saved species with none saved, and passes a save on to the guard', async () => {
+    const handle = (await routes()).at(-1)?.[1];
     const send = (method: string) => {
       const route = {
         request: () => ({ method: () => method }),

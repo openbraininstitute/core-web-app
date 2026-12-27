@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { NO_FIRST_DATA_HEADER } from '@/query-provider/constants';
+
 const request = vi.hoisted(() => ({ headers: new Headers() }));
 
 vi.mock('server-only', () => ({}));
@@ -102,15 +104,22 @@ describe('addFirstQueries', () => {
   });
 });
 
-describe('isFullPageLoad', () => {
+describe('wantsFirstData', () => {
   it.each([
     ['document', true],
     ['empty', false],
     [undefined, false],
   ])('for `sec-fetch-dest: %s` is %s', async (destination, expected) => {
-    const { isFullPageLoad } = await import('@/query-provider/first-data');
+    const { wantsFirstData } = await import('@/query-provider/first-data');
     request.headers = new Headers(destination ? { 'sec-fetch-dest': destination } : {});
 
-    expect(await isFullPageLoad()).toBe(expected);
+    expect(await wantsFirstData()).toBe(expected);
+  });
+
+  it('is false for a page that is asked for without first data', async () => {
+    const { wantsFirstData } = await import('@/query-provider/first-data');
+    request.headers = new Headers({ 'sec-fetch-dest': 'document', [NO_FIRST_DATA_HEADER]: '1' });
+
+    expect(await wantsFirstData()).toBe(false);
   });
 });

@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 
 import { chromium } from 'playwright';
 
+import { NO_FIRST_DATA_HEADER } from '../../../../query-provider/constants.ts';
 import { ASSISTANT_PANEL, HOME_PAGE, SHOT, SHOT_SCALE } from '../constants.ts';
 import { pageHref } from '../helpers.ts';
 import { profileDir, settingsFile } from './paths.ts';
@@ -74,13 +75,19 @@ export async function blockWrites(context: BrowserContext, url: string): Promise
 /**
  * Answers the app's request for the user's saved species and region with "none saved", so every
  * run starts from what a new user sees instead of the author's last choice. The choice lives on
- * the server, so clearing the browser's storage does not reset it. Saving a choice stays blocked
- * by {@link blockWrites}. The route stays until the caller removes it with `context.unrouteAll()`.
+ * the server, so clearing the browser's storage does not reset it. The project's pages are asked
+ * for without first data, because the saved choice is part of it. Saving a choice stays blocked by
+ * {@link blockWrites}. The routes stay until the caller removes them with `context.unrouteAll()`.
  *
  * @param context - The browser context to answer for.
- * @throws When Playwright cannot add the route.
+ * @throws When Playwright cannot add a route.
  */
 export async function forgetSpeciesChoice(context: BrowserContext): Promise<void> {
+  await context.route(
+    (url) => PROJECT_PATH.test(url.pathname),
+    (route) =>
+      route.fallback({ headers: { ...route.request().headers(), [NO_FIRST_DATA_HEADER]: '1' } })
+  );
   await context.route('**/users/preferences/workspace-hierarchy-species', (route) =>
     READ_METHODS.has(route.request().method())
       ? route.fulfill({ json: { message: 'No preference saved', data: null } })

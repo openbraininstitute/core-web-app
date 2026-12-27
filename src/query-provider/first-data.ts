@@ -3,6 +3,7 @@ import 'server-only';
 import { headers } from 'next/headers';
 import { cache } from 'react';
 
+import { NO_FIRST_DATA_HEADER } from '@/query-provider/constants';
 import { getQueryClient } from '@/query-provider/server';
 
 import type { FetchQueryOptions, QueryKey } from '@tanstack/react-query';
@@ -27,9 +28,13 @@ export async function waitForFirstData(limitMs = TIME_LIMIT_MS) {
   await new Promise((resolve) => setImmediate(resolve));
 }
 
-/** True when the browser opens the page itself, false when a link inside the app asks for it. */
-export async function isFullPageLoad() {
-  return (await headers()).get('sec-fetch-dest') === 'document';
+/**
+ * True when the browser opens the page itself, false when a link inside the app asks for it or when
+ * the request has the `NO_FIRST_DATA_HEADER`.
+ */
+export async function wantsFirstData() {
+  const request = await headers();
+  return request.get('sec-fetch-dest') === 'document' && !request.has(NO_FIRST_DATA_HEADER);
 }
 
 /** The keys of the queries that `addFirstQueries` asked for in this request. */
@@ -42,7 +47,7 @@ export function firstQueryKeys(): ReadonlyArray<QueryKey> {
  * Does nothing for a link inside the app: the page opens at once and the browser asks.
  */
 export async function addFirstQueries(queries: ReadonlyArray<FetchQueryOptions>) {
-  if (!(await isFullPageLoad())) return;
+  if (!(await wantsFirstData())) return;
 
   const queryClient = await getQueryClient();
   for (const query of queries) {
