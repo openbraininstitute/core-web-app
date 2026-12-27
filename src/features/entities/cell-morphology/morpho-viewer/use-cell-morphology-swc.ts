@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { downloadAsset } from '@/api/entitycore/queries/assets';
-import { EntityTypeDict } from '@/api/entitycore/types';
+import { downloadAssetFile } from '@/api/entitycore/queries/assets/file';
+import { morphologyFile } from '@/features/entities/cell-morphology/helpers';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 
 import type { ICellMorphology } from '@/api/entitycore/types/entities/cell-morphology';
@@ -18,24 +18,18 @@ export function useCellMorphologySwc({
   morphology: ICellMorphology;
   ctx?: WorkspaceContext;
 }) {
-  const asset = morphology?.assets?.find((a) => a.content_type === 'application/swc');
-  if (!asset) {
-    throw new Error(`No asset found for the entity ${morphology?.id}`);
+  const file = morphologyFile(morphology, ctx);
+  if (!file) {
+    throw new Error(`No asset found for the entity ${morphology.id}`);
   }
   const { data, isLoading, error } = useQuery({
     queryKey: keyBuilder.asset({
-      assetId: asset.id,
-      entityId: morphology.id,
-      assetType: EntityTypeDict.CellMorphology,
+      assetId: file.id,
+      entityId: file.entityId,
+      assetType: file.entityType,
       context: ctx,
     }),
-    queryFn: () =>
-      downloadAsset<ArrayBuffer>({
-        entityType: EntityTypeDict.CellMorphology,
-        entityId: morphology.id,
-        id: asset.id,
-        ctx,
-      }),
+    queryFn: () => downloadAssetFile(file),
     select: decodeSwc,
   });
 

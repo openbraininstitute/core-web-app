@@ -1,7 +1,9 @@
 import { includes, kebabCase } from 'es-toolkit/compat';
 import { notFound } from 'next/navigation';
+import { preload } from 'react-dom';
 
 import { getMEModel } from '@/api/entitycore/queries';
+import { assetFileUrl } from '@/api/entitycore/queries/assets/file';
 import {
   EntityTypeDict,
   type ICellMorphology,
@@ -43,6 +45,7 @@ import {
   type TResolvedSimulationByCampaign as TResolvedIonChannelModelSimulationByCampaign,
 } from '@/entity-configuration/domain/simulation/ion-channel-model-simulation';
 import { EModelValidationCampaign } from '@/entity-configuration/domain/validation/emodel-validation-campaign';
+import { morphologyFile } from '@/features/entities/cell-morphology/helpers';
 import { EmCellMeshMetadata } from '@/features/entities/em-cell-mesh';
 import { meshAsset } from '@/features/entities/em-cell-mesh/viewer/mesh-asset';
 import { EphysViewer } from '@/features/ephys-viewer';
@@ -653,6 +656,11 @@ export default async function Overview({
     ExtendedEntitiesTypeDict.UniversalCellMorphology,
     ExtendedEntitiesTypeDict.SynthesizedCellMorphology,
   ] as const;
+
+  const neuronFile = includes(morphologyTypes, extendedType)
+    ? morphologyFile(entity as ICellMorphology, context)
+    : null;
+  if (neuronFile) preload(assetFileUrl(neuronFile), { as: 'fetch', crossOrigin: 'anonymous' });
 
   // Only a mesh with a GLB has a viewer.
   const meshGlb =
