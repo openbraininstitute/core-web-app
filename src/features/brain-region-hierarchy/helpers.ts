@@ -5,10 +5,12 @@ import {
   type BrainRegionHierarchySelection,
   type IBrainRegionHierarchyExtended,
   type IHierarchyWithSpecies,
+  type IWorkspaceHierarchySpeciesPreference,
   type IWorkspaceSpecies,
   SPECIES_DISPLAY_NAMES,
   SPECIES_IMAGE_MAP,
   SpeciesSelectionMode,
+  type TSpeciesSelectionMode,
 } from '@/features/brain-region-hierarchy/types';
 
 import type { IBrainAtlasRegion } from '@/api/entitycore/types/entities/brain-atlas';
@@ -327,6 +329,37 @@ export function resolveEffectiveHierarchyId({
     availableHierarchies,
     defaultHierarchyId
   );
+}
+
+/**
+ * The selection a data page starts with, before the browser's storage is read: the address
+ * first, then the saved preference, then all species.
+ *
+ * @returns null while the address does not say it and the preference is not known yet
+ */
+export function resolveFirstSelection({
+  hierarchyId,
+  brainRegionId,
+  speciesMode,
+  preference,
+}: {
+  hierarchyId?: string | null;
+  brainRegionId?: string | null;
+  speciesMode?: string | null;
+  /** undefined while it is not known, null when the user saved none */
+  preference: IWorkspaceHierarchySpeciesPreference | null | undefined;
+}): { mode: TSpeciesSelectionMode; brainRegionId: string | null } | null {
+  if (hierarchyId) {
+    return { mode: SpeciesSelectionMode.Focused, brainRegionId: brainRegionId || null };
+  }
+  if (speciesMode === SpeciesSelectionMode.All && !brainRegionId) {
+    return { mode: SpeciesSelectionMode.All, brainRegionId: null };
+  }
+  if (preference === undefined) return null;
+  if (preference?.hierarchy_id && preference.species_selection_mode !== SpeciesSelectionMode.All) {
+    return { mode: SpeciesSelectionMode.Focused, brainRegionId: preference.brain_region_id };
+  }
+  return { mode: SpeciesSelectionMode.All, brainRegionId: null };
 }
 
 export function createAllSpeciesSelection(

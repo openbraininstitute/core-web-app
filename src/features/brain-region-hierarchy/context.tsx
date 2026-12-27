@@ -136,11 +136,32 @@ export function useHierarchyBrainRegionUrlState() {
         hierarchyId: URL_PARAMS.HIERARCHY_ID,
         speciesMode: URL_PARAMS.SPECIES,
       },
-      shallow: false,
       clearOnDefault: true,
     }
   );
   return { urlState, setUrlState };
+}
+
+function buildRootHierarchy(result: IBrainRegionHierarchy, hierarchyId: string) {
+  return {
+    root: injectHierarchyId(result, hierarchyId),
+    options: flattenTreeAsObject<IBrainRegionHierarchy>(result).map((region) => ({
+      value: region.id,
+      label: capitalize(`${region.name}`),
+      data: { ...region, hierarchy_id: hierarchyId },
+    })),
+  };
+}
+
+type TRootHierarchy = ReturnType<typeof buildRootHierarchy>;
+
+const rootHierarchies = new WeakMap<IBrainRegionHierarchy, Map<string, TRootHierarchy>>();
+
+function getRootHierarchy(result: IBrainRegionHierarchy, hierarchyId: string) {
+  const byId = rootHierarchies.get(result) ?? new Map<string, TRootHierarchy>();
+  const hierarchy = byId.get(hierarchyId) ?? buildRootHierarchy(result, hierarchyId);
+  rootHierarchies.set(result, byId.set(hierarchyId, hierarchy));
+  return hierarchy;
 }
 
 /**
@@ -189,14 +210,7 @@ export const useBrainRegionRootHierarchyQuery = (config?: { hId?: string }) => {
   const usedHierarchyId = config?.hId ?? hierarchyId;
 
   function select(result: IBrainRegionHierarchy, explicitHierarchyId = usedHierarchyId) {
-    return {
-      root: injectHierarchyId(result, explicitHierarchyId),
-      options: flattenTreeAsObject<IBrainRegionHierarchy>(result).map((region) => ({
-        value: region.id,
-        label: capitalize(`${region.name}`),
-        data: { ...region, hierarchy_id: explicitHierarchyId },
-      })),
-    };
+    return getRootHierarchy(result, explicitHierarchyId);
   }
 
   const queryOption = (id: string, enabled?: boolean) =>

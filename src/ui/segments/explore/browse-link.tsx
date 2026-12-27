@@ -35,7 +35,6 @@ import { keyBuilder } from '@/ui/use-query-keys/data';
 import { cn } from '@/utils/css-class';
 import { formatCount } from '@/utils/format';
 import { getWorkspaceScopeFilters } from '@/utils/workspace-scope';
-import { HydrateWrapper } from '@/wrappers/hydrate-wrapper';
 
 import type { MouseEvent, ReactNode } from 'react';
 import type { EntityCoreResponse } from '@/api/entitycore/types/shared/response';
@@ -462,23 +461,21 @@ export function BrowseLink({
 
   if (!entity) return null;
   return (
-    <HydrateWrapper>
-      <BrowseLinkContent
-        key={`${href.replace('/', '-')}`}
-        {...{
-          extendedType,
-          href,
-          isLoading,
-          active: isActiveEntity,
-          onNavigate: nav ? () => nav.onListingChange(extendedType, variant) : onClick,
-          asButton: Boolean(nav),
-          testIdKey,
-          isUploadable: !nav && entity?.isContributable && !variant,
-          title: variant?.label ?? entity?.title,
-          legacy: entity?.legacy,
-          count: countRenderer,
-        }}
-      />
-    </HydrateWrapper>
+    <BrowseLinkContent
+      key={`${href.replace('/', '-')}`}
+      {...{
+        extendedType,
+        href,
+        isLoading,
+        active: isActiveEntity,
+        onNavigate: nav ? () => nav.onListingChange(extendedType, variant) : onClick,
+        asButton: Boolean(nav),
+        testIdKey,
+        isUploadable: !nav && entity?.isContributable && !variant,
+        title: variant?.label ?? entity?.title,
+        legacy: entity?.legacy,
+        count: countRenderer,
+      }}
+    />
   );
 }

@@ -16,12 +16,27 @@ import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
 import { CARD_EDGE_CLASS } from '@/features/data-grid/react/molecules-theme';
 import { EntityLinkCount } from '@/ui/segments/explore/entity-link-count';
 import { getEntityTypeFromUrlOnEntityScope } from '@/ui/segments/explore/helpers';
-import { MiniAtlas } from '@/ui/segments/explore/mini-atlas';
 import { UploadDataButton } from '@/ui/segments/explore/upload-data-button';
 import { cn } from '@/utils/css-class';
+import { preloadable } from '@/utils/preloadable';
 
+import type { ReactNode } from 'react';
 import type { TTreeNode } from '@/components/tree/types';
 import type { TExploreLeftMenuContext } from '@/features/brain-region-hierarchy/components/region-banner';
+
+const miniAtlas = preloadable(() =>
+  import('@/ui/segments/explore/mini-atlas').then((module) => module.MiniAtlas)
+);
+
+/** The card of the small atlas while the code that draws the brains loads. */
+function MiniAtlasPlaceholder({ children }: { children?: (inCard: boolean) => ReactNode }) {
+  return (
+    <div className={cn('mx-1 mb-1 shrink-0 rounded-3xl', CARD_EDGE_CLASS)}>
+      <div className="h-40 shrink-0 rounded-t-3xl bg-primary-9 [@media(max-height:760px)]:h-28" />
+      {children?.(true)}
+    </div>
+  );
+}
 
 type Props = { dataKey: string };
 
@@ -30,6 +45,7 @@ export function EntityLeftMenu({ dataKey }: Props) {
   const speciesSelectionMode = useAtomValue(speciesSelectionModeAtom);
   const isAllMode = speciesSelectionMode === SpeciesSelectionMode.All;
   const isTableShowing = !!getEntityTypeFromUrlOnEntityScope(usePathname());
+  const isMiniAtlasLoaded = miniAtlas.useIsLoaded();
 
   // while in "all species" mode, force the data-group view so the hierarchy tree is never shown
   useEffect(() => {
@@ -58,13 +74,19 @@ export function EntityLeftMenu({ dataKey }: Props) {
     />
   );
 
+  const atlasCard = isMiniAtlasLoaded ? (
+    <miniAtlas.Component>{regionBanner}</miniAtlas.Component>
+  ) : (
+    <MiniAtlasPlaceholder>{regionBanner}</MiniAtlasPlaceholder>
+  );
+
   return (
     <div
       className="flex h-full flex-col"
       data-testid="data-entity-left-menu"
       id="data-entity-left-menu"
     >
-      {isTableShowing ? <MiniAtlas>{regionBanner}</MiniAtlas> : regionBanner(false)}
+      {isTableShowing ? atlasCard : regionBanner(false)}
       <div
         data-testid="data-entity-left-menu-content"
         id="data-entity-left-menu-content"
