@@ -1,7 +1,7 @@
 import { RiArrowRightSLine } from '@remixicon/react';
-import NextLink from 'next/link';
 
 import { type TViewVariant, ViewVariant } from '@/constants';
+import { HoverPrefetchLink } from '@/ui/molecules/hover-prefetch-link';
 import { cn } from '@/utils/css-class';
 
 import type { ReactNode } from 'react';
@@ -20,7 +20,7 @@ export default function Tab({
   testId?: string;
 }) {
   return (
-    <NextLink
+    <HoverPrefetchLink
       href={href}
       data-testid={testId}
       className={cn(
@@ -47,6 +47,6 @@ export default function Tab({
           'size-4 lg:size-5 2xl:size-6 group-hover:scale-115 transition-transform duration-200 ease-out-expo'
         )}
       />
-    </NextLink>
+    </HoverPrefetchLink>
   );
 }

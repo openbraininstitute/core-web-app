@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { hydrateRoot } from 'react-dom/client';
@@ -20,9 +20,11 @@ import {
   DATA_BROWSE_LISTING_PROPS,
 } from '@/features/views/listing/data-browse-entities';
 import { DataListing } from '@/features/views/listing/data-listing';
+import { useWarmFirstRows } from '@/features/views/listing/hooks/use-warm-first-rows';
 
+import type { PropsWithChildren } from 'react';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import type { IListingSelection } from '@/features/data-grid/bindings/entitycore/first-rows';
+import type { IListingSelection } from '@/features/data-grid/bindings/entitycore/types';
 
 const { All, Focused } = SpeciesSelectionMode;
 const WORKSPACE = { virtualLabId: 'vl', projectId: 'pr' };
@@ -170,5 +172,46 @@ describe('the first rows of a Data listing', () => {
     ).toContainEqual(expect.objectContaining({ freeTextSearch: 'basket' }));
     expect(onRecoverableError).not.toHaveBeenCalled();
     await act(async () => root.unmount());
+  });
+});
+
+describe('useWarmFirstRows', () => {
+  const savedView = { filters: {}, sort: [], page: 3, pageSize: 30, freeTextSearch: 'basket' };
+
+  function warm(queryClient: QueryClient) {
+    return renderHook(() => useWarmFirstRows(), {
+      wrapper: ({ children }: PropsWithChildren) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    }).result.current;
+  }
+
+  it.each([
+    [ALL, null],
+    [FOCUSED, null],
+    [FOCUSED, savedView],
+  ])('asks with the key of the grid that opens next, %o %o', async (selection, saved) => {
+    const { CellMorphology } = ExtendedEntitiesTypeDict;
+    if (saved) sessionStorage.setItem(SAVED_VIEW, JSON.stringify(saved));
+    const { page, queryClient } = listing(CellMorphology, selection);
+    queryClient.clear();
+
+    void warm(queryClient)(CellMorphology, selection);
+    await waitFor(() => expect(rowQueries(queryClient, CellMorphology)).toHaveLength(1));
+    const [asked] = rowQueries(queryClient, CellMorphology);
+    render(page);
+    await waitFor(() => expect(asked.getObserversCount()).toBe(1));
+
+    expect(rowQueries(queryClient, CellMorphology)).toEqual([asked]);
+    expect(asked.queryKey.at(-1)).toMatchObject(
+      saved ? { page: 3, freeTextSearch: 'basket' } : { page: 1 }
+    );
+  });
+
+  it('asks for nothing when the listing draws its own body', async () => {
+    const queryClient = new QueryClient();
+    await warm(queryClient)(ExtendedEntitiesTypeDict.Circuit, ALL);
+
+    expect(queryClient.getQueryCache().getAll()).toEqual([]);
   });
 });

@@ -4,7 +4,6 @@ import { useMutation } from '@tanstack/react-query';
 import { includes } from 'es-toolkit/compat';
 import { useAtom } from 'jotai';
 import { motion } from 'motion/react';
-import Link from 'next/link';
 
 import { CircuitScaleDictionary } from '@/api/entitycore/types/entities/circuit';
 import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
@@ -18,6 +17,7 @@ import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { downloadArchive, downloadFailedNotification } from '@/services/entity-download';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
+import { HoverPrefetchLink } from '@/ui/molecules/hover-prefetch-link';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { downloadPanelCircuitAtom } from '@/ui/segments/explore/circuit/elements/download-panel';
 import { cn } from '@/utils/css-class';
@@ -184,14 +184,14 @@ export function DataActions<T extends EntityCoreObjectTypes>({
             { 'hover:bg-white! hover:text-primary-8!': theme === ViewVariant.Light }
           )}
         >
-          <Link
+          <HoverPrefetchLink
             href={{
-              pathname: `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/data/view/${resolveConcreteEntityPathParam(effectiveDataType)}/${record.id}`,
+              pathname: `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/data/view/${resolveConcreteEntityPathParam(effectiveDataType)}/${record.id}/overview`,
             }}
             target={openDetailsInNewTab ? '_blank' : undefined}
           >
             View details
-          </Link>
+          </HoverPrefetchLink>
         </Button>
       )}
     </div>

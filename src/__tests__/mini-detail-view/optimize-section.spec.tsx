@@ -54,7 +54,7 @@ describe('MiniDetailViewRenderer in the Optimize workflow (its scan-config picke
     const viewDetails = screen.getByRole('button', { name: 'View details' });
     expect(viewDetails).toHaveAttribute(
       'href',
-      '/app/virtual-lab/vl-1/proj-1/data/view/ion-channel-model/icm-1'
+      '/app/virtual-lab/vl-1/proj-1/data/view/ion-channel-model/icm-1/overview'
     );
     expect(viewDetails).toHaveAttribute('target', '_blank');
     expect(screen.queryByText('Use model')).toBeNull();

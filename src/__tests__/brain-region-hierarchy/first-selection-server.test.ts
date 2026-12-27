@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getFirstSelection, savedSelectionQuery } from '@/features/brain-region-hierarchy/server';
+import { savedSelectionQuery } from '@/features/brain-region-hierarchy/queries';
+import { getFirstSelection } from '@/features/brain-region-hierarchy/server';
 import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
 import { makeQueryClient } from '@/query-provider/query-client';
 

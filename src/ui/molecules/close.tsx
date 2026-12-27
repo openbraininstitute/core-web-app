@@ -1,9 +1,9 @@
 'use client';
 
 import { CloseOutlined } from '@ant-design/icons';
-import NextLink from 'next/link';
 
 import { type TViewVariant, ViewVariant } from '@/constants';
+import { HoverPrefetchLink } from '@/ui/molecules/hover-prefetch-link';
 import { cn } from '@/utils/css-class';
 
 export default function Close({
@@ -16,7 +16,7 @@ export default function Close({
   variant?: TViewVariant;
 }) {
   return (
-    <NextLink
+    <HoverPrefetchLink
       href={href}
       data-testid="data-view-close"
       className={cn(
@@ -29,6 +29,6 @@ export default function Close({
       title="Close"
     >
       <CloseOutlined />
-    </NextLink>
+    </HoverPrefetchLink>
   );
 }

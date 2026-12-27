@@ -9,7 +9,6 @@ import { RiCheckFill, RiFileCopyLine, RiPlayFill } from '@remixicon/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dropdown, Modal, Popconfirm } from 'antd';
 import { domAnimation, LazyMotion, m } from 'motion/react';
-import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 
 import { deleteAnalysisNotebookResult } from '@/api/entitycore/queries/analysis-notebook-result';
@@ -35,6 +34,7 @@ import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { downloadArchive, downloadFailedNotification } from '@/services/entity-download';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
+import { HoverPrefetchLink } from '@/ui/molecules/hover-prefetch-link';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { useMiniDetailView } from '@/ui/segments/mini-detail-view/event';
 import { cn } from '@/utils/css-class';
@@ -476,14 +476,14 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
             }
           )}
         >
-          <Link
+          <HoverPrefetchLink
             href={{
               pathname: `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/notebooks/view/${typeParam}/${record.id}/overview`,
             }}
             data-testid="notebook-view-details-link"
           >
             View details
-          </Link>
+          </HoverPrefetchLink>
         </Button>
       </div>
     </LazyMotion>

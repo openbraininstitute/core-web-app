@@ -3,7 +3,6 @@
 import { RiChat3Line, RiHome5Line } from '@remixicon/react';
 import { useQuery } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
@@ -12,11 +11,13 @@ import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { config } from '@/config';
 import { WorkspaceMainPages } from '@/constants';
+import { useWarmRegions } from '@/features/brain-region-hierarchy/hooks/use-warm-regions';
 import { logbookFlag, useFlag } from '@/features/feature-flags';
 import { WalkthroughsMenu } from '@/features/learn/walkthroughs/components/walkthroughs-menu';
 import { useIsProjectAccessGranted } from '@/ui/hooks/use-project-access';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
+import { HoverPrefetchLink } from '@/ui/molecules/hover-prefetch-link';
 import { LinkPending } from '@/ui/molecules/link-pending';
 import { AiButton } from '@/ui/segments/ai/button';
 import { Wallet } from '@/ui/segments/project/balance';
@@ -115,6 +116,7 @@ export function ProjectToolbar() {
   const active = getActiveSection(pathname) ?? '';
   const isAccessGranted = useIsProjectAccessGranted();
   const prefetch = isAccessGranted ? 'auto' : false;
+  const warmRegions = useWarmRegions();
 
   const base = `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}`;
   const homeOn = HOME_SECTIONS.includes(active);
@@ -153,7 +155,7 @@ export function ProjectToolbar() {
         className="flex shrink-0 items-stretch justify-center max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:h-[calc(3.5rem+env(safe-area-inset-bottom))] max-md:border-t max-md:border-neutral-2 max-md:bg-white max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-[0_-4px_14px] max-md:shadow-primary-9/6"
       >
         <Tab on={homeOn}>
-          <Link
+          <HoverPrefetchLink
             id="workspace-home"
             data-testid="workspace-home"
             prefetch={prefetch}
@@ -165,23 +167,24 @@ export function ProjectToolbar() {
             <LinkPending />
             <RiHome5Line aria-hidden className="size-[22px] md:hidden" />
             <span className="max-md:hidden">Home</span>
-          </Link>
+          </HoverPrefetchLink>
         </Tab>
         {tabs.map(({ id, title, path, section }) => {
           const on = active === section;
           return (
             <Tab key={id} on={on}>
-              <Link
+              <HoverPrefetchLink
                 id={id}
                 data-testid={id}
                 prefetch={prefetch}
+                onIntent={section === WorkspaceMainPages.Data ? warmRegions : undefined}
                 href={`${base}/${path}`}
                 aria-current={on ? 'page' : undefined}
                 className={cn(TAB, on && TAB_ON)}
               >
                 <LinkPending />
                 {title}
-              </Link>
+              </HoverPrefetchLink>
             </Tab>
           );
         })}

@@ -1,10 +1,10 @@
 'use client';
 
 import { WarningOutlined } from '@ant-design/icons';
-import Link from 'next/link';
 
 import { useNotebookCount } from '@/features/notebooks/hooks/use-notebook-count';
 import { Button } from '@/ui/molecules/button';
+import { HoverPrefetchLink } from '@/ui/molecules/hover-prefetch-link';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { cn } from '@/utils/css-class';
 
@@ -43,7 +43,7 @@ export function NotebookCountLink({
         !isActive && 'bg-white shadow-none ring-1 ring-primary-9/10 ring-inset'
       )}
     >
-      <Link href={href} className="flex! w-full items-center justify-between!">
+      <HoverPrefetchLink href={href} className="flex! w-full items-center justify-between!">
         <span className="font-bold text-current">{title}</span>
         <span
           data-testid={`notebook-count-${extendedType}`}
@@ -71,7 +71,7 @@ export function NotebookCountLink({
             </span>
           )}
         </span>
-      </Link>
+      </HoverPrefetchLink>
     </Button>
   );
 }

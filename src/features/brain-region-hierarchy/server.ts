@@ -1,18 +1,11 @@
 import 'server-only';
 
-import { getWorkspaceHierarchySpeciesPreference } from '@/api/virtual-lab-svc/queries/user';
 import { loadBrainRegionUrlState } from '@/features/brain-region-hierarchy/constants';
 import { resolveFirstSelection } from '@/features/brain-region-hierarchy/helpers';
+import { savedSelectionQuery } from '@/features/brain-region-hierarchy/queries';
 import { getQueryClient } from '@/query-provider/server';
-import { keyBuilderHierarchy } from '@/ui/use-query-keys/atlas';
 
 import type { SearchParams } from 'nuqs/server';
-
-/** The preference saved for the user. Everyone in a request who asks for it shares one call. */
-export const savedSelectionQuery = () => ({
-  queryKey: keyBuilderHierarchy.hierarchyPreference(),
-  queryFn: () => getWorkspaceHierarchySpeciesPreference(),
-});
 
 /** `resolveFirstSelection` on the server; it asks for the preference only when the URL is silent. */
 export async function getFirstSelection(searchParams: Promise<SearchParams>) {

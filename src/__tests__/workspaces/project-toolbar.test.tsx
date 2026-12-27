@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -28,9 +29,11 @@ vi.mock('@/ui/segments/feedbacks/feedback-modal', () => ({
 }));
 
 const toolbar = (flags: Record<string, boolean> = {}) => (
-  <FlagsProvider flags={{ ...defaultFlags, ...flags }}>
-    <ProjectToolbar />
-  </FlagsProvider>
+  <QueryClientProvider client={new QueryClient()}>
+    <FlagsProvider flags={{ ...defaultFlags, ...flags }}>
+      <ProjectToolbar />
+    </FlagsProvider>
+  </QueryClientProvider>
 );
 
 function renderToolbar(flags: Record<string, boolean> = {}) {

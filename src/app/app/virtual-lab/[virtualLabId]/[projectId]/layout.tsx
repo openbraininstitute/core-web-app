@@ -12,7 +12,7 @@ import { ProjectPageSkeleton } from '@/features/page-skeletons/components/projec
 import { shouldRehome } from '@/features/shared-links/helpers';
 import { resolveSharedLinkRedirect } from '@/features/shared-links/server';
 import { makeRoles } from '@/hooks/use-user-membership';
-import { waitForFirstData } from '@/query-provider/first-data';
+import { firstQueryKeys, waitForFirstData } from '@/query-provider/first-data';
 import { getQueryClient, HydrateClient } from '@/query-provider/server';
 import { WorkspaceProvider } from '@/ui/hooks/workspace-provider';
 import { ProjectAccess, ProjectRootLayout } from '@/ui/layouts/project-root-layout';
@@ -83,7 +83,11 @@ async function ProjectGate({ children, params: promisedParams }: Props) {
 
   return (
     <HydrateClient
-      only={[keyBuilder.membership(), keyBuilder.getWorkspace({ virtualLabId, projectId })]}
+      only={[
+        keyBuilder.membership(),
+        keyBuilder.getWorkspace({ virtualLabId, projectId }),
+        ...firstQueryKeys(),
+      ]}
     >
       <ProjectAccess>{children}</ProjectAccess>
     </HydrateClient>

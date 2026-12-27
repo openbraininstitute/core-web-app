@@ -4,7 +4,6 @@ import { LoadingOutlined } from '@ant-design/icons';
 import { useRouter } from '@bprogress/next';
 import { RiArrowRightLine } from '@remixicon/react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useState } from 'react';
 
 import { useAppNotification } from '@/components/notification';
@@ -12,6 +11,7 @@ import { config } from '@/config';
 import { useFlags } from '@/features/feature-flags';
 import { ScanConfigCampaignOriginActionDict } from '@/features/scan-config/helpers';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
+import { HoverPrefetchLink } from '@/ui/molecules/hover-prefetch-link';
 import {
   ProjectHomeResourceEntityTypeDict,
   type TProjectHomeGetStartedCard,
@@ -210,10 +210,10 @@ export function GetStartedCard({ card }: { card: TProjectHomeGetStartedCard }) {
       </div>
 
       {card.link != null ? (
-        <Link href={resolveHref(card.link, baseRoute)} className={ctaClassName}>
+        <HoverPrefetchLink href={resolveHref(card.link, baseRoute)} className={ctaClassName}>
           {card.label}
           <RiArrowRightLine className="size-4 shrink-0" />
-        </Link>
+        </HoverPrefetchLink>
       ) : (
         <span className={ctaClassName}>
           {card.label}

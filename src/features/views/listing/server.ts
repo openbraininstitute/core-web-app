@@ -5,7 +5,7 @@ import { firstRowsQuery } from '@/features/data-grid/bindings/entitycore/first-r
 import { getQueryClient } from '@/query-provider/server';
 
 import type { SearchParams } from 'nuqs/server';
-import type { IDataListing } from '@/features/data-grid/bindings/entitycore/first-rows';
+import type { IDataListing } from '@/features/data-grid/bindings/entitycore/types';
 
 /** Asks for the rows that the Data listing at this address shows first. */
 export async function prefetchFirstRows(

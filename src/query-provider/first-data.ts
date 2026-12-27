@@ -3,9 +3,14 @@ import 'server-only';
 import { headers } from 'next/headers';
 import { cache } from 'react';
 
+import { getQueryClient } from '@/query-provider/server';
+
+import type { FetchQueryOptions, QueryKey } from '@tanstack/react-query';
+
 const TIME_LIMIT_MS = 250;
 
 const firstDataOfRequest = cache(() => new Set<Promise<unknown>>());
+const firstQueryKeysOfRequest = cache((): QueryKey[] => []);
 
 /** Registers data that `waitForFirstData` waits for, in any layout or page of the same request. */
 export function addFirstData<T>(data: Promise<T>) {
@@ -25,4 +30,29 @@ export async function waitForFirstData(limitMs = TIME_LIMIT_MS) {
 /** True when the browser opens the page itself, false when a link inside the app asks for it. */
 export async function isFullPageLoad() {
   return (await headers()).get('sec-fetch-dest') === 'document';
+}
+
+/** The keys of the queries that `addFirstQueries` asked for in this request. */
+export function firstQueryKeys(): ReadonlyArray<QueryKey> {
+  return firstQueryKeysOfRequest();
+}
+
+/**
+ * Asks for the queries a page shows first; the project layout sends their data with the page.
+ * Does nothing for a link inside the app: the page opens at once and the browser asks.
+ */
+export async function addFirstQueries(queries: ReadonlyArray<FetchQueryOptions>) {
+  if (!(await isFullPageLoad())) return;
+
+  const queryClient = await getQueryClient();
+  for (const query of queries) {
+    firstQueryKeysOfRequest().push(query.queryKey);
+    addFirstData(queryClient.prefetchQuery(query));
+  }
+}
+
+/** `addFirstQueries` for a layout that must not wait itself: put it in a `Suspense` of its own. */
+export async function FirstQueries({ queries }: { queries: ReadonlyArray<FetchQueryOptions> }) {
+  await addFirstQueries(queries);
+  return null;
 }

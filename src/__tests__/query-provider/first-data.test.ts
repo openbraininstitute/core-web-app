@@ -4,6 +4,7 @@ const request = vi.hoisted(() => ({ headers: new Headers() }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('next/headers', () => ({ headers: async () => request.headers }));
+vi.mock('next/server', () => ({ connection: async () => {} }));
 
 vi.mock('react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react')>()),
@@ -62,6 +63,42 @@ describe('first data of a request', () => {
     const failed = addFirstData(Promise.reject(new Error('no answer')));
     await expect(waitForFirstData()).resolves.toBeUndefined();
     await expect(failed).rejects.toThrow('no answer');
+  });
+});
+
+describe('addFirstQueries', () => {
+  const query = (name: string) => ({ queryKey: [name], queryFn: vi.fn(() => later(name, 20)) });
+
+  beforeEach(() => vi.resetModules());
+
+  it('asks for the queries of a page the browser opens, and names them for the layout', async () => {
+    const { addFirstQueries, firstQueryKeys, waitForFirstData } = await import(
+      '@/query-provider/first-data'
+    );
+    const { getQueryClient } = await import('@/query-provider/server');
+    request.headers = new Headers({ 'sec-fetch-dest': 'document' });
+
+    await addFirstQueries([query('species'), query('atlases')]);
+    await addFirstQueries([query('welcome')]);
+    await waitForFirstData();
+
+    const queryClient = await getQueryClient();
+    expect(firstQueryKeys()).toEqual([['species'], ['atlases'], ['welcome']]);
+    expect(firstQueryKeys().map((key) => queryClient.getQueryData(key))).toEqual([
+      'species',
+      'atlases',
+      'welcome',
+    ]);
+  });
+
+  it('asks for nothing when a link inside the app asks for the page', async () => {
+    const { FirstQueries, firstQueryKeys } = await import('@/query-provider/first-data');
+    request.headers = new Headers({ 'sec-fetch-dest': 'empty' });
+    const species = query('species');
+
+    expect(await FirstQueries({ queries: [species] })).toBeNull();
+    expect(species.queryFn).not.toHaveBeenCalled();
+    expect(firstQueryKeys()).toEqual([]);
   });
 });
 

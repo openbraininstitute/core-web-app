@@ -2,7 +2,6 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { filter, sumBy } from 'es-toolkit/compat';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ComponentProps, Suspense } from 'react';
 
@@ -13,6 +12,7 @@ import { getClient } from '@/services/sanity';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
+import { HoverPrefetchLink } from '@/ui/molecules/hover-prefetch-link';
 import {
   getQuickAccessQuery,
   type IQuickAccessList,
@@ -111,7 +111,7 @@ export function LeftMenu({ className, tutorialCount }: Props) {
               aria-label={isActive ? 'active' : ''}
               active={isActive}
             >
-              <Link href={href} data-menu-item={title}>
+              <HoverPrefetchLink href={href} data-menu-item={title}>
                 {title}
                 {count !== null && (
                   <span
@@ -123,7 +123,7 @@ export function LeftMenu({ className, tutorialCount }: Props) {
                     {count}
                   </span>
                 )}
-              </Link>
+              </HoverPrefetchLink>
             </Button>
           );
         })}
