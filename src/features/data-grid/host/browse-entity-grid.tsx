@@ -7,7 +7,6 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { dataBrowseListingUsesBrainRegionHierarchy } from '@/api/entitycore/types/extended-entity-type';
-import { BrainRegionDirection } from '@/api/entitycore/types/shared/request';
 import { isNotAuthorizedError } from '@/api/error';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
 import { DEFAULT_PAGE_SIZE, FACETS_ONLY_PAGE, WorkspaceScope, WorkspaceSection } from '@/constants';
@@ -45,21 +44,25 @@ import {
 } from '@/features/data-grid/core';
 import { GridSearch } from '@/features/data-grid/host/grid-search';
 import { gridFilteredTotalAtom } from '@/features/data-grid/host/grid-total';
+import { brainRegionParams } from '@/features/data-grid/host/listing-params';
 import { gridQueryKey } from '@/features/data-grid/listing-queries';
 import {
   createDefaultPersistence,
   DataGrid,
   FACETS_STALE_MS,
   layoutKeyFor,
+  markSavedViewScript,
   selectionKeyFor,
   useConnectedController,
   useGridStateSlice,
 } from '@/features/data-grid/react';
 import { DATA_GRID_LOCALE_TEXT } from '@/features/data-grid/renderers/locale';
 import { TableRenderer } from '@/features/data-grid/renderers/table/table-renderer';
+import { useHydrated } from '@/ui/hooks/use-hydrated';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { EmptyInline } from '@/ui/molecules/feedback-card';
 import { GenericError } from '@/ui/molecules/generic-error';
+import { LocalizedText } from '@/ui/molecules/localized-text';
 import { EntityDeleteButton } from '@/ui/segments/data-table/elements/delete-button';
 import { EntityDownloadButton } from '@/ui/segments/data-table/elements/download-button';
 import { EntityTypeSelector } from '@/ui/segments/data-table/elements/entity-selector';
@@ -185,6 +188,7 @@ export function EntityDataGrid({
 }: TEntityDataGridProps) {
   const { virtualLabId, projectId } = useWorkspace();
   const pathname = usePathname();
+  const isHydrated = useHydrated();
   const scope =
     defaultScope ?? (requireScopeSelector ? WorkspaceScope.Combined : WorkspaceScope.Public);
   const { selectedBrainRegion } = useWorkspaceHierarchyRegistry();
@@ -392,16 +396,9 @@ export function EntityDataGrid({
   }, [controller, isAllSpeciesMode, workspaceSpecies?.hierarchId]);
 
   const params = useMemo(() => {
-    const brainRegionQuery =
-      !isAllSpeciesMode && requireBrainRegion && hasBrainRegion
-        ? {
-            within_brain_region_brain_region_id: brainRegionId,
-            within_brain_region_direction: BrainRegionDirection.ASCENDANTS_AND_DESCENDANTS,
-          }
-        : {};
     const { order_by: _orderByOverride, ...extras } = extraQueryParams ?? {};
     return {
-      ...brainRegionQuery,
+      ...brainRegionParams(!isAllSpeciesMode && requireBrainRegion ? brainRegionId : undefined),
       ...extras,
       ...(requireScopeSelector ? {} : getWorkspaceScopeFilters(scope, { virtualLabId, projectId })),
       // Merged last so a plugin can override; these participate in the query key.
@@ -410,7 +407,6 @@ export function EntityDataGrid({
   }, [
     isAllSpeciesMode,
     requireBrainRegion,
-    hasBrainRegion,
     brainRegionId,
     extraQueryParams,
     requireScopeSelector,
@@ -500,7 +496,23 @@ export function EntityDataGrid({
           classNames?.container
         )}
       >
+        {!isHydrated && (
+          <div
+            hidden
+            className="peer"
+            suppressHydrationWarning
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: our own script, with no user input in it
+            dangerouslySetInnerHTML={{
+              __html: `<script>${markSavedViewScript({
+                stateKey,
+                layoutKey: layoutKeyFor(section, dataType),
+                first: controller.getServerSnapshot(),
+              })}</script>`,
+            }}
+          />
+        )}
         <DataGrid<EntityCoreIdentifiableNamed>
+          key={!isHydrated && controller.hasSavedQuery ? 'first' : 'own'}
           controller={controller}
           dataSource={dataSource}
           renderer={TableRenderer}
@@ -514,7 +526,7 @@ export function EntityDataGrid({
           detail={detail}
           getRowClass={resolvedGetRowClass}
           expandColumn={expandColumn}
-          className="h-full"
+          className="h-full peer-data-saved:invisible"
           gridClassName={classNames?.tableClassNames?.container}
           onRowClick={handleRowClick}
           getRowTestId={(row) => `data-grid-row-${row.name}`}
@@ -590,10 +602,10 @@ export function EntityDataGrid({
                 <span className="inline-block h-4 w-14 animate-pulse rounded-full bg-gray-200" />
               </span>
             ) : (
-              <span
+              <LocalizedText
                 data-testid="data-grid-result-count"
                 className="text-xs text-gray-600"
-              >{`${total.toLocaleString()} results`}</span>
+              >{`${total.toLocaleString()} results`}</LocalizedText>
             )
           }
           renderError={(error) => renderListingError(error, entity?.title)}

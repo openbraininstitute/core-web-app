@@ -1,15 +1,9 @@
 'use client';
 
-import { useAtomValue } from 'jotai';
 import { useHydrateAtoms } from 'jotai/utils';
 
-import {
-  hierarchyRegistrySyncSettledAtom,
-  speciesSelectionModeAtom,
-  useHierarchyBrainRegionUrlState,
-} from '@/features/brain-region-hierarchy/context';
-import { resolveFirstSelection } from '@/features/brain-region-hierarchy/helpers';
-import { useRemoteUserPreferenceHierarchySpeciesQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
+import { speciesSelectionModeAtom } from '@/features/brain-region-hierarchy/context';
+import { useFirstSelection } from '@/features/brain-region-hierarchy/hooks/use-first-selection';
 import { useHydrated } from '@/ui/hooks/use-hydrated';
 
 import type { PropsWithChildren } from 'react';
@@ -21,17 +15,9 @@ import type { TSpeciesSelectionMode } from '@/features/brain-region-hierarchy/ty
  */
 export function FirstSpeciesMode({ children }: PropsWithChildren) {
   const isHydrated = useHydrated();
-  const isSettled = useAtomValue(hierarchyRegistrySyncSettledAtom);
-  const { urlState } = useHierarchyBrainRegionUrlState();
-  const { remoteUserPreferenceHierarchySpecies, loading } =
-    useRemoteUserPreferenceHierarchySpeciesQuery();
-
-  const first = resolveFirstSelection({
-    ...urlState,
-    preference: loading ? undefined : (remoteUserPreferenceHierarchySpecies ?? null),
-  });
+  const first = useFirstSelection();
   const firstMode: Array<[typeof speciesSelectionModeAtom, TSpeciesSelectionMode]> =
-    !isHydrated && !isSettled && first ? [[speciesSelectionModeAtom, first.mode]] : [];
+    !isHydrated && first ? [[speciesSelectionModeAtom, first.mode]] : [];
   useHydrateAtoms(firstMode);
 
   return children;

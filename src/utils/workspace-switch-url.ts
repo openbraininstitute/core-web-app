@@ -1,6 +1,6 @@
 import { config } from '@/config';
 import { DATA_GROUP_QUERY_PARAM, SCOPE_QUERY_PARAMS, WorkspaceMainPages } from '@/constants';
-import { URL_PARAMS } from '@/features/brain-region-hierarchy/context';
+import { URL_PARAMS } from '@/features/brain-region-hierarchy/constants';
 import { WORKFLOW_HOME_QUERY_KEYS } from '@/ui/segments/workflows/config/routes';
 import { getPreservedProjectSection } from '@/utils/get-section';
 import { getRouteSegmentsAfterWorkspace } from '@/utils/path';

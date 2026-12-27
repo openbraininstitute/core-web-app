@@ -3,7 +3,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { capitalize, isNil } from 'es-toolkit/compat';
 import { atom, useAtomValue, useSetAtom } from 'jotai';
-import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
+import { useQueryStates } from 'nuqs';
 import { createContext, useContext } from 'react';
 
 import { getBrainRegionHierarchy } from '@/api/entitycore/queries/general/brain-region';
@@ -11,8 +11,11 @@ import { flattenTreeAsObject, renameKeyDeep } from '@/components/tree/elements/h
 import { config } from '@/config';
 import { useBrainRegionAtlasQuery } from '@/features/brain-atlas-viewer/context';
 import {
+  BRAIN_REGION_URL_KEYS,
+  BRAIN_REGION_URL_PARSERS,
   BrainRegionUrlBoundaryMode,
   type TBrainRegionUrlBoundaryMode,
+  URL_PARAMS as UrlParams,
 } from '@/features/brain-region-hierarchy/constants';
 import {
   getLeavesForEachRegion,
@@ -46,17 +49,10 @@ import type {
   TSpeciesSelectionMode,
 } from '@/features/brain-region-hierarchy/types';
 
+export const URL_PARAMS = { ...UrlParams };
+
 export const VERSIONED__SPECIES_BRAIN_REGION_SELECTION_SNAPSHOT =
   'species-brain-region-selection-snapshot-v12-06-2026';
-
-/**
- * url parameter keys for brain region hierarchy
- */
-export const URL_PARAMS = {
-  BRAIN_REGION_ID: 'br_id',
-  HIERARCHY_ID: 'h_id',
-  SPECIES: 's',
-} as const;
 
 export const { APP_DEFAULT__BRAIN_REGION_HIERARCHY_ID, MOUSE_ATLAS__ID } = config;
 
@@ -111,8 +107,6 @@ export const hierarchyRegistryInitWorkspaceKeyAtom = atom<string | null>(null);
 /** last applied URL override key (`all` or `hierarchyId:brainRegionId`) for sync boundaries. */
 export const hierarchyRegistryLastAppliedUrlOverrideAtom = atom<string | null>(null);
 
-const SPECIES_MODE_VALUES = [SpeciesSelectionMode.All, SpeciesSelectionMode.Focused] as const;
-
 /**
  * read/write brain-region, hierarchy and species-mode identifiers from the URL query string.
  *
@@ -124,21 +118,10 @@ const SPECIES_MODE_VALUES = [SpeciesSelectionMode.All, SpeciesSelectionMode.Focu
  *   `?s=all` is written only after the user (or bootstrap) selects all species.
  */
 export function useHierarchyBrainRegionUrlState() {
-  const [urlState, setUrlState] = useQueryStates(
-    {
-      brainRegionId: parseAsString.withDefault(''),
-      hierarchyId: parseAsString.withDefault(''),
-      speciesMode: parseAsStringLiteral(SPECIES_MODE_VALUES),
-    },
-    {
-      urlKeys: {
-        brainRegionId: URL_PARAMS.BRAIN_REGION_ID,
-        hierarchyId: URL_PARAMS.HIERARCHY_ID,
-        speciesMode: URL_PARAMS.SPECIES,
-      },
-      clearOnDefault: true,
-    }
-  );
+  const [urlState, setUrlState] = useQueryStates(BRAIN_REGION_URL_PARSERS, {
+    urlKeys: BRAIN_REGION_URL_KEYS,
+    clearOnDefault: true,
+  });
   return { urlState, setUrlState };
 }
 

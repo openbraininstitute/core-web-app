@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { headers } from 'next/headers';
 import { cache } from 'react';
 
 const TIME_LIMIT_MS = 250;
@@ -12,11 +13,16 @@ export function addFirstData<T>(data: Promise<T>) {
   return data;
 }
 
-/** Waits until the data registered in this request is there, at most 250 ms. */
-export async function waitForFirstData() {
+/** Waits until the data registered in this request is there, at most `limitMs`. */
+export async function waitForFirstData(limitMs = TIME_LIMIT_MS) {
   await Promise.race([
     Promise.allSettled(firstDataOfRequest()),
-    new Promise((resolve) => setTimeout(resolve, TIME_LIMIT_MS)),
+    new Promise((resolve) => setTimeout(resolve, limitMs)),
   ]);
   await new Promise((resolve) => setImmediate(resolve));
+}
+
+/** True when the browser opens the page itself, false when a link inside the app asks for it. */
+export async function isFullPageLoad() {
+  return (await headers()).get('sec-fetch-dest') === 'document';
 }

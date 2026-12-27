@@ -6,6 +6,7 @@ import {
   isEmptyCellValue,
   renderCellValue,
 } from '@/features/data-grid/renderers/aggrid/empty-cell';
+import { LocalizedText } from '@/ui/molecules/localized-text';
 
 import type { ICellContentProps } from '@/features/data-grid/renderers/table/types';
 
@@ -27,7 +28,8 @@ function CellContentImpl<Row>({
   }
   if (cellRenderer && !hostsExpander) return renderCellValue(value);
   if (!staysBlank && isEmptyCellValue(value)) return EMPTY_PLACEHOLDER;
-  return value == null ? null : String(value);
+  if (value == null) return null;
+  return source.localized ? <LocalizedText>{String(value)}</LocalizedText> : String(value);
 }
 
 export const CellContent = memo(CellContentImpl) as typeof CellContentImpl;

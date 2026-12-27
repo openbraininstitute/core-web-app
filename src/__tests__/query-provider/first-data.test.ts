@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const request = vi.hoisted(() => ({ headers: new Headers() }));
+
 vi.mock('server-only', () => ({}));
+vi.mock('next/headers', () => ({ headers: async () => request.headers }));
 
 vi.mock('react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react')>()),
@@ -37,14 +40,19 @@ describe('first data of a request', () => {
     expect(loaded).toEqual(['layout', 'page']);
   });
 
-  it('stops waiting after 250 ms', async () => {
+  it('stops waiting after 250 ms, or after the time a page gives it', async () => {
     const { addFirstData, waitForFirstData } = await import('@/query-provider/first-data');
     addFirstData(later('slow', 2000));
 
-    const elapsed = await timeOf(waitForFirstData());
+    const [usual, longer] = await Promise.all([
+      timeOf(waitForFirstData()),
+      timeOf(waitForFirstData(600)),
+    ]);
 
-    expect(elapsed).toBeGreaterThanOrEqual(240);
-    expect(elapsed).toBeLessThan(1000);
+    expect(usual).toBeGreaterThanOrEqual(240);
+    expect(usual).toBeLessThan(590);
+    expect(longer).toBeGreaterThanOrEqual(590);
+    expect(longer).toBeLessThan(1900);
   });
 
   it('does not wait when nothing is registered, and goes on when a request fails', async () => {
@@ -54,5 +62,18 @@ describe('first data of a request', () => {
     const failed = addFirstData(Promise.reject(new Error('no answer')));
     await expect(waitForFirstData()).resolves.toBeUndefined();
     await expect(failed).rejects.toThrow('no answer');
+  });
+});
+
+describe('isFullPageLoad', () => {
+  it.each([
+    ['document', true],
+    ['empty', false],
+    [undefined, false],
+  ])('for `sec-fetch-dest: %s` is %s', async (destination, expected) => {
+    const { isFullPageLoad } = await import('@/query-provider/first-data');
+    request.headers = new Headers(destination ? { 'sec-fetch-dest': destination } : {});
+
+    expect(await isFullPageLoad()).toBe(expected);
   });
 });

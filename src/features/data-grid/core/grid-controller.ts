@@ -110,8 +110,11 @@ export class GridController<Row> {
   readonly store: GridStateStore;
   readonly schema: IGridSchema<Row>;
   readonly context: IGridContext;
+  /** Whether the filters, sort, search or page saved in this browser are not the first ones. */
+  readonly hasSavedQuery: boolean;
 
   private readonly defaultPageSize: number;
+  private readonly initial: IGridState;
   private readonly instanceKey?: string;
   private readonly persistence?: IStatePersistence[];
   private unsubscribePersistence?: () => void;
@@ -123,13 +126,18 @@ export class GridController<Row> {
     this.defaultPageSize = options.defaultPageSize;
     this.instanceKey = options.instanceKey;
     this.persistence = options.persistence;
-    this.store = new GridStateStore(this.loadState());
+    this.initial = createInitialState(options.schema, options.context, options.defaultPageSize);
+    const loaded = this.loadState();
+    this.hasSavedQuery = !isEqual(buildGridQuery(loaded), buildGridQuery(this.initial));
+    this.store = new GridStateStore(loaded);
     this.connect();
   }
 
+  /** The state before anything saved is read: what the server draws, and the browser takes over. */
+  getServerSnapshot = (): IGridState => this.initial;
+
   private loadState(): IGridState {
-    const initial = createInitialState(this.schema, this.context, this.defaultPageSize);
-    const { instanceKey, persistence } = this;
+    const { initial, instanceKey, persistence } = this;
 
     let hydrated = initial;
     if (instanceKey && persistence?.length) {

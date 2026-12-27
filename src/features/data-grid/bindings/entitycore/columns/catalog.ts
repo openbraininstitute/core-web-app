@@ -126,16 +126,16 @@ export function yesNo(value: Nullable<boolean>): string {
   return value ? 'Yes' : 'No';
 }
 
+const DATE_FORMAT = new Intl.DateTimeFormat(undefined, {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+});
+
 export function formatDate(iso?: Nullable<string>): string {
   if (!iso) return '';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? ''
-    : d.toLocaleDateString(undefined, {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-      });
+  return Number.isNaN(d.getTime()) ? '' : DATE_FORMAT.format(d);
 }
 
 function joinLabels(values: Array<Nullable<string>>): string {
@@ -200,6 +200,7 @@ export function numberColumn(
       sortField: field,
       width: { minWidth: 100, width: 150 },
       getValue: (row) => localizedNumber((row as unknown as Record<string, number>)[field]),
+      localized: true,
       filter: { operators: NUMERIC_FILTER_OPERATORS, field },
     },
     o
@@ -404,6 +405,7 @@ export function registrationDateColumn<Row extends IHasCreationDate>(
       sortable: true,
       sortField: 'creation_date',
       getValue: (r) => formatDate(r.creation_date),
+      localized: true,
       width: { minWidth: 150, width: 185 },
       filter: { operators: [OperatorId.DateRange], field: 'creation_date' },
     },
@@ -421,6 +423,7 @@ export function updateDateColumn<Row extends IHasUpdateDate>(
       sortable: true,
       sortField: 'update_date',
       getValue: (r) => formatDate(r.update_date),
+      localized: true,
       width: { minWidth: 150 },
       filter: { operators: [OperatorId.DateRange], field: 'update_date' },
     },
