@@ -12,7 +12,8 @@ import { ProjectPageSkeleton } from '@/features/page-skeletons/components/projec
 import { shouldRehome } from '@/features/shared-links/helpers';
 import { resolveSharedLinkRedirect } from '@/features/shared-links/server';
 import { makeRoles } from '@/hooks/use-user-membership';
-import { getQueryClient } from '@/query-provider/server';
+import { waitForFirstData } from '@/query-provider/first-data';
+import { getQueryClient, HydrateClient } from '@/query-provider/server';
 import { WorkspaceProvider } from '@/ui/hooks/workspace-provider';
 import { ProjectAccess, ProjectRootLayout } from '@/ui/layouts/project-root-layout';
 import { Container as AiContainer } from '@/ui/segments/ai/container';
@@ -78,9 +79,15 @@ async function ProjectGate({ children, params: promisedParams }: Props) {
     }
   }
 
-  // Prefetch here only together with `HydrateClient` (`@/query-provider/server`).
+  await waitForFirstData();
 
-  return <ProjectAccess>{children}</ProjectAccess>;
+  return (
+    <HydrateClient
+      only={[keyBuilder.membership(), keyBuilder.getWorkspace({ virtualLabId, projectId })]}
+    >
+      <ProjectAccess>{children}</ProjectAccess>
+    </HydrateClient>
+  );
 }
 
 export default function Layout({ children, params }: Props) {

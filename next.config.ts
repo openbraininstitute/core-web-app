@@ -90,7 +90,6 @@ const config: NextConfig = {
       }
     : false,
   reactStrictMode: true,
-  compress: false,
   output: 'standalone',
   cacheComponents: true,
   // today's prefetching kept while routes move to static shells one at a time (Next's adoption guide)

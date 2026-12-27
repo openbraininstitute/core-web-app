@@ -11,6 +11,7 @@ import { retrieveEntity } from '@/entity-configuration/domain/requests';
 import { PAGE_INSET_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { ScanConfigTopBarProvider } from '@/features/scan-config/components/top-bar/context';
 import { resolveEntityVariant } from '@/features/views/listing/variants/registry';
+import { addFirstData } from '@/query-provider/first-data';
 import { LeftMenuUnsupportedEntityTypes } from '@/ui/layouts/constants';
 import { BreadcrumbChip, BreadcrumbTrail } from '@/ui/molecules/breadcrumb';
 import { TopBar } from '@/ui/molecules/top-bar';
@@ -55,11 +56,13 @@ export async function DataViewLayout({
   if (!entityType) notFound();
 
   const { data: entity, error } = await tryCatch(
-    retrieveEntity({
-      type,
-      id,
-      ctx: { virtualLabId, projectId },
-    })
+    addFirstData(
+      retrieveEntity({
+        type,
+        id,
+        ctx: { virtualLabId, projectId },
+      })
+    )
   );
 
   if (error || !entity) {

@@ -22,7 +22,6 @@ import { AiButton } from '@/ui/segments/ai/button';
 import { Wallet } from '@/ui/segments/project/balance';
 import { SpaceSwitcher } from '@/ui/segments/workspaces/space-switcher';
 import { ToolbarTooltip } from '@/ui/segments/workspaces/toolbar-tooltip';
-import { keyBuilder as userKeyBuilder } from '@/ui/use-query-keys/user';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 import { getActiveSection } from '@/utils/get-section';
@@ -127,8 +126,8 @@ export function ProjectToolbar() {
     enabled: Boolean(virtualLabId) && isAccessGranted,
   });
   const { data: userGroups } = useQuery({
-    queryKey: userKeyBuilder.groups(),
-    queryFn: () => getUserGroups(),
+    queryKey: keyBuilder.membership(),
+    queryFn: getUserGroups,
     staleTime: 1000 * 60 * 5,
   });
   const isLabAdmin = !!userGroups?.data?.groups.some(

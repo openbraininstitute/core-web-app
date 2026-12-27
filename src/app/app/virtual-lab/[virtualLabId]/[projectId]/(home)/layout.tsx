@@ -5,7 +5,8 @@ import { getProject } from '@/api/virtual-lab-svc/queries/project';
 import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
 import { config } from '@/config';
 import { TUTORIALS } from '@/features/learn/tutorials/content';
-import { getQueryClient } from '@/query-provider/server';
+import { addFirstData, waitForFirstData } from '@/query-provider/first-data';
+import { getQueryClient, HydrateClient } from '@/query-provider/server';
 import { getClient } from '@/services/sanity/client';
 import { ProjectInnerLayout } from '@/ui/layouts/project-inner-layout';
 import {
@@ -29,22 +30,32 @@ export default async function Layout({
     getQueryClient(),
   ]);
   const client = getClient();
-  queryClient.prefetchQuery({
-    queryKey: keyBuilder.membership(),
-    queryFn: getUserGroups,
-  });
+  addFirstData(
+    queryClient.prefetchQuery({
+      queryKey: keyBuilder.membership(),
+      queryFn: getUserGroups,
+    })
+  );
 
-  queryClient.prefetchQuery({
-    queryKey: keyBuilderExternal.quickAccessList(),
-    queryFn: () =>
-      client.fetch<Array<IQuickAccessList>>(getQuickAccessQuery(), {}, { next: { revalidate: 0 } }),
-  });
+  addFirstData(
+    queryClient.prefetchQuery({
+      queryKey: keyBuilderExternal.quickAccessList(),
+      queryFn: () =>
+        client.fetch<Array<IQuickAccessList>>(
+          getQuickAccessQuery(),
+          {},
+          { next: { revalidate: 0 } }
+        ),
+    })
+  );
 
-  queryClient.prefetchQuery({
-    queryKey: keyBuilderExternal.projectHomeGetStarted(),
-    queryFn: () =>
-      client.fetch<TProjectHomeData>(ProjectHomeGetStartedQuery, {}, { next: { revalidate: 0 } }),
-  });
+  addFirstData(
+    queryClient.prefetchQuery({
+      queryKey: keyBuilderExternal.projectHomeGetStarted(),
+      queryFn: () =>
+        client.fetch<TProjectHomeData>(ProjectHomeGetStartedQuery, {}, { next: { revalidate: 0 } }),
+    })
+  );
 
   const { data, error } = await tryCatch(
     queryClient.fetchQuery({
@@ -57,22 +68,28 @@ export default async function Layout({
     redirect(`${config.ROOT_ROUTE}/sync`, RedirectType.replace);
   }
 
+  await waitForFirstData();
+
   return (
-    <ProjectInnerLayout>
-      <div
-        id="project-left-menu"
-        data-testid="project-left-menu"
-        className="w-full pl-3 [grid-area:aside]"
-      >
-        <LeftMenu className="w-full" tutorialCount={TUTORIALS.length} />
-      </div>
-      <div
-        id="project-main-content"
-        data-testid="project-main-content"
-        className="secondary-scrollbar w-full overflow-y-auto pr-(--page-gutter) pb-3 [grid-area:main]"
-      >
-        {children}
-      </div>
-    </ProjectInnerLayout>
+    <HydrateClient
+      only={[keyBuilderExternal.quickAccessList(), keyBuilderExternal.projectHomeGetStarted()]}
+    >
+      <ProjectInnerLayout>
+        <div
+          id="project-left-menu"
+          data-testid="project-left-menu"
+          className="w-full pl-3 [grid-area:aside]"
+        >
+          <LeftMenu className="w-full" tutorialCount={TUTORIALS.length} />
+        </div>
+        <div
+          id="project-main-content"
+          data-testid="project-main-content"
+          className="secondary-scrollbar w-full overflow-y-auto pr-(--page-gutter) pb-3 [grid-area:main]"
+        >
+          {children}
+        </div>
+      </ProjectInnerLayout>
+    </HydrateClient>
   );
 }

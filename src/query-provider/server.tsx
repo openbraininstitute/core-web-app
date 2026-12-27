@@ -1,10 +1,20 @@
 import 'server-only';
 
-import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+import { dehydrate, hashKey } from '@tanstack/react-query';
 import { connection } from 'next/server';
 import { cache } from 'react';
 
+import { HydrateNow } from '@/query-provider/hydrate-now';
 import { makeQueryClient } from '@/query-provider/query-client';
+
+import type { Query, QueryClient, QueryKey } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+
+type THydrateClientProps = {
+  children: ReactNode;
+  /** Send only these queries, and only the ones that have their data. */
+  only?: ReadonlyArray<QueryKey>;
+};
 
 const requestQueryClient = cache(makeQueryClient);
 
@@ -18,8 +28,20 @@ export async function getQueryClient() {
   return requestQueryClient();
 }
 
-export async function HydrateClient({ children }: { children: React.ReactNode }) {
+function dehydrateOnly(queryClient: QueryClient, keys: ReadonlyArray<QueryKey>) {
+  const hashes = new Set(keys.map((key) => hashKey(key)));
+  return dehydrate(queryClient, {
+    shouldDehydrateQuery: ({ queryHash, state }: Query) =>
+      state.status === 'success' && hashes.has(queryHash),
+  });
+}
+
+export async function HydrateClient({ children, only }: THydrateClientProps) {
   const queryClient = await getQueryClient();
 
-  return <HydrationBoundary state={dehydrate(queryClient)}>{children}</HydrationBoundary>;
+  return (
+    <HydrateNow state={only ? dehydrateOnly(queryClient, only) : dehydrate(queryClient)}>
+      {children}
+    </HydrateNow>
+  );
 }

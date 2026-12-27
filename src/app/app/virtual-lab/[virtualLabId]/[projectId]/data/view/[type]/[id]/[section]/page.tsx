@@ -5,6 +5,7 @@ import { tryCatch } from '@/api/utils';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { retrieveEntity } from '@/entity-configuration/domain/requests';
 import { detailPageSectionRenderer } from '@/features/details-page';
+import { addFirstData } from '@/query-provider/first-data';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { TDetailViewSectionDict } from '@/entity-configuration/definitions/types';
@@ -26,13 +27,15 @@ export default async function Page({
   if (!entityType?.detailViewSections?.includes(section)) notFound();
 
   const { data: entity, error } = await tryCatch(
-    retrieveEntity({
-      type: snakeCase(type) as TExtendedEntitiesTypeDict,
-      ctx: context,
-      id,
-      // the overview renders expanded data (e.g. Morphometrics' measurement annotation)
-      withEntityExpand: true,
-    })
+    addFirstData(
+      retrieveEntity({
+        type: snakeCase(type) as TExtendedEntitiesTypeDict,
+        ctx: context,
+        id,
+        // the overview renders expanded data (e.g. Morphometrics' measurement annotation)
+        withEntityExpand: true,
+      })
+    )
   );
 
   if (!entity || error) {
