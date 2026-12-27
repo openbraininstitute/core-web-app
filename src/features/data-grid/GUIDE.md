@@ -20,7 +20,8 @@ import from rings to its left, never to its right.
 | --- | --- |
 | `core/` | pure domain: schema/column/filter types, contextual resolver, controller, state store. No React, no AG Grid. |
 | `react/` | headless React: `DataGrid`, toolbar, column chooser, filter editors, persistence. |
-| `renderers/aggrid/` | the AG Grid adapter (header popover, cell wrappers, theme). |
+| `renderers/aggrid/` | the AG Grid adapter (header popover, cell wrappers, theme), used by the in-memory and nested grids. |
+| `renderers/table/` | the light HTML table that draws the lists (browse pages, workflow activity). The server can render it. |
 | `bindings/entitycore/` | the per-entity declarations: column catalog, schemas, query serializer, **registry**. |
 | `host/` | workspace integration: `BrowseEntityGrid` / `EntityDataGrid`, plugin bodies. |
 
@@ -791,6 +792,9 @@ It matches `button, a, input, select, textarea, label, [role="button"]` via `clo
 and is narrowed to `Element` rather than `HTMLElement` on purpose — an icon-only button
 is clicked on its `<svg>` glyph, and `SVGElement` is not an `HTMLElement`.
 
+The light table makes the same two checks in the click handler of its row
+(`renderers/table/components/table-row.tsx`).
+
 Corollary: an in-cell control is **never** a way to open the row. If a cell should both
 show an affordance and open the row on click, put the affordance outside the row-click
 path or handle navigation in the control itself.
@@ -843,6 +847,7 @@ Rules the composition point (`useScopedListing`) guarantees:
 | controller + state | `core/grid-controller.ts`, `core/state/` |
 | column chooser, filter editors, toolbar | `react/` |
 | AG Grid adapter | `renderers/aggrid/` |
+| light table for the lists | `renderers/table/` |
 | shared column factories | `bindings/entitycore/columns/catalog.ts` |
 | shared advanced filters + `flatAdvancedFilters` | `bindings/entitycore/schemas/common-filters.ts` |
 | per-entity schemas | `bindings/entitycore/schemas/` |

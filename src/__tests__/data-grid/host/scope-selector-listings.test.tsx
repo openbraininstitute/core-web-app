@@ -21,8 +21,8 @@ vi.mock('@/ui/hooks/use-workspace', () => ({
 vi.mock('@/features/brain-region-hierarchy/hooks', () => ({
   useWorkspaceHierarchyRegistry: () => ({ selectedBrainRegion: undefined }),
 }));
-vi.mock('@/features/data-grid/renderers/aggrid', () => ({
-  AgGridRenderer: (props: IGridRendererProps<unknown>) => {
+vi.mock('@/features/data-grid/renderers/table/table-renderer', () => ({
+  TableRenderer: (props: IGridRendererProps<unknown>) => {
     columnIds = props.columns.map((c) => c.id);
     return null;
   },

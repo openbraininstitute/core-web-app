@@ -66,6 +66,7 @@ import type { TWorkspaceSection } from '@/constants';
 // keep the panel open while paging or filtering.
 const LISTING_CHROME_SELECTOR = [
   '.ag-row',
+  '[row-id]',
   '[data-testid="data-grid-toolbar"]',
   '[data-testid="data-grid-search"]',
   '[data-testid="data-grid-pagination"]',

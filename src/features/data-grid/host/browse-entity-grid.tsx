@@ -55,7 +55,8 @@ import {
   useConnectedController,
   useGridStateSlice,
 } from '@/features/data-grid/react';
-import { AgGridRenderer, DATA_GRID_LOCALE_TEXT } from '@/features/data-grid/renderers/aggrid';
+import { DATA_GRID_LOCALE_TEXT } from '@/features/data-grid/renderers/locale';
+import { TableRenderer } from '@/features/data-grid/renderers/table/table-renderer';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { EmptyInline } from '@/ui/molecules/feedback-card';
 import { GenericError } from '@/ui/molecules/generic-error';
@@ -502,7 +503,7 @@ export function EntityDataGrid({
         <DataGrid<EntityCoreIdentifiableNamed>
           controller={controller}
           dataSource={dataSource}
-          renderer={AgGridRenderer}
+          renderer={TableRenderer}
           operators={operators}
           cellRenderers={cellRenderers}
           queryKey={gridQueryKey(dataType, dataKey)}

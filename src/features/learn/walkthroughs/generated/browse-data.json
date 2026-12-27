@@ -95,8 +95,9 @@
           {
             "action": "click",
             "target": {
-              "selector": ".ag-center-cols-container .ag-row[row-index=\"0\"]"
+              "selector": "[row-index=\"0\"]"
             },
+            "number": 1,
             "title": "Click a row",
             "description": "Its details open on the right."
           }

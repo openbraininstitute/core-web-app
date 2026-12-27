@@ -30,12 +30,7 @@ interface IHoveredRow<Row> {
   above: boolean;
 }
 
-/**
- * The card under the row the pointer rests on. AG Grid's cell events drive it, since rows
- * are not components of ours. Pinned columns, whose controls carry tooltips of their own,
- * and columns with a hover card of their own (`ownHoverCard`) are left out.
- */
-export function useRowHoverCard<Row>(render: ((row: Row) => ReactNode) | undefined) {
+export function useHoverCard<Row>(render: ((row: Row) => ReactNode) | undefined) {
   const [hovered, setHovered] = useState<IHoveredRow<Row> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // read by the handlers below, which stay the same from render to render
@@ -45,29 +40,15 @@ export function useRowHoverCard<Row>(render: ((row: Row) => ReactNode) | undefin
   }, [hovered]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const onCellMouseOver = useCallback((e: CellMouseOverEvent<TDisplayRow<Row>>) => {
+  const rest = useCallback((id: string, row: Row, rowRect: DOMRect, pointerX: number) => {
     clearTimeout(timer.current);
-    const { data, node, column, event } = e;
-    const id = node.id;
-    const ownHoverCard = Boolean(column.getColDef().context?.ownHoverCard);
-    if (!data || isDetailRow(data) || !id || column.isPinned() || ownHoverCard) {
-      setHovered(null);
-      return;
-    }
     if (shownId.current === id) return;
-
-    const pointer = event instanceof MouseEvent ? event : null;
-    const rowRect =
-      pointer?.target instanceof Element
-        ? pointer.target.closest('.ag-row')?.getBoundingClientRect()
-        : undefined;
-    if (!pointer || !rowRect) return;
 
     const above = rowRect.bottom + ROOM_BELOW_PX > window.innerHeight;
     const next: IHoveredRow<Row> = {
       id,
-      row: data as Row,
-      left: Math.max(GAP_PX, Math.min(pointer.clientX, window.innerWidth - ROOM_RIGHT_PX)),
+      row,
+      left: Math.max(GAP_PX, Math.min(pointerX, window.innerWidth - ROOM_RIGHT_PX)),
       top: above ? rowRect.top - GAP_PX : rowRect.bottom + GAP_PX,
       above,
     };
@@ -75,7 +56,7 @@ export function useRowHoverCard<Row>(render: ((row: Row) => ReactNode) | undefin
     timer.current = setTimeout(() => setHovered(next), shownId.current ? 0 : SHOW_DELAY_MS);
   }, []);
 
-  const onCellMouseOut = useCallback(() => {
+  const leave = useCallback(() => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setHovered(null), HIDE_DELAY_MS);
   }, []);
@@ -104,7 +85,35 @@ export function useRowHoverCard<Row>(render: ((row: Row) => ReactNode) | undefin
         )
       : null;
 
+  return { rest, leave, hide, card };
+}
+
+/**
+ * The card under the row the pointer rests on. AG Grid's cell events drive it, since rows
+ * are not components of ours. Pinned columns, whose controls carry tooltips of their own,
+ * and columns with a hover card of their own (`ownHoverCard`) are left out.
+ */
+export function useRowHoverCard<Row>(render: ((row: Row) => ReactNode) | undefined) {
+  const { rest, leave, hide, card } = useHoverCard(render);
+
+  const onCellMouseOver = useCallback(
+    ({ data, node, column, event }: CellMouseOverEvent<TDisplayRow<Row>>) => {
+      const ownHoverCard = Boolean(column.getColDef().context?.ownHoverCard);
+      if (!data || isDetailRow(data) || !node.id || column.isPinned() || ownHoverCard) {
+        hide();
+        return;
+      }
+      const pointer = event instanceof MouseEvent ? event : null;
+      const rowRect =
+        pointer?.target instanceof Element
+          ? pointer.target.closest('.ag-row')?.getBoundingClientRect()
+          : undefined;
+      if (pointer && rowRect) rest(node.id, data as Row, rowRect, pointer.clientX);
+    },
+    [rest, hide]
+  );
+
   return render
-    ? { onCellMouseOver, onCellMouseOut, onBodyScroll: hide, card }
+    ? { onCellMouseOver, onCellMouseOut: leave, onBodyScroll: hide, card }
     : { onCellMouseOver: undefined, onCellMouseOut: undefined, onBodyScroll: undefined, card };
 }

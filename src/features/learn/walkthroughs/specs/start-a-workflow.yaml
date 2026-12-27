@@ -23,7 +23,8 @@ steps:
   - title: Pick a neuron
     actions:
       - action: click
-        target: { selector: '.ag-center-cols-container .ag-row[row-index="0"]' }
+        target: { selector: '[row-index="0"]' }
+        number: 1
         title: Click a neuron
         description: Its details open on the right.
 

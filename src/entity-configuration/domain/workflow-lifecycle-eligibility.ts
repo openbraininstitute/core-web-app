@@ -48,15 +48,15 @@ export function getWorkflowLifecycleBlockReason(
 }
 
 /**
- * Gray-out class for blocked picker rows. Covers both AG Grid cells (including
- * pinned/hover) and antd `td`s. Pointer events stay enabled so a click still
+ * Gray-out class for blocked picker rows. Covers both AG Grid cells and `td`s
+ * (including pinned/hover). Pointer events stay enabled so a click still
  * opens mini-detail.
  */
 export const WORKFLOW_LIFECYCLE_BLOCKED_ROW_CLASS = [
   '[&_.ag-cell]:bg-neutral-1! [&_.ag-cell]:text-neutral-4!',
   '[&.ag-row-hover]:bg-neutral-1! [&.ag-row-hover_.ag-cell]:bg-neutral-1!',
   '[&_.ag-cell>*]:opacity-50',
-  '[&_td]:bg-neutral-1! [&_td]:text-neutral-4!',
+  '[&_td]:bg-neutral-1! [&_td]:bg-none! [&_td]:text-neutral-4!',
   'hover:[&_td]:bg-neutral-1!',
   '[&_td>*]:opacity-50',
 ].join(' ');
