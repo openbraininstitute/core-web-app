@@ -8,6 +8,7 @@ The 3D view of a circuit, a simulation's spikes over it and the electrodes place
 In short:
 
 - A circuit shows first as its somas, one per cell, coloured by the property chosen. Its morphologies come from its morphology pack: one file Bluenaas builds for each circuit the first time it is asked, with the morphologies simplified at three levels (two for the largest circuits), placed and cut into boxes of space. The viewer reads the coarsest level first, then finer levels box by box where the view needs them.
+- A large circuit draws its first 98,304 somas while the rest of their positions download, then a quarter of them, half and all.
 - WebGPU culls on the GPU what is hidden and draws up to 4M segments finer than the coarsest level, which it keeps drawn where it fits. WebGL 2 draws up to 2M segments, chosen by what is in the frame and how large it is on screen. Where the morphologies in view come to more than that, their somas are drawn instead, and the status says to zoom in.
 - A single cell, and a pair or small circuit without a pack or with locations to pick or show, are drawn a morphology per cell, read from OBI-One one cell at a time, with section ids for picking a location.
 Measured on an M4 Pro in Chrome, with WebGPU:
@@ -85,6 +86,19 @@ flowchart TB
 - `useCircuitColorBy` ([use-circuit-color-by.ts](../scan-config/components/color-by/use-circuit-color-by.ts)) holds what the user chose (`useViewerConfig`, in memory for the page's life) and builds the menus. `usePlacedScene` ([use-placed-scene.ts](../scan-config/components/model-preview/use-placed-scene.ts)) places every population, in the order declared, so that choosing another one only recolours.
 - `CircuitCells` ([circuit-cells.tsx](morphologies/circuit-cells.tsx)) makes the view, pushes each prop into it as it changes, in a fixed order, and wires the pointer and the electrodes. A view whose WebGPU gives out is made again, with WebGL 2.
 - The chrome reaches the view through signals ([signals.ts](signals.ts)): re-centre, snapshot, zoom and the nudge that shows where a location is. Each has one handler, the last registered.
+
+## The somas of a large circuit
+
+The nodes worker ([nodes.worker.ts](../circuit-nodes/worker/nodes.worker.ts)) reads the positions, the table's rows and the colours from the circuit's nodes file, which can be hundreds of MB. It asks for the first 256 KB with `Range`. A file over `IN_PARTS_ABOVE_BYTES` ([nodes-reader.ts](../circuit-nodes/worker/nodes-reader.ts)) is then read in parts, and a smaller one is downloaded whole.
+
+1. **The file** ([remote-file.ts](../../utils/h5/remote-file.ts)) is a node of h5wasm's file system whose blocks of 8 KB are fetched when they are read, neighbours in one request, six requests at once. What a read misses is fetched synchronously, so columns are loaded before h5wasm reads them. The link the first request was redirected to serves the rest; once it has ended, a new one is asked for.
+2. **The steps** ([staged-positions.ts](../circuit-nodes/worker/staged-positions.ts)) take the somas from eight places of the file at once, as a file is often sorted by region or type: 98,304 somas, then a quarter, half and all. The steps that come to under 8 MB are read before the table's columns are opened, the others after. The positions not in yet are NaN, and `CircuitSomas.missing` counts them.
+3. **The view** keeps its camera and colours from one step to the next (`growSomas`), and frames the somas again only while the user has not moved it. The anchor and the morphologies wait for the last step.
+4. **The rest** is read when it is asked for: a page of the table reads its rows alone, a sort, a filter or a colour its whole columns, a list of over 1,000 values when its column is used.
+5. **The cache.** The blocks read are kept in `ProjectDataCache.CircuitH5`, up to 256 MB a file, and the next visit draws all the somas from them. A file saved whole is read from there as before.
+6. **Failures.** Where the storage refuses ranges, or a part fails before any soma is shown, the file is downloaded whole. After that, the somas on show stay, and the notice of the populations that could not be placed offers Try again.
+
+A file whose positions are compressed or cut in chunks shows its somas once all their positions are in.
 
 ## A load from the pack
 

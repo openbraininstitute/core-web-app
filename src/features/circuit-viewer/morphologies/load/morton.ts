@@ -69,14 +69,26 @@ export interface MortonSorted {
   sorted: Float32Array;
 }
 
-/** `points`, three floats each, in the Morton order of their positions. */
-export function mortonSorted(points: Float32Array): MortonSorted {
-  const order = mortonPermutation(points);
-  const sorted = new Float32Array(3 * order.length);
-  for (let to = 0; to < order.length; to++) {
-    for (let k = 0; k < 3; k++) sorted[3 * to + k] = points[3 * order[to] + k];
+function gathered(points: Float32Array, from: Uint32Array): Float32Array {
+  const taken = new Float32Array(3 * from.length);
+  for (let to = 0; to < from.length; to++) {
+    for (let k = 0; k < 3; k++) taken[3 * to + k] = points[3 * from[to] + k];
   }
-  return { order, sorted };
+  return taken;
+}
+
+/** `points`, three floats each, in the Morton order of their positions, less those with no position. */
+export function mortonSorted(points: Float32Array): MortonSorted {
+  const placed = new Uint32Array(Math.floor(points.length / 3));
+  let count = 0;
+  for (let i = 0; i < placed.length; i++) {
+    if (Number.isFinite(points[3 * i] + points[3 * i + 1] + points[3 * i + 2])) placed[count++] = i;
+  }
+  const every = count === placed.length;
+  const own = every ? points : gathered(points, placed.subarray(0, count));
+  const order = mortonPermutation(own);
+  const sorted = gathered(own, order);
+  return { order: every ? order : order.map((i) => placed[i]), sorted };
 }
 
 /**

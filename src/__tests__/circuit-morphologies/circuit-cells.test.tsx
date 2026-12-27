@@ -21,6 +21,7 @@ const h = vi.hoisted(() => {
   /** Takes what the view hands the engine, and draws nothing. */
   class FakeViewer {
     setSomas = vi.fn();
+    growSomas = vi.fn();
     setSomaRadius = vi.fn();
     setSomaOpacity = vi.fn();
     setCrowding = vi.fn();
@@ -134,8 +135,13 @@ const h = vi.hoisted(() => {
       resolve(bytes: Uint8Array | null): void;
       reject(e: unknown): void;
     }[],
-    /** Every Morton order asked for, never answered. */
-    orders: [] as { positions: Float32Array; signal: AbortSignal }[],
+    /** Every Morton order asked for, each waiting for the test to answer it. */
+    orders: [] as {
+      positions: Float32Array;
+      signal: AbortSignal;
+      resolve(sorted: unknown): void;
+      reject(e: unknown): void;
+    }[],
     logError: vi.fn(),
   };
   return state;
@@ -151,10 +157,8 @@ vi.mock('@/features/circuit-viewer/morphologies/engine/circuit-morphology-viewer
 vi.mock('@/features/circuit-viewer/morphologies/load/load-crowding', () => ({
   loadCrowding: (positions: Float32Array, signal: AbortSignal) =>
     new Promise((resolve, reject) => h.crowdings.push({ positions, signal, resolve, reject })),
-  loadMortonSorted: (positions: Float32Array, signal: AbortSignal) => {
-    h.orders.push({ positions, signal });
-    return new Promise(() => {});
-  },
+  loadMortonSorted: (positions: Float32Array, signal: AbortSignal) =>
+    new Promise((resolve, reject) => h.orders.push({ positions, signal, resolve, reject })),
 }));
 
 vi.mock('@/utils/logger', () => ({ logError: h.logError }));
@@ -313,6 +317,89 @@ describe('CircuitCells', () => {
     expect(first.signal.aborted).toBe(true);
     expect(h.orders).toHaveLength(1);
     expect(viewer.setSomas).toHaveBeenLastCalledWith(SOMAS, COLORS, undefined);
+  });
+
+  describe('where the somas come in in steps', () => {
+    const step = (missing: number): CircuitSomas => ({
+      positions: new Float32Array(6),
+      populations: [{ name: 'cortex', cells: 2 }],
+      missing,
+    });
+    const SORTED = { order: new Uint32Array(2), sorted: new Float32Array(6) };
+    const CROWDING = Uint8Array.of(1, 2);
+
+    it('hands the first over at once, and adds the next once their order and crowding are in', async () => {
+      const first = step(1);
+      const { viewer, update } = view({ somas: first });
+      expect(viewer.setSomas).toHaveBeenCalledExactlyOnceWith(first, COLORS, undefined);
+      expect(h.crowdings).toHaveLength(1);
+
+      const last = step(0);
+      update({ somas: last });
+      expect(h.crowdings[0].signal.aborted).toBe(true);
+      expect(h.crowdings.map(({ positions }) => positions)).toEqual([
+        first.positions,
+        last.positions,
+      ]);
+      expect(h.orders.map(({ positions }) => positions)).toEqual([last.positions]);
+      h.orders[0].resolve(SORTED);
+      await act(async () => {});
+      expect(viewer.growSomas).not.toHaveBeenCalled();
+      h.crowdings[1].resolve(CROWDING);
+      await act(async () => {});
+      expect(viewer.growSomas).toHaveBeenCalledExactlyOnceWith(last, SORTED, CROWDING);
+      expect(viewer.setSomas).toHaveBeenCalledTimes(1);
+
+      const others = step(0);
+      update({ somas: others });
+      expect(viewer.setSomas).toHaveBeenLastCalledWith(others, COLORS, undefined);
+    });
+
+    it('adds the latest alone where one more comes before the last is added', async () => {
+      const { viewer, update } = view({ somas: step(1), crowding: false });
+      update({ somas: step(0.5) });
+      const last = step(0);
+      update({ somas: last });
+      expect(h.orders.map(({ signal }) => signal.aborted)).toEqual([true, false]);
+      for (const { resolve } of h.orders) resolve(SORTED);
+      await act(async () => {});
+      expect(viewer.growSomas).toHaveBeenCalledExactlyOnceWith(last, SORTED, null);
+      expect(h.crowdings).toHaveLength(0);
+    });
+
+    it('hands them over whole, and says so, where they could not be added', async () => {
+      const { viewer, update } = view({ somas: step(1) });
+      const last = step(0);
+      update({ somas: last });
+      const error = new Error('no worker');
+      h.orders[0].reject(error);
+      await act(async () => {});
+      expect(h.logError).toHaveBeenCalledExactlyOnceWith(
+        'Could not add the somas that came in',
+        error
+      );
+      expect(viewer.growSomas).not.toHaveBeenCalled();
+      expect(viewer.setSomas).toHaveBeenLastCalledWith(last, COLORS);
+    });
+
+    it('hands them over as others where the populations are not the same', () => {
+      const { viewer, update } = view({ somas: step(1) });
+      const others = { ...step(0), populations: [{ name: 'thalamus', cells: 2 }] };
+      update({ somas: others });
+      expect(viewer.setSomas).toHaveBeenLastCalledWith(others, COLORS, undefined);
+      expect(h.orders).toHaveLength(0);
+    });
+
+    it('has few of many ordered here', () => {
+      view({
+        somas: {
+          positions: new Float32Array(3 * 100_001),
+          populations: [{ name: 'cortex', cells: 100_001 }],
+          missing: 2,
+        },
+      });
+      expect(h.orders).toHaveLength(0);
+    });
   });
 
   it('takes a radius, an opacity and morphologies without handing the somas over again', () => {

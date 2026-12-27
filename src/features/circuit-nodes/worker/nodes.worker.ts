@@ -1,8 +1,7 @@
 import * as Comlink from 'comlink';
 
-import { NodesSession } from '@/features/circuit-nodes/worker/nodes-h5';
-import { CIRCUIT_H5_CACHE } from '@/utils/h5/caches';
-import { fetchToFS, unlinkFromFS } from '@/utils/h5/fs';
+import { ColumnKindDict } from '@/features/circuit-nodes/types';
+import { NodesReader } from '@/features/circuit-nodes/worker/nodes-reader';
 
 import type {
   ColumnValues,
@@ -18,52 +17,73 @@ import type {
   OpenRequest,
   OpenResponse,
   SortItem,
+  TDownloadRequestBuilder,
   TOfferedProperties,
+  TPositionsHandler,
   TPropertyFilter,
 } from '@/features/circuit-nodes/types';
 
-let session: NodesSession | null = null;
+let reader: NodesReader | null = null;
+let opening: Promise<NodesReader> | null = null;
+let report: ((progress: DownloadProgress) => void) | undefined;
+const waiting = new Set<TPositionsHandler>();
+const starts: ((opening: Promise<NodesReader>) => void)[] = [];
+
+function opened(): NodesReader {
+  if (!reader) throw new Error('NodesSession not initialized; call open() first');
+  return reader;
+}
 
 const api = {
   async open(
     opts: OpenRequest,
-    onProgress?: (progress: DownloadProgress) => void
+    onProgress?: (progress: DownloadProgress) => void,
+    request: TDownloadRequestBuilder = async () => opts
   ): Promise<OpenResponse> {
-    if (session) {
-      session.close();
-      await unlinkFromFS(session.filename);
-      session = null;
+    await api.close();
+    report = onProgress;
+    opening = NodesReader.open(opts, { onProgress, request, waiting });
+    for (const start of starts.splice(0)) start(opening);
+    reader = await opening;
+    return { rowCount: reader.session.rowCount, columns: reader.session.columns };
+  },
+
+  async getPositions(onPart: TPositionsHandler): Promise<void> {
+    const hand: TPositionsHandler = (geometry) =>
+      onPart(Comlink.transfer(geometry, [geometry.positions.buffer as ArrayBuffer]));
+    waiting.add(hand);
+    try {
+      const asked = await (opening ??
+        new Promise<NodesReader>((resolve) => {
+          starts.push(resolve);
+        }));
+      await asked.positions(hand);
+    } finally {
+      waiting.delete(hand);
     }
-    const { filename } = await fetchToFS({
-      url: opts.url,
-      headers: opts.headers,
-      fileKey: opts.fileKey,
-      cache: CIRCUIT_H5_CACHE,
-      onProgress,
-    });
-    session = new NodesSession(filename, opts.populationKey);
-    return { rowCount: session.rowCount, columns: session.columns };
   },
 
   async getRows(req: GetRowsRequest): Promise<GetRowsResponse> {
-    if (!session) throw new Error('NodesSession not initialized; call open() first');
-    return session.getRows(req);
+    const asked = opened();
+    const reads = asked.session.readsOf(req);
+    const rows = { start: Math.max(0, req.start), end: req.end };
+    return asked.read({ ...reads, rows }, (session) => session.getRows(req));
   },
 
   /** Hands `onPart` the session's CSV a part at a time, each transferred, until it is whole or told to stop. */
   async exportCsv(request: CsvRequest, onPart: CsvPartHandler): Promise<void> {
-    const exported = session;
-    if (!exported) throw new Error('NodesSession not initialized; call open() first');
-    for (const { part, done, total } of exported.csvParts(request)) {
+    const exported = opened();
+    for await (const { part, done, total } of exported.csvParts(request)) {
       const more = await onPart(Comlink.transfer(part, [part.buffer]), done, total);
       if (!more) return;
-      if (session !== exported) throw new Error('The nodes were closed before their CSV was whole');
+      if (reader !== exported) throw new Error('The nodes were closed before their CSV was whole');
     }
   },
 
   async getColumn(name: string): Promise<ColumnValues> {
-    if (!session) throw new Error('NodesSession not initialized; call open() first');
-    const column = session.getColumnValues(name);
+    const column = await opened().read({ whole: [name] }, (session) =>
+      session.getColumnValues(name)
+    );
     // Transferred rather than cloned, as `getGeometry` does. A categorical
     // column travels as its library plus one Uint32 per node, not a string per
     // node. `getColumnValues` returns fresh arrays, so detaching them does not
@@ -81,35 +101,49 @@ const api = {
     cells: Uint32Array,
     offered: TOfferedProperties
   ): Promise<TPropertyFilter | null> {
-    if (!session) throw new Error('NodesSession not initialized; call open() first');
-    return session.neuronSetFilter(cells, offered);
+    const asked = opened();
+    const whole = asked.session.columns
+      .filter(
+        ({ name, kind }) => kind === ColumnKindDict.Categorical && Object.hasOwn(offered, name)
+      )
+      .map(({ name }) => name);
+    return asked.read({ whole }, (session) => session.neuronSetFilter(cells, offered));
   },
 
   async setDerivedColumns(owner: string, columns: DerivedColumn[]): Promise<void> {
-    if (!session) throw new Error('NodesSession not initialized; call open() first');
-    session.setDerivedColumns(owner, columns);
+    opened().session.setDerivedColumns(owner, columns);
   },
 
   async getFilteredIndices(filter: FilterModel): Promise<Uint32Array | null> {
-    if (!session) throw new Error('NodesSession not initialized; call open() first');
-    const indices = session.getFilteredIndices(filter);
+    const asked = opened();
+    const indices = await asked.read(asked.session.readsOf({ filter }), (session) =>
+      session.getFilteredIndices(filter)
+    );
     return indices ? Comlink.transfer(indices, [indices.buffer as ArrayBuffer]) : null;
   },
 
   async getRowIndex(nodeId: number, sort: SortItem[], filter: FilterModel): Promise<number> {
-    if (!session) throw new Error('NodesSession not initialized; call open() first');
-    return session.getRowIndex(nodeId, sort, filter);
+    const asked = opened();
+    return asked.read(asked.session.readsOf({ sort, filter }), (session) =>
+      session.getRowIndex(nodeId, sort, filter)
+    );
   },
 
   async getRowOrder(sort: SortItem[], filter: FilterModel): Promise<Uint32Array | null> {
-    if (!session) throw new Error('NodesSession not initialized; call open() first');
-    const order = session.getRowOrder(sort, filter);
+    const asked = opened();
+    const order = await asked.read(asked.session.readsOf({ sort, filter }), (session) =>
+      session.getRowOrder(sort, filter)
+    );
     return order ? Comlink.transfer(order, [order.buffer as ArrayBuffer]) : null;
   },
 
   async getGeometry(options?: NodeGeometryOptions): Promise<NodeGeometry> {
-    if (!session) throw new Error('NodesSession not initialized; call open() first');
-    const geometry = session.getGeometry(options);
+    const asked = opened();
+    const geometry = await asked.read(
+      { whole: asked.session.geometryColumns(options) },
+      (session) => session.getGeometry(options),
+      report
+    );
     // Transferred, not cloned: at region scale these arrays are tens of
     // megabytes. Detaching them here is safe because `getGeometry` packs fresh
     // arrays on every call rather than handing out a cached one.
@@ -119,11 +153,10 @@ const api = {
   },
 
   async close(): Promise<void> {
-    if (!session) return;
-    const fname = session.filename;
-    session.close();
-    session = null;
-    await unlinkFromFS(fname);
+    const closed = reader;
+    reader = null;
+    opening = null;
+    await closed?.close();
   },
 };
 

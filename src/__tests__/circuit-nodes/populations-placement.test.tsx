@@ -15,6 +15,7 @@ import type {
   NodeGeometry,
   NodeGeometryOptions,
   NodePopulation,
+  TPositionsHandler,
 } from '@/features/circuit-nodes/types';
 
 /**
@@ -23,7 +24,9 @@ import type {
  * without geometry rejects `getGeometry`, as the worker does for a population
  * that carries no positions.
  */
-const registry = vi.hoisted(() => {
+const { registry, circuitConfig } = vi.hoisted(() => {
+  const CONFIG = { circuitAssetId: 'asset', nodes: [], edges: [], raw: {} };
+  const circuitConfig: { current: typeof CONFIG | undefined } = { current: CONFIG };
   type Session = {
     state: NodesSessionState;
     listeners: Set<() => void>;
@@ -45,7 +48,7 @@ const registry = vi.hoisted(() => {
     }
     return existing;
   };
-  return {
+  const registry = {
     IDLE,
     acquired: [] as string[],
     released: [] as string[],
@@ -53,6 +56,11 @@ const registry = vi.hoisted(() => {
     geometryAsked: [] as string[],
     /** What each session's read was asked for, by key. */
     geometryOptions: new Map<string, NodeGeometryOptions | undefined>(),
+    positions: new Map<
+      string,
+      { onPart: TPositionsHandler; end: () => void; fail: (error: Error) => void }
+    >(),
+    prepareWorker: vi.fn(),
     acquire(key: string) {
       this.acquired.push(key);
       session(key);
@@ -80,6 +88,11 @@ const registry = vi.hoisted(() => {
         ? Promise.resolve(geometry)
         : Promise.reject(new Error('no x/y/z columns; nothing to place in 3D'));
     },
+    getPositions(key: string, onPart: TPositionsHandler): Promise<void> {
+      return new Promise((end, fail) => {
+        this.positions.set(key, { onPart, end, fail });
+      });
+    },
     /** Test control: move a session on and tell its listeners. */
     settle(
       key: string,
@@ -106,8 +119,12 @@ const registry = vi.hoisted(() => {
       this.retried = [];
       this.geometryAsked = [];
       this.geometryOptions.clear();
+      this.positions.clear();
+      this.prepareWorker.mockClear();
+      circuitConfig.current = CONFIG;
     },
   };
+  return { registry, circuitConfig };
 });
 
 vi.mock('@/features/circuit-nodes/hooks/nodes-worker-manager', () => ({
@@ -116,7 +133,7 @@ vi.mock('@/features/circuit-nodes/hooks/nodes-worker-manager', () => ({
 }));
 
 vi.mock('@/features/circuit-nodes/hooks/use-circuit-config', () => ({
-  useCircuitConfig: () => ({ config: { circuitAssetId: 'asset', nodes: [], edges: [], raw: {} } }),
+  useCircuitConfig: () => ({ config: circuitConfig.current }),
 }));
 
 vi.mock('@/api/entitycore/queries/assets', () => ({
@@ -494,5 +511,140 @@ describe('usePopulationsPlacement', () => {
     rerender({ populations: [CORTEX, THALAMUS] });
 
     expect(result.current).toMatchObject({ settled: false, download: null });
+  });
+});
+
+describe('usePopulationsPlacement in steps', () => {
+  beforeEach(() => registry.reset());
+
+  const step = (count: number, missing: number): NodeGeometry => ({ ...geometry(count), missing });
+  const give = (population: NodePopulation, part: NodeGeometry) =>
+    act(() => registry.positions.get(key(population))?.onPart(part));
+
+  function renderInSteps(populations: NodePopulation[]) {
+    return renderHook(
+      ({ populations: list }: { populations: NodePopulation[] }) =>
+        usePopulationsPlacement({ circuit, populations: list, inSteps: true }),
+      { initialProps: { populations } }
+    );
+  }
+
+  async function open(...populations: NodePopulation[]) {
+    act(() => {
+      for (const population of populations) registry.settle(key(population), 'loading');
+    });
+    await waitFor(() => {
+      for (const { name } of populations)
+        expect(registry.positions.has(key(byName(name)))).toBe(true);
+    });
+  }
+
+  const byName = (name: string): NodePopulation =>
+    [CORTEX, THALAMUS, INPUTS].find((population) => population.name === name) ?? CORTEX;
+
+  it('places the first cells while the file is still opening, and settles with the last', async () => {
+    const { result } = renderInSteps([CORTEX]);
+    await open(CORTEX);
+    expect(result.current).toMatchObject({ placed: [], settled: false });
+
+    const first = step(4, 3);
+    give(CORTEX, first);
+    expect(result.current.placed).toEqual([{ population: CORTEX, geometry: first }]);
+    expect(result.current.settled).toBe(false);
+
+    act(() => registry.settle(key(CORTEX), 'ready'));
+    expect(result.current.placed[0].geometry).toBe(first);
+    expect(registry.geometryAsked).toEqual([]);
+
+    const last = step(4, 0);
+    give(CORTEX, last);
+    expect(result.current.placed).toEqual([{ population: CORTEX, geometry: last }]);
+    expect(result.current.settled).toBe(true);
+    expect(registry.released).toEqual([]);
+
+    await act(async () => registry.positions.get(key(CORTEX))?.end());
+    expect(registry.released).toEqual([key(CORTEX)]);
+  });
+
+  it('keeps the step on show where one with fewer cells comes after it', async () => {
+    const { result } = renderInSteps([CORTEX]);
+    await open(CORTEX);
+    const second = step(4, 1);
+    give(CORTEX, second);
+    give(CORTEX, step(4, 3));
+    expect(result.current.placed[0].geometry).toBe(second);
+  });
+
+  it('places nothing until every population has cells to show', async () => {
+    const { result } = renderInSteps([CORTEX, THALAMUS]);
+    await open(CORTEX, THALAMUS);
+    give(CORTEX, step(4, 3));
+    expect(result.current.placed).toEqual([]);
+    give(THALAMUS, step(5, 2));
+    expect(result.current.placed.map(({ geometry }) => geometry.missing)).toEqual([3, 2]);
+    expect(result.current.settled).toBe(false);
+  });
+
+  it('opens the second population of a file once the first has cells to show', async () => {
+    const first = { ...CORTEX, file: 'shared.h5' };
+    const second = { ...THALAMUS, file: 'shared.h5' };
+    renderInSteps([first, second]);
+    await open(first);
+    expect(registry.acquired).toEqual([key(first)]);
+    give(first, step(4, 3));
+    expect(registry.acquired).toEqual([key(first), key(second)]);
+  });
+
+  it('keeps the cells it has where the rest cannot be read, and says why', async () => {
+    const { result } = renderInSteps([CORTEX]);
+    await open(CORTEX);
+    const first = step(4, 3);
+    give(CORTEX, first);
+    act(() => registry.settle(key(CORTEX), 'error'));
+    await act(async () => registry.positions.get(key(CORTEX))?.fail(new Error('gone')));
+
+    expect(result.current.placed).toEqual([{ population: CORTEX, geometry: first }]);
+    expect(result.current.failures.get('cortex')?.message).toContain('could not be opened');
+    expect(result.current.settled).toBe(true);
+    expect(registry.released).toEqual([]);
+
+    registry.positions.clear();
+    await open(CORTEX);
+    expect(result.current.failures.size).toBe(0);
+    give(CORTEX, step(4, 0));
+    expect(result.current).toMatchObject({ settled: true, failures: new Map() });
+  });
+
+  it('needs nothing more of a file once all its cells are in, readable or not', async () => {
+    const { result } = renderInSteps([CORTEX]);
+    await open(CORTEX);
+    const all = step(4, 0);
+    give(CORTEX, all);
+    act(() => registry.settle(key(CORTEX), 'error'));
+    await act(async () => registry.positions.get(key(CORTEX))?.fail(new Error('gone')));
+
+    expect(result.current.placed).toEqual([{ population: CORTEX, geometry: all }]);
+    expect(result.current).toMatchObject({ settled: true, failures: new Map() });
+    expect(registry.released).toEqual([key(CORTEX)]);
+  });
+
+  it('settles a population that has no positions', async () => {
+    const { result } = renderInSteps([INPUTS]);
+    await open(INPUTS);
+    act(() => registry.settle(key(INPUTS), 'ready', null, [{ name: 'type', kind: 'categorical' }]));
+    expect(result.current).toMatchObject({ placed: [], settled: true });
+    expect(result.current.positionless).toEqual(new Set(['inputs']));
+    expect(registry.released).toEqual([key(INPUTS)]);
+  });
+
+  it("has a worker started while the circuit's settings are on their way", () => {
+    circuitConfig.current = undefined;
+    const { rerender } = renderInSteps([CORTEX]);
+    expect(registry.prepareWorker).toHaveBeenCalledTimes(1);
+    expect(registry.acquired).toEqual([]);
+    circuitConfig.current = { circuitAssetId: 'asset', nodes: [], edges: [], raw: {} };
+    rerender({ populations: [CORTEX] });
+    expect(registry.prepareWorker).toHaveBeenCalledTimes(1);
+    expect(registry.acquired).toEqual([key(CORTEX)]);
   });
 });

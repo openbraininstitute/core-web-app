@@ -211,6 +211,7 @@ export interface CircuitSomas {
   /** Three floats a cell, x, y, z in µm in the circuit's frame, numbered through `populations` in their order. */
   positions: Float32Array;
   populations: Population[];
+  missing?: number;
 }
 
 /** A CSS colour for each type of section, which a lone cell is drawn in, to tell its dendrites from its axon. */
@@ -351,6 +352,7 @@ export interface CircuitMorphologyView extends ViewControls {
     colors?: CellColors | null,
     ordered?: Promise<MortonSorted>
   ): void;
+  growSomas(somas: CircuitSomas, sorted: MortonSorted, crowding: Uint8Array | null): void;
   /** A soma's radius, µm. */
   setSomaRadius(radius: number): void;
   /** How opaque the somas are, from 0 to 1; a spiking soma is opaque all the same. */

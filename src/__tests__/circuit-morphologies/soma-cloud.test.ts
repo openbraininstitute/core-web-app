@@ -135,11 +135,11 @@ describe('the somas drawn as the somas view drew them', () => {
 });
 
 describe('the cloud cut into pieces', () => {
-  it('orders the somas by place, each with its cell, a sphere round them, and none with no place in it', () => {
+  it('orders the somas by place, each with its cell, a sphere round them, and leaves out one with no place', () => {
     const positions = Float32Array.of(10, 10, 10, 0, 0, 0, Number.NaN, 0, 0, 10, 0, 0, 0, 10, 0);
     const [piece, ...more] = cloudPieces(positions);
     expect(more).toEqual([]);
-    expect([...piece.cells]).toEqual([1, 2, 3, 4, 0]);
+    expect([...piece.cells]).toEqual([1, 3, 4, 0]);
     piece.cells.forEach((cell, i) => {
       expect([...piece.positions.subarray(3 * i, 3 * i + 3)]).toEqual([
         ...positions.subarray(3 * cell, 3 * cell + 3),

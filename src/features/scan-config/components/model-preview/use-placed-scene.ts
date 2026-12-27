@@ -41,12 +41,14 @@ export function usePlacedScene({
   onPositionlessPopulationsChange,
 }: Options) {
   const { config, error: configError } = useCircuitConfig(circuit);
-  // Nothing is reported placed until everything is, so anything placed at all means the whole scene can be built.
+  // Nothing is reported placed until every population has cells to draw or a failure, so anything placed at all means
+  // the scene can be built.
   const { placed, failures, positionless, settled, download, retry } = usePopulationsPlacement({
     circuit,
     populations,
     withMorphologies,
     withOrientations: withMorphologies,
+    inSteps: !withMorphologies,
   });
   // Before paint, so the checklist and colour-by never show a frame that still counts them.
   useLayoutEffect(() => {
@@ -59,7 +61,10 @@ export function usePlacedScene({
       placed.find((entry) => entry.population.name === subjectName)?.geometry ?? null,
     [placed, subjectName]
   );
-  const anchor = useMemo(() => (subject ? centroidOf(subject) : null), [subject]);
+  const anchor = useMemo(
+    () => (subject && !subject.missing ? centroidOf(subject) : null),
+    [subject]
+  );
   const hidden = useMemo(() => new Set(hiddenPopulations), [hiddenPopulations]);
   // Context is what is on screen beside the subject, so a hidden population is not it: there is nothing to recede
   // behind the subject and nothing a click could land on.
@@ -97,9 +102,12 @@ export function usePlacedScene({
       name: candidate.name,
       cells: geometry.count,
     }));
+    const missing = placed.reduce((sum, { geometry }) => sum + (geometry.missing ?? 0), 0);
     // With a single population, the placement's own array: the hook keeps it alive anyway, so a copy would double
     // region-scale residency.
-    if (placed.length === 1) return { positions: placed[0].geometry.positions, populations: named };
+    if (placed.length === 1) {
+      return { positions: placed[0].geometry.positions, populations: named, missing };
+    }
     let length = 0;
     for (const { geometry } of placed) length += geometry.positions.length;
     const positions = new Float32Array(length);
@@ -108,7 +116,7 @@ export function usePlacedScene({
       positions.set(geometry.positions, offset);
       offset += geometry.positions.length;
     }
-    return { positions, populations: named };
+    return { positions, populations: named, missing };
   }, [placed]);
 
   // Four floats a cell, in the somas' order, the identity where a population carries none.

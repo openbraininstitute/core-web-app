@@ -1831,6 +1831,64 @@ describe('the somas, before any morphology is in', () => {
     expect(shade()).toEqual([128, 128, 128]);
   });
 
+  describe('that come in in steps', () => {
+    const FIRST: CircuitSomas = {
+      ...somas(),
+      positions: Float32Array.of(0, 0, 0, NaN, NaN, NaN, 1000, 1000, 1000),
+      missing: 1,
+    };
+    const GREEN: CellColors = {
+      palette: ['#00ff00', false],
+      columnByCell: Uint16Array.of(0, 0, 1),
+    };
+    const cellsOf = (inner: Internals) =>
+      [...pieceOf(inner).pyramids.geometry.getAttribute('aCell').array].sort();
+
+    it('are drawn where they have a place, and all once the rest is added, coloured as they were', () => {
+      const { viewer, inner } = make();
+      viewer.setSomas(FIRST, GREEN);
+      expect(cellsOf(inner)).toEqual([0, 2]);
+      const { centre } = inner;
+      const cells = inner.uniforms.uCells.value;
+      const painted = [0, 1, 2].map((cell) => texel(inner, cell));
+
+      const all = somas();
+      viewer.growSomas(all, mortonSorted(all.positions), Uint8Array.of(255, 200, 0));
+      expect(cellsOf(inner)).toEqual([0, 1, 2]);
+      expect(inner.cloud?.somas).toBe(all);
+      expect(inner.surfaces.children.filter((mesh) => mesh.name === 'somas')).toHaveLength(2);
+      expect(inner.centre).toBe(centre);
+      expect(inner.uniforms.uCells.value).toBe(cells);
+      expect([0, 1, 2].map((cell) => texel(inner, cell))).toEqual(painted);
+      const shade = (inner.cloudUniforms.uShade.value as THREE.DataTexture).image
+        .data as Uint8Array;
+      expect([shade[0], shade[2], shade[4]]).toEqual([255, 200, 0]);
+      expect(frames(inner)).toBe(1);
+    });
+
+    it('are framed again while the view is as the last framing left it, and not once it was moved', () => {
+      const { viewer, inner } = make();
+      viewer.setSomas(FIRST);
+      const reset = vi.spyOn(viewer, 'resetView');
+      const all = somas();
+      viewer.growSomas(all, mortonSorted(all.positions), null);
+      expect(reset).toHaveBeenCalledTimes(1);
+
+      inner.camera.position.x += 30;
+      const { x } = inner.camera.position;
+      viewer.growSomas(all, mortonSorted(all.positions), null);
+      expect(reset).toHaveBeenCalledTimes(1);
+      expect(inner.camera.position.x).toBe(x);
+    });
+
+    it('are added to none where none are shown', () => {
+      const { viewer, inner } = make();
+      const all = somas();
+      viewer.growSomas(all, mortonSorted(all.positions), null);
+      expect(inner.cloud).toBeNull();
+    });
+  });
+
   it('keeps the somas over morphologies of other cells, and has them back after morphologies alone', () => {
     const { viewer, inner } = make();
     const reset = vi.spyOn(viewer, 'resetView');

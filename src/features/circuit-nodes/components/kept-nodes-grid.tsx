@@ -12,7 +12,7 @@ import {
 } from '@/features/circuit-nodes/components/nodes-grid';
 
 import type { ReactNode } from 'react';
-import type { TKeptGridProps } from '@/features/circuit-nodes/components/kept-table-context';
+import type { TKeptGridProps } from '@/features/circuit-nodes/types';
 
 /**
  * One nodes table for the views under it, kept mounted while they come and go.

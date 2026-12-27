@@ -1082,6 +1082,21 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     );
   }
 
+  growSomas(somas: CircuitSomas, sorted: MortonSorted, crowding: Uint8Array | null): void {
+    const { cloud, table } = this;
+    if (!cloud || !table) return;
+    const reframe = this.unmoved();
+    this.clearCloud();
+    const box = somasBox(somas.positions);
+    this.cloud = { somas, box, pieces: [], whole: null, shown: cloud.shown, cutting: null };
+    this.motion.reset();
+    table.setCrowding(crowding);
+    this.cutCloud(somas, sorted);
+    this.wholeCloud();
+    this.bound();
+    if (reframe) this.resetView();
+  }
+
   /** Cuts the cloud of `somas` into its pieces (`cloudPieces`), in the order `sorted` gives, or one worked out here. */
   private cutCloud(somas: CircuitSomas, sorted?: MortonSorted): void {
     const { cloud } = this;
@@ -2064,8 +2079,7 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     this.invalidate();
   }
 
-  private clear(): void {
-    this.clearMorphologies();
+  private clearCloud(): void {
     if (this.cloud) this.placeSomas(null, []);
     for (const { pyramids, flat, ids } of this.cloud?.pieces ?? []) {
       pyramids.geometry.dispose();
@@ -2076,6 +2090,11 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
     whole?.geometry.dispose();
     if (whole) this.letGo(whole);
     this.cloud = null;
+  }
+
+  private clear(): void {
+    this.clearMorphologies();
+    this.clearCloud();
     this.table?.dispose();
     this.table = null;
     this.uniforms.uCells.value = null;

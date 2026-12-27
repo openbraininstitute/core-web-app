@@ -119,7 +119,7 @@ WebGL 2 has no culling of its own: three culls the cloud's pieces by their bound
 
 The cloud ([soma-cloud.ts](soma-cloud.ts)) draws a soma as a low hexagonal pyramid shaded as a sphere, or as a flat quad once under 3 px across (back to pyramids over 3.6 px).
 
-- It is cut into pieces of nearby somas in Morton order, at most 512 pieces, so that three culls those out of view and draws the near ones first. Past 100,000 somas the order is worked out in a worker (`loadMortonSorted`), and the pieces are made once it is in, the cloud drawn whole meanwhile.
+- It is cut into pieces of nearby somas in Morton order, at most 512 pieces, so that three culls those out of view and draws the near ones first. Past 100,000 somas the order is worked out in a worker (`loadMortonSorted`), and the pieces are made once it is in, the cloud drawn whole meanwhile. Somas that come in later (`growSomas`) are ordered there too, those on show kept until then. A soma with no position is left out.
 - Translucent, it is drawn whole, in the page's order, so that blending does not follow the pieces: each soma is the cell of its instance, and the mesh, made the first time, is kept hidden while the somas are opaque.
 
 With morphologies, each soma is a quad ray-cast as a sphere ([impostors.ts](impostors.ts)).

@@ -73,7 +73,7 @@ sequenceDiagram
 
 ### How crowded each soma is
 
-The somas view shades each soma by how crowded its neighbourhood is, the sum of reach² − d² over the somas within 150 µm ([crowding.ts](crowding.ts)). Counted pair by pair, a dense region takes minutes. So each soma is shared out among the eight cells of a grid a third of the reach wide around it, the sums are taken between the grid's centres, and each soma reads its own back from the same eight cells. The step grows until the grid has at most 8M cells. It runs once for each set of somas, in a worker made for it and terminated after ([load-crowding.ts](load-crowding.ts)). Until then the somas are drawn half crowded.
+The somas view shades each soma by how crowded its neighbourhood is, the sum of reach² − d² over the somas within 150 µm ([crowding.ts](crowding.ts)). Counted pair by pair, a dense region takes minutes. So each soma is shared out among the eight cells of a grid a third of the reach wide around it, the sums are taken between the grid's centres, and each soma reads its own back from the same eight cells. The step grows until the grid has at most 8M cells. It runs once for each set of somas, in a worker made for it and terminated after ([load-crowding.ts](load-crowding.ts)). Until then the somas are drawn half crowded, or, where more of a large circuit's somas come in, as crowded as before.
 
 ## A morphology per cell
 
