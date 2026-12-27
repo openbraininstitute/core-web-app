@@ -9,7 +9,7 @@ import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity
 import { DEFAULT_PAGE_MEDIUM_SIZE } from '@/constants';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { CAMPAIGN_STATUS_COLUMN_MIN_WIDTH } from '@/features/data-grid/bindings/entitycore/renderers/campaign-status-badge';
-import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
+import { SimpleGrid } from '@/features/data-grid/presets/simple-grid-lazy';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Header } from '@/ui/segments/project/activities/elements/header';
 import { StatusMap } from '@/ui/segments/project/activities/elements/helpers';

@@ -9,7 +9,6 @@ import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { tryCatch } from '@/api/utils';
-import SimulationConfigurationTab from '@/components/simulate/SimulationDetails/configuration-tab';
 import {
   allCircuitTypes,
   applyEntityExpansions,
@@ -21,12 +20,15 @@ import {
   singleNeuronSimulationApiQueryExpand,
   singleNeuronSynaptomeSimulationApiQueryExpand,
 } from '@/entity-configuration/domain/simulation';
-import SynaptomeConfig from '@/features/entities/single-neuron-synaptome/detail-view/configuration';
-import SynapseGroupList from '@/features/entities/single-neuron-synaptome/detail-view/elements/list-synapses-configuration';
 import { ScanConfigConfigSearchParam } from '@/features/scan-config/helpers';
-import { WorkflowConfigView } from '@/features/scan-config/view/workflow-config-view';
 import { EmptyInline } from '@/ui/molecules/feedback-card';
 import { JsonView } from '@/ui/segments/detail-view/json-view';
+import {
+  SimulationConfiguration,
+  SynapseGroupList,
+  SynaptomeConfiguration,
+  WorkflowConfigView,
+} from '@/ui/segments/detail-view/lazy-views';
 import { detailViewVariantFromGroup } from '@/ui/segments/detail-view/variant-styles';
 import { WorkflowLinks } from '@/ui/segments/detail-view/workflow-links';
 import {
@@ -224,7 +226,7 @@ export default async function Configuration({
 
     return (
       <div className="flex w-full flex-col gap-4">
-        <SynaptomeConfig
+        <SynaptomeConfiguration
           memodel={data.memodel}
           virtualLabId={context.virtualLabId}
           projectId={context.projectId}
@@ -250,7 +252,7 @@ export default async function Configuration({
     }
 
     return (
-      <SimulationConfigurationTab
+      <SimulationConfiguration
         type="single-neuron-simulation"
         simulation={config as SimulationPayload}
       />
@@ -271,7 +273,7 @@ export default async function Configuration({
     }
 
     return (
-      <SimulationConfigurationTab
+      <SimulationConfiguration
         type="synaptome-simulation"
         simulation={config as SimulationPayload}
       />

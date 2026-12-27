@@ -5,7 +5,7 @@ import { EntityTypeDict } from '@/api/entitycore/types';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { tryCatch } from '@/api/utils';
 import { type TViewVariant, ViewVariant } from '@/constants';
-import { PDFViewer } from '@/features/model-analysis/viewer/asset-viewers/pdf-viewer';
+import { PDFViewer } from '@/features/model-analysis/viewer/asset-viewers/pdf-viewer-lazy';
 import { EmptyInline } from '@/ui/molecules/feedback-card';
 import {
   detailViewLabelClass,

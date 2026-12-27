@@ -2,7 +2,7 @@ import { lowerCase, upperFirst } from 'es-toolkit';
 import { get } from 'es-toolkit/compat';
 
 import { ActivityStatus } from '@/api/entitycore/types/entities/task-activity';
-import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
+import { SimpleGrid } from '@/features/data-grid/presets/simple-grid-lazy';
 import { neuronIdListText } from '@/features/scan-config/helpers';
 import { ActivityStatusRenderer } from '@/features/task-runner/activity-execution/status';
 

@@ -6,9 +6,9 @@ import {
 } from '@/entity-configuration/definitions/types';
 import Analysis from '@/ui/segments/detail-view/analysis';
 import Configuration from '@/ui/segments/detail-view/configuration';
+import { RelatedPublications } from '@/ui/segments/detail-view/lazy-views';
 import Overview from '@/ui/segments/detail-view/overview';
 import RelatedArtifacts from '@/ui/segments/detail-view/related-artifacts';
-import RelatedPublications from '@/ui/segments/detail-view/related-publications';
 import Results from '@/ui/segments/detail-view/results';
 
 import type { EntityTypeValue } from '@/entity-configuration/domain';

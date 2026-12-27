@@ -1,14 +1,20 @@
 'use client';
 
-import {
-  DistanceFunctionInput,
-  type DistanceFunctionInputProps,
-} from '@/features/scan-config/components/ui-elements/distance-function/distance-function-input';
+import dynamic from 'next/dynamic';
 
+import type { DistanceFunctionInputProps } from '@/features/scan-config/components/ui-elements/distance-function/distance-function-input';
 import type {
   DistanceFunctionInputField,
   DistanceFunctionInputNullableField,
 } from '@/features/scan-config/types';
+
+const DistanceFunctionInput = dynamic(
+  () =>
+    import(
+      '@/features/scan-config/components/ui-elements/distance-function/distance-function-input'
+    ).then((m) => m.DistanceFunctionInput),
+  { ssr: false, loading: () => <div className="h-8 w-full rounded-md border border-gray-300" /> }
+);
 
 /** Props shared by both outer fields: everything the editor needs except `maxLength`. */
 type SharedProps = Omit<DistanceFunctionInputProps, 'maxLength'>;

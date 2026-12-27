@@ -4,7 +4,7 @@ import { useCallback, useMemo } from 'react';
 
 import { listProjectMembers } from '@/api/virtual-lab-svc/queries/member';
 import { DEFAULT_PAGE_SMALL_SIZE } from '@/constants';
-import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
+import { SimpleGrid } from '@/features/data-grid/presets/simple-grid-lazy';
 import { getProjectJobReports } from '@/services/virtual-lab/projects';
 import { ServiceSubtype } from '@/types/accounting';
 import { useWorkspace } from '@/ui/hooks/use-workspace';

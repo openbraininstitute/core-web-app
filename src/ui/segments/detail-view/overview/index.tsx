@@ -43,19 +43,10 @@ import {
   type TResolvedSimulationByCampaign as TResolvedIonChannelModelSimulationByCampaign,
 } from '@/entity-configuration/domain/simulation/ion-channel-model-simulation';
 import { EModelValidationCampaign } from '@/entity-configuration/domain/validation/emodel-validation-campaign';
-import { CellMorphologyViewer } from '@/features/entities/cell-morphology/detail-view';
-import { Morphometrics } from '@/features/entities/cell-morphology/morphometrics';
-import { CircuitDetailViewer } from '@/features/entities/circuit/detail-view';
 import { EmCellMeshMetadata } from '@/features/entities/em-cell-mesh';
-import { EmCellMeshViewerCard } from '@/features/entities/em-cell-mesh/detail-view';
 import { meshAsset } from '@/features/entities/em-cell-mesh/viewer/mesh-asset';
-import { ElectrodeArrayImage } from '@/features/entities/extracellular-recording-array/array-image';
-import { ElectrodeArrayViewer } from '@/features/entities/extracellular-recording-array/detail-view';
-import MEModelDetails from '@/features/entities/neuron-simulation/elements/me-model-details';
-import SynaptomeDetails from '@/features/entities/neuron-simulation/elements/synaptome-details';
 import { EphysViewer } from '@/features/ephys-viewer';
 import { IonChannelRecordingViewer } from '@/features/ion-channel-recording-viewer';
-import { ScanConfiguration } from '@/features/scan-config';
 import { ScanConfigTopBar } from '@/features/scan-config/components/top-bar/context';
 import { ScanConfigCampaignOriginActionDict } from '@/features/scan-config/helpers';
 import {
@@ -75,11 +66,22 @@ import { optimizeEModelWorkflow } from '@/features/scan-config/workflow/definiti
 import { processCircuitSimplificationWorkflow } from '@/features/scan-config/workflow/definitions/process-circuit-simplification';
 import { processEmCellMeshWorkflow } from '@/features/scan-config/workflow/definitions/process-em-cell-mesh';
 import { validateEModelWorkflow } from '@/features/scan-config/workflow/definitions/validate-emodel';
+import {
+  CellMorphologyViewer,
+  CircuitDetailViewer,
+  EFeatureExtractionResultPreview,
+  ElectrodeArrayImage,
+  ElectrodeArrayViewer,
+  EmCellMeshViewerCard,
+  MEModelDetails,
+  Morphometrics,
+  ScanConfiguration,
+  SynaptomeDetails,
+} from '@/ui/segments/detail-view/lazy-views';
 import EModelOverview from '@/ui/segments/detail-view/overview/e-model';
 import { Field } from '@/ui/segments/detail-view/overview/field';
 import IonChannelModelOverview from '@/ui/segments/detail-view/overview/ion-channel-model';
 import SubjectDetails from '@/ui/segments/detail-view/overview/subject-details';
-import { EFeatureExtractionResultPreview } from '@/ui/segments/mini-detail-view/previews/efeature-extraction-result-preview';
 import { findScanConfigRegistryByTargetType } from '@/ui/segments/workflows/config/scan-config-registry';
 import { cn } from '@/utils/css-class';
 

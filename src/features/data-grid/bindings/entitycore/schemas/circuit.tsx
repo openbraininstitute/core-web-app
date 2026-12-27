@@ -34,7 +34,7 @@ import {
   FreeEntryKind,
   OperatorId,
 } from '@/features/data-grid/core';
-import { CircuitGridBody } from '@/features/data-grid/host/circuit-grid-body';
+import { CircuitGridBody } from '@/features/data-grid/host/circuit-grid-body-lazy';
 import {
   CIRCUIT_VIEW_FACTOR,
   CircuitRepresentationView,

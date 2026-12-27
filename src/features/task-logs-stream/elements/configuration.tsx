@@ -3,7 +3,7 @@
 import { RiCheckLine, RiFileCopyLine } from '@remixicon/react';
 import { useState } from 'react';
 
-import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
+import { SimpleGrid } from '@/features/data-grid/presets/simple-grid-lazy';
 import { ActivityStatusColorMap } from '@/features/scan-config/constants';
 import { Badge } from '@/ui/molecules/badge';
 import { Button } from '@/ui/molecules/button';

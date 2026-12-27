@@ -25,7 +25,7 @@ import { singleNeuronSynaptomeSimulationGridDefinition } from '@/features/data-g
 import { synthesizedCellMorphologyGridDefinition } from '@/features/data-grid/bindings/entitycore/schemas/synthesized-cell-morphology';
 import { universalCellMorphologyGridDefinition } from '@/features/data-grid/bindings/entitycore/schemas/universal-cell-morphology';
 
-import type { FC } from 'react';
+import type { ComponentType } from 'react';
 import type { IGridSchema } from '@/features/data-grid/core';
 import type { IBrowseEntityGridProps } from '@/features/data-grid/host/browse-entity-grid.tsx';
 import type { CellRendererRegistry, TDetailRenderFn } from '@/features/data-grid/react';
@@ -47,7 +47,7 @@ export interface IEntityGridDefinition<Row> {
    * Custom plugin body rendered instead of the shared `EntityDataGrid`; it owns its own
    * state and wraps `EntityDataGrid` with strategy overrides.
    */
-  plugin?: { Body: FC<IBrowseEntityGridProps> };
+  plugin?: { Body: ComponentType<IBrowseEntityGridProps> };
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: registry holds heterogeneous row types per entity

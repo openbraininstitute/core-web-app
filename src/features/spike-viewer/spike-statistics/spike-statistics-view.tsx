@@ -5,12 +5,12 @@ import { atom, useAtom, useAtomValue } from 'jotai';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { KeptNodesGrid } from '@/features/circuit-nodes/components/kept-nodes-grid';
 import {
-  KeptNodesGrid,
   KeptNodesGridPlaceholder,
-} from '@/features/circuit-nodes/components/kept-nodes-grid';
-import {
   KeptTablePlaceholder,
+} from '@/features/circuit-nodes/components/kept-table';
+import {
   TableOrMatrix,
   useTableMatrixView,
 } from '@/features/circuit-nodes/connectivity/table-matrix';

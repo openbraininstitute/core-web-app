@@ -76,7 +76,7 @@ import { cn } from '@/utils/css-class';
 import { log } from '@/utils/logger';
 import { getWorkspaceScopeFilters, isProjectPrivateRecord } from '@/utils/workspace-scope';
 
-import type { FC, ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
 import type { EntityCoreIdentifiableNamed } from '@/api/entitycore/types/shared/global';
 import type { TAnyEntityGridDefinition } from '@/features/data-grid/bindings/entitycore';
@@ -641,7 +641,7 @@ export function BrowseEntityGrid(props: IBrowseEntityGridProps) {
   const isExplore =
     (props.section ?? WorkspaceSection.Data) === WorkspaceSection.Data &&
     !props.mainTableProps?.selectionType;
-  const Body: FC<IBrowseEntityGridProps> =
+  const Body: ComponentType<IBrowseEntityGridProps> =
     definition.plugin && isExplore ? definition.plugin.Body : EntityDataGrid;
   return <Body {...props} definition={definition} />;
 }

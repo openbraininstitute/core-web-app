@@ -1,6 +1,7 @@
 import { ready } from 'h5wasm';
 
 import { type CacheBounds, deleteEntry, openEntry, writeEntry } from '@/utils/asset-cache';
+import { MAX_ASSET_BYTES } from '@/utils/h5/limits';
 
 /**
  * Download progress reported from a worker's fetch loop. `total` is null when the response
@@ -32,20 +33,6 @@ function isHDF5Signature(head: Uint8Array): boolean {
     head.length === HDF5_SIGNATURE.length && HDF5_SIGNATURE.every((byte, i) => head[i] === byte)
   );
 }
-
-/**
- * The largest asset we will pull into the WASM filesystem.
- *
- * h5wasm is a 32-bit build, so the whole heap — this file, plus every column
- * h5wasm materialises out of it while reading — shares a 4 GiB address space,
- * and MEMFS holds the file as one contiguous allocation. Past a certain size
- * the download does not fail so much as the tab dies, several layers from
- * anything that names a cause.
- *
- * A ceiling here turns that into a sentence. It is deliberately not the
- * theoretical maximum: leaving room for h5wasm's own working set is the point.
- */
-export const MAX_ASSET_BYTES = 2 * 1024 * 1024 * 1024;
 
 function formatSize(bytes: number): string {
   return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GiB`;

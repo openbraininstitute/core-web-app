@@ -2,14 +2,18 @@
 
 import { RiCalendarLine } from '@remixicon/react';
 import { format } from 'date-fns';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import { Calendar } from '@/ui/molecules/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
 import { cn } from '@/utils/css-class';
+import { preloadable } from '@/utils/preloadable';
 
-import type { ComponentProps } from 'react';
 import type { DateRange } from 'react-day-picker';
+import type { CalendarProps } from '@/ui/molecules/calendar';
+
+const calendar = preloadable<CalendarProps>(() =>
+  import('@/ui/molecules/calendar').then((m) => m.Calendar)
+);
 
 const DISPLAY_FORMAT = 'MMM d, yyyy';
 
@@ -22,10 +26,10 @@ export interface DatePickerProps {
   onChange?: (date: Date | undefined) => void;
   placeholder?: string;
   className?: string;
-  disabled?: ComponentProps<typeof Calendar>['disabled'];
+  disabled?: CalendarProps['disabled'];
 }
 
-/** Single-date picker: a trigger showing the selected date, opening {@link Calendar} in a popover. */
+/** Single-date picker: a trigger showing the selected date, opening a calendar in a popover. */
 export function DatePicker({
   value,
   onChange,
@@ -34,6 +38,7 @@ export function DatePicker({
   disabled,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
+  useEffect(() => void calendar.preload(), []);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -43,7 +48,7 @@ export function DatePicker({
         </button>
       </PopoverTrigger>
       <PopoverContent className={POPOVER_CLASS} align="start">
-        <Calendar
+        <calendar.Component
           mode="single"
           selected={value}
           onSelect={onChange}
@@ -67,11 +72,11 @@ export interface DateRangePickerProps {
   contentClassName?: string;
   /** month panes in the calendar popover (default 1, so it fits compact panels) */
   numberOfMonths?: number;
-  disabled?: ComponentProps<typeof Calendar>['disabled'];
+  disabled?: CalendarProps['disabled'];
 }
 
 /**
- * Range date picker: a trigger showing "from – to", opening {@link Calendar} in a popover.
+ * Range date picker: a trigger showing "from – to", opening a calendar in a popover.
  * Picking days does not close the popover, so a full range can be built first.
  */
 export function DateRangePicker({
@@ -84,6 +89,7 @@ export function DateRangePicker({
   disabled,
 }: DateRangePickerProps) {
   const [open, setOpen] = useState(false);
+  useEffect(() => void calendar.preload(), []);
   const label = value?.from
     ? value.to
       ? `${format(value.from, DISPLAY_FORMAT)} – ${format(value.to, DISPLAY_FORMAT)}`
@@ -102,7 +108,7 @@ export function DateRangePicker({
         </button>
       </PopoverTrigger>
       <PopoverContent className={cn(POPOVER_CLASS, contentClassName)} align="end" side="bottom">
-        <Calendar
+        <calendar.Component
           mode="range"
           selected={value}
           onSelect={onChange}

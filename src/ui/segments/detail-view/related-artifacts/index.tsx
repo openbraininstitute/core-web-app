@@ -7,13 +7,15 @@ import {
 } from '@/api/entitycore/types/extended-entity-type';
 import { ViewVariant } from '@/constants';
 import { allCircuitTypes, getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
-import { RelatedEntities as EmodelRelatedEntities } from '@/ui/segments/detail-view/related-artifacts/e-model';
-import { ICMRelatedArtifacts } from '@/ui/segments/detail-view/related-artifacts/ion-channel-model/index';
-import { RelatedEntities as MEModelRelatedEntities } from '@/ui/segments/detail-view/related-artifacts/me-model';
-import { RelatedEntities as SynaptomeRelatedEntities } from '@/ui/segments/detail-view/related-artifacts/single-neuron-synaptome';
-import { RelatedEntities as SynthesizedMorphologyRelatedEntities } from '@/ui/segments/detail-view/related-artifacts/synthesized-morphology';
+import {
+  EModelRelatedEntities,
+  IonChannelModelRelatedArtifacts,
+  MEModelRelatedEntities,
+  RelatedCircuits,
+  SynaptomeRelatedEntities,
+  SynthesizedMorphologyRelatedEntities,
+} from '@/ui/segments/detail-view/lazy-views';
 import { detailViewVariantFromGroup } from '@/ui/segments/detail-view/variant-styles';
-import { RelatedCircuits } from '@/ui/segments/explore/circuit/elements/related-circuits';
 
 import type { ICellMorphology } from '@/api/entitycore/types/entities/cell-morphology';
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
@@ -65,14 +67,14 @@ export default async function RelatedArtifacts({
       () => <RelatedCircuits circuit={entity as ICircuit} variant={fieldVariant} />
     )
     .with({ entityConfig: { extendedType: ExtendedEntitiesTypeDict.IonChannelModel } }, () => (
-      <ICMRelatedArtifacts
+      <IonChannelModelRelatedArtifacts
         icm={entity as IonChannelModel}
         context={context}
         variant={fieldVariant}
       />
     ))
     .with({ entityConfig: { extendedType: ExtendedEntitiesTypeDict.Emodel } }, () => (
-      <EmodelRelatedEntities emodel={entity as IEModel} variant={fieldVariant} />
+      <EModelRelatedEntities emodel={entity as IEModel} variant={fieldVariant} />
     ))
     .with(
       { entityConfig: { extendedType: ExtendedEntitiesTypeDict.SynthesizedCellMorphology } },

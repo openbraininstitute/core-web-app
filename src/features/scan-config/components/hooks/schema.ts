@@ -1,6 +1,5 @@
 'use client';
 
-import $RefParser from '@apidevtools/json-schema-ref-parser';
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { isEmpty, omit, pick } from 'es-toolkit/compat';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -200,6 +199,7 @@ export function isRootBlockSingle(schema: ConfigSchema, key: string) {
 const OPENAPI_FIELD_SIBLING_PROPERTIES = ['title', 'description'];
 
 export async function dereferenceObiOneOpenApi(json: object) {
+  const { default: $RefParser } = await import('@apidevtools/json-schema-ref-parser');
   return $RefParser.dereference(json, {
     dereference: {
       preservedProperties: OPENAPI_FIELD_SIBLING_PROPERTIES,

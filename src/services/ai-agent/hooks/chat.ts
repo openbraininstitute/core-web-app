@@ -8,6 +8,7 @@ import {
   getToolName,
   isToolUIPart,
   lastAssistantMessageIsCompleteWithApprovalResponses,
+  type UIMessage,
 } from 'ai';
 import { atom, useAtom, useAtomValue, useSetAtom, useStore } from 'jotai';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -27,12 +28,22 @@ import { serviceAiAgentThreadSuggestTitle, serviceAiAgentUrl } from '../api';
 import { uploadFilesAndCreateParts } from '../api/upload';
 import { AiAssistant, useAiAssistant } from '../assistant';
 import { fetchMessagesFromDB } from '../assistant/manager/message';
-import { hasToolOutput, isChatIdle } from '../helpers';
+import { isChatIdle } from '../helpers';
 
 import type { Config } from '@/features/scan-config/types';
 import type { AiAgentRateLimitEndpoint } from './rate-limit';
 
 export const agentStateAtom = atom<Record<string, Config>>({});
+
+/** Whether the tool call `toolCallId` already has its result in `messages`. */
+function hasToolOutput(messages: UIMessage[], toolCallId: string): boolean {
+  return messages.some((message) =>
+    message.parts.some(
+      (part) =>
+        isToolUIPart(part) && part.toolCallId === toolCallId && part.state === 'output-available'
+    )
+  );
+}
 
 export function useServiceAiAgentChat(threadId: string) {
   const jotaiStore = useStore();

@@ -1,5 +1,5 @@
-import { render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   DistanceFunctionField,
@@ -20,10 +20,14 @@ vi.mock(
   })
 );
 
+beforeEach(() => {
+  lastProps.current = null;
+});
+
 const base = { title: 't', description: 'd' } as const;
 
 describe('DistanceFunctionField (non-nullable)', () => {
-  it('reads maxLength from the schema root and forwards it', () => {
+  it('reads maxLength from the schema root and forwards it', async () => {
     render(
       <DistanceFunctionField
         paramSchema={{
@@ -35,12 +39,13 @@ describe('DistanceFunctionField (non-nullable)', () => {
         onChange={() => {}}
       />
     );
+    await screen.findByTestId('shared-editor');
     expect(lastProps.current?.maxLength).toBe(500);
   });
 });
 
 describe('DistanceFunctionNullableField', () => {
-  it('reads maxLength from the string branch (anyOf[0]) and forwards it', () => {
+  it('reads maxLength from the string branch (anyOf[0]) and forwards it', async () => {
     render(
       <DistanceFunctionNullableField
         paramSchema={{
@@ -52,6 +57,7 @@ describe('DistanceFunctionNullableField', () => {
         onChange={() => {}}
       />
     );
+    await screen.findByTestId('shared-editor');
     expect(lastProps.current?.maxLength).toBe(500);
   });
 });

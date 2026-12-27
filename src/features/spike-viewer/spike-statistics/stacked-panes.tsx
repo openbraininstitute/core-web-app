@@ -10,7 +10,7 @@ import { match } from 'ts-pattern';
 import {
   KeptTablePlaceholder,
   useKeptTableTitle,
-} from '@/features/circuit-nodes/connectivity/table-matrix';
+} from '@/features/circuit-nodes/components/kept-table';
 import {
   PaneResizeHandle,
   SHUT_BAR_SIZE,

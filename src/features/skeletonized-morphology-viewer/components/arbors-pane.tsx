@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { match } from 'ts-pattern';
 
 import { Align, SelectionMode } from '@/features/data-grid/core';
-import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
+import { SimpleGrid } from '@/features/data-grid/presets/simple-grid-lazy';
 
 import {
   arborColour,

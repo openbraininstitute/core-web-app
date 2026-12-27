@@ -12,7 +12,7 @@ import { ErrorData } from '@/components/message-banners/error';
 import { DEFAULT_PAGE_XSMALL_SIZE, type TViewVariant, ViewVariant } from '@/constants';
 import { getFieldsDefinition } from '@/entity-configuration/definitions';
 import { EntityCoreFields } from '@/entity-configuration/definitions/fields-defs/enums';
-import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
+import { SimpleGrid } from '@/features/data-grid/presets/simple-grid-lazy';
 import { Header } from '@/features/entities/e-model/detail-view/header';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import {

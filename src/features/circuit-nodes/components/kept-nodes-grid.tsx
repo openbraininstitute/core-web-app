@@ -1,40 +1,18 @@
 'use client';
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { KeptGridSlot } from '@/features/circuit-nodes/components/kept-table';
+import { GridKeeperContext } from '@/features/circuit-nodes/components/kept-table-context';
 import {
   defaultVisibleColumnSet,
   NodesGrid,
   withNewColumnsOn,
 } from '@/features/circuit-nodes/components/nodes-grid';
 
-import type { ComponentProps, ReactNode } from 'react';
-
-/** A view's grid: everything but the columns on show, which the grid keeps across views. */
-type GridProps = Omit<
-  ComponentProps<typeof NodesGrid>,
-  'visibleColumns' | 'onVisibleColumnsChange'
->;
-
-type Keeper = {
-  /** The box the kept grid is drawn in, moved into whichever view gives it room. */
-  node: HTMLDivElement;
-  /** The nodes session the kept grid reads, once a view has shown one. */
-  session: string | null;
-  show: (session: string, props: GridProps) => void;
-};
-
-const KeeperContext = createContext<Keeper | null>(null);
+import type { ReactNode } from 'react';
+import type { TKeptGridProps } from '@/features/circuit-nodes/components/kept-table-context';
 
 /**
  * One nodes table for the views under it, kept mounted while they come and go.
@@ -52,8 +30,8 @@ export function NodesTableKeeper({ children }: { children: ReactNode }) {
     box.className = 'flex h-full min-h-0 flex-col';
     setNode(box);
   }, []);
-  const [shown, setShown] = useState<{ session: string; props: GridProps } | null>(null);
-  const show = useCallback((session: string, props: GridProps) => {
+  const [shown, setShown] = useState<{ session: string; props: TKeptGridProps } | null>(null);
+  const show = useCallback((session: string, props: TKeptGridProps) => {
     setShown((previous) =>
       previous?.session === session && sameProps(previous.props, props)
         ? previous
@@ -63,12 +41,12 @@ export function NodesTableKeeper({ children }: { children: ReactNode }) {
   const session = shown?.session ?? null;
   const keeper = useMemo(() => (node ? { node, session, show } : null), [node, session, show]);
   return (
-    <KeeperContext.Provider value={keeper}>
+    <GridKeeperContext.Provider value={keeper}>
       {children}
       {node &&
         shown &&
         createPortal(<GridWithColumns key={shown.session} {...shown.props} />, node)}
-    </KeeperContext.Provider>
+    </GridKeeperContext.Provider>
   );
 }
 
@@ -76,8 +54,8 @@ export function NodesTableKeeper({ children }: { children: ReactNode }) {
  * A view's nodes grid: shown through the page's keeper where there is one, and
  * drawn in place where there is not. `session` names the cells it reads.
  */
-export function KeptNodesGrid({ session, ...props }: GridProps & { session: string }) {
-  const keeper = useContext(KeeperContext);
+export function KeptNodesGrid({ session, ...props }: TKeptGridProps & { session: string }) {
+  const keeper = useContext(GridKeeperContext);
   // Before paint, so the kept grid takes these props in the frame that shows it.
   useLayoutEffect(() => {
     keeper?.show(session, props);
@@ -86,25 +64,8 @@ export function KeptNodesGrid({ session, ...props }: GridProps & { session: stri
   return <KeptGridSlot node={keeper.node} />;
 }
 
-/**
- * Where a view's grid goes while it is not ready: the kept grid as it stands,
- * when it reads `session` (any session, when that is not known yet), else
- * `fallback`.
- */
-export function KeptNodesGridPlaceholder({
-  session,
-  fallback,
-}: {
-  session?: string;
-  fallback: ReactNode;
-}) {
-  const keeper = useContext(KeeperContext);
-  if (!keeper?.session || (session !== undefined && keeper.session !== session)) return fallback;
-  return <KeptGridSlot node={keeper.node} />;
-}
-
 /** The grid with the columns chosen on it: every one at first, and any that come after. */
-function GridWithColumns(props: GridProps) {
+function GridWithColumns(props: TKeptGridProps) {
   const { columns } = props;
   const names = columns.map((c) => c.name).join('\n');
   const [visible, setVisible] = useState(() => defaultVisibleColumnSet(columns));
@@ -116,40 +77,7 @@ function GridWithColumns(props: GridProps) {
   return <NodesGrid {...props} visibleColumns={visible} onVisibleColumnsChange={setVisible} />;
 }
 
-/** The grid's scroll offsets, kept while it is out of the page, which loses them. */
-const scrolls = new WeakMap<HTMLElement, { top: number; left: number }>();
-const VERTICAL = '.ag-body-viewport';
-const HORIZONTAL = ['.ag-center-cols-viewport', '.ag-body-horizontal-scroll-viewport'];
-
-/** Room for the kept grid, or the kept matrix: it is moved in here, not mounted anew. */
-export function KeptGridSlot({ node }: { node: HTMLDivElement }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const slot = ref.current;
-    if (!slot) return;
-    slot.appendChild(node);
-    const scroll = scrolls.get(node);
-    if (scroll) {
-      const vertical = node.querySelector(VERTICAL);
-      if (vertical) vertical.scrollTop = scroll.top;
-      for (const selector of HORIZONTAL) {
-        const horizontal = node.querySelector(selector);
-        if (horizontal) horizontal.scrollLeft = scroll.left;
-      }
-    }
-    return () => {
-      scrolls.set(node, {
-        top: node.querySelector(VERTICAL)?.scrollTop ?? 0,
-        left: node.querySelector(HORIZONTAL[0])?.scrollLeft ?? 0,
-      });
-      // The next view's room may have taken it already.
-      if (node.parentElement === slot) slot.removeChild(node);
-    };
-  }, [node]);
-  return <div ref={ref} className="flex h-full min-h-0 flex-col" />;
-}
-
-function sameProps(a: GridProps, b: GridProps): boolean {
-  const keys = Object.keys(a) as (keyof GridProps)[];
+function sameProps(a: TKeptGridProps, b: TKeptGridProps): boolean {
+  const keys = Object.keys(a) as (keyof TKeptGridProps)[];
   return keys.length === Object.keys(b).length && keys.every((key) => Object.is(a[key], b[key]));
 }

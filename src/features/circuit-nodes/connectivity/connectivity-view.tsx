@@ -35,7 +35,7 @@ import { GenericError } from '@/ui/molecules/generic-error';
 import { PILL_CLASS, PillSelect, ROUND_PILL_CLASS } from '@/ui/molecules/select/pill-select';
 import { cn } from '@/utils/css-class';
 import { formatBytes } from '@/utils/format';
-import { MAX_ASSET_BYTES } from '@/utils/h5/fs';
+import { MAX_ASSET_BYTES } from '@/utils/h5/limits';
 
 import type { ConnectivityMeasure } from '@/features/circuit-nodes/connectivity/connectivity-figure';
 import type {

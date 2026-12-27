@@ -6,6 +6,8 @@ import { downloadAsset } from '@/api/entitycore/queries/assets';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { EFeatureExtractionResultPreview } from '@/ui/segments/mini-detail-view/previews/efeature-extraction-result-preview';
 
+import '@/features/data-grid/presets/simple-grid';
+
 import type { ITaskResult } from '@/api/entitycore/types/entities/task-result';
 
 vi.mock('@/ui/hooks/use-workspace', () => ({
