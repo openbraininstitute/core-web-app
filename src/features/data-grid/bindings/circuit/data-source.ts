@@ -88,10 +88,10 @@ export function createCircuitDataSource(
     context: workspace,
   });
 
-  async function fetchHierarchy(query: IGridQuery): Promise<IGridPage<ICircuit>> {
+  /** The derivation tree, and every circuit in it enriched with derivations. */
+  async function fetchTreeCircuits() {
     const { virtualLabId, projectId } = workspace;
 
-    // 1. derivation tree
     const tree = await queryClient.fetchQuery<HierarchyTreeResponse>({
       queryKey: keyBuilder.circuitsByDerivationTree({
         virtualLabId,
@@ -106,11 +106,9 @@ export function createCircuitDataSource(
       staleTime: Number.POSITIVE_INFINITY,
     });
 
-    // 2. every circuit in the tree, enriched with derivations
     const ids = getAllCircuitIds(tree);
-    const idChunks = chunk(ids, HIERARCHY_CHUNK_SIZE);
-    const fullResponses = await pMap(
-      idChunks,
+    const responses = await pMap(
+      chunk(ids, HIERARCHY_CHUNK_SIZE),
       (chunkIds) =>
         queryClient.fetchQuery<EntityCoreResponse<ICircuit>>({
           queryKey: keyBuilder.manyCircuits({
@@ -138,14 +136,22 @@ export function createCircuitDataSource(
         }),
       { concurrency: HIERARCHY_CONCURRENCY }
     );
-    const fullResult: EntityCoreResponse<ICircuit> = {
-      data: flatMap(fullResponses, (r) => r.data),
+    const circuits: EntityCoreResponse<ICircuit> = {
+      data: flatMap(responses, (r) => r.data),
       facets: undefined,
       pagination: { page: 1, page_size: DEFAULT_PAGE_SIZE, total_items: ids.length },
     };
 
-    // 3. current filters across ALL pages, so the tree builder can mark filtered-in
-    //    vs grayed-out nodes. order_by is dropped: tree order is fixed.
+    return { tree, circuits };
+  }
+
+  /**
+   * The circuits that match the current filters, across ALL pages, so the tree builder can
+   * mark filtered-in vs grayed-out nodes. `order_by` is dropped: tree order is fixed.
+   */
+  async function fetchMatchingCircuits(query: IGridQuery): Promise<EntityCoreResponse<ICircuit>> {
+    const { virtualLabId, projectId } = workspace;
+
     const serialized = serializeQuery(
       { ...query, params: withoutViewParam(query.params) },
       schema,
@@ -159,37 +165,30 @@ export function createCircuitDataSource(
       page,
       page_size: DEFAULT_PAGE_SIZE,
     });
+    const fetchPage = (page: number) =>
+      queryClient.fetchQuery<EntityCoreResponse<ICircuit>>({
+        queryKey: keyBuilder.manyCircuits({ ...pageFilters(page), virtualLabId, projectId }),
+        queryFn: () =>
+          getCircuits({
+            withFacets: false,
+            context: workspace,
+            filters: pageFilters(page),
+          }),
+      });
 
-    const first = await queryClient.fetchQuery<EntityCoreResponse<ICircuit>>({
-      queryKey: keyBuilder.manyCircuits({ ...pageFilters(1), virtualLabId, projectId }),
-      queryFn: () =>
-        getCircuits({
-          withFacets: false,
-          context: workspace,
-          filters: pageFilters(1),
-        }),
-    });
+    const first = await fetchPage(1);
     const totalPages = Math.max(
       1,
       Math.ceil(first.pagination.total_items / first.pagination.page_size)
     );
-    const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
-    const filteredResponses = await pMap(
-      pages,
-      (page) =>
-        queryClient.fetchQuery<EntityCoreResponse<ICircuit>>({
-          queryKey: keyBuilder.manyCircuits({ ...pageFilters(page), virtualLabId, projectId }),
-          queryFn: () =>
-            getCircuits({
-              withFacets: false,
-              context: workspace,
-              filters: pageFilters(page),
-            }),
-        }),
+    const responses = await pMap(
+      Array.from({ length: totalPages }, (_, i) => i + 1),
+      fetchPage,
       { concurrency: HIERARCHY_CONCURRENCY }
     );
-    const matching = flatMap(filteredResponses, (r) => r.data);
-    const filteredResult: EntityCoreResponse<ICircuit> = {
+    const matching = flatMap(responses, (r) => r.data);
+
+    return {
       data: matching.map((c) => ({ ...c, isFiltered: true })),
       facets: undefined,
       pagination: {
@@ -198,12 +197,14 @@ export function createCircuitDataSource(
         total_items: matching.length,
       },
     };
+  }
 
-    const roots = buildFilteredHierarchyTree(
-      tree,
-      fullResult,
-      filteredResult
-    ) as unknown as ICircuit[];
+  async function fetchHierarchy(query: IGridQuery): Promise<IGridPage<ICircuit>> {
+    const [{ tree, circuits }, matching] = await Promise.all([
+      fetchTreeCircuits(),
+      fetchMatchingCircuits(query),
+    ]);
+    const roots = buildFilteredHierarchyTree(tree, circuits, matching) as unknown as ICircuit[];
 
     return { rows: roots, total: countMatchingNodes(roots), singlePage: true };
   }

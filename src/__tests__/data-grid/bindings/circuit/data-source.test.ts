@@ -171,6 +171,37 @@ describe('createCircuitDataSource — hierarchy branch (gray-out tree)', () => {
     expect(page.total).toBe(3);
   });
 
+  it('asks for the matching circuits without waiting for the tree', async () => {
+    const asked: string[] = [];
+    let answerTree: (value: typeof tree) => void = () => {};
+    const slowTreeClient = {
+      fetchQuery: vi.fn(({ queryKey }: { queryKey: [string, Record<string, unknown>] }) => {
+        const [name, params] = queryKey;
+        if (name.includes('circuit-derivation')) {
+          asked.push('tree');
+          return new Promise<typeof tree>((resolve) => {
+            answerTree = resolve;
+          });
+        }
+        asked.push('id__id' in params ? 'circuits of the tree' : 'matching circuits');
+        return Promise.resolve('id__id' in params ? fullList : filteredSubset);
+      }),
+    } as unknown as QueryClient;
+
+    const page = createCircuitDataSource({
+      schema: circuitSchema,
+      workspace: WORKSPACE,
+      queryClient: slowTreeClient,
+    }).fetch(baseQuery({ params: { [CIRCUIT_VIEW_PARAM]: 'hierarchy' } }));
+
+    await vi.waitFor(() => expect(asked).toContain('matching circuits'));
+    expect(asked).not.toContain('circuits of the tree');
+
+    answerTree(tree);
+    expect((await page).rows.map((r) => r.id)).toEqual(['A']);
+    expect(asked).toContain('circuits of the tree');
+  });
+
   // regression: entitycore rejects unknown query params, and the hierarchy sent the
   // Project filter's pseudo-param as is
   it('sends the Project filter as entitycore params', async () => {
