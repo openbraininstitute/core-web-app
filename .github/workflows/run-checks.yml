@@ -78,3 +78,6 @@ jobs:
 
       - name: Build app
         run: pnpm run build
+
+      - name: Check page speed
+        run: node scripts/ci/check-page-speed.mjs
