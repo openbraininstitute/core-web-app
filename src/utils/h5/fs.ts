@@ -284,7 +284,9 @@ export async function openInFS({
   const signal = AbortSignal.any([stall.signal, abort.signal]);
   let stored: Promise<boolean> | null = null;
   try {
-    const start = entry ? await fetchStart({ url, headers }, inParts.aboveBytes, signal) : null;
+    const start = entry
+      ? await fetchStart({ url, headers }, inParts.aboveBytes, signal, stall.alive)
+      : null;
     stall.alive();
     if (start && start.size > MAX_ASSET_BYTES) throw tooLargeError(start.size, true);
     if (entry && start && start.size > inParts.aboveBytes) {

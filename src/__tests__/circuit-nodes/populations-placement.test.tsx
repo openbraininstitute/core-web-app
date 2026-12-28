@@ -213,6 +213,31 @@ describe('usePopulationsPlacement', () => {
     expect(result.current.failures.get('inputs')?.message).toContain('nothing to place');
   });
 
+  it('places a population once its file is tried again after a read of it failed', async () => {
+    let fail = (_reason: Error) => {};
+    vi.spyOn(registry, 'getGeometry').mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = reject;
+        })
+    );
+    const { result } = render([CORTEX]);
+    act(() => registry.settle(key(CORTEX), 'ready'));
+    await act(async () => {
+      registry.settle(key(CORTEX), 'error');
+      fail(new Error('the read ended'));
+    });
+    expect(result.current.failures.get('cortex')?.message).toContain('could not be opened');
+    expect(registry.released).toEqual([]);
+
+    act(() => registry.settle(key(CORTEX), 'loading'));
+    expect(result.current).toMatchObject({ settled: false, failures: new Map() });
+    act(() => registry.settle(key(CORTEX), 'ready', geometry(2)));
+    await waitFor(() => expect(result.current.placed).toHaveLength(1));
+    expect(result.current.failures.size).toBe(0);
+    expect(registry.released).toEqual([key(CORTEX)]);
+  });
+
   it('settles a population whose columns lack x/y/z without reading its geometry', async () => {
     const { result } = render([CORTEX, INPUTS]);
     const withoutZ: ColumnMeta[] = [

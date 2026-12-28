@@ -34,12 +34,25 @@ export interface NodesSessionState {
   error: Error | null;
 }
 
-/** A call ended because its nodes worker went before answering. */
+/** A call ended because its nodes were closed before it was answered, as when the view is left. */
 export class NodesClosedError extends Error {
   constructor() {
     super('The nodes were closed');
     this.name = 'NodesClosedError';
   }
+}
+
+function isUnreadable(error: unknown): error is Error {
+  return error instanceof Error && error.name === REMOTE_READ_ERROR;
+}
+
+/**
+ * Whether a call failed because its whole session ended: the nodes were closed, or their file can
+ * no longer be read. The session's own state says so, and once it is open again the call can be
+ * made again.
+ */
+export function endedWithSession(error: unknown): boolean {
+  return error instanceof NodesClosedError || isUnreadable(error);
 }
 
 /** stable reference for "no session yet" so React reads don't loop on identity */
@@ -208,8 +221,7 @@ class NodesWorkerRegistry {
     try {
       return await call;
     } catch (error) {
-      const unreadable = error instanceof Error && error.name === REMOTE_READ_ERROR;
-      if (unreadable && session.proxy === proxy) this.fail(session, error);
+      if (isUnreadable(error) && session.proxy === proxy) this.fail(session, error);
       throw error;
     }
   }
@@ -322,14 +334,15 @@ class NodesWorkerRegistry {
   }
 
   private fail(session: Session, reason: unknown): void {
+    const error = reason instanceof Error ? reason : new Error(String(reason));
     session.epoch += 1;
-    this.teardownWorker(session);
+    this.teardownWorker(session, error);
     this.setState(session, {
       status: 'error',
       columns: undefined,
       rowCount: 0,
       progress: null,
-      error: reason instanceof Error ? reason : new Error(String(reason)),
+      error,
     });
   }
 
@@ -343,11 +356,11 @@ class NodesWorkerRegistry {
     this.sessions.delete(session.key);
   }
 
-  private teardownWorker(session: Session): void {
+  private teardownWorker(session: Session, reason: Error = new NodesClosedError()): void {
     const { proxy, worker } = session;
     session.proxy = null;
     session.worker = null;
-    for (const end of session.callEnders) end(new NodesClosedError());
+    for (const end of session.callEnders) end(reason);
     session.callEnders.clear();
     // terminating the worker frees the whole WASM heap and what was read of the
     // file; a release of the comlink proxy first avoids dangling message ports.

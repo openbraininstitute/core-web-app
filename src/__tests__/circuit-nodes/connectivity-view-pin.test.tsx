@@ -2,7 +2,11 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ConnectivityView } from '@/features/circuit-nodes/connectivity/connectivity-view';
+import {
+  ConnectivityView,
+  type NodeColumns,
+} from '@/features/circuit-nodes/connectivity/connectivity-view';
+import { RemoteReadError } from '@/utils/h5/download';
 
 import type {
   ConnectivityGroups,
@@ -82,11 +86,13 @@ const STOP = 'Stop filtering to this pathway';
 function Matrix({
   cells = CELLS,
   population = 'S1',
+  nodeColumns,
   onPick,
   onPathwayChange,
 }: {
   cells?: Uint32Array | null;
   population?: string;
+  nodeColumns?: NodeColumns;
   onPick?: (next: PinnedPathway | null) => void;
   onPathwayChange?: (pathway: { pre: Uint32Array; post: Uint32Array } | null) => void;
 }) {
@@ -98,6 +104,7 @@ function Matrix({
       entry={{ population: 'S1__S1__chemical', path: 'm.h5', description: '', size: null }}
       listing={{ isLoading: false, error: null, empty: false }}
       selection={{ cells, population, rowCount: 5, onReset: () => {} }}
+      nodeColumns={nodeColumns}
       onPathwayChange={onPathwayChange}
       pin={{
         pinned,
@@ -521,5 +528,33 @@ describe('zooming a matrix grouped by a property', () => {
       })
     );
     await waitFor(() => expect(screen.queryByText(/Each row/)).toBeNull());
+  });
+});
+
+describe('a matrix grouped by a column of the node file', () => {
+  it('reads the column again once the file, which could not be read, is open again', async () => {
+    const getColumn = vi
+      .fn<NodeColumns['getColumn']>()
+      .mockRejectedValueOnce(new RemoteReadError(404, 'Asset fetch failed (404)'))
+      .mockResolvedValue({
+        kind: 'categorical',
+        library: ['L1', 'L2'],
+        indices: Uint32Array.from([0, 0, 1, 1, 1]),
+      });
+    const nodeColumns: NodeColumns = {
+      columns: [{ name: 'layer', kind: 'categorical', library: ['L1', 'L2'] }],
+      getColumn,
+    };
+    const { rerender } = render(<Matrix nodeColumns={nodeColumns} />);
+    await drawn();
+    fireEvent.keyDown(screen.getAllByRole('combobox')[0], { key: 'l' });
+    await waitFor(() => expect(getColumn).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+
+    rerender(<Matrix nodeColumns={undefined} />);
+    rerender(<Matrix nodeColumns={nodeColumns} />);
+    await waitFor(() => expect(h.group.mock.lastCall?.[2]).toMatchObject([{ name: 'layer' }]));
+    expect(getColumn).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/404/)).toBeNull();
   });
 });

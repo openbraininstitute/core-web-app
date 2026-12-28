@@ -13,7 +13,11 @@ function rangeOf(header: string | null | undefined, size: number): TRange | null
   return { start: Number(range[1]), end: range[2] ? Number(range[2]) + 1 : size };
 }
 
-function streamOf(bytes: Uint8Array, signal?: AbortSignal | null): ReadableStream<Uint8Array> {
+function streamOf(
+  bytes: Uint8Array,
+  signal?: AbortSignal | null,
+  chunkEveryMs = 0
+): ReadableStream<Uint8Array> {
   let at = 0;
   return new ReadableStream<Uint8Array>({
     start(controller) {
@@ -25,11 +29,13 @@ function streamOf(bytes: Uint8Array, signal?: AbortSignal | null): ReadableStrea
         }
       });
     },
-    pull(controller) {
+    async pull(controller) {
       if (at >= bytes.byteLength) {
         controller.close();
         return;
       }
+      if (chunkEveryMs) await new Promise((resolve) => setTimeout(resolve, chunkEveryMs));
+      if (signal?.aborted) return;
       controller.enqueue(bytes.slice(at, at + CHUNK_BYTES));
       at += CHUNK_BYTES;
     },
@@ -47,6 +53,7 @@ export class FakeStorage {
   takesRanges = true;
   tellsLength = true;
   cutAfter = Number.POSITIVE_INFINITY;
+  chunkEveryMs = 0;
   linksEnded = 0;
   fail: (range: TRange) => number | null = () => null;
   gate: Promise<void> = Promise.resolve();
@@ -106,6 +113,7 @@ export class FakeStorage {
   }
 
   private async fetch(url: string, init?: RequestInit): Promise<Response> {
+    init?.signal?.throwIfAborted();
     const headers = new Headers(init?.headers);
     const range = rangeOf(headers.get('range'), this.bytes.byteLength);
     if (url === ASSET_URL) {
@@ -114,7 +122,7 @@ export class FakeStorage {
       this.links += 1;
       if (!range) this.downloads += 1;
       const body = range ? this.slice(range) : this.bytes;
-      const response = new Response(streamOf(body, init?.signal), {
+      const response = new Response(streamOf(body, init?.signal, this.chunkEveryMs), {
         status: range ? 206 : 200,
         headers: { 'content-length': String(body.byteLength) },
       });
@@ -134,7 +142,8 @@ export class FakeStorage {
     const status = this.statusOf(url, range);
     if (status !== 206) return new Response('', { status });
     const asked = this.slice(range);
-    return new Response(streamOf(asked.subarray(0, this.cutAfter), init?.signal), {
+    const sent = asked.subarray(0, this.cutAfter);
+    return new Response(streamOf(sent, init?.signal, this.chunkEveryMs), {
       status,
       headers: this.tellsLength ? { 'content-length': String(asked.byteLength) } : {},
     });

@@ -199,34 +199,26 @@ export function usePopulationsPlacement({
       let reading = false;
       const readWhole = () => {
         const biophysical = isBiophysical(population);
-        nodesWorkerRegistry
+        return nodesWorkerRegistry
           .getGeometry(key, {
             withMorphologies: withMorphologies && biophysical,
             withOrientations: withOrientations && biophysical,
           })
-          .then(
-            (geometry) => settle(population, geometry),
-            (reason: unknown) => settle(population, asError(reason))
-          )
-          .then(() => close(population));
+          .then((geometry) => settle(population, geometry));
       };
-      const readInSteps = () => {
-        nodesWorkerRegistry
-          .getPositions(key, (geometry) => arrive(population, geometry))
-          .catch((reason: unknown) => {
-            if (nodesWorkerRegistry.getState(key).status === 'error') return;
-            settle(population, asError(reason));
-          })
-          .then(() => {
-            const outcome = outcomesRef.current.get(key);
-            if (outcome && nodesWorkerRegistry.getState(key).status !== 'error') close(population);
-          });
-      };
+      const readInSteps = () =>
+        nodesWorkerRegistry.getPositions(key, (geometry) => arrive(population, geometry));
+      const hasFailed = () => nodesWorkerRegistry.getState(key).status === 'error';
       const read = () => {
         if (reading) return;
         reading = true;
-        if (inSteps) readInSteps();
-        else readWhole();
+        (inSteps ? readInSteps() : readWhole())
+          .catch((reason: unknown) => {
+            if (!hasFailed()) settle(population, asError(reason));
+          })
+          .then(() => {
+            if (outcomesRef.current.has(key) && !hasFailed()) close(population);
+          });
       };
       const sync = () => {
         const state = nodesWorkerRegistry.getState(key);

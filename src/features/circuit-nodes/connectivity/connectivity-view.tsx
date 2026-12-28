@@ -29,7 +29,7 @@ import {
   useConnectivityDownloadGate,
   useConnectivityMatrix,
 } from '@/features/circuit-nodes/connectivity/use-connectivity';
-import { NodesClosedError } from '@/features/circuit-nodes/hooks/nodes-worker-manager';
+import { endedWithSession } from '@/features/circuit-nodes/hooks/nodes-worker-manager';
 import { DOUBLE_CLICK_MS } from '@/features/spike-viewer/spike-statistics/figure-kit';
 import { GenericError } from '@/ui/molecules/generic-error';
 import { PILL_CLASS, PillSelect, ROUND_PILL_CLASS } from '@/ui/molecules/select/pill-select';
@@ -427,7 +427,7 @@ function ReadyMatrix({
         .then((column) => nodeProperty(name, column))
         .catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))))
         .then((read) => {
-          if (read instanceof NodesClosedError) return;
+          if (endedWithSession(read)) return;
           setOutside((known) => ({ ...known, [name]: read }));
         });
     }

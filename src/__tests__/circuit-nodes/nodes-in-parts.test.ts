@@ -330,6 +330,28 @@ describe('a small circuit', () => {
   });
 });
 
+describe('a slow connection', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+
+  it('opens a circuit whose first answer takes over 30 seconds but keeps coming', async () => {
+    storage.chunkEveryMs = 10_000;
+    const visited = visit();
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    const parts = await visited;
+    expectAll(parts[parts.length - 1]);
+    expect(storage.downloads).toBe(0);
+  });
+
+  it('gives up where nothing comes for 30 seconds', async () => {
+    storage.chunkEveryMs = 30_001;
+    const failed = expect(open()).rejects.toThrow('nothing arrived for 30 seconds');
+    await vi.advanceTimersByTimeAsync(30_000);
+    await failed;
+  });
+});
+
 describe('the table and the colours of a large circuit', () => {
   const COLUMNS = ['node_id', 'x', 'mtype', 'me_combo'];
   const FILTER: FilterModel = {

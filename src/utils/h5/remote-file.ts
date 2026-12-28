@@ -179,19 +179,22 @@ function openConnections(link: TDownloadRequest, signal: AbortSignal): void {
  * file to read in parts, it also opens the connections that the next requests use.
  *
  * @param inPartsAbove - the size in bytes above which the file is read in parts
+ * @param onChunk - told each time bytes arrive
  * @returns null when the storage refuses ranges, the size is not known or the request fails: the
  * caller then downloads the file whole
  */
 export async function fetchStart(
   asked: TDownloadRequest,
   inPartsAbove: number,
-  signal: AbortSignal
+  signal: AbortSignal,
+  onChunk?: () => void
 ): Promise<TFileStart | null> {
   try {
     const response = await fetchRange(asked, `0-${START_BYTES - 1}`, signal);
     const link = linkOf(response, asked);
     let sized = false;
     const head = await bodyOf(response, contentLength(response) ?? START_BYTES, (received) => {
+      onChunk?.();
       const known = sized ? null : hdf5SizeOf(received);
       if (known === null) return;
       sized = true;

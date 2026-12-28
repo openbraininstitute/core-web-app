@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   getPositions: vi.fn(),
   getRows: vi.fn(),
   getGeometry: vi.fn(),
+  getColumn: vi.fn(),
   wrapped: [] as unknown[],
 }));
 
@@ -118,6 +119,16 @@ describe('a file read in parts', () => {
     nodesWorkerRegistry.retry('lost');
     await isNow('lost', 'ready');
     expect(FakeWorker.made).toHaveLength(2);
+  });
+
+  it('tells every call under way why the file can no longer be read', async () => {
+    await ready('why');
+    const lost = new RemoteReadError(404, 'Asset fetch failed (404)');
+    h.getColumn.mockReturnValueOnce(new Promise(() => {}));
+    h.getGeometry.mockRejectedValueOnce(lost);
+    const column = nodesWorkerRegistry.getColumn('why', 'mtype');
+    await expect(nodesWorkerRegistry.getGeometry('why')).rejects.toBe(lost);
+    await expect(column).rejects.toBe(lost);
   });
 
   it('keeps the session through any other failure', async () => {
