@@ -31,6 +31,9 @@ export const contentExtensions: AnyExtension[] = [
   // Undo comes from Yjs, not ProseMirror's history.
   StarterKit.configure({
     undoRedo: false,
+    // No trailing paragraph: the kit added one as soon as a page that ends with another block was
+    // opened, in the read view too. The gap cursor takes text after a last table or card.
+    trailingNode: false,
     heading: { levels: [1, 2, 3, 4, 5] },
     link: { openOnClick: false, autolink: true },
   }),
