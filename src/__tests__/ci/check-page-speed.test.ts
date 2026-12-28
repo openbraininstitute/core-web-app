@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { findSlowSelectors, readPageScripts } from '../../../scripts/ci/check-page-speed.mjs';
+import {
+  findSlowSelectors,
+  readLazyParts,
+  readPageScripts,
+  withParts,
+} from '../../../scripts/ci/check-page-speed.mjs';
 
 const rule = (selector: string) => `.a{color:red}${selector}{color:blue}`;
 
@@ -43,5 +48,74 @@ describe('readPageScripts', () => {
         entryJSFiles: { layout: ["static/a.js", "static/b.js"], page: ["static/b.js", "static/c.js"] },
       };`;
     expect(readPageScripts(manifest)).toEqual(['static/a.js', 'static/b.js', 'static/c.js']);
+  });
+});
+
+describe('readLazyParts', () => {
+  it('lists the scripts of each part, without its styles', () => {
+    const script = `x=>{x.v(l=>Promise.all(["static/chunks/a.js","static/chunks/a.css"].map(f=>x.l(f))))},
+      y=>{y.v(l=>Promise.all(["static/chunks/b.js","static/chunks/c.js"].map(f=>y.l(f))))},["other"]`;
+    expect(readLazyParts(script)).toEqual([
+      ['static/chunks/a.js'],
+      ['static/chunks/b.js', 'static/chunks/c.js'],
+    ]);
+  });
+});
+
+describe('withParts', () => {
+  type TScript = { size: number; sources?: string[]; loads?: string[][] };
+
+  const buildOf = (scripts: Record<string, TScript>) => {
+    const of = (file: string) => scripts[file.replace('static/chunks/', '')];
+    return {
+      text: (file: string) => (of(file).loads ?? []).map((part) => JSON.stringify(part)).join(),
+      size: (file: string) => of(file).size,
+      holds: (file: string, source: string) => (of(file).sources ?? []).includes(source),
+    };
+  };
+  const files = (...names: string[]) => names.map((name) => `static/chunks/${name}`);
+
+  it('adds the scripts of a part once, and leaves out what waits for a click', () => {
+    const build = buildOf({
+      'page.js': { size: 5, loads: [files('table.js', 'shared.js'), files('dialog.js')] },
+      'shared.js': { size: 2 },
+      'table.js': { size: 3, sources: ['src/table.tsx'] },
+      'dialog.js': { size: 9, sources: ['src/dialog.tsx'] },
+    });
+    expect(withParts(files('page.js', 'shared.js'), ['src/table.tsx'], build)).toEqual(
+      files('page.js', 'shared.js', 'table.js')
+    );
+  });
+
+  it('takes the part of the file alone, not a larger one that holds it too', () => {
+    const build = buildOf({
+      'page.js': { size: 5, loads: [files('report.js', 'table.js'), files('table.js')] },
+      'report.js': { size: 1 },
+      'table.js': { size: 3, sources: ['src/table.tsx'] },
+    });
+    expect(withParts(files('page.js'), ['src/table.tsx'], build)).toEqual(
+      files('page.js', 'table.js')
+    );
+  });
+
+  it('finds a part that another part loads', () => {
+    const build = buildOf({
+      'page.js': { size: 5, loads: [files('card.js')] },
+      'card.js': { size: 1, sources: ['src/card.tsx'], loads: [files('viewer.js')] },
+      'viewer.js': { size: 8, sources: ['src/viewer.tsx'] },
+    });
+    expect(withParts(files('page.js'), ['src/card.tsx', 'src/viewer.tsx'], build)).toEqual(
+      files('page.js', 'card.js', 'viewer.js')
+    );
+  });
+
+  it('adds nothing for a part that is in the page already', () => {
+    const build = buildOf({ 'page.js': { size: 5, sources: ['src/table.tsx'] } });
+    expect(withParts(files('page.js'), ['src/table.tsx'], build)).toEqual(files('page.js'));
+  });
+
+  it('fails where the page does not load the part, so a moved file does not go uncounted', () => {
+    const build = buildOf({ 'page.js': { size: 5 } });
+    expect(() => withParts(files('page.js'), ['src/table.tsx'], build)).toThrow('src/table.tsx');
   });
 });
