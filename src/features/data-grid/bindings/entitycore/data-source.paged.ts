@@ -10,7 +10,10 @@ import {
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { EntityCoreResponse } from '@/api/entitycore/types/shared/response';
-import type { TEntitycoreParams } from '@/features/data-grid/bindings/entitycore/query-serializer';
+import type {
+  ISerializeOptions,
+  TEntitycoreParams,
+} from '@/features/data-grid/bindings/entitycore/query-serializer';
 import type {
   IGridDataSource,
   IGridPage,
@@ -28,8 +31,8 @@ export type TListQueryFn<Row> = (args: {
 }) => Promise<EntityCoreResponse<Row> | undefined>;
 
 export interface IEntitycorePagedDataSourceOptions<Row> {
-  /** routes to the entity's domain config (single source of truth) */
-  dataType: TExtendedEntitiesTypeDict;
+  /** routes to the entity's domain config (single source of truth); omit with a `listQueryFn` for an endpoint that has none */
+  dataType?: TExtendedEntitiesTypeDict;
   /** schema, used to resolve column ids → backend fields for sort/filter */
   schema: IGridSchema<Row>;
   context: WorkspaceContext;
@@ -38,6 +41,13 @@ export interface IEntitycorePagedDataSourceOptions<Row> {
   withFacets?: boolean;
   /** post-processes the serialized params (applied last) */
   transformParams?: (params: TEntitycoreParams) => TEntitycoreParams;
+  /** overrides the search mode read from the entity's `ilikeSearchEnabled` */
+  searchMode?: ISerializeOptions['searchMode'];
+}
+
+function entitySearchMode(dataType?: TExtendedEntitiesTypeDict): ISerializeOptions['searchMode'] {
+  const entity = dataType ? getEntityByExtendedType({ type: dataType }) : undefined;
+  return entity?.api?.config?.ilikeSearchEnabled ? 'ilike' : 'plain';
 }
 
 /**
@@ -50,14 +60,13 @@ export function serializeEntitycoreQuery<Row>(
   query: IGridQuery,
   workspace?: IGridWorkspace
 ): TEntitycoreParams {
-  const ilike = getEntityByExtendedType({ type: dataType })?.api?.config?.ilikeSearchEnabled;
-  return serializeQuery(query, schema, { searchMode: ilike ? 'ilike' : 'plain', workspace });
+  return serializeQuery(query, schema, { searchMode: entitySearchMode(dataType), workspace });
 }
 
 function reportRefusedFacetExclude(
   error: unknown,
   exclude: TEntitycoreParams,
-  dataType: TExtendedEntitiesTypeDict
+  dataType: TExtendedEntitiesTypeDict | undefined
 ): void {
   const refused = error instanceof ApiError && error.cause?.status === 422;
   if (!refused || !('facet_exclude' in exclude)) return;
@@ -76,10 +85,11 @@ export function createEntitycorePagedDataSource<Row>(
   options: IEntitycorePagedDataSourceOptions<Row>
 ): IGridDataSource<Row> {
   const { dataType, schema, context, listQueryFn, withFacets = true, transformParams } = options;
-  const entity = getEntityByExtendedType({ type: dataType });
+  const entity = dataType ? getEntityByExtendedType({ type: dataType }) : undefined;
+  const searchMode = options.searchMode ?? entitySearchMode(dataType);
 
   const paramsFor = (query: IGridQuery): TEntitycoreParams => {
-    const serialized = serializeEntitycoreQuery(dataType, schema, query, context);
+    const serialized = serializeQuery(query, schema, { searchMode, workspace: context });
     return transformParams ? transformParams(serialized) : serialized;
   };
   const run = (args: Parameters<TListQueryFn<Row>>[0]) =>
