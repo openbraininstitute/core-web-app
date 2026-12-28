@@ -224,9 +224,9 @@ export const ATLAS_APPEARANCE: IAppearance = {
 export const BrainAngle = { Front: 'front', Side: 'side', Top: 'top' } as const;
 
 export const BRAIN_ANGLES: Record<TBrainAngle, IBrainAngleSettings> = {
-  [BrainAngle.Front]: { name: 'Front', eye: [0, 0, 1], up: [0, 1, 0], away: 1 },
-  [BrainAngle.Side]: { name: 'Side', eye: [1, 0, 0], up: [0, 1, 0], away: 1 },
-  [BrainAngle.Top]: { name: 'Top', eye: [0, 1, 0], up: [0, 0, 1], away: 1.18 },
+  [BrainAngle.Front]: { name: 'Front', eye: [0, 0, 1], up: [0, 1, 0] },
+  [BrainAngle.Side]: { name: 'Side', eye: [1, 0, 0], up: [0, 1, 0] },
+  [BrainAngle.Top]: { name: 'Top', eye: [0, 1, 0], up: [0, 0, 1] },
 };
 
 export const PART_BUDGET: Record<TDetailLevel, IPartBudget> = {

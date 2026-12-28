@@ -13,7 +13,7 @@ const view = (
   azimuth: number,
   elevation: number,
   tint: string,
-  solid?: Pick<IAtlasPresentation, 'isSolid' | 'zoom'>
+  solid?: Pick<IAtlasPresentation, 'isSolid'>
 ): IAtlasPresentation => ({
   up: [0, 1, 0],
   front: [0, 0, 1],
@@ -33,17 +33,17 @@ const STORED_BRAINS: Partial<Record<string, IStoredBrain>> = {
   [SPECIES_TAXONOMY_IDS.AQUARANA_CATESBEIANA]: {
     file: '/images/species-brains/aquarana-catesbeiana.brain',
     label: FROM_DRAWING,
-    presentation: view(66, 46, '#E9C6B4', { isSolid: true, zoom: 1.02 }),
+    presentation: view(66, 46, '#E9C6B4', { isSolid: true }),
   },
   [SPECIES_TAXONOMY_IDS.XENOPUS_LAEVIS]: {
     file: '/images/species-brains/xenopus-laevis.brain',
     label: 'Micro-CT (Laznovsky et al., 2024), areas estimated',
-    presentation: view(66, 46, '#E9C6B4', { isSolid: true, zoom: 1.02 }),
+    presentation: view(66, 46, '#E9C6B4', { isSolid: true }),
   },
   [SPECIES_TAXONOMY_IDS.LOLIGO_PEALEII]: {
     file: '/images/species-brains/loligo-pealeii.brain',
     label: FROM_DRAWING,
-    presentation: view(18, 48, '#F0D2B8', { isSolid: true, zoom: 0.95 }),
+    presentation: view(18, 48, '#F0D2B8', { isSolid: true }),
   },
   [SPECIES_TAXONOMY_IDS.CRICETULUS_GRISEUS]: {
     file: '/images/species-brains/cricetulus-griseus.brain',

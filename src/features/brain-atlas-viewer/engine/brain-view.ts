@@ -13,7 +13,7 @@ import {
   UNCOVERED,
 } from '@/features/brain-atlas-viewer/constants';
 import { CellLight } from '@/features/brain-atlas-viewer/engine/cell-light';
-import { fitAround, freeShare } from '@/features/brain-atlas-viewer/engine/fit-around';
+import { fitAround } from '@/features/brain-atlas-viewer/engine/fit-around';
 import {
   glassMaterial,
   type IGlassUniforms,
@@ -69,15 +69,15 @@ const HOVER_EVERY_MS = 60;
 const SLOW_FRAME_MS = 22;
 const MOTION_RATIO = 1.5;
 const MOTION_SCALES = [1, 0.8, 0.65, 0.5];
-const CLOSEST_FOCUS = 0.34;
 const REVEAL_MS = 650;
 const SPIN_SPEED = 2.4;
 const PICTURE = { side: 2560, ratio: 4 };
-const FREE_MARGIN = { x: 40, y: 76 };
-const WORLD = { closer: 0.86, turn: 50, spread: 0.3, tint: 0.68, light: 0.16, frost: 0.12 };
-const PREVIEW_FILL = 0.86;
+const WORLD = { turn: 50, spread: 0.3, tint: 0.68, light: 0.16, frost: 0.12 };
+const FILL = { x: 0.86, y: 0.78 };
+const CARD_FILL = { x: 0.86, y: 0.86 };
 const GRAY = '#B9C0CA';
 const ANCHOR_SAMPLES = 600;
+const OUTLINE_SAMPLES = 300;
 
 interface IDrawnPart {
   part: IBrainPart;
@@ -115,6 +115,9 @@ const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 
 const spansBrain = ({ mesh }: IDrawnPart) =>
   (mesh.geometry.boundingSphere?.radius ?? 0) > SPANNING_RADIUS;
+
+const positionsOf = ({ mesh }: IDrawnPart) =>
+  mesh.geometry.getAttribute('position').array as Float32Array;
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -177,6 +180,8 @@ export class BrainView extends SceneView {
 
   private spreadFrom = new THREE.Vector3();
 
+  private centre = new THREE.Vector3();
+
   private isWhole = true;
 
   private settled: { hasCells: boolean } | null = null;
@@ -184,8 +189,6 @@ export class BrainView extends SceneView {
   private shell: { solid: IDrawnPart; glass: THREE.Mesh } | null = null;
 
   private shellRadius: Float32Array | null = null;
-
-  private outline: Float32Array | null = null;
 
   private parts: IDrawnPart[] = [];
 
@@ -195,11 +198,7 @@ export class BrainView extends SceneView {
 
   private isStill: boolean;
 
-  private focus = {
-    target: new THREE.Vector3(),
-    orientation: new THREE.Quaternion(),
-    distance: 1,
-  };
+  private orientation = new THREE.Quaternion();
 
   private hovered: IDrawnPart | null = null;
 
@@ -261,6 +260,7 @@ export class BrainView extends SceneView {
     this.applyLook(1);
 
     this.controls.enablePan = false;
+    this.controls.zoomToCursor = true;
     this.controls.autoRotateSpeed = SPIN_SPEED;
     this.controls.addEventListener('start', this.onGesture);
     const canvas = renderer.domElement;
@@ -270,7 +270,7 @@ export class BrainView extends SceneView {
     canvas.addEventListener('pointerleave', this.onPointerLeave);
     canvas.addEventListener('webglcontextrestored', this.onContextRestored);
     this.fitCanvas();
-    this.focus.orientation = facing(this.restEye());
+    this.orientation = facing(this.restEye());
     this.setCamera(this.restPose());
     this.invalidate();
   }
@@ -302,14 +302,16 @@ export class BrainView extends SceneView {
     glass.visible = false;
     this.shell = { solid, glass };
     this.shellRadius = radiusMap(surface.positions);
-    if (this.options.fills) this.outline = surface.positions;
     this.scene.add(solid.mesh);
     this.glassScene.add(glass);
     if (!isArriving) this.setStill(true);
     this.reveal(solid, 0);
     this.showGlass(false, 0);
-    if (this.isStill) return;
     const rest = this.restPose();
+    if (this.isStill) {
+      this.setCamera(rest);
+      return;
+    }
     this.setCamera({
       ...rest,
       orientation: facing(this.restEye(40, 6)),
@@ -404,7 +406,6 @@ export class BrainView extends SceneView {
       });
     }
     if (isMoving) {
-      this.showGlass(this.glassOn);
       this.fade('spread', 0, world ? 1 : 0, 1700, (value) => {
         this.spread = value;
         for (const drawn of this.parts) this.placePart(drawn);
@@ -423,23 +424,16 @@ export class BrainView extends SceneView {
     this.flyTo(this.restPose(), undefined, this.isStill ? 1 : 700);
   }
 
-  showWhole() {
-    this.held = () => this.wholePose();
-    const pose = this.wholePose();
+  showWhole(orientation = facing(this.restEye())) {
+    this.held = () => this.wholePose(orientation);
+    const pose = this.wholePose(orientation);
     this.controls.maxDistance = Math.max(this.controls.maxDistance, pose.distance);
     this.flyTo(pose, undefined, this.isStill ? 1 : 900);
   }
 
   lookFrom(angle: TBrainAngle) {
-    this.held = null;
-    const { eye, up, away } = BRAIN_ANGLES[angle];
-    const rest = this.restPose();
-    const orientation = orientationFrom(new THREE.Vector3(...eye), new THREE.Vector3(...up));
-    this.flyTo(
-      { target: rest.target, distance: rest.distance * away, orientation },
-      undefined,
-      this.isStill ? 1 : 900
-    );
+    const { eye, up } = BRAIN_ANGLES[angle];
+    this.showWhole(orientationFrom(new THREE.Vector3(...eye), new THREE.Vector3(...up)));
   }
 
   capture(): IBrainPicture {
@@ -701,52 +695,46 @@ export class BrainView extends SceneView {
   }
 
   private restPose(): TCameraPose {
-    return this.filledPose() ?? this.usualPose();
-  }
-
-  private filledPose(): TCameraPose | null {
-    if (!this.outline || !this.isWhole) return null;
-    return this.fittedPose(this.outline, this.focus.orientation, PREVIEW_FILL, PREVIEW_FILL);
-  }
-
-  private wholePose(): TCameraPose {
-    if (!this.shell) return this.restPose();
-    const { x, y } = this.covered;
-    return this.fittedPose(
-      this.shell.solid.mesh.geometry.getAttribute('position').array as Float32Array,
-      facing(this.restEye()),
-      freeShare(this.width, x, FREE_MARGIN.x),
-      freeShare(this.height, y, FREE_MARGIN.y)
-    );
-  }
-
-  private fittedPose(
-    points: Float32Array,
-    orientation: THREE.Quaternion,
-    wide: number,
-    tall: number
-  ): TCameraPose {
-    const { elements } = this.camera.projectionMatrix;
-    return {
-      orientation: orientation.clone(),
-      ...fitAround(points, orientation, wide / elements[0], tall / elements[5]),
-    };
-  }
-
-  private usualPose(): TCameraPose {
-    const { world } = this;
-    const { x, y } = this.covered;
-    const narrow = Math.max(1 / (1 - y), this.height / (this.width * (1 - x)));
-    const { target, orientation, distance } = this.focus;
     const turn = new THREE.Quaternion();
-    if (world) turn.setFromAxisAngle(UP, THREE.MathUtils.degToRad(WORLD.turn));
+    if (this.world && this.isWhole) {
+      turn.setFromAxisAngle(UP, THREE.MathUtils.degToRad(WORLD.turn));
+    }
+    return this.wholePose(turn.multiply(this.orientation));
+  }
+
+  private wholePose(orientation: THREE.Quaternion): TCameraPose {
+    if (!this.shell) return { orientation, target: new THREE.Vector3(), distance: REST_DISTANCE };
+    const { elements } = this.camera.projectionMatrix;
+    const { x, y } = this.covered;
+    const fill = this.options.fills ? CARD_FILL : FILL;
     return {
-      orientation: orientation.clone().premultiply(turn),
-      target: target.clone(),
-      distance:
-        (REST_DISTANCE * narrow * distance * (world ? WORLD.closer : 1)) /
-        (this.options.presentation.zoom ?? 1),
+      orientation,
+      ...fitAround(
+        this.outline(positionsOf(this.shell.solid)),
+        orientation,
+        ((1 - x) * fill.x) / elements[0],
+        ((1 - y) * fill.y) / elements[5]
+      ),
     };
+  }
+
+  private outline(shell: Float32Array): Float32Array {
+    if (!this.world) return shell;
+    const moved = this.parts.flatMap((drawn) => {
+      const centre = drawn.mesh.geometry.boundingSphere?.center ?? this.centre;
+      const away = centre.clone().sub(this.centre).multiplyScalar(WORLD.spread).toArray();
+      const positions = positionsOf(drawn);
+      const step = 3 * Math.ceil(positions.length / 3 / OUTLINE_SAMPLES);
+      const points: number[] = [];
+      for (let i = 0; i < positions.length; i += step) {
+        for (const axis of [0, 1, 2]) points.push(positions[i + axis] + away[axis]);
+      }
+      return points;
+    });
+    const all = new Float32Array(shell.length + moved.length);
+    all.set(shell);
+    all.set(moved, shell.length);
+    return all;
   }
 
   private get covered() {
@@ -755,7 +743,7 @@ export class BrainView extends SceneView {
 
   private limitZoom(distance: number) {
     this.controls.minDistance = distance * NEAREST;
-    this.controls.maxDistance = (distance * FARTHEST) / this.focus.distance;
+    this.controls.maxDistance = distance * FARTHEST;
   }
 
   private setCamera({ orientation, target, distance }: TCameraPose) {
@@ -771,21 +759,14 @@ export class BrainView extends SceneView {
         if (mesh.geometry.boundingBox) box.union(mesh.geometry.boundingBox);
       }
     }
-    const isFar = box.isEmpty();
-    const radius = isFar ? 1 : box.getSize(new THREE.Vector3()).length() / 2;
-    const distance = isFar ? 1 : Math.min(1, Math.max(CLOSEST_FOCUS, 0.2 + 0.85 * radius));
-    const centre = isFar ? new THREE.Vector3() : box.getCenter(new THREE.Vector3());
+    const centre = box.getCenter(this.centre);
     const eye = this.restEye();
-    if (!isFar) {
+    if (!box.isEmpty()) {
       eye.multiplyScalar(0.6).add(centre.clone().multiplyScalar(1.1));
       eye.y = Math.min(eye.y, 1.6 * Math.hypot(eye.x, eye.z));
       eye.normalize();
     }
-    this.focus = {
-      target: centre.clone().multiplyScalar(1 - distance ** 3),
-      orientation: facing(eye),
-      distance,
-    };
+    this.orientation = facing(eye);
     this.moveSpread(centre);
     this.fly();
   }
@@ -918,7 +899,7 @@ export class BrainView extends SceneView {
     this.glassOn = on;
     const { glass } = this.appearance.look;
     const isCovered = on && this.options.fills;
-    const strength = isCovered ? 0 : glass * (on ? 1 : SOLID_GLASS) * (this.world ? 0.3 : 1);
+    const strength = isCovered ? 0 : glass * (on ? 1 : SOLID_GLASS);
     this.fade('glass', 0, strength, ms, (value) => {
       this.glassUniforms.uStrength.value = value;
       shell.glass.visible = value > 0;

@@ -63,7 +63,7 @@ export function Atlas({ children }: Props) {
         className={cn(
           '3d relative h-full min-h-0 w-full min-w-0 overflow-hidden rounded-2xl [grid-area:body]',
           background.surface,
-          isAllSpeciesMode ? 'bg-transparent rounded-none' : 'bg-(--brain-backdrop) p-1',
+          isAllSpeciesMode ? 'bg-transparent rounded-none' : 'bg-(--brain-backdrop)',
           isAllSpeciesMode && BODY_TO_EDGE_CLASS
         )}
       >

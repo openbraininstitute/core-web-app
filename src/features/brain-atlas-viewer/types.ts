@@ -54,7 +54,6 @@ export interface IBrainAngleSettings {
   name: string;
   eye: TVec3;
   up: TVec3;
-  away: number;
 }
 
 export interface IBrainPicture {
@@ -77,7 +76,6 @@ export interface IAtlasPresentation {
   azimuth: number;
   elevation: number;
   tint: string;
-  zoom?: number;
   isSolid?: boolean;
 }
 

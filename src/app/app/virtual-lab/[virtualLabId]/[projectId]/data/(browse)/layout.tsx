@@ -35,8 +35,8 @@ export default function Page({
         className={cn(
           'w-auto',
           isAtlasShowing &&
-            'transition-[margin-left] duration-350 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
-          isMenuHidden && '-ml-100'
+            'transition-[margin-left,padding-right] duration-350 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+          isMenuHidden && '-ml-102 pr-[calc(--spacing(1)+var(--page-gutter))]'
         )}
       >
         <ExploreDefaultContent dataKey={dataKey} isMenuHidden={isMenuHidden}>

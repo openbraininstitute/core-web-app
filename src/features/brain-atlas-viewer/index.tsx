@@ -145,8 +145,8 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
         )}
       >
         <div className="absolute top-4 left-3 z-50 flex gap-2">
-          <FullScreen isFullScreen={isFullScreen} onToggle={handleFullScreenToggle} />
           <DataMenuToggle className={cn(isFullScreen && 'hidden')} />
+          <FullScreen isFullScreen={isFullScreen} onToggle={handleFullScreenToggle} />
         </div>
         {atlasViewer}
       </div>
