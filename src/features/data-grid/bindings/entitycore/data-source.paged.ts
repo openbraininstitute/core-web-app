@@ -54,11 +54,10 @@ export function serializeEntitycoreQuery<Row>(
   return serializeQuery(query, schema, { searchMode: ilike ? 'ilike' : 'plain', workspace });
 }
 
-/** Reports to Sentry a facets request that entitycore refused because of its `facet_exclude`. */
-export function reportRefusedFacetExclude(
+function reportRefusedFacetExclude(
   error: unknown,
   exclude: TEntitycoreParams,
-  dataType: string
+  dataType: TExtendedEntitiesTypeDict
 ): void {
   const refused = error instanceof ApiError && error.cause?.status === 422;
   if (!refused || !('facet_exclude' in exclude)) return;
