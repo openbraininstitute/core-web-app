@@ -13,10 +13,7 @@ import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 
 import { deleteAnalysisNotebookResult } from '@/api/entitycore/queries/analysis-notebook-result';
-import {
-  deleteAnalysisNotebookTemplate,
-  getAnalysisNotebookTemplates,
-} from '@/api/entitycore/queries/analysis-notebook-template';
+import { deleteAnalysisNotebookTemplate } from '@/api/entitycore/queries/analysis-notebook-template';
 import { deleteAsset, getAssets } from '@/api/entitycore/queries/assets';
 import {
   deleteContribution,
@@ -33,6 +30,7 @@ import { SessionSizePanel } from '@/features/notebooks/components/session-size-p
 import { useRunNotebook } from '@/features/notebooks/hooks/use-run-notebook';
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { downloadArchive, downloadFailedNotification } from '@/services/entity-download';
+import { findChildCopies } from '@/services/notebooks/sync-template-notebooks';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
@@ -160,6 +158,8 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
     (!virtualLabData.course || virtualLabData.course.template_project_id === projectId);
 
   const notebookName = 'name' in record ? (record.name as string) : '';
+  const assignmentId =
+    'assignment_id' in record ? (record.assignment_id as string | null | undefined) : null;
   const isCourseTemplateProject =
     !!virtualLabData?.course && virtualLabData.course.template_project_id === projectId;
   // Students (course projects that aren't the instructor's template project) don't choose a
@@ -196,13 +196,13 @@ export function NotebookActions<T extends EntityCoreObjectTypes>({
         const results = await Promise.allSettled(
           otherProjectIds.map(async (pid) => {
             const ctx = { virtualLabId, projectId: pid };
-            const res = await getAnalysisNotebookTemplates({
-              filters: { name: notebookName },
+            const copies = await findChildCopies({
+              names: [notebookName],
+              assignmentId,
               context: ctx,
             });
-            const matches = res.data.filter((nb) => nb.name === notebookName);
             await Promise.all(
-              matches.map(async (nb) => {
+              copies.map(async (nb) => {
                 await deleteAssetsAndContributions(nb.id, ctx);
                 await deleteAnalysisNotebookTemplate({
                   id: nb.id,

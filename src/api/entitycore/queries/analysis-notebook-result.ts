@@ -3,6 +3,7 @@ import { entityCoreApi, getEntityCoreContext } from '@/api/entitycore/utils';
 import type {
   IAnalysisNotebookResult,
   TAnalysisNotebookResultFilter,
+  TAnalysisNotebookResultUpdate,
 } from '@/api/entitycore/types/entities/analysis-notebook-result';
 import type { TAnyEntityExpandParam } from '@/api/entitycore/types/shared/expand';
 import type { EntityCoreResponse } from '@/api/entitycore/types/shared/response';
@@ -79,5 +80,28 @@ export async function deleteAnalysisNotebookResult({
       'content-type': 'application/json',
       ...getEntityCoreContext(context).headers,
     },
+  });
+}
+
+/**
+ * Updates an existing analysis notebook result.
+ */
+export async function updateAnalysisNotebookResult({
+  id,
+  payload,
+  context,
+}: {
+  id: string;
+  payload: TAnalysisNotebookResultUpdate;
+  context?: WorkspaceContext | null;
+}) {
+  const api = await entityCoreApi();
+  return await api.patch<IAnalysisNotebookResult>(`${baseUri}/${id}`, {
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      ...getEntityCoreContext(context).headers,
+    },
+    body: payload,
   });
 }

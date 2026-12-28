@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { capitalize } from 'es-toolkit/compat';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { updateAnalysisNotebookResult } from '@/api/entitycore/queries/analysis-notebook-result';
 import {
   getAnalysisNotebookTemplates,
   updateAnalysisNotebookTemplate,
@@ -27,6 +28,7 @@ import {
 } from '@/api/entitycore/queries/general/contribution';
 import { getRoles } from '@/api/entitycore/queries/general/role';
 import { isNotebook } from '@/api/entitycore/types';
+import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { AssetContentType, AssetLabel } from '@/api/entitycore/types/shared/global';
 import { useAppNotification } from '@/components/notification';
 import { invalidateEntityListings } from '@/features/data-grid/listing-queries';
@@ -42,6 +44,7 @@ import { AsyncSelectFormItem } from '@/ui/molecules/async-select';
 import { Button } from '@/ui/molecules/button';
 import { Card } from '@/ui/molecules/card';
 import { Input } from '@/ui/molecules/input';
+import { Textarea } from '@/ui/molecules/input/text-area';
 import { Modal } from '@/ui/molecules/modal';
 import { SelectPopover } from '@/ui/molecules/select-popover';
 import { AssetUpload } from '@/ui/segments/contribute/shared/components/asset-upload';
@@ -73,6 +76,7 @@ async function syncChildProjects({
   templateEntityId,
   entityType,
   notebookName,
+  previousName,
   courseId,
   targetProjectIds,
   onProgress,
@@ -82,6 +86,7 @@ async function syncChildProjects({
   templateEntityId: string;
   entityType: EntityCoreObjectTypes['type'];
   notebookName: string;
+  previousName?: string;
   courseId: string;
   /** Already-resolved enrolment projects, to save a second lookup of the same course. */
   targetProjectIds?: string[];
@@ -93,6 +98,7 @@ async function syncChildProjects({
     templateEntityId,
     entityType,
     notebookName,
+    previousName,
     targetProjectIds:
       targetProjectIds ?? (await studentProjectIds({ courseId, templateProjectId })),
     onProgress,
@@ -312,23 +318,68 @@ export function UpdateNotebookModal({
   // Only notebook templates carry an assignment ID; the modal also opens for notebook results.
   const notebook = isNotebook(record) ? record : null;
   const savedAssignmentId = notebook?.assignment_id ?? '';
+  const isResult = record.type === EntityTypeDict.AnalysisNotebookResult;
+  const detailsEditable = !!notebook || isResult;
+  const savedDescription =
+    'description' in record ? ((record.description as string | null) ?? '') : '';
 
+  const [nameInput, setNameInput] = useState(name);
+  const [debouncedName, setDebouncedName] = useState(name);
+  const [descriptionInput, setDescriptionInput] = useState(savedDescription);
   const [assignmentId, setAssignmentId] = useState(savedAssignmentId);
   const [debouncedAssignmentId, setDebouncedAssignmentId] = useState(savedAssignmentId);
   const [clearConflict, setClearConflict] = useState(false);
 
-  const resetAssignmentFields = useCallback((value: string) => {
-    setAssignmentId(value);
-    setDebouncedAssignmentId(value);
-    setClearConflict(false);
-  }, []);
+  const resetDetailFields = useCallback(
+    (values: { name: string; description: string; assignmentId: string }) => {
+      setNameInput(values.name);
+      setDebouncedName(values.name);
+      setDescriptionInput(values.description);
+      setAssignmentId(values.assignmentId);
+      setDebouncedAssignmentId(values.assignmentId);
+      setClearConflict(false);
+    },
+    []
+  );
 
   // Re-seed on open so a reopened modal shows what the server now holds. Keyed on the saved value
   // rather than the record object, so a background refetch cannot wipe what is being typed.
   useEffect(() => {
     if (!open) return;
-    resetAssignmentFields(savedAssignmentId);
-  }, [open, savedAssignmentId, resetAssignmentFields]);
+    resetDetailFields({ name, description: savedDescription, assignmentId: savedAssignmentId });
+  }, [open, name, savedDescription, savedAssignmentId, resetDetailFields]);
+
+  const trimmedName = nameInput.trim();
+  const trimmedDescription = descriptionInput.trim();
+  const nameChanged = detailsEditable && trimmedName !== name.trim();
+  const descriptionChanged = detailsEditable && trimmedDescription !== savedDescription.trim();
+
+  const scheduleNameCheck = useDebouncedCallback(
+    (value: string) => setDebouncedName(value),
+    [],
+    CONFLICT_CHECK_DEBOUNCE_MS
+  );
+
+  const { data: nameMatches, isFetching: nameChecking } = useQuery({
+    queryKey: keyBuilder.notebookNameConflict({ projectId, name: debouncedName }),
+    queryFn: () =>
+      getAnalysisNotebookTemplates({
+        filters: { name: debouncedName, page_size: 2 },
+        context: ctx,
+      }),
+    enabled: open && !!notebook && !!debouncedName && debouncedName !== name,
+    staleTime: 0,
+  });
+
+  const nameTaken =
+    notebook && nameChanged && debouncedName === trimmedName
+      ? !!nameMatches?.data.some((nb) => nb.id !== record.id)
+      : false;
+
+  const nameCheckPending =
+    !!notebook && nameChanged && !!trimmedName && (debouncedName !== trimmedName || nameChecking);
+
+  const detailsInvalid = detailsEditable && (!trimmedName || !trimmedDescription);
 
   const trimmedAssignmentId = assignmentId.trim();
   const assignmentIdChanged = trimmedAssignmentId !== savedAssignmentId;
@@ -424,8 +475,6 @@ export function UpdateNotebookModal({
             status: 'idle',
           });
       }
-      if (assignmentIdChanged)
-        steps.push({ key: 'update-details', label: 'Updating notebook details', status: 'idle' });
       if (assetsToRemove.length > 0)
         steps.push({ key: 'remove-assets', label: 'Removing assets', status: 'idle' });
       if (newAssetFiles.size > 0)
@@ -438,6 +487,8 @@ export function UpdateNotebookModal({
         });
       if (newContributions.filter((c) => c.agent_id && c.role_id).length > 0)
         steps.push({ key: 'add-contributions', label: 'Adding contributions', status: 'idle' });
+      if (assignmentIdChanged || nameChanged || descriptionChanged)
+        steps.push({ key: 'update-details', label: 'Updating notebook details', status: 'idle' });
 
       setProgressSteps(steps);
 
@@ -475,20 +526,10 @@ export function UpdateNotebookModal({
               courseId,
               templateProjectId: projectId,
               notebookName: conflictToClear.name,
+              assignmentId: conflictToClear.assignment_id,
             })
           );
         }
-      }
-
-      if (assignmentIdChanged) {
-        await runStep('update-details', () =>
-          updateAnalysisNotebookTemplate({
-            id: record.id,
-            // An empty assignment ID is a 422 server side; `null` is how it is cleared.
-            payload: { assignment_id: trimmedAssignmentId || null },
-            context: ctx,
-          })
-        );
       }
 
       if (assetsToRemove.length > 0) {
@@ -537,9 +578,33 @@ export function UpdateNotebookModal({
         );
       }
 
-      return studentProjects;
+      if (assignmentIdChanged || nameChanged || descriptionChanged) {
+        const detailsPatch = {
+          ...(nameChanged && { name: trimmedName }),
+          ...(descriptionChanged && { description: trimmedDescription }),
+        };
+        await runStep('update-details', () =>
+          isResult
+            ? updateAnalysisNotebookResult({ id: record.id, payload: detailsPatch, context: ctx })
+            : updateAnalysisNotebookTemplate({
+                id: record.id,
+                payload: {
+                  ...detailsPatch,
+                  // An empty assignment ID is a 422 server side; `null` is how it is cleared.
+                  ...(assignmentIdChanged && { assignment_id: trimmedAssignmentId || null }),
+                },
+                context: ctx,
+              })
+        );
+      }
+
+      return {
+        studentProjects,
+        notebookName: nameChanged ? trimmedName : name,
+        previousName: nameChanged ? name : undefined,
+      };
     },
-    onSuccess: async (studentProjects) => {
+    onSuccess: async ({ studentProjects, notebookName, previousName }) => {
       await invalidateEntityListings(queryClient, record.type);
       await queryClient.invalidateQueries({ queryKey: ['update-notebook-assets', record.id] });
       await queryClient.invalidateQueries({
@@ -548,7 +613,7 @@ export function UpdateNotebookModal({
       notification.success({ message: 'Notebook updated successfully', placement: 'topRight' });
 
       // Start sync phase if course template
-      if (isCourseTemplate && virtualLabData?.course) {
+      if (notebook && isCourseTemplate && virtualLabData?.course) {
         setSyncProgress({ completed: 0, total: 0 });
         try {
           await syncChildProjects({
@@ -556,7 +621,8 @@ export function UpdateNotebookModal({
             templateProjectId: projectId,
             templateEntityId: record.id,
             entityType: record.type,
-            notebookName: name,
+            notebookName,
+            previousName,
             courseId: virtualLabData.course.id,
             targetProjectIds: studentProjects ?? undefined,
             onProgress: (completed, total) => setSyncProgress({ completed, total }),
@@ -577,7 +643,7 @@ export function UpdateNotebookModal({
 
   function handleClose() {
     setActiveStep('setup');
-    resetAssignmentFields(savedAssignmentId);
+    resetDetailFields({ name, description: savedDescription, assignmentId: savedAssignmentId });
     setAssetsToRemove([]);
     setNewAssetFiles(new Map());
     setContributionsToRemove([]);
@@ -594,23 +660,37 @@ export function UpdateNotebookModal({
   const isLastStep = activeStepIndex === STEPS.length - 1;
 
   const hasChanges =
+    nameChanged ||
+    descriptionChanged ||
     assignmentIdChanged ||
     assetsToRemove.length > 0 ||
     newAssetFiles.size > 0 ||
     contributionsToRemove.length > 0 ||
     newContributions.length > 0;
 
+  const assetsTouched = assetsToRemove.length > 0 || newAssetFiles.size > 0;
+  const contributionsTouched = contributionsToRemove.length > 0 || newContributions.length > 0;
+
   const hasNotebookAsset =
+    !assetsTouched ||
     visibleAssets.some((a) => a.label === AssetLabel.jupyter_notebook) ||
     newAssetFiles.has('notebook');
 
   const hasAtLeastOneContribution =
-    visibleContributions.length > 0 || newContributions.some((c) => c.agent_id && c.role_id);
+    !contributionsTouched ||
+    visibleContributions.length > 0 ||
+    newContributions.some((c) => c.agent_id && c.role_id);
 
   const conflictBlocksSubmit = (!!conflict && !clearConflict) || conflictCheckPending;
 
   const canSubmit =
-    hasChanges && hasNotebookAsset && hasAtLeastOneContribution && !conflictBlocksSubmit;
+    hasChanges &&
+    hasNotebookAsset &&
+    hasAtLeastOneContribution &&
+    !conflictBlocksSubmit &&
+    !detailsInvalid &&
+    !nameTaken &&
+    !nameCheckPending;
 
   return (
     <Modal
@@ -702,11 +782,61 @@ export function UpdateNotebookModal({
             activeStep === 'setup' && (
               <div className="flex flex-col gap-6">
                 <div>
-                  <span className="text-primary-9 mb-1 block text-sm font-semibold">Name</span>
-                  <div className="bg-neutral-1 text-primary-8 h-12 rounded-full px-4 leading-[3rem]">
-                    {name}
-                  </div>
+                  <label
+                    htmlFor={`notebook-name-${record.id}`}
+                    className="text-primary-9 mb-1 block text-sm font-semibold"
+                  >
+                    Name
+                  </label>
+                  {detailsEditable ? (
+                    <>
+                      <Input
+                        id={`notebook-name-${record.id}`}
+                        value={nameInput}
+                        aria-invalid={!trimmedName || nameTaken || undefined}
+                        className="border-neutral-2 h-12 rounded-full px-4"
+                        onChange={(e) => {
+                          setNameInput(e.target.value);
+                          scheduleNameCheck(e.target.value.trim());
+                        }}
+                      />
+                      {!trimmedName && (
+                        <p className="text-destructive mt-1 text-xs">Name is required</p>
+                      )}
+                      {nameTaken && (
+                        <p className="text-destructive mt-1 text-xs">
+                          A notebook with this name already exists
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <div className="bg-neutral-1 text-primary-8 h-12 rounded-full px-4 leading-[3rem]">
+                      {name}
+                    </div>
+                  )}
                 </div>
+
+                {detailsEditable && (
+                  <div>
+                    <label
+                      htmlFor={`notebook-description-${record.id}`}
+                      className="text-primary-9 mb-1 block text-sm font-semibold"
+                    >
+                      Description
+                    </label>
+                    <Textarea
+                      id={`notebook-description-${record.id}`}
+                      rows={5}
+                      value={descriptionInput}
+                      aria-invalid={!trimmedDescription || undefined}
+                      className="border-neutral-2 rounded-xl"
+                      onChange={(e) => setDescriptionInput(e.target.value)}
+                    />
+                    {!trimmedDescription && (
+                      <p className="text-destructive mt-1 text-xs">Description is required</p>
+                    )}
+                  </div>
+                )}
 
                 {notebook && (
                   <div>
@@ -828,7 +958,7 @@ export function UpdateNotebookModal({
                 rounded
                 size="lg"
                 disabled={!canSubmit || submitMutation.isPending}
-                onClick={() => submitMutation.mutateAsync()}
+                onClick={() => submitMutation.mutate()}
                 className={cn('px-10 font-bold', {
                   'bg-neutral-3! text-neutral-5! border-neutral-3!':
                     !canSubmit || submitMutation.isPending,
