@@ -12,11 +12,17 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@bprogress/next', () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock('@/components/notification', () => ({ useAppNotification: () => ({ error: vi.fn() }) }));
 vi.mock('@/features/feature-flags', () => ({ useFlags: () => mocks }));
-vi.mock('@/features/region-world/helpers', () => ({ listStarts: () => [mocks.start] }));
+vi.mock('@/features/region-world/helpers', async (original) => ({
+  ...(await original<object>()),
+  listStarts: () => [mocks.start],
+}));
 vi.mock('@/ui/hooks/use-workspace', () => ({
   useWorkspace: () => ({ virtualLabId: 'lab', projectId: 'project' }),
 }));
-vi.mock('@/ui/segments/explore/browse-link-helpers', () => ({ resolveEntityCount: mocks.count }));
+vi.mock('@/ui/segments/explore/browse-link-helpers', async (original) => ({
+  ...(await original<object>()),
+  resolveEntityCount: mocks.count,
+}));
 vi.mock('@/ui/segments/workflows/config', () => ({
   WORKFLOW_WITHIN_REGION_SEARCH_PARAM: 'within',
   buildWorkflowStartingPageUrl: () => '/workflow',
@@ -28,7 +34,7 @@ import { invalidateEntityListings } from '@/features/data-grid/listing-queries';
 import { useRegionStarts } from '@/features/region-world/hooks/use-region-starts';
 
 function Starts() {
-  const { starts, start } = useRegionStarts({ regionId: 'thalamus' });
+  const { starts, start } = useRegionStarts({ regionId: 'thalamus', hierarchyId: 'mouse' });
   const [{ isStarting, isReady, start: first }] = starts;
   return (
     <button type="button" disabled={isStarting || !isReady} onClick={() => void start(first)}>

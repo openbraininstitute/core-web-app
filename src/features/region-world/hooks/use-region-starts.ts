@@ -2,26 +2,29 @@ import { useRouter } from '@bprogress/next';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 
-import { BrainRegionDirection } from '@/api/entitycore/types/shared/request';
 import { useAppNotification } from '@/components/notification';
-import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { useFlags } from '@/features/feature-flags';
 import { listStarts } from '@/features/region-world/helpers';
+import { regionCountQuery } from '@/features/region-world/hooks/use-region-data';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
-import { resolveEntityCount } from '@/ui/segments/explore/browse-link-helpers';
 import {
   buildWorkflowStartingPageUrl,
   inferWorkflowStartingPageRemoteSchemaBased,
   WORKFLOW_WITHIN_REGION_SEARCH_PARAM,
 } from '@/ui/segments/workflows/config';
-import { keyBuilderRegionWorld } from '@/ui/use-query-keys/region-world';
 import { logError } from '@/utils/logger';
 
 import type { IRegionInput, IRegionStart } from '@/features/region-world/types';
 
 const nameOf = ({ type, filters }: IRegionInput) => JSON.stringify([type, filters ?? null]);
 
-export function useRegionStarts({ regionId }: { regionId: string }) {
+export function useRegionStarts({
+  regionId,
+  hierarchyId,
+}: {
+  regionId: string;
+  hierarchyId: string;
+}) {
   const workspace = useWorkspace();
   const flags = useFlags();
   const router = useRouter();
@@ -39,26 +42,9 @@ export function useRegionStarts({ regionId }: { regionId: string }) {
   );
 
   const counts = useQueries({
-    queries: inputs.map(({ type, filters }) => ({
-      queryKey: keyBuilderRegionWorld.inputs({ workspace, regionId, type, filters }),
-      queryFn: async () =>
-        (await resolveEntityCount({
-          query: {
-            withFacets: false,
-            context: workspace,
-            filters: {
-              ...filters,
-              page: 1,
-              page_size: 0,
-              within_brain_region_brain_region_id: regionId,
-              within_brain_region_direction: BrainRegionDirection.ASCENDANTS_AND_DESCENDANTS,
-            },
-          },
-          entity: getEntityByExtendedType({ type }),
-          extendedType: type,
-        })) ?? 0,
-      staleTime: Infinity,
-    })),
+    queries: inputs.map((input) =>
+      regionCountQuery({ ...workspace, ...input, hierarchyId, brainRegionId: regionId })
+    ),
   });
 
   const countOf = (input: IRegionInput) =>

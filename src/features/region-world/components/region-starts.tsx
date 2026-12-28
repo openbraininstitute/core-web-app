@@ -22,8 +22,16 @@ const stateOf = (shown: TShownStart, place: TPlace) =>
     .with({ count: P.number.positive() }, ({ count }) => `${formatCount(count)} inputs in ${place}`)
     .otherwise(() => 'Inputs could not be counted');
 
-export function RegionStarts({ regionId, place }: { regionId: string; place: TPlace }) {
-  const { starts, start } = useRegionStarts({ regionId });
+export function RegionStarts({
+  regionId,
+  hierarchyId,
+  place,
+}: {
+  regionId: string;
+  hierarchyId: string;
+  place: TPlace;
+}) {
+  const { starts, start } = useRegionStarts({ regionId, hierarchyId });
   const byActivity = groupBy(starts, ({ start: { activity } }) => activity);
 
   return (

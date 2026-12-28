@@ -132,7 +132,7 @@ function RegionContent({
           </motion.div>
           {isSettled && (
             <motion.div variants={item}>
-              <RegionStarts regionId={region.id} place={place} />
+              <RegionStarts regionId={region.id} hierarchyId={hierarchyId} place={place} />
             </motion.div>
           )}
         </>

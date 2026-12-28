@@ -13,6 +13,6 @@ export const keyBuilderRegionWorld = {
   ofType: (type: TExtendedEntitiesTypeDict) => [prefix, type] as const,
   records: ({ workspace, regionId, type }: IRegionKey) =>
     [prefix, type, 'records', { ...workspace, regionId }] as const,
-  inputs: ({ workspace, regionId, type, filters }: IRegionKey & { filters?: object }) =>
-    [prefix, type, 'inputs', { ...workspace, regionId, filters: filters ?? null }] as const,
+  inputs: ({ workspace, regionId, type, filters }: IRegionKey & { filters: object }) =>
+    [prefix, type, 'inputs', { ...workspace, regionId, filters }] as const,
 };

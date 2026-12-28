@@ -5,7 +5,7 @@ import {
   ExtendedEntitiesTypeDict,
   type TExtendedEntitiesTypeDict,
 } from '@/api/entitycore/types/extended-entity-type';
-import { START_ACTIVITIES } from '@/features/region-world/constants';
+import { SAME_RECORDS, START_ACTIVITIES } from '@/features/region-world/constants';
 import {
   BrowseExperimentalDataExtendedTypes,
   DataSectionDataTypeTabsConfig,
@@ -56,10 +56,11 @@ export function listStarts(flags: FeatureFlags): IRegionStart[] {
     })
       .filter(({ disabled, legacy }) => !disabled && !legacy)
       .flatMap((workflow) => {
-        const inputs = workflow.configurationInputs ?? [];
-        return inputs.length > 0
-          ? [{ activity, workflow, inputs: inputs.map(({ type, filters }) => ({ type, filters })) }]
-          : [];
+        const inputs = (workflow.configurationInputs ?? []).map(({ type, filters }) => ({
+          type: SAME_RECORDS[type] ?? type,
+          filters,
+        }));
+        return inputs.length > 0 ? [{ activity, workflow, inputs }] : [];
       })
   );
 }
