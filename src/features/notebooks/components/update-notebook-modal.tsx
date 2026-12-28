@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { capitalize } from 'es-toolkit/compat';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { updateAnalysisNotebookResult } from '@/api/entitycore/queries/analysis-notebook-result';
 import {
   getAnalysisNotebookTemplates,
   updateAnalysisNotebookTemplate,
@@ -27,6 +28,7 @@ import {
 } from '@/api/entitycore/queries/general/contribution';
 import { getRoles } from '@/api/entitycore/queries/general/role';
 import { isNotebook } from '@/api/entitycore/types';
+import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { AssetContentType, AssetLabel } from '@/api/entitycore/types/shared/global';
 import { useAppNotification } from '@/components/notification';
 import { invalidateEntityListings } from '@/features/data-grid/listing-queries';
@@ -316,7 +318,10 @@ export function UpdateNotebookModal({
   // Only notebook templates carry an assignment ID; the modal also opens for notebook results.
   const notebook = isNotebook(record) ? record : null;
   const savedAssignmentId = notebook?.assignment_id ?? '';
-  const savedDescription = notebook?.description ?? '';
+  const isResult = record.type === EntityTypeDict.AnalysisNotebookResult;
+  const detailsEditable = !!notebook || isResult;
+  const savedDescription =
+    'description' in record ? ((record.description as string | null) ?? '') : '';
 
   const [nameInput, setNameInput] = useState(name);
   const [debouncedName, setDebouncedName] = useState(name);
@@ -346,8 +351,8 @@ export function UpdateNotebookModal({
 
   const trimmedName = nameInput.trim();
   const trimmedDescription = descriptionInput.trim();
-  const nameChanged = !!notebook && trimmedName !== name;
-  const descriptionChanged = !!notebook && trimmedDescription !== savedDescription;
+  const nameChanged = detailsEditable && trimmedName !== name;
+  const descriptionChanged = detailsEditable && trimmedDescription !== savedDescription;
 
   const scheduleNameCheck = useDebouncedCallback(
     (value: string) => setDebouncedName(value),
@@ -366,14 +371,14 @@ export function UpdateNotebookModal({
   });
 
   const nameTaken =
-    nameChanged && debouncedName === trimmedName
+    notebook && nameChanged && debouncedName === trimmedName
       ? !!nameMatches?.data.some((nb) => nb.id !== record.id)
       : false;
 
   const nameCheckPending =
-    nameChanged && !!trimmedName && (debouncedName !== trimmedName || nameChecking);
+    !!notebook && nameChanged && !!trimmedName && (debouncedName !== trimmedName || nameChecking);
 
-  const detailsInvalid = !!notebook && (!trimmedName || !trimmedDescription);
+  const detailsInvalid = detailsEditable && (!trimmedName || !trimmedDescription);
 
   const trimmedAssignmentId = assignmentId.trim();
   const assignmentIdChanged = trimmedAssignmentId !== savedAssignmentId;
@@ -526,17 +531,22 @@ export function UpdateNotebookModal({
       }
 
       if (assignmentIdChanged || nameChanged || descriptionChanged) {
+        const detailsPatch = {
+          ...(nameChanged && { name: trimmedName }),
+          ...(descriptionChanged && { description: trimmedDescription }),
+        };
         await runStep('update-details', () =>
-          updateAnalysisNotebookTemplate({
-            id: record.id,
-            payload: {
-              ...(nameChanged && { name: trimmedName }),
-              ...(descriptionChanged && { description: trimmedDescription }),
-              // An empty assignment ID is a 422 server side; `null` is how it is cleared.
-              ...(assignmentIdChanged && { assignment_id: trimmedAssignmentId || null }),
-            },
-            context: ctx,
-          })
+          isResult
+            ? updateAnalysisNotebookResult({ id: record.id, payload: detailsPatch, context: ctx })
+            : updateAnalysisNotebookTemplate({
+                id: record.id,
+                payload: {
+                  ...detailsPatch,
+                  // An empty assignment ID is a 422 server side; `null` is how it is cleared.
+                  ...(assignmentIdChanged && { assignment_id: trimmedAssignmentId || null }),
+                },
+                context: ctx,
+              })
         );
       }
 
@@ -601,7 +611,7 @@ export function UpdateNotebookModal({
       notification.success({ message: 'Notebook updated successfully', placement: 'topRight' });
 
       // Start sync phase if course template
-      if (isCourseTemplate && virtualLabData?.course) {
+      if (notebook && isCourseTemplate && virtualLabData?.course) {
         setSyncProgress({ completed: 0, total: 0 });
         try {
           await syncChildProjects({
@@ -656,12 +666,18 @@ export function UpdateNotebookModal({
     contributionsToRemove.length > 0 ||
     newContributions.length > 0;
 
+  const assetsTouched = assetsToRemove.length > 0 || newAssetFiles.size > 0;
+  const contributionsTouched = contributionsToRemove.length > 0 || newContributions.length > 0;
+
   const hasNotebookAsset =
+    !assetsTouched ||
     visibleAssets.some((a) => a.label === AssetLabel.jupyter_notebook) ||
     newAssetFiles.has('notebook');
 
   const hasAtLeastOneContribution =
-    visibleContributions.length > 0 || newContributions.some((c) => c.agent_id && c.role_id);
+    !contributionsTouched ||
+    visibleContributions.length > 0 ||
+    newContributions.some((c) => c.agent_id && c.role_id);
 
   const conflictBlocksSubmit = (!!conflict && !clearConflict) || conflictCheckPending;
 
@@ -770,7 +786,7 @@ export function UpdateNotebookModal({
                   >
                     Name
                   </label>
-                  {notebook ? (
+                  {detailsEditable ? (
                     <>
                       <Input
                         id={`notebook-name-${record.id}`}
@@ -798,7 +814,7 @@ export function UpdateNotebookModal({
                   )}
                 </div>
 
-                {notebook && (
+                {detailsEditable && (
                   <div>
                     <label
                       htmlFor={`notebook-description-${record.id}`}

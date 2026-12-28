@@ -35,3 +35,7 @@ export type TAnalysisNotebookResultFilter = Partial<
     SharedFilter &
     IlikeSearchFilter
 >;
+
+export type TAnalysisNotebookResultUpdate = Partial<
+  Pick<IAnalysisNotebookResult, 'name' | 'description' | 'lifecycle_status'>
+>;
