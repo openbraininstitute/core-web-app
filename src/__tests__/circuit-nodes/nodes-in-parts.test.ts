@@ -317,6 +317,17 @@ describe('a small circuit', () => {
     expectAll((await visit())[0], 60_000);
     expect(storage.requests).toBe(2);
   });
+
+  it('is not kept where its download was cut, though the storage tells no length', async () => {
+    storage = new FakeStorage(nodesFile({ cells: 60_000 }));
+    storage.tellsLength = false;
+    storage.cutAfter = 512 * KB;
+    await expect(open()).rejects.toThrow('Asset download ended early');
+
+    api = await worker();
+    storage.cutAfter = Number.POSITIVE_INFINITY;
+    expectAll((await visit())[0], 60_000);
+  });
 });
 
 describe('the table and the colours of a large circuit', () => {

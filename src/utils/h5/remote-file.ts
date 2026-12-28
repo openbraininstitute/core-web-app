@@ -206,7 +206,8 @@ export async function fetchStart(
 }
 
 /**
- * The whole of a small file as one response: the start already read, then the rest.
+ * The whole of a small file as one response: the start already read, then the rest. Its length is
+ * the size that the file's header gives, so a download that was cut is noticed.
  *
  * @returns null when the rest cannot be read: the caller then downloads the file whole
  */
@@ -218,10 +219,9 @@ export async function fetchRest(
     return new Response(head, { headers: { 'content-length': String(head.byteLength) } });
   }
   try {
-    const { body, headers } = await fetchRange(link, `${head.byteLength}-`, signal);
-    const total = head.byteLength + Number(headers.get('content-length'));
+    const { body } = await fetchRange(link, `${head.byteLength}-${size - 1}`, signal);
     return new Response(body && joined(head, body), {
-      headers: { 'content-length': String(total) },
+      headers: { 'content-length': String(size) },
     });
   } catch {
     return null;

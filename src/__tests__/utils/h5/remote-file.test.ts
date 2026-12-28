@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { CIRCUIT_H5_CACHE } from '@/utils/h5/caches';
 import { HDF5_SIGNATURE, RemoteReadError } from '@/utils/h5/download';
-import { fetchStart, RemoteFile } from '@/utils/h5/remote-file';
+import { fetchRest, fetchStart, RemoteFile } from '@/utils/h5/remote-file';
 
 import { FakeCacheStorage } from '../fake-caches';
 import { ASSET_URL, FakeStorage } from './fake-storage';
@@ -97,6 +97,34 @@ describe('the first answer', () => {
   it('is of no use where it is shorter than asked', async () => {
     storage = new FakeStorage(bytes.slice(0, 1000));
     expect(await start()).toBeNull();
+  });
+});
+
+describe('the rest of a small file', () => {
+  const whole = async () => {
+    const started = await start(SIZE);
+    const response = started && (await fetchRest(started, new AbortController().signal));
+    if (!response) throw new Error('not read');
+    return {
+      declared: Number(response.headers.get('content-length')),
+      body: new Uint8Array(await response.arrayBuffer()),
+    };
+  };
+
+  it('has the length that the file gives, also where the storage tells none', async () => {
+    storage.tellsLength = false;
+    const { declared, body } = await whole();
+    expect(declared).toBe(SIZE);
+    expect(body).toEqual(bytes);
+  });
+
+  it('ends where the file says it ends', async () => {
+    const longer = new Uint8Array(SIZE + 1000);
+    longer.set(bytes);
+    storage = new FakeStorage(longer);
+    const { declared, body } = await whole();
+    expect(declared).toBe(SIZE);
+    expect(body).toEqual(bytes);
   });
 });
 

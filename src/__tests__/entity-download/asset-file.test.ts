@@ -54,14 +54,19 @@ describe('GET /api/entity-download/file', () => {
     });
   });
 
-  it('passes on a file or an error that comes without an address', async () => {
-    stubFetch(() => new Response('1 1 0 0 0 1 -1', { headers: { 'content-type': 'app/swc' } }));
-    const file = await callRoute(assetFileUrl(FILE));
-    expect(await file.text()).toBe('1 1 0 0 0 1 -1');
-    expect(file.headers.get('content-type')).toBe('app/swc');
+  it.each([
+    ['an error', 403, 403],
+    ['a file instead of an address', 200, 502],
+  ])('sends no content where entitycore gives %s', async (_name, given, status) => {
+    const cancel = vi.fn();
+    stubFetch(() => new Response(new ReadableStream({ cancel }), { status: given }));
 
-    stubFetch(() => new Response('no', { status: 403 }));
-    expect((await callRoute(assetFileUrl(FILE))).status).toBe(403);
+    const response = await callRoute(assetFileUrl(FILE));
+
+    expect(response.status).toBe(status);
+    expect(response.body).toBeNull();
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    expect(cancel).toHaveBeenCalled();
   });
 
   it('refuses ids that are not ids, without asking entitycore', async () => {

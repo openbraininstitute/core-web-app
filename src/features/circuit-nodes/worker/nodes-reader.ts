@@ -37,6 +37,7 @@ type TOpenOptions = {
   onProgress?: TProgressHandler;
   request: TDownloadRequestBuilder;
   waiting: ReadonlySet<TPositionsHandler>;
+  inParts?: boolean;
 };
 
 type TRemote = { file: RemoteFile; columns: RemoteColumns; staged: StagedPositions | null };
@@ -75,14 +76,11 @@ export class NodesReader {
    *
    * @param options.request - gives a new download link when the current one has ended
    * @param options.waiting - the views that asked for positions before the file was open
-   * @param inParts - false to download the file whole
+   * @param options.inParts - false to download the file whole
    * @throws when the file cannot be read, or a part fails after some positions were given
    */
-  static async open(
-    asked: OpenRequest,
-    options: TOpenOptions,
-    inParts = true
-  ): Promise<NodesReader> {
+  static async open(asked: OpenRequest, options: TOpenOptions): Promise<NodesReader> {
+    const { inParts = true } = options;
     const { filename, remote } = await openInFS({
       url: asked.url,
       headers: asked.headers,
@@ -126,7 +124,7 @@ export class NodesReader {
       if (remote.restored) await remote.forget();
       const again = remote.restored || error instanceof RemoteReadError;
       if (!again || given.size > 0) throw error;
-      return NodesReader.open(asked, options, remote.restored);
+      return NodesReader.open(asked, { ...options, inParts: remote.restored });
     }
   }
 

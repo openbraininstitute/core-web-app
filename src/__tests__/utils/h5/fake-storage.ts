@@ -45,6 +45,8 @@ export class FakeStorage {
   downloads = 0;
   links = 0;
   takesRanges = true;
+  tellsLength = true;
+  cutAfter = Number.POSITIVE_INFINITY;
   linksEnded = 0;
   fail: (range: TRange) => number | null = () => null;
   gate: Promise<void> = Promise.resolve();
@@ -130,11 +132,11 @@ export class FakeStorage {
     await this.gate;
     init?.signal?.throwIfAborted();
     const status = this.statusOf(url, range);
-    return status === 206
-      ? new Response(streamOf(this.slice(range), init?.signal), {
-          status,
-          headers: { 'content-length': String(this.slice(range).byteLength) },
-        })
-      : new Response('', { status });
+    if (status !== 206) return new Response('', { status });
+    const asked = this.slice(range);
+    return new Response(streamOf(asked.subarray(0, this.cutAfter), init?.signal), {
+      status,
+      headers: this.tellsLength ? { 'content-length': String(asked.byteLength) } : {},
+    });
   }
 }

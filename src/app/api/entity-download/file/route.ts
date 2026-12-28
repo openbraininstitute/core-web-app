@@ -9,6 +9,7 @@
  * GET /api/entity-download/file?entityType=cell_morphology&entityId=<id>&assetId=<id>
  * // 307: go to the link of the file
  * // 400: something in the address is wrong
+ * // 403, 404...: entitycore said no
  */
 
 import { type NextRequest, NextResponse } from 'next/server';
@@ -31,7 +32,8 @@ const NOT_KEPT = { 'Cache-Control': 'private, no-store' };
  * Sends the browser to the temporary address that entitycore gives for the file of an asset. The
  * browser then reads the file from the storage, not through this server.
  *
- * @returns 307 to that address, 400 when the query is not valid, else entitycore's own answer
+ * @returns 307 to that address, 400 when the query is not valid, else the status of entitycore's
+ * error, or 502 when it gave no address. Never the content of a file
  */
 export async function GET(request: NextRequest) {
   const query = querySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
@@ -51,11 +53,6 @@ export async function GET(request: NextRequest) {
   const address = response.headers.get('location');
   if (address) return NextResponse.redirect(address, { status: 307, headers: NOT_KEPT });
 
-  return new Response(response.body, {
-    status: response.status,
-    headers: {
-      ...NOT_KEPT,
-      'Content-Type': response.headers.get('content-type') ?? 'application/octet-stream',
-    },
-  });
+  await response.body?.cancel();
+  return new Response(null, { status: response.ok ? 502 : response.status, headers: NOT_KEPT });
 }
