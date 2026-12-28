@@ -28,6 +28,7 @@ import {
   SHEET_GUESS_PX,
   SHEET_PAD_PX,
 } from '@/features/logbook/constants';
+import { focusPageEdge } from '@/features/logbook/editor/page-edges';
 import { LinesSkeleton, PageSkeleton } from '@/features/logbook/elements/skeletons';
 import { Latest } from '@/features/logbook/helpers';
 import { usePageEditNotice } from '@/features/logbook/hooks/use-page-edit-notice';
@@ -237,7 +238,7 @@ export function LogView(props: ILogViewProps) {
     const pending = pendingFocus.current;
     if (pending?.pageId !== pageId) return;
     pendingFocus.current = null;
-    editor.commands.focus(pending.at);
+    focusPageEdge(editor, pending.at);
   }, []);
   const onEdge = useCallback(
     (pageId: string, edge: TPageEdge): boolean => {
@@ -247,7 +248,7 @@ export function LogView(props: ILogViewProps) {
       if (at < 0 || isNil(next)) return false;
       const where = edge === PageEdge.After ? CaretAt.Start : CaretAt.End;
       const editor = editors.current.get(next);
-      if (isNotNil(editor)) editor.commands.focus(where);
+      if (isNotNil(editor)) focusPageEdge(editor, where);
       else {
         pendingFocus.current = { pageId: next, at: where };
         watch.scrollTo(next);

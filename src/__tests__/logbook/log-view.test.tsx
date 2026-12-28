@@ -99,7 +99,7 @@ vi.mock('@/features/logbook/log/log-page', async () => {
       const { page, onEditor } = props;
       useEffect(() => {
         if (state.unready.has(page.id)) return;
-        onEditor(page.id, { commands: { focus: () => true } } as unknown as Editor);
+        onEditor(page.id, { commands: { focus: () => true }, state: {} } as unknown as Editor);
         return () => onEditor(page.id, null);
       }, [page.id, onEditor]);
       return (
@@ -410,7 +410,7 @@ test('an arrow at the edge of a page moves the caret into the page beside it', a
   near(['main', true], ['a', true]);
   await screen.findByTestId('view-a');
   const focus = vi.fn();
-  act(() => propsOf('a').onEditor('a', { commands: { focus } } as unknown as Editor));
+  act(() => propsOf('a').onEditor('a', { commands: { focus }, state: {} } as unknown as Editor));
 
   expect(propsOf('main').onEdge('main', PageEdge.After)).toBe(true);
   expect(focus).toHaveBeenLastCalledWith('start');
