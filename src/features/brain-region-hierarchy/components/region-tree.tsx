@@ -1,4 +1,5 @@
 import { RiArrowRightSLine } from '@remixicon/react';
+import { match } from 'ts-pattern';
 
 import { normalizeBrainRegionName } from '@/features/brain-region-hierarchy/helpers';
 import { childrenShown, regionRowId } from '@/features/brain-region-hierarchy/region-tree';
@@ -45,7 +46,7 @@ function RegionBranch({
 }: IRegionTreeProps & { region: ITreeRegion; level: number }) {
   const { id, found, shapeless, selectedId, activeId, isOpen, onToggle, onPoint, onChoose } = tree;
   const name = normalizeBrainRegionName(region.name);
-  const match = found?.matches.get(region.id);
+  const hit = found?.matches.get(region.id);
   const isSelected = region.id === selectedId;
   const isActive = region.id === activeId;
   const hasChildren = region.children.length > 0;
@@ -62,20 +63,15 @@ function RegionBranch({
       aria-selected={isSelected}
       aria-expanded={hasChildren ? isExpanded : undefined}
       data-testid={`region-tree-item-${region.id}`}
-      data-match={!!match || undefined}
+      data-match={!!hit || undefined}
     >
-      <div
-        data-row
-        className={cn(
-          'flex min-h-(--branch-row) items-start rounded-[calc(var(--branch-row)/2)] bg-(--brain-pane) pr-1 text-(--brain-ink) shadow-xs transition-colors duration-100',
-          isSelected
-            ? 'bg-(--brain-ink) text-(--brain-pane)'
-            : 'hover:bg-[color-mix(in_oklab,var(--brain-ink)_6%,var(--brain-pane))]',
-          isActive &&
-            !isSelected &&
-            'bg-[color-mix(in_oklab,var(--brain-ink)_12%,var(--brain-pane))] hover:bg-[color-mix(in_oklab,var(--brain-ink)_12%,var(--brain-pane))]'
+      <div data-row className="relative flex min-h-(--branch-row) items-start text-(--brain-ink)">
+        {isExpanded && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-[calc((var(--branch-row)+var(--branch-dot))/2+2px)] bottom-0 left-[calc(var(--branch-dot)/2)] border-l border-(--branch-line)"
+          />
         )}
-      >
         <Button
           type="button"
           variant="icon"
@@ -83,27 +79,42 @@ function RegionBranch({
           title={isShapeless ? `${name}. ${NO_SHAPE}` : name}
           onPointerMove={() => onPoint(region.id)}
           onClick={() => onChoose(region)}
-          className="h-auto min-h-(--branch-row) min-w-0 flex-1 items-baseline justify-start gap-2.5 rounded-[inherit] px-3 py-[calc((var(--branch-row)-1.375em)/2)] text-left whitespace-normal"
+          className="group/region h-auto min-w-0 flex-1 items-start justify-start gap-1 rounded-none p-0 text-left whitespace-normal"
         >
           <span
             aria-hidden
-            className={cn('size-2.5 shrink-0 rounded-full', isShapeless && 'opacity-40')}
+            className={cn(
+              'mt-[calc((var(--branch-row)-var(--branch-dot))/2)] size-(--branch-dot) shrink-0 rounded-full inset-ring inset-ring-(--brain-ink)/15',
+              isShapeless && 'opacity-40'
+            )}
             style={{ backgroundColor: region.color }}
           />
           <span
             className={cn(
-              'min-w-0 text-sm leading-snug text-pretty wrap-anywhere',
-              found && !match ? 'font-normal opacity-75' : 'font-semibold',
-              isShapeless && 'opacity-75'
+              'min-w-0 flex-1 rounded-md px-1.5 py-[calc((var(--branch-row)-1.375em)/2)] text-sm leading-snug transition-colors duration-100',
+              'group-hover/region:bg-(--brain-ink)/6',
+              isSelected && 'bg-(--brain-ink)/8 group-hover/region:bg-(--brain-ink)/8',
+              isActive && 'bg-(--brain-ink)/14 group-hover/region:bg-(--brain-ink)/14'
             )}
           >
-            <Marked text={name} ranges={match?.name} />
-          </span>
-          {region.acronym !== region.name && region.acronym.length <= LONGEST_ACRONYM && (
-            <span className="ml-auto shrink-0 pl-2 text-xs font-normal opacity-75">
-              <Marked text={region.acronym} ranges={match?.acronym} />
+            <span
+              className={cn(
+                'block text-pretty wrap-anywhere',
+                match({ isSelected, isOnTheWay: !!found && !hit })
+                  .with({ isSelected: true }, () => 'font-bold')
+                  .with({ isOnTheWay: true }, () => 'font-normal opacity-75')
+                  .otherwise(() => 'font-medium'),
+                isShapeless && 'opacity-75'
+              )}
+            >
+              <Marked text={name} ranges={hit?.name} />
+              {region.acronym !== region.name && region.acronym.length <= LONGEST_ACRONYM && (
+                <span className="ml-2 text-xs font-normal whitespace-nowrap opacity-75">
+                  <Marked text={region.acronym} ranges={hit?.acronym} />
+                </span>
+              )}
             </span>
-          )}
+          </span>
         </Button>
         {hasChildren && (
           <Button
@@ -112,11 +123,11 @@ function RegionBranch({
             tabIndex={-1}
             aria-label={isExpanded ? `Close ${name}` : `Open ${name}`}
             onClick={() => onToggle(region.id)}
-            className="mt-1 size-7 rounded-full p-0! hover:bg-current/10"
+            className="mt-[calc((var(--branch-row)-1.5rem)/2)] ml-0.5 size-6 rounded-full p-0! hover:bg-current/10"
           >
             <RiArrowRightSLine
               className={cn(
-                'size-5 transition-transform duration-200 ease-out-expo motion-reduce:transition-none',
+                'size-4.5 transition-transform duration-200 ease-out-expo motion-reduce:transition-none',
                 isExpanded && 'rotate-90'
               )}
             />
@@ -125,10 +136,7 @@ function RegionBranch({
       </div>
       {isExpanded && (
         // biome-ignore lint/a11y/useSemanticElements: a tree's nested list is a group
-        <ul
-          role="group"
-          className="flex flex-col gap-(--branch-gap) pt-(--branch-gap) pl-[calc(var(--branch-indent)+0.5rem)]"
-        >
+        <ul role="group" className="flex flex-col gap-(--branch-gap) pl-4">
           {childrenShown(region, found).map((child) => (
             <RegionBranch key={child.id} {...tree} region={child} level={level + 1} />
           ))}
@@ -145,7 +153,7 @@ export function RegionTree(props: IRegionTreeProps) {
       role="tree"
       aria-label="Brain regions"
       data-testid="region-tree"
-      className="[--branch-gap:--spacing(1)] [--branch-indent:--spacing(2.5)] [--branch-line:color-mix(in_oklab,var(--brain-ink)_25%,var(--brain-pane))] [--branch-row:--spacing(9)]"
+      className="[--branch-curve:--spacing(1.5)] [--branch-dot:--spacing(2)] [--branch-end:--spacing(0.75)] [--branch-gap:0px] [--branch-indent:--spacing(3)] [--branch-line:color-mix(in_oklab,var(--brain-ink)_35%,var(--brain-pane))] [--branch-row:--spacing(8)]"
     >
       <RegionBranch {...props} region={props.root} level={1} />
     </div>

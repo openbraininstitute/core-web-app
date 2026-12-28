@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   childrenShown,
+  openAtFirst,
   pathTo,
   regionsShown,
   searchRegions,
@@ -65,9 +66,43 @@ describe('searchRegions', () => {
     expect(marked('temperal', 'superior temporal gyrus')).toEqual(['temporal']);
   });
 
-  it('waits for two letters, and tells when nothing matches', () => {
-    expect(searchRegions(root, ' t ')).toBeNull();
+  it('searches from the first letter, by the start of a word', () => {
+    expect(found('h').sort()).toEqual(['Hippocampal region', 'Hypothalamus']);
+    expect(found('4')).toEqual(['Barrel field, layer 4']);
+  });
+
+  it('keeps only the regions that hold the words, once any does', () => {
+    expect(found('thalamus').sort()).toEqual(['Hypothalamus', 'Thalamus']);
+    expect(found('temporal').sort()).toEqual([
+      'Temporal-to-Parietal (GapMap)',
+      'superior temporal gyrus',
+      'temporal lobe',
+    ]);
+  });
+
+  it('takes no typing mistake in a short word, nor one that starts inside a word', () => {
+    expect(found('intr')).toEqual([]);
+    expect(found('amporal')).toEqual([]);
+  });
+
+  it('has nothing to search without a word, and tells when nothing matches', () => {
+    expect(searchRegions(root, '  ')).toBeNull();
     expect(searchRegions(root, 'xyzq')?.matches.size).toBe(0);
+  });
+});
+
+describe('openAtFirst', () => {
+  it('opens the levels that stay easy to look over', () => {
+    expect(openAtFirst(root)).toContain('temporal lobe');
+    const wide = region('root', 'root', [
+      region('few', 'F', [region('child', 'C')]),
+      region(
+        'many',
+        'M',
+        Array.from({ length: 60 }, (_, i) => region(`m${i}`, `m${i}`))
+      ),
+    ]);
+    expect([...openAtFirst(wide)]).toEqual(['root']);
   });
 });
 

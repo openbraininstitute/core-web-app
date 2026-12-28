@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 
 const PREVIEW_AFTER_MS = 320;
 
-/** Shows a region in the brain once the choice rests on it. `regionId` is the one reached with the keyboard. */
+/** Shows a region in the brain once the choice rests on it. `regionId` is the one reached by typing or with the arrows; without it the brain goes back to the selected region. */
 export function useRegionPreview({
   regionId,
   shapeless,
@@ -27,7 +27,10 @@ export function useRegionPreview({
     (id: string) => {
       if (waiting.current?.id === id) return;
       stopPreview();
-      if (shapeless.has(id)) return;
+      if (shapeless.has(id)) {
+        latest.current?.(null);
+        return;
+      }
       const timer = setTimeout(() => latest.current?.(id), PREVIEW_AFTER_MS);
       waiting.current = { id, timer };
     },
@@ -36,6 +39,7 @@ export function useRegionPreview({
 
   useEffect(() => {
     if (regionId) previewSoon(regionId);
+    else latest.current?.(null);
     return stopPreview;
   }, [regionId, previewSoon, stopPreview]);
 

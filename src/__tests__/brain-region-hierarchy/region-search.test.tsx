@@ -89,6 +89,37 @@ describe('RegionSearch', () => {
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
 
+  it('leaves nothing of a search once its text is deleted', () => {
+    vi.useFakeTimers();
+    act(() => box().focus());
+    const all = names();
+    type('thal');
+    act(() => vi.runAllTimers());
+    expect(names()).toEqual(['Whole brain', 'Thalamus']);
+    expect(spies.onPreview).toHaveBeenLastCalledWith('TH');
+
+    type('');
+    act(() => vi.runAllTimers());
+    expect(names()).toEqual(all);
+    expect(spies.onPreview).toHaveBeenLastCalledWith(null);
+    expect(activeName()).toBeUndefined();
+    press('ArrowDown');
+    expect(activeName()).toBe('Whole brain');
+    vi.useRealTimers();
+  });
+
+  it('shows the selected region again for a match without a shape', () => {
+    vi.useFakeTimers();
+    act(() => box().focus());
+    type('thal');
+    act(() => vi.runAllTimers());
+    type('occip');
+    act(() => vi.runAllTimers());
+    expect(activeName()).toBe('Occipital lobe');
+    expect(spies.onPreview).toHaveBeenLastCalledWith(null);
+    vi.useRealTimers();
+  });
+
   it('chooses with the keyboard, then closes', () => {
     act(() => box().focus());
     press('ArrowDown');
@@ -106,7 +137,7 @@ describe('RegionSearch', () => {
     point('Thalamus');
     point('Cerebral cortex');
     act(() => vi.runAllTimers());
-    expect(spies.onPreview.mock.calls).toEqual([['CX']]);
+    expect(spies.onPreview.mock.calls.filter(([id]) => id)).toEqual([['CX']]);
     vi.useRealTimers();
   });
 

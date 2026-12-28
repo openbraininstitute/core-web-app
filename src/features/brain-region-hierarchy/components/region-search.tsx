@@ -2,13 +2,19 @@
 
 import { LoadingOutlined, SearchOutlined } from '@ant-design/icons';
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { match } from 'ts-pattern';
+import { match, P } from 'ts-pattern';
 
-import { CONTROL_TITLE, CONTROL_VALUE, GLASS_PANEL } from '@/features/brain-atlas-viewer/constants';
+import {
+  CONTROL_TITLE,
+  CONTROL_VALUE,
+  GLASS_PANEL,
+  WHOLE_BRAIN_COLOR,
+} from '@/features/brain-atlas-viewer/constants';
 import { RegionTree } from '@/features/brain-region-hierarchy/components/region-tree';
 import { normalizeBrainRegionName } from '@/features/brain-region-hierarchy/helpers';
 import { useRegionPreview } from '@/features/brain-region-hierarchy/hooks/use-region-preview';
 import {
+  openAtFirst,
   pathTo,
   regionRowId,
   regionsShown,
@@ -24,6 +30,7 @@ import type { ITreeRegion } from '@/features/brain-region-hierarchy/types';
 const FOCUS_KEY = '/';
 const TITLE = 'Brain region';
 const PLACEHOLDER = 'Find a brain region';
+const VIEW_EDGE = { top: 12, right: 12, bottom: 24, left: 12 };
 const WHOLE_BRAIN = 'Whole brain';
 
 const isTyping = (target: EventTarget | null) =>
@@ -66,24 +73,34 @@ export function RegionSearch({
   const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
 
   const root = useMemo(
-    () => (isInline ? tree : { ...tree, name: WHOLE_BRAIN, acronym: WHOLE_BRAIN }),
+    () => ({
+      ...tree,
+      ...(!isInline && { name: WHOLE_BRAIN, acronym: WHOLE_BRAIN }),
+      color: WHOLE_BRAIN_COLOR,
+    }),
     [isInline, tree]
   );
   const text = typed ?? '';
-  const query = useDeferredValue(text);
-  const found = useMemo(() => searchRegions(root, query), [root, query]);
+  const asked = useDeferredValue(typed);
+  const found = useMemo(() => searchRegions(root, asked ?? ''), [root, asked]);
+  const atFirst = useMemo(() => openAtFirst(root), [root]);
+  const isCleared = asked === '';
   const path = pathTo(root, selectedId) ?? [root];
-  const onTheWay = new Set(path.map(({ id }) => id));
+  const opened = isCleared ? atFirst : new Set([...atFirst, ...path.map(({ id }) => id)]);
   const selectedName = normalizeBrainRegionName(path.at(-1)?.name ?? '');
   const isListed = isInline || isFocused;
   const isOpen = (regionId: string) =>
-    (found ? found.open.has(regionId) : onTheWay.has(regionId)) !== flipped.has(regionId);
+    (found ? found.open : opened).has(regionId) !== flipped.has(regionId);
 
   const rows = isListed ? regionsShown(root, found, isOpen) : [];
   const steps = found
     ? rows.filter(({ id }) => found.matches.has(id) || !found.parents.has(id))
     : rows;
-  const activeId = steppedId ?? (found ? found.best : selectedId);
+  const firstId = match({ found, isCleared })
+    .with({ found: P.nonNullable }, ({ found: { best } }) => best)
+    .with({ isCleared: true }, () => undefined)
+    .otherwise(() => selectedId);
+  const activeId = steppedId ?? firstId;
   const isMissing = !!found && found.matches.size === 0;
 
   const { previewSoon, stopPreview } = useRegionPreview({
@@ -93,13 +110,13 @@ export function RegionSearch({
   });
 
   useEffect(() => {
-    const firstId = found ? found.best : selectedId;
-    if (!isListed || !firstId) return;
+    if (!isListed) return;
+    const topId = (found ? found.best : !isCleared && selectedId) || root.id;
     const frame = requestAnimationFrame(() => {
-      rowOf(treeId, firstId)?.scrollIntoView({ block: 'center' });
+      rowOf(treeId, topId)?.scrollIntoView({ block: 'center' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [isListed, found, selectedId, treeId]);
+  }, [isListed, found, isCleared, selectedId, root.id, treeId]);
 
   useEffect(() => {
     if (isInline) return;
@@ -141,7 +158,7 @@ export function RegionSearch({
 
   const step = (by: number) => {
     const at = steps.findIndex(({ id }) => id === activeId);
-    const next = steps.at((at + by + steps.length) % steps.length);
+    const next = steps.at(at < 0 && by < 0 ? -1 : (at + by) % steps.length);
     if (!next) return;
     setSteppedId(next.id);
     rowOf(treeId, next.id)?.scrollIntoView({ block: 'nearest' });
@@ -243,7 +260,7 @@ export function RegionSearch({
   );
 
   const list = isMissing ? (
-    <p className="px-3 py-2 text-sm text-(--brain-ink)/80">No region matches “{query.trim()}”.</p>
+    <p className="px-3 py-2 text-sm text-(--brain-ink)/80">No region matches “{asked?.trim()}”.</p>
   ) : (
     <RegionTree
       id={treeId}
@@ -277,14 +294,14 @@ export function RegionSearch({
       <PopoverContent
         align="start"
         sideOffset={8}
-        collisionPadding={12}
+        collisionPadding={VIEW_EDGE}
         data-testid="brain-region-search-panel"
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onMouseDown={(event) => event.preventDefault()}
         className={cn(
           GLASS_PANEL,
-          'secondary-scrollbar [&::-webkit-scrollbar-track]:bg-transparent! z-[10000] max-h-(--radix-popover-content-available-height) w-124 max-w-[calc(100vw-2rem)] overflow-y-auto bg-(--brain-pane)/85 p-2 text-(--brain-ink) transition-[opacity,translate] duration-200 ease-out-expo starting:-translate-y-1 starting:opacity-0',
+          'secondary-scrollbar [&::-webkit-scrollbar-track]:bg-transparent! z-[10000] max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) overflow-y-auto bg-(--brain-pane)/90 p-2.5 text-(--brain-ink) transition-[opacity,translate] duration-200 ease-out-expo starting:-translate-y-1 starting:opacity-0',
           panelClassName
         )}
       >

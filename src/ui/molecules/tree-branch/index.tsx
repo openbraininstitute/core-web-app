@@ -4,7 +4,10 @@ import type { ComponentProps } from 'react';
 
 const LINE = 'pointer-events-none absolute border-(--branch-line,var(--color-gray-200))';
 
-/** A tree's `<li>` with the line to its parent. The list sets `--branch-row`, `--branch-gap` and `--branch-indent`. */
+/**
+ * A tree's `<li>` with the line to its parent. The list sets `--branch-row`, `--branch-gap` and `--branch-indent`,
+ * and can set `--branch-end` (the space between the line and the item) and `--branch-curve`.
+ */
 export function TreeBranch({ className, children, ...props }: ComponentProps<'li'>) {
   return (
     <li
@@ -27,7 +30,7 @@ export function TreeBranch({ className, children, ...props }: ComponentProps<'li
         aria-hidden
         className={cn(
           LINE,
-          'top-[calc(var(--branch-row)/2-0.75rem)] left-[calc(-1*var(--branch-indent))] h-3 w-[calc(var(--branch-indent)-0.25rem)] rounded-bl-xl border-b border-l'
+          'top-[calc(var(--branch-row)/2-0.75rem)] left-[calc(-1*var(--branch-indent))] h-3 w-[calc(var(--branch-indent)-var(--branch-end,0.25rem))] rounded-bl-(--branch-curve,var(--radius-xl)) border-b border-l'
         )}
       />
       {children}
