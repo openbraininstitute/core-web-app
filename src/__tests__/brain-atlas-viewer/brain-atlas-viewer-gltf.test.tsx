@@ -100,13 +100,17 @@ describe('BrainAtlasViewerGltf', () => {
     expect(drawn().regionId).toBe(root.id);
   });
 
-  it('keeps a pinch on the brain from zooming the page', () => {
-    show(false);
+  it('keeps a pinch on the brain from zooming the page, until the brain goes away', () => {
+    const { unmount } = show(false);
     const canvas = drawn().containerRef.current;
     expect(fireEvent.wheel(canvas, { ctrlKey: true })).toBe(false);
     expect(fireEvent.wheel(canvas)).toBe(true);
     for (const gesture of ['gesturestart', 'gesturechange', 'gestureend']) {
       expect(fireEvent(canvas, new Event(gesture, { cancelable: true }))).toBe(false);
     }
+
+    unmount();
+    expect(fireEvent.wheel(canvas, { ctrlKey: true })).toBe(true);
+    expect(fireEvent(canvas, new Event('gesturestart', { cancelable: true }))).toBe(true);
   });
 });

@@ -12,13 +12,10 @@ export function usePinchGuard(containerRef: RefObject<HTMLElement | null>) {
     };
     const stopGesture = (event: Event) => event.preventDefault();
 
-    element.addEventListener('wheel', stopPinch, { passive: false });
-    for (const gesture of GESTURES) {
-      element.addEventListener(gesture, stopGesture, { passive: false });
-    }
-    return () => {
-      element.removeEventListener('wheel', stopPinch);
-      for (const gesture of GESTURES) element.removeEventListener(gesture, stopGesture);
-    };
+    const listening = new AbortController();
+    const options = { passive: false, signal: listening.signal };
+    element.addEventListener('wheel', stopPinch, options);
+    for (const gesture of GESTURES) element.addEventListener(gesture, stopGesture, options);
+    return () => listening.abort();
   }, [containerRef]);
 }
