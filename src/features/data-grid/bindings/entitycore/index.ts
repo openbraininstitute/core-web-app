@@ -1,6 +1,6 @@
 export { buildCellRenderers } from './cell-renderers';
 export * as entityColumns from './columns/catalog';
-export { createEntitycorePagedDataSource } from './data-source.paged';
+export { createEntitycorePagedDataSource, reportRefusedFacetExclude } from './data-source.paged';
 export {
   buildColumnLookup,
   facetExcludeParams,

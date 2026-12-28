@@ -1,3 +1,6 @@
+import { captureException } from '@sentry/nextjs';
+
+import { ApiError } from '@/api/error';
 import { FACETS_ONLY_PAGE } from '@/constants';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import {
@@ -51,6 +54,20 @@ export function serializeEntitycoreQuery<Row>(
   return serializeQuery(query, schema, { searchMode: ilike ? 'ilike' : 'plain', workspace });
 }
 
+/** Reports to Sentry a facets request that entitycore refused because of its `facet_exclude`. */
+export function reportRefusedFacetExclude(
+  error: unknown,
+  exclude: TEntitycoreParams,
+  dataType: string
+): void {
+  const refused = error instanceof ApiError && error.cause?.status === 422;
+  if (!refused || !('facet_exclude' in exclude)) return;
+  captureException(error, {
+    tags: { section: 'data-grid', type: 'facet-exclude-refused', dataType },
+    extra: { facetExclude: exclude.facet_exclude, details: error.cause?.details },
+  });
+}
+
 /**
  * The default {@link IGridDataSource}: one server page per request, delegating to the
  * entity's domain config (`api.query.list`), which owns endpoint, `narrowFilters`,
@@ -89,14 +106,14 @@ export function createEntitycorePagedDataSource<Row>(
   const fetchFacets = async (query: IGridQuery): Promise<TFacets | undefined> => {
     // Same filters as the rows, but each facet leaves out its own pick; no rows, only buckets.
     const params = paramsFor(query);
+    const exclude = facetExcludeParams(query, schema, params, { workspace: context });
     const res = await run({
-      filters: {
-        ...params,
-        ...facetExcludeParams(query, schema, params, { workspace: context }),
-        ...FACETS_ONLY_PAGE,
-      },
+      filters: { ...params, ...exclude, ...FACETS_ONLY_PAGE },
       withFacets: true,
       context,
+    }).catch((error: unknown) => {
+      reportRefusedFacetExclude(error, exclude, dataType);
+      throw error;
     });
     return res?.facets as TFacets | undefined;
   };

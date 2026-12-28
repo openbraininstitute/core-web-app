@@ -1,6 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { captureException } from '@sentry/nextjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import { ApiError } from '@/api/error';
 import { createEntitycorePagedDataSource } from '@/features/data-grid/bindings/entitycore/data-source.paged';
 import { cellMorphologySchema } from '@/features/data-grid/bindings/entitycore/schemas/cell-morphology';
 import { FilterOptionsKind, FilterValueKind, OperatorId } from '@/features/data-grid/core';
@@ -12,6 +14,8 @@ import type { IGridQuery } from '@/features/data-grid/core';
  * Rows and facets ride separate requests: faceting the whole filtered set costs far
  * more than one page, so a combined request makes the table wait on it.
  */
+
+vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 
 const WORKSPACE = { virtualLabId: 'vl', projectId: 'pr' };
 
@@ -162,5 +166,51 @@ describe('entitycore paged source — rows and facets are separate requests', ()
   it('offers no facets fetch at all when the host supplies its own', async () => {
     const { source } = makeSource({ withFacets: false });
     expect(source.fetchFacets).toBeUndefined();
+  });
+});
+
+describe('entitycore paged source — a refused facet_exclude', () => {
+  const SPECIES_PICK = {
+    species: {
+      columnId: 'species',
+      operator: OperatorId.In,
+      value: { kind: FilterValueKind.Set, values: ['Mus musculus'] },
+    },
+  };
+
+  beforeEach(() => vi.mocked(captureException).mockClear());
+
+  it('reports a 422 to Sentry and still fails, so the pickers say they could not load', async () => {
+    const { source, listQueryFn } = makeSource();
+    const refused = new ApiError('refused', {
+      status: 422,
+      details: { invalid_values: ['subject__species__name__in'] },
+    });
+    listQueryFn.mockRejectedValueOnce(refused);
+
+    await expect(source.fetchFacets?.(query({ filters: SPECIES_PICK }))).rejects.toBe(refused);
+    expect(listQueryFn).toHaveBeenCalledTimes(1);
+    expect(captureException).toHaveBeenCalledWith(
+      refused,
+      expect.objectContaining({
+        extra: expect.objectContaining({ facetExclude: ['subject__species__name__in'] }),
+      })
+    );
+  });
+
+  it('does not report a failure that is not a 422', async () => {
+    const { source, listQueryFn } = makeSource();
+    listQueryFn.mockRejectedValueOnce(new ApiError('down', { status: 500 }));
+
+    await expect(source.fetchFacets?.(query({ filters: SPECIES_PICK }))).rejects.toThrow('down');
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it('does not report a 422 on a request without facet_exclude', async () => {
+    const { source, listQueryFn } = makeSource();
+    listQueryFn.mockRejectedValueOnce(new ApiError('refused', { status: 422 }));
+
+    await expect(source.fetchFacets?.(query())).rejects.toThrow('refused');
+    expect(captureException).not.toHaveBeenCalled();
   });
 });
