@@ -70,7 +70,7 @@ export class StagedPositions {
   private readonly rows: readonly TRowRange[][];
   private readonly ranges: readonly TByteRange[][];
   private readonly loads: (Promise<void> | undefined)[] = [];
-  private readonly positions: Float32Array<ArrayBuffer>;
+  private positions: Float32Array<ArrayBuffer> | null = null;
   private read = 0;
   private placed = 0;
 
@@ -88,7 +88,6 @@ export class StagedPositions {
     this.rows = rows;
     this.ranges = ranges;
     this.steps = rows.length;
-    this.positions = new Float32Array(this.count * columns.length).fill(Number.NaN);
   }
 
   /**
@@ -162,15 +161,18 @@ export class StagedPositions {
 
   /**
    * The positions known after the first `steps` steps, which must be in memory. A cell that is not
-   * in yet has NaN for its position, and `missing` counts those cells.
+   * in yet has NaN for its position, and `missing` counts those cells. The first call makes the
+   * array of all the positions, so a circuit whose table alone is read never has one.
    */
   upTo(steps: number): NodeGeometry {
+    this.positions ??= new Float32Array(this.count * this.columns.length).fill(Number.NaN);
+    const positions = this.positions;
     this.file.checked(() => {
-      while (this.read < steps) this.readStep(this.rows[this.read]);
+      while (this.read < steps) this.readStep(positions, this.rows[this.read]);
     });
     return {
       count: this.count,
-      positions: this.positions.slice(),
+      positions: positions.slice(),
       orientations: null,
       morphologies: null,
       missing: this.count - this.placed,
@@ -182,13 +184,13 @@ export class StagedPositions {
     this.source.close();
   }
 
-  private readStep(bands: readonly TRowRange[]): void {
+  private readStep(positions: Float32Array, bands: readonly TRowRange[]): void {
     const stride = this.columns.length;
     for (const { start, end } of bands) {
       for (const [axis, column] of this.columns.entries()) {
         const values = ensureNumericArray(column.slice([[start, end]]));
         for (let i = 0; i < values.length; i++) {
-          this.positions[(start + i) * stride + axis] = Number(values[i]);
+          positions[(start + i) * stride + axis] = Number(values[i]);
         }
       }
       this.placed += end - start;

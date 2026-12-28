@@ -422,6 +422,27 @@ describe('the table and the colours of a large circuit', () => {
     expect(await csv()).toBe(inParts);
   });
 
+  it('takes no memory for positions until they are asked for', async () => {
+    const made: number[] = [];
+    vi.stubGlobal(
+      'Float32Array',
+      class extends Float32Array {
+        constructor(...args: unknown[]) {
+          super(...(args as [number]));
+          made.push(this.length);
+        }
+      }
+    );
+    await open();
+    await api.getRows({ start: 0, end: 100, columns: COLUMNS });
+    expect(made).not.toContain(3 * CELLS);
+
+    const { parts, done } = collect();
+    await done;
+    expectAll(parts[parts.length - 1]);
+    expect(made).toContain(3 * CELLS);
+  });
+
   it('reads a page without the rest of its columns', async () => {
     await open();
     const before = received();
