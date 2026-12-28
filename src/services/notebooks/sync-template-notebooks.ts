@@ -19,19 +19,28 @@ import type { IAnalysisNotebookTemplate } from '@/api/entitycore/types/entities/
 import type { AssetContentType } from '@/api/entitycore/types/shared/global';
 import type { WorkspaceContext } from '@/types/common';
 
-/**
- * Finds a project's copy of a notebook by name. The list endpoint has no exact-name filter, so it
- * searches and then narrows. Returns undefined when the project has no copy.
- */
-async function findChildNotebook({
-  notebookName,
+/** A project's copies of a template: by name, then by a previous name, then by assignment ID. */
+export async function findChildCopies({
+  names,
+  assignmentId,
   context,
 }: {
-  notebookName: string;
+  names: ReadonlyArray<string | null | undefined>;
+  assignmentId?: string | null;
   context: WorkspaceContext;
-}) {
-  const res = await getAnalysisNotebookTemplates({ filters: { name: notebookName }, context });
-  return res.data[0] ?? null;
+}): Promise<IAnalysisNotebookTemplate[]> {
+  for (const name of new Set(names.filter((n): n is string => !!n))) {
+    const res = await getAnalysisNotebookTemplates({ filters: { name }, context });
+    const matches = res.data.filter((nb) => nb.name === name);
+    if (matches.length > 0) return matches;
+  }
+  if (!assignmentId) return [];
+
+  const res = await getAnalysisNotebookTemplates({
+    filters: { assignment_id: assignmentId },
+    context,
+  });
+  return res.data;
 }
 
 function metadataDrift(
@@ -102,11 +111,11 @@ export async function syncNotebookToProjects({
 
   const syncOneProject = async (pid: string) => {
     const childCtx: WorkspaceContext = { virtualLabId, projectId: pid };
-    const match =
-      (await findChildNotebook({ notebookName, context: childCtx })) ??
-      (previousName
-        ? await findChildNotebook({ notebookName: previousName, context: childCtx })
-        : null);
+    const [match = null] = await findChildCopies({
+      names: [notebookName, previousName],
+      assignmentId: templateEntity.assignment_id,
+      context: childCtx,
+    });
     const targetId = match
       ? match.id
       : (await createAnalysisNotebookTemplate({ payload: templateEntity, context: childCtx })).id;
@@ -187,19 +196,21 @@ export async function syncNotebookToProjects({
 }
 
 /**
- * Applies a metadata patch to a notebook's copies across the given projects, matching copies by
- * name. Metadata only — unlike `syncNotebookToProjects` it moves no assets, so it is cheap enough
+ * Applies a metadata patch to a notebook's copies across the given projects, matching copies with
+ * `findChildCopies`. Metadata only — unlike `syncNotebookToProjects` it moves no assets, so it is cheap enough
  * to run for a notebook the user is not otherwise editing (releasing an assignment ID it holds,
  * say). Projects without a copy of the notebook are skipped.
  */
 export async function patchNotebookMetadataInProjects({
   virtualLabId,
   notebookName,
+  assignmentId,
   targetProjectIds,
   patch,
 }: {
   virtualLabId: string;
   notebookName: string;
+  assignmentId?: string | null;
   targetProjectIds: string[];
   patch: TAnalysisNotebookTemplateUpdate;
 }) {
@@ -208,10 +219,16 @@ export async function patchNotebookMetadataInProjects({
   for (const pid of targetProjectIds) {
     try {
       const childCtx: WorkspaceContext = { virtualLabId, projectId: pid };
-      const match = await findChildNotebook({ notebookName, context: childCtx });
-      if (!match) continue;
-
-      await updateAnalysisNotebookTemplate({ id: match.id, payload: patch, context: childCtx });
+      const copies = await findChildCopies({
+        names: [notebookName],
+        assignmentId,
+        context: childCtx,
+      });
+      await Promise.all(
+        copies.map((copy) =>
+          updateAnalysisNotebookTemplate({ id: copy.id, payload: patch, context: childCtx })
+        )
+      );
     } catch (_) {
       failures++;
     }

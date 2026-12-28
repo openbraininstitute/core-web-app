@@ -180,6 +180,7 @@ export function useAnalysisNotebookTemplatePipeline({
             courseId,
             templateProjectId: projectId,
             notebookName: conflict.name,
+            assignmentId: conflict.assignment_id,
           });
         }
       }

@@ -25,16 +25,19 @@ export async function clearAssignmentIdFromStudentCopies({
   courseId,
   templateProjectId,
   notebookName,
+  assignmentId,
 }: {
   virtualLabId: string;
   courseId: string;
   templateProjectId: string;
   notebookName: string;
+  assignmentId?: string | null;
 }) {
   const targetProjectIds = await studentProjectIds({ courseId, templateProjectId });
   await patchNotebookMetadataInProjects({
     virtualLabId,
     notebookName,
+    assignmentId,
     targetProjectIds,
     patch: { assignment_id: null },
   });

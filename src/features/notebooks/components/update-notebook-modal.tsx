@@ -351,8 +351,8 @@ export function UpdateNotebookModal({
 
   const trimmedName = nameInput.trim();
   const trimmedDescription = descriptionInput.trim();
-  const nameChanged = detailsEditable && trimmedName !== name;
-  const descriptionChanged = detailsEditable && trimmedDescription !== savedDescription;
+  const nameChanged = detailsEditable && trimmedName !== name.trim();
+  const descriptionChanged = detailsEditable && trimmedDescription !== savedDescription.trim();
 
   const scheduleNameCheck = useDebouncedCallback(
     (value: string) => setDebouncedName(value),
@@ -368,6 +368,7 @@ export function UpdateNotebookModal({
         context: ctx,
       }),
     enabled: open && !!notebook && !!debouncedName && debouncedName !== name,
+    staleTime: 0,
   });
 
   const nameTaken =
@@ -474,8 +475,6 @@ export function UpdateNotebookModal({
             status: 'idle',
           });
       }
-      if (assignmentIdChanged || nameChanged || descriptionChanged)
-        steps.push({ key: 'update-details', label: 'Updating notebook details', status: 'idle' });
       if (assetsToRemove.length > 0)
         steps.push({ key: 'remove-assets', label: 'Removing assets', status: 'idle' });
       if (newAssetFiles.size > 0)
@@ -488,6 +487,8 @@ export function UpdateNotebookModal({
         });
       if (newContributions.filter((c) => c.agent_id && c.role_id).length > 0)
         steps.push({ key: 'add-contributions', label: 'Adding contributions', status: 'idle' });
+      if (assignmentIdChanged || nameChanged || descriptionChanged)
+        steps.push({ key: 'update-details', label: 'Updating notebook details', status: 'idle' });
 
       setProgressSteps(steps);
 
@@ -525,29 +526,10 @@ export function UpdateNotebookModal({
               courseId,
               templateProjectId: projectId,
               notebookName: conflictToClear.name,
+              assignmentId: conflictToClear.assignment_id,
             })
           );
         }
-      }
-
-      if (assignmentIdChanged || nameChanged || descriptionChanged) {
-        const detailsPatch = {
-          ...(nameChanged && { name: trimmedName }),
-          ...(descriptionChanged && { description: trimmedDescription }),
-        };
-        await runStep('update-details', () =>
-          isResult
-            ? updateAnalysisNotebookResult({ id: record.id, payload: detailsPatch, context: ctx })
-            : updateAnalysisNotebookTemplate({
-                id: record.id,
-                payload: {
-                  ...detailsPatch,
-                  // An empty assignment ID is a 422 server side; `null` is how it is cleared.
-                  ...(assignmentIdChanged && { assignment_id: trimmedAssignmentId || null }),
-                },
-                context: ctx,
-              })
-        );
       }
 
       if (assetsToRemove.length > 0) {
@@ -593,6 +575,26 @@ export function UpdateNotebookModal({
               })
             )
           )
+        );
+      }
+
+      if (assignmentIdChanged || nameChanged || descriptionChanged) {
+        const detailsPatch = {
+          ...(nameChanged && { name: trimmedName }),
+          ...(descriptionChanged && { description: trimmedDescription }),
+        };
+        await runStep('update-details', () =>
+          isResult
+            ? updateAnalysisNotebookResult({ id: record.id, payload: detailsPatch, context: ctx })
+            : updateAnalysisNotebookTemplate({
+                id: record.id,
+                payload: {
+                  ...detailsPatch,
+                  // An empty assignment ID is a 422 server side; `null` is how it is cleared.
+                  ...(assignmentIdChanged && { assignment_id: trimmedAssignmentId || null }),
+                },
+                context: ctx,
+              })
         );
       }
 
@@ -956,7 +958,7 @@ export function UpdateNotebookModal({
                 rounded
                 size="lg"
                 disabled={!canSubmit || submitMutation.isPending}
-                onClick={() => submitMutation.mutateAsync()}
+                onClick={() => submitMutation.mutate()}
                 className={cn('px-10 font-bold', {
                   'bg-neutral-3! text-neutral-5! border-neutral-3!':
                     !canSubmit || submitMutation.isPending,
