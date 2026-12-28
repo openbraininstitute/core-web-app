@@ -4,6 +4,7 @@ import { RiFileLine } from '@remixicon/react';
 import { getToolName, isFileUIPart, isToolUIPart } from 'ai';
 import React from 'react';
 
+import { AgentChatStatus } from '@/services/ai-agent/constants';
 import { classNames } from '@/util/utils';
 
 import { MINIMAL_PANEL_SIZE, usePanelWidth } from '../hooks';
@@ -16,6 +17,7 @@ import ToolsProgress from './tools-progress';
 import { useMessageDiffs } from './use-message-diffs';
 
 import type { UIMessage } from '@ai-sdk/react';
+import type { TAgentChatStatus } from '@/services/ai-agent/constants';
 import type { ApprovalResponseFn } from './tools-progress/tools-progress';
 
 import styles from './message-item.module.css';
@@ -23,7 +25,7 @@ import styles from './message-item.module.css';
 interface MessageItemProps {
   className?: string;
   value: UIMessage;
-  status?: 'submitted' | 'streaming' | 'ready' | 'error';
+  status?: TAgentChatStatus;
   isLastMessage?: boolean;
   addToolApprovalResponse?: ApprovalResponseFn | null;
 }
@@ -33,7 +35,7 @@ export const MessageItem = React.memo(RawMessageItem);
 function RawMessageItem({
   className,
   value,
-  status = 'ready',
+  status = AgentChatStatus.Ready,
   isLastMessage = false,
   addToolApprovalResponse,
 }: MessageItemProps) {
@@ -82,7 +84,7 @@ function MessageChild({
 }: {
   value: UIMessage;
   debug: boolean;
-  status: 'submitted' | 'streaming' | 'ready' | 'error';
+  status: TAgentChatStatus;
   isLastMessage: boolean;
   addToolApprovalResponse?: ApprovalResponseFn | null;
 }): React.ReactNode {
@@ -166,7 +168,7 @@ function MessageChild({
               className={styles.markdown}
               onLinkClicked={onLinkClicked}
               validStorageIds={validStorageIds}
-              isStreaming={isLastMessage && status === 'streaming'}
+              isStreaming={isLastMessage && status === AgentChatStatus.Streaming}
             >
               {part.text}
             </GithubFlavorMarkdown>
@@ -186,7 +188,7 @@ function MessageChild({
         <div className={styles.assistant}>
           <CollapsibleMessage
             message={value}
-            status={isLastMessage ? status : 'ready'}
+            status={isLastMessage ? status : AgentChatStatus.Ready}
             onPreviewRestore={handlePreviewRestore}
             onConfirmRestore={handleConfirmRestore}
             onCancelRestore={handleCancelRestore}

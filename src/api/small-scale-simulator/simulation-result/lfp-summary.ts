@@ -12,12 +12,19 @@ export const NoSummaryReason = {
 } as const;
 export type TNoSummaryReason = (typeof NoSummaryReason)[keyof typeof NoSummaryReason];
 
+export const LfpSummaryState = {
+  Ready: 'ready',
+  Building: 'building',
+  Refused: 'refused',
+  Failed: 'failed',
+} as const;
+
 /** Where Bluenaas has an LFP report's summary, which it builds the first time it is asked. */
 export type TLfpSummaryStatus =
-  | { state: 'ready'; size: number; sha256: string }
-  | { state: 'building'; queue_position?: number | null }
-  | { state: 'refused'; reason: TNoSummaryReason }
-  | { state: 'failed' };
+  | { state: typeof LfpSummaryState.Ready; size: number; sha256: string }
+  | { state: typeof LfpSummaryState.Building; queue_position?: number | null }
+  | { state: typeof LfpSummaryState.Refused; reason: TNoSummaryReason }
+  | { state: typeof LfpSummaryState.Failed };
 
 export type TLfpSummarySource = { ctx: WorkspaceContext; resultId: string; assetId: string };
 

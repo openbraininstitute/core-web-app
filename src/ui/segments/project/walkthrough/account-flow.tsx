@@ -10,6 +10,12 @@ import type { FormEvent, ReactNode } from 'react';
 
 import styles from './account-flow.module.css';
 
+const AccountFlowMode = {
+  SignUp: 'signup',
+  LogIn: 'login',
+} as const;
+export type TAccountFlowMode = (typeof AccountFlowMode)[keyof typeof AccountFlowMode];
+
 /**
  * A dummy account, for trying the sign-up and log-in flows out: nothing is sent anywhere and no one is
  * signed in. Kept in this browser, so that the page shows it as signed in until it is signed out.
@@ -101,7 +107,7 @@ export function AccountFlow({
   onLearn,
 }: {
   /** Which flow is open, if either. */
-  mode: 'signup' | 'login' | null;
+  mode: TAccountFlowMode | null;
   onClose: () => void;
   onSignedIn: (account: IDummyAccount) => void;
   /** The platform, from the welcome. */
@@ -111,7 +117,7 @@ export function AccountFlow({
 }) {
   const open = mode !== null;
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [step, setStep] = useState<TStep>(mode === 'login' ? 'login' : 'details');
+  const [step, setStep] = useState<TStep>(mode === AccountFlowMode.LogIn ? 'login' : 'details');
   const [account, setAccount] = useState<IDummyAccount>({
     firstName: '',
     lastName: '',
@@ -120,7 +126,7 @@ export function AccountFlow({
     projectName: 'My first project',
   });
   // Where the Google chooser and the code lead back to: the sign-up, or the log-in.
-  const [flow, setFlow] = useState<'signup' | 'login'>(mode ?? 'signup');
+  const [flow, setFlow] = useState<TAccountFlowMode>(mode ?? AccountFlowMode.SignUp);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -143,7 +149,7 @@ export function AccountFlow({
     setAccount(next);
     setStep('signing-in');
     setTimeout(() => {
-      if (flow === 'login') {
+      if (flow === AccountFlowMode.LogIn) {
         signedIn(readDummyAccount() ?? next);
         setStep('welcome-back');
       } else setStep('creating');
@@ -151,8 +157,8 @@ export function AccountFlow({
   };
 
   const back: Partial<Record<TStep, TStep>> = {
-    verify: flow === 'signup' ? 'details' : 'login',
-    google: flow === 'signup' ? 'details' : 'login',
+    verify: flow === AccountFlowMode.SignUp ? 'details' : 'login',
+    google: flow === AccountFlowMode.SignUp ? 'details' : 'login',
   };
   const counted = SIGN_UP_STEPS.indexOf(step);
 
@@ -161,7 +167,7 @@ export function AccountFlow({
       ref={dialogRef}
       onCancel={onClose}
       aria-modal
-      aria-label={flow === 'signup' ? 'Sign up' : 'Log in'}
+      aria-label={flow === AccountFlowMode.SignUp ? 'Sign up' : 'Log in'}
       inert={!open || undefined}
       className={cn(
         'fixed inset-0 z-[80] m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center overflow-y-auto border-0 bg-white px-[20px] py-[40px]',
@@ -195,7 +201,7 @@ export function AccountFlow({
           key={step}
           className={cn(styles.step, 'flex w-full max-w-[460px] flex-col gap-[18px]')}
         >
-          {flow === 'signup' && counted >= 0 && (
+          {flow === AccountFlowMode.SignUp && counted >= 0 && (
             <div className="flex items-center gap-[10px]">
               <span className="text-[11px] font-semibold tracking-[0.14em] text-neutral-400 uppercase">
                 Step {counted + 1} of {SIGN_UP_STEPS.length}
@@ -213,7 +219,7 @@ export function AccountFlow({
               account={account}
               onGoogle={() => setStep('google')}
               onLogin={() => {
-                setFlow('login');
+                setFlow(AccountFlowMode.LogIn);
                 setStep('login');
               }}
               onDone={(next) => {
@@ -227,7 +233,7 @@ export function AccountFlow({
               email={account.email}
               onGoogle={() => setStep('google')}
               onSignUp={() => {
-                setFlow('signup');
+                setFlow(AccountFlowMode.SignUp);
                 setStep('details');
               }}
               onDone={(email) => {
@@ -244,7 +250,7 @@ export function AccountFlow({
             <Verify
               email={account.email}
               onDone={() => {
-                if (flow === 'login') {
+                if (flow === AccountFlowMode.LogIn) {
                   const known = readDummyAccount();
                   signedIn(
                     known?.email === account.email

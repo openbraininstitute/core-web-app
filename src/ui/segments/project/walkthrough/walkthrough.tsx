@@ -45,11 +45,18 @@ import {
 import { type ChapterPlayback, useChapterPlayback } from './use-chapter-playback';
 
 import type { CSSProperties, ReactNode } from 'react';
-import type { IDummyAccount } from './account-flow';
+import type { IDummyAccount, TAccountFlowMode } from './account-flow';
 
 import pills from '@/ui/segments/landing/cta-pill.module.css';
 import compactHeader from '@/ui/segments/landing/layout/compact-header.module.css';
 import publicTour from './public-tour.module.css';
+
+const IntroState = {
+  Playing: 'playing',
+  Returning: 'returning',
+  Done: 'done',
+} as const;
+type TIntroState = (typeof IntroState)[keyof typeof IntroState];
 
 /** Run a render slot without evaluating its event callbacks in the parent's render scope. */
 function RenderContent<Args extends unknown[]>({
@@ -303,11 +310,11 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   // Over the whole window, it is laid over the page's body once in the browser.
   const inBrowser = useHydrated();
   // The intro plays first, and comes back when the first screen is scrolled up past.
-  const [introState, setIntroState] = useState<'playing' | 'returning' | 'done'>(
-    intro ? 'playing' : 'done'
+  const [introState, setIntroState] = useState<TIntroState>(
+    intro ? IntroState.Playing : IntroState.Done
   );
-  const introDone = introState === 'done';
-  const finishIntro = useCallback(() => setIntroState('done'), []);
+  const introDone = introState === IntroState.Done;
+  const finishIntro = useCallback(() => setIntroState(IntroState.Done), []);
   // From the click, wheel or key that enters until the intro comes back: what floats over it goes then.
   const [introLeft, setIntroLeft] = useState(false);
   const ownLanding = !!introContent;
@@ -520,7 +527,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     const root = rootVersion === 0 ? null : rootRef.current;
     if (!ownLanding || !root || introDone) return;
     const screen = root.clientHeight;
-    if (introState === 'returning') {
+    if (introState === IntroState.Returning) {
       glideTo(0);
     } else if (introLeft) {
       navigationUntil.current = Date.now() + INTRO.scroll + 300;
@@ -557,7 +564,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
     reversed.current = { px: 0, events: 0 };
     flicked.current = NO_FLICK;
     startTransition(() => {
-      setIntroState('playing');
+      setIntroState(IntroState.Playing);
       setVisualChapter(0);
       setIntroLeft(true);
     });
@@ -591,7 +598,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   }, [rootVersion, landingUp, leaveLanding]);
   // Back to the intro from the first screen, by the wheel, a key or its arrow.
   const backToIntro = useCallback(() => {
-    setIntroState('returning');
+    setIntroState(IntroState.Returning);
     setIntroLeft(false);
   }, []);
   // Home from any chapter: at once to the first, which then glides down under the landing as it comes back. With
@@ -610,7 +617,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
   const [enterAsked, setEnterAsked] = useState(0);
   const askEnter = useCallback(() => setEnterAsked((asked) => asked + 1), []);
   // The dummy sign-up and log-in, and the test account they leave signed in, kept in this browser.
-  const [accountFlow, setAccountFlow] = useState<'signup' | 'login' | null>(null);
+  const [accountFlow, setAccountFlow] = useState<TAccountFlowMode | null>(null);
   const closeAccountFlow = useCallback(() => setAccountFlow(null), []);
   const [account, setAccount] = useState<IDummyAccount | null>(null);
   useEffect(() => setAccount(readDummyAccount()), []);
@@ -1179,7 +1186,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
               tail={introTail}
               foot={introFoot}
               base={introBase}
-              returning={introState === 'returning'}
+              returning={introState === IntroState.Returning}
               ready={!floating || floated >= introFloats}
               asked={enterAsked}
               stay={accountFlow ? undefined : introStay}
@@ -1205,7 +1212,7 @@ export function Walkthrough<C extends IWalkthroughChapter>({
                         // Keep the current screen painted if mounting the first chapter suspends.
                         // Start the scroll only when that chapter is ready to commit.
                         startTransition(() => {
-                          setIntroState('playing');
+                          setIntroState(IntroState.Playing);
                           setVisualChapter(
                             Math.max(
                               0,

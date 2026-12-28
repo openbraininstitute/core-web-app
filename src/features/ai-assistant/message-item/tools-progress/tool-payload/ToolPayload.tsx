@@ -9,7 +9,10 @@ import { cn } from '@/utils/css-class';
 import DisplayValue from './DisplayValue';
 import { safeParse } from './format';
 import RawJson from './RawJson';
+import { PayloadViewMode } from './use-view-mode';
 import { ViewToggle } from './ViewToggle';
+
+import type { TPayloadViewMode } from './use-view-mode';
 
 import styles from './tool-payload.module.css';
 
@@ -17,7 +20,7 @@ interface ToolPayloadProps {
   value: unknown;
   /** Label shown in the header row (e.g. "Arguments", "Result") */
   label?: string;
-  mode: 'display' | 'raw';
+  mode: TPayloadViewMode;
   /** When true, renders the Display/Raw toggle in the header row */
   showToggle?: boolean;
   /** First section — no top separator line */
@@ -46,9 +49,18 @@ export default function ToolPayload({
       )}
 
       {/* Content: no box in display mode, bordered box in raw mode */}
-      <div className={cn(styles.payloadContent, mode === 'raw' && styles.payloadContentRaw)}>
+      <div
+        className={cn(
+          styles.payloadContent,
+          mode === PayloadViewMode.Raw && styles.payloadContentRaw
+        )}
+      >
         <ErrorBoundaryFallback value={parsed}>
-          {mode === 'display' ? <DisplayValue value={parsed} /> : <RawJson value={parsed} />}
+          {mode === PayloadViewMode.Display ? (
+            <DisplayValue value={parsed} />
+          ) : (
+            <RawJson value={parsed} />
+          )}
         </ErrorBoundaryFallback>
       </div>
     </div>

@@ -26,6 +26,12 @@ import type {
   MeasurementBase,
 } from '@/api/entitycore/types/shared/global';
 
+const ContributorsMode = {
+  Modal: 'modal',
+  Inline: 'inline',
+} as const;
+type TContributorsMode = (typeof ContributorsMode)[keyof typeof ContributorsMode];
+
 export { EmptyValue };
 
 export const EmptyPreview = (
@@ -333,7 +339,12 @@ function ContributorsModalTrigger({
       <Button type="link" onClick={() => setIsOpen(true)} className="mt-2 h-auto p-0 text-gray-600">
         View {contributors.length} Contributor{contributors.length > 1 ? 's' : ''}
       </Button>
-      {renderContributorsModal(contributors, isOpen, () => setIsOpen(false), 'modal')}
+      {renderContributorsModal(
+        contributors,
+        isOpen,
+        () => setIsOpen(false),
+        ContributorsMode.Modal
+      )}
     </>
   );
 }
@@ -342,7 +353,7 @@ export const renderContributorsModal = (
   contributors: IContributor[],
   open: boolean,
   onClose: () => void,
-  mode: 'modal' | 'inline' = 'modal'
+  mode: TContributorsMode = ContributorsMode.Modal
 ): ReactNode => {
   const getName = (c: IContributor) =>
     `${'given_name' in c.agent ? c.agent.given_name : ''} ${'family_name' in c.agent ? c.agent.family_name : ''}`.trim() ||
@@ -353,7 +364,7 @@ export const renderContributorsModal = (
 
   const sortedContributors = [...consortia, ...other];
 
-  if (mode === 'inline') {
+  if (mode === ContributorsMode.Inline) {
     const displayContributors = sortedContributors.slice(0, 6);
     const hasMoreContributors = sortedContributors.length > 6;
 

@@ -5,6 +5,7 @@ import { getToolName, isToolUIPart } from 'ai';
 import { atom, useAtom, useAtomValue } from 'jotai';
 import React from 'react';
 
+import { AgentChatStatus, ToolCallState } from '@/services/ai-agent/constants';
 import { isChatReadyAtom } from '@/services/ai-agent/hooks/chat';
 import {
   messageSubmittedCounterAtom,
@@ -13,6 +14,7 @@ import {
 import { cn } from '@/utils/css-class';
 
 import type { UIMessage } from '@ai-sdk/react';
+import type { TAgentChatStatus } from '@/services/ai-agent/constants';
 
 import styles from './collapsible-message.module.css';
 
@@ -20,7 +22,7 @@ const COLLAPSE_ANIMATION_MS = 350;
 
 interface CollapsibleMessageProps {
   message: UIMessage;
-  status: 'submitted' | 'streaming' | 'ready' | 'error';
+  status: TAgentChatStatus;
   children: React.ReactNode[];
   onPreviewRestore?: () => void;
   onConfirmRestore?: () => void;
@@ -67,7 +69,8 @@ function countStepsBefore(parts: UIMessage['parts'], index: number): number {
 
 function hasCompletedEditState(parts: UIMessage['parts']): boolean {
   return parts.some(
-    (p) => isToolUIPart(p) && getToolName(p) === 'editstate' && p.state === 'output-available'
+    (p) =>
+      isToolUIPart(p) && getToolName(p) === 'editstate' && p.state === ToolCallState.OutputAvailable
   );
 }
 
@@ -82,7 +85,7 @@ export function CollapsibleMessage({
   onCancelRestore,
   hasEditStateCalls = false,
 }: CollapsibleMessageProps) {
-  const mountedAsReady = React.useRef(status === 'ready');
+  const mountedAsReady = React.useRef(status === AgentChatStatus.Ready);
   const [showRestore] = useAtom(showRestoreAtom);
 
   // Boundary between collapsed (prior steps) and visible (current/last step).
@@ -104,7 +107,7 @@ export function CollapsibleMessage({
     const previous = previousStepStartRef.current;
     previousStepStartRef.current = lastStepStartIndex;
 
-    if (status !== 'streaming' || lastStepStartIndex <= previous) return undefined;
+    if (status !== AgentChatStatus.Streaming || lastStepStartIndex <= previous) return undefined;
 
     // When the reasoning box is expanded, items are already visible inside it,
     // so skip the slide-out animation to avoid a jarring jump when they reappear

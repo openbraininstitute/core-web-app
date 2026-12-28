@@ -24,6 +24,7 @@ import {
   voxelsOf,
 } from '@/features/lfp-viewer/contact-grid';
 import { binAt, fieldValue } from '@/features/lfp-viewer/summary';
+import { ContactPositionsState } from '@/features/lfp-viewer/use-lfp-summary';
 import { useCircuitDrawsEachCell } from '@/features/scan-config/components/circuit-viz/sources/draws-morphologies';
 import { NEUTRAL_NEURON_COLOR } from '@/features/scan-config/components/color-by/palette';
 import { useViewerSpikes } from '@/features/spike-viewer/hooks/use-session-spikes';
@@ -408,9 +409,10 @@ export function LfpScene({
           {spikeRead.problem}
         </div>
       )}
-      {(contacts.state === 'absent' || contacts.state === 'failed') && (
+      {(contacts.state === ContactPositionsState.Absent ||
+        contacts.state === ContactPositionsState.Failed) && (
         <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-xs text-neutral-4">
-          {contacts.state === 'failed'
+          {contacts.state === ContactPositionsState.Failed
             ? "Where this report's contacts are could not be read"
             : "Where this report's contacts are is not stored with its recording array"}
         </div>

@@ -4,6 +4,12 @@ import JSZip from 'jszip';
 import type { PlotInstance } from '@/features/entities/neuron-simulation/experiment/visualization/plots-parser';
 import type { PlotData, PlotDataEntry } from '@/services/bluenaas-single-cell/types';
 
+const ExportedPlot = {
+  Stimulus: 'stimulus',
+  Simulation: 'simulation',
+} as const;
+type TExportedPlot = (typeof ExportedPlot)[keyof typeof ExportedPlot];
+
 function getPlotlyAsCsv(trace: PlotDataEntry) {
   const csvContent = `time[ms],voltage[mV]\n${trace.x.map((x, i) => `${x},${trace.y[i]}`).join('\n')}`;
   return csvContent;
@@ -15,7 +21,7 @@ export async function exportSingleSimulationResultAsZip({
   result,
 }: {
   name: string;
-  type: 'stimulus' | 'simulation';
+  type: TExportedPlot;
   result: PlotData;
 }) {
   const zip = new JSZip();
@@ -23,7 +29,7 @@ export async function exportSingleSimulationResultAsZip({
   if (folder) {
     result.forEach((trace) => {
       folder.file(
-        `${type === 'stimulus' ? 'stimulus' : trace.recording}_${trace.name}.csv`,
+        `${type === ExportedPlot.Stimulus ? 'stimulus' : trace.recording}_${trace.name}.csv`,
         getPlotlyAsCsv(trace)
       );
     });
@@ -43,14 +49,14 @@ export async function exportSingleSimulationResultWithCurrentsAsZip({
   plotInstances,
 }: {
   name: string;
-  type: 'stimulus' | 'simulation';
+  type: TExportedPlot;
   plotInstances: PlotInstance[];
 }) {
   const zip = new JSZip();
   const folder = zip.folder(name);
   if (folder) {
     for (const instance of plotInstances) {
-      const prefix = `${type === 'stimulus' ? 'stimulus' : instance.recording}`;
+      const prefix = `${type === ExportedPlot.Stimulus ? 'stimulus' : instance.recording}`;
       if (instance.title) {
         // Current
         for (const line of instance.lines) {

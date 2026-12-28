@@ -1,4 +1,4 @@
-import type { GpuMode } from './gpu-slab';
+import type { TGpuMode } from './gpu-slab';
 import type { BatchResult, HybridPlan } from './hybrid';
 import type { MeshPlan, MeshResult, SlabJob, SlabResult } from './mesher';
 import type { SomaStems } from './soma';
@@ -7,7 +7,7 @@ import type { SomaStems } from './soma';
  * Where a build's slabs are meshed: on the CPU, with the field on the GPU, or with the field and the surface
  * extraction on the GPU. The backends differ in the last bits of the field, so a build uses one for all its slabs.
  */
-export type Backend = 'cpu' | GpuMode;
+export type Backend = 'cpu' | TGpuMode;
 
 /**
  * The GPU failed, not the mesher: the device cannot build the shaders, raised an error or was lost, or a worker has

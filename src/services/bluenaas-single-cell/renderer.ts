@@ -25,6 +25,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Labels } from './labels';
 import RendererCtrl from './renderer-ctrl';
 import { createSegMarkerMesh, createSegmentMesh, type NeuronSegmentInfo } from './renderer-utils';
+import { SecMarkerType } from './types';
 
 import type { SynapsesMesh } from '@/components/neuron-viewer/hooks/events';
 import type { Morphology, SecMarkerConfig } from './types';
@@ -491,11 +492,12 @@ export class NeuronViewerRenderer {
       throw new Error("Morphology couldn't be found");
     }
 
-    const material = config.type === 'recording' ? this.recMarkerMaterial : this.injMarkerMaterial;
+    const material =
+      config.type === SecMarkerType.Recording ? this.recMarkerMaterial : this.injMarkerMaterial;
 
     const sec = this.morphology[config.secName];
 
-    if (config.type === 'recording') {
+    if (config.type === SecMarkerType.Recording) {
       const mesh = createSegMarkerMesh(sec, config.segIdx, material);
       mesh.userData = { config, skipHoverDetection: true };
 

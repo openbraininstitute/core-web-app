@@ -1,6 +1,7 @@
 import find from 'es-toolkit/compat/find';
 import kebabCase from 'es-toolkit/compat/kebabCase';
 
+import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { getSession } from '@/auth-fetch';
 import { config } from '@/config';
 import { getEntityByCoreType } from '@/entity-configuration/domain/helpers';
@@ -69,7 +70,7 @@ function buildAssetUrl(
 
   queryParams = queryParams ? `?${queryParams}` : '';
   let type = kebabCase(resource.type);
-  if (resource.type === 'emodel' || resource.type === 'memodel') {
+  if (resource.type === EntityTypeDict.Emodel || resource.type === EntityTypeDict.Memodel) {
     type = 'model-trace';
   } else if (!asset) {
     throw Error('No Asset found', {

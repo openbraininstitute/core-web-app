@@ -3,6 +3,12 @@ import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-
 import type { TUserRole } from '../validation';
 import type { Course } from './course';
 
+export const SubscriptionBilling = {
+  Free: 'free',
+  Paid: 'paid',
+} as const;
+export type TSubscriptionBilling = (typeof SubscriptionBilling)[keyof typeof SubscriptionBilling];
+
 interface VlmResponse<T> {
   message: string;
   data: T | null;
@@ -213,7 +219,7 @@ export type SubscriptionDetails = {
   status: SubscriptionStatus;
   current_period_start: string;
   current_period_end: string;
-  type: 'free' | 'paid';
+  type: TSubscriptionBilling;
 };
 
 export type CreateSubscriptionRequest = {
@@ -277,7 +283,7 @@ export type UserActiveSubscriptionResponse = {
     cancel_at_period_end?: boolean;
     canceled_at?: string;
     next_billing_date?: string;
-    type?: 'free' | 'paid';
+    type?: TSubscriptionBilling;
     tier: 'FREE' | 'PRO' | 'PREMIUM';
   };
 } | null;
@@ -291,7 +297,7 @@ export type NextPaymentDateResponse = {
 export type SubscriptionStatusResponse = {
   has_subscription: boolean;
   subscription_id: string | null;
-  type: 'free' | 'paid';
+  type: TSubscriptionBilling;
   subscription_type: 'FREE' | 'PRO' | 'PREMIUM';
   status: string | null;
   current_period_end: string | null;
@@ -341,7 +347,7 @@ export type SubscriptionPaymentsResponse = VlmResponse<{
 
 type UserSubscriptionHistory = {
   id: string;
-  type: 'free' | 'paid';
+  type: TSubscriptionBilling;
   subscription_type: SubscriptionType;
   status: SubscriptionStatus;
   current_period_start: string;

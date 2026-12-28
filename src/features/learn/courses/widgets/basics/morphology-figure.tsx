@@ -22,13 +22,19 @@ import { useCanvasFrame } from '../../hooks/use-canvas-frame';
 
 const GALLERY: TMorphKind[] = [MorphKind.Pyramidal, MorphKind.Interneuron, MorphKind.Purkinje];
 
-export default function MorphologyFigure({ mode = 'gallery' }: { mode?: 'gallery' | 'ais' }) {
+const FigureMode = {
+  Gallery: 'gallery',
+  Ais: 'ais',
+} as const;
+type TFigureMode = (typeof FigureMode)[keyof typeof FigureMode];
+
+export default function MorphologyFigure({ mode = FigureMode.Gallery }: { mode?: TFigureMode }) {
   const morphs = useMemo(() => GALLERY.map((k) => buildMorphology(k)), []);
 
   const canvasRef = useCanvasFrame((ctx, w, h) => {
     fillPanel(ctx, w, h);
 
-    if (mode === 'gallery') {
+    if (mode === FigureMode.Gallery) {
       const colW = w / 3;
       morphs.forEach((m, i) => {
         const box = { x: colW * i, y: 6, w: colW, h: h - 46 };
@@ -114,7 +120,7 @@ export default function MorphologyFigure({ mode = 'gallery' }: { mode?: 'gallery
       ref={canvasRef}
       className={cn(
         'w-full rounded-xl border border-slate-800',
-        mode === 'gallery' ? 'h-[300px]' : 'h-[260px]'
+        mode === FigureMode.Gallery ? 'h-[300px]' : 'h-[260px]'
       )}
     />
   );

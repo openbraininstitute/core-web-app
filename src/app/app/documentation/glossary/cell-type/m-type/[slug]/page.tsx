@@ -3,6 +3,7 @@
 import { useParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
 
+import { CellType } from '@/components/documentation/constants';
 import { useFetchSingleType } from '@/components/documentation/hooks/use-entitycore-fetch-single-type';
 import { CopyIcon } from '@/components/explore-section/Circuit/icon/ArticlesIcons';
 import { unslugify } from '@/components/explore-section/utils';
@@ -26,7 +27,7 @@ export default function Page() {
 
   const { data, loading, error } = useFetchSingleType({
     name: originalName,
-    cellType: 'm-type',
+    cellType: CellType.MType,
   });
 
   const handleCopy = useCallback(async () => {

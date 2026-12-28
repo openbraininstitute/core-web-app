@@ -11,7 +11,13 @@ import { cn } from '@/utils/css-class';
 
 // Types
 type StepperOrientation = 'horizontal' | 'vertical';
-type StepState = 'active' | 'completed' | 'inactive' | 'loading';
+const StepState = {
+  Active: 'active',
+  Completed: 'completed',
+  Inactive: 'inactive',
+  Loading: 'loading',
+} as const;
+type TStepState = (typeof StepState)[keyof typeof StepState];
 type StepIndicators = {
   active?: React.ReactNode;
   completed?: React.ReactNode;
@@ -35,7 +41,7 @@ interface StepperContextValue {
 
 interface StepItemContextValue {
   step: number;
-  state: StepState;
+  state: TStepState;
   isDisabled: boolean;
   isLoading: boolean;
 }
@@ -191,9 +197,13 @@ function StepperItem({
 }: StepperItemProps) {
   const { activeStep } = useStepper();
 
-  const state: StepState =
+  const state: TStepState =
     // eslint-disable-next-line  no-nested-ternary
-    completed || step < activeStep ? 'completed' : activeStep === step ? 'active' : 'inactive';
+    completed || step < activeStep
+      ? StepState.Completed
+      : activeStep === step
+        ? StepState.Active
+        : StepState.Inactive;
 
   const isLoading = loading && step === activeStep;
 
@@ -349,13 +359,13 @@ function StepperIndicator({ children, className }: React.ComponentProps<'div'>) 
       <div className="absolute">
         {indicators &&
         ((isLoading && indicators.loading) ||
-          (state === 'completed' && indicators.completed) ||
-          (state === 'active' && indicators.active) ||
-          (state === 'inactive' && indicators.inactive))
+          (state === StepState.Completed && indicators.completed) ||
+          (state === StepState.Active && indicators.active) ||
+          (state === StepState.Inactive && indicators.inactive))
           ? (isLoading && indicators.loading) ||
-            (state === 'completed' && indicators.completed) ||
-            (state === 'active' && indicators.active) ||
-            (state === 'inactive' && indicators.inactive)
+            (state === StepState.Completed && indicators.completed) ||
+            (state === StepState.Active && indicators.active) ||
+            (state === StepState.Inactive && indicators.inactive)
           : children}
       </div>
     </div>
