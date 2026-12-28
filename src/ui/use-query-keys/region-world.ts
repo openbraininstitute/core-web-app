@@ -10,8 +10,9 @@ interface IRegionKey {
 }
 
 export const keyBuilderRegionWorld = {
+  ofType: (type: TExtendedEntitiesTypeDict) => [prefix, type] as const,
   records: ({ workspace, regionId, type }: IRegionKey) =>
-    [`${prefix}/records`, { ...workspace, regionId, type }] as const,
+    [prefix, type, 'records', { ...workspace, regionId }] as const,
   inputs: ({ workspace, regionId, type, filters }: IRegionKey & { filters?: object }) =>
-    [`${prefix}/inputs`, { ...workspace, regionId, type, filters: filters ?? null }] as const,
+    [prefix, type, 'inputs', { ...workspace, regionId, filters: filters ?? null }] as const,
 };

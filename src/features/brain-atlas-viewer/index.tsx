@@ -13,6 +13,7 @@ import { AllSpeciesAtlasGrid } from '@/features/brain-atlas-viewer/all-species/a
 import { BrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf';
 import { DataMenuToggle } from '@/features/brain-atlas-viewer/components/data-menu-toggle';
 import { NoBrain } from '@/features/brain-atlas-viewer/components/no-brain';
+import { UNCOVERED } from '@/features/brain-atlas-viewer/constants';
 import { FullScreen } from '@/features/brain-atlas-viewer/full-screen';
 import { useRegionWorld } from '@/features/brain-atlas-viewer/hooks/use-region-world';
 import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
@@ -37,7 +38,6 @@ const WORLD_PLACE =
 const WORLD_COVERS_HALF = { x: 0.5, y: 0 };
 const WORLD_COVERS_QUARTER = { x: 0.25, y: 0 };
 const WORLD_COVERS_BOTTOM = { x: 0, y: 0.5 };
-const WORLD_COVERS_NOTHING = { x: 0, y: 0 };
 
 function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -61,7 +61,7 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
   const covered = match({ isSideBySide, hasChart })
     .with({ isSideBySide: true, hasChart: true }, () => WORLD_COVERS_QUARTER)
     .with({ isSideBySide: true, hasChart: false }, () => WORLD_COVERS_HALF)
-    .with({ isSideBySide: false, hasChart: true }, () => WORLD_COVERS_NOTHING)
+    .with({ isSideBySide: false, hasChart: true }, () => UNCOVERED)
     .otherwise(() => WORLD_COVERS_BOTTOM);
   const handleFullScreenToggle = useCallback(() => {
     setIsFullScreen((prev) => !prev);
@@ -202,4 +202,3 @@ export function AtlasViewer({ children }: { children?: ReactNode }) {
 }
 
 export { BrainAtlasViewerGltf };
-export default AtlasViewer;

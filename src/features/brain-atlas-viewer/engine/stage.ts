@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
+import { QUAD_VERTEX } from '@/features/brain-atlas-viewer/engine/materials';
+
 import type { CellLight } from '@/features/brain-atlas-viewer/engine/cell-light';
 import type { RegionMark } from '@/features/brain-atlas-viewer/engine/region-mark';
 
@@ -34,9 +36,6 @@ interface IStageContent {
   mark: RegionMark;
   moving: boolean;
 }
-
-const QUAD_VERTEX =
-  'varying vec2 vUv;\nvoid main() {\n\tvUv = uv;\n\tgl_Position = vec4( position.xy, 0.0, 1.0 );\n}';
 
 const COMPOSE_GLSL = /* glsl */ `
 uniform sampler2D tScene;

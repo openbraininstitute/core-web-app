@@ -1,5 +1,5 @@
 import { swrCacheConfig } from '@/api/cache-storage';
-import { AssetContentType } from '@/api/entitycore/types/shared/global';
+import { AssetContentType, AssetLabel } from '@/api/entitycore/types/shared/global';
 import { entityCoreApi } from '@/api/entitycore/utils';
 import { config } from '@/config';
 import { fetchPointCloud } from '@/features/brain-atlas-viewer/api';
@@ -13,7 +13,7 @@ import type { IAsset } from '@/api/entitycore/types/shared/global';
 import type { IRegionMeasure } from '@/features/brain-atlas-viewer/types';
 
 const isRegionMesh = ({ label, content_type }: IAsset) =>
-  label === 'brain_atlas_region_mesh' && content_type === AssetContentType.gltf_binary;
+  label === AssetLabel.brain_atlas_region_mesh && content_type === AssetContentType.gltf_binary;
 
 export async function getBrainRegionMeshArrayBuffer({
   atlasId,
@@ -70,7 +70,7 @@ async function findRegionMesh({
     throw new RegionMeshNotAvailableError(
       regionId,
       atlasId,
-      `Unable to find entity "brain_atlas_region_mesh" of type "${AssetContentType.gltf_binary}" for entity "${entity.id}" (region "${regionId}")!`
+      `Unable to find entity "${AssetLabel.brain_atlas_region_mesh}" of type "${AssetContentType.gltf_binary}" for entity "${entity.id}" (region "${regionId}")!`
     );
   }
   return { entity, asset };

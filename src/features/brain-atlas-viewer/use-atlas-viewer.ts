@@ -20,7 +20,6 @@ function load() {
   );
 }
 
-// tgd reads `document` as it loads, so only the browser loads the viewer, and from the start
 if (typeof window !== 'undefined') load();
 
 /** Loads the viewer again after its import failed. */

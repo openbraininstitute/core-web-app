@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 import { CALM } from '@/features/brain-atlas-viewer/constants';
+import { type ISharedUniforms, QUAD_VERTEX } from '@/features/brain-atlas-viewer/engine/materials';
 
-import type { ISharedUniforms } from '@/features/brain-atlas-viewer/engine/materials';
 import type { ICellVolume } from '@/features/brain-atlas-viewer/types';
 
 const STILL_STEPS = 110;
@@ -96,8 +96,7 @@ export class CellLight {
 
   constructor(shared: ISharedUniforms) {
     this.material = new THREE.ShaderMaterial({
-      vertexShader:
-        'varying vec2 vUv;\nvoid main() {\n\tvUv = uv;\n\tgl_Position = vec4( position.xy, 0.0, 1.0 );\n}',
+      vertexShader: QUAD_VERTEX,
       fragmentShader: FRAGMENT,
       depthTest: false,
       depthWrite: false,

@@ -6,7 +6,7 @@ import { SPECIES_IMAGE_MAP } from '@/features/brain-region-hierarchy/types';
 import type { TBrainOrigin } from '@/features/brain-atlas-viewer/types';
 import type { IHierarchyWithSpecies } from '@/features/brain-region-hierarchy/types';
 
-export type SpeciesRuntimeHierarchy = IHierarchyWithSpecies & {
+export type TSpeciesRuntimeHierarchy = IHierarchyWithSpecies & {
   atlasId?: string;
 };
 
@@ -19,7 +19,7 @@ export const AtlasKindDict = {
   Image: 'image',
 } as const;
 
-export type SpeciesAtlasPreviewSource =
+export type TSpeciesAtlasPreviewSource =
   | {
       kind: typeof AtlasKindDict.Atlas;
       origin: TBrainOrigin;
@@ -28,8 +28,8 @@ export type SpeciesAtlasPreviewSource =
   | { kind: typeof AtlasKindDict.Image; imageSrc: string };
 
 export function resolveSpeciesAtlasPreview(
-  hierarchy: SpeciesRuntimeHierarchy
-): SpeciesAtlasPreviewSource | null {
+  hierarchy: TSpeciesRuntimeHierarchy
+): TSpeciesAtlasPreviewSource | null {
   const fallbackImageSrc = SPECIES_IMAGE_MAP[hierarchy.species.taxonomyId];
 
   const origin = brainOriginOf(hierarchy);
@@ -53,7 +53,7 @@ export function resolveSpeciesAtlasPreview(
 }
 
 export function getSpeciesAtlasPlaceholderImageSrc(
-  preview: SpeciesAtlasPreviewSource
+  preview: TSpeciesAtlasPreviewSource
 ): string | undefined {
   if (preview.kind === AtlasKindDict.Image) {
     return preview.imageSrc;

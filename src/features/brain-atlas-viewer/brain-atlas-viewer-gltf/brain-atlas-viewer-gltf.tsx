@@ -12,17 +12,20 @@ import { ScaleLegend } from '@/features/brain-atlas-viewer/components/scale-lege
 import { ViewMenu } from '@/features/brain-atlas-viewer/components/view-menu';
 import {
   ANATOMY_ONLY,
+  CANNOT_DRAW,
   DetailLevel,
+  UNCOVERED,
   WHOLE_BRAIN_COLOR,
 } from '@/features/brain-atlas-viewer/constants';
 import { formatRegionValue } from '@/features/brain-atlas-viewer/helpers';
 import { useAppearance } from '@/features/brain-atlas-viewer/hooks/use-appearance';
 import { useBrainLook } from '@/features/brain-atlas-viewer/hooks/use-brain-look';
 import { useBrainView } from '@/features/brain-atlas-viewer/hooks/use-brain-view';
+import { usePinchGuard } from '@/features/brain-atlas-viewer/hooks/use-pinch-guard';
 import { useRegionValues } from '@/features/brain-atlas-viewer/hooks/use-region-values';
+import { useSelectedRegion } from '@/features/brain-atlas-viewer/hooks/use-selected-region';
 import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
-import { useWorkspaceHierarchyRegistry } from '@/features/brain-region-hierarchy/hooks';
 import { useHierarchyRuntimeMetadataQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
 import { SPECIES_TAXONOMY_IDS } from '@/features/brain-region-hierarchy/types';
 import { useRegionForecast } from '@/features/region-world/hooks/use-region-data';
@@ -33,7 +36,7 @@ import type { IWorldView } from '@/features/brain-atlas-viewer/types';
 
 import styles from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/brain-atlas-viewer-gltf.module.css';
 
-export interface BrainAtlasViewerGltfProps {
+interface IBrainAtlasViewerGltfProps {
   className?: string;
   compact?: boolean;
   covered?: IWorldView['covered'];
@@ -41,8 +44,6 @@ export interface BrainAtlasViewerGltfProps {
   onExplore?: () => void;
   onLoading(loading: boolean): void;
 }
-
-const UNCOVERED = { x: 0, y: 0 };
 
 const ATLAS_LABELS: Record<string, string> = {
   [SPECIES_TAXONOMY_IDS.HOMO_SAPIENS]: 'Julich Human Brain Atlas',
@@ -56,33 +57,19 @@ export function BrainAtlasViewerGltf({
   isWorldOpen = false,
   onExplore,
   onLoading,
-}: BrainAtlasViewerGltfProps) {
+}: IBrainAtlasViewerGltfProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const {
     loading,
-    result: { root, options, workspaceHierarchyId },
+    result: { root, workspaceHierarchyId },
   } = useBrainRegionRootHierarchyQuery();
   const { runtimeHierarchyById } = useHierarchyRuntimeMetadataQuery();
-  const { selectedBrainRegion, changeBrainRegion } = useWorkspaceHierarchyRegistry();
   const hierarchyMeta = runtimeHierarchyById.get(workspaceHierarchyId);
   const origin = loading ? null : brainOriginOf(hierarchyMeta);
   const stored = origin?.stored;
   const atlasLabel = stored?.label ?? ATLAS_LABELS[hierarchyMeta?.species.taxonomyId ?? ''];
-  const [storedPart, setStoredPart] = useState<{ file: string; id: string } | null>(null);
-
-  const selectRegion = (regionId: string) => {
-    if (stored) {
-      setStoredPart({ file: stored.file, id: regionId });
-      return;
-    }
-    const region = options.find(({ value }) => value === regionId)?.data;
-    if (region) changeBrainRegion(region);
-  };
-
+  const { selectedId, selectRegion } = useSelectedRegion({ storedFile: stored?.file, isWorldOpen });
   const [previewId, setPreviewId] = useState<string | null>(null);
-  const storedPartId =
-    !isWorldOpen && storedPart?.file === stored?.file ? storedPart?.id : undefined;
-  const selectedId = stored ? (storedPartId ?? root?.id) : selectedBrainRegion?.id;
   const { toColor } = useBrainLook();
   const { regions, values } = useRegionValues({
     origin,
@@ -151,42 +138,9 @@ export function BrainAtlasViewerGltf({
     wasWorldOpen.current = isWorldOpen;
   }, [isWorldOpen]);
 
-  useEffect(() => {
-    const element = containerRef.current;
-    if (!element) return;
+  usePinchGuard(containerRef);
 
-    const preventBrowserPinchZoom = (event: WheelEvent) => {
-      if (event.ctrlKey || event.metaKey) {
-        event.preventDefault();
-      }
-    };
-
-    const preventGestureZoom = (event: Event) => {
-      event.preventDefault();
-    };
-
-    element.addEventListener('wheel', preventBrowserPinchZoom, {
-      passive: false,
-    });
-    element.addEventListener('gesturestart', preventGestureZoom, {
-      passive: false,
-    });
-    element.addEventListener('gesturechange', preventGestureZoom, {
-      passive: false,
-    });
-    element.addEventListener('gestureend', preventGestureZoom, {
-      passive: false,
-    });
-
-    return () => {
-      element.removeEventListener('wheel', preventBrowserPinchZoom);
-      element.removeEventListener('gesturestart', preventGestureZoom);
-      element.removeEventListener('gesturechange', preventGestureZoom);
-      element.removeEventListener('gestureend', preventGestureZoom);
-    };
-  }, []);
-
-  if (isUnavailable) throw new Error('This browser cannot draw the 3D brain');
+  if (isUnavailable) throw new Error(CANNOT_DRAW);
 
   return (
     <div

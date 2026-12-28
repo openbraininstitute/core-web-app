@@ -5,9 +5,10 @@ import {
   DISSOLVE_GLSL,
   type ISharedUniforms,
   type ITissueUniforms,
+  QUAD_VERTEX,
 } from '@/features/brain-atlas-viewer/engine/materials';
 
-export interface IMarkedPart {
+interface IMarkedPart {
   mesh: THREE.Mesh;
   uniforms: Pick<ITissueUniforms, 'uOpens' | 'uReveal'>;
 }
@@ -66,8 +67,7 @@ export class RegionMark {
   private cover: THREE.ShaderMaterial;
 
   private material = new THREE.ShaderMaterial({
-    vertexShader:
-      'varying vec2 vUv;\nvoid main() {\n\tvUv = uv;\n\tgl_Position = vec4( position.xy, 0.0, 1.0 );\n}',
+    vertexShader: QUAD_VERTEX,
     fragmentShader: MARK_FRAGMENT,
     depthTest: false,
     depthWrite: false,

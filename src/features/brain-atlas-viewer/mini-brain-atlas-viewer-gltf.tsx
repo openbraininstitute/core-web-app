@@ -2,7 +2,7 @@
 
 import { useRef } from 'react';
 
-import { DetailLevel } from '@/features/brain-atlas-viewer/constants';
+import { CANNOT_DRAW, DetailLevel } from '@/features/brain-atlas-viewer/constants';
 import { useBrainView } from '@/features/brain-atlas-viewer/hooks/use-brain-view';
 import { WHEEL_ZOOMS } from '@/features/viewer-3d/wheel-zooms';
 import { cn } from '@/utils/css-class';
@@ -43,7 +43,7 @@ export function MiniBrainAtlasViewerGltf({
     onLoading,
   });
 
-  if (isUnavailable) throw new Error('This browser cannot draw the 3D brain');
+  if (isUnavailable) throw new Error(CANNOT_DRAW);
 
   return (
     <div

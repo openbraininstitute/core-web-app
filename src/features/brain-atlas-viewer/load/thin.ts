@@ -1,3 +1,5 @@
+import { INT16, MOST_SHORT } from '@/features/brain-atlas-viewer/load/surface';
+
 import type { MeshoptEncoder } from 'meshoptimizer/encoder';
 import type { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import type { IBrainSurface } from '@/features/brain-atlas-viewer/types';
@@ -6,8 +8,6 @@ const FINE = { error: 0.0014, keep: 0.12, creases: 0.024 };
 const COARSE = { error: 0.006, keep: 0.06, creases: 0.03 };
 const LIGHT = { error: 0.0032, keep: 0.1, creases: 0.026 };
 const SMALLEST_COARSE = 600;
-const INT16 = 32767;
-const MOST_SHORT = 65_535;
 
 export interface IMeshTools {
   simplifier: typeof MeshoptSimplifier;
@@ -77,7 +77,6 @@ export function thinSurface(
   return withLevels({ positions, normals }, fine, coarse, encoder);
 }
 
-/** A lighter copy of a finished surface, with one level of detail, for the small brain cards. */
 export function lightSurface(
   { positions, normals, indices, fine }: IBrainSurface,
   { simplifier, encoder }: IMeshTools

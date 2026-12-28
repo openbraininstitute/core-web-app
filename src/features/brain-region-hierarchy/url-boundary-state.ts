@@ -1,4 +1,4 @@
-import { URL_PARAMS } from './context';
+import { URL_PARAMS } from '@/features/brain-region-hierarchy/context';
 
 import type { TBrainRegionUrlBoundaryMode } from './constants';
 

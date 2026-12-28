@@ -7,6 +7,7 @@ import {
   getRegionMeasures,
   getRegionMeshId,
 } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/services/services';
+import { toPart } from '@/features/brain-atlas-viewer/helpers';
 import { fetchPackedCells, measuresOf } from '@/features/brain-atlas-viewer/load/pack-file';
 import { surfaceKey } from '@/features/brain-atlas-viewer/load/surface-cache';
 import { inBrainWorker } from '@/features/brain-atlas-viewer/load/worker-pool';
@@ -71,7 +72,7 @@ export function createBrainSource({
 } & TBrainContents): IBrainSource {
   const packed = new Map(pack?.parts.map(({ surface, ...part }) => [part.id, surface]));
   return {
-    whole: pack?.parts.map(({ id, name, color }) => ({ id, name, color })) ?? null,
+    whole: pack?.parts.map(toPart) ?? null,
     isReady: (regionId) => ready.has(`${id}:${regionId}`),
     async measures() {
       return atlasId === undefined ? measuresOf(pack) : getRegionMeasures({ atlasId, queryClient });

@@ -13,7 +13,10 @@ import { useFlags } from '@/features/feature-flags';
 import { POINTED_FOR_MS, RECORDS_SHOWN } from '@/features/region-world/constants';
 import { belongsToRegion, listDataGroups } from '@/features/region-world/helpers';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
-import { buildEntityCountQuery, resolveEntityCount } from '@/ui/segments/explore/browse-link';
+import {
+  buildEntityCountQuery,
+  resolveEntityCount,
+} from '@/ui/segments/explore/browse-link-helpers';
 import {
   DataSectionDataTypeTabsConfig,
   type TExploreDataTypeTabs,

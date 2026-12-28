@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
 import { vectorOf } from '@/features/brain-atlas-viewer/helpers';
-import { boundsOf } from '@/features/brain-atlas-viewer/load/surface';
+import { boundsOf, INT16, MOST_SHORT } from '@/features/brain-atlas-viewer/load/surface';
 
 import type { MeshoptDecoder } from 'meshoptimizer/decoder';
 import type { MeshoptEncoder } from 'meshoptimizer/encoder';
@@ -17,11 +17,9 @@ const MAGIC = 0x314e5242;
 const PREFIX_BYTES = 8;
 const STEPS = 4095;
 const INT8 = 127;
-const INT16 = 32767;
 const POSITION_BYTES = 8;
 const NORMAL_BYTES = 4;
 const INDEX_BYTES = 4;
-const MOST_SHORT = 65_535;
 
 type TEncoder = Pick<typeof MeshoptEncoder, 'encodeVertexBuffer' | 'encodeIndexBuffer'>;
 type TDecoder = Pick<typeof MeshoptDecoder, 'decodeVertexBuffer' | 'decodeIndexBuffer'>;

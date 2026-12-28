@@ -9,9 +9,9 @@ import { cn } from '@/utils/css-class';
 
 import type { ReactNode } from 'react';
 
-type Props = { dataKey: string; children: ReactNode; isMenuHidden?: boolean };
+type TProps = { dataKey: string; children: ReactNode; isMenuHidden?: boolean };
 
-export function DefaultContent({ children, dataKey, isMenuHidden = false }: Props) {
+export function DefaultContent({ children, dataKey, isMenuHidden = false }: TProps) {
   const { mdv, setMdv } = useMiniDetailView();
 
   useSelectEntityClickEvent((ev) => {

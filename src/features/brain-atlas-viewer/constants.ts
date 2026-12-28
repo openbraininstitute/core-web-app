@@ -35,6 +35,10 @@ export const RegionMetric = { None: 'none', Volume: 'volume', Density: 'density'
 
 export const ANATOMY_ONLY = 'Anatomy only';
 
+export const CANNOT_DRAW = 'This browser cannot draw the 3D brain';
+
+export const UNCOVERED = { x: 0, y: 0 };
+
 export const NO_VALUE_COLOR = '#6B7687';
 
 export const LOOKS: Record<TBrainLook, ILookSettings> = {
@@ -155,7 +159,9 @@ export const SCALE_COLORS = [
 
 export const DEFAULT_BRAIN_LOOK: TBrainLook = BrainLook.Calm;
 
-export const BRAIN_LOOK_KEY = 'brain-atlas:202612241:state:look';
+const STORAGE_VERSION = 202612241;
+
+export const BRAIN_LOOK_KEY = `brain-atlas:${STORAGE_VERSION}:state:look`;
 
 export const BrainBackground = {
   Glass: 'glass',
@@ -163,7 +169,7 @@ export const BrainBackground = {
   Black: 'black',
 } as const;
 
-export const BRAIN_BACKGROUND_KEY = 'brain-atlas:202612241:state:background';
+export const BRAIN_BACKGROUND_KEY = `brain-atlas:${STORAGE_VERSION}:state:background`;
 
 export const DEFAULT_BRAIN_BACKGROUND: TBrainBackground = BrainBackground.Glass;
 

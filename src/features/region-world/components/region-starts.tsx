@@ -2,7 +2,7 @@
 
 import { ArrowRightOutlined, LoadingOutlined } from '@ant-design/icons';
 import { groupBy } from 'es-toolkit';
-import { match } from 'ts-pattern';
+import { match, P } from 'ts-pattern';
 
 import { START_ACTIVITIES } from '@/features/region-world/constants';
 import { useRegionStarts } from '@/features/region-world/hooks/use-region-starts';
@@ -19,9 +19,8 @@ const stateOf = (shown: TShownStart, place: TPlace) =>
     .with({ isCounting: true }, () => 'Looking for inputs')
     .with({ isReady: false }, () => `No input in ${place}`)
     .with({ count: 1 }, () => `1 input in ${place}`)
-    .otherwise(({ count }) =>
-      count > 0 ? `${formatCount(count)} inputs in ${place}` : 'Inputs could not be counted'
-    );
+    .with({ count: P.number.positive() }, ({ count }) => `${formatCount(count)} inputs in ${place}`)
+    .otherwise(() => 'Inputs could not be counted');
 
 export function RegionStarts({ regionId, place }: { regionId: string; place: TPlace }) {
   const { starts, start } = useRegionStarts({ regionId });

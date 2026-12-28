@@ -19,7 +19,7 @@ import { Button } from '@/ui/molecules/button';
 import { PanelState } from '@/ui/molecules/panel-state';
 import { PanelStatus } from '@/ui/molecules/panel-state/constants';
 import { Skeleton, SkeletonLine } from '@/ui/molecules/skeleton';
-import { buildDataUrl } from '@/ui/segments/explore/browse-link';
+import { buildDataUrl } from '@/ui/segments/explore/browse-link-helpers';
 import { cn } from '@/utils/css-class';
 import { formatCount } from '@/utils/format';
 import { resolveExploreDetailsPageUrl } from '@/utils/url-builder';

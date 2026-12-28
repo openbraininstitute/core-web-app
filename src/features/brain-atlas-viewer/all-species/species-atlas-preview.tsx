@@ -10,7 +10,7 @@ import {
   getSpeciesAtlasPlaceholderImageSrc,
   hasMountedSpeciesAtlasPreview,
   markSpeciesAtlasPreviewMounted,
-  type SpeciesAtlasPreviewSource,
+  type TSpeciesAtlasPreviewSource,
 } from '@/features/brain-atlas-viewer/all-species/helpers';
 import { BrainUnavailable } from '@/features/brain-atlas-viewer/components/brain-unavailable';
 import { ATLAS_APPEARANCE } from '@/features/brain-atlas-viewer/constants';
@@ -18,9 +18,9 @@ import { MiniBrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/mini-bra
 import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
 import { cn } from '@/utils/css-class';
 
-type SpeciesAtlasPreviewProps = {
+type TSpeciesAtlasPreviewProps = {
   hierarchyId: string;
-  preview: SpeciesAtlasPreviewSource;
+  preview: TSpeciesAtlasPreviewSource;
   speciesName: string;
 };
 
@@ -107,7 +107,7 @@ function SpeciesAtlasGltfPreview({
   speciesName,
 }: {
   hierarchyId: string;
-  preview: Extract<SpeciesAtlasPreviewSource, { kind: typeof AtlasKindDict.Atlas }>;
+  preview: Extract<TSpeciesAtlasPreviewSource, { kind: typeof AtlasKindDict.Atlas }>;
   speciesName: string;
 }) {
   const {
@@ -157,7 +157,7 @@ function SpeciesAtlasGltfPreview({
   );
 }
 
-function AtlasPreviewContent({ hierarchyId, preview, speciesName }: SpeciesAtlasPreviewProps) {
+function AtlasPreviewContent({ hierarchyId, preview, speciesName }: TSpeciesAtlasPreviewProps) {
   if (preview.kind === AtlasKindDict.Image) {
     return <SpeciesAtlasImage src={preview.imageSrc} alt={speciesName} />;
   }
@@ -175,7 +175,7 @@ export function SpeciesAtlasPreview({
   hierarchyId,
   preview,
   speciesName,
-}: SpeciesAtlasPreviewProps) {
+}: TSpeciesAtlasPreviewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [isVisible, setIsVisible] = useState(() => hasMountedSpeciesAtlasPreview(hierarchyId));
 

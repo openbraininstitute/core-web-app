@@ -30,7 +30,7 @@ import { cn } from '@/utils/css-class';
 import { logError } from '@/utils/logger';
 
 import type { CSSProperties, PointerEvent, ReactNode } from 'react';
-import type { SpeciesRuntimeHierarchy } from '@/features/brain-atlas-viewer/all-species/helpers';
+import type { TSpeciesRuntimeHierarchy } from '@/features/brain-atlas-viewer/all-species/helpers';
 
 /** The card holding the atlas and the selector under it, edged like the entity selector. */
 const CARD_CLASS = cn('mx-1 mb-1 shrink-0 rounded-3xl', CARD_EDGE_CLASS);
@@ -68,7 +68,7 @@ function SpeciesBrain({
   style,
   isActive,
 }: {
-  hierarchy: SpeciesRuntimeHierarchy;
+  hierarchy: TSpeciesRuntimeHierarchy;
   style: CSSProperties;
   isActive: boolean;
 }) {

@@ -1,4 +1,5 @@
 import { ArrowRightOutlined, CloseOutlined } from '@ant-design/icons';
+import { match } from 'ts-pattern';
 
 import { ANATOMY_ONLY, WHOLE_BRAIN_COLOR } from '@/features/brain-atlas-viewer/constants';
 import { Button } from '@/ui/molecules/button';
@@ -66,8 +67,10 @@ export function RegionBar({
         className="ml-1 border-transparent bg-(--brain-ink) text-(--brain-pane) hover:bg-(--brain-ink)/85 hover:text-(--brain-pane)"
         onClick={onExplore}
       >
-        {onLeave && (isAnatomyOnly ? 'Explore whole brain' : 'Explore region')}
-        {!onLeave && 'Explore'}
+        {match({ isWhole: !onLeave, isAnatomyOnly })
+          .with({ isWhole: true }, () => 'Explore')
+          .with({ isAnatomyOnly: true }, () => 'Explore whole brain')
+          .otherwise(() => 'Explore region')}
         <ArrowRightOutlined />
       </Button>
     </div>

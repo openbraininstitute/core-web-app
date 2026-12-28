@@ -10,6 +10,7 @@ import {
   Hemisphere,
   LOOKS,
   NO_VALUE_COLOR,
+  UNCOVERED,
 } from '@/features/brain-atlas-viewer/constants';
 import { CellLight } from '@/features/brain-atlas-viewer/engine/cell-light';
 import { fitAround, freeShare } from '@/features/brain-atlas-viewer/engine/fit-around';
@@ -392,7 +393,7 @@ export class BrainView extends SceneView {
     this.world = world;
     this.tintBackdrop(1400);
     const isMoving = (before === null) !== (world === null);
-    const { x, y } = world?.covered ?? { x: 0, y: 0 };
+    const { x, y } = this.covered;
     const from = this.lens.clone();
     const to = new THREE.Vector2(x / 2, y / 2);
     if (!from.equals(to)) {
@@ -443,7 +444,7 @@ export class BrainView extends SceneView {
 
   capture(): IBrainPicture {
     const { renderer, width, height } = this;
-    const { x, y } = this.world?.covered ?? { x: 0, y: 0 };
+    const { x, y } = this.covered;
     const usual = renderer.getPixelRatio();
     const ratio = Math.max(
       usual,
@@ -710,7 +711,7 @@ export class BrainView extends SceneView {
 
   private wholePose(): TCameraPose {
     if (!this.shell) return this.restPose();
-    const { x, y } = this.world?.covered ?? { x: 0, y: 0 };
+    const { x, y } = this.covered;
     return this.fittedPose(
       this.shell.solid.mesh.geometry.getAttribute('position').array as Float32Array,
       facing(this.restEye()),
@@ -734,7 +735,7 @@ export class BrainView extends SceneView {
 
   private usualPose(): TCameraPose {
     const { world } = this;
-    const { x, y } = world?.covered ?? { x: 0, y: 0 };
+    const { x, y } = this.covered;
     const narrow = Math.max(1 / (1 - y), this.height / (this.width * (1 - x)));
     const { target, orientation, distance } = this.focus;
     const turn = new THREE.Quaternion();
@@ -748,9 +749,17 @@ export class BrainView extends SceneView {
     };
   }
 
-  private setCamera({ orientation, target, distance }: TCameraPose) {
+  private get covered() {
+    return this.world?.covered ?? UNCOVERED;
+  }
+
+  private limitZoom(distance: number) {
     this.controls.minDistance = distance * NEAREST;
     this.controls.maxDistance = (distance * FARTHEST) / this.focus.distance;
+  }
+
+  private setCamera({ orientation, target, distance }: TCameraPose) {
+    this.limitZoom(distance);
     placeCamera(this.controls, orientation, target, distance);
     this.invalidate();
   }
@@ -796,8 +805,7 @@ export class BrainView extends SceneView {
       return;
     }
     const way = Math.min(1, turned / Math.PI + 0.7 * gone + 0.4 * zoomed);
-    this.controls.minDistance = rest.distance * NEAREST;
-    this.controls.maxDistance = (rest.distance * FARTHEST) / this.focus.distance;
+    this.limitZoom(rest.distance);
     this.flyTo(rest, undefined, least + 1500 * way, lift ?? 0.45 * way);
   }
 

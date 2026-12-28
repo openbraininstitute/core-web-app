@@ -40,23 +40,23 @@ export function toRegionNode(region: IBrainRegionHierarchy): IRegionNode {
   };
 }
 
-export function findRegion(root: IRegionNode, id: string): IRegionNode | null {
+function* nodesOf(root: IRegionNode): Generator<IRegionNode> {
   const pending = [root];
   for (let node = pending.pop(); node; node = pending.pop()) {
-    if (node.id === id) return node;
+    yield node;
     pending.push(...node.children);
   }
+}
+
+export const toPart = ({ id, name, color }: IBrainPart): IBrainPart => ({ id, name, color });
+
+export function findRegion(root: IRegionNode, id: string): IRegionNode | null {
+  for (const node of nodesOf(root)) if (node.id === id) return node;
   return null;
 }
 
 export function idsWithin(region: IRegionNode): Set<string> {
-  const ids = new Set<string>();
-  const pending = [region];
-  for (let node = pending.pop(); node; node = pending.pop()) {
-    ids.add(node.id);
-    pending.push(...node.children);
-  }
-  return ids;
+  return new Set([...nodesOf(region)].map(({ id }) => id));
 }
 
 export function standIns(
@@ -64,7 +64,6 @@ export function standIns(
   regionId: string,
   known: ReadonlySet<string>
 ): IBrainPart[] {
-  const toPart = ({ id, name, color }: IRegionNode) => ({ id, name, color });
   const inside = (node: IRegionNode): IBrainPart[] =>
     known.has(node.id) ? [toPart(node)] : node.children.flatMap(inside);
   const pending: { node: IRegionNode; around: IRegionNode | null }[] = [
@@ -83,13 +82,7 @@ export function standIns(
 }
 
 export function colorsByAcronym(root: IRegionNode): Record<string, string> {
-  const colors: Record<string, string> = {};
-  const pending = [root];
-  for (let node = pending.pop(); node; node = pending.pop()) {
-    colors[node.acronym] = node.color;
-    pending.push(...node.children);
-  }
-  return colors;
+  return Object.fromEntries([...nodesOf(root)].map(({ acronym, color }) => [acronym, color]));
 }
 
 export function chooseParts(
@@ -143,9 +136,7 @@ export function chooseParts(
       pending.push(...children.map((node) => ({ node, size: sizeOf(node) })));
     }
   }
-  return sum(parts) <= budget.bytes
-    ? parts.map(({ id, name, color }) => ({ id, name, color }))
-    : [];
+  return sum(parts) <= budget.bytes ? parts.map(toPart) : [];
 }
 
 function radiusCell(x: number, y: number, z: number, radius: number) {

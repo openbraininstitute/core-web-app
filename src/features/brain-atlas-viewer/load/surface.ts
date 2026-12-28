@@ -11,7 +11,8 @@ const WELD_CELLS = 2 ** 17 - 1;
 const SHRINK = 0.5;
 const INFLATE = -0.53;
 const FOLD_ROUNDS = 36;
-const INT16 = 32767;
+export const INT16 = 32767;
+export const MOST_SHORT = 65_535;
 
 interface IRawMesh {
   positions: Float32Array;

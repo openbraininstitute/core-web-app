@@ -2,12 +2,12 @@ import { FullscreenExitOutlined, FullscreenOutlined } from '@ant-design/icons';
 
 import { CornerButton } from '@/features/brain-atlas-viewer/components/corner-button';
 
-interface FullScreenProps {
+interface IFullScreenProps {
   isFullScreen: boolean;
   onToggle: () => void;
 }
 
-export function FullScreen({ isFullScreen, onToggle }: FullScreenProps) {
+export function FullScreen({ isFullScreen, onToggle }: IFullScreenProps) {
   const Icon = isFullScreen ? FullscreenExitOutlined : FullscreenOutlined;
   return (
     <CornerButton
@@ -19,5 +19,3 @@ export function FullScreen({ isFullScreen, onToggle }: FullScreenProps) {
     </CornerButton>
   );
 }
-
-export default FullScreen;

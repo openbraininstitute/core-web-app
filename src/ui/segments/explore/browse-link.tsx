@@ -2,7 +2,7 @@
 
 import { PlusOutlined, WarningOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { kebabCase, snakeCase } from 'es-toolkit/compat';
+import { snakeCase } from 'es-toolkit/compat';
 import { useAtomValue } from 'jotai';
 import Link from 'next/link';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
@@ -12,16 +12,11 @@ import {
   dataBrowseListingUsesBrainRegionHierarchy,
   type TExtendedEntitiesTypeDict,
 } from '@/api/entitycore/types/extended-entity-type';
-import { BrainRegionDirection } from '@/api/entitycore/types/shared/request';
 import { userJourneyTracker } from '@/components/explore-section/Literature/user-journey';
-import { config } from '@/config';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { speciesSelectionModeAtom } from '@/features/brain-region-hierarchy/context';
 import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
-import {
-  savedListingParams,
-  useSavedListingFilters,
-} from '@/features/data-grid/saved-listing-filters';
+import { useSavedListingFilters } from '@/features/data-grid/saved-listing-filters';
 import { listingInstanceId } from '@/features/views/listing/variants/scope-listing';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { useTableQueryCount } from '@/ui/hooks/use-table-query-count';
@@ -29,33 +24,20 @@ import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { makeSelectContributionEntityClickEvent } from '@/ui/segments/contribute/event';
+import {
+  buildDataUrl,
+  buildEntityCountQuery,
+  resolveEntityCount,
+} from '@/ui/segments/explore/browse-link-helpers';
 import { useDataNav } from '@/ui/segments/explore/data-nav-context';
 import { getEntityTypeFromUrlOnEntityScope } from '@/ui/segments/explore/helpers';
-import { keyBuilder } from '@/ui/use-query-keys/data';
 import { cn } from '@/utils/css-class';
 import { formatCount } from '@/utils/format';
-import { getWorkspaceScopeFilters } from '@/utils/workspace-scope';
 import { HydrateWrapper } from '@/wrappers/hydrate-wrapper';
 
 import type { MouseEvent, ReactNode } from 'react';
-import type { EntityCoreResponse } from '@/api/entitycore/types/shared/response';
 import type { TWorkspaceScope } from '@/constants';
-import type { TSavedListingFilters } from '@/features/data-grid/saved-listing-filters';
 import type { IListingVariant } from '@/features/views/listing/variants/types';
-import type { WorkspaceContext } from '@/types/common';
-
-export function buildDataUrl({
-  virtualLabId,
-  projectId,
-  extendedType,
-  variant,
-}: WorkspaceContext & {
-  extendedType: TExtendedEntitiesTypeDict;
-  variant?: IListingVariant;
-}) {
-  const base = `${config.ROOT_ROUTE}/${virtualLabId}/${projectId}/data/browse/entity/${kebabCase(extendedType)}`;
-  return variant ? `${base}/${variant.slug}` : base;
-}
 
 type BrowseLinkContentProps = {
   isLoading: boolean;
@@ -207,89 +189,6 @@ type Props = {
   /** runs synchronously on click, before navigation */
   onClick?: (event: MouseEvent<HTMLElement>) => void;
 };
-
-export function buildEntityCountQuery({
-  virtualLabId,
-  projectId,
-  hierarchyId,
-  brainRegionId,
-  scope,
-  extendedType,
-  applyBrainRegionFilter,
-  variant,
-  savedFilters,
-}: WorkspaceContext & {
-  hierarchyId: string;
-  brainRegionId: string;
-  scope: TWorkspaceScope;
-  extendedType: TExtendedEntitiesTypeDict;
-  applyBrainRegionFilter: boolean;
-  variant?: IListingVariant;
-  savedFilters?: TSavedListingFilters | null;
-}) {
-  const brainRegionQuery =
-    applyBrainRegionFilter && brainRegionId
-      ? {
-          within_brain_region_brain_region_id: brainRegionId,
-          within_brain_region_direction: BrainRegionDirection.ASCENDANTS_AND_DESCENDANTS,
-        }
-      : {};
-  const query = {
-    withFacets: false,
-    context: {
-      virtualLabId,
-      projectId,
-    },
-    filters: {
-      page: 1,
-      page_size: 0,
-      ...brainRegionQuery,
-      // a sub-item counts only its own slice
-      ...variant?.params,
-      ...getWorkspaceScopeFilters(scope, { virtualLabId, projectId }),
-    },
-  };
-
-  const queryKey = keyBuilder.dataCountPerEntity({
-    virtualLabId,
-    projectId,
-    extendedEntityType: extendedType,
-    brainRegionId,
-    hierarchyId,
-    scope,
-    variantSlug: variant?.slug,
-    savedFilters,
-  });
-
-  return { query, queryKey };
-}
-
-export async function resolveEntityCount({
-  query: baseQuery,
-  entity,
-  extendedType,
-  savedFilters,
-  variant,
-}: {
-  query: ReturnType<typeof buildEntityCountQuery>['query'];
-  entity: ReturnType<typeof getEntityByExtendedType>;
-  extendedType: TExtendedEntitiesTypeDict;
-  savedFilters?: TSavedListingFilters | null;
-  variant?: IListingVariant;
-}) {
-  if (!entity) return undefined;
-  const saved = await savedListingParams(
-    extendedType,
-    savedFilters,
-    variant,
-    baseQuery.context.projectId
-  );
-  // the pinned params win over the user's, as in the grid's request
-  const query = { ...baseQuery, filters: { ...saved, ...baseQuery.filters } };
-  if (entity.api.query.count) return entity.api.query.count(query);
-  const response = await entity.api.query.list?.(query);
-  return (response as EntityCoreResponse<unknown> | undefined)?.pagination?.total_items;
-}
 
 export function BrowseLink({
   scope,

@@ -21,7 +21,6 @@ import type { ReactNode } from 'react';
 /** Shared by the full atlas and the mini atlas, so navigating between them morphs one into the other. */
 const ATLAS_VIEW_TRANSITION = 'data-atlas';
 
-/** The atlas box on one side of the full/mini morph. */
 export function AtlasMorph({ children }: { children: ReactNode }) {
   return (
     <ViewTransition

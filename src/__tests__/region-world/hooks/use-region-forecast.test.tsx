@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const counting = vi.hoisted(() => ({ resolve: vi.fn(async () => 7) }));
 
-vi.mock('@/ui/segments/explore/browse-link', () => ({
+vi.mock('@/ui/segments/explore/browse-link-helpers', () => ({
   buildEntityCountQuery: (options: { extendedType: string; brainRegionId: string }) => ({
     query: options,
     queryKey: ['count', options.extendedType, options.brainRegionId],

@@ -6,8 +6,8 @@ import { useAppNotification } from '@/components/notification';
 import { SPECIES_CARD_CLASS } from '@/features/brain-atlas-viewer/all-species/constants';
 import {
   resolveSpeciesAtlasPreview,
-  type SpeciesRuntimeHierarchy,
   speciesAtlasCardTestId,
+  type TSpeciesRuntimeHierarchy,
 } from '@/features/brain-atlas-viewer/all-species/helpers';
 import { SpeciesAtlasPreview } from '@/features/brain-atlas-viewer/all-species/species-atlas-preview';
 import { ATLAS_3D_VIEWER_ERROR_MESSAGE_KEY } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/constants';
@@ -17,11 +17,11 @@ import { useWorkspaceHierarchyRegistry } from '@/features/brain-region-hierarchy
 import { Button } from '@/ui/molecules/button';
 import { cn } from '@/utils/css-class';
 
-type AllSpeciesAtlasCardProps = {
-  hierarchy: SpeciesRuntimeHierarchy;
+type TAllSpeciesAtlasCardProps = {
+  hierarchy: TSpeciesRuntimeHierarchy;
 };
 
-export function AllSpeciesAtlasCard({ hierarchy }: AllSpeciesAtlasCardProps) {
+export function AllSpeciesAtlasCard({ hierarchy }: TAllSpeciesAtlasCardProps) {
   const { species } = hierarchy;
   const preview = resolveSpeciesAtlasPreview(hierarchy);
   const { changeBulkStoreHierarchySpecies } = useWorkspaceHierarchyRegistry();

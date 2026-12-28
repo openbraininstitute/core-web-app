@@ -1,6 +1,6 @@
 import { useRouter } from '@bprogress/next';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { BrainRegionDirection } from '@/api/entitycore/types/shared/request';
 import { useAppNotification } from '@/components/notification';
@@ -8,7 +8,7 @@ import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { useFlags } from '@/features/feature-flags';
 import { listStarts } from '@/features/region-world/helpers';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
-import { resolveEntityCount } from '@/ui/segments/explore/browse-link';
+import { resolveEntityCount } from '@/ui/segments/explore/browse-link-helpers';
 import {
   buildWorkflowStartingPageUrl,
   inferWorkflowStartingPageRemoteSchemaBased,
@@ -28,6 +28,7 @@ export function useRegionStarts({ regionId }: { regionId: string }) {
   const queryClient = useQueryClient();
   const notifier = useAppNotification();
   const [starting, setStarting] = useState<IRegionStart | null>(null);
+  useEffect(() => () => setStarting(null), []);
 
   const starts = useMemo(() => listStarts(flags), [flags]);
   const inputs = useMemo(

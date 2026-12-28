@@ -100,7 +100,6 @@ describe('morphAtlasOnCompositor', () => {
       // on screen a view scales by the box's scale times its own
       expect(ox * sx).toBeCloseTo(oy * sy);
       expect(nx * sx).toBeCloseTo(ny * sy);
-      // a brain is as tall as its view: the mini's and the full's match
       expect(oy * sy * 140).toBeCloseTo(ny * sy * 790);
     });
     const [ox0, oy0] = numbers(scales.old[0].transform);

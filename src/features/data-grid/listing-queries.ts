@@ -1,5 +1,6 @@
 import { WorkspaceScope } from '@/constants';
 import { keyBuilder } from '@/ui/use-query-keys/data';
+import { keyBuilderRegionWorld } from '@/ui/use-query-keys/region-world';
 
 import type { QueryClient } from '@tanstack/react-query';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
@@ -26,7 +27,7 @@ function countKeyHead(extendedEntityType: TExtendedEntitiesTypeDict) {
 
 /**
  * Refetches the listings of the given entity types — grid rows and facets, the Data
- * sidebar's two counts, the notebook sidebar's totals.
+ * sidebar's two counts, the notebook sidebar's totals, the page of a brain region.
  *
  * `refetchType: 'all'` rather than the default `'active'`: several callers mutate from
  * a surface where the listing is unmounted (a workflow run finishing on Workflows, a
@@ -42,10 +43,11 @@ export function invalidateEntityListings(
   if (listingTypes.length === 0) return Promise.resolve([]);
 
   return Promise.all(
-    listingTypes.flatMap((type) =>
-      [gridQueryKey(type), [countKeyHead(type)], ['notebook-total-count', type]].map((queryKey) =>
-        queryClient.invalidateQueries({ queryKey, refetchType: 'all' })
-      )
-    )
+    listingTypes.flatMap((type) => [
+      ...[gridQueryKey(type), [countKeyHead(type)], ['notebook-total-count', type]].map(
+        (queryKey) => queryClient.invalidateQueries({ queryKey, refetchType: 'all' })
+      ),
+      queryClient.invalidateQueries({ queryKey: keyBuilderRegionWorld.ofType(type) }),
+    ])
   );
 }
