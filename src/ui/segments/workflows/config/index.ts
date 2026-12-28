@@ -1,4 +1,5 @@
 export { ActivityRegistry, ActivityValues } from './activities';
+export { WORKFLOW_CATEGORY_FIELD } from './constants';
 export { resolveWorkflowConfigureHrefForEntity } from './entity-entry';
 export { EntityTypeCatalog } from './entity-types';
 export {
@@ -62,6 +63,15 @@ export {
   WorkflowListSortDict,
   WorkflowStagePresets,
 } from './types';
+export {
+  getWorkflowRunTarget,
+  getWorkflowTypeLabel,
+  getWorkflowTypeSortKey,
+  getWorkflowTypesOfActivity,
+  isWorkflowTypeOfActivity,
+  WorkflowRunTargets,
+  withWorkflowCategoryFilter,
+} from './workflow-run-types';
 
 export type {
   TScanConfigConfigureBinding,
@@ -85,4 +95,5 @@ export type {
   TWorkflowInitialStage as WorkflowInitialStage,
   TWorkflowInitialStagePolicy as WorkflowInitialStagePolicy,
   TWorkflowListContext as WorkflowListContext,
+  TWorkflowRunTarget,
 } from './types';

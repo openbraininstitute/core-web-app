@@ -74,10 +74,13 @@ Two behaviours worth internalising:
   the list shows Loading. When none will come (the facets request failed, or the rows
   answered without facets and there is no facets request) it says it couldn't load the
   options. A host passing its own `facets` to `DataGrid` also passes
-  `facetsUnavailable` when its request fails. Entitycore counts a facet with its own
-  filter applied, so once a value is picked the list shows only that value. Until
-  entitycore leaves a facet's own filter out, a host that wants the other values asks
-  for that facet without the column's own filter.
+  `facetsUnavailable` when its request fails. Entitycore applies every filter to every
+  facet, unless the request lists a filter in `facet_exclude`: then only its own facet
+  ignores it. The facets request lists the params of every pick from a facet
+  (`facetExcludeParams`), so a picked list still shows the other values. Params the host
+  sets (`query.params`, `transformParams`, a scope on the same field) are never listed
+  and keep narrowing every facet. A pin in the entity's `narrowFilters` is added after,
+  so a field it pins keeps static options.
 - a filter that takes **one value from a list** (a static option list, a `pickExact`
   facet with `eq`, or a boolean) applies on the click that picks it and closes: it has
   no Apply button, and Reset clears it. A boolean offers Yes and No; "any" is Reset.

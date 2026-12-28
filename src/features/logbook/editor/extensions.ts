@@ -150,7 +150,11 @@ export function editorExtensions(options: IEditorOptions): AnyExtension[] {
   const { provider, me } = options;
   return [
     ...withViews(),
-    UniqueID.configure({
+    // Ids come with a person's own edit, never with opening a page. The extension's first pass
+    // (onCreate) gave one to every block without it once the page synced, in the read view too,
+    // and that write was saved as the reader's. Its other first pass is for a setup that names no
+    // provider: the caret below names one.
+    UniqueID.extend({ onCreate: null }).configure({
       types: [...BLOCK_TYPES],
       filterTransaction: (transaction) => !isChangeOrigin(transaction),
     }),
