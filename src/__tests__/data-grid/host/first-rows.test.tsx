@@ -3,7 +3,7 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import { createStore, Provider } from 'jotai';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { hydrateRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
+import { prerender } from 'react-dom/static.browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
@@ -22,7 +22,7 @@ import {
 import { DataListing } from '@/features/views/listing/data-listing';
 import { useWarmFirstRows } from '@/features/views/listing/hooks/use-warm-first-rows';
 
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { IListingSelection } from '@/features/data-grid/bindings/entitycore/types';
 
@@ -78,6 +78,11 @@ function listing(
     </NuqsTestingAdapter>
   );
   return { page, queryClient, query };
+}
+
+async function serverHtml(page: ReactNode) {
+  const { prelude } = await prerender(page);
+  return new Response(prelude).text();
 }
 
 function rowQueries(queryClient: QueryClient, dataType: TExtendedEntitiesTypeDict) {
@@ -136,19 +141,21 @@ describe('the first rows of a Data listing', () => {
   it.each([
     ALL,
     FOCUSED,
-  ])('come with the HTML, and the browser keeps them, %o', async (selection) => {
+  ])('come with the page, and the grid draws them without asking again, %o', async (selection) => {
     const { CellMorphology } = ExtendedEntitiesTypeDict;
     const container = document.body.appendChild(document.createElement('div'));
-    container.innerHTML = renderToString(listing(CellMorphology, selection, [ROW]).page);
-    expect(container).toHaveTextContent('Purkinje cell 12');
-    expect(screen.getByText('1 results')).toBe(screen.getByTestId('data-grid-result-count'));
-    const row = screen.getByTestId('data-grid-row-Purkinje cell 12');
+    container.innerHTML = await serverHtml(listing(CellMorphology, selection, [ROW]).page);
+    expect(screen.getByTestId('data-grid-result-count')).toHaveTextContent('1 results');
 
     const onRecoverableError = vi.fn();
-    const { page } = listing(CellMorphology, selection, [ROW]);
+    const { page, queryClient, query } = listing(CellMorphology, selection, [ROW]);
     const root = await act(async () => hydrateRoot(container, page, { onRecoverableError }));
 
-    expect(screen.getByTestId('data-grid-row-Purkinje cell 12')).toBe(row);
+    expect(await screen.findByTestId('data-grid-row-Purkinje cell 12')).toBeInTheDocument();
+    expect(queryClient.getQueryState(query.queryKey)).toMatchObject({
+      dataUpdateCount: 1,
+      fetchStatus: 'idle',
+    });
     expect(onRecoverableError).not.toHaveBeenCalled();
     await act(async () => root.unmount());
   });
@@ -156,7 +163,7 @@ describe('the first rows of a Data listing', () => {
   it('give way to the view this browser saved', async () => {
     const { CellMorphology } = ExtendedEntitiesTypeDict;
     const container = document.body.appendChild(document.createElement('div'));
-    container.innerHTML = renderToString(listing(CellMorphology, ALL, [ROW]).page);
+    container.innerHTML = await serverHtml(listing(CellMorphology, ALL, [ROW]).page);
     sessionStorage.setItem(
       SAVED_VIEW,
       JSON.stringify({ filters: {}, sort: [], page: 1, pageSize: 30, freeTextSearch: 'basket' })

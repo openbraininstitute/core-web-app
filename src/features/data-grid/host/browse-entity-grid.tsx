@@ -56,8 +56,8 @@ import {
   useConnectedController,
   useGridStateSlice,
 } from '@/features/data-grid/react';
+import { AgGridRenderer } from '@/features/data-grid/renderers/aggrid/ag-grid-renderer-lazy';
 import { DATA_GRID_LOCALE_TEXT } from '@/features/data-grid/renderers/locale';
-import { TableRenderer } from '@/features/data-grid/renderers/table/table-renderer';
 import { useHydrated } from '@/ui/hooks/use-hydrated';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { EmptyInline } from '@/ui/molecules/feedback-card';
@@ -515,7 +515,7 @@ export function EntityDataGrid({
           key={!isHydrated && controller.hasSavedQuery ? 'first' : 'own'}
           controller={controller}
           dataSource={dataSource}
-          renderer={TableRenderer}
+          renderer={AgGridRenderer}
           operators={operators}
           cellRenderers={cellRenderers}
           queryKey={gridQueryKey(dataType, dataKey)}

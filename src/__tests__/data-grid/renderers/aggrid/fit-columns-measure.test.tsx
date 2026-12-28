@@ -1,5 +1,5 @@
 import { render, waitFor } from '@testing-library/react';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   createDefaultOperatorRegistry,
@@ -9,10 +9,7 @@ import {
 } from '@/features/data-grid/core';
 import { CellRendererRegistry } from '@/features/data-grid/react/cell-renderer-registry';
 import { AgGridRenderer } from '@/features/data-grid/renderers/aggrid';
-import {
-  fittedWidthsOf,
-  measureContentWidths,
-} from '@/features/data-grid/renderers/aggrid/fit-columns';
+import { measureContentWidths } from '@/features/data-grid/renderers/aggrid/fit-columns';
 
 import type { IGridSchema } from '@/features/data-grid/core';
 
@@ -36,8 +33,6 @@ const SCHEMA: IGridSchema<Row> = {
 };
 
 describe('measureContentWidths', () => {
-  afterAll(() => fittedWidthsOf().clear());
-
   // It reads AG Grid's own markup, which a new version of the grid may name otherwise.
   it('finds a column’s header and cells in the grid as AG Grid draws it', async () => {
     const controller = new GridController<Row>({

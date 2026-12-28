@@ -285,7 +285,6 @@ export const circuitSchema: IGridSchema<Row> = {
       sortField: 'experiment_date',
       width: { minWidth: 166, width: 177 },
       getValue: (row) => formatDate(row.experiment_date),
-      localized: true,
       filter: { operators: [OperatorId.DateRange], field: 'experiment_date' },
     } satisfies IColumnModel<Row>,
     lifecycleStatusColumn<Row>(),

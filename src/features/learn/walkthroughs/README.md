@@ -96,7 +96,7 @@ When that is not enough, use one of these forms (only one in each target):
 | `area` | a panel or section, by its title | `target: { area: Filters }` |
 | `kind` | the only table, list, dialog, menu, form, image or canvas on the screen | `target: { kind: table }` |
 | `id` | an element with a test id or id | `target: { id: metadata-grid }` |
-| `selector` | anything else (CSS); `pick` writes it for you | `target: { selector: '[row-id]' }` |
+| `selector` | anything else (CSS); `pick` writes it for you | `target: { selector: '.ag-row' }` |
 
 And to make it more exact:
 

@@ -16,12 +16,9 @@ import { cn } from '@/utils/css-class';
 import type { CustomHeaderProps } from 'ag-grid-react';
 import type { MouseEvent, ReactNode } from 'react';
 import type { IFilterTarget } from '@/features/data-grid/core';
-import type { CellRendererRegistry } from '@/features/data-grid/react/cell-renderer-registry';
-import type { IFilterEditorContext } from '@/features/data-grid/react/filters/context';
+import type { IAgGridContext } from '@/features/data-grid/renderers/aggrid/ag-context';
 
-export interface IColumnHeaderProps {
-  context: IFilterEditorContext & { cellRenderers: CellRendererRegistry };
-  displayName?: string;
+interface HeaderParams {
   columnId: string;
   unit?: string;
   sortable?: boolean;
@@ -42,8 +39,9 @@ export interface IColumnHeaderProps {
  * label dispatches `toggleSort` and the icon reflects the store. Filtering opens a Radix
  * popover from an icon button, so there is no AG floating-filter row.
  */
-export function ColumnHeader(props: IColumnHeaderProps) {
-  const { context: ctx, columnId, headerRenderer } = props;
+export function AgHeader(props: CustomHeaderProps) {
+  const ctx = props.context as IAgGridContext;
+  const { columnId, headerRenderer } = props as CustomHeaderProps & HeaderParams;
   // a registered header replaces the default one; the registry hands out stable components
   const registered = headerRenderer ? ctx.cellRenderers.getHeader(headerRenderer) : undefined;
   if (registered) {
@@ -52,13 +50,11 @@ export function ColumnHeader(props: IColumnHeaderProps) {
   return <DefaultHeader {...props} />;
 }
 
-export function AgHeader(props: CustomHeaderProps) {
-  return <ColumnHeader {...(props as CustomHeaderProps & IColumnHeaderProps)} />;
-}
-
 /** The label, sort toggle and filter popover of a column with no registered header. */
-function DefaultHeader(props: IColumnHeaderProps) {
-  const { context: ctx, columnId, unit, sortable, filter, headerNode, fitted } = props;
+function DefaultHeader(props: CustomHeaderProps) {
+  const ctx = props.context as IAgGridContext;
+  const { columnId, unit, sortable, filter, headerNode, fitted } = props as CustomHeaderProps &
+    HeaderParams;
   const state = useGridState(ctx.controller);
   const [open, setOpen] = useState(false);
 

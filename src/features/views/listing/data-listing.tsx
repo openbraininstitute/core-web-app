@@ -6,7 +6,7 @@ import { ScopedListing } from '@/features/views/listing/scoped-listing';
 
 import type { BrowseEntityScopeProps } from './types';
 
-/** An entity listing of the Data pages: the server draws it, with the rows it already has. */
+/** An entity listing of the Data pages: the server draws its toolbar and sends its first rows. */
 export function DataListing(props: BrowseEntityScopeProps) {
   const first = useFirstSelection();
   return (

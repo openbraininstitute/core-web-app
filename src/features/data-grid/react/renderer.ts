@@ -58,7 +58,7 @@ export interface IExpandColumnConfig {
 /**
  * Everything a rendering substrate needs to draw the grid and emit state changes.
  * State is mutated exclusively through `controller.store.dispatch`, so any renderer
- * (AG Grid, the light HTML table) stays a thin, swappable adapter.
+ * (AG Grid today, something else tomorrow) stays a thin, swappable adapter.
  */
 export interface IGridRendererProps<Row> {
   controller: GridController<Row>;
@@ -101,5 +101,5 @@ export interface IGridRendererProps<Row> {
   rowHoverCard?: (row: Row) => ReactNode;
 }
 
-/** The rendering port (Strategy). Implemented by `renderers/aggrid` and `renderers/table`. */
+/** The rendering port (Strategy). Implemented by `renderers/aggrid`. */
 export type TGridRenderer = <Row>(props: IGridRendererProps<Row>) => ReactNode;

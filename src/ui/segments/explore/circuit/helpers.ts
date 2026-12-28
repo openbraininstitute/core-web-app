@@ -149,7 +149,7 @@ export function buildFilteredHierarchyTree(
 
 /** Navy icons in circuit rows, except the Visibility and Project badges. */
 const NAVY_ROW_ICONS =
-  '[&_[col-id]:not([col-id=visibility]):not([col-id=projectOwnership])_svg]:text-primary-8!';
+  '[&_.ag-cell:not([col-id=visibility]):not([col-id=projectOwnership])_svg]:text-primary-8!';
 
 /** Per-row class for the circuit listing: highlight filtered-in rows, dim filtered-out hierarchy rows. */
 export function circuitListingRowClass(
@@ -160,7 +160,7 @@ export function circuitListingRowClass(
     return `filtered-in ${NAVY_ROW_ICONS}`;
   }
   if (view === CircuitRepresentationView.Hierarchy) {
-    return 'filtered-out [&_[role=gridcell]]:bg-background! [&_[role=gridcell]]:bg-none! [&_[role=gridcell]]:text-neutral-4!';
+    return 'filtered-out [&_.ag-cell]:bg-background! [&_.ag-cell]:text-neutral-4!';
   }
   return NAVY_ROW_ICONS;
 }

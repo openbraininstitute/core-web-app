@@ -7,11 +7,7 @@ import { cn } from '@/utils/css-class';
 
 import type * as React from 'react';
 
-interface ICheckboxProps extends React.ComponentProps<typeof CheckboxPrimitive.Root> {
-  indicator?: React.ReactNode;
-}
-
-function Checkbox({ className, indicator, ...props }: ICheckboxProps) {
+function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
@@ -30,7 +26,7 @@ function Checkbox({ className, indicator, ...props }: ICheckboxProps) {
         data-slot="checkbox-indicator"
         className="grid place-content-center text-current transition-none"
       >
-        {indicator ?? <RiCheckFill className="size-3.5" />}
+        <RiCheckFill className="size-3.5" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );

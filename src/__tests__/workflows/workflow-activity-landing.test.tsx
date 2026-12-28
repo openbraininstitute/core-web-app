@@ -19,8 +19,8 @@ vi.mock('@/ui/hooks/create-break-point', () => ({ useDefaultBreakpoint: () => 'l
 vi.mock('@/ui/hooks/use-workspace', () => ({
   useWorkspace: () => ({ virtualLabId: 'vlab', projectId: 'proj' }),
 }));
-vi.mock('@/features/data-grid/renderers/table/table-renderer', () => ({
-  TableRenderer: () => null,
+vi.mock('@/features/data-grid/renderers/aggrid/ag-grid-renderer-lazy', () => ({
+  AgGridRenderer: () => null,
 }));
 vi.mock('@/features/data-grid/react', async (importOriginal) => ({
   ...(await importOriginal<object>()),

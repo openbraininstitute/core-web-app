@@ -174,8 +174,6 @@ export interface IColumnModel<Row = unknown> {
   sortField?: string | string[];
   /** value accessor (sort fallback, free-text search, export) */
   getValue?: (row: Row) => TCellValue;
-  /** `getValue` writes a text that depends on the reader's language or time zone */
-  localized?: boolean;
   /** cell renderer key resolved by the rendering adapter's cell-renderer registry */
   cellRenderer?: string;
   /** header renderer key, for a header that replaces the label, sort and filter icon */

@@ -19,7 +19,7 @@ import {
   useConnectedController,
   useGridStateSlice,
 } from '@/features/data-grid/react';
-import { TableRenderer } from '@/features/data-grid/renderers/table/table-renderer';
+import { AgGridRenderer } from '@/features/data-grid/renderers/aggrid/ag-grid-renderer-lazy';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { ActivityValues, type TActivityValue } from '@/ui/segments/workflows/config';
 import { ActivityAndTypeSelectors } from '@/ui/segments/workflows/elements/browse-header';
@@ -161,7 +161,7 @@ export function WorkflowActivity() {
             key={gridKey}
             controller={controller}
             dataSource={dataSource}
-            renderer={TableRenderer}
+            renderer={AgGridRenderer}
             operators={operators}
             cellRenderers={CELL_RENDERERS}
             queryKey={[WORKFLOW_ACTIVITY_QUERY_KEY, virtualLabId, projectId, gridKey]}
@@ -170,6 +170,7 @@ export function WorkflowActivity() {
             loadingLabel="activities"
             rowHoverCard={renderHoverCard}
             className="min-h-0 flex-1"
+            gridClassName="[&_.ag-header]:bg-background [&_.ag-header-cell]:text-neutral-4"
             toolbarSlots={{
               entityType: (
                 <ActivityAndTypeSelectors

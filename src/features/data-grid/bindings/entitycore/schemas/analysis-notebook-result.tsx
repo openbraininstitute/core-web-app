@@ -47,7 +47,6 @@ export const analysisNotebookResultSchema: IGridSchema<IAnalysisNotebookResult> 
       sortable: true,
       sortField: 'update_date',
       getValue: (r) => formatDate(r.update_date),
-      localized: true,
       width: { minWidth: 150 },
       filter: { operators: [OperatorId.DateRange], field: 'update_date' },
       essential: true,
