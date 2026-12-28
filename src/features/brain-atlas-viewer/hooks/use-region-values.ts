@@ -52,6 +52,10 @@ export function useRegionValues({
     [root, brain, toColor]
   );
   const regions = useMemo(() => (tree ? listRegions(tree, measures) : []), [tree, measures]);
+  const shapeless = useMemo(
+    () => new Set(regions.filter(({ hasShape }) => !hasShape).map(({ id }) => id)),
+    [regions]
+  );
   const values = useMemo(() => {
     if (!tree || !measures) return null;
     return regionValues(
@@ -64,6 +68,7 @@ export function useRegionValues({
   return {
     tree,
     regions,
+    shapeless,
     values,
     isMeasuring,
     hasNeurons,

@@ -1,125 +1,75 @@
 'use client';
 
-import { useAtomValue } from 'jotai';
-import { motion } from 'motion/react';
 import { usePathname } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { BrainRegionHierarchy } from '@/features/brain-region-hierarchy';
-import { TreeSkeleton } from '@/features/brain-region-hierarchy/components/brain-region-skeleton';
 import {
   ExploreLeftMenuContext,
   RegionBanner,
+  SpeciesBanner,
+  type TExploreLeftMenuContext,
 } from '@/features/brain-region-hierarchy/components/region-banner';
-import { speciesSelectionModeAtom } from '@/features/brain-region-hierarchy/context';
-import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
 import { CARD_EDGE_CLASS } from '@/features/data-grid/react/molecules-theme';
+import { useDataNav } from '@/ui/segments/explore/data-nav-context';
 import { EntityLinkCount } from '@/ui/segments/explore/entity-link-count';
 import { getEntityTypeFromUrlOnEntityScope } from '@/ui/segments/explore/helpers';
 import { MiniAtlas } from '@/ui/segments/explore/mini-atlas';
 import { UploadDataButton } from '@/ui/segments/explore/upload-data-button';
-import { cn } from '@/utils/css-class';
 
-import type { TTreeNode } from '@/components/tree/types';
-import type { TExploreLeftMenuContext } from '@/features/brain-region-hierarchy/components/region-banner';
+const ALONE = {
+  container: 'ml-0 px-1 w-full pb-1',
+  selector: `border-transparent bg-white ${CARD_EDGE_CLASS}`,
+};
+const IN_CARD = {
+  container: 'ml-0 w-full',
+  selector: 'rounded-none rounded-b-3xl border-transparent bg-white',
+};
 
-type Props = { dataKey: string };
-
-export function EntityLeftMenu({ dataKey }: Props) {
-  const [view, updateView] = useState<TExploreLeftMenuContext>(ExploreLeftMenuContext.DataGroup);
-  const speciesSelectionMode = useAtomValue(speciesSelectionModeAtom);
-  const isAllMode = speciesSelectionMode === SpeciesSelectionMode.All;
-  const isTableShowing = !!getEntityTypeFromUrlOnEntityScope(usePathname());
-
-  // while in "all species" mode, force the data-group view so the hierarchy tree is never shown
-  useEffect(() => {
-    if (isAllMode && view !== ExploreLeftMenuContext.DataGroup) {
-      updateView(ExploreLeftMenuContext.DataGroup);
-    }
-  }, [isAllMode, view]);
-
-  const onSwitchView = (_view: TExploreLeftMenuContext) => {
-    if (isAllMode) return;
-    updateView(_view);
-  };
-  const onClickBrainRegion = (_node: TTreeNode) => {
-    onSwitchView(ExploreLeftMenuContext.DataGroup);
-  };
-  const regionBanner = (inCard: boolean) => (
-    <RegionBanner
-      view={view}
-      onSwitchView={onSwitchView}
-      classNames={{
-        container: inCard ? 'ml-0 w-full' : 'ml-0 px-1 w-full pb-1',
-        selector: inCard
-          ? 'rounded-none rounded-b-3xl border-transparent bg-white'
-          : `border-transparent bg-white ${CARD_EDGE_CLASS}`,
-      }}
-    />
+/** The menu of a host with no brain on its page, so the regions open in the menu itself. */
+function MenuWithRegions() {
+  const [view, setView] = useState<TExploreLeftMenuContext>(ExploreLeftMenuContext.DataGroup);
+  return (
+    <>
+      <RegionBanner view={view} onSwitchView={setView} classNames={ALONE} />
+      {view === ExploreLeftMenuContext.BrainRegionHierarchy ? (
+        <div className="min-h-0 flex-1 px-1 pt-2">
+          <BrainRegionHierarchy onChoose={() => setView(ExploreLeftMenuContext.DataGroup)} />
+        </div>
+      ) : (
+        <>
+          <EntityLinkCount />
+          <UploadDataButton className="shrink-0 px-1 pt-2" />
+        </>
+      )}
+    </>
   );
+}
 
+function DataMenu() {
+  const isTableShowing = !!getEntityTypeFromUrlOnEntityScope(usePathname());
+  return (
+    <>
+      {isTableShowing ? (
+        <MiniAtlas>{(inCard) => <SpeciesBanner classNames={inCard ? IN_CARD : ALONE} />}</MiniAtlas>
+      ) : (
+        <SpeciesBanner classNames={ALONE} />
+      )}
+      <EntityLinkCount />
+      {!isTableShowing && <UploadDataButton className="shrink-0 px-1 pt-2" />}
+    </>
+  );
+}
+
+export function EntityLeftMenu() {
+  const nav = useDataNav();
   return (
     <div
-      className="flex h-full flex-col"
+      className="flex h-full flex-col overflow-x-clip"
       data-testid="data-entity-left-menu"
       id="data-entity-left-menu"
     >
-      {isTableShowing ? <MiniAtlas>{regionBanner}</MiniAtlas> : regionBanner(false)}
-      <div
-        data-testid="data-entity-left-menu-content"
-        id="data-entity-left-menu-content"
-        className="relative min-h-0 flex-1 overflow-x-clip"
-      >
-        {!isAllMode && (
-          <motion.div
-            key="brain-region-hierarchy"
-            id="brain-region-hierarchy"
-            data-testid="brain-region-hierarchy"
-            initial={false}
-            animate={{
-              opacity: view === ExploreLeftMenuContext.BrainRegionHierarchy ? 1 : 0,
-              y: view === ExploreLeftMenuContext.BrainRegionHierarchy ? 0 : -6,
-            }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className={`absolute inset-0 ${
-              view === ExploreLeftMenuContext.BrainRegionHierarchy
-                ? 'pointer-events-auto'
-                : 'pointer-events-none'
-            }`}
-            aria-hidden={view !== ExploreLeftMenuContext.BrainRegionHierarchy}
-          >
-            <Suspense fallback={<TreeSkeleton />}>
-              <div className="flex h-full min-h-0 flex-col overflow-hidden">
-                <div className="text-primary-9/90 mb-1 px-5 text-base font-bold">Brain region</div>
-                <div className="min-h-0 flex-1 overflow-hidden">
-                  <BrainRegionHierarchy dataKey={dataKey} onClickCallback={onClickBrainRegion} />
-                </div>
-              </div>
-            </Suspense>
-          </motion.div>
-        )}
-        <motion.div
-          key="data-type-container"
-          id="data-type-container"
-          data-testid="data-type-container"
-          initial={false}
-          animate={{
-            opacity: view === ExploreLeftMenuContext.DataGroup ? 1 : 0,
-            y: view === ExploreLeftMenuContext.DataGroup ? 0 : -6,
-          }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
-          className={cn(
-            'absolute inset-0 flex flex-col',
-            view === ExploreLeftMenuContext.DataGroup
-              ? 'pointer-events-auto'
-              : 'pointer-events-none'
-          )}
-          aria-hidden={view !== ExploreLeftMenuContext.DataGroup}
-        >
-          <EntityLinkCount />
-          {!isTableShowing && <UploadDataButton className="shrink-0 px-1 pt-2" />}
-        </motion.div>
-      </div>
+      {nav ? <MenuWithRegions /> : <DataMenu />}
     </div>
   );
 }

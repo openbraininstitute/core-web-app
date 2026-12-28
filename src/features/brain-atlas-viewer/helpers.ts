@@ -232,54 +232,6 @@ export function ancestorsOf(root: IRegionNode, id: string): IRegionNode[] {
   return [];
 }
 
-function mistakesToStart(typed: string, word: string): number {
-  let row = Array.from({ length: word.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= typed.length; i += 1) {
-    const next = [i];
-    for (let j = 1; j <= word.length; j += 1) {
-      const swap = row[j - 1] + (typed[i - 1] === word[j - 1] ? 0 : 1);
-      next.push(Math.min(row[j] + 1, next[j - 1] + 1, swap));
-    }
-    row = next;
-  }
-  return Math.min(...row);
-}
-
-const wordsOf = (text: string) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-
-function searchScore({ name, acronym }: IRegionEntry, query: string, words: string[]): number {
-  const title = name.toLowerCase();
-  const short = acronym.toLowerCase();
-  if (short === query || title === query) return 100;
-  if (title.startsWith(query)) return 80;
-  if (short.startsWith(query)) return 70;
-  const titleWords = wordsOf(title);
-  if (words.every((word) => titleWords.some((one) => one.startsWith(word)))) return 60;
-  if (title.includes(query)) return 40;
-  const slack = (word: string) => Math.floor(word.length / 4);
-  const isClose = (word: string) =>
-    titleWords.some((one) => mistakesToStart(word, one) <= slack(word));
-  return words.every((word) => slack(word) > 0 && isClose(word)) ? 20 : 0;
-}
-
-export function searchRegions(entries: IRegionEntry[], text: string, most: number): IRegionEntry[] {
-  const query = text.trim().toLowerCase();
-  const words = wordsOf(query);
-  if (words.length === 0) return [];
-  return entries
-    .map((entry) => ({ entry, score: searchScore(entry, query, words) }))
-    .filter(({ score }) => score > 0)
-    .sort(
-      (a, b) =>
-        b.score - a.score ||
-        Number(b.entry.hasShape) - Number(a.entry.hasShape) ||
-        a.entry.name.length - b.entry.name.length ||
-        a.entry.depth - b.entry.depth
-    )
-    .slice(0, most)
-    .map(({ entry }) => entry);
-}
-
 function addUp(root: IRegionNode, ownValue: (id: string) => number): Map<string, number> {
   const sums = new Map<string, number>();
   const visit = (node: IRegionNode): number => {

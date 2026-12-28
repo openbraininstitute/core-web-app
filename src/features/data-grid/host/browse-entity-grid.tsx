@@ -480,11 +480,10 @@ export function EntityDataGrid({
       requireSpeciesSelector ? (
         <PortalRegionBanner
           compact
-          dataKey={dataKey}
           className={cn('w-110', classNames?.filterClassNames?.speciesSelector)}
         />
       ) : undefined,
-    [requireSpeciesSelector, dataKey, classNames?.filterClassNames]
+    [requireSpeciesSelector, classNames?.filterClassNames]
   );
 
   return (

@@ -353,8 +353,8 @@ export const OnboardingDiscoverSteps: Tour[] = [
     steps: [
       {
         icon: null,
-        title: 'Atlas',
-        content: <>Selecting the top level will show all available data</>,
+        title: 'Species',
+        content: <>Choose a species, or “All” to see the data of every species.</>,
         selector: '#atlas-regions-selector',
         side: 'right',
         showControls: true,
@@ -404,8 +404,8 @@ export const OnboardingDiscoverSteps: Tour[] = [
         title: 'Visualizer',
         content: (
           <>
-            Here you can view the selected brain region. You’ll also view the available artifacts
-            here when you select an artifact type.
+            Find a brain region and see it in 3D here. You’ll also view the available artifacts here
+            when you select an artifact type.
           </>
         ),
         selector: '#three-d-area',

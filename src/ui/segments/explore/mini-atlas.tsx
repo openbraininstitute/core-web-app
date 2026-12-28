@@ -15,6 +15,7 @@ import { useBrainBackground } from '@/features/brain-atlas-viewer/hooks/use-brai
 import { MiniBrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/mini-brain-atlas-viewer-gltf';
 import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { useAtlasViewer } from '@/features/brain-atlas-viewer/use-atlas-viewer';
+import { BrainRegionHierarchy } from '@/features/brain-region-hierarchy';
 import {
   speciesSelectionModeAtom,
   useBrainRegionRootHierarchyQuery,
@@ -76,7 +77,8 @@ function SpeciesBrain({
     result: { root },
   } = useBrainRegionRootHierarchyQuery({ hId: hierarchy.id });
   const [isDrawing, setIsDrawing] = useState(true);
-  if (!root || !hierarchy.atlasId) return null;
+  const origin = brainOriginOf(hierarchy);
+  if (!root || !origin) return null;
   return (
     <div
       style={style}
@@ -87,7 +89,7 @@ function SpeciesBrain({
       )}
     >
       <MiniBrainAtlasViewerGltf
-        origin={{ atlasId: hierarchy.atlasId }}
+        origin={origin}
         root={root}
         onLoading={setIsDrawing}
         backgroundColor="#000000"
@@ -228,6 +230,9 @@ export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactN
           <AtlasExpandLink href={atlasHref} />
         </div>
       </AtlasMorph>
+      <div className="bg-white px-2 pt-2 empty:hidden">
+        <BrainRegionHierarchy isFloating />
+      </div>
       {children?.(true)}
     </div>
   );

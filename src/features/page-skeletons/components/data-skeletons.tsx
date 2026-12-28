@@ -29,9 +29,9 @@ function DataMenuSkeleton({ withAtlas }: { withAtlas: boolean }) {
         <div className="px-1 pb-1">
           <div className="overflow-hidden rounded-3xl bg-white shadow-sm">
             {withAtlas && <div className="h-40 bg-primary-9 [@media(max-height:760px)]:h-28" />}
+            {withAtlas && <Skeleton className="mx-2 mt-2 h-9 rounded-full" />}
             <div className="flex h-12.5 items-center justify-between px-4">
               <SkeletonLine className="text-base" boneClassName="w-14" />
-              <SkeletonLine className="text-base" boneClassName="w-8" />
               <Skeleton className="size-4 rounded-full" />
             </div>
           </div>

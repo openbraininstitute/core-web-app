@@ -22,8 +22,6 @@ export const brainBackgroundAtom = atomWithStorage<TBrainBackground>(
   DEFAULT_BRAIN_BACKGROUND
 );
 
-export const isDataMenuHiddenAtom = atom(false);
-
 export const pointedRegionAtom = atom<string | null>(null);
 
 export const regionUnderMouseAtom = atom<string | null>(null);

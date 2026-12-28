@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { normaliseGlossaryQuery } from '@/features/learn/glossary/constants';
 import { GLOSSARY_TERMS } from '@/features/learn/glossary/content';
-import { markRanges, matchedRanges, searchGlossary } from '@/features/learn/glossary/search';
+import { matchedRanges, searchGlossary } from '@/features/learn/glossary/search';
+import { markRanges } from '@/utils/mark-ranges';
 
 const search = (query: string) => searchGlossary(query, GLOSSARY_TERMS);
 const first = (query: string) => search(query)[0]?.item.id;

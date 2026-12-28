@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useParams, usePathname } from 'next/navigation';
 import { useState } from 'react';
 
+import { TreeBranch } from '@/ui/molecules/tree-branch';
 import { BrowseLink } from '@/ui/segments/explore/browse-link';
 import { useDataNav } from '@/ui/segments/explore/data-nav-context';
 import { getEntityTypeFromUrlOnEntityScope } from '@/ui/segments/explore/helpers';
@@ -61,23 +62,12 @@ export function BrowseLinkGroup({
             // -mt-2/pt-2 cancels the parent's gap-2 so the first connector can reach up past
             // the ul's overflow clip toward the parent row without shifting the layout;
             // shrink-0, as the clip lets an overflowing menu squash it to its first row
-            className="-mt-2 flex w-full shrink-0 flex-col gap-2 overflow-hidden pt-2 pl-8"
+            className="-mt-2 flex w-full shrink-0 flex-col gap-2 overflow-hidden pt-2 pl-8 [--branch-gap:--spacing(2)] [--branch-indent:--spacing(5)] [--branch-row:--spacing(12)]"
           >
             {group.variants.map((variant) => (
-              <li key={variant.slug} className="group/sub relative">
-                {/* tree connector: one continuous trunk (a segment per row, overlapping 1px so
-                    there is no seam) with a curve-only elbow branching into each row's center;
-                    the last segment stops where its elbow starts curving */}
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute -top-[9px] -bottom-[9px] -left-5 w-px bg-gray-200 group-last/sub:bottom-[calc(50%+0.75rem)]"
-                />
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute top-[calc(50%-0.75rem)] -left-5 h-3 w-4 rounded-bl-xl border-b border-l border-gray-200"
-                />
+              <TreeBranch key={variant.slug} className="group/sub">
                 <BrowseLink {...linkProps} variant={variant} />
-              </li>
+              </TreeBranch>
             ))}
           </motion.ul>
         )}

@@ -1,0 +1,118 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { RegionSearch } from '@/features/brain-region-hierarchy/components/region-search';
+
+import type { ITreeRegion } from '@/features/brain-region-hierarchy/types';
+
+const region = (name: string, acronym: string, children: ITreeRegion[] = []): ITreeRegion => ({
+  id: acronym,
+  name,
+  acronym,
+  color: '#7ab2f2',
+  children,
+});
+
+const root = region('root', 'root', [
+  region('cerebral cortex', 'CX', [
+    region('temporal lobe', 'TL', [region('fusiform gyrus', 'FG')]),
+    region('occipital lobe', 'OL'),
+  ]),
+  region('thalamus', 'TH'),
+]);
+
+const spies = { onChoose: vi.fn(), onPreview: vi.fn() };
+const box = () => screen.getByRole('combobox', { name: 'Find a brain region' });
+const names = () => screen.getAllByRole('treeitem').map((item) => item.getAttribute('aria-label'));
+const type = (value: string) => fireEvent.change(box(), { target: { value } });
+const press = (key: string) => fireEvent.keyDown(box(), { key });
+const activeName = () =>
+  document
+    .getElementById(box().getAttribute('aria-activedescendant') ?? '')
+    ?.getAttribute('aria-label');
+
+describe('RegionSearch', () => {
+  beforeEach(() => {
+    spies.onChoose.mockClear();
+    spies.onPreview.mockClear();
+    Element.prototype.scrollIntoView = vi.fn();
+    render(<RegionSearch root={root} shapeless={new Set(['OL'])} selectedId="TL" {...spies} />);
+  });
+
+  it('opens the tree on a click, down to the region shown', () => {
+    expect(screen.queryByRole('tree')).not.toBeInTheDocument();
+    act(() => box().focus());
+    expect(names()).toEqual([
+      'Root',
+      'Cerebral cortex',
+      'Temporal lobe',
+      'Fusiform gyrus',
+      'Occipital lobe',
+      'Thalamus',
+    ]);
+    expect(screen.getByRole('treeitem', { name: 'Temporal lobe' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+  });
+
+  it('keeps and marks what matches, typing mistakes included', () => {
+    act(() => box().focus());
+    type('fusifrom');
+    expect(names()).toEqual(['Root', 'Cerebral cortex', 'Temporal lobe', 'Fusiform gyrus']);
+    const found = screen.getByRole('treeitem', { name: 'Fusiform gyrus' });
+    expect(found.querySelector('mark')).toHaveTextContent('Fusiform');
+    expect(activeName()).toBe('Fusiform gyrus');
+    type('xyzq');
+    expect(screen.getByText('No region matches “xyzq”.')).toBeInTheDocument();
+  });
+
+  it('brings the best match into view, also when it is the region already shown', async () => {
+    act(() => box().focus());
+    await act(() => new Promise(requestAnimationFrame));
+    vi.mocked(Element.prototype.scrollIntoView).mockClear();
+    type('temporal');
+    await act(() => new Promise(requestAnimationFrame));
+    expect(activeName()).toBe('Temporal lobe');
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it('chooses with the keyboard, then closes', () => {
+    act(() => box().focus());
+    press('ArrowDown');
+    expect(activeName()).toBe('Fusiform gyrus');
+    press('Enter');
+    expect(spies.onChoose).toHaveBeenCalledWith('FG');
+    expect(screen.queryByRole('tree')).not.toBeInTheDocument();
+  });
+
+  it('shows a region in the brain once the pointer rests on it', () => {
+    vi.useFakeTimers();
+    act(() => box().focus());
+    const point = (name: string) =>
+      fireEvent.pointerMove(within(screen.getByRole('tree')).getByText(name));
+    point('Thalamus');
+    point('Cerebral cortex');
+    act(() => vi.runAllTimers());
+    expect(spies.onPreview.mock.calls).toEqual([['CX']]);
+    vi.useRealTimers();
+  });
+
+  it('opens and closes a branch without choosing it', () => {
+    act(() => box().focus());
+    const cortex = screen.getByRole('treeitem', { name: 'Cerebral cortex' });
+    fireEvent.click(within(cortex).getByRole('button', { name: 'Close Cerebral cortex' }));
+    expect(names()).toEqual(['Root', 'Cerebral cortex', 'Thalamus']);
+    expect(spies.onChoose).not.toHaveBeenCalled();
+  });
+
+  it('leaves everything as it was on Escape', () => {
+    act(() => box().focus());
+    type('thal');
+    press('Escape');
+    expect(screen.queryByRole('tree')).not.toBeInTheDocument();
+    expect(box()).toHaveValue('');
+    expect(spies.onPreview).toHaveBeenLastCalledWith(null);
+    expect(spies.onChoose).not.toHaveBeenCalled();
+  });
+});

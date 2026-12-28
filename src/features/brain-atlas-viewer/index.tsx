@@ -11,7 +11,6 @@ import { match } from 'ts-pattern';
 import { Loader } from '@/components/loader';
 import { AllSpeciesAtlasGrid } from '@/features/brain-atlas-viewer/all-species/all-species-atlas-grid';
 import { BrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf';
-import { DataMenuToggle } from '@/features/brain-atlas-viewer/components/data-menu-toggle';
 import { NoBrain } from '@/features/brain-atlas-viewer/components/no-brain';
 import { UNCOVERED } from '@/features/brain-atlas-viewer/constants';
 import { FullScreen } from '@/features/brain-atlas-viewer/full-screen';
@@ -51,7 +50,7 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
 
   const hierarchyMeta = runtimeHierarchyById.get(workspaceHierarchyId);
   const taxonomyId = hierarchyMeta?.species.taxonomyId;
-  const hasAtlas = !!brainOriginOf(hierarchyMeta);
+  const origin = brainOriginOf(hierarchyMeta);
   const isMouse = taxonomyId === SPECIES_TAXONOMY_IDS.MUS_MUSCULUS;
   const speciesImage = taxonomyId ? SPECIES_IMAGE_MAP[taxonomyId] : undefined;
 
@@ -117,7 +116,7 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
     );
   }
 
-  if (!hasAtlas) {
+  if (!origin) {
     return (
       <div className="relative h-full min-h-0 w-full">
         <div className="flex h-1/2 items-center justify-center overflow-y-auto p-6 lg:h-full lg:w-1/2">
@@ -139,13 +138,11 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
     >
       <div
         className={cn(
-          'relative min-h-0 w-full',
-          isFullScreen ? '[--brain-corner:2.5rem]' : '[--brain-corner:5rem]',
+          'relative min-h-0 w-full [--brain-corner:2.5rem]',
           hasChart ? 'h-1/2 lg:h-full lg:flex-2' : 'h-full'
         )}
       >
-        <div className="absolute top-4 left-3 z-50 flex gap-2">
-          <DataMenuToggle className={cn(isFullScreen && 'hidden')} />
+        <div className="absolute top-4 left-3 z-50">
           <FullScreen isFullScreen={isFullScreen} onToggle={handleFullScreenToggle} />
         </div>
         {atlasViewer}
@@ -157,7 +154,7 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
         {world.isOpen && (
           <RegionWorld
             key="region-world"
-            atlasId={hierarchyMeta?.atlasId}
+            atlasId={origin?.atlasId}
             taxonomyId={taxonomyId}
             onLeave={world.close}
             className={WORLD_PLACE}

@@ -1,3 +1,4 @@
+import type { RangeTuple } from 'fuse.js';
 import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brain-region';
 
 export const SPECIES_DISPLAY_NAMES: Record<string, string> = {
@@ -160,3 +161,25 @@ export type TBrainRegionHierarchyExtendedAtomReturnType = {
   options: Array<TBrainRegionHierarchyExtendedOption>;
   leaves: Map<string, IBrainRegionHierarchyExtended[]>;
 } | null;
+
+export interface ITreeRegion {
+  id: string;
+  name: string;
+  acronym: string;
+  color: string;
+  children: ITreeRegion[];
+}
+
+export interface IRegionMatch {
+  name: RangeTuple[];
+  acronym: RangeTuple[];
+}
+
+export interface IRegionsFound {
+  best?: string;
+  matches: ReadonlyMap<string, IRegionMatch>;
+  /** Regions with a match below them. */
+  parents: ReadonlySet<string>;
+  /** The parents to show open: a match whose layers only repeat its name stays shut. */
+  open: ReadonlySet<string>;
+}

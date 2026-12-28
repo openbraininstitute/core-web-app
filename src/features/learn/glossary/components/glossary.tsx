@@ -11,9 +11,10 @@ import {
   normaliseGlossaryQuery,
   type TGlossaryCategory,
 } from '@/features/learn/glossary/constants';
-import { markRanges, matchedRanges, searchGlossary } from '@/features/learn/glossary/search';
+import { matchedRanges, searchGlossary } from '@/features/learn/glossary/search';
 import { inlineParts, inlineText } from '@/features/learn/markdown';
 import { cn } from '@/utils/css-class';
+import { markRanges } from '@/utils/mark-ranges';
 
 type TSearchParams = Promise<Record<string, string | string[] | undefined>>;
 type TFound = Pick<TGlossaryHit, 'item' | 'matches'>;

@@ -7,7 +7,6 @@ import { BackgroundMenu } from '@/features/brain-atlas-viewer/components/backgro
 import { BrainActions } from '@/features/brain-atlas-viewer/components/brain-actions';
 import { PartLabel } from '@/features/brain-atlas-viewer/components/part-label';
 import { RegionBar } from '@/features/brain-atlas-viewer/components/region-bar';
-import { RegionSearch } from '@/features/brain-atlas-viewer/components/region-search';
 import { ScaleLegend } from '@/features/brain-atlas-viewer/components/scale-legend';
 import { ViewMenu } from '@/features/brain-atlas-viewer/components/view-menu';
 import {
@@ -25,6 +24,7 @@ import { usePinchGuard } from '@/features/brain-atlas-viewer/hooks/use-pinch-gua
 import { useRegionValues } from '@/features/brain-atlas-viewer/hooks/use-region-values';
 import { useSelectedRegion } from '@/features/brain-atlas-viewer/hooks/use-selected-region';
 import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
+import { RegionSearch } from '@/features/brain-region-hierarchy/components/region-search';
 import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
 import { useHierarchyRuntimeMetadataQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
 import { SPECIES_TAXONOMY_IDS } from '@/features/brain-region-hierarchy/types';
@@ -71,7 +71,7 @@ export function BrainAtlasViewerGltf({
   const { selectedId, selectRegion } = useSelectedRegion({ storedFile: stored?.file, isWorldOpen });
   const [previewId, setPreviewId] = useState<string | null>(null);
   const { toColor } = useBrainLook();
-  const { regions, values } = useRegionValues({
+  const { tree, regions, shapeless, values } = useRegionValues({
     origin,
     root,
     withNeurons: !compact,
@@ -171,9 +171,11 @@ export function BrainAtlasViewerGltf({
             className="@container/controls pointer-events-none absolute top-3 left-3 z-20 flex items-start justify-between gap-3 pl-(--brain-corner) *:pointer-events-auto"
             style={{ right: `calc(${isWorldOpen ? x * 100 : 0}% + 0.75rem)` }}
           >
-            {!(stored && isWorldOpen) && (
+            {tree && !(stored && isWorldOpen) && (
               <RegionSearch
-                regions={regions}
+                root={tree}
+                shapeless={shapeless}
+                selectedId={selectedId}
                 isTravelling={isTravelling}
                 onPreview={setPreviewId}
                 onChoose={(regionId) => {
@@ -181,6 +183,7 @@ export function BrainAtlasViewerGltf({
                   selectRegion(regionId);
                 }}
                 className="w-80 min-w-0 shrink"
+                panelClassName={appearance.background.surface}
               />
             )}
             <div className="ml-auto flex shrink-0 gap-2">

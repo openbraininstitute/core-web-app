@@ -3,7 +3,7 @@
 import { CloseOutlined } from '@ant-design/icons';
 import { capitalize } from 'es-toolkit/compat';
 import { useAtomValue } from 'jotai';
-import { type ReactNode, Suspense, useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useHotkeys } from 'react-hotkeys-hook';
 
@@ -11,7 +11,6 @@ import { HierarchySquare } from '@/components/icons/buttons';
 import { useAppNotification } from '@/components/notification';
 import { ATLAS_3D_VIEWER_ERROR_MESSAGE_KEY } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/constants';
 import { BrainRegionHierarchy } from '@/features/brain-region-hierarchy';
-import { TreeSkeleton } from '@/features/brain-region-hierarchy/components/brain-region-skeleton';
 import { SpeciesSelector } from '@/features/brain-region-hierarchy/components/species-selector';
 import { SELECTOR_TITLE, WHITE } from '@/features/brain-region-hierarchy/constants';
 import {
@@ -26,7 +25,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip'
 import { cn } from '@/utils/css-class';
 
 import type { BrainRegionHierarchyBase } from '@/api/entitycore/types/entities/brain-region';
-import type { TTreeNode } from '@/components/tree/types';
 
 export const ExploreLeftMenuContext = {
   BrainRegionHierarchy: 'brain-region-hierarchy',
@@ -50,7 +48,6 @@ type RegionBannerProps = {
 };
 
 type TPortalRegionBannerProps = {
-  dataKey?: string;
   initialOpen?: boolean;
   width?: number | string;
   children?: ReactNode;
@@ -59,23 +56,25 @@ type TPortalRegionBannerProps = {
   portalContainer?: HTMLElement | null;
   /** render the banner as a 40px pill — see {@link RegionBanner} */
   compact?: boolean;
-  onRegionSelect?: (_node: TTreeNode) => void;
 };
 
-export function RegionBanner({ view, onSwitchView, classNames, compact }: RegionBannerProps) {
+export function SpeciesBanner({
+  classNames,
+  compact,
+  children,
+}: Pick<RegionBannerProps, 'classNames' | 'compact'> & { children?: ReactNode }) {
   const notifier = useAppNotification();
   const {
     changeBulkStoreHierarchySpecies,
     displaySpecies,
     isUiLoading,
-    selectedBrainRegion,
     speciesSelectionMode,
     workspaceHierarchyId,
     remoteAvailableHierarchies,
   } = useWorkspaceHierarchyRegistry();
   const allowAllSpecies = useAtomValue(allowAllSpeciesAtom);
-
   const isAllMode = speciesSelectionMode === SpeciesSelectionMode.All;
+  const isAlone = isAllMode || !children;
 
   const handleSpeciesChange = (hIdOrMode: string) => {
     changeBulkStoreHierarchySpecies(hIdOrMode);
@@ -96,51 +95,49 @@ export function RegionBanner({ view, onSwitchView, classNames, compact }: Region
         data-testid="atlas-regions-selector"
         data-label="brain-region-banner"
         className={cn(
-          'border-gray-100 border borders relative flex w-full items-center justify-between gap-2 rounded-full',
+          'border-gray-100 border borders relative flex w-full items-center rounded-full',
           // Compact leaves only 2px around the segments, so hover fills bleed past the
           // rounded ends unless children are clipped and stretched to the inner box.
-          compact ? 'h-10 overflow-hidden' : 'h-12.5',
-          !isAllMode && 'cursor-pointer',
-          !isAllMode && view === ExploreLeftMenuContext.DataGroup && 'hover:bg-background',
+          compact ? 'h-10 items-stretch overflow-hidden' : 'h-12.5',
           classNames?.selector
         )}
       >
         <div
           className={cn(
-            'flex w-full min-w-0 items-center flex-nowrap',
-            compact && 'h-full items-stretch'
+            'pr-3 pl-4 hover:bg-gray-100 min-w-0',
+            compact && 'flex items-center',
+            isAlone ? 'w-full rounded-[inherit]' : 'max-w-1/2 rounded-l-full'
           )}
         >
-          <div
-            className={cn(
-              'pr-3 pl-4 hover:bg-gray-100 min-w-0',
-              compact && 'flex items-center',
-              isAllMode ? 'w-full rounded-full' : 'max-w-1/2 rounded-l-full'
-            )}
-          >
-            <SpeciesSelector
-              className={compact ? 'py-0' : undefined}
-              displaySpecies={displaySpecies}
-              workspaceHierarchyId={workspaceHierarchyId}
-              isAllMode={isAllMode}
-              isLoading={isUiLoading}
-              allowAllSpecies={allowAllSpecies}
-              remoteAvailableHierarchies={remoteAvailableHierarchies}
-              onSpeciesChange={handleSpeciesChange}
-            />
-          </div>
-          {!isAllMode && (
-            <FocusedModeContent
-              loading={isUiLoading}
-              selectedBrainRegion={selectedBrainRegion}
-              compact={compact}
-              onOpenTree={() => onSwitchView(ExploreLeftMenuContext.BrainRegionHierarchy)}
-            />
-          )}
+          <SpeciesSelector
+            className={compact ? 'py-0' : undefined}
+            displaySpecies={displaySpecies}
+            workspaceHierarchyId={workspaceHierarchyId}
+            isAllMode={isAllMode}
+            isLoading={isUiLoading}
+            allowAllSpecies={allowAllSpecies}
+            remoteAvailableHierarchies={remoteAvailableHierarchies}
+            onSpeciesChange={handleSpeciesChange}
+          />
         </div>
-        {!isAllMode && <HierarchyToggleButton view={view} onSwitchView={onSwitchView} />}
+        {!isAllMode && children}
       </div>
     </div>
+  );
+}
+
+export function RegionBanner({ view, onSwitchView, classNames, compact }: RegionBannerProps) {
+  const { isUiLoading, selectedBrainRegion } = useWorkspaceHierarchyRegistry();
+  return (
+    <SpeciesBanner classNames={classNames} compact={compact}>
+      <FocusedModeContent
+        loading={isUiLoading}
+        selectedBrainRegion={selectedBrainRegion}
+        compact={compact}
+        onOpenTree={() => onSwitchView(ExploreLeftMenuContext.BrainRegionHierarchy)}
+      />
+      <HierarchyToggleButton view={view} onSwitchView={onSwitchView} />
+    </SpeciesBanner>
   );
 }
 
@@ -263,7 +260,6 @@ export function HierarchyToggleButton({
 }
 
 export function PortalRegionBanner({
-  dataKey,
   initialOpen = false,
   width,
   children,
@@ -271,16 +267,13 @@ export function PortalRegionBanner({
   modalClassName = 'rounded-2xl bg-white shadow-xl',
   portalContainer,
   compact,
-  onRegionSelect,
 }: TPortalRegionBannerProps) {
   const anchorRef = useRef<HTMLDivElement | null>(null);
   const portalContentRef = useRef<HTMLDivElement | null>(null);
-  const autoDataKeyId = useId();
   const [isOpen, setIsOpen] = useState(initialOpen);
   const [defaultPortalContainer, setDefaultPortalContainer] = useState<HTMLElement | null>(null);
   const [anchorPosition, setAnchorPosition] = useState({ left: 0, bottom: 0, width: 0 });
   const [isInsideModal, setIsInsideModal] = useState(false);
-  const effectiveDataKey = dataKey ?? `portal-region-${autoDataKeyId.replaceAll(':', '')}`;
   const speciesSelectionMode = useAtomValue(speciesSelectionModeAtom);
   const isAllMode = speciesSelectionMode === SpeciesSelectionMode.All;
   const isTreeOpen = isOpen && !isAllMode;
@@ -331,11 +324,6 @@ export function PortalRegionBanner({
     setIsOpen(nextView === ExploreLeftMenuContext.BrainRegionHierarchy);
   };
 
-  const onClickBrainRegion = (node: TTreeNode) => {
-    setIsOpen(false);
-    onRegionSelect?.(node);
-  };
-
   useHotkeys('esc', () => setIsOpen(false), { enabled: isTreeOpen, preventDefault: true }, [
     isTreeOpen,
   ]);
@@ -360,14 +348,9 @@ export function PortalRegionBanner({
   );
 
   const content = children ?? (
-    <Suspense fallback={<TreeSkeleton />}>
-      <div className="flex h-full min-h-0 flex-col overflow-hidden">
-        <div className="text-primary-9/90 mb-1 px-5 pt-4 text-base font-bold">Brain region</div>
-        <div className="min-h-0 flex-1 overflow-hidden p-2">
-          <BrainRegionHierarchy dataKey={effectiveDataKey} onClickCallback={onClickBrainRegion} />
-        </div>
-      </div>
-    </Suspense>
+    <div className="h-full bg-background p-3">
+      <BrainRegionHierarchy onChoose={() => setIsOpen(false)} />
+    </div>
   );
 
   return (
