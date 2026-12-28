@@ -1,18 +1,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
-import { MeshoptEncoder } from 'meshoptimizer/encoder';
-import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
-import { createServer } from 'vite';
+import { inLanes, OUT, openViewerCode } from './shared.mjs';
 
-const ROOT = join(fileURLToPath(import.meta.url), '../../..');
-const FEATURE = '/src/features/brain-atlas-viewer';
-const OUT = join(ROOT, 'public/images/species-brains');
 const CELLS_SIDE = 144;
-const DOWNLOADS_AT_ONCE = 8;
 const PAGE_SIZE = 100;
 const MESH_LABEL = 'brain_atlas_region_mesh';
 const MESH_TYPE = 'model/gltf-binary';
@@ -49,47 +42,22 @@ async function getAll(path) {
   }
 }
 
-async function inLanes(items, run) {
-  const results = new Array(items.length);
-  let next = 0;
-  const lane = async () => {
-    while (next < items.length) {
-      const at = next;
-      next += 1;
-      results[at] = await run(items[at]);
-    }
-  };
-  await Promise.all(Array.from({ length: DOWNLOADS_AT_ONCE }, lane));
-  return results;
-}
-
 const require = createRequire(import.meta.url);
 const loadDraco = () =>
   require('draco3dgltf/draco_decoder_gltf_nodejs.js')({
     wasmBinary: readFileSync(require.resolve('draco3dgltf/draco_decoder_gltf.wasm')),
   });
 
-const vite = await createServer({
-  root: ROOT,
-  configFile: false,
-  logLevel: 'error',
-  resolve: { tsconfigPaths: true },
-  server: { middlewareMode: true, hmr: false, watch: null, ws: false },
-  optimizeDeps: { noDiscovery: true },
-});
+const { tools, load, close } = await openViewerCode();
 
 try {
-  const { createBrainApi, readCells } = await vite.ssrLoadModule(`${FEATURE}/load/brain-api.ts`);
-  const { splatCells } = await vite.ssrLoadModule(`${FEATURE}/load/cells.ts`);
-  const { packBrain, packCells } = await vite.ssrLoadModule(`${FEATURE}/load/pack.ts`);
-  const { lightSurface } = await vite.ssrLoadModule(`${FEATURE}/load/thin.ts`);
-  const { chooseParts, colorsByAcronym, findRegion, toRegionNode } = await vite.ssrLoadModule(
-    `${FEATURE}/helpers.ts`
-  );
-  const { ATLAS_PRESENTATIONS, PART_BUDGET } = await vite.ssrLoadModule(`${FEATURE}/constants.ts`);
+  const { createBrainApi, readCells } = await load('load/brain-api.ts');
+  const { splatCells } = await load('load/cells.ts');
+  const { packBrain, packCells } = await load('load/pack.ts');
+  const { lightSurface } = await load('load/thin.ts');
+  const { chooseParts, colorsByAcronym, findRegion, toRegionNode } = await load('helpers.ts');
+  const { ATLAS_PRESENTATIONS, PART_BUDGET } = await load('constants.ts');
 
-  await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready]);
-  const tools = { simplifier: MeshoptSimplifier, encoder: MeshoptEncoder };
   const api = createBrainApi(loadDraco, async () => tools);
 
   const hierarchies = await getAll('/brain-region-hierarchy');
@@ -144,7 +112,7 @@ try {
       const { volume } = meshes.get(part.id);
       return { ...part, acronym, volume, surface: surfaces.get(part.id) };
     });
-    write(`${name}${suffix}.brain`, packBrain({ placement, shell, parts }, MeshoptEncoder));
+    write(`${name}${suffix}.brain`, packBrain({ placement, shell, parts }, tools.encoder));
     if (level === 'full') {
       const light = (surface) => (parts.length > 0 ? lightSurface(surface, tools) : surface);
       const card = {
@@ -152,7 +120,7 @@ try {
         shell: light(shell),
         parts: parts.map((part) => ({ ...part, surface: light(part.surface) })),
       };
-      write(`${name}-card.brain`, packBrain(card, MeshoptEncoder));
+      write(`${name}-card.brain`, packBrain(card, tools.encoder));
     }
   }
 
@@ -167,5 +135,5 @@ try {
   }
   console.log(`atlas ${atlas.id}`);
 } finally {
-  await vite.close();
+  await close();
 }
