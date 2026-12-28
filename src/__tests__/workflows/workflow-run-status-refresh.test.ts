@@ -124,4 +124,42 @@ describe('useWorkflowRunStatusRefresh', () => {
     expect(client.getQueryData([...queryKey, 'unchanged'])).toBe(unchanged);
     expect(client.getQueryState([...queryKey, 'unchanged'])?.dataUpdatedAt).toBe(1);
   });
+
+  it('leaves a page that is not on screen as it is, so its pending refetch still runs', async () => {
+    const queryKey = ['workflow-runs-hidden'];
+    const client = new QueryClient();
+    const hidden = { rows: [run('shared', { running: 1 })], total: 1 };
+    client.setQueryData([...queryKey, 'on-screen'], {
+      rows: [run('shared', { running: 1 })],
+      total: 1,
+    });
+    client.setQueryData([...queryKey, 'hidden'], hidden, { updatedAt: 1 });
+    await client.invalidateQueries({ queryKey: [...queryKey, 'hidden'] });
+    vi.mocked(getWorkflowRuns).mockResolvedValue({ data: [run('shared', { done: 1 })] } as never);
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client }, children);
+
+    renderHook(
+      () => {
+        useQuery({
+          queryKey: [...queryKey, 'on-screen'],
+          queryFn: () => new Promise(() => {}),
+          staleTime: Number.POSITIVE_INFINITY,
+        });
+        useWorkflowRunStatusRefresh({ queryKey, context: { virtualLabId: 'v', projectId: 'p' } });
+      },
+      { wrapper }
+    );
+
+    await waitFor(() =>
+      expect(client.getQueryData<typeof hidden>([...queryKey, 'on-screen'])?.rows[0]).toMatchObject(
+        { execution_status_counts: { done: 1 } }
+      )
+    );
+    expect(client.getQueryState([...queryKey, 'hidden'])).toMatchObject({
+      isInvalidated: true,
+      dataUpdatedAt: 1,
+    });
+    expect(client.getQueryData([...queryKey, 'hidden'])).toBe(hidden);
+  });
 });

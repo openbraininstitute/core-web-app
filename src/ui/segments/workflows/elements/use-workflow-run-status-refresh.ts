@@ -74,7 +74,7 @@ export function useWorkflowRunStatusRefresh({
         context,
       });
       const fresh = new Map((res?.data ?? []).map((row) => [row.id, row.execution_status_counts]));
-      queryClient.setQueriesData({ queryKey }, (page: unknown) => {
+      queryClient.setQueriesData({ queryKey, type: 'active' }, (page: unknown) => {
         const next = withFreshStatusCounts(page, fresh);
         return next === page ? undefined : next;
       });
