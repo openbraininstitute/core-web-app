@@ -177,9 +177,13 @@ export type NodeGeometry = {
    * `virtual` population, which is drawn as somas and has no use for it.
    */
   morphologies: string[] | null;
+  /** How many cells have no position yet, while a large file is still read. */
   missing?: number;
 };
 
+/**
+ * Gets the positions of the cells, again with more of them each time while a large file is read.
+ */
 export type TPositionsHandler = (geometry: NodeGeometry) => void;
 
 export type NodeGeometryOptions = {
@@ -206,12 +210,18 @@ export type NodeGeometryOptions = {
 
 export type { DownloadProgress } from '@/utils/h5/fs';
 
+/** Told how much of a download is in. */
 export type TProgressHandler = (progress: DownloadProgress) => void;
 
+/** Makes a new download address and headers, for a link that has ended. */
 export type TDownloadRequestBuilder = () => Promise<Pick<OpenRequest, 'url' | 'headers'>>;
 
+/** The rows of a table from `start` up to `end`, `end` not included. */
 export type TRowRange = { start: number; end: number };
 
+/**
+ * What to read for a column: its values, and the list they point into. Null for what is not needed.
+ */
 export type TColumnSource = { column: Dataset | null; list: Dataset | null };
 
 export type NodePopulation = {
@@ -255,6 +265,7 @@ export type TKeptGridProps = Omit<
   'visibleColumns' | 'onVisibleColumnsChange'
 >;
 
+/** Holds the one nodes table that the views under it share. */
 export type TGridKeeper = {
   /** The box the kept grid is drawn in, moved into whichever view gives it room. */
   node: HTMLDivElement;
@@ -263,6 +274,7 @@ export type TGridKeeper = {
   show: (session: string, props: TKeptGridProps) => void;
 };
 
+/** Holds the one connectivity matrix that the views under it share. */
 export type TMatrixKeeper = {
   /** The box the kept matrix is drawn in, moved into whichever view gives it room. */
   node: HTMLDivElement;

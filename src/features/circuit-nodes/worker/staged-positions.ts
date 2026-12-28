@@ -17,6 +17,14 @@ const LATER_SHARES = [1 / 4, 1 / 2, 1];
 const LEAST_GROWTH = 2;
 const SOON_BYTES = 8 * 1024 * 1024;
 
+/**
+ * The rows that each step of a staged read adds. A step takes rows from `BANDS` places spread over
+ * the file: a file is often sorted by region or type, and its first rows alone would show one
+ * corner.
+ *
+ * @param count - the number of cells
+ * @returns the row ranges of each step: together they hold every row once
+ */
 export function positionSteps(count: number): TRowRange[][] {
   const band = count / BANDS;
   const reaches = [FIRST_BAND_CELLS];
@@ -34,7 +42,12 @@ export function positionSteps(count: number): TRowRange[][] {
   });
 }
 
+/**
+ * The x, y and z of a circuit's cells, loaded in steps so that a 3D view shows the first cells
+ * early.
+ */
 export class StagedPositions {
+  /** How many steps there are. After the last one every cell has its position. */
   readonly steps: number;
   private readonly count: number;
   private readonly source: File;
@@ -64,6 +77,12 @@ export class StagedPositions {
     this.positions = new Float32Array(this.count * columns.length).fill(Number.NaN);
   }
 
+  /**
+   * Finds the position columns in the file.
+   *
+   * @returns null when there are no three columns of numbers, or their place in the file is not
+   * known
+   */
   static open(
     filename: string,
     populationKey: string,
@@ -92,6 +111,7 @@ export class StagedPositions {
     return null;
   }
 
+  /** How many steps are already in memory, counted from the first. */
   get here(): number {
     let steps = 0;
     while (steps < this.steps && this.ranges[steps].every((range) => this.file.has(range))) {
@@ -100,6 +120,7 @@ export class StagedPositions {
     return steps;
   }
 
+  /** How many steps come in with about `SOON_BYTES` of download, and at least one. */
   get soon(): number {
     let lacking = 0;
     const later = this.ranges.findIndex((step) => {
@@ -109,6 +130,7 @@ export class StagedPositions {
     return later < 0 ? this.steps : Math.max(1, later);
   }
 
+  /** Starts to download the first `steps` steps, without waiting for them. */
   start(steps: number): void {
     for (let step = 0; step < steps; step++) {
       if (this.loads[step]) continue;
@@ -118,11 +140,16 @@ export class StagedPositions {
     }
   }
 
+  /** Waits until the first `steps` steps are in memory. Starts the ones that were not started. */
   async load(steps: number): Promise<void> {
     this.start(steps);
     await Promise.all(this.loads.slice(0, steps));
   }
 
+  /**
+   * The positions known after the first `steps` steps, which must be in memory. A cell that is not
+   * in yet has NaN for its position, and `missing` counts those cells.
+   */
   upTo(steps: number): NodeGeometry {
     this.file.checked(() => {
       while (this.read < steps) this.readStep(this.rows[this.read]);
@@ -136,6 +163,7 @@ export class StagedPositions {
     };
   }
 
+  /** Closes the file it opened to read the positions. */
   close(): void {
     this.source.close();
   }

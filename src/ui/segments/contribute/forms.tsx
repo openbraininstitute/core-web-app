@@ -14,6 +14,10 @@ interface IContributionFormProps {
 
 type TContributionForm = ReturnType<typeof preloadable<IContributionFormProps>>;
 
+/**
+ * The upload form of each entity type that has one, each in a file of its own. The upload button
+ * loads the form of its type once the pointer or the keyboard is on it.
+ */
 export const ContributionForms: Partial<Record<TExtendedEntitiesTypeDict, TContributionForm>> = {
   [ExtendedEntitiesTypeDict.CellMorphology]: preloadable(() =>
     import('@/ui/segments/contribute/cell-morphology').then((m) => m.CellMorphology)

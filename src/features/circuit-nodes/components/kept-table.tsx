@@ -15,7 +15,12 @@ const scrolls = new WeakMap<HTMLElement, { top: number; left: number }>();
 const VERTICAL = '.ag-body-viewport';
 const HORIZONTAL = ['.ag-center-cols-viewport', '.ag-body-horizontal-scroll-viewport'];
 
-/** Room for the kept grid, or the kept matrix: it is moved in here, not mounted anew. */
+/**
+ * Room for the kept grid, or the kept matrix. Views that show the same cells share one grid: when
+ * the view changes, the grid's own element moves into the next view's room, with its scroll, and is
+ * not built again. This file has no AG Grid code, so a view that still loads can give the grid room
+ * too.
+ */
 export function KeptGridSlot({ node }: { node: HTMLDivElement }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {

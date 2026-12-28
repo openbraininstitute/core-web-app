@@ -8,7 +8,12 @@ import { config } from '@/config';
 import type { TWorkflowSchemaDocument } from '@/api/one/workflow-schema';
 import type { SchemaName } from '@/features/scan-config/types';
 
-/** Kept in the server's memory and read again from obi-one after a minute. */
+/**
+ * Reads obi-one's OpenAPI document on the server and keeps the part that one form needs. That part
+ * stays in the server's memory and is read again from obi-one after a minute.
+ *
+ * @throws Error when obi-one answers with an error status
+ */
 export async function loadWorkflowSchema(schemaName: SchemaName): Promise<TWorkflowSchemaDocument> {
   'use cache';
   cacheLife('minutes');

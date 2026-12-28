@@ -1,3 +1,7 @@
+/**
+ * What the credits dialog can do, and the text shown for it. Apart from the dialog, so that the
+ * notice for low credits can name an action without loading it.
+ */
 export const CreditsAction = {
   Transfer: {
     key: 'transfer',
@@ -13,5 +17,7 @@ export const CreditsAction = {
   },
 } as const;
 
+/** The `key` of a `CreditsAction`. */
 export type TCreditsAction = (typeof CreditsAction)[keyof typeof CreditsAction]['key'];
+/** An action that moves credits, so not the choice between the two. */
 export type TCreditsFlowAction = Exclude<TCreditsAction, typeof CreditsAction.Selection.key>;

@@ -35,10 +35,16 @@ export function pickSchema(schemas: TSchemas, name: string): TSchemas {
   return picked;
 }
 
+/** Address in this app of one form's schema: a page can ask for it before its scripts run. */
 export function workflowSchemaUrl(schemaName: SchemaName) {
   return `/api/workflow-schema/${schemaName}`;
 }
 
+/**
+ * Reads the schema of one workflow form, without the rest of obi-one's OpenAPI document.
+ *
+ * @throws Error when the route answers with an error status
+ */
 export async function getWorkflowSchema(schemaName: SchemaName): Promise<TWorkflowSchemaDocument> {
   const url = workflowSchemaUrl(schemaName);
   const response = await fetch(url);

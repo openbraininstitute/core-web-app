@@ -1,4 +1,6 @@
+/** A file that could not be downloaded. */
 export class AssetFetchError extends Error {
+  /** The HTTP status, or 0 when the download failed without one. */
   status: number;
 
   constructor(status: number, message: string) {
@@ -8,8 +10,13 @@ export class AssetFetchError extends Error {
   }
 }
 
+/**
+ * The name to know a `RemoteReadError` by when it comes from a worker: its class is lost on the
+ * way.
+ */
 export const REMOTE_READ_ERROR = 'RemoteReadError';
 
+/** A part of a `RemoteFile` that could not be read. */
 export class RemoteReadError extends AssetFetchError {
   constructor(status: number, message: string) {
     super(status, message);
@@ -20,6 +27,7 @@ export class RemoteReadError extends AssetFetchError {
 /** The eight bytes every HDF5 file begins with. */
 export const HDF5_SIGNATURE = [0x89, 0x48, 0x44, 0x46, 0x0d, 0x0a, 0x1a, 0x0a];
 
+/** Whether `head` is the eight bytes every HDF5 file begins with. */
 export function isHDF5Signature(head: Uint8Array): boolean {
   return (
     head.length === HDF5_SIGNATURE.length && HDF5_SIGNATURE.every((byte, i) => head[i] === byte)
@@ -35,6 +43,12 @@ const END_ADDRESS_PLACES: Partial<Record<number, { offsetBytes: number; end: num
   3: { offsetBytes: 9, end: 28 },
 };
 
+/**
+ * The size of an HDF5 file, which its header gives, so a few bytes are enough to know it.
+ *
+ * @param head - the start of the file
+ * @returns null when `head` is too short, or not a header this function knows
+ */
 export function hdf5SizeOf(head: Uint8Array): number | null {
   const version = head[HDF5_SIGNATURE.length];
   const place = END_ADDRESS_PLACES[version];

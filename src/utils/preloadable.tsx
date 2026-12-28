@@ -3,6 +3,24 @@
 import dynamic from 'next/dynamic';
 import { type ComponentType, useState, useSyncExternalStore } from 'react';
 
+/**
+ * Puts a component in a file of its own that a page can load before it draws the component.
+ *
+ * - `Component` draws in the browser only and loads its file on first use. After `preload` it draws
+ *   at once, with no loading state.
+ * - `preload` loads the file ahead: on hover, on focus or after mount. It never rejects: after a
+ *   failed load, the next call or the component itself tries again.
+ * - `useIsLoaded` starts the load and turns true once the file is in, for a page that shows a
+ *   placeholder of its own until then.
+ *
+ * @param load - imports the component. Keep the `import()` inside, or it is not split.
+ *
+ * @example
+ * const dialog = preloadable(() => import('./dialog').then((m) => m.Dialog));
+ *
+ * <button type="button" onPointerEnter={dialog.preload} onClick={open}>Open</button>
+ * {isOpen && <dialog.Component onClose={close} />}
+ */
 export function preloadable<P extends object>(load: () => Promise<ComponentType<P>>) {
   const Deferred = dynamic<P>(load, { ssr: false });
   const listeners = new Set<() => void>();
@@ -26,7 +44,6 @@ export function preloadable<P extends object>(load: () => Promise<ComponentType<
     };
   }
 
-  /** Loads the component and tells when it is there: then it draws at once. */
   function useIsLoaded() {
     return useSyncExternalStore(
       subscribe,

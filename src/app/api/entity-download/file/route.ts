@@ -14,7 +14,12 @@ const querySchema = z.object({
 
 const NOT_KEPT = { 'Cache-Control': 'private, no-store' };
 
-/** Sends the browser to the temporary address that entitycore gives for the file of an asset. */
+/**
+ * Sends the browser to the temporary address that entitycore gives for the file of an asset. The
+ * browser then reads the file from the storage, not through this server.
+ *
+ * @returns 307 to that address, 400 when the query is not valid, else entitycore's own answer
+ */
 export async function GET(request: NextRequest) {
   const query = querySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
   if (!query.success) {

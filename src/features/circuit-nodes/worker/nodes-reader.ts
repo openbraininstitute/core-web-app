@@ -29,7 +29,14 @@ type TReads = { whole?: readonly string[]; page?: readonly string[]; rows?: TRow
 const IN_PARTS_ABOVE_BYTES = 16 * 1024 * 1024;
 const CSV_ROWS_AT_ONCE = 250_000;
 
+/**
+ * The nodes file of a circuit, open in the nodes worker.
+ *
+ * A file above `IN_PARTS_ABOVE_BYTES` is read in parts: each call loads the columns or the rows it
+ * needs, then reads them with the same `NodesSession` as a file that was downloaded whole.
+ */
 export class NodesReader {
+  /** Reads the columns, rows and filters. Go through `read`, which loads their bytes first. */
   readonly session: NodesSession;
   private readonly remote: TRemote | null;
   private readonly given: ReadonlyMap<TPositionsHandler, number>;
@@ -44,6 +51,16 @@ export class NodesReader {
     this.given = given;
   }
 
+  /**
+   * Opens the file, and gives the first positions to the views that wait for them before it opens
+   * the table's columns. When a read in parts fails before any position was given, it tries again,
+   * in the end with the file downloaded whole.
+   *
+   * @param options.request - gives a new download link when the current one has ended
+   * @param options.waiting - the views that asked for positions before the file was open
+   * @param inParts - false to download the file whole
+   * @throws when the file cannot be read, or a part fails after some positions were given
+   */
   static async open(
     asked: OpenRequest,
     options: TOpenOptions,
@@ -96,6 +113,14 @@ export class NodesReader {
     }
   }
 
+  /**
+   * Loads the columns a read needs, then runs it.
+   *
+   * @param reads - `whole`: the columns needed for every row, as for a sort. `page`: the columns
+   * needed for `rows` only
+   * @param run - the read itself, with all it needs in memory. When the place of a column in the
+   * file is not known, h5wasm fetches it during `run`
+   */
   async read<T>(
     { whole = [], page = [], rows }: TReads,
     run: (session: NodesSession) => T,
@@ -118,6 +143,7 @@ export class NodesReader {
     return value;
   }
 
+  /** The table as CSV, part by part. It loads `CSV_ROWS_AT_ONCE` rows of the file at a time. */
   async *csvParts(request: CsvRequest): AsyncGenerator<TCsvPart> {
     const { whole, page } = this.session.readsOf(request);
     const parts = this.session.csvParts(request);
@@ -131,6 +157,10 @@ export class NodesReader {
     }
   }
 
+  /**
+   * Gives the positions of the cells: in steps for a file read in parts, each step with all the
+   * cells so far, else once. It gives nothing for a population without positions.
+   */
   async positions(onPart: TPositionsHandler): Promise<void> {
     if (!hasPositions(this.session.columns)) return;
     const { remote, session } = this;
@@ -151,6 +181,7 @@ export class NodesReader {
     }
   }
 
+  /** Closes the file, stops its downloads and removes it from h5wasm's file system. */
   async close(): Promise<void> {
     this.remote?.staged?.close();
     this.session.close();

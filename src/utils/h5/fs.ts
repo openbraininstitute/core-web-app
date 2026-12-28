@@ -239,6 +239,14 @@ type TInParts = {
   request: () => Promise<TDownloadRequest>;
 };
 
+/**
+ * Opens an HDF5 file in h5wasm's file system, from the cache when it is there.
+ *
+ * @param inParts - read a file above `aboveBytes` in parts. Left out: always download it whole
+ * @returns the `filename` for `new h5wasm.File(...)`, and `remote` for a file that is read in
+ * parts, else null
+ * @throws AssetFetchError when the download fails or the file is too large for the browser
+ */
 export async function openInFS({
   url,
   headers,

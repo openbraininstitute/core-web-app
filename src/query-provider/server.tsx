@@ -46,6 +46,11 @@ function dehydrateSome(queryClient: QueryClient, { only = [], streamed = [] }: T
   };
 }
 
+/**
+ * Sends the data the server has in its query client to the browser, inside the page, so that
+ * `useQuery` finds it there instead of asking for it. Without `only` or `streamed` it sends every
+ * query.
+ */
 export async function HydrateClient({
   children,
   only,

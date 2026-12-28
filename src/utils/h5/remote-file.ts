@@ -18,10 +18,13 @@ import {
 
 import type { ready } from 'h5wasm';
 
+/** The bytes of a file from `start` up to `end`, `end` not included. */
 export type TByteRange = { start: number; end: number };
 
+/** Where to ask for a file, and with which headers. */
 export type TDownloadRequest = { url: string; headers: Record<string, string> };
 
+/** The first bytes of a file, its whole size, and the address that answered. */
 export type TFileStart = {
   head: Uint8Array<ArrayBuffer>;
   size: number;
@@ -150,6 +153,14 @@ function openConnections(link: TDownloadRequest, signal: AbortSignal): void {
   }
 }
 
+/**
+ * Reads the start of an HDF5 file with a range request, and the file's size from its header. For a
+ * file to read in parts, it also opens the connections that the next requests use.
+ *
+ * @param inPartsAbove - the size in bytes above which the file is read in parts
+ * @returns null when the storage refuses ranges, the size is not known or the request fails: the
+ * caller then downloads the file whole
+ */
 export async function fetchStart(
   asked: TDownloadRequest,
   inPartsAbove: number,
@@ -173,6 +184,11 @@ export async function fetchStart(
   }
 }
 
+/**
+ * The whole of a small file as one response: the start already read, then the rest.
+ *
+ * @returns null when the rest cannot be read: the caller then downloads the file whole
+ */
 export async function fetchRest(
   { head, size, link }: TFileStart,
   signal: AbortSignal
@@ -205,8 +221,27 @@ function joined(
   return readable;
 }
 
+/**
+ * An HDF5 file read in parts over HTTP, for a file too large to download before it is used.
+ *
+ * h5wasm opens it like a file on disk, but only the blocks that were asked for are in memory. Ask
+ * for the ranges with `load`, then read them with h5wasm. A block that h5wasm reads and that is not
+ * there is fetched on the spot with a synchronous request, which only a worker can make.
+ *
+ * A request that fails is tried again up to `ATTEMPTS` times, and a download link that has ended is
+ * renewed. The blocks can be kept for the next visit (`save`, `restore`).
+ *
+ * @example
+ * const file = RemoteFile.begin(start, entry, request);
+ * file.mount(FS, 'nodes.h5');
+ * await file.load([{ start: 0, end: 1_000_000 }]);
+ * const nodes = file.checked(() => new File('nodes.h5', 'r').get('nodes'));
+ * await file.save();
+ */
 export class RemoteFile {
+  /** The size of the whole file in bytes. */
   readonly size: number;
+  /** Whether it started from the blocks an earlier visit kept. */
   readonly restored: boolean;
   private readonly entry: TEntry;
   private readonly request: () => Promise<TDownloadRequest>;
@@ -237,10 +272,20 @@ export class RemoteFile {
     this.restored = restored;
   }
 
+  /**
+   * Where the blocks of the file at `url` are kept between visits.
+   *
+   * @param reader - who reads the file: each reader needs other blocks and keeps its own
+   */
   static entryOf(cache: CacheBounds, url: string, reader: string): TEntry {
     return { cache, key: versionedKey(url, BLOCKS_PARAM, `${BLOCKS_VERSION}-${reader}`) };
   }
 
+  /**
+   * A file that starts from what `fetchStart` read.
+   *
+   * @param request - gives a new download link when the current one has ended
+   */
   static begin(
     { head, size, link }: TFileStart,
     entry: TEntry,
@@ -252,6 +297,9 @@ export class RemoteFile {
     return file;
   }
 
+  /**
+   * The file with the blocks an earlier visit kept, or null when there are none that can be used.
+   */
   static async restore(
     entry: TEntry,
     request: () => Promise<TDownloadRequest>
@@ -286,6 +334,7 @@ export class RemoteFile {
     }
   }
 
+  /** Puts the file in h5wasm's file system, where `new File(filename)` opens it. */
   mount(FS: NonNullable<TEmscriptenFS>, filename: string): void {
     const { createFile, ErrnoError } = FS as unknown as IFileNodes;
     const node = createFile('/', filename, {}, true, false);
@@ -315,12 +364,20 @@ export class RemoteFile {
     };
   }
 
+  /** Stops the downloads and frees the memory. The file cannot be read any more. */
   close(): void {
     this.closing.abort();
     for (const part of this.queue.splice(0)) part.failed(readError(0));
     this.blocks.clear();
   }
 
+  /**
+   * Where in the file the values that `read` asks for begin. `read` gets zeros, not the values.
+   *
+   * @param bytes - how many bytes h5wasm asks for at once in that read, to know it from its other
+   * reads
+   * @returns null when h5wasm made no read of that size
+   */
   placeOf(bytes: number, read: () => unknown): number | null {
     const probe = { bytes, start: null };
     this.probe = probe;
@@ -332,20 +389,30 @@ export class RemoteFile {
     return probe.start;
   }
 
+  /** Whether all the bytes of the range are in memory. */
   has(range: TByteRange): boolean {
     return this.gapsOf([range]).length === 0;
   }
 
+  /** How many bytes `load` would download for these ranges. */
   lacks(ranges: readonly TByteRange[]): number {
     return this.partsOf(ranges).reduce((sum, { start, end }) => sum + end - start, 0);
   }
 
+  /** A copy of a range that is in memory. A byte that is not there reads as 0. */
   bytes({ start, end }: TByteRange): Uint8Array<ArrayBuffer> {
     const bytes = new Uint8Array(end - start);
     this.copy(bytes, start);
     return bytes;
   }
 
+  /**
+   * Downloads what the ranges still lack, several parts at a time.
+   *
+   * @param options.first - go before the parts that already wait
+   * @param options.onBytes - told the size of each part as it comes in
+   * @throws RemoteReadError when a part cannot be read
+   */
   async load(
     ranges: readonly TByteRange[],
     { first = false, onBytes }: { first?: boolean; onBytes?: (bytes: number) => void } = {}
@@ -361,6 +428,12 @@ export class RemoteFile {
     await Promise.all(loaded);
   }
 
+  /**
+   * Runs code that reads the file with h5wasm, and throws the download's own error when a block
+   * could not be fetched. h5wasm does not pass that error on.
+   *
+   * @throws RemoteReadError when a block could not be fetched
+   */
   checked<T>(run: () => T): T {
     this.failure = null;
     try {
@@ -372,6 +445,12 @@ export class RemoteFile {
     }
   }
 
+  /**
+   * Like `checked`, for a read whose blocks are not all in memory: h5wasm fetches them one after
+   * the other, so the other downloads stop until it is done.
+   *
+   * @param options.inBulk - fetch larger pieces, for a column that is read whole
+   */
   async alone<T>(run: () => T, { inBulk = false } = {}): Promise<T> {
     this.holds += 1;
     try {
@@ -385,14 +464,23 @@ export class RemoteFile {
     }
   }
 
+  /**
+   * Renews a download link older than `LINK_FRESH_MS`. Call it before `alone`, which cannot renew
+   * one.
+   */
   async linked(): Promise<void> {
     if (!this.link || Date.now() - this.linkedAt > LINK_FRESH_MS) await this.renewed(this.link);
   }
 
+  /** Deletes what was kept for the next visit. */
   forget(): Promise<void> {
     return deleteEntry(this.entry.cache, this.entry.key);
   }
 
+  /**
+   * Keeps the blocks for the next visit. It does nothing while few of them are new, or when they
+   * are too large to keep.
+   */
   save(): Promise<void> {
     const held = this.blocks.size * BLOCK_BYTES;
     const least = Math.max(SAVE_AFTER_BYTES, held * SAVE_AFTER_SHARE);

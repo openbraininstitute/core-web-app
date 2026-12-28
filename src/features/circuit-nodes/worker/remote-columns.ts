@@ -10,6 +10,13 @@ const HEAP_SIGNATURE = 0x47434f4c;
 const LEAST_READ_BYTES = 64 * 1024;
 const LEAST_PLACED_BYTES = 4 * 1024;
 
+/**
+ * Where the texts of a text column are. HDF5 keeps them apart from the column, in blocks called
+ * heaps, and the column only holds references to them.
+ *
+ * @param references - the bytes of the column
+ * @returns the start of each heap in the file, in order and without repeats
+ */
 export function heapsOf(references: Uint8Array): number[] {
   const view = new DataView(references.buffer, references.byteOffset, references.byteLength);
   const heaps = new Set<number>();
@@ -28,6 +35,7 @@ function itemBytesOf(dataset: Dataset): number {
   return vlen ? STRING_REFERENCE_BYTES : size;
 }
 
+/** Loads columns of a `RemoteFile`: it finds the bytes that hold them and asks for no others. */
 export class RemoteColumns {
   private readonly file: RemoteFile;
   private readonly places = new Map<string, number | null>();
@@ -36,6 +44,12 @@ export class RemoteColumns {
     this.file = file;
   }
 
+  /**
+   * The bytes that hold these rows of a column.
+   *
+   * @returns null when their place is not known: the column is compressed, cut in chunks or very
+   * small
+   */
   rangeOf(dataset: Dataset, { start, end }: TRowRange): TByteRange | null {
     const place = this.placeOf(dataset);
     if (place === null) return null;
@@ -50,6 +64,15 @@ export class RemoteColumns {
     };
   }
 
+  /**
+   * Loads columns, and for a text column also its texts.
+   *
+   * @param sources - the columns, each with the list of its values when it has one
+   * @param options.rows - the rows to load, all when it is left out. A list of values is always
+   * loaded whole
+   * @returns false when some place is not known, so that h5wasm has to fetch those bytes as it
+   * reads
+   */
   async load(
     sources: readonly TColumnSource[],
     { rows, onProgress }: { rows?: TRowRange; onProgress?: TProgressHandler } = {}

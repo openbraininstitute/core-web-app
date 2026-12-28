@@ -31,12 +31,14 @@ export const BRAIN_REGION_URL_PARSERS = {
   speciesMode: parseAsStringLiteral([SpeciesSelectionMode.All, SpeciesSelectionMode.Focused]),
 };
 
+/** The short names of these values in the address. */
 export const BRAIN_REGION_URL_KEYS = {
   brainRegionId: URL_PARAMS.BRAIN_REGION_ID,
   hierarchyId: URL_PARAMS.HIERARCHY_ID,
   speciesMode: URL_PARAMS.SPECIES,
 } as const;
 
+/** Reads these values from the address on the server. */
 export const loadBrainRegionUrlState = createLoader(BRAIN_REGION_URL_PARSERS, {
   urlKeys: BRAIN_REGION_URL_KEYS,
 });

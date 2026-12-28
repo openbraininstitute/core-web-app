@@ -6,6 +6,7 @@ import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-
 import type { TWorkspaceScope, TWorkspaceSection } from '@/constants';
 import type { Nullable } from '@/utils/type';
 
+/** What a data key is made of: the project, the page and what it lists. */
 export type TDataKeyParts = {
   virtualLabId?: string;
   projectId?: string;
@@ -16,6 +17,7 @@ export type TDataKeyParts = {
   extra?: string | null;
 };
 
+/** The key a listing's data and state go under: the parts that are given, joined with `/`. */
 export const makeDataKey = ({
   virtualLabId,
   projectId,

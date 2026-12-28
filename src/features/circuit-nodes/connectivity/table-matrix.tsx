@@ -72,6 +72,7 @@ type MatrixProps = {
   headerStart?: ReactNode;
 };
 
+/** What a view gives the kept matrix to show. */
 export type TKeptMatrixProps = MatrixProps & { menu: ReactNode };
 
 /**

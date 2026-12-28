@@ -13,15 +13,15 @@ import type { IBrowseEntityGridProps } from '@/features/data-grid/host/browse-en
 import type { BrowseEntityScopeProps } from './types';
 
 /**
- * Entity listing. Every dataType routed here must be registered in the data-grid
- * entitycore registry.
+ * What `DataListing` and `BrowseEntityScope` share: it finds the grid definition of `dataType`,
+ * applies the listing's variant and hands both to `Grid`. The two differ only in when that grid
+ * loads.
  *
- * `registry-coverage.test.ts` asserts that for the data-browse route (against the
- * route's own exported allowlist) and for the statically-declared pickers. It cannot
- * cover every case: a scan-config picker resolves its accepted types at runtime from
- * a server-supplied schema. So an unregistered type is handled here at runtime, and
- * surfaced rather than swallowed — the alternative is a blank panel with no
- * explanation, which is how this last went unnoticed.
+ * Every `dataType` must be in the data-grid's entitycore registry. `registry-coverage.test.ts`
+ * checks the types known in advance. A scan-config picker gets its types from a schema at runtime,
+ * so a type that is not registered shows an error message here.
+ *
+ * @param Grid - draws the listing: `BrowseEntityGrid`, loaded with the page or after it
  */
 export function ScopedListing({
   Grid,

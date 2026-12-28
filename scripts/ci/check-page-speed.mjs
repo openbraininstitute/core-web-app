@@ -1,3 +1,12 @@
+/**
+ * Checks a production build, after `next build` in CI. It fails when a project page loads more
+ * JavaScript at first than its limit in `PAGE_LIMITS`, or when a CSS `:has()` rule makes the
+ * browser restyle the whole page after every small change.
+ *
+ * @example
+ * pnpm build && node scripts/ci/check-page-speed.mjs
+ */
+
 import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

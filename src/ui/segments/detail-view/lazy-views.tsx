@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * The sections of the detail pages, each in a file of its own: a page loads the ones it draws, not
+ * all. Import a section from here, not from its feature, or every detail page loads it again.
+ */
+
 import dynamic from 'next/dynamic';
 
 export const CellMorphologyViewer = dynamic(() =>

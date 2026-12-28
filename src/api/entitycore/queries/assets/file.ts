@@ -4,6 +4,7 @@ import { compactRecord } from '@/utils/dictionary';
 import type { TEntityTypeDict } from '@/api/entitycore/types/entity-type';
 import type { WorkspaceContext } from '@/types/common';
 
+/** One file of an entity, and the project it is read in. */
 export type TAssetFile = {
   ctx?: WorkspaceContext;
   entityType: TEntityTypeDict;

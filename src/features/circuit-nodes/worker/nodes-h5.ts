@@ -111,6 +111,7 @@ type RowTest = (row: number) => boolean;
 
 type TReads = { whole: string[]; page: string[] };
 
+/** A part of a CSV file, with how many rows are written so far and how many there are. */
 export type TCsvPart = { part: Uint8Array<ArrayBuffer>; done: number; total: number };
 
 type Compiled =
@@ -177,6 +178,11 @@ function valueListOf(group: Group, name: string): Dataset | null {
   return classifyDtype(String(list.dtype)) === 'string' ? list : null;
 }
 
+/**
+ * The HDF5 group that holds the columns of a node population.
+ *
+ * @throws Error when the file has no such population
+ */
 export function columnsGroup(file: File, populationKey: string): Group {
   const nodesRoot = file.get('nodes');
   if (!(nodesRoot instanceof Group)) {
@@ -303,6 +309,10 @@ export class NodesSession {
     this.viewCache.clear();
   }
 
+  /**
+   * The columns a table request reads: `whole` for every row, `page` for the rows it shows only. A
+   * sort or a filter needs whole columns.
+   */
   readsOf({ sort = [], filter = {}, columns = [] }: Partial<CsvRequest>): TReads {
     const ordering = [...sort.map(({ column }) => column), ...Object.keys(filter)].filter((name) =>
       this.columnIndex.has(name)
@@ -318,6 +328,7 @@ export class NodesSession {
     };
   }
 
+  /** The columns that `getGeometry` reads with these options. */
   geometryColumns({
     withMorphologies = false,
     withOrientations = false,
@@ -329,6 +340,7 @@ export class NodesSession {
     ];
   }
 
+  /** What to load from the file for these columns, without what is already in memory. */
   sourcesOf(names: readonly string[]): TColumnSource[] {
     return [...new Set(names)].flatMap((name) => {
       const handle = this.columnIndex.get(name);
