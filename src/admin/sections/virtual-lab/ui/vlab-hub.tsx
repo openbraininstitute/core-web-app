@@ -23,6 +23,7 @@ import {
   NAME_FIELD,
   typedNameField,
 } from '../../../shared/form-modal';
+import { FormFieldKind } from '../../../shared/form-props';
 import { formatDateTime } from '../../../shared/format';
 import { Loaded } from '../../../shared/load-state';
 import { PageHeader } from '../../../shared/page-header';
@@ -221,7 +222,12 @@ function LabActions({ lab }: { lab: AdminLab }) {
           title="Change compute cell"
           description="Decides where this lab's jobs start from now on. Jobs already running stay where they are."
           fields={[
-            { name: 'compute_cell', label: 'Compute cell', kind: 'select', options: COMPUTE_CELLS },
+            {
+              name: 'compute_cell',
+              label: 'Compute cell',
+              kind: FormFieldKind.Select,
+              options: COMPUTE_CELLS,
+            },
           ]}
           initialValues={{ compute_cell: lab.compute_cell }}
           okText="Change"

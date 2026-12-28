@@ -25,6 +25,7 @@ import {
 import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
 import { MiniDetailKeepOpenTestId } from '@/ui/segments/mini-detail-view/constants';
 import { useMiniDetailView } from '@/ui/segments/mini-detail-view/event';
+import { BrowseLoaderKind } from '@/ui/segments/workflows/browse/browse-config';
 import { cn } from '@/utils/css-class';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
@@ -175,7 +176,7 @@ export function ModelIdentifierBrowseWidget({
   // derived from the chosen reconstruction dataset). when present we replace the base-entity
   // query and hide the species/filter controls it can't honor, keeping only the scope selector.
   const activeLoader = activeEntityType ? browseConfig?.[activeEntityType]?.loader : undefined;
-  const isCustomLoader = activeLoader?.kind === 'custom';
+  const isCustomLoader = activeLoader?.kind === BrowseLoaderKind.Custom;
 
   // prerequisites are persisted keyed by entity type, so this is a direct lookup
   const activePrerequisite = activeEntityType ? prerequisites?.[activeEntityType] : undefined;

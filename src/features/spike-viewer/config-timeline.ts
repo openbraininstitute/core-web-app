@@ -5,9 +5,16 @@ export type TimelineBlock = {
   fields: { label: string; value: string }[];
 };
 
+export const TimelineEventKind = {
+  Stimulus: 'stimulus',
+  Recording: 'recording',
+  Manipulation: 'manipulation',
+} as const;
+export type TTimelineEventKind = (typeof TimelineEventKind)[keyof typeof TimelineEventKind];
+
 /** When something the simulation's config sets up happens: a stimulus, a recording, a change. */
 export type TimelineEvent = {
-  kind: 'stimulus' | 'recording' | 'manipulation';
+  kind: TTimelineEventKind;
   /** The block's name. */
   name: string;
   /** Onset, in ms. */
@@ -72,7 +79,7 @@ export function configTimeline(
         const start = at + offset;
         if (start < 0) continue;
         events.push({
-          kind: 'stimulus',
+          kind: TimelineEventKind.Stimulus,
           name,
           start,
           end: duration === undefined ? start : Math.min(start + duration, tstop ?? Infinity),
@@ -86,7 +93,7 @@ export function configTimeline(
       const start = numberOf(input.delay) ?? 0;
       const duration = numberOf(input.duration);
       events.push({
-        kind: 'stimulus',
+        kind: TimelineEventKind.Stimulus,
         name,
         start,
         end: duration === undefined ? tstop : start + duration,
@@ -100,7 +107,7 @@ export function configTimeline(
     for (const [name, report] of Object.entries(config.reports)) {
       if (!isObject(report)) continue;
       events.push({
-        kind: 'recording',
+        kind: TimelineEventKind.Recording,
         name,
         start: numberOf(report.start_time) ?? 0,
         end: numberOf(report.end_time) ?? tstop,
@@ -122,7 +129,7 @@ export function configTimeline(
     const name = textOf(override.name) ?? 'Connection override';
     overridden.add(name);
     events.push({
-      kind: 'manipulation',
+      kind: TimelineEventKind.Manipulation,
       name,
       start: numberOf(override.delay) ?? 0,
       block: isObject(synaptic[name])
@@ -133,7 +140,7 @@ export function configTimeline(
   for (const [name, block] of Object.entries(synaptic)) {
     if (overridden.has(name) || !isObject(block)) continue;
     events.push({
-      kind: 'manipulation',
+      kind: TimelineEventKind.Manipulation,
       name,
       start: 0,
       block: describe('synaptic_manipulations', block, 'Synaptic manipulation'),
@@ -144,7 +151,7 @@ export function configTimeline(
   for (const [name, block] of Object.entries(neuronal)) {
     if (!isObject(block)) continue;
     events.push({
-      kind: 'manipulation',
+      kind: TimelineEventKind.Manipulation,
       name,
       start: 0,
       block: describe('neuronal_manipulations', block, 'Neuronal manipulation'),

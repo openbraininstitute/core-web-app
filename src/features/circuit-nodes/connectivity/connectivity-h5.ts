@@ -1,5 +1,7 @@
 import { Dataset, File, Group, Module } from 'h5wasm';
 
+import { ColumnKindDict } from '@/features/circuit-nodes/types';
+
 import type { Metadata } from 'h5wasm';
 
 /** Where ConnectomeUtilities keeps a matrix in its file. */
@@ -31,8 +33,14 @@ export type ReadOptions = { maxMemoryBytes?: number; vertexChunkBytes?: number }
  * kept in the library's order where `ordered`, such as ranges of a number; or a number.
  */
 export type VertexProperty =
-  | { name: string; kind: 'categorical'; library: string[]; codes: Int32Array; ordered?: boolean }
-  | { name: string; kind: 'numeric'; values: Float64Array };
+  | {
+      name: string;
+      kind: typeof ColumnKindDict.Categorical;
+      library: string[];
+      codes: Int32Array;
+      ordered?: boolean;
+    }
+  | { name: string; kind: typeof ColumnKindDict.Numeric; values: Float64Array };
 
 /**
  * A circuit's connectivity matrix: its neurons, row and column i alike, and a
@@ -223,7 +231,7 @@ function readVertices(
             codes[first + row] = code >= 0 && code < library.length ? code : -1;
           }
         });
-        properties.push({ name, kind: 'categorical', library, codes });
+        properties.push({ name, kind: ColumnKindDict.Categorical, library, codes });
       } else if (element.type === STRING) {
         // Text kept as text: a category per value it takes.
         const index = new Map<string, number>();
@@ -241,7 +249,7 @@ function readVertices(
             codes[first + row] = code;
           }
         });
-        properties.push({ name, kind: 'categorical', library: values, codes });
+        properties.push({ name, kind: ColumnKindDict.Categorical, library: values, codes });
       } else if (element.type === INTEGER || element.type === FLOAT) {
         const values = new Float64Array(size);
         fills.push((_, view, first, rows) => {
@@ -249,7 +257,7 @@ function readVertices(
             values[first + row] = numberAt(view, at(row, k), element);
           }
         });
-        properties.push({ name, kind: 'numeric', values });
+        properties.push({ name, kind: ColumnKindDict.Numeric, values });
       }
     }
   }

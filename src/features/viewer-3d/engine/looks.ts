@@ -100,9 +100,14 @@ export interface Look {
   depthRange?: true;
 }
 
+export const LegendKind = {
+  Swatches: 'swatches',
+  Ramp: 'ramp',
+} as const;
+
 export type LookLegend =
-  | { kind: 'swatches'; items: { label: string; color: string }[] }
-  | { kind: 'ramp'; stops: string[]; from: string; to: string };
+  | { kind: typeof LegendKind.Swatches; items: { label: string; color: string }[] }
+  | { kind: typeof LegendKind.Ramp; stops: string[]; from: string; to: string };
 
 // ---------------------------------------------------------------------------
 // Bumps
@@ -1041,7 +1046,7 @@ export function createLooks(
       label: 'Fluorescence',
       colors: 'own',
       legend: {
-        kind: 'swatches',
+        kind: LegendKind.Swatches,
         items: [
           { label: 'Soma and dendrites', color: FLUORESCENCE_DENDRITE },
           { label: 'Axon', color: FLUORESCENCE_AXON },
@@ -1087,7 +1092,7 @@ export function createLooks(
       id: 'depth-coded',
       label: 'Depth-coded',
       colors: 'own',
-      legend: { kind: 'ramp', stops: SPECTRUM, from: 'Near', to: 'Far' },
+      legend: { kind: LegendKind.Ramp, stops: SPECTRUM, from: 'Near', to: 'Far' },
       hint: 'Depth-coded maximum-intensity projection, as confocal stacks are published: glowing fibres on black, red near through the spectrum to violet far.',
       material: makeDepthCoded(),
       background: { light: ['#000000', '#000000'], dark: ['#000000', '#000000'] },

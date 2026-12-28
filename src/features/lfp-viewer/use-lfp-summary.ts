@@ -11,6 +11,7 @@ import {
   datasetOf,
   fieldStats,
   isLfpSummaryChanged,
+  LevelKind,
   levelTiling,
   lfpSummaryIndexSchema,
   overviewAt,
@@ -86,11 +87,11 @@ export type TChosenField = {
 
 /** Whether a chosen field's table is worked out from its overview's bins, not its full rows. */
 export const statsFromOverview = ({ spectra, field }: TChosenField) =>
-  !spectra && field.kind !== 'value';
+  !spectra && field.kind !== LevelKind.Value;
 
 /** Whether its contacts' rows are more than a view may ask for. */
 export const overRowLimit = ({ choice, field }: TChosenField, contacts: number, steps: number) =>
-  field.kind !== 'value' &&
+  field.kind !== LevelKind.Value &&
   contacts * choice.groups.length * steps * Int16Array.BYTES_PER_ELEMENT > MAX_ROW_BYTES;
 
 export function askStatusIfChanged(
@@ -420,7 +421,7 @@ export function useContactRows(
   const at = { queryClient, source, sha256, index, axis };
   const read = useQueries({
     queries:
-      overview.kind === 'value' || tooMany
+      overview.kind === LevelKind.Value || tooMany
         ? []
         : contacts.flatMap((contact) =>
             choice.groups.map((group) => ({ ...rowQuery(at, group, contact), enabled }))
@@ -429,7 +430,7 @@ export function useContactRows(
   });
   return useMemo(() => {
     if (tooMany) return TOO_MANY_ROWS;
-    if (overview.kind !== 'value') return read;
+    if (overview.kind !== LevelKind.Value) return read;
     if (contacts.length === 0) return NO_ROWS;
     const rows = contacts.map((c) =>
       overview.data.subarray(c * overview.bins, (c + 1) * overview.bins)

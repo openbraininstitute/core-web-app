@@ -337,7 +337,8 @@ const PASSING: ('K' | 'Na' | 'Cl')[] = ['K', 'Na', 'Cl'];
 /** The line the reversal potentials are shown on, mV. */
 const SPAN: [number, number] = [-100, 80];
 
-type TKind = TIonKind | 'A';
+const ParticleKind = { ...IonKind, A: 'A' } as const;
+type TKind = (typeof ParticleKind)[keyof typeof ParticleKind];
 const SIGN: Record<TKind, number> = { Na: 1, K: 1, Ca: 1, Cl: -1, A: -1 };
 /**
  * The ions: 24, as on the basic course's slide, 12 on each side and each side neutral — outside, mostly sodium and
@@ -458,7 +459,7 @@ const ALL: IEach[] = (() => {
 })();
 /** How many potassium ions there are among the many: outside, and inside. */
 const POTASSIUM = [-1, 1].map(
-  (side) => ALL.filter((c) => c.kind === 'K' && c.side === side).length
+  (side) => ALL.filter((c) => c.kind === ParticleKind.K && c.side === side).length
 );
 /**
  * On the slide imagining potassium uncharged, the inside's potassium ions that spread out through the open channel —
@@ -468,7 +469,7 @@ const POTASSIUM = [-1, 1].map(
 const MIGRANTS = (() => {
   const near = (c: IEach) => Math.abs(c.dAlong - 0.5) + 0.3 * c.dDepth;
   const inside = ALL.map((c, n) => ({ c, n }))
-    .filter(({ c }) => c.kind === 'K' && c.side > 0)
+    .filter(({ c }) => c.kind === ParticleKind.K && c.side > 0)
     .sort((a, b) => near(a.c) - near(b.c));
   const moving = Math.floor((POTASSIUM[1] - POTASSIUM[0]) / 2);
   const rnd = mulberry32(29);
@@ -496,7 +497,7 @@ const SPREAD_DONE = (MIGRANTS.size - 1) * MIGRATE_EVERY + 2000;
  * the order they sit, so that each moves only a little way — closing the gap the others leave by the channel. */
 const SETTLED = (() => {
   const left = ALL.map((c, n) => ({ c, n }))
-    .filter(({ c, n }) => c.kind === 'K' && c.side > 0 && !MIGRANTS.has(n))
+    .filter(({ c, n }) => c.kind === ParticleKind.K && c.side > 0 && !MIGRANTS.has(n))
     .sort((a, b) => a.c.dAlong - b.c.dAlong);
   const rnd = mulberry32(31);
   const at = new Map<number, { dAlong: number; dDepth: number }>();
@@ -674,7 +675,7 @@ const CHANNEL_NAMES: Record<string, [string, string]> = {
 /** The potassium ion that finds the open channel: the one inside nearest it. */
 const WALKER = ALL.reduce(
   (best, c, n) =>
-    c.kind === 'K' && c.side > 0 && Math.abs(c.dAlong - 0.5) + 0.3 * c.dDepth < best[1]
+    c.kind === ParticleKind.K && c.side > 0 && Math.abs(c.dAlong - 0.5) + 0.3 * c.dDepth < best[1]
       ? ([n, Math.abs(c.dAlong - 0.5) + 0.3 * c.dDepth] as [number, number])
       : best,
   [-1, Infinity] as [number, number]
@@ -685,7 +686,7 @@ const WALK = 7000;
  * it is set there: dealt out at random, so that those left are spread along the inside. */
 const SPARE = (() => {
   const inside = ALL.map((c, n) => ({ c, n })).filter(
-    ({ c, n }) => c.kind === 'K' && c.side > 0 && n !== WALKER
+    ({ c, n }) => c.kind === ParticleKind.K && c.side > 0 && n !== WALKER
   );
   const rnd = mulberry32(37);
   const order = inside.map((_, j) => j);
@@ -702,7 +703,7 @@ const TO_K = (() => {
   const at = new Map<number, number>();
   for (const side of [-1, 1]) {
     const sodium = ALL.map((c, n) => ({ c, n })).filter(
-      ({ c }) => c.kind === 'Na' && c.side === side
+      ({ c }) => c.kind === ParticleKind.Na && c.side === side
     );
     const order = sodium.map((_, j) => j);
     for (let s = order.length - 1; s > 0; s--) {
@@ -716,7 +717,8 @@ const TO_K = (() => {
 /** How far each side's potassium can be set, mM: from one ion's worth to as many as there are cations to show it, either
  * side — 150. */
 const SETTABLE: [number, number] = (() => {
-  const sodium = (side: number) => ALL.filter((c) => c.kind === 'Na' && c.side === side).length;
+  const sodium = (side: number) =>
+    ALL.filter((c) => c.kind === ParticleKind.Na && c.side === side).length;
   return [PER_ION, Math.min(CONC.K.in + PER_ION * sodium(1), CONC.K.out + PER_ION * sodium(-1))];
 })();
 /** On the slide about the membrane as a barrier, the ions that run at it and bounce off, each in turn: a chloride
@@ -3150,8 +3152,8 @@ const say = (
 
 /** An ion's colour — greyed, but for potassium, as the slides turn to it. */
 const colourOf = (kind: TKind, focus: number) => {
-  const own = kind === 'A' ? LARGE : IONS[kind].colour;
-  return kind === 'K' ? own : mix(own, GREY, 0.85 * focus);
+  const own = kind === ParticleKind.A ? LARGE : IONS[kind].colour;
+  return kind === ParticleKind.K ? own : mix(own, GREY, 0.85 * focus);
 };
 
 /** A channel through the membrane, as the basic course draws one — two halves round a pore, apart when it is open —
@@ -3552,10 +3554,22 @@ function drawFigure(
   const openness = CHANNELS.map((kind, i) => {
     const c = cycle(g.now, 3600, -i * 1200);
     const toggled = smooth(clamp01(c / 0.08)) * (1 - smooth(clamp01((c - 0.5) / 0.08)));
-    return Math.max(kind === 'K' ? P.open : 0, P.gating * toggled, P.selective, P.passive);
+    return Math.max(
+      kind === ParticleKind.K ? P.open : 0,
+      P.gating * toggled,
+      P.selective,
+      P.passive
+    );
   });
   CHANNELS.forEach((kind, i) =>
-    channel(g, pores[i], y, P.channels * (kind === 'K' ? 1 : 0.7), openness[i], colourOf(kind, own))
+    channel(
+      g,
+      pores[i],
+      y,
+      P.channels * (kind === ParticleKind.K ? 1 : 0.7),
+      openness[i],
+      colourOf(kind, own)
+    )
   );
   // on the slides about active channels: a voltage-gated channel and a ligand-gated one, opening and shutting through
   // their round as they do close in, each named under it on the slide that brings them — and, close in, drawn again,
@@ -3706,7 +3720,7 @@ function drawFigure(
     lerp(loneHome[1], loneLeft[1], P.alone),
   ];
   const drawnHome = dense(ALL[DRAWN]);
-  const drawnR = (ALL[DRAWN].kind === 'A' ? 10.5 : 8) * u;
+  const drawnR = (ALL[DRAWN].kind === ParticleKind.A ? 10.5 : 8) * u;
   const drawnAt: [number, number] = [
     lerp(drawnHome[0], cx + pairDx, P.pull * P.pull),
     lerp(drawnHome[1], y + face + drawnR + 1.5 * u, P.pull * P.pull),
@@ -3724,7 +3738,7 @@ function drawFigure(
     // the greyed ones first, so that potassium sits in front of them
     for (const front of [false, true]) {
       ALL.forEach((c, n) => {
-        if ((c.kind === 'K') !== front) return;
+        if ((c.kind === ParticleKind.K) !== front) return;
         const { k } = c;
         if (k < 0 && P.crowd < 0.01) return;
         let x = 0;
@@ -3770,9 +3784,9 @@ function drawFigure(
           more === undefined
             ? 0
             : clamp01((c.side > 0 ? P.cin - CONC.K.in : P.cout - CONC.K.out) / PER_ION - more);
-        if (c.kind !== 'K') a *= lerp(lerp(1, 0.42, P.focus), 1, asK);
+        if (c.kind !== ParticleKind.K) a *= lerp(lerp(1, 0.42, P.focus), 1, asK);
         // and potassium's own inside, on the slides about the one that leaves — all but that one
-        let quiet = c.kind === 'K' && c.side > 0 && n !== WALKER ? P.quiet : 0;
+        let quiet = c.kind === ParticleKind.K && c.side > 0 && n !== WALKER ? P.quiet : 0;
         // — or those that would not be there, with less potassium set inside: one fewer for every 5 mM less
         const spare = SPARE.get(n);
         if (spare !== undefined && P.cin < CONC.K.in - 0.01)
@@ -3888,7 +3902,7 @@ function drawFigure(
           const partner = n === WALKER || n === DRAWN;
           const shift = partner ? 0 : 6 * u * strength * amount * away;
           [x, yy] = [x + (ddx / d) * shift, yy + (ddy / d) * shift];
-          const r = (c.kind === 'A' ? 10.5 : 8) * u;
+          const r = (c.kind === ParticleKind.A ? 10.5 : 8) * u;
           pushes.push({
             x,
             y: yy,
@@ -3903,26 +3917,26 @@ function drawFigure(
         }
         // — and, where potassium is shown alone, every other ion gone, but for the sodium ions standing in for more of
         // it and the negative ion the first potassium ion out holds at the membrane; and potassium's greyed, too
-        const kept = c.kind === 'K' ? 1 - quiet : n === DRAWN ? P.pull : asK;
+        const kept = c.kind === ParticleKind.K ? 1 - quiet : n === DRAWN ? P.pull : asK;
         a *= lerp(kept, 1, P.others);
         // potassium's sign gone while it is imagined uncharged — and, its charge back, a ring spreading round it
-        const sign = c.kind === 'K' && P.bare > 0.5 ? 0 : SIGN[c.kind];
+        const sign = c.kind === ParticleKind.K && P.bare > 0.5 ? 0 : SIGN[c.kind];
         // — and, right in on the channel, every ion round it greyed
         const colour =
-          c.kind === 'K'
+          c.kind === ParticleKind.K
             ? mix(IONS.K.colour, GREY, 0.85 * Math.max(quiet, P.onChannel))
             : mix(colourOf(c.kind, Math.max(tint, P.onChannel)), IONS.K.colour, asK);
         disc(
           g,
           x,
           yy,
-          (c.kind === 'A' ? 10.5 : 8) * u,
+          (c.kind === ParticleKind.A ? 10.5 : 8) * u,
           colour,
           sign,
           a * lerp(1, 0.6, P.onChannel) * away
         );
         // (as its charge comes back only: not as the next slide, with one ion leaving, blends in)
-        if (c.kind === 'K' && P.recharge > 0.01 && P.recharge < 0.99 && P.alone < 0.01) {
+        if (c.kind === ParticleKind.K && P.recharge > 0.01 && P.recharge < 0.99 && P.alone < 0.01) {
           ctx.globalAlpha = 0.6 * a * (1 - P.recharge);
           ctx.strokeStyle = rgba(IONS.K.colour, 1);
           ctx.lineWidth = 1.5;
@@ -3932,7 +3946,12 @@ function drawFigure(
           ctx.globalAlpha = 1;
         }
         if (P.random > 0.01)
-          placed.push({ x, y: yy, r: (c.kind === 'A' ? 10.5 : 8) * u, k: c.kind === 'K' });
+          placed.push({
+            x,
+            y: yy,
+            r: (c.kind === ParticleKind.A ? 10.5 : 8) * u,
+            k: c.kind === ParticleKind.K,
+          });
         // flowing back, on the slide of an imbalance: which way each goes
         const way = home - x;
         if (sorted !== undefined && P.flowing > 0.01 && Math.abs(way) > 10 * u) {
@@ -4027,8 +4046,8 @@ function drawFigure(
       disc(
         g,
         x,
-        y + way * (face + (kind === 'A' ? 12 : 10) * u),
-        (kind === 'A' ? 10.5 : 8) * u,
+        y + way * (face + (kind === ParticleKind.A ? 12 : 10) * u),
+        (kind === ParticleKind.A ? 10.5 : 8) * u,
         colourOf(kind, P.onChannel),
         -1,
         faded
@@ -4064,7 +4083,7 @@ function drawFigure(
           ex,
           y + face + 10 * u,
           8 * u,
-          colourOf('Cl', P.onChannel),
+          colourOf(ParticleKind.Cl, P.onChannel),
           -1,
           shown * smooth((s - 0.7) / 0.3)
         );
@@ -5515,7 +5534,8 @@ function drawFigure(
       const [name, short] = CHANNEL_NAMES[kind];
       const colour = colourOf(kind, own);
       // the others' names gone once a potassium ion has left, which comes to rest where chloride's is written
-      const a = channelsNamed * (kind === 'K' ? 1 : lerp(0.6, 1, P.selective) * (1 - P.alone));
+      const a =
+        channelsNamed * (kind === ParticleKind.K ? 1 : lerp(0.6, 1, P.selective) * (1 - P.alone));
       const ly = y - face - 16 * u;
       // every way of naming it starts at the same place, so that between slides only its last word changes — beside
       // the channel's marker, or, on a narrow screen, over the channel, kept inside the figure
@@ -6411,12 +6431,16 @@ function drawCloseUp(
     const go = P.pumping;
     const phosphate = Number(phosphorylated(ms)) * go;
     pumpProtein(g, px, my, k, a, pumpFace(ms) * go, phosphate);
-    const ion = (way: TWay, kind: 'Na' | 'K', hold: [boolean, boolean]) => {
+    const ion = (
+      way: TWay,
+      kind: typeof ParticleKind.Na | typeof ParticleKind.K,
+      hold: [boolean, boolean]
+    ) => {
       const [x, yy, s] = pumpWay(way, ms, hold);
       disc(g, px + x * k, my + yy * k, 2.8 * k, IONS[kind].colour, 1, a * go * s);
     };
-    for (const way of PUMP_NA) ion(way, 'Na', [false, false]);
-    for (const way of PUMP_K) ion(way, 'K', [false, false]);
+    for (const way of PUMP_NA) ion(way, ParticleKind.Na, [false, false]);
+    for (const way of PUMP_K) ion(way, ParticleKind.K, [false, false]);
     const [ax, ay, as] = pumpWay(ATP_WAY, ms, [false, true]);
     atpMark(g, px + ax * k, my + ay * k, k, a * go * as * Number(ms < 1250), 'ATP');
     const [dx, dy, ds] = pumpWay(ADP_WAY, ms, [true, false]);
@@ -8425,9 +8449,9 @@ function drawKey(g: IG, a: number, narrow: boolean, focus: number, dock: number)
     let x = left + title + 10 * u;
     for (const [kind, label] of items) {
       // greyed, but for potassium, once the slides turn to it
-      const shown = a * (kind === 'K' ? 1 : lerp(1, 0.5, focus));
+      const shown = a * (kind === ParticleKind.K ? 1 : lerp(1, 0.5, focus));
       const colour = colourOf(kind, focus);
-      disc(g, x + 8 * u, yy, (kind === 'A' ? 9.5 : 7) * u, colour, SIGN[kind], shown);
+      disc(g, x + 8 * u, yy, (kind === ParticleKind.A ? 9.5 : 7) * u, colour, SIGN[kind], shown);
       mathWords(ctx, label, x + 20 * u, yy, colour, shown, size, 'left', L.page);
       x += 20 * u + mathWidth(ctx, label, size) + gap;
     }

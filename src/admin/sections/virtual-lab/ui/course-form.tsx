@@ -8,6 +8,7 @@ import { isUuid } from '@/features/data-grid/react/filters/id-tokens';
 import { adminQueryKeys } from '../../../query-keys';
 import { saveChanges } from '../../../shared/changed-fields';
 import { afterDate, FormModal, REQUIRED } from '../../../shared/form-modal';
+import { FormFieldKind } from '../../../shared/form-props';
 import { adminHref } from '../../../shell/admin-link';
 import { CourseStatus } from '../api/admin-types';
 import { createCourse, searchInstitutions, updateCourse } from '../api/education';
@@ -24,18 +25,18 @@ export const UUID_RULE: RuleObject = {
 };
 
 const DATE_FIELDS: FormModalField[] = [
-  { name: 'start_date', label: 'Starts', kind: 'datetime', rules: [REQUIRED] },
+  { name: 'start_date', label: 'Starts', kind: FormFieldKind.Datetime, rules: [REQUIRED] },
   {
     name: 'last_drop_date',
     label: 'Last date to drop',
-    kind: 'datetime',
+    kind: FormFieldKind.Datetime,
     dependencies: ['start_date'],
     rules: [REQUIRED, ({ getFieldValue }) => afterDate(getFieldValue('start_date'), 'start')],
   },
   {
     name: 'end_date',
     label: 'Ends',
-    kind: 'datetime',
+    kind: FormFieldKind.Datetime,
     dependencies: ['last_drop_date'],
     rules: [
       REQUIRED,
@@ -58,7 +59,7 @@ function useInstitutionField(enabled = true): FormModalField {
   return {
     name: 'institution_id',
     label: 'Institution',
-    kind: 'select',
+    kind: FormFieldKind.Select,
     options: data?.map(({ id, name }) => ({ value: id, label: name })),
     extra,
     rules: [REQUIRED],

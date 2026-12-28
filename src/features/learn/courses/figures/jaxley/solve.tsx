@@ -16,6 +16,7 @@ import { FONT } from '@/features/learn/courses/fonts';
 import {
   buildMorphology,
   MorphKind,
+  SegKind,
 } from '@/features/learn/courses/simulation/basics/morphologies';
 import {
   clamp01,
@@ -50,7 +51,7 @@ const PATH = (() => {
   for (let i = 1; i < COMPS.length; i++) reach[i] = reach[COMPS[i].parent] + COMPS[i].len;
   let tip = 0;
   COMPS.forEach((c, i) => {
-    if (c.kind === 'apical' && reach[i] > reach[tip]) tip = i;
+    if (c.kind === SegKind.Apical && reach[i] > reach[tip]) tip = i;
   });
   const path: number[] = [];
   for (let i = tip; i >= 0; i = COMPS[i].parent) path.unshift(i);

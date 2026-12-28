@@ -17,6 +17,12 @@ import type {
 import type { SpikePca } from '@/features/spike-viewer/spike-statistics/pca';
 import type { CellGroup } from '@/features/spike-viewer/spike-statistics/statistics';
 
+const TraceKind = {
+  Cells: 'cells',
+  Mean: 'mean',
+  Spread: 'spread',
+} as const;
+
 /** How a PCA's cells are told apart: coloured by one property, grouped by another, perhaps the same. */
 export type PcaSplit = {
   /** One group, "All", when nothing colours them. */
@@ -79,14 +85,14 @@ export function pcaFigure(pca: SpikePca, rowCount: number, split: PcaSplit, colo
     !pointColours ? `mean:${groups[g].name}` : sameSplit ? groups[g].name : 'means';
 
   type Trace =
-    | { kind: 'cells'; colour: number }
-    | { kind: 'mean'; group: number }
-    | { kind: 'spread' };
+    | { kind: typeof TraceKind.Cells; colour: number }
+    | { kind: typeof TraceKind.Mean; group: number }
+    | { kind: typeof TraceKind.Spread };
   const kinds: Trace[] = [];
   const data: Record<string, unknown>[] = [];
   points.forEach((shown, c) => {
     const group = colours[c];
-    kinds.push({ kind: 'cells', colour: c });
+    kinds.push({ kind: TraceKind.Cells, colour: c });
     data.push({
       type: threeD ? 'scatter3d' : 'scattergl',
       mode: 'markers',
@@ -102,7 +108,7 @@ export function pcaFigure(pca: SpikePca, rowCount: number, split: PcaSplit, colo
     spreads.forEach(({ mean, covariance }, g) => {
       if (!covariance) return;
       const lower = cholesky(covariance);
-      kinds.push({ kind: 'spread' });
+      kinds.push({ kind: TraceKind.Spread });
       data.push({
         ...(threeD
           ? {
@@ -131,7 +137,7 @@ export function pcaFigure(pca: SpikePca, rowCount: number, split: PcaSplit, colo
     // means, and not at all where their cells' entries already name them.
     const named = !pointColours ? g < PICK_COLORS.length : inked && !inkNamed;
     if (named && inked) inkNamed = true;
-    kinds.push({ kind: 'mean', group: g });
+    kinds.push({ kind: TraceKind.Mean, group: g });
     data.push({
       type: threeD ? 'scatter3d' : 'scatter',
       mode: 'markers',
@@ -160,7 +166,7 @@ export function pcaFigure(pca: SpikePca, rowCount: number, split: PcaSplit, colo
     const kind = kinds[point.curveNumber ?? -1];
     const index = point.pointNumber;
     if (!kind || typeof index !== 'number') return null;
-    if (kind.kind === 'mean') {
+    if (kind.kind === TraceKind.Mean) {
       const g = kind.group;
       const { mean, covariance } = spreads[g];
       return {
@@ -176,7 +182,7 @@ export function pcaFigure(pca: SpikePca, rowCount: number, split: PcaSplit, colo
         })),
       };
     }
-    if (kind.kind !== 'cells') return null;
+    if (kind.kind !== TraceKind.Cells) return null;
     const i = points[kind.colour][index];
     if (i === undefined) return null;
     const cell = pca.cells[i];

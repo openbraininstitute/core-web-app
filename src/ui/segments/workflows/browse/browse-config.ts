@@ -49,14 +49,23 @@ export type TBrowsePrerequisitePickerProps = {
   onSelect: (value: TBrowsePrerequisiteValue) => void;
 };
 
+export const BrowsePresentationKind = {
+  Cards: 'cards',
+  Table: 'table',
+  Custom: 'custom',
+} as const;
+
 /**
  * how the prerequisite picker is drawn, today only `cards`, `table` and `custom` are reserved so
  * the picker presentation can change without touching loader / selection / configure code
  */
 export type TBrowsePrerequisitePresentation =
-  | { kind: 'cards' } // not implemented yet
-  | { kind: 'table' } // not implemented yet
-  | { kind: 'custom'; render: ComponentType<TBrowsePrerequisitePickerProps> };
+  | { kind: typeof BrowsePresentationKind.Cards } // not implemented yet
+  | { kind: typeof BrowsePresentationKind.Table } // not implemented yet
+  | {
+      kind: typeof BrowsePresentationKind.Custom;
+      render: ComponentType<TBrowsePrerequisitePickerProps>;
+    };
 
 export type TBrowsePrerequisite = {
   /**
@@ -108,9 +117,14 @@ export type TBrowseFacetsQueryFn = (args: {
   context: WorkspaceContext;
 }) => Promise<TFacets | undefined>;
 
+export const BrowseLoaderKind = {
+  Default: 'default',
+  Custom: 'custom',
+} as const;
+
 export type TBrowseLoader =
   /** use the entity's own domain query unchanged */
-  | { kind: 'default' }
+  | { kind: typeof BrowseLoaderKind.Default }
   /**
    * replace the fetch entirely with a paginated custom query, `build` receives the prerequisite
    * and returns a {@link TBrowseListQueryFn}
@@ -120,7 +134,7 @@ export type TBrowseLoader =
    * for this loader
    */
   | {
-      kind: 'custom';
+      kind: typeof BrowseLoaderKind.Custom;
       build: (prerequisite: TBrowsePrerequisiteValue | null) => TBrowseListQueryFn;
       facets?: {
         build: (prerequisite: TBrowsePrerequisiteValue | null) => TBrowseFacetsQueryFn;

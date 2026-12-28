@@ -7,6 +7,7 @@ import {
 import { cn } from '@/utils/css-class';
 
 import { isTargetableSectionType, sectionTypeLabel } from '../section-type-label';
+import { LocationHoverKind } from './use-location-selection';
 
 import type {
   TExplicitLocationsBlockType,
@@ -50,7 +51,7 @@ export function MorphologyLocationPopover({
 }) {
   if (!hover) return null;
 
-  const isPreview = hover.kind === 'preview';
+  const isPreview = hover.kind === LocationHoverKind.Preview;
   const typeLabel = sectionTypeLabel(hover.sectionType);
   // A generated location moves with its block's parameters, so a click has nothing to offer.
   const generated = hover.generated === true;

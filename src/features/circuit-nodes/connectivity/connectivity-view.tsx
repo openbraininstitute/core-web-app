@@ -30,6 +30,7 @@ import {
   useConnectivityMatrix,
 } from '@/features/circuit-nodes/connectivity/use-connectivity';
 import { NodesClosedError } from '@/features/circuit-nodes/hooks/nodes-worker-manager';
+import { ColumnKindDict } from '@/features/circuit-nodes/types';
 import { DOUBLE_CLICK_MS } from '@/features/spike-viewer/spike-statistics/figure-kit';
 import { GenericError } from '@/ui/molecules/generic-error';
 import { PILL_CLASS, PillSelect, ROUND_PILL_CLASS } from '@/ui/molecules/select/pill-select';
@@ -376,7 +377,7 @@ function ReadyMatrix({
   headerSlot: HTMLElement | null;
 }) {
   const categorical = useMemo(
-    () => summary.properties.filter((p) => p.kind === 'categorical'),
+    () => summary.properties.filter((p) => p.kind === ColumnKindDict.Categorical),
     [summary.properties]
   );
   const initial = defaultGrouping(summary.properties);

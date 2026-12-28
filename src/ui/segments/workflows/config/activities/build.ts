@@ -15,6 +15,10 @@ import {
   buildEmDenseMorphologyLoader,
   buildMemodelLoader,
 } from '@/features/scan-config/workflow/loaders/em-dense-morphology-loader';
+import {
+  BrowseLoaderKind,
+  BrowsePresentationKind,
+} from '@/ui/segments/workflows/browse/browse-config';
 import { EM_DENSE_RECONSTRUCTION_DATASET_TYPE } from '@/ui/segments/workflows/browse/prerequisite/em-dataset-cards.constants';
 import { EmSynapseMappingDatasetPrerequisiteCards } from '@/ui/segments/workflows/browse/prerequisite/em-synapse-mapping-dataset-cards';
 
@@ -46,7 +50,7 @@ const emSynapseMappingPrerequisite: TBrowsePrerequisite = {
   shareKey: EM_DENSE_RECONSTRUCTION_DATASET_TYPE,
   autoContinueOnSelect: true,
   presentation: {
-    kind: 'custom',
+    kind: BrowsePresentationKind.Custom,
     render: EmSynapseMappingDatasetPrerequisiteCards,
   },
 };
@@ -141,7 +145,7 @@ function circuitBuildBrowseConfig(limits: TCircuitBuildLimits) {
         return gridDefinition;
       },
       loader: {
-        kind: 'custom' as const,
+        kind: BrowseLoaderKind.Custom,
         build:
           () =>
           async ({ filters, withFacets, context }) => {
@@ -305,14 +309,14 @@ export const BuildWorkflows: readonly IWorkflowDescriptor[] = [
       [ExtendedEntitiesTypeDict.UniversalCellMorphology]: {
         prerequisite: emSynapseMappingPrerequisite,
         loader: {
-          kind: 'custom',
+          kind: BrowseLoaderKind.Custom,
           build: buildEmDenseMorphologyLoader,
         },
       },
       [ExtendedEntitiesTypeDict.Memodel]: {
         prerequisite: emSynapseMappingPrerequisite,
         loader: {
-          kind: 'custom',
+          kind: BrowseLoaderKind.Custom,
           build: buildMemodelLoader,
         },
       },

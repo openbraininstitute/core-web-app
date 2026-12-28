@@ -37,6 +37,7 @@ import {
   gateAt,
   HH,
   IONS,
+  IonKind,
   KT,
   LAMBDA,
   PATCH,
@@ -436,7 +437,7 @@ function channelsOf(s: IScene, z: number) {
 
 /** The potassium channel the Nernst slide watches, a little left of the middle — the one the close-up dives into. */
 const watched = (s: IScene, channels: { x: number; kind: TIon }[]) =>
-  channels.find((k) => k.kind === 'K' && k.x > s.x0 + (s.x1 - s.x0) * 0.38) ?? channels[0];
+  channels.find((k) => k.kind === IonKind.K && k.x > s.x0 + (s.x1 - s.x0) * 0.38) ?? channels[0];
 
 /** The fluid inside the dendrite: the page, faintly pink. */
 const insideOf = (L: ILook) => mix(L.page, [228, 86, 110], L.dark ? 0.12 : 0.07);
@@ -453,7 +454,7 @@ function drawDendrite(s: IScene) {
   ctx.globalAlpha = 1;
   const channels = P.chan > 0.01 ? channelsOf(s, z) : [];
   const opening = (c: { kind: TIon }) =>
-    P.chan * P.open * (P.kOnly > 0.5 && c.kind !== 'K' ? 0 : 1);
+    P.chan * P.open * (P.kOnly > 0.5 && c.kind !== IonKind.K ? 0 : 1);
   // the membranes: two layers of lipid, heads out and tails in, giving way where a channel opens — or, thin, lines
   if (P.lipids > 0.5) {
     const heads = new Path2D();
@@ -492,7 +493,7 @@ function drawDendrite(s: IScene) {
   ctx.globalAlpha = 1;
   // each channel: two halves of a protein across the membrane, a pore between them
   for (const c of channels) {
-    const a = P.chan * (P.kOnly > 0.5 && c.kind !== 'K' ? 0.35 : 1);
+    const a = P.chan * (P.kOnly > 0.5 && c.kind !== IonKind.K ? 0.35 : 1);
     const gap = lerp(2.5, 7.5, opening(c));
     ctx.globalAlpha = a;
     for (const side of [-1, 1]) {
@@ -500,7 +501,7 @@ function drawDendrite(s: IScene) {
       ctx.roundRect(c.x + (side * gap - 5) * z, membranes[0] - 15 * z, 10 * z, 30 * z, 4.5 * z);
       ctx.fillStyle = rgba(mix(L.ink, WHITE, L.dark ? 0.3 : 0.78), 0.95);
       ctx.fill();
-      ctx.strokeStyle = rgba(c.kind === 'K' && P.kOnly > 0.5 ? OWN.K : L.ink, 0.5);
+      ctx.strokeStyle = rgba(c.kind === IonKind.K && P.kOnly > 0.5 ? OWN.K : L.ink, 0.5);
       ctx.lineWidth = 1.1 * z;
       ctx.stroke();
     }
@@ -586,14 +587,21 @@ function drawDendrite(s: IScene) {
   // and ions crossing by the channels: potassium out, sodium in — as often as the pose says
   for (const c of channels) {
     const flow =
-      c.kind === 'K' ? P.flowK : c.kind === 'Na' ? P.flowNa : P.kOnly > 0.5 ? 0 : P.flowNa * 0.3;
+      c.kind === IonKind.K
+        ? P.flowK
+        : c.kind === IonKind.Na
+          ? P.flowNa
+          : P.kOnly > 0.5
+            ? 0
+            : P.flowNa * 0.3;
     if (flow < 0.01 || opening(c) < 0.3) continue;
     const every = 2600 / flow;
     const shift = (c.x * 7.3) % every;
     const u = ((now + shift) % every) / 1100;
     if (u > 1) continue;
     const outward =
-      c.kind === 'K' || (c.kind === 'Cl' && Math.floor((now + shift) / every) % 2 === 0);
+      c.kind === IonKind.K ||
+      (c.kind === IonKind.Cl && Math.floor((now + shift) / every) % 2 === 0);
     const [ya, yb] = outward
       ? [membranes[0] + 30 * z, membranes[0] - 34 * z]
       : [membranes[0] - 34 * z, membranes[0] + 30 * z];
@@ -602,7 +610,7 @@ function drawDendrite(s: IScene) {
       s,
       c.x + 2 * z * Math.sin(u * 9),
       lerp(ya, yb, e),
-      c.kind === 'Cl' ? -1 : 1,
+      c.kind === IonKind.Cl ? -1 : 1,
       Math.min(1, u * 6, (1 - u) * 4),
       z
     );
