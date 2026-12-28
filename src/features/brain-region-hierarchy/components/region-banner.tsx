@@ -13,6 +13,7 @@ import { ATLAS_3D_VIEWER_ERROR_MESSAGE_KEY } from '@/features/brain-atlas-viewer
 import { BrainRegionHierarchy } from '@/features/brain-region-hierarchy';
 import { TreeSkeleton } from '@/features/brain-region-hierarchy/components/brain-region-skeleton';
 import { SpeciesSelector } from '@/features/brain-region-hierarchy/components/species-selector';
+import { SELECTOR_TITLE, WHITE } from '@/features/brain-region-hierarchy/constants';
 import {
   allowAllSpeciesAtom,
   speciesSelectionModeAtom,
@@ -114,7 +115,7 @@ export function RegionBanner({ view, onSwitchView, classNames, compact }: Region
             className={cn(
               'pr-3 pl-4 hover:bg-gray-100 min-w-0',
               compact && 'flex items-center',
-              isAllMode ? 'w-full rounded-full' : 'flex-1 rounded-l-full'
+              isAllMode ? 'w-full rounded-full' : 'max-w-1/2 rounded-l-full'
             )}
           >
             <SpeciesSelector
@@ -162,17 +163,17 @@ export function FocusedModeContent({
       <div className="h-6 w-px bg-gray-200 shrink-0 self-center" />
       <div
         className={cn(
-          'items-stretch w-full flex-1 rounded-r-full pl-3 pr-10 hover:bg-gray-100 min-w-0 overflow-hidden',
+          'flex-1 rounded-r-full pl-3 pr-10 hover:bg-gray-100 min-w-0 overflow-hidden',
           // as above: compact stretches the hover fill to the pill's inner box rather
           // than giving it a height of its own
-          compact ? 'h-full py-0' : 'h-12 py-2'
+          compact ? 'h-full' : 'h-12'
         )}
       >
         {/** biome-ignore lint/a11y/useSemanticElements: tooltip is using button internally */}
         <div
           data-label="brain-region-switcher"
           data-testid="brain-region-switcher"
-          className="flex items-center gap-1 h-full select-none w-full min-w-0"
+          className="flex h-full w-full min-w-0 flex-col justify-center select-none"
           tabIndex={0}
           role="button"
           onClick={onOpenTree}
@@ -180,16 +181,16 @@ export function FocusedModeContent({
             if (e.key === 'Enter' || e.key === ' ') onOpenTree();
           }}
         >
-          <span className="text-neutral-5 text-base shrink-0">Region</span>
+          <span className={SELECTOR_TITLE}>Region</span>
           {loading ? (
             <div
-              className="h-5 w-full max-w-3/5 animate-pulse rounded-full bg-gray-200"
+              className="mt-1 h-4 w-full max-w-3/5 animate-pulse rounded-full bg-gray-200"
               aria-hidden
             />
           ) : selectedBrainRegion ? (
             <SelectedRegionPill region={selectedBrainRegion} />
           ) : (
-            <span className="text-neutral-4 truncate text-sm">Select region</span>
+            <span className="text-neutral-4 truncate text-sm leading-5">Select region</span>
           )}
         </div>
       </div>
@@ -199,15 +200,17 @@ export function FocusedModeContent({
 
 export function SelectedRegionPill({ region }: { region: BrainRegionHierarchyBase }) {
   return (
-    <div className="text-primary-9/90 flex items-center gap-1.5 flex-1 min-w-0">
-      <div
-        key={`color-${region.id}-${region.color_hex_triplet}`}
-        className="block h-3 w-3 min-w-3 rounded-full shrink-0"
-        style={{ backgroundColor: `#${region.color_hex_triplet}` }}
-      />
+    <div className="text-primary-9/90 flex w-full min-w-0 items-center gap-1.5">
+      {region.color_hex_triplet.toLowerCase() !== WHITE && (
+        <div
+          key={`color-${region.id}-${region.color_hex_triplet}`}
+          className="block h-3 w-3 min-w-3 rounded-full shrink-0"
+          style={{ backgroundColor: `#${region.color_hex_triplet}` }}
+        />
+      )}
       <Tooltip disableHoverableContent>
         <TooltipTrigger className="min-w-0 flex-1">
-          <span className="block h-6 min-w-0 truncate text-left text-base leading-6 font-bold">
+          <span className="block min-w-0 truncate text-left text-base leading-5 font-bold">
             {capitalize(region.name)}
           </span>
         </TooltipTrigger>

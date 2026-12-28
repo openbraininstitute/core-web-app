@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeftOutlined } from '@ant-design/icons';
+import { CloseOutlined } from '@ant-design/icons';
 import { isNil } from 'es-toolkit';
 import { MotionConfig, motion } from 'motion/react';
 import { useEffect } from 'react';
@@ -203,11 +203,11 @@ export function RegionWorld({
             rounded
             variant="icon"
             data-testid="region-world-leave"
-            className={cn(MENU_TRIGGER, 'mt-3 ml-6 shrink-0 self-start pr-4 lg:ml-16')}
+            aria-label="Close the region page"
+            className={cn(MENU_TRIGGER, 'absolute top-3 right-3 z-10 w-10 px-0 shadow-lg')}
             onClick={onLeave}
           >
-            <ArrowLeftOutlined />
-            Back to the brain
+            <CloseOutlined />
           </Button>
         )}
         <div className="min-h-0 flex-1 scroll-pt-5 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [mask-image:linear-gradient(transparent,black_1.25rem)]">

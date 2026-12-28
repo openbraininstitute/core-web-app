@@ -7,6 +7,7 @@ import {
   AllSpeciesIcon,
   SpeciesIcon,
 } from '@/features/brain-region-hierarchy/components/species-icon';
+import { SELECTOR_TITLE } from '@/features/brain-region-hierarchy/constants';
 import { AllSpeciesDisplayName } from '@/features/brain-region-hierarchy/context';
 import { orderHierarchiesBySpeciesDisplayNames } from '@/features/brain-region-hierarchy/helpers';
 import {
@@ -61,9 +62,9 @@ export function SpeciesSelector({
 }: SpeciesSelectorProps) {
   if (isLoading) {
     return (
-      <div className={cn('flex items-center gap-2 py-2', className)}>
-        <span className="text-neutral-5 text-sm">Species</span>
-        <div className="h-5 w-16 animate-pulse rounded-full bg-gray-200" />
+      <div className={cn('flex flex-col gap-1 py-2', className)}>
+        <span className={SELECTOR_TITLE}>Species</span>
+        <div className="h-4 w-16 animate-pulse rounded-full bg-gray-200" />
       </div>
     );
   }
@@ -92,7 +93,7 @@ export function SpeciesSelector({
         <SelectTrigger
           size="sm"
           className={cn(
-            'h-auto min-h-8 gap-1 rounded-full border-none bg-transparent px-0 py-1 shadow-none',
+            'h-auto min-h-8 gap-1 rounded-full border-none bg-transparent px-0 py-0 shadow-none',
             'focus:ring-0 focus-visible:ring-0',
             'transition-colors duration-150',
             isAllMode ? 'w-full cursor-pointer justify-between' : 'w-full min-w-0 cursor-pointer'
@@ -101,11 +102,11 @@ export function SpeciesSelector({
           onKeyDown={(e) => e.stopPropagation()}
           icon={<RiArrowDownSLine className="size-5.5 text-primary-8" />}
         >
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-            <span className="text-neutral-5 shrink-0 text-base font-normal">Species</span>
+          <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
+            <span className={SELECTOR_TITLE}>Species</span>
             <Tooltip disableHoverableContent>
               <TooltipTrigger asChild>
-                <span className="text-primary-9 block h-6 w-full min-w-0 flex-1 truncate text-base leading-6 font-bold">
+                <span className="text-primary-9 block w-full min-w-0 truncate text-left text-base leading-5 font-bold">
                   {triggerLabel}
                 </span>
               </TooltipTrigger>

@@ -78,10 +78,12 @@ export function useRegionStarts({
   return {
     starts: starts.map((one) => {
       const found = one.inputs.map(countOf);
+      const missing = one.inputs.filter((_, at) => !found[at].isError && !found[at].data);
       return {
         start: one,
         isCounting: found.some(({ isPending }) => isPending),
-        isReady: found.every(({ data, isError }) => isError || (data ?? 0) > 0),
+        isReady: missing.length === 0,
+        missing,
         count: Math.min(...found.map(({ data }) => data ?? 0)),
         isStarting: starting === one,
       };

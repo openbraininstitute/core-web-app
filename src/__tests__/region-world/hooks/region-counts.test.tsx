@@ -72,6 +72,22 @@ describe('the counts of a region page', () => {
     expect(repeated.map(({ extendedType }) => extendedType)).toEqual([]);
   });
 
+  it('tell which of the inputs of a workflow is missing', async () => {
+    const { Memodel, EmSynapseMappingCampaign } = ExtendedEntitiesTypeDict;
+    mocks.count.mockImplementation(async (request) =>
+      (request as TCountRequest).extendedType === Memodel ? 0 : 3
+    );
+    const { result } = renderHook(() => useRegionStarts(place), { wrapper: withClient() });
+    const circuit = () =>
+      result.current.starts.find(
+        ({ start }) => start.workflow.targetType === EmSynapseMappingCampaign
+      );
+    await waitFor(() => expect(circuit()?.isCounting).toBe(false));
+
+    expect(circuit()?.isReady).toBe(false);
+    expect(circuit()?.missing.map(({ type }) => type)).toEqual([Memodel]);
+  });
+
   it('do not go round in circles when one of them fails', async () => {
     const { EMCellMesh } = ExtendedEntitiesTypeDict;
     mocks.count.mockImplementation(async (request) => {

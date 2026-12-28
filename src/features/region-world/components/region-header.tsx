@@ -53,7 +53,7 @@ export function RegionHeader({
 
   return (
     <header className="flex flex-col gap-5">
-      <div>
+      <div className="pr-8">
         {path.length > 0 && (
           <nav aria-label="Parent regions" className="-ml-1.5 flex flex-wrap items-center">
             {path.map((parent, index) => (
