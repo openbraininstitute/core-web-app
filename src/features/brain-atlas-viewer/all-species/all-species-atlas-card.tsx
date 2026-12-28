@@ -1,6 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { type MouseEvent, useRef } from 'react';
 
 import { useAppNotification } from '@/components/notification';
 import { SPECIES_CARD_CLASS } from '@/features/brain-atlas-viewer/all-species/constants';
@@ -11,6 +12,7 @@ import {
 } from '@/features/brain-atlas-viewer/all-species/helpers';
 import { SpeciesAtlasPreview } from '@/features/brain-atlas-viewer/all-species/species-atlas-preview';
 import { ATLAS_3D_VIEWER_ERROR_MESSAGE_KEY } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf/constants';
+import { CLICK_PX } from '@/features/brain-atlas-viewer/constants';
 import { brainPackQuery } from '@/features/brain-atlas-viewer/hooks/use-brain-pack';
 import { atlasFilesOf, brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { useWorkspaceHierarchyRegistry } from '@/features/brain-region-hierarchy/hooks';
@@ -28,6 +30,7 @@ export function AllSpeciesAtlasCard({ hierarchy }: TAllSpeciesAtlasCardProps) {
   const notifier = useAppNotification();
 
   const queryClient = useQueryClient();
+  const pressedAt = useRef({ x: 0, y: 0 });
 
   if (!preview) return null;
 
@@ -41,6 +44,11 @@ export function AllSpeciesAtlasCard({ hierarchy }: TAllSpeciesAtlasCardProps) {
     notifier.destroy(ATLAS_3D_VIEWER_ERROR_MESSAGE_KEY);
   };
 
+  const openUnlessTurned = ({ clientX, clientY }: MouseEvent) => {
+    const { x, y } = pressedAt.current;
+    if (Math.hypot(clientX - x, clientY - y) <= CLICK_PX) handleSelectSpecies();
+  };
+
   return (
     <article
       data-testid={speciesAtlasCardTestId(species.name)}
@@ -52,7 +60,14 @@ export function AllSpeciesAtlasCard({ hierarchy }: TAllSpeciesAtlasCardProps) {
         'transition-colors hover:bg-gray-100 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-8'
       )}
     >
-      <div className="min-h-0 flex-1">
+      <div
+        role="presentation"
+        onPointerDownCapture={({ clientX: x, clientY: y }) => {
+          pressedAt.current = { x, y };
+        }}
+        onClick={openUnlessTurned}
+        className="min-h-0 flex-1 cursor-pointer [&_canvas]:cursor-pointer!"
+      >
         <SpeciesAtlasPreview
           hierarchyId={hierarchy.id}
           preview={preview}
