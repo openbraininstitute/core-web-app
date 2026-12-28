@@ -69,15 +69,17 @@ export function useWorkflowRunStatusRefresh({
       const ids = activeWorkflowRunIds(pages);
       if (ids.length === 0) return 0;
 
+      const startedAt = Date.now();
       const res = await getWorkflowRuns({
         filters: { id__in: ids, page_size: ids.length },
         context,
       });
       const fresh = new Map((res?.data ?? []).map((row) => [row.id, row.execution_status_counts]));
-      queryClient.setQueriesData({ queryKey, type: 'active' }, (page: unknown) => {
-        const next = withFreshStatusCounts(page, fresh);
-        return next === page ? undefined : next;
-      });
+      for (const query of queryClient.getQueryCache().findAll({ queryKey, type: 'active' })) {
+        if (query.state.dataUpdatedAt > startedAt) continue;
+        const next = withFreshStatusCounts(query.state.data, fresh);
+        if (next !== query.state.data) queryClient.setQueryData(query.queryKey, next);
+      }
       return ids.length;
     },
     refetchInterval: TASK_STATUS_POLL_INTERVAL_MS,

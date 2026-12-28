@@ -10,6 +10,7 @@ import {
   useWorkflowRunStatusRefresh,
   withFreshStatusCounts,
 } from '@/ui/segments/workflows/elements/use-workflow-run-status-refresh';
+import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { ReactNode } from 'react';
 import type { IWorkflowRun } from '@/api/entitycore/types/entities/workflow-run';
@@ -161,5 +162,46 @@ describe('useWorkflowRunStatusRefresh', () => {
       dataUpdatedAt: 1,
     });
     expect(client.getQueryData([...queryKey, 'hidden'])).toBe(hidden);
+  });
+
+  it('keeps a page refetched while the refresh was in flight, so older counts do not overwrite it', async () => {
+    const queryKey = ['workflow-runs-late'];
+    const client = new QueryClient();
+    client.setQueryData([...queryKey, 'on-screen'], {
+      rows: [run('a', { running: 1 })],
+      total: 1,
+    });
+    const refetched = { rows: [run('a', { done: 2, running: 1 })], total: 1 };
+    let answer: (value: unknown) => void = () => {};
+    vi.mocked(getWorkflowRuns).mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }) as never
+    );
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client }, children);
+
+    renderHook(
+      () => {
+        useQuery({
+          queryKey: [...queryKey, 'on-screen'],
+          queryFn: () => new Promise(() => {}),
+          staleTime: Number.POSITIVE_INFINITY,
+        });
+        useWorkflowRunStatusRefresh({ queryKey, context: { virtualLabId: 'v', projectId: 'p' } });
+      },
+      { wrapper }
+    );
+
+    await waitFor(() => expect(getWorkflowRuns).toHaveBeenCalled());
+    client.setQueryData([...queryKey, 'on-screen'], refetched, { updatedAt: Date.now() + 1 });
+    answer({ data: [run('a', { done: 2 })] });
+
+    await waitFor(() =>
+      expect(client.getQueryState(keyBuilder.workflowRunStatusRefresh(queryKey))?.status).toBe(
+        'success'
+      )
+    );
+    expect(client.getQueryData([...queryKey, 'on-screen'])).toEqual(refetched);
   });
 });
