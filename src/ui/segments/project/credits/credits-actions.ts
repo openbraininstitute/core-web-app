@@ -1,4 +1,15 @@
 /**
+ * @file What you can do with credits: buy them, transfer them, or choose between the two.
+ *
+ * This file has only names and texts, no screen. The "low credits" message needs a name from here
+ * on other pages, and this way it does not load the whole credits dialog to get it.
+ *
+ * @example
+ * CreditsAction.Buy.key; // 'buy'
+ * CreditsAction.Buy.label; // 'Buy credits for your virtual lab and projects.'
+ */
+
+/**
  * What the credits dialog can do, and the text shown for it. Apart from the dialog, so that the
  * notice for low credits can name an action without loading it.
  */

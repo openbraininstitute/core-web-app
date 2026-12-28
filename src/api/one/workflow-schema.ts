@@ -1,3 +1,17 @@
+/**
+ * @file Gets the description of one workflow form.
+ *
+ * The description says which fields the form has and what you can type in them. obi-one keeps all
+ * its forms in one big document. We need one form, so we take that one and what it points to, and
+ * leave the rest.
+ *
+ * @example
+ * const { components } = await getWorkflowSchema('CircuitSimulationScanConfig');
+ *
+ * const all = { Form: { $ref: '#/components/schemas/Cell' }, Cell: {}, Other: {} };
+ * pickSchema(all, 'Form'); // Form and Cell, not Other
+ */
+
 import { isPlainObject, isString } from 'es-toolkit/compat';
 
 import type { SchemaName } from '@/features/scan-config/types';

@@ -1,3 +1,16 @@
+/**
+ * @file AG Grid, the table behind all our lists, in a file of its own.
+ *
+ * AG Grid is big. If it sits in the page's first code, everything waits for it. Here the browser
+ * loads it next to the page, so the page shows up first and the table follows.
+ *
+ * In a page, import `AgGridRenderer` from this file, not from `ag-grid-renderer.tsx`. Otherwise AG
+ * Grid is back in the first load.
+ *
+ * @example
+ * <AgGridRenderer {...gridProps} />
+ */
+
 'use client';
 
 import dynamic from 'next/dynamic';

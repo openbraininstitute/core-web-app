@@ -1,3 +1,14 @@
+/**
+ * @file Loads the first rows of a list before you open it.
+ *
+ * We call it when the mouse rests on the link of that list. It knows the filters you left on the
+ * list, so it loads the rows you will see.
+ *
+ * @example
+ * const warmFirstRows = useWarmFirstRows();
+ * const onIntent = () => warmFirstRows('cell_morphology', { mode: SpeciesSelectionMode.All });
+ */
+
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';

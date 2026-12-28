@@ -1,3 +1,20 @@
+/**
+ * @file Takes a heavy component out of the page, and loads it when you say so.
+ *
+ * Think of a dialog that most people never open. Its code should not slow down the page. With this
+ * helper the code stays in its own file, and you pick the moment to load it: for example when the
+ * mouse is on the button. Then the dialog opens at once, with no spinner.
+ *
+ * Next.js has `dynamic` for this too, but `dynamic` starts to load only when the component is
+ * drawn, so the user waits a bit.
+ *
+ * @example
+ * const dialog = preloadable(() => import('./dialog').then((m) => m.Dialog));
+ *
+ * <button type="button" onPointerEnter={dialog.preload} onClick={open}>Open</button>
+ * {isOpen && <dialog.Component onClose={close} />}
+ */
+
 'use client';
 
 import dynamic from 'next/dynamic';
@@ -14,12 +31,6 @@ import { type ComponentType, useState, useSyncExternalStore } from 'react';
  *   placeholder of its own until then.
  *
  * @param load - imports the component. Keep the `import()` inside, or it is not split.
- *
- * @example
- * const dialog = preloadable(() => import('./dialog').then((m) => m.Dialog));
- *
- * <button type="button" onPointerEnter={dialog.preload} onClick={open}>Open</button>
- * {isOpen && <dialog.Component onClose={close} />}
  */
 export function preloadable<P extends object>(load: () => Promise<ComponentType<P>>) {
   const Deferred = dynamic<P>(load, { ssr: false });

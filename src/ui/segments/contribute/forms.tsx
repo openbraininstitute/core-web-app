@@ -1,3 +1,16 @@
+/**
+ * @file The upload forms, one for each kind of data you can upload.
+ *
+ * Someone who only looks at data should not download seven forms. So each form is in its own file
+ * and loads when it is needed. It starts to load when the mouse is on the upload button.
+ *
+ * A form for a new kind of data goes in this list.
+ *
+ * @example
+ * const form = ContributionForms[ExtendedEntitiesTypeDict.CellMorphology];
+ * void form?.preload(); // the mouse is on the button: get the form ready
+ */
+
 'use client';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';

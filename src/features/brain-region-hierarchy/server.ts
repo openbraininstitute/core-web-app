@@ -1,3 +1,16 @@
+/**
+ * @file On the server: which species and brain region does this page start with?
+ *
+ * It looks at the address of the page first. If the address says nothing, it asks for the choice
+ * you saved last time. So a link with a species in it saves one request.
+ *
+ * `use-first-selection.ts` does the same in the browser.
+ *
+ * @example
+ * const first = await getFirstSelection(searchParams);
+ * // { mode: 'all', brainRegionId: null } when nothing was chosen
+ */
+
 import 'server-only';
 
 import { loadBrainRegionUrlState } from '@/features/brain-region-hierarchy/constants';

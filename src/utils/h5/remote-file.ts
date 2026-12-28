@@ -1,3 +1,24 @@
+/**
+ * @file Opens a very big file without downloading all of it.
+ *
+ * It works like a video: you get the part you need now, and the rest later or never. h5wasm, the
+ * library that reads these files, does not notice. For h5wasm it is a normal file on disk.
+ *
+ * It also takes care of the boring parts:
+ * - it downloads a few pieces at a time, and tries again when one fails
+ * - it asks for a new link when the old one stops working
+ * - it keeps the pieces in the browser, so the next visit is faster
+ *
+ * It runs only in a web worker, which is code that runs beside the page, not in it.
+ *
+ * @example
+ * const file = RemoteFile.begin(start, entry, request);
+ * file.mount(FS, 'nodes.h5'); // now h5wasm can see it
+ * await file.load([{ start: 0, end: 1_000_000 }]); // get the first million bytes
+ * const nodes = file.checked(() => new File('nodes.h5', 'r').get('nodes')); // read them
+ * await file.save(); // keep them for the next visit
+ */
+
 import {
   type CacheBounds,
   deleteEntry,
@@ -230,13 +251,6 @@ function joined(
  *
  * A request that fails is tried again up to `ATTEMPTS` times, and a download link that has ended is
  * renewed. The blocks can be kept for the next visit (`save`, `restore`).
- *
- * @example
- * const file = RemoteFile.begin(start, entry, request);
- * file.mount(FS, 'nodes.h5');
- * await file.load([{ start: 0, end: 1_000_000 }]);
- * const nodes = file.checked(() => new File('nodes.h5', 'r').get('nodes'));
- * await file.save();
  */
 export class RemoteFile {
   /** The size of the whole file in bytes. */

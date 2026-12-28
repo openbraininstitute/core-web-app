@@ -1,3 +1,18 @@
+/**
+ * @file Loads data on the server, so a page arrives with its data inside.
+ *
+ * Without it, a page opens empty, then the browser asks for the data and the user waits. With it,
+ * the server asks for the data while it builds the page.
+ *
+ * We do not wait forever. After 250 ms the page leaves, and the browser asks for what is missing.
+ *
+ * The README in this folder tells the whole story, step by step.
+ *
+ * @example
+ * // in a page or a layout, on the server
+ * await addFirstQueries([savedSelectionQuery()]);
+ */
+
 import 'server-only';
 
 import { headers } from 'next/headers';

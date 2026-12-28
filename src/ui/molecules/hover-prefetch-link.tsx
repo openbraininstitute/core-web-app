@@ -1,3 +1,17 @@
+/**
+ * @file A link that starts to load its page before the click.
+ *
+ * People rest the mouse on a link for a moment before they click. We use that moment. When the
+ * click comes, the page is often ready. A mouse that only passes over the link loads nothing extra.
+ *
+ * Use it like a normal `Link`. Add `onIntent` to load something more at the same time.
+ *
+ * @example
+ * <HoverPrefetchLink href="/data" onIntent={loadRows}>
+ *   Morphologies
+ * </HoverPrefetchLink>
+ */
+
 'use client';
 
 import { Slot } from '@radix-ui/react-slot';

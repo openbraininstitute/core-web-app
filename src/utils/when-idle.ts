@@ -1,4 +1,15 @@
 /**
+ * @file Runs something when the browser has nothing else to do.
+ *
+ * Use it for work that is nice to have but not urgent, like loading a panel the user may open
+ * later. The page stays fast, because this work waits for its turn.
+ *
+ * @example
+ * // load the panel when the browser is free, after 3 seconds at the latest
+ * const cancel = whenIdle(() => loadPanel(), 3000);
+ */
+
+/**
  * Runs `run` when the browser has nothing else to do, for work that can wait for the page. A
  * browser without `requestIdleCallback` runs it after 200 ms at most.
  *

@@ -1,3 +1,14 @@
+/**
+ * @file Finds the file with the shape of a neuron.
+ *
+ * A neuron can have the same shape in more than one file format. The 3D viewer reads the SWC one,
+ * so this picks that one. It gives null when there is none.
+ *
+ * @example
+ * const file = morphologyFile(morphology);
+ * if (file) await downloadAssetFile(file);
+ */
+
 import { EntityTypeDict } from '@/api/entitycore/types';
 
 import type { TAssetFile } from '@/api/entitycore/queries/assets/file';

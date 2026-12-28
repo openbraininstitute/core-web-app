@@ -1,3 +1,18 @@
+/**
+ * @file Makes the name under which we save things about a list, like its filters.
+ *
+ * Each list needs its own name, or the filters of one list would show up in another. The name is
+ * made of a few words with "/" between them. On the Data pages the name for your filters has no
+ * project in it, so they follow you to another project.
+ *
+ * There is no React code here, so the server can make the same names.
+ *
+ * @example
+ * const list = { virtualLabId: 'lab', projectId: 'p1', dataType: 'circuit' } as const;
+ * makeDataKey({ ...list, section: 'data' }).dataKey; // 'lab/p1/data/circuit'
+ * makeListingStateKey({ ...list, section: 'data' }); // 'data/circuit'
+ */
+
 import { compact } from 'es-toolkit/compat';
 
 import { WorkspaceSection } from '@/constants';

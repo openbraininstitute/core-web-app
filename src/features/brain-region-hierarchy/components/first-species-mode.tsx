@@ -1,3 +1,16 @@
+/**
+ * @file Tells a data page if it starts with all species or with one.
+ *
+ * The menu and the lists need to know this for their first draw, also on the server. Otherwise the
+ * page would start with one choice and jump to another. Once the page is running, the species menu
+ * takes over.
+ *
+ * The layout of the data pages uses it once, around everything.
+ *
+ * @example
+ * <FirstSpeciesMode>{children}</FirstSpeciesMode>
+ */
+
 'use client';
 
 import { useHydrateAtoms } from 'jotai/utils';

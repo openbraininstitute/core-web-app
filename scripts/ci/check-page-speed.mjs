@@ -1,7 +1,13 @@
 /**
- * Checks a production build, after `next build` in CI. It fails when a project page loads more
- * JavaScript at first than its limit in `PAGE_LIMITS`, or when a CSS `:has()` rule makes the
- * browser restyle the whole page after every small change.
+ * @file A speed guard for the project pages. CI runs it after each build.
+ *
+ * It stops the build in two cases:
+ * - a page loads too much JavaScript when it opens. Each page has its own limit in `PAGE_LIMITS`.
+ * - a CSS rule with `:has()` makes the browser redo the styles of the whole page after every small
+ *   change.
+ *
+ * So when a change makes a page heavy by mistake, we see it before our users do. The message says
+ * which page or which rule it is, and what to do.
  *
  * @example
  * pnpm build && node scripts/ci/check-page-speed.mjs

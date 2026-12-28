@@ -1,3 +1,13 @@
+/**
+ * @file The panel that opens beside a list when you click a row.
+ *
+ * Nobody needs it before the first click. So the list loads first, and the content of this panel
+ * loads when the browser is free, or right away if you click a row before that.
+ *
+ * @example
+ * <MiniDetailView dataType={ExtendedEntitiesTypeDict.CellMorphology} />
+ */
+
 'use client';
 
 import { useEffect, useState } from 'react';

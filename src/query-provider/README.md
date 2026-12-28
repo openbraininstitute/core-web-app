@@ -49,4 +49,4 @@ The project layout already waits and sends what `addFirstQueries` asked for.
 | [hydrate-now.tsx](hydrate-now.tsx) | fills the browser's queries in the same render |
 | [constants.ts](constants.ts) | the name of the header above |
 | [views/listing/server.ts](../features/views/listing/server.ts) | asks for the first rows of a listing |
-| [first-rows.ts](../features/data-grid/bindings/entitycore/first-rows.ts) | the query of those rows, for the server, the hover and the grid |
+| [first-rows.ts](../features/data-grid/bindings/entitycore/first-rows.ts) | the query of those rows as the table makes it, for the server and for a link under the mouse |

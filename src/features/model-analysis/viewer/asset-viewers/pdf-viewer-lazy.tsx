@@ -1,3 +1,13 @@
+/**
+ * @file The PDF viewer, loaded only when a page shows a PDF.
+ *
+ * Reading a PDF needs a big library, and most pages have no PDF. While the library loads, a grey
+ * box keeps the place, so the page does not jump.
+ *
+ * @example
+ * <PDFViewer entityType="emodel" entityId={model.id} assetId={pdf.id} />
+ */
+
 'use client';
 
 import { Skeleton } from 'antd';

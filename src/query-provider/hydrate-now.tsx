@@ -1,3 +1,16 @@
+/**
+ * @file Takes the data that came with the page and gives it to `useQuery`.
+ *
+ * TanStack Query has a component for this, `HydrationBoundary`. But when a component already uses
+ * the query, it gives the data a bit late, after a first draw with no data. This one gives it right
+ * away, so you see no empty flash.
+ *
+ * You will not need it directly. Use `HydrateClient` from `server.tsx`, which calls it for you.
+ *
+ * @example
+ * <HydrateNow state={state}>{children}</HydrateNow>
+ */
+
 'use client';
 
 import { HydrationBoundary, hydrate, useQueryClient } from '@tanstack/react-query';

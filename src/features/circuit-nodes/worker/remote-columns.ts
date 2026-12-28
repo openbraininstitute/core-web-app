@@ -1,3 +1,18 @@
+/**
+ * @file Finds one column inside a big file, and downloads only that.
+ *
+ * Think of a big book: you do not read all of it, you look up the page you need. Here we look up
+ * where the column starts and ends, and get those bytes.
+ *
+ * A column of texts takes one more step. The file keeps the texts in another place, and the column
+ * only says where they are.
+ *
+ * @example
+ * const columns = new RemoteColumns(file);
+ * const isReady = await columns.load(session.sourcesOf(['x', 'y', 'z']));
+ * // false: we could not find all of them, so h5wasm downloads the missing ones as it reads
+ */
+
 import type { Dataset } from 'h5wasm';
 import type { TColumnSource, TProgressHandler, TRowRange } from '@/features/circuit-nodes/types';
 import type { RemoteFile, TByteRange } from '@/utils/h5/remote-file';

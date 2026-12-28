@@ -1,9 +1,17 @@
-'use client';
-
 /**
- * The sections of the detail pages, each in a file of its own: a page loads the ones it draws, not
- * all. Import a section from here, not from its feature, or every detail page loads it again.
+ * @file The big parts of the detail pages. Each one loads only when a page shows it.
+ *
+ * The page of a neuron does not need the 3D viewer of a circuit. Before a part is on screen, its
+ * code stays on the server.
+ *
+ * Always import these parts from this file. If you import one from its own feature, every detail
+ * page downloads it again.
+ *
+ * @example
+ * import { Morphometrics } from '@/ui/segments/detail-view/lazy-views';
  */
+
+'use client';
 
 import dynamic from 'next/dynamic';
 

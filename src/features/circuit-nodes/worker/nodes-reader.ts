@@ -1,3 +1,20 @@
+/**
+ * @file Reads the cells of a circuit (we call them nodes) from its file.
+ *
+ * A circuit can have millions of cells, and its file can be hundreds of MB. A small file is
+ * downloaded whole. From a big one we take only the parts we need: first some cells for the 3D
+ * view, then the rows of the table you look at.
+ *
+ * If a big file cannot be read in parts from the start, we download it whole.
+ *
+ * It runs in a web worker, beside the page, so the page does not freeze.
+ *
+ * @example
+ * const reader = await NodesReader.open(asked, { request, waiting: new Set() });
+ * await reader.positions((cells) => draw(cells)); // called again when more cells are in
+ * await reader.close();
+ */
+
 import { hasPositions } from '@/features/circuit-nodes/population-utils';
 import { NodesSession, type TCsvPart } from '@/features/circuit-nodes/worker/nodes-h5';
 import { RemoteColumns } from '@/features/circuit-nodes/worker/remote-columns';

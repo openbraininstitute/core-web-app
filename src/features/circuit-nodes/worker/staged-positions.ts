@@ -1,3 +1,17 @@
+/**
+ * @file Loads the positions of the cells in steps, so the 3D view shows something early.
+ *
+ * The first step has about 100,000 cells. Then comes a quarter of all the cells, then half, then
+ * the rest. A small circuit needs fewer steps.
+ *
+ * The first cells come from 8 places in the file. Cells are often sorted by region, so without this
+ * you would see one corner of the brain first.
+ *
+ * @example
+ * positionSteps(4_000_000).length; // 4 steps
+ * positionSteps(1_000).length; // 1 step: they all come at once
+ */
+
 import { Dataset, File } from 'h5wasm';
 
 import { ColumnKindDict, POSITION_COLUMNS } from '@/features/circuit-nodes/types';

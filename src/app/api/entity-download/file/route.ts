@@ -1,3 +1,16 @@
+/**
+ * @file The address `/api/entity-download/file`. It takes you to one file of an entity.
+ *
+ * The files are in a cloud storage. entitycore gives a link to a file, and that link works for a
+ * short time. This address asks for the link and sends the browser there. So a page can ask for a
+ * file early, with a link that never changes, and big files do not go through our server.
+ *
+ * @example
+ * GET /api/entity-download/file?entityType=cell_morphology&entityId=<id>&assetId=<id>
+ * // 307: go to the link of the file
+ * // 400: something in the address is wrong
+ */
+
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 

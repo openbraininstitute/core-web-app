@@ -1,3 +1,18 @@
+/**
+ * @file Small tools to download big data files (HDF5 files).
+ *
+ * What is inside:
+ * - the errors we throw when a download fails
+ * - a check that a file is a real HDF5 file, and a way to read its size from its first bytes
+ * - a timer that stops a download when nothing comes in for 30 seconds
+ *
+ * @example
+ * const stall = watchForStall();
+ * const response = await fetch(url, { signal: stall.signal }); // stops if nothing comes in
+ * stall.alive(); // say this each time some bytes arrive
+ * stall.stop(); // say this when the download is done
+ */
+
 /** A file that could not be downloaded. */
 export class AssetFetchError extends Error {
   /** The HTTP status, or 0 when the download failed without one. */

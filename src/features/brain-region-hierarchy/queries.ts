@@ -1,3 +1,15 @@
+/**
+ * @file The requests a data page makes to know its species and brain regions.
+ *
+ * The server and the browser use the same functions. So both store the answer under the same name,
+ * and the browser finds what the server already loaded. It does not ask a second time.
+ *
+ * @example
+ * await addFirstQueries(regionQueries()); // on the server, while it builds the page
+ *
+ * const { data } = useQuery(savedSelectionQuery()); // in the browser: already there
+ */
+
 import { getBrainAtlases } from '@/api/entitycore/queries/general/brain-atlas';
 import { getBrainRegionHierarchiesWithSpecies } from '@/api/entitycore/queries/general/brain-region';
 import { getWorkspaceHierarchySpeciesPreference } from '@/api/virtual-lab-svc/queries/user';

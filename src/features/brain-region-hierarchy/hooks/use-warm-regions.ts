@@ -1,3 +1,14 @@
+/**
+ * @file Loads the species and brain regions before you open the Data page.
+ *
+ * We call it when the mouse rests on the Data tab. When you click, they are often already there.
+ *
+ * @example
+ * const warmRegions = useWarmRegions();
+ *
+ * <HoverPrefetchLink href="/data" onIntent={warmRegions}>Data</HoverPrefetchLink>
+ */
+
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';

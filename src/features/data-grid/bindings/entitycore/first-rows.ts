@@ -1,3 +1,18 @@
+/**
+ * @file Builds the request for the first rows of a list, before the list is on screen.
+ *
+ * The server uses it when a page opens, and a link uses it when the mouse is on it. It builds the
+ * same request that the table makes later. So the table finds its rows already loaded, and does not
+ * ask again.
+ *
+ * @example
+ * const query = firstRowsQuery(
+ *   { dataType: 'cell_morphology', virtualLabId, projectId },
+ *   { mode: SpeciesSelectionMode.All }
+ * );
+ * if (query) await queryClient.prefetchQuery(query);
+ */
+
 import { dataBrowseListingUsesBrainRegionHierarchy } from '@/api/entitycore/types/extended-entity-type';
 import { DATA_LISTING_PROPS, DEFAULT_PAGE_SIZE } from '@/constants';
 import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';

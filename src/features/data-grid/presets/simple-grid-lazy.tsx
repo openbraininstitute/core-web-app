@@ -1,3 +1,13 @@
+/**
+ * @file A small table for a short list inside a page. Loaded only when it is shown.
+ *
+ * The real table is in `simple-grid.tsx` and it needs AG Grid, which is big. Import the table from
+ * here, and your page opens without waiting for it.
+ *
+ * @example
+ * <SimpleGrid columns={columns} rows={jobs} getRowId={(row) => row.id} />
+ */
+
 'use client';
 
 import { preloadable } from '@/utils/preloadable';

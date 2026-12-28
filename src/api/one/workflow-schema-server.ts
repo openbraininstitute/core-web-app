@@ -1,3 +1,15 @@
+/**
+ * @file On the server: reads the big document of obi-one and keeps the part for one form.
+ *
+ * The big download happens on our server, not on your computer. The server remembers the small part
+ * for a minute, so the next person does not wait for it.
+ *
+ * The browser cannot use this file. It calls `/api/workflow-schema/<name>`, which uses it.
+ *
+ * @example
+ * const { components } = await loadWorkflowSchema('CircuitSimulationScanConfig');
+ */
+
 import 'server-only';
 
 import { cacheLife } from 'next/cache';

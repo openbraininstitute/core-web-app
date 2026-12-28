@@ -1,3 +1,15 @@
+/**
+ * @file The address `/api/workflow-schema/<name>`. It gives the description of one workflow form.
+ *
+ * A form asks for it when it opens. This file only checks the name and sends the answer. The work
+ * is done in `workflow-schema-server.ts`.
+ *
+ * @example
+ * GET /api/workflow-schema/CircuitSimulationScanConfig
+ * // 200: the description of the form
+ * // 404: there is no form with this name
+ */
+
 import { NextResponse } from 'next/server';
 
 import { loadWorkflowSchema } from '@/api/one/workflow-schema-server';

@@ -1,3 +1,18 @@
+/**
+ * @file Keeps one table alive while you move between the views of a circuit.
+ *
+ * Say you scroll down to row 5,000 and then open another report. A new table would take time to
+ * build, and you would lose your place. So we build no new table. We take the one on screen and
+ * move it into the new view, with its scroll, sort and columns as you left them.
+ *
+ * A view that is still loading can show that table too. For that reason this file has no AG Grid
+ * code: a loading view must stay light.
+ *
+ * @example
+ * // shows the table you already had, or a spinner when there is none yet
+ * <KeptTablePlaceholder session={session} fallback={<Spin />} />
+ */
+
 'use client';
 
 import { useContext, useLayoutEffect, useRef } from 'react';

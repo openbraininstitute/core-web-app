@@ -1,3 +1,19 @@
+/**
+ * @file In the browser: which species and brain region does this page start with?
+ *
+ * It looks in this order:
+ * - the address of the page
+ * - the choice you saved last time
+ * - all species, when there is nothing else
+ *
+ * It gives null while it does not know yet, and also once the species menu is ready, because then
+ * the menu decides.
+ *
+ * @example
+ * const first = useFirstSelection();
+ * const region = first?.brainRegionId; // the region to filter the list with
+ */
+
 'use client';
 
 import { useAtomValue } from 'jotai';

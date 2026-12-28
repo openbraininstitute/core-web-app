@@ -1,3 +1,15 @@
+/**
+ * @file The part that all our lists of entities have in common.
+ *
+ * You give it a kind of data. It looks up which columns and filters that list has, and gives them
+ * to the table. If it does not know the kind, it shows a clear error, not an empty page.
+ *
+ * You will rarely use it directly. Use `DataListing` or `BrowseEntityScope`.
+ *
+ * @example
+ * <ScopedListing dataType={ExtendedEntitiesTypeDict.CellMorphology} Grid={BrowseEntityGrid} />
+ */
+
 'use client';
 
 import { WarningOutlined } from '@ant-design/icons';

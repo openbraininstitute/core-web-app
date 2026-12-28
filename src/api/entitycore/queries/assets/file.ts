@@ -1,3 +1,17 @@
+/**
+ * @file Gets one file of an entity, like the shape of a neuron.
+ *
+ * To ask entitycore for a file, the browser first needs the scripts of the page and your session.
+ * That takes time. So we ask through a link of our own app, which the browser can follow while the
+ * page still loads. If that fails, we ask entitycore, as before.
+ *
+ * @example
+ * const file: TAssetFile = { entityType: 'cell_morphology', entityId, id: assetId };
+ *
+ * preload(assetFileUrl(file), { as: 'fetch', crossOrigin: 'anonymous' }); // start early
+ * const bytes = await downloadAssetFile(file); // use it
+ */
+
 import { downloadAsset } from '@/api/entitycore/queries/assets';
 import { compactRecord } from '@/utils/dictionary';
 
