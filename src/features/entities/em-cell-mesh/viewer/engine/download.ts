@@ -26,20 +26,26 @@ export interface DownloadHooks {
   onHeader(header: MeshHeader): boolean | Promise<boolean>;
 }
 
+export const DownloadKind = {
+  Done: 'done',
+  Stopped: 'stopped',
+  Read: 'read',
+} as const;
+
 export type Download =
   | {
-      kind: 'done';
+      kind: typeof DownloadKind.Done;
       bytes: Uint8Array;
       fromCache: boolean;
       header: MeshHeader;
       /** Settles once the download is in the cache, or isn't to be: the worker must not be terminated before. */
       stored: Promise<boolean>;
     }
-  | { kind: 'stopped'; header: MeshHeader };
+  | { kind: typeof DownloadKind.Stopped; header: MeshHeader };
 
 type Read =
-  | { kind: 'stopped'; header: MeshHeader }
-  | { kind: 'read'; bytes: Uint8Array; header: MeshHeader | null };
+  | { kind: typeof DownloadKind.Stopped; header: MeshHeader }
+  | { kind: typeof DownloadKind.Read; bytes: Uint8Array; header: MeshHeader | null };
 
 export async function downloadGlb(
   request: DownloadRequest,
@@ -56,10 +62,10 @@ export async function downloadGlb(
   const entry = cache && (await openEntry(cache, request.url));
   if (entry) {
     const read = await readBody(entry.body, request.size, hooks, check).catch(() => null);
-    if (read?.kind === 'stopped') return read;
+    if (read?.kind === DownloadKind.Stopped) return read;
     if (read?.header && read.bytes.byteLength === request.size) {
       return {
-        kind: 'done',
+        kind: DownloadKind.Done,
         bytes: read.bytes,
         fromCache: true,
         header: read.header,
@@ -95,7 +101,7 @@ export async function downloadGlb(
     await drop();
     throw e;
   }
-  if (read.kind === 'stopped') {
+  if (read.kind === DownloadKind.Stopped) {
     await drop();
     return read;
   }
@@ -110,7 +116,7 @@ export async function downloadGlb(
   }
   // Not awaited: the cache commits the entry while the mesh is decoded.
   return {
-    kind: 'done',
+    kind: DownloadKind.Done,
     bytes: read.bytes,
     fromCache: false,
     header: read.header,
@@ -149,13 +155,13 @@ async function readBody(
       if (header && !(await check(header))) {
         // Not awaited: a branch of a tee is only done cancelling once the other branch is.
         reader.cancel().catch(() => {});
-        return { kind: 'stopped', header };
+        return { kind: DownloadKind.Stopped, header };
       }
     }
     progress.report(received);
   }
   progress.last(received);
-  return { kind: 'read', bytes: bytes.subarray(0, received), header };
+  return { kind: DownloadKind.Read, bytes: bytes.subarray(0, received), header };
 }
 
 function headerOf(bytes: Uint8Array, received: number): MeshHeader | null {

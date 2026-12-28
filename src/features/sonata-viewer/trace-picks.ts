@@ -2,6 +2,7 @@ import { atom, useAtom } from 'jotai';
 import { useCallback, useMemo } from 'react';
 import { match } from 'ts-pattern';
 
+import { ColumnKindDict } from '@/features/circuit-nodes/types';
 import { TRACE_COLORS } from '@/features/sonata-viewer/constants';
 import { compareGroupNames } from '@/features/spike-viewer/spike-statistics/statistics';
 
@@ -75,7 +76,7 @@ export function traceGroupsOf(
   values: ColumnValues,
   visibleTraces: readonly number[] | null
 ): TraceGroup[] | null {
-  if (values.kind !== 'categorical') return null;
+  if (values.kind !== ColumnKindDict.Categorical) return null;
   const kept = visibleTraces ? new Set(visibleTraces) : null;
   const byName = new Map<string, number[]>();
   population.traces.forEach((trace, traceIndex) => {

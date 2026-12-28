@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { auth } from '@/auth';
 import { createDownloadStream } from '@/features/entity-download/download-stream';
-import { ticketStore } from '@/features/entity-download/ticket-store';
+import { TicketKind, ticketStore } from '@/features/entity-download/ticket-store';
 import {
   getDownloadStreamHeaders,
   getEntityArchiveFilename,
@@ -39,7 +39,7 @@ export async function GET(
     }
 
     // Only entity-batch tickets are valid on this route
-    if (ticket.kind !== 'entity-batch') {
+    if (ticket.kind !== TicketKind.EntityBatch) {
       return NextResponse.json({ error: 'Invalid ticket kind for this route' }, { status: 400 });
     }
 

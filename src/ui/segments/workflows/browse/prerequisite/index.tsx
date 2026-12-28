@@ -3,6 +3,7 @@
 import { LoadingOutlined } from '@ant-design/icons';
 
 import { Button } from '@/ui/molecules/button';
+import { BrowsePresentationKind } from '@/ui/segments/workflows/browse/browse-config';
 import { cn } from '@/utils/css-class';
 
 import type {
@@ -40,7 +41,7 @@ export function WorkflowBrowsePrerequisite({
             <LoadingOutlined /> Loading…
           </div>
         )}
-        {prerequisite.presentation.kind === 'custom' ? (
+        {prerequisite.presentation.kind === BrowsePresentationKind.Custom ? (
           <prerequisite.presentation.render value={value} onSelect={onSelect} />
         ) : (
           <div className="flex h-40 items-center justify-center text-gray-600">

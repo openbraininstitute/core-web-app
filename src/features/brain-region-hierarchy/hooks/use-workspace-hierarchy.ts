@@ -171,8 +171,9 @@ export function useWorkspaceHierarchyRegistry() {
       null
     );
 
-  const focusedUrlOverride = urlOverride?.kind === 'focused' ? urlOverride : null;
-  const isAllUrlOverride = urlOverride?.kind === 'all';
+  const focusedUrlOverride =
+    urlOverride?.kind === SpeciesSelectionMode.Focused ? urlOverride : null;
+  const isAllUrlOverride = urlOverride?.kind === SpeciesSelectionMode.All;
   const hasActiveUrlOverride = !!focusedUrlOverride || isAllUrlOverride;
 
   // get default hierarchy based on configured species

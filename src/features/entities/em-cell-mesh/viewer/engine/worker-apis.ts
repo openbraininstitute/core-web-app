@@ -9,7 +9,7 @@ import { type CacheBounds, hasEntry, readEntry, writeEntry } from '@/utils/asset
 
 import { packedBuffers, packMesh, unpackMesh } from './chunks';
 import { type DecodeResult, type DracoModule, decodeGlb } from './decode';
-import { type DownloadHooks, type DownloadRequest, downloadGlb } from './download';
+import { type DownloadHooks, DownloadKind, type DownloadRequest, downloadGlb } from './download';
 import { decodeFull, type EncodedChunk, encodeChunk, encodeFull, fullKey } from './full-cache';
 import { makeStandIn } from './stand-in';
 import { encodeStandIn } from './stand-in-cache';
@@ -46,13 +46,17 @@ export function createDecodeApi(loadDraco: () => Promise<DracoModule>, cache: Ca
     async download(
       request: DownloadRequest,
       hooks: DownloadHooks
-    ): Promise<{ kind: 'done' | 'stopped'; fromCache: boolean }> {
+    ): Promise<{
+      kind: typeof DownloadKind.Done | typeof DownloadKind.Stopped;
+      fromCache: boolean;
+    }> {
       const result = await downloadGlb(request, cache, hooks);
       header = result.header;
-      if (result.kind === 'stopped') return { kind: 'stopped', fromCache: false };
+      if (result.kind === DownloadKind.Stopped)
+        return { kind: DownloadKind.Stopped, fromCache: false };
       bytes = result.bytes;
       stored = result.stored;
-      return { kind: 'done', fromCache: result.fromCache };
+      return { kind: DownloadKind.Done, fromCache: result.fromCache };
     },
 
     async decode(): Promise<DecodeResult> {

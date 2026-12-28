@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import { adminQueryKeys } from '../../../query-keys';
 import { saveChanges } from '../../../shared/changed-fields';
 import { afterDate, DESCRIPTION_FIELD, FormModal, REQUIRED } from '../../../shared/form-modal';
+import { FormFieldKind } from '../../../shared/form-props';
 import { useAdminWrite } from '../../../shared/use-admin-write';
 import { createPromotion, updatePromotion } from '../api/admin';
 
@@ -89,14 +90,14 @@ export function PromotionCreate({ onClose }: { onClose: () => void }) {
         {
           name: 'credits_amount',
           label: 'Credits granted',
-          kind: 'integer',
+          kind: FormFieldKind.Integer,
           min: 1,
           rules: [REQUIRED, POSITIVE],
         },
         {
           name: 'max_uses_per_user_per_period',
           label: 'Uses per user and lab',
-          kind: 'integer',
+          kind: FormFieldKind.Integer,
           min: 1,
           extra: "Counted in each of the user's labs, over the code's dates.",
           rules: [REQUIRED, POSITIVE],
@@ -104,7 +105,7 @@ export function PromotionCreate({ onClose }: { onClose: () => void }) {
         {
           name: 'max_total_uses',
           label: 'Uses in total',
-          kind: 'integer',
+          kind: FormFieldKind.Integer,
           min: 1,
           placeholder: 'No limit',
           extra: "Once set, this can be changed but not removed. Can't be below the uses per user.",
@@ -114,15 +115,20 @@ export function PromotionCreate({ onClose }: { onClose: () => void }) {
             ({ getFieldValue }) => atLeast(getFieldValue('max_uses_per_user_per_period'), PER_USER),
           ],
         },
-        { name: 'valid_from', label: 'Valid from', kind: 'datetime', rules: [REQUIRED] },
+        {
+          name: 'valid_from',
+          label: 'Valid from',
+          kind: FormFieldKind.Datetime,
+          rules: [REQUIRED],
+        },
         {
           name: 'valid_until',
           label: 'Valid until',
-          kind: 'datetime',
+          kind: FormFieldKind.Datetime,
           dependencies: ['valid_from'],
           rules: [REQUIRED, ({ getFieldValue }) => afterDate(getFieldValue('valid_from'), 'start')],
         },
-        { name: 'active', label: 'Active', kind: 'switch' },
+        { name: 'active', label: 'Active', kind: FormFieldKind.Switch },
       ]}
       initialValues={{ active: true, max_uses_per_user_per_period: 1 }}
       okText="Create"
@@ -158,13 +164,13 @@ export function PromotionEdit({
         {
           name: 'valid_until',
           label: 'Valid until',
-          kind: 'datetime',
+          kind: FormFieldKind.Datetime,
           rules: [REQUIRED, afterDate(promotion.valid_from, 'start')],
         },
         {
           name: 'max_total_uses',
           label: 'Uses in total',
-          kind: 'integer',
+          kind: FormFieldKind.Integer,
           min: 1,
           placeholder: 'No limit',
           extra: hasLimit
@@ -184,7 +190,7 @@ export function PromotionEdit({
         {
           name: 'active',
           label: 'Active',
-          kind: 'switch',
+          kind: FormFieldKind.Switch,
           extra: `Off, redeeming ${promotion.code} skips this promotion. Other active promotions with the code still pay.`,
         },
       ]}

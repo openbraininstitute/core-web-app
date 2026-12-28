@@ -1,3 +1,5 @@
+import { ColumnKindDict } from '@/features/circuit-nodes/types';
+
 import type { ColumnValues } from '@/features/circuit-nodes/types';
 import type { SpikePopulation } from '@/features/spike-viewer/spike-trace';
 
@@ -167,10 +169,10 @@ export function groupValues(
   // categorical column, the distinct values for a string one.
   let names: string[];
   let groupOf: (row: number) => number;
-  if (column.kind === 'categorical') {
+  if (column.kind === ColumnKindDict.Categorical) {
     names = column.library;
     groupOf = (row) => column.indices[row];
-  } else if (column.kind === 'string') {
+  } else if (column.kind === ColumnKindDict.String) {
     const index = new Map<string, number>();
     names = [];
     const codes = new Uint32Array(column.values.length);
@@ -227,13 +229,15 @@ export function groupCells(
   rowCount: number
 ): CellGroup[] {
   const shown = cells ?? Uint32Array.from({ length: rowCount }, (_, i) => i);
-  if (!column || column.kind === 'numeric') {
+  if (!column || column.kind === ColumnKindDict.Numeric) {
     return shown.length > 0 ? [{ name: 'All', cells: shown }] : [];
   }
   const byName = new Map<string, number[]>();
   for (const cell of shown) {
     const name =
-      column.kind === 'categorical' ? column.library[column.indices[cell]] : column.values[cell];
+      column.kind === ColumnKindDict.Categorical
+        ? column.library[column.indices[cell]]
+        : column.values[cell];
     if (name === undefined) continue;
     const members = byName.get(name);
     if (members) members.push(cell);

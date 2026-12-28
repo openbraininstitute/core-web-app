@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { PopulationSelect } from '@/features/circuit-nodes/components/population-select';
+import { ColumnKindDict } from '@/features/circuit-nodes/types';
 
 import type { ReactNode } from 'react';
 import type { ColumnMeta } from '@/features/circuit-nodes/types';
@@ -46,7 +47,7 @@ export function PopulationHeader({
 export function groupingColumns(columns: ColumnMeta[]): ColumnMeta[] {
   return columns.filter(
     (c) =>
-      c.kind === 'categorical' &&
+      c.kind === ColumnKindDict.Categorical &&
       (c.library?.length ?? 0) > 1 &&
       (c.library?.length ?? 0) <= MAX_GROUPS
   );

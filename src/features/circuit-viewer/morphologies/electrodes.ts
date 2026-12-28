@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+import { ElectrodeOverlayKind } from '@/features/scan-config/components/model-preview/electrode-locations-overlay';
+
 import { clicks, type Point } from './pointer';
 
 import type { CircuitMorphologyView, ElectrodeGroup, ElectrodeTransform, Vec3 } from './types';
@@ -57,7 +59,9 @@ function turnOf({ x, y, z }: Rotation): THREE.Quaternion {
 function originOf(groups: readonly ElectrodeGroup[]): Vec3 | null {
   const placed = groups.find((group) => group.origin);
   if (placed?.origin) return [...placed.origin];
-  const marker = groups.find((group) => group.kind === 'origin' && group.coordinates.length >= 3);
+  const marker = groups.find(
+    (group) => group.kind === ElectrodeOverlayKind.Origin && group.coordinates.length >= 3
+  );
   return marker ? [marker.coordinates[0], marker.coordinates[1], marker.coordinates[2]] : null;
 }
 
@@ -72,7 +76,8 @@ function rotationOf(groups: readonly ElectrodeGroup[]): Rotation {
 function poseOf(groups: readonly ElectrodeGroup[]): number[] | null {
   const origin = originOf(groups);
   const placed = groups.filter((group) => group.coordinates.length >= 3);
-  const tip = (placed.find((group) => group.kind !== 'origin') ?? placed[0])?.coordinates;
+  const tip = (placed.find((group) => group.kind !== ElectrodeOverlayKind.Origin) ?? placed[0])
+    ?.coordinates;
   if (!origin || !tip) return null;
   const { x, y, z } = rotationOf(groups);
   return [...origin, x, y, z, tip[0], tip[1], tip[2]];

@@ -10,6 +10,7 @@ import { adminQueryKeys } from '../../../query-keys';
 import { ADMIN_ROOT } from '../../../routes';
 import { Detail, DetailId, DetailList } from '../../../shared/detail-list';
 import { FormModal, REQUIRED, typedNameField } from '../../../shared/form-modal';
+import { FormFieldKind } from '../../../shared/form-props';
 import { formatDateTime } from '../../../shared/format';
 import { AdminQueryGrid } from '../../../shared/grid';
 import { Loaded } from '../../../shared/load-state';
@@ -149,7 +150,7 @@ function CourseActions({ course }: { course: AdminCourse }) {
             {
               name: 'seats',
               label: 'Number of seats',
-              kind: 'integer',
+              kind: FormFieldKind.Integer,
               min: 1,
               max: 100,
               rules: [{ required: true, message: 'Give a number from 1 to 100' }],
@@ -184,7 +185,7 @@ function CourseActions({ course }: { course: AdminCourse }) {
             {
               name: 'amount',
               label: 'Number of seats',
-              kind: 'integer',
+              kind: FormFieldKind.Integer,
               min: 1,
               placeholder: 'All unused seats',
               extra:

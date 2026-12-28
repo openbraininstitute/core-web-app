@@ -4,15 +4,16 @@ import { DatePicker, Form, Input, InputNumber, Modal, Select, Switch } from 'ant
 import dayjs from 'dayjs';
 import { match } from 'ts-pattern';
 
-import { dateTimeItemProps, lockWhilePending } from './form-props';
+import { dateTimeItemProps, FormFieldKind, lockWhilePending } from './form-props';
 
 import type { Rule, RuleObject } from 'antd/es/form';
 import type { ReactNode } from 'react';
+import type { TFormFieldKind } from './form-props';
 
 export type FormModalField = {
   name: string;
   label: string;
-  kind?: 'multiline' | 'integer' | 'amount' | 'switch' | 'select' | 'datetime';
+  kind?: TFormFieldKind;
   min?: number;
   max?: number;
   options?: { value: string; label: string }[];
@@ -25,16 +26,18 @@ export type FormModalField = {
 
 const fieldControl = ({ kind, min, max, options, placeholder }: FormModalField) =>
   match(kind)
-    .with('multiline', () => <Input.TextArea rows={3} />)
-    .with('integer', () => (
+    .with(FormFieldKind.Multiline, () => <Input.TextArea rows={3} />)
+    .with(FormFieldKind.Integer, () => (
       <InputNumber min={min} max={max} precision={0} placeholder={placeholder} className="w-full" />
     ))
-    .with('amount', () => (
+    .with(FormFieldKind.Amount, () => (
       <InputNumber<string> stringMode min="0" placeholder={placeholder} className="w-full" />
     ))
-    .with('switch', () => <Switch />)
-    .with('select', () => <Select showSearch optionFilterProp="label" options={options} />)
-    .with('datetime', () => <DatePicker showTime className="w-full" />)
+    .with(FormFieldKind.Switch, () => <Switch />)
+    .with(FormFieldKind.Select, () => (
+      <Select showSearch optionFilterProp="label" options={options} />
+    ))
+    .with(FormFieldKind.Datetime, () => <DatePicker showTime className="w-full" />)
     .otherwise(() => <Input placeholder={placeholder} />);
 
 export const REQUIRED = { required: true, message: 'Required' };
@@ -48,8 +51,8 @@ export function FormModalItem({ field }: { field: FormModalField }) {
         label={field.label}
         rules={field.rules}
         dependencies={field.dependencies}
-        valuePropName={field.kind === 'switch' ? 'checked' : 'value'}
-        {...(field.kind === 'datetime' && dateTimeItemProps)}
+        valuePropName={field.kind === FormFieldKind.Switch ? 'checked' : 'value'}
+        {...(field.kind === FormFieldKind.Datetime && dateTimeItemProps)}
         style={{ marginBottom: 0 }}
       >
         {fieldControl(field)}
@@ -68,7 +71,7 @@ export const NAME_FIELD: FormModalField = {
 export const DESCRIPTION_FIELD: FormModalField = {
   name: 'description',
   label: 'Description',
-  kind: 'multiline',
+  kind: FormFieldKind.Multiline,
 };
 
 export const typedNameField = (name: string, what: string): FormModalField => ({

@@ -45,8 +45,13 @@ const VIEW_CACHE_SIZE = 8;
 /** Rows to a part of a CSV: a few megabytes of text. */
 const CSV_BLOCK_ROWS = 50_000;
 
+const DerivedKind = {
+  Derived: 'derived',
+  DerivedCategorical: 'derived-categorical',
+} as const;
+
 type CategoricalHandle = {
-  kind: 'categorical';
+  kind: typeof ColumnKindDict.Categorical;
   name: string;
   dataset: Dataset;
   dtype: string;
@@ -55,34 +60,34 @@ type CategoricalHandle = {
 };
 
 type NumericHandle = {
-  kind: 'numeric';
+  kind: typeof ColumnKindDict.Numeric;
   name: string;
   dataset: Dataset;
   dtype: string;
 };
 
 type StringHandle = {
-  kind: 'string';
+  kind: typeof ColumnKindDict.String;
   name: string;
   dataset: Dataset;
   dtype: string;
 };
 
 type SyntheticNodeIdHandle = {
-  kind: 'synthetic-node-id';
+  kind: typeof ColumnKindDict.SyntheticNodeId;
   name: string;
 };
 
 /** A column handed in whole rather than read from the file; see {@link NodesSession.setDerivedColumns}. */
 type DerivedHandle = {
-  kind: 'derived';
+  kind: typeof DerivedKind.Derived;
   name: string;
   values: Float64Array;
 };
 
 /** The same, as an index per node into a library of its own. */
 type DerivedCategoricalHandle = {
-  kind: 'derived-categorical';
+  kind: typeof DerivedKind.DerivedCategorical;
   name: string;
   indices: Uint32Array;
   library: string[];
@@ -109,9 +114,14 @@ type GenericFilter =
 
 type RowTest = (row: number) => boolean;
 
+const CompiledKind = {
+  Generic: 'generic',
+  Set: 'set',
+} as const;
+
 type Compiled =
-  | { kind: 'generic'; test: RowTest }
-  | { kind: 'set'; data: Uint32Array; mask: Uint8Array };
+  | { kind: typeof CompiledKind.Generic; test: RowTest }
+  | { kind: typeof CompiledKind.Set; data: Uint32Array; mask: Uint8Array };
 
 function classifyDtype(dtype: string): ColumnKind {
   // h5wasm encodes dtypes using Python `struct` codes (after an optional `<`/`>`/`|` byte-order):
@@ -120,15 +130,15 @@ function classifyDtype(dtype: string): ColumnKind {
   //   B/H/I/Q      → uint8/16/32/64
   //   S<n>         → fixed-length string of n bytes
   // NumPy-style codes (e.g. `<f8`, `<i4`) are tolerated for forward-compatibility.
-  if (/^[<>|]?S\d*$/.test(dtype)) return 'string';
-  if (/^[<>|]?[efd]\d*$/.test(dtype)) return 'numeric';
-  if (/^[<>|]?[bhiqBHIQ]\d*$/.test(dtype)) return 'numeric';
-  return 'string';
+  if (/^[<>|]?S\d*$/.test(dtype)) return ColumnKindDict.String;
+  if (/^[<>|]?[efd]\d*$/.test(dtype)) return ColumnKindDict.Numeric;
+  if (/^[<>|]?[bhiqBHIQ]\d*$/.test(dtype)) return ColumnKindDict.Numeric;
+  return ColumnKindDict.String;
 }
 
 /** A 64-bit integer column, which h5wasm reads as a BigInt64Array or BigUint64Array. */
 function isInt64(handle: ColumnHandle): boolean {
-  return handle.kind === 'numeric' && /^[<>|]?[qQ]$/.test(handle.dtype);
+  return handle.kind === ColumnKindDict.Numeric && /^[<>|]?[qQ]$/.test(handle.dtype);
 }
 
 function alphabeticRank(library: string[]): Uint32Array {
@@ -202,7 +212,7 @@ export class NodesSession {
       if (library) {
         const librarySortRank = alphabeticRank(library);
         const handle: CategoricalHandle = {
-          kind: 'categorical',
+          kind: ColumnKindDict.Categorical,
           name: key,
           dataset: node,
           dtype,
@@ -210,17 +220,17 @@ export class NodesSession {
           librarySortRank,
         };
         handles.push(handle);
-        columnMeta.push({ name: key, kind: 'categorical', dtype, library });
+        columnMeta.push({ name: key, kind: ColumnKindDict.Categorical, dtype, library });
         continue;
       }
 
       const kind = classifyDtype(dtype);
-      if (kind === 'numeric') {
-        handles.push({ kind: 'numeric', name: key, dataset: node, dtype });
-        columnMeta.push({ name: key, kind: 'numeric', dtype });
+      if (kind === ColumnKindDict.Numeric) {
+        handles.push({ kind: ColumnKindDict.Numeric, name: key, dataset: node, dtype });
+        columnMeta.push({ name: key, kind: ColumnKindDict.Numeric, dtype });
       } else {
-        handles.push({ kind: 'string', name: key, dataset: node, dtype });
-        columnMeta.push({ name: key, kind: 'string', dtype });
+        handles.push({ kind: ColumnKindDict.String, name: key, dataset: node, dtype });
+        columnMeta.push({ name: key, kind: ColumnKindDict.String, dtype });
       }
     }
 
@@ -242,12 +252,12 @@ export class NodesSession {
 
         const dtype = String(node.dtype);
         const kind = classifyDtype(dtype);
-        if (kind === 'numeric') {
-          handles.push({ kind: 'numeric', name: key, dataset: node, dtype });
-          columnMeta.push({ name: key, kind: 'numeric', dtype });
+        if (kind === ColumnKindDict.Numeric) {
+          handles.push({ kind: ColumnKindDict.Numeric, name: key, dataset: node, dtype });
+          columnMeta.push({ name: key, kind: ColumnKindDict.Numeric, dtype });
         } else {
-          handles.push({ kind: 'string', name: key, dataset: node, dtype });
-          columnMeta.push({ name: key, kind: 'string', dtype });
+          handles.push({ kind: ColumnKindDict.String, name: key, dataset: node, dtype });
+          columnMeta.push({ name: key, kind: ColumnKindDict.String, dtype });
         }
       }
     }
@@ -256,10 +266,10 @@ export class NodesSession {
 
     // Synthetic node_id column (0-based row index).
     const syntheticHandle: SyntheticNodeIdHandle = {
-      kind: 'synthetic-node-id',
+      kind: ColumnKindDict.SyntheticNodeId,
       name: SYNTHETIC_NODE_ID,
     };
-    const syntheticMeta: ColumnMeta = { name: SYNTHETIC_NODE_ID, kind: 'numeric' };
+    const syntheticMeta: ColumnMeta = { name: SYNTHETIC_NODE_ID, kind: ColumnKindDict.Numeric };
 
     this.columns = [syntheticMeta, ...columnMeta];
     this.columnIndex = new Map();
@@ -302,9 +312,9 @@ export class NodesSession {
       this.columnIndex.set(
         name,
         'values' in column
-          ? { kind: 'derived', name, values: column.values }
+          ? { kind: DerivedKind.Derived, name, values: column.values }
           : {
-              kind: 'derived-categorical',
+              kind: DerivedKind.DerivedCategorical,
               name,
               indices: column.indices,
               library: column.library,
@@ -410,7 +420,11 @@ export class NodesSession {
     if (view) {
       for (const name of columns) {
         const kind = this.columnIndex.get(name)?.kind;
-        if (kind === 'categorical' || kind === 'numeric' || kind === 'string') {
+        if (
+          kind === ColumnKindDict.Categorical ||
+          kind === ColumnKindDict.Numeric ||
+          kind === ColumnKindDict.String
+        ) {
           held.set(name, this.loadColumn(name));
         }
       }
@@ -486,15 +500,19 @@ export class NodesSession {
       const data = this.loadColumn(col);
       if (f.filterType === 'set') {
         // Set filter is meaningful only on categorical columns; ignore otherwise.
-        if (handle.kind !== 'categorical' && handle.kind !== 'derived-categorical') return [];
+        if (
+          handle.kind !== ColumnKindDict.Categorical &&
+          handle.kind !== DerivedKind.DerivedCategorical
+        )
+          return [];
         const mask = new Uint8Array(handle.library.length);
         const allowed = new Set(f.values);
         for (let i = 0; i < handle.library.length; i++) {
           if (allowed.has(handle.library[i])) mask[i] = 1;
         }
-        return [{ kind: 'set', data: data as Uint32Array, mask }];
+        return [{ kind: CompiledKind.Set, data: data as Uint32Array, mask }];
       }
-      return [{ kind: 'generic', test: rowTest(handle, data, f) }];
+      return [{ kind: CompiledKind.Generic, test: rowTest(handle, data, f) }];
     });
 
     const buf = new Uint32Array(this.rowCount);
@@ -502,7 +520,7 @@ export class NodesSession {
     for (let i = 0; i < this.rowCount; i++) {
       let pass = true;
       for (const c of compiled) {
-        if (c.kind === 'set') {
+        if (c.kind === CompiledKind.Set) {
           if (c.mask[c.data[i]] !== 1) {
             pass = false;
             break;
@@ -591,7 +609,8 @@ export class NodesSession {
     // Checked before any read: loading three of four orientation components
     // only to discard them evicts three entries from a cache the nodes table
     // is sharing.
-    if (!names.every((name) => this.columnIndex.get(name)?.kind === 'numeric')) return null;
+    if (!names.every((name) => this.columnIndex.get(name)?.kind === ColumnKindDict.Numeric))
+      return null;
 
     // Numeric handles, so `loadColumn` went through `ensureNumericArray`.
     const columns = names.map((name) => this.loadColumn(name) as NumericColumn);
@@ -615,20 +634,20 @@ export class NodesSession {
     const handle = this.columnIndex.get(name);
     if (!handle) throw new Error(`Unknown column '${name}'`);
 
-    if (handle.kind === 'synthetic-node-id') {
+    if (handle.kind === ColumnKindDict.SyntheticNodeId) {
       const arr = new Uint32Array(this.rowCount);
       for (let i = 0; i < this.rowCount; i++) arr[i] = i;
       this.loaded.set(name, arr);
       return arr;
     }
-    if (handle.kind === 'derived') return handle.values;
-    if (handle.kind === 'derived-categorical') return handle.indices;
+    if (handle.kind === DerivedKind.Derived) return handle.values;
+    if (handle.kind === DerivedKind.DerivedCategorical) return handle.indices;
 
     const raw = handle.dataset.value;
     let loaded: LoadedColumn;
-    if (handle.kind === 'categorical') {
+    if (handle.kind === ColumnKindDict.Categorical) {
       loaded = ensureUint32(raw);
-    } else if (handle.kind === 'numeric') {
+    } else if (handle.kind === ColumnKindDict.Numeric) {
       loaded = ensureNumericArray(raw);
     } else {
       loaded = ensureStringArray(raw);
@@ -648,7 +667,7 @@ export class NodesSession {
     const handle = this.columnIndex.get(name);
     if (!handle) return new Array(indices.length).fill('');
 
-    if (handle.kind === 'synthetic-node-id') {
+    if (handle.kind === ColumnKindDict.SyntheticNodeId) {
       const out = new Array<number>(indices.length);
       if (useGather) {
         for (let i = 0; i < indices.length; i++) out[i] = (indices as Uint32Array)[i];
@@ -658,12 +677,12 @@ export class NodesSession {
       return out;
     }
 
-    if (handle.kind === 'derived') {
+    if (handle.kind === DerivedKind.Derived) {
       const out = new Array<number>(indices.length);
       for (let i = 0; i < indices.length; i++) out[i] = handle.values[indices[i]];
       return out;
     }
-    if (handle.kind === 'derived-categorical') {
+    if (handle.kind === DerivedKind.DerivedCategorical) {
       const out = new Array<string>(indices.length);
       for (let i = 0; i < indices.length; i++) {
         out[i] = handle.library[handle.indices[indices[i]]] ?? '';
@@ -678,7 +697,7 @@ export class NodesSession {
 
     const data = held ?? this.loadColumn(name);
     const out = new Array<string | number>(indices.length);
-    if (handle.kind === 'categorical') {
+    if (handle.kind === ColumnKindDict.Categorical) {
       const arr = data as Uint32Array;
       const lib = handle.library;
       for (let i = 0; i < indices.length; i++) {
@@ -686,7 +705,7 @@ export class NodesSession {
         const libIdx = arr[idx];
         out[i] = lib[libIdx] ?? String(libIdx);
       }
-    } else if (handle.kind === 'numeric') {
+    } else if (handle.kind === ColumnKindDict.Numeric) {
       const arr = data as NumericColumn;
       // 64-bit integers as exact text, as `decodeSliceForPage` gives them, whatever their size.
       const asText = isInt64(handle);
@@ -733,10 +752,10 @@ export class NodesSession {
     if (handle.kind === ColumnKindDict.SyntheticNodeId) {
       return { kind: ColumnKindDict.Numeric, values: identityIndices(this.rowCount) };
     }
-    if (handle.kind === 'derived') {
+    if (handle.kind === DerivedKind.Derived) {
       return { kind: ColumnKindDict.Numeric, values: handle.values.slice() };
     }
-    if (handle.kind === 'derived-categorical') {
+    if (handle.kind === DerivedKind.DerivedCategorical) {
       return {
         kind: ColumnKindDict.Categorical,
         library: handle.library,
@@ -789,7 +808,7 @@ function isVariableLengthString(handle: ColumnHandle): boolean {
   // h5wasm reports variable-length strings as "S" (no size suffix) and
   // fixed-length strings as "S<n>". Dataset.slice() aborts on vlen strings,
   // so route them through the full-column path (Dataset.value), which works.
-  return handle.kind === 'string' && handle.dtype === 'S';
+  return handle.kind === ColumnKindDict.String && handle.dtype === 'S';
 }
 
 function range(start: number, end: number): number[] {
@@ -863,12 +882,15 @@ function blankOrder(data: LoadedColumn, a: number, b: number): number {
 }
 
 function compareAt(handle: ColumnHandle, data: LoadedColumn, a: number, b: number): number {
-  if (handle.kind === 'categorical' || handle.kind === 'derived-categorical') {
+  if (
+    handle.kind === ColumnKindDict.Categorical ||
+    handle.kind === DerivedKind.DerivedCategorical
+  ) {
     const arr = data as Uint32Array;
     const rank = handle.librarySortRank;
     return rank[arr[a]] - rank[arr[b]];
   }
-  if (handle.kind === 'numeric' || handle.kind === 'derived') {
+  if (handle.kind === ColumnKindDict.Numeric || handle.kind === DerivedKind.Derived) {
     const arr = data as NumericColumn;
     const va = arr[a];
     const vb = arr[b];
@@ -876,7 +898,7 @@ function compareAt(handle: ColumnHandle, data: LoadedColumn, a: number, b: numbe
     if (va > vb) return 1;
     return 0;
   }
-  if (handle.kind === 'synthetic-node-id') {
+  if (handle.kind === ColumnKindDict.SyntheticNodeId) {
     return a - b;
   }
   const arr = data as string[];
@@ -904,22 +926,28 @@ function rowTest(handle: ColumnHandle, data: LoadedColumn, filter: GenericFilter
 }
 
 function textAt(handle: ColumnHandle, data: LoadedColumn, row: number): string {
-  if (handle.kind === 'categorical' || handle.kind === 'derived-categorical') {
+  if (
+    handle.kind === ColumnKindDict.Categorical ||
+    handle.kind === DerivedKind.DerivedCategorical
+  ) {
     return handle.library[(data as Uint32Array)[row]] ?? '';
   }
-  if (handle.kind === 'string') return (data as string[])[row] ?? '';
-  if (handle.kind === 'numeric' || handle.kind === 'derived') {
+  if (handle.kind === ColumnKindDict.String) return (data as string[])[row] ?? '';
+  if (handle.kind === ColumnKindDict.Numeric || handle.kind === DerivedKind.Derived) {
     return String((data as NumericColumn)[row]);
   }
   return String(row);
 }
 
 function numberAt(handle: ColumnHandle, data: LoadedColumn, row: number): number {
-  if (handle.kind === 'numeric' || handle.kind === 'derived') {
+  if (handle.kind === ColumnKindDict.Numeric || handle.kind === DerivedKind.Derived) {
     return Number((data as NumericColumn)[row]);
   }
-  if (handle.kind === 'synthetic-node-id') return row;
-  if (handle.kind === 'categorical' || handle.kind === 'derived-categorical') {
+  if (handle.kind === ColumnKindDict.SyntheticNodeId) return row;
+  if (
+    handle.kind === ColumnKindDict.Categorical ||
+    handle.kind === DerivedKind.DerivedCategorical
+  ) {
     return (data as Uint32Array)[row];
   }
   return Number((data as string[])[row]);
@@ -1019,15 +1047,15 @@ class LruMap<K, V> {
 }
 
 function decodeSliceForPage(handle: ColumnHandle, sliced: unknown): (string | number)[] {
-  if (handle.kind === 'synthetic-node-id') return [];
-  if (handle.kind === 'categorical') {
+  if (handle.kind === ColumnKindDict.SyntheticNodeId) return [];
+  if (handle.kind === ColumnKindDict.Categorical) {
     const arr = ensureUint32(sliced);
     const lib = handle.library;
     const out = new Array<string>(arr.length);
     for (let i = 0; i < arr.length; i++) out[i] = lib[arr[i]] ?? String(arr[i]);
     return out;
   }
-  if (handle.kind === 'numeric') {
+  if (handle.kind === ColumnKindDict.Numeric) {
     if (sliced instanceof Float64Array || sliced instanceof Float32Array) {
       return Array.from(sliced);
     }

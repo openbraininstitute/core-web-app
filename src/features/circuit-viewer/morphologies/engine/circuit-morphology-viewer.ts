@@ -7,7 +7,7 @@ import { MAX_PIXEL_RATIO } from '@/features/viewer-3d/engine/scene-view';
 import { type CircuitMaterials, CircuitView, type FrameTiming } from './circuit-view';
 import { SEGMENT_BUDGET } from './detail';
 import { contactMaterials, electrodeMaterial } from './electrodes';
-import { idMaterial, impostor } from './impostors';
+import { ImpostorKind, idMaterial, impostor } from './impostors';
 import { somaCloudIdMaterial, somaCloudMaterial } from './soma-cloud';
 import { voxelMaterial, voxelMaterials } from './voxels';
 
@@ -62,18 +62,18 @@ export class CircuitMorphologyViewer extends CircuitView {
     // The look's own material draws the segments; the somas have a copy of it.
     const look = this.look.material;
     this.materials = {
-      segment: [impostor(look, 'segment', uniforms)],
-      soma: [impostor(look.clone(), 'soma', uniforms)],
+      segment: [impostor(look, ImpostorKind.Segment, uniforms)],
+      soma: [impostor(look.clone(), ImpostorKind.Soma, uniforms)],
       cloud: somaCloudMaterial(uniforms, cloudUniforms),
       wholeCloud: somaCloudMaterial(uniforms, cloudUniforms, { whole: true }),
       ids: {
-        segment: [idMaterial('segment', uniforms)],
-        soma: [idMaterial('soma', uniforms)],
+        segment: [idMaterial(ImpostorKind.Segment, uniforms)],
+        soma: [idMaterial(ImpostorKind.Soma, uniforms)],
         cloud: somaCloudIdMaterial(uniforms, cloudUniforms),
       },
       spots: {
-        segment: [idMaterial('segment', uniforms, spotUniforms)],
-        soma: [idMaterial('soma', uniforms, spotUniforms)],
+        segment: [idMaterial(ImpostorKind.Segment, uniforms, spotUniforms)],
+        soma: [idMaterial(ImpostorKind.Soma, uniforms, spotUniforms)],
       },
       electrode: electrodeMaterial(this.electrodeUniforms, pixelRatio),
       ...contactMaterials(

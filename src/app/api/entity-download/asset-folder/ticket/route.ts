@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { auth } from '@/auth';
-import { ticketStore } from '@/features/entity-download/ticket-store';
+import { TicketKind, ticketStore } from '@/features/entity-download/ticket-store';
 
 import type { TEntityTypeDict } from '@/api/entitycore/types';
 
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     const reqData = createAssetFolderTicketSchema.parse(await request.json());
 
     const ticketId = ticketStore.createTicket({
-      kind: 'asset-folder',
+      kind: TicketKind.AssetFolder,
       entityType: snakeCase(reqData.entityType) as TEntityTypeDict,
       entityId: reqData.entityId,
       assetId: reqData.assetId,

@@ -1,5 +1,7 @@
 import chroma from 'chroma-js';
 
+import { ColumnKindDict } from '@/features/circuit-nodes/types';
+
 import { adaptColorToBackground, backgroundIsDark } from './contrast';
 
 import type { ColumnValues } from '@/features/circuit-nodes/types';
@@ -204,10 +206,10 @@ export function buildColorMapping({
   overrides,
   background,
 }: BuildArgs): ColorMapping {
-  if (column.kind === 'categorical') {
+  if (column.kind === ColumnKindDict.Categorical) {
     return buildCategoricalColumn(property, column.library, column.indices, overrides, background);
   }
-  if (column.kind === 'numeric') {
+  if (column.kind === ColumnKindDict.Numeric) {
     const counts = countsWithin(column.values, NUMERIC_CATEGORICAL_MAX);
     return counts
       ? buildDiscreteKey(property, column.values, overrides, background, counts)

@@ -84,6 +84,8 @@ function markFilterPopup({ type, ePopup }: PostProcessPopupParams) {
   if (type === 'columnFilter') ePopup.classList.add(styles.filterPopup);
 }
 
+import { ColumnKindDict } from '@/features/circuit-nodes/types';
+
 import styles from '@/features/circuit-nodes/circuit-nodes-table.module.css';
 
 /**
@@ -474,9 +476,10 @@ function buildColumnDefs({
   nesting,
 }: BuildArgs): ColDef[] {
   const fileColumns = orderedColumns.map((c) => {
-    const isNumeric = c.kind === 'numeric';
+    const isNumeric = c.kind === ColumnKindDict.Numeric;
     const useSetFilter =
-      c.kind === 'categorical' && (c.library?.length ?? 0) < CATEGORICAL_SET_FILTER_MAX;
+      c.kind === ColumnKindDict.Categorical &&
+      (c.library?.length ?? 0) < CATEGORICAL_SET_FILTER_MAX;
     const preferred = PREFERRED_WIDTH_BY_NAME.get(c.name);
     const width = preferred ?? (isNumeric ? 100 : 120);
     if (nesting && c.name === NODE_ID_COLUMN) {

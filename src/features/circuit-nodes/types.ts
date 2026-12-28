@@ -135,9 +135,9 @@ export type OpenResponse = {
  * boundary instead of structured-cloning per-node values.
  */
 export type ColumnValues =
-  | { kind: 'numeric'; values: Float32Array | Float64Array | Uint32Array }
-  | { kind: 'categorical'; library: string[]; indices: Uint32Array }
-  | { kind: 'string'; values: string[] };
+  | { kind: typeof ColumnKindDict.Numeric; values: Float32Array | Float64Array | Uint32Array }
+  | { kind: typeof ColumnKindDict.Categorical; library: string[]; indices: Uint32Array }
+  | { kind: typeof ColumnKindDict.String; values: string[] };
 
 /**
  * A per-node column computed outside the node file, in node-index order: a
