@@ -4,6 +4,8 @@ import {
   RiCameraLine,
   RiCheckLine,
   RiFocus3Line,
+  RiFullscreenExitLine,
+  RiFullscreenLine,
   RiLoopRightLine,
   RiMoreLine,
   RiPauseLine,
@@ -68,9 +70,13 @@ function Action({
 export function BrainActions({
   actions: { recenter, lookFrom, capture, isSpinning, setSpinning },
   pictureName,
+  isFullScreen,
+  onFullScreenToggle,
 }: {
   actions: TBrainActions;
   pictureName: string;
+  isFullScreen: boolean;
+  onFullScreenToggle: () => void;
 }) {
   const { settings: background } = useBrainBackground();
   const [isSaved, setIsSaved] = useState(false);
@@ -96,7 +102,7 @@ export function BrainActions({
           variant="icon"
           data-testid="brain-actions"
           aria-label={isSaved ? 'Image saved' : 'Actions'}
-          className={cn(MENU_TRIGGER, 'w-10 px-0')}
+          className={cn(MENU_TRIGGER, 'w-12.5 px-0')}
         >
           {isSaved ? <RiCheckLine className="size-5" /> : <RiMoreLine className="size-5" />}
         </Button>
@@ -110,6 +116,12 @@ export function BrainActions({
           'z-[10000] w-52 bg-(--brain-pane)/45 p-2 text-(--brain-ink) transition-[opacity,scale] duration-150 ease-out starting:scale-[0.97] starting:opacity-0'
         )}
       >
+        <Action
+          title={isFullScreen ? 'Exit full screen' : 'Full screen'}
+          icon={isFullScreen ? RiFullscreenExitLine : RiFullscreenLine}
+          testId="atlas-full-screen"
+          onChoose={onFullScreenToggle}
+        />
         <Action
           title="Recenter"
           icon={RiFocus3Line}

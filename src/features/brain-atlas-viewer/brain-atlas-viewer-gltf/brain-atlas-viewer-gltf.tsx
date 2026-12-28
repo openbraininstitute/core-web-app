@@ -41,6 +41,8 @@ interface IBrainAtlasViewerGltfProps {
   compact?: boolean;
   covered?: IWorldView['covered'];
   isWorldOpen?: boolean;
+  isFullScreen?: boolean;
+  onFullScreenToggle?: () => void;
   onExplore?: () => void;
   onLoading(loading: boolean): void;
 }
@@ -55,6 +57,8 @@ export function BrainAtlasViewerGltf({
   compact = false,
   covered = UNCOVERED,
   isWorldOpen = false,
+  isFullScreen = false,
+  onFullScreenToggle,
   onExplore,
   onLoading,
 }: IBrainAtlasViewerGltfProps) {
@@ -168,12 +172,12 @@ export function BrainAtlasViewerGltf({
       {!compact && (
         <>
           <div
-            className="@container/controls pointer-events-none absolute top-3 left-3 z-20 flex items-start justify-between gap-3 pl-(--brain-corner) *:pointer-events-auto"
+            className="@container/controls pointer-events-none absolute top-3 left-3 z-20 flex items-start justify-between gap-3 *:pointer-events-auto"
             style={{ right: `calc(${isWorldOpen ? x * 100 : 0}% + 0.75rem)` }}
           >
             {tree && !(stored && isWorldOpen) && (
               <RegionSearch
-                root={tree}
+                tree={tree}
                 shapeless={shapeless}
                 selectedId={selectedId}
                 isTravelling={isTravelling}
@@ -182,14 +186,19 @@ export function BrainAtlasViewerGltf({
                   setPreviewId(null);
                   selectRegion(regionId);
                 }}
-                className="w-80 min-w-0 shrink"
+                className="w-96 min-w-0 shrink"
                 panelClassName={appearance.background.surface}
               />
             )}
             <div className="ml-auto flex shrink-0 gap-2">
               <BackgroundMenu />
               <ViewMenu metrics={metrics} />
-              <BrainActions actions={actions} pictureName={pictureName} />
+              <BrainActions
+                actions={actions}
+                pictureName={pictureName}
+                isFullScreen={isFullScreen}
+                onFullScreenToggle={() => onFullScreenToggle?.()}
+              />
             </div>
           </div>
           {shown && !isWorldOpen && (

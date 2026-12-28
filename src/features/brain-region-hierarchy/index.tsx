@@ -6,7 +6,6 @@ import { useRegionValues } from '@/features/brain-atlas-viewer/hooks/use-region-
 import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { RegionSearch } from '@/features/brain-region-hierarchy/components/region-search';
 import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
-import { normalizeBrainRegionName } from '@/features/brain-region-hierarchy/helpers';
 import { useWorkspaceHierarchyRegistry } from '@/features/brain-region-hierarchy/hooks';
 import { useHierarchyRuntimeMetadataQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
 import { useRetryFailedQueries } from '@/ui/hooks/use-retry-failed-queries';
@@ -24,7 +23,7 @@ export function BrainRegionHierarchy({
   isFloating = false,
 }: {
   onChoose?: (region: IBrainRegionHierarchy) => void;
-  /** A search box named after the region, which opens the tree over the page. */
+  /** A field named after the region, which opens the tree over the page. */
   isFloating?: boolean;
 }) {
   const {
@@ -41,7 +40,7 @@ export function BrainRegionHierarchy({
   });
   const retry = useRetryFailedQueries();
 
-  if (isFloating && loading) return <Skeleton className="h-9 w-full rounded-full" />;
+  if (isFloating && loading) return <Skeleton className="h-12.5 w-full rounded-full" />;
   if (isFloating && !tree?.children.length) return null;
 
   if (loading) {
@@ -76,21 +75,14 @@ export function BrainRegionHierarchy({
     onChoose?.(region);
   };
 
-  const search = {
-    root: tree,
-    shapeless,
-    selectedId: selectedBrainRegion?.id,
-    onChoose: choose,
-    className: SURFACE,
-  };
-  if (!isFloating) return <RegionSearch {...search} isInline />;
-
-  const isNamed = selectedBrainRegion && selectedBrainRegion.id !== tree.id;
   return (
     <RegionSearch
-      {...search}
-      placeholder={isNamed ? normalizeBrainRegionName(selectedBrainRegion.name) : undefined}
-      inputClassName={cn('h-9', isNamed && 'font-semibold placeholder:text-(--brain-ink)')}
+      tree={tree}
+      shapeless={shapeless}
+      selectedId={selectedBrainRegion?.id}
+      onChoose={choose}
+      isInline={!isFloating}
+      className={cn(SURFACE, isFloating && 'bg-white not-focus-within:hover:bg-gray-100')}
       panelClassName={SURFACE}
     />
   );

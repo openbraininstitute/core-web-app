@@ -20,11 +20,11 @@ export function BackgroundMenu() {
   const { name, choose } = useBrainBackground();
   return (
     <GlassMenu
-      label={`Background: ${BACKGROUNDS[name].name}`}
-      name="Background"
+      title="Background"
+      name={BACKGROUNDS[name].name}
       swatch={SWATCHES[name]}
       testId="brain-background-menu"
-      labelClassName="@min-[52rem]/controls:inline"
+      labelClassName="@min-[44rem]/controls:flex"
       className="w-64"
     >
       <GlassMenuGroup id="brain-background-title" title="Background">

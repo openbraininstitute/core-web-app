@@ -1,6 +1,6 @@
 import { CheckOutlined, DownOutlined } from '@ant-design/icons';
 
-import { GLASS_PANEL } from '@/features/brain-atlas-viewer/constants';
+import { CONTROL_TITLE, CONTROL_VALUE, GLASS_PANEL } from '@/features/brain-atlas-viewer/constants';
 import { useBrainBackground } from '@/features/brain-atlas-viewer/hooks/use-brain-background';
 import { Button } from '@/ui/molecules/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
@@ -9,7 +9,7 @@ import { cn } from '@/utils/css-class';
 import type { ComponentProps, ReactNode } from 'react';
 
 export const MENU_TRIGGER =
-  'h-10 border border-(--brain-ink)/20 bg-(--brain-pane)/80 px-2.5 text-(--brain-ink) backdrop-blur-md active:scale-[0.97] hover:border-(--brain-ink)/40 focus-visible:border-(--brain-accent) focus-visible:ring-(--brain-accent)/40';
+  'h-12.5 border border-(--brain-ink)/20 bg-(--brain-pane)/80 px-3.5 text-(--brain-ink) backdrop-blur-md active:scale-[0.97] hover:border-(--brain-ink)/40 focus-visible:border-(--brain-accent) focus-visible:ring-(--brain-accent)/40';
 
 function GlassMenuPanel({
   className,
@@ -32,7 +32,7 @@ function GlassMenuPanel({
 }
 
 export function GlassMenu({
-  label,
+  title,
   name,
   swatch,
   testId,
@@ -40,7 +40,7 @@ export function GlassMenu({
   className,
   children,
 }: {
-  label: string;
+  title: string;
   name: string;
   swatch: string;
   testId: string;
@@ -56,15 +56,19 @@ export function GlassMenu({
           rounded
           variant="icon"
           data-testid={testId}
-          aria-label={label}
-          className={MENU_TRIGGER}
+          aria-label={`${title}: ${name}`}
+          title={`${title}: ${name}`}
+          className={cn(MENU_TRIGGER, 'gap-2.5')}
         >
           <span
             aria-hidden
-            className="size-5 rounded-full border border-(--brain-ink)/30"
+            className="size-6 shrink-0 rounded-full border border-(--brain-ink)/30"
             style={{ background: swatch }}
           />
-          <span className={cn('hidden', labelClassName)}>{name}</span>
+          <span className={cn('hidden flex-col items-start', labelClassName)}>
+            <span className={CONTROL_TITLE}>{title}</span>
+            <span className={CONTROL_VALUE}>{name}</span>
+          </span>
           <DownOutlined className="text-xs" />
         </Button>
       </PopoverTrigger>

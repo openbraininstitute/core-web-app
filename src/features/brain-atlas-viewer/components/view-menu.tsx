@@ -13,6 +13,8 @@ import { useBrainLook } from '@/features/brain-atlas-viewer/hooks/use-brain-look
 
 import type { TBrainLook, TRegionMetric } from '@/features/brain-atlas-viewer/types';
 
+const TITLE = 'Brain style';
+
 const SWATCHES: Record<TBrainLook, string> = {
   [BrainLook.Calm]: 'linear-gradient(135deg,#a9d3ee,#3a84db 55%,#174a86)',
   [BrainLook.Atlas]: 'linear-gradient(135deg,#5fb3b3,#0e5f6b)',
@@ -28,13 +30,13 @@ export function ViewMenu({ metrics }: { metrics: TRegionMetric[] }) {
 
   return (
     <GlassMenu
-      label={`View: ${LOOKS[look].name}`}
+      title={TITLE}
       name={LOOKS[look].name}
       swatch={SWATCHES[look]}
       testId="brain-view-menu"
-      labelClassName="@min-[38rem]/controls:inline"
+      labelClassName="@min-[34rem]/controls:flex"
     >
-      <GlassMenuGroup id="brain-look-title" title="Style">
+      <GlassMenuGroup id="brain-look-title" title={TITLE}>
         {Object.values(BrainLook).map((one) => (
           <GlassMenuChoice
             key={one}

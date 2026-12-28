@@ -13,7 +13,6 @@ import { AllSpeciesAtlasGrid } from '@/features/brain-atlas-viewer/all-species/a
 import { BrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/brain-atlas-viewer-gltf';
 import { NoBrain } from '@/features/brain-atlas-viewer/components/no-brain';
 import { UNCOVERED } from '@/features/brain-atlas-viewer/constants';
-import { FullScreen } from '@/features/brain-atlas-viewer/full-screen';
 import { useRegionWorld } from '@/features/brain-atlas-viewer/hooks/use-region-world';
 import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
 import {
@@ -81,6 +80,7 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
     <ErrorBoundary
       resetKeys={[workspaceHierarchyId]}
       onReset={resetQueries}
+      onError={() => setIsFullScreen(false)}
       fallbackRender={({ resetErrorBoundary }) =>
         picture ? (
           <div className="flex h-full items-center justify-center p-8">{picture}</div>
@@ -103,6 +103,8 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
         className="h-full w-full"
         covered={covered}
         isWorldOpen={world.isOpen}
+        isFullScreen={isFullScreen}
+        onFullScreenToggle={handleFullScreenToggle}
         onExplore={world.open}
         onLoading={setIsLoading}
       />
@@ -137,14 +139,8 @@ function FocusedAtlasViewer({ children }: { children?: ReactNode }) {
       )}
     >
       <div
-        className={cn(
-          'relative min-h-0 w-full [--brain-corner:2.5rem]',
-          hasChart ? 'h-1/2 lg:h-full lg:flex-2' : 'h-full'
-        )}
+        className={cn('relative min-h-0 w-full', hasChart ? 'h-1/2 lg:h-full lg:flex-2' : 'h-full')}
       >
-        <div className="absolute top-4 left-3 z-50">
-          <FullScreen isFullScreen={isFullScreen} onToggle={handleFullScreenToggle} />
-        </div>
         {atlasViewer}
       </div>
       {hasChart && (

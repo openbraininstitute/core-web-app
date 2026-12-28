@@ -16,14 +16,18 @@ import { EntityLinkCount } from '@/ui/segments/explore/entity-link-count';
 import { getEntityTypeFromUrlOnEntityScope } from '@/ui/segments/explore/helpers';
 import { MiniAtlas } from '@/ui/segments/explore/mini-atlas';
 import { UploadDataButton } from '@/ui/segments/explore/upload-data-button';
+import { cn } from '@/utils/css-class';
 
 const ALONE = {
   container: 'ml-0 px-1 w-full pb-1',
   selector: `border-transparent bg-white ${CARD_EDGE_CLASS}`,
 };
+/** In one row with the controls over the brain. */
+const BESIDE_BRAIN = { ...ALONE, container: cn(ALONE.container, 'pt-3') };
 const IN_CARD = {
   container: 'ml-0 w-full',
-  selector: 'rounded-none rounded-b-3xl border-transparent bg-white',
+  selector:
+    'border-primary-9/20 bg-white hover:border-primary-9/40 has-focus-visible:border-primary-7',
 };
 
 /** The menu of a host with no brain on its page, so the regions open in the menu itself. */
@@ -53,7 +57,7 @@ function DataMenu() {
       {isTableShowing ? (
         <MiniAtlas>{(inCard) => <SpeciesBanner classNames={inCard ? IN_CARD : ALONE} />}</MiniAtlas>
       ) : (
-        <SpeciesBanner classNames={ALONE} />
+        <SpeciesBanner classNames={BESIDE_BRAIN} />
       )}
       <EntityLinkCount />
       {!isTableShowing && <UploadDataButton className="shrink-0 px-1 pt-2" />}

@@ -95,7 +95,7 @@ export function searchRegions(root: ITreeRegion, text: string): IRegionsFound | 
   };
   visit(root);
   const best = found[0]?.id;
-  for (const id of pathTo(root, best)?.slice(0, -1) ?? []) open.add(id);
+  for (const { id } of pathTo(root, best)?.slice(0, -1) ?? []) open.add(id);
   return { best, matches, parents, open };
 }
 
@@ -116,11 +116,11 @@ export function regionsShown(
   ];
 }
 
-export function pathTo(region: ITreeRegion, id?: string): string[] | null {
-  if (region.id === id) return [region.id];
+export function pathTo(region: ITreeRegion, id?: string): ITreeRegion[] | null {
+  if (region.id === id) return [region];
   for (const child of region.children) {
     const path = pathTo(child, id);
-    if (path) return [region.id, ...path];
+    if (path) return [region, ...path];
   }
   return null;
 }

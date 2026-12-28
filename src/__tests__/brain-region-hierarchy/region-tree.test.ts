@@ -100,7 +100,7 @@ describe('the tree while searching', () => {
 
 describe('pathTo', () => {
   it('names every region on the way, or nothing', () => {
-    expect(pathTo(root, 'fusiform gyrus')).toEqual([
+    expect(pathTo(root, 'fusiform gyrus')?.map(({ name }) => name)).toEqual([
       'root',
       'cerebral cortex',
       'temporal lobe',

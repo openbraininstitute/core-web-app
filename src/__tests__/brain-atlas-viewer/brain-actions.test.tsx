@@ -13,7 +13,9 @@ import { CANVAS_DARK, CANVAS_LIGHT } from '@/features/scan-config/components/col
 
 import type { TBrainActions } from '@/features/brain-atlas-viewer/types';
 
-const show = (changes: Partial<TBrainActions> = {}) => {
+const onFullScreenToggle = vi.fn();
+
+const show = (changes: Partial<TBrainActions> = {}, isFullScreen = false) => {
   const actions: TBrainActions = {
     recenter: vi.fn(),
     lookFrom: vi.fn(),
@@ -22,7 +24,14 @@ const show = (changes: Partial<TBrainActions> = {}) => {
     setSpinning: vi.fn(),
     ...changes,
   };
-  render(<BrainActions actions={actions} pictureName="Mus musculus Thalamus" />);
+  render(
+    <BrainActions
+      actions={actions}
+      pictureName="Mus musculus Thalamus"
+      isFullScreen={isFullScreen}
+      onFullScreenToggle={onFullScreenToggle}
+    />
+  );
   fireEvent.keyDown(screen.getByRole('button', { name: 'Actions' }), { key: 'Enter' });
   return actions;
 };
@@ -34,6 +43,7 @@ describe('BrainActions', () => {
     show();
     const items = screen.getAllByRole('menuitem');
     expect(items.map(({ textContent }) => textContent)).toEqual([
+      'Full screen',
       'Recenter',
       'Capture image',
       'Rotate',
@@ -42,6 +52,16 @@ describe('BrainActions', () => {
       'Top view',
     ]);
     expect(items.every((item) => item.querySelector('svg'))).toBe(true);
+  });
+
+  it.each([
+    { isFullScreen: false, name: 'Full screen' },
+    { isFullScreen: true, name: 'Exit full screen' },
+  ])('offers "$name"', ({ isFullScreen, name }) => {
+    onFullScreenToggle.mockClear();
+    show({}, isFullScreen);
+    fireEvent.click(screen.getByRole('menuitem', { name }));
+    expect(onFullScreenToggle).toHaveBeenCalledOnce();
   });
 
   it('recenters the camera', () => {

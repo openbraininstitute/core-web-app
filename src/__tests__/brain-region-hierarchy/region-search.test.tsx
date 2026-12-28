@@ -22,7 +22,7 @@ const root = region('root', 'root', [
 ]);
 
 const spies = { onChoose: vi.fn(), onPreview: vi.fn() };
-const box = () => screen.getByRole('combobox', { name: 'Find a brain region' });
+const box = () => screen.getByRole('combobox', { name: 'Brain region' });
 const names = () => screen.getAllByRole('treeitem').map((item) => item.getAttribute('aria-label'));
 const type = (value: string) => fireEvent.change(box(), { target: { value } });
 const press = (key: string) => fireEvent.keyDown(box(), { key });
@@ -36,14 +36,26 @@ describe('RegionSearch', () => {
     spies.onChoose.mockClear();
     spies.onPreview.mockClear();
     Element.prototype.scrollIntoView = vi.fn();
-    render(<RegionSearch root={root} shapeless={new Set(['OL'])} selectedId="TL" {...spies} />);
+    render(<RegionSearch tree={root} shapeless={new Set(['OL'])} selectedId="TL" {...spies} />);
+  });
+
+  it('names the region shown, until something is typed', () => {
+    expect(box()).toHaveValue('Temporal lobe');
+    act(() => box().focus());
+    expect(box()).toHaveValue('Temporal lobe');
+    type('');
+    expect(box()).toHaveValue('');
+    type('thal');
+    expect(box()).toHaveValue('thal');
+    act(() => box().blur());
+    expect(box()).toHaveValue('Temporal lobe');
   });
 
   it('opens the tree on a click, down to the region shown', () => {
     expect(screen.queryByRole('tree')).not.toBeInTheDocument();
     act(() => box().focus());
     expect(names()).toEqual([
-      'Root',
+      'Whole brain',
       'Cerebral cortex',
       'Temporal lobe',
       'Fusiform gyrus',
@@ -59,7 +71,7 @@ describe('RegionSearch', () => {
   it('keeps and marks what matches, typing mistakes included', () => {
     act(() => box().focus());
     type('fusifrom');
-    expect(names()).toEqual(['Root', 'Cerebral cortex', 'Temporal lobe', 'Fusiform gyrus']);
+    expect(names()).toEqual(['Whole brain', 'Cerebral cortex', 'Temporal lobe', 'Fusiform gyrus']);
     const found = screen.getByRole('treeitem', { name: 'Fusiform gyrus' });
     expect(found.querySelector('mark')).toHaveTextContent('Fusiform');
     expect(activeName()).toBe('Fusiform gyrus');
@@ -102,7 +114,7 @@ describe('RegionSearch', () => {
     act(() => box().focus());
     const cortex = screen.getByRole('treeitem', { name: 'Cerebral cortex' });
     fireEvent.click(within(cortex).getByRole('button', { name: 'Close Cerebral cortex' }));
-    expect(names()).toEqual(['Root', 'Cerebral cortex', 'Thalamus']);
+    expect(names()).toEqual(['Whole brain', 'Cerebral cortex', 'Thalamus']);
     expect(spies.onChoose).not.toHaveBeenCalled();
   });
 
@@ -111,7 +123,7 @@ describe('RegionSearch', () => {
     type('thal');
     press('Escape');
     expect(screen.queryByRole('tree')).not.toBeInTheDocument();
-    expect(box()).toHaveValue('');
+    expect(box()).toHaveValue('Temporal lobe');
     expect(spies.onPreview).toHaveBeenLastCalledWith(null);
     expect(spies.onChoose).not.toHaveBeenCalled();
   });

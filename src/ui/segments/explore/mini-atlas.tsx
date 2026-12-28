@@ -35,6 +35,7 @@ import type { TSpeciesRuntimeHierarchy } from '@/features/brain-atlas-viewer/all
 
 /** The card holding the atlas and the selector under it, edged like the entity selector. */
 const CARD_CLASS = cn('mx-1 mb-1 shrink-0 rounded-3xl', CARD_EDGE_CLASS);
+const FIELDS_CLASS = 'flex flex-col gap-2 rounded-b-3xl bg-white p-2';
 const ATLAS_BOX_CLASS =
   'relative h-40 shrink-0 overflow-hidden rounded-t-3xl [@media(max-height:760px)]:h-28';
 
@@ -174,7 +175,7 @@ export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactN
           </ErrorBoundary>
           <AtlasExpandLink href={atlasHref} />
         </div>
-        {children?.(true)}
+        <div className={FIELDS_CLASS}>{children?.(true)}</div>
       </div>
     );
   }
@@ -230,10 +231,10 @@ export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactN
           <AtlasExpandLink href={atlasHref} />
         </div>
       </AtlasMorph>
-      <div className="bg-white px-2 pt-2 empty:hidden">
+      <div className={FIELDS_CLASS}>
+        {children?.(true)}
         <BrainRegionHierarchy isFloating />
       </div>
-      {children?.(true)}
     </div>
   );
 }
