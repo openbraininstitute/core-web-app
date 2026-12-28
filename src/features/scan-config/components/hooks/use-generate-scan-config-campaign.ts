@@ -3,6 +3,7 @@ import { isEqual, isString, pick } from 'es-toolkit/compat';
 
 import { generateScanConfigCampaign } from '@/api/one/scan-config';
 import { getTargetType } from '@/ui/segments/workflows/config';
+import { keyBuilder } from '@/ui/use-query-keys/workspace';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type {
@@ -64,6 +65,7 @@ export function useGenerateScanConfigCampaign({
           );
         },
       });
+      queryClient.invalidateQueries({ queryKey: keyBuilder.workflowActivities() });
       onSuccess?.(campaignId);
     },
     onError,
