@@ -112,10 +112,3 @@ export type ShowCaseProjectQueryType = {
   synaptomeTable: SynaptomeProps[];
   _updatedAt: string;
 };
-
-export type HeaderPublicProjectProps = {
-  title: string;
-  headerImage: string;
-};
-
-export type Sections = 'description' | 'notebooks' | 'artifacts';

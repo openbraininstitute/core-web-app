@@ -106,7 +106,6 @@ export type {
   TCellValue,
   TColumnPin,
   TFilterDescription,
-  TFilterOptionsKind,
   TFilterOptionsSource,
   TFreeEntryKind,
 } from './domain/column-model';
@@ -144,7 +143,6 @@ export type {
   TSortModel,
 } from './domain/sort-model';
 export type { IGridControllerOptions } from './grid-controller';
-export type { TOperatorId } from './operators/default-operators';
 export type {
   IOperatorDef,
   TFilterCommitMode,
@@ -153,9 +151,5 @@ export type {
 export type { IGridDataSource } from './ports/data-source';
 export type { IDetailProvider } from './ports/detail-provider';
 export type { IStatePersistence } from './ports/state-persistence';
-export type {
-  IGridState,
-  TGridAction,
-  TGridActionType,
-} from './state/grid-state';
+export type { IGridState, TGridAction } from './state/grid-state';
 export type { TUnsubscribe } from './state/grid-state-store';

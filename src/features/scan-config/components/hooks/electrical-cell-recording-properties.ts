@@ -28,10 +28,6 @@ export const electricalCellRecordingPropertiesSchema = z.object({
   AmplitudesByProtocol: z.record(z.string(), z.array(z.number())),
 });
 
-export type TElectricalCellRecordingProperties = z.infer<
-  typeof electricalCellRecordingPropertiesSchema
->;
-
 export function parseElectricalCellRecordingProperties(resp: unknown) {
   return electricalCellRecordingPropertiesSchema.parse(resp);
 }

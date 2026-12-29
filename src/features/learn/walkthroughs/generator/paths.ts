@@ -7,8 +7,6 @@ import { IMAGE_ROOT } from '../constants.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 
-/** The app's root folder, the one with `package.json` and `public/`. */
-export const ROOT = join(here, '../../../../..');
 /** The walkthroughs feature folder, `src/features/learn/walkthroughs/`. */
 export const WALKTHROUGHS_DIR = join(here, '..');
 /** The folder of the YAML spec files that authors write. */

@@ -210,47 +210,10 @@ export function getFileExtension(
 }
 
 /**
- * gets the MIME type based on file extension
- */
-export function getMimeType(file: File, fileTypes: Array<IFileTypeConfig>): string | undefined {
-  const ext = getFileExtension(file, fileTypes);
-  const fileType = fileTypes.find((f) => ext === f.extension);
-  return fileType?.mimeType;
-}
-
-/**
  * gets the index of the current step
  */
 export function getCurrentStepIndex(steps: Array<{ key: string }>, activeStepKey: string): number {
   return steps.findIndex((step) => step.key === activeStepKey);
-}
-
-/**
- * gets the previous step key
- */
-export function getPreviousStepKey(
-  steps: Array<{ key: string }>,
-  activeStepKey: string
-): string | null {
-  const currentIndex = getCurrentStepIndex(steps, activeStepKey);
-  if (currentIndex > 0) {
-    return steps[currentIndex - 1].key;
-  }
-  return null;
-}
-
-/**
- * gets the next step key
- */
-export function getNextStepKey(
-  steps: Array<{ key: string }>,
-  activeStepKey: string
-): string | null {
-  const currentIndex = getCurrentStepIndex(steps, activeStepKey);
-  if (currentIndex < steps.length - 1) {
-    return steps[currentIndex + 1].key;
-  }
-  return null;
 }
 
 export const RequiredFieldMarker = <sup className="text-destructive">*</sup>;

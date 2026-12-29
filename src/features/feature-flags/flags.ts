@@ -79,10 +79,6 @@ export const flags = [
 
 export type FlagKey = (typeof flags)[number]['key'];
 
-export const hasVisibleFlags = flags.some((flag) =>
-  typeof flag.visible === 'boolean' ? flag.visible : flag.visible?.()
-);
-
 export type FeatureFlags = {
   [K in (typeof flags)[number] as K['key']]: K['defaultValue'];
 };

@@ -231,19 +231,6 @@ export function NeuroscienceIcon(props: TIconProps) {
   );
 }
 
-export function ElectrophysiologyIcon(props: TIconProps) {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
-      <path
-        {...LINE}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M1.6 9.4h3l1.5-6 2.3 10 1.6-5.4h4.4"
-      />
-    </svg>
-  );
-}
-
 export function ModellingIcon(props: TIconProps) {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
@@ -252,16 +239,6 @@ export function ModellingIcon(props: TIconProps) {
         strokeLinejoin="round"
         d="M8 1.8 13.4 4.9v6.2L8 14.2l-5.4-3.1V4.9L8 1.8ZM2.6 4.9 8 8l5.4-3.1M8 8v6.2"
       />
-    </svg>
-  );
-}
-
-export function PlatformIcon(props: TIconProps) {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" {...props}>
-      <rect {...LINE} x="1.8" y="2.6" width="12.4" height="10.8" rx="1.4" />
-      <path {...LINE} d="M1.8 5.6h12.4" />
-      <path {...LINE} strokeLinecap="round" d="M3.9 4.1h.01M5.5 4.1h.01" />
     </svg>
   );
 }

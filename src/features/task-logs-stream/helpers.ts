@@ -110,9 +110,6 @@ export function dedupeLogEntries({ entries }: { entries: ILogEntry[] }) {
   return deduped ?? entries;
 }
 
-export const STREAM_NOT_FOUND_ERROR_CODE = 'NOT_FOUND';
-export const STREAM_GENERIC_ERROR_CODE = 'GENERIC_ERROR';
-
 export class StreamHttpError extends Error {
   status: number;
   errorCode?: string;
@@ -131,41 +128,6 @@ export class StreamHttpError extends Error {
     this.name = 'StreamHttpError';
     this.status = status;
     this.errorCode = errorCode;
-  }
-}
-
-/**
- * 404 NOT_FOUND — the backend already retried internally for ~10s.
- * The stream genuinely doesn't exist; don't retry further.
- */
-export function isStreamNotFoundError({ error }: { error: unknown }): boolean {
-  return (
-    error instanceof StreamHttpError &&
-    error.status === 404 &&
-    error.errorCode === STREAM_NOT_FOUND_ERROR_CODE
-  );
-}
-
-/**
- * 502 GENERIC_ERROR — upstream launch-system returned an unexpected error.
- * The frontend can retry a few times with backoff.
- */
-export function isStreamGenericError({ error }: { error: unknown }): boolean {
-  return (
-    error instanceof StreamHttpError &&
-    error.status === 502 &&
-    error.errorCode === STREAM_GENERIC_ERROR_CODE
-  );
-}
-
-export function formatConfigurationValue({ value }: { value: unknown }) {
-  if (value === null || value === undefined) return '—';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  try {
-    return JSON.stringify(value, null, 2);
-  } catch {
-    return String(value);
   }
 }
 

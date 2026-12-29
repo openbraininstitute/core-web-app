@@ -1,23 +1,7 @@
 import type { PlotData } from '@/services/bluenaas-single-cell/types';
-import type { ApiError } from './common';
-
-export enum SimulationTypeNames {
-  SYNAPTOME_SIMULATION = 'synaptome-simulation',
-  SINGLE_NEURON_SIMULATION = 'single-neuron-simulation',
-}
 
 export type StimulusType = 'current_clamp' | 'voltage_clamp' | 'conductance';
 export type StimulusModule = 'ap_waveform' | 'idrest' | 'iv' | 'fire_pattern';
-
-export type StimulusTypeOption = {
-  label: string;
-  value: StimulusType;
-};
-
-export type StimulusDropdownInfo = {
-  name: string;
-  value: string;
-};
 
 export type SynaptomeConfig = SynapseConfig[];
 export interface CurrentInjectionSimulationConfig {
@@ -41,13 +25,6 @@ export type RecordLocation = {
   offset: number;
   record_currents: boolean;
 };
-
-export interface SimulationConfiguration {
-  record_from: RecordLocation[];
-  current_injection: CurrentInjectionSimulationConfig[];
-  conditions: SimulationExperimentalSetup;
-  synapses?: SynaptomeConfig;
-}
 
 export type SynapseConfig = {
   id: string;
@@ -116,8 +93,4 @@ export type SimulationStreamData = {
   y: Array<number>;
   variable_name?: string;
   unit?: string;
-};
-
-export const isBluenaasError = (obj: Object): obj is ApiError => {
-  return 'details' in obj && 'message' in obj && 'error_code' in obj;
 };

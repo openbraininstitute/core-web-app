@@ -158,13 +158,6 @@ export interface IJobRead {
   [key: string]: unknown;
 }
 
-export const ViewerTabDict = {
-  Configuration: 'configuration',
-  Logs: 'logs',
-} as const;
-
-export type TViewerTab = (typeof ViewerTabDict)[keyof typeof ViewerTabDict];
-
 export interface ITaskLogsDataState extends ITaskLogsStreamState {
   configuration: Omit<IJobRead, 'logs'> | null;
 }

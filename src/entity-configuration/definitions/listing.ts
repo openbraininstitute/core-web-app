@@ -20,7 +20,6 @@ import type { TWorkspaceScope, TWorkspaceSection } from '@/constants';
 import type { EntityCoreFields } from '@/entity-configuration/definitions/fields-defs/enums';
 import type { ViewDefinitionConfig } from '@/entity-configuration/definitions/view-defs/types';
 import type { IWorkspaceSpecies } from '@/features/brain-region-hierarchy/types';
-import type { WorkspaceContext } from '@/types/common';
 
 export function buildFieldListingContext({
   dataType,
@@ -67,17 +66,6 @@ export interface IResolvedFieldPresentation {
 export function isFieldListedInFilterPanel(presentation: IResolvedFieldPresentation): boolean {
   if (presentation.hideInFilterPanel) return false;
   return presentation.filterAvailable || presentation.columnAvailable;
-}
-
-/**
- * determines whether a field is listed as a column eye toggle in the filter panel
- *
- * a field is listed as a column eye toggle in the filter panel if:
- * - it is available as a column eye toggle
- * - it is not hidden in the filter panel
- */
-export function isColumnToggleInFilterPanel(presentation: IResolvedFieldPresentation): boolean {
-  return presentation.columnAvailable && !presentation.hideInFilterPanel;
 }
 
 /**
@@ -282,42 +270,6 @@ export function resolveFieldListing(
       field.defaultConstraint,
     optionsSource: field.presentation?.filter?.options ?? resolveLegacyOptions(field),
   };
-}
-
-/**
- * resolves concrete filter option items from an options source
- *
- * - static sources return their items directly
- * - resolver sources are executed with the current field API context
- *
- * @example
- * ```ts
- * await resolveFilterOptions(
- *   {
- *     kind: 'resolver',
- *     resolve: ({ context }) => [
- *       { label: context.section ?? 'Unknown', value: context.section ?? 'unknown' },
- *     ],
- *   },
- *   {
- *     dataType: 'universal_cell_morphology',
- *     section: 'build',
- *   }
- * )
- * ```
- */
-export async function resolveFilterOptions(
-  optionsSource: TFilterOptionsSource | undefined,
-  context: TFieldApiContext,
-  workspace?: WorkspaceContext
-): Promise<IFilterOptionItem[]> {
-  if (!optionsSource) return [];
-
-  if (optionsSource.kind === FilterOptionsSourceKind.Static) {
-    return optionsSource.items;
-  }
-
-  return (await optionsSource.resolve({ context, workspace })) ?? [];
 }
 
 /**

@@ -1,35 +1,7 @@
-import range from 'es-toolkit/compat/range';
 import round from 'es-toolkit/compat/round';
 
-import {
-  type NeuronLocation,
-  NeuronLocationOriginDict,
-} from '@/ui/segments/workflows/simulate/single-neuron/shared/types';
-
-import type { TSingleNeuronSynaptomeConfiguration } from '@/api/entitycore/types/entities/single-neuron-synaptome';
 import type { SynapseType } from '@/components/neuron-viewer/hooks/events';
-import type {
-  CurrentInjectionSimulationConfig,
-  ProtocolDetails,
-  SimulationExperimentalSetup,
-  StimulusConfig,
-  StimulusDropdownInfo,
-  StimulusModule,
-  StimulusTypeOption,
-  SynapseConfig,
-} from '@/types/small-scale-simulator/single-neuron';
-
-export const stimulusTypeParams: StimulusDropdownInfo & {
-  options: StimulusTypeOption[];
-} = {
-  name: 'Type',
-  value: 'current_clamp',
-  options: [
-    { label: 'Current clamp', value: 'current_clamp' },
-    // { label: 'Voltage clamp', value: 'voltage_clamp' },
-    // { label: 'Conductance', value: 'conductance' },
-  ],
-};
+import type { ProtocolDetails, StimulusModule } from '@/types/small-scale-simulator/single-neuron';
 
 // These  values are based on discussions in this ticket - https://bbpteam.epfl.ch/project/issues/browse/BBPP134-2099
 // The default value for `step` is reduced for some protocols to reduce the number of simulation processes.
@@ -124,59 +96,11 @@ export const PROTOCOL_DETAILS: Record<StimulusModule, ProtocolDetails> = {
   },
 };
 
-const DEFAULT_SECTION = 'soma[0]';
-
-export const DEFAULT_RECORDING_LOCATION: NeuronLocation = {
-  section: DEFAULT_SECTION,
-  offset: 0.5,
-  record_currents: false,
-  origin: NeuronLocationOriginDict.recording,
-};
-
-export const DEFAULT_SIMULATION_EXPERIMENTAL_SETUP: SimulationExperimentalSetup = {
-  celsius: 34,
-  vinit: -80,
-  hypamp: 0,
-  max_time: 2000,
-  time_step: 0.05,
-  seed: 100,
-};
-
 export const DEFAULT_PROTOCOL = 'idrest';
-
-export const DEFAULT_STIMULUS_CONFIG: StimulusConfig = {
-  stimulus_type: 'current_clamp',
-  stimulus_protocol: DEFAULT_PROTOCOL,
-  amplitudes: [40, 80, 120],
-};
-
-export const DEFAULT_CURRENT_INJECTION_CONFIG: CurrentInjectionSimulationConfig = {
-  id: 0,
-  config_id: crypto.randomUUID(),
-  inject_to: DEFAULT_SECTION,
-  stimulus: DEFAULT_STIMULUS_CONFIG,
-};
 
 export const SYNAPSE_CODE_TO_TYPE: Record<number, SynapseType> = {
   110: 'excitatory',
   10: 'inhibitory',
-};
-
-export const getDefaultSynapseConfig = (
-  synapsePlacementConfig?: Array<TSingleNeuronSynaptomeConfiguration>
-): SynapseConfig | null => {
-  if (synapsePlacementConfig) {
-    return {
-      id: synapsePlacementConfig[0].id,
-      config_id: crypto.randomUUID(),
-      color: synapsePlacementConfig[0].color,
-      delay: 100,
-      duration: 2000,
-      frequency: 20,
-      weight_scalar: 1,
-    };
-  }
-  return null;
 };
 
 export const SIMULATION_COLORS = [
@@ -202,27 +126,6 @@ export const SIMULATION_COLORS = [
 
 export function getSimulationColor(index: number) {
   return SIMULATION_COLORS[index % SIMULATION_COLORS.length];
-}
-
-// Each amperage starts a new simulation process in the server. To limit resource consumption, we put a maximum threshold on number of amperages a simulation can have.
-export const MAX_AMPERAGE_STEPS = 15;
-
-export function calculateRangeOutput(start: number, end: number, step: number) {
-  if (step <= 0) return [];
-  if (start === end) return [start];
-
-  let values: number[];
-
-  if (step === 1) {
-    values = [(start + end) / 2];
-  } else if (step === 2) {
-    values = [start, end];
-  } else {
-    const steps = (end - start) / (step - 1);
-    values = [...range(start, end, steps), end];
-  }
-
-  return values.map((v) => roundToSignificantFigures(v, 4));
 }
 
 export function roundToSignificantFigures(num: number, sigFigs: number) {

@@ -75,9 +75,6 @@ export const WorkflowConfigureOutcomeDict = {
   Blocked: 'blocked',
 } as const;
 
-export type TWorkflowConfigureOutcome =
-  (typeof WorkflowConfigureOutcomeDict)[keyof typeof WorkflowConfigureOutcomeDict];
-
 /** `blocked` carries the same reason the picker tooltips show, so callers can say why. */
 export type TWorkflowConfigureHrefResult =
   | { outcome: typeof WorkflowConfigureOutcomeDict.Resolved; href: string }

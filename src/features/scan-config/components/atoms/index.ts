@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { isEqual } from 'es-toolkit/compat';
 import { atom } from 'jotai';
-import { atomWithRefresh } from 'jotai/utils';
 import { match } from 'ts-pattern';
 
 import { getCellMorphology, getEmCellMesh, getMEModel } from '@/api/entitycore/queries';
@@ -12,17 +11,11 @@ import { getEntity } from '@/api/entitycore/queries/general/entity';
 import { getCircuit } from '@/api/entitycore/queries/model/circuit';
 import { getEModel } from '@/api/entitycore/queries/model/e-model';
 import { getIonChannelModel } from '@/api/entitycore/queries/model/ion-channel-model';
-import { getSimulations } from '@/api/entitycore/queries/simulation/campaign/simulation';
 import { getSimulationExecutions } from '@/api/entitycore/queries/simulation/campaign/simulation-execution';
 import { getSimulationResult } from '@/api/entitycore/queries/simulation/campaign/simulation-result';
 import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
-import { ActivityStatus } from '@/api/entitycore/types/shared/activity';
-import { listExecutions } from '@/entity-configuration/domain/simulation';
-import { hasSimConfigAsset } from '@/entity-configuration/domain/simulation/utils';
-import { getLatestSimExecStatus } from '@/features/scan-config/components/utils';
 import { keyBuilder } from '@/ui/use-query-keys/data';
-import { atomFamilyWithExpiration, readAtomFamilyWithExpiration } from '@/util/atoms';
-import { fetchAllPaginatedData } from '@/utils/pagination';
+import { readAtomFamilyWithExpiration } from '@/util/atoms';
 
 import type {
   ICellMorphology,
@@ -36,9 +29,7 @@ import type { IEModel } from '@/api/entitycore/types/entities/e-model';
 import type { IEMCellMesh } from '@/api/entitycore/types/entities/em-cell-mesh';
 import type { IExecutionActivity } from '@/api/entitycore/types/entities/execution';
 import type { IonChannelModel } from '@/api/entitycore/types/entities/ion-channel';
-import type { ISimulation } from '@/api/entitycore/types/entities/simulation';
 import type { ISimulationResult } from '@/api/entitycore/types/entities/simulation-result';
-import type { SimExecStatusMap } from '@/features/scan-config/types';
 import type { WorkspaceContext } from '@/types/common';
 import type { Nullish } from '@/utils/type';
 
@@ -55,101 +46,6 @@ const simExecBySimIdAtomFamily = readAtomFamilyWithExpiration(
     }),
   {
     ttl: 120000, // 2 minutes
-    areEqual: isEqual,
-  }
-);
-
-export const simExecRemoteStatusMapAtomFamily = atomFamilyWithExpiration(
-  ({ campaignId, context }: { campaignId: string; context: WorkspaceContext }) =>
-    atomWithRefresh<Promise<SimExecStatusMap>>(async (get) => {
-      const simulationsAtom = simulationsByCampaignIdAtomFamily({
-        campaignId,
-        context,
-      });
-      const simulations = await get(simulationsAtom);
-      const simulationIds = simulations.map((s) => s.id);
-
-      const simExecutions = await listExecutions({
-        context,
-        simulationIds,
-      });
-
-      const executionsGrouped = simExecutions.reduce<Map<string, IExecutionActivity[]>>(
-        (map, exec) => map.set(exec.used[0].id, [...(map.get(exec.used[0].id) ?? []), exec]),
-        new Map()
-      );
-
-      Array.from(executionsGrouped.values()).forEach(
-        (executions) =>
-          void executions.sort((a, b) => b.creation_date.localeCompare(a.creation_date))
-      );
-
-      return Array.from(executionsGrouped.keys()).reduce((map, simId) => {
-        const latestExecution = executionsGrouped.get(simId)?.[0];
-        return latestExecution ? map.set(simId, latestExecution.status) : map;
-      }, new Map());
-    }),
-  {
-    ttl: 120000, // 2 minutes
-    areEqual: isEqual,
-  }
-);
-
-type SimExecStatusMapAtomFamilyArg = {
-  campaignId: string;
-  context: WorkspaceContext;
-};
-
-export const simExecStatusMapAtomFamily = atomFamilyWithExpiration(
-  ({ campaignId, context }: SimExecStatusMapAtomFamilyArg) => {
-    const simExecRemoteStatusMapAtom = simExecRemoteStatusMapAtomFamily({
-      campaignId,
-      context,
-    });
-
-    const localStatusMapAtom = atom<SimExecStatusMap>(new Map());
-
-    return atom<Promise<SimExecStatusMap>, [string, ActivityStatus], void>(
-      async (get) => {
-        const simulationsAtom = simulationsByCampaignIdAtomFamily({
-          campaignId,
-          context,
-        });
-        const simulations = await get(simulationsAtom);
-
-        const remoteStatusMap = await get(simExecRemoteStatusMapAtom);
-        const localStatusMap = get(localStatusMapAtom);
-
-        const statusMap = simulations.reduce((map, sim) => {
-          const remoteStatus = remoteStatusMap.get(sim.id);
-          const localStatus = localStatusMap.get(sim.id);
-
-          // Simple validity check: if there is no sonata sim config asset we set error status.
-          if (!hasSimConfigAsset(sim)) {
-            return map.set(sim.id, ActivityStatus.ERROR);
-          }
-
-          // If both statuses are set we take the latest possible one,
-          // because the status change in a particular sequence.
-          // See definition of getLatestSimExecStatus
-          const status =
-            remoteStatus && localStatus
-              ? getLatestSimExecStatus(remoteStatus, localStatus)
-              : (localStatus ?? remoteStatus ?? ActivityStatus.CREATED);
-
-          return map.set(sim.id, status);
-        }, new Map());
-
-        return statusMap;
-      },
-      (get, set, simId, status) => {
-        const newStatusMap = new Map(get(localStatusMapAtom)).set(simId, status as ActivityStatus);
-        set(localStatusMapAtom, newStatusMap);
-      }
-    );
-  },
-  {
-    ttl: 2 * 60 * 1000, // 2 minutes
     areEqual: isEqual,
   }
 );
@@ -179,36 +75,6 @@ export const simResultBySimIdAtomFamily = readAtomFamilyWithExpiration(
         id: execution.generated[0].id,
         context,
       });
-    }),
-  {
-    ttl: 120000, // 2 minutes
-    areEqual: isEqual,
-  }
-);
-
-export const simulationsByCampaignIdAtomFamily = readAtomFamilyWithExpiration(
-  ({ campaignId, context }: { campaignId: string; context: WorkspaceContext }) =>
-    atom<Promise<ISimulation[]>>(async () => {
-      const filters = { simulation_campaign_id: campaignId };
-      const simulations = await fetchAllPaginatedData<ISimulation>({
-        fn: async (page, pageSize) => {
-          const res = await getSimulations({
-            filters: { ...filters, page, page_size: pageSize },
-            context,
-          });
-          return { data: res.data || [] };
-        },
-        pageSize: 100,
-      });
-
-      // To correctly sort simulations by name which might contain a simulation index.
-      const collator = new Intl.Collator(undefined, {
-        numeric: true,
-        sensitivity: 'base',
-      });
-      const sortedSimulations = simulations.sort((a, b) => collator.compare(a.name, b.name));
-
-      return sortedSimulations;
     }),
   {
     ttl: 120000, // 2 minutes

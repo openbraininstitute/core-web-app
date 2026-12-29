@@ -26,9 +26,6 @@ export const RewriteBlockReferencesModeDict = {
   Rename: 'rename',
 } as const;
 
-export type TRewriteBlockReferencesModeDict =
-  (typeof RewriteBlockReferencesModeDict)[keyof typeof RewriteBlockReferencesModeDict];
-
 export type RewriteBlockReferencesMode =
   | { type: typeof RewriteBlockReferencesModeDict.Clear }
   | { type: typeof RewriteBlockReferencesModeDict.Rename; to: string };

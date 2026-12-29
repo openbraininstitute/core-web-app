@@ -1,5 +1,4 @@
 import { keyBy } from 'es-toolkit/compat';
-import { atom } from 'jotai';
 import { atomWithReset } from 'jotai/utils';
 
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
@@ -21,7 +20,6 @@ export type TCircuitRepresentationView =
 export const CIRCUIT_VIEW_FACTOR = 'circuitView';
 
 export const circuitRepresentationViewAtom = atomWithReset<TCircuitRepresentationView>('hierarchy');
-export const resetFilterSignalAtom = atom(0);
 
 export interface HierarchyOutputNode extends Omit<HierarchyNode, 'children'>, ICircuit {
   sub_circuits: HierarchyOutputNode[];

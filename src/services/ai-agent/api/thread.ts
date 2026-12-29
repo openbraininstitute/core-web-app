@@ -34,27 +34,6 @@ function isThreadCreateResponse(data: unknown): data is ThreadCreateResponse {
   });
 }
 
-export async function serviceAiAgentThreadExists({
-  accessToken,
-  threadId,
-}: {
-  accessToken: string;
-  threadId: string;
-}): Promise<boolean> {
-  try {
-    const data = await fetchJSON({
-      method: 'GET',
-      accessToken,
-      path: `threads/${threadId}`,
-      typeGuard: isThreadResponse,
-    });
-    return data.id === threadId;
-  } catch (ex) {
-    logError(`Unable to check existence of thread "${threadId}":`, ex);
-    return false;
-  }
-}
-
 export async function serviceAiAgentThreadMessages({
   accessToken,
   threadId,
@@ -206,35 +185,6 @@ function isThreadSuggestTitleResponse(data: unknown): data is ThreadSuggestTitle
     return true;
   } catch (ex) {
     logError('Invalid response for serviceAiAgentThreadSuggestTitle!', ex);
-    return false;
-  }
-}
-
-export interface ThreadResponse {
-  id: string;
-  userId: string;
-  vlabId: string | null;
-  projectId: string | null;
-  title: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export function isThreadResponse(data: unknown): data is ThreadResponse {
-  try {
-    assertType(data, {
-      id: 'string',
-      userId: 'string',
-      vlabId: ['|', 'string', 'null'],
-      projectId: ['|', 'string', 'null'],
-      title: 'string',
-      createdAt: 'string',
-      updatedAt: 'string',
-    });
-    return true;
-  } catch (ex) {
-    logError('Unexpected return type when fetching a thread:', data);
-    logError(ex);
     return false;
   }
 }

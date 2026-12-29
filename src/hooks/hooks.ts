@@ -3,14 +3,9 @@
 import debounce from 'es-toolkit/compat/debounce';
 import { useAtomValue } from 'jotai';
 import { unwrap } from 'jotai/utils';
-import { usePathname } from 'next/navigation';
 import { type DependencyList, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import sessionAtom from '@/state/session';
-import { createLoadableAtom, LoadableState } from '@/utils/jotai-loadable';
-
 import type { Atom } from 'jotai/vanilla';
-import type { Loadable } from 'jotai/vanilla/utils/loadable';
 
 export function usePrevious<T>(value: T) {
   // The ref object is a generic container whose current property is mutable ...
@@ -22,27 +17,6 @@ export function usePrevious<T>(value: T) {
   }, [value]); // Only re-run if value changes
   // Return previous value (happens before update in useEffect above)
   return ref.current;
-}
-
-export function useLoadable<T, DT = T>(loadableAtom: Atom<Loadable<Promise<T>>>, defaultValue: DT) {
-  const loadableValue = useAtomValue(loadableAtom);
-  const [state, setState] = useState<T | DT>(defaultValue);
-
-  useEffect(() => {
-    if (loadableValue.state !== LoadableState.HasData || !loadableValue.data) return;
-
-    setState(loadableValue.data);
-  }, [loadableValue]);
-
-  return state;
-}
-
-export function useSessionAtomValue() {
-  return useAtomValue(sessionAtom);
-}
-
-export function useUnwrappedValue<T>(atom: Atom<T>) {
-  return useAtomValue(unwrap(atom));
 }
 
 /**
@@ -66,11 +40,6 @@ export function useLastTruthyValue<T>(atom: Atom<T>) {
   return lastTruthyValue;
 }
 
-export function useLoadableValue<T>(atom: Atom<T>) {
-  const loadableAtom = useMemo(() => createLoadableAtom(atom), [atom]);
-  return useAtomValue(loadableAtom);
-}
-
 /**
  * Debounces a value, publishing it only once it has held still for `delayMs`.
  *
@@ -84,12 +53,6 @@ export function useDebouncedValue<T>(value: T, delayMs: number): T {
     return () => window.clearTimeout(id);
   }, [value, delayMs]);
   return debounced;
-}
-
-export function useEnsuredPath() {
-  const path = usePathname();
-  if (!path) throw new Error('Invalid pathname');
-  return path;
 }
 
 type Function = (...args: any) => any;

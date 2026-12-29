@@ -41,8 +41,3 @@ export const resolveDataKey = ({
   }
   return dataKey;
 };
-
-export const getSectionFromDataKey = (dataKey: string): string => {
-  const [section] = dataKey.split('/');
-  return section;
-};

@@ -6,7 +6,6 @@ export const standard = raw as StandardData;
 
 export const stdEntities = standard.entities;
 export const stdCategories = standard.categories;
-export const stdContentTypes = standard.contentTypes;
 
 const bySlug = new Map(stdEntities.map((e) => [e.slug, e]));
 

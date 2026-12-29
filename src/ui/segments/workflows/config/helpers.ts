@@ -1,7 +1,6 @@
 import groupBy from 'es-toolkit/compat/groupBy';
 import sortBy from 'es-toolkit/compat/sortBy';
 
-import { WorkspaceSection } from '@/constants';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { fetchObiOneJsonSchema } from '@/features/scan-config/components/hooks/schema';
 import {
@@ -41,7 +40,6 @@ import {
 import type { QueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import type { TWorkspaceSection } from '@/constants';
 import type { FeatureFlags, FlagKey } from '@/features/feature-flags/flags';
 
 export const featuresSatisfied = (
@@ -228,18 +226,6 @@ export {
   findScanConfigRegistryByTargetType,
 } from './scan-config-registry';
 
-export function getSourceType(opts: {
-  activity: TActivityValue | string | null | undefined;
-  targetType: TExtendedEntitiesTypeDict;
-  context?: TWorkflowListContext;
-}): TExtendedEntitiesTypeDict | undefined {
-  return getWorkflow({
-    activity: opts.activity,
-    targetType: opts.targetType,
-    context: opts.context,
-  })?.sourceType;
-}
-
 export function getTargetType(opts: {
   activity: TActivityValue | string | null | undefined;
   sourceType: TExtendedEntitiesTypeDict;
@@ -278,39 +264,6 @@ export function getPrimaryConfigurationInput(opts: {
 }): IWorkflowConfigurationInput | undefined {
   const inputs = getConfigurationInputs(opts);
   return inputs.find((i) => i.required !== false) ?? inputs[0];
-}
-
-const sectionToActivity: Partial<Record<TWorkspaceSection, TActivityValue>> = {
-  [WorkspaceSection.BuildWorkflow]: WorkspaceSection.BuildWorkflow,
-  [WorkspaceSection.SimulateWorkflow]: WorkspaceSection.SimulateWorkflow,
-  [WorkspaceSection.ExtractWorkflow]: WorkspaceSection.ExtractWorkflow,
-  [WorkspaceSection.ProcessWorkflow]: WorkspaceSection.ProcessWorkflow,
-};
-
-/**
- * back-compat: given a workspace section and an extended entity type (which can
- * be either the workflow's sourceType or its targetType), return the single
- * entity type that needs to be selected at the configuration step.
- *
- * Falls back to `sourceType` when it differs from `targetType` (legacy browse-first).
- */
-export function getBaseModelType(opts: {
-  section: TWorkspaceSection;
-  type: TExtendedEntitiesTypeDict;
-}): TExtendedEntitiesTypeDict | undefined {
-  const activity = sectionToActivity[opts.section];
-  if (!activity) return undefined;
-
-  const workflow =
-    getWorkflow({ activity, targetType: opts.type }) ??
-    getWorkflow({ activity, sourceType: opts.type });
-
-  if (!workflow) return undefined;
-  if (workflowHasMultipleSources(workflow)) return undefined;
-  const inputs = workflow.configurationInputs ?? [];
-  const required = inputs.find((i) => i.required !== false);
-  if (required?.type) return required.type;
-  return workflow.sourceType;
 }
 
 export function getWorkflowSegment(url: string): TActivityValue | null {

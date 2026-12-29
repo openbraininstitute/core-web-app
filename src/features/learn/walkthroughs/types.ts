@@ -1,28 +1,18 @@
 import type { Locator, Page } from 'playwright';
 import type { z } from 'zod';
-import type {
-  PdfFont,
-  ResizeSide,
-  TargetForm,
-  TargetKind,
-  WalkthroughAction,
-  WalkthroughView,
-} from './constants.ts';
+import type { PdfFont, ResizeSide, TargetForm, TargetKind, WalkthroughView } from './constants.ts';
 import type { watchNetwork } from './generator/browser.ts';
 import type {
   ActionSchema,
   ManifestSchema,
   MarkSchema,
   SpecSchema,
-  StepSchema,
   TargetSchema,
 } from './schema.ts';
 
-export type TWalkthroughActionKind = (typeof WalkthroughAction)[keyof typeof WalkthroughAction];
 export type TTargetKind = (typeof TargetKind)[keyof typeof TargetKind];
 
 export type TWalkthroughSpec = z.infer<typeof SpecSchema>;
-export type TWalkthroughStep = z.infer<typeof StepSchema>;
 export type TWalkthroughActionSpec = z.infer<typeof ActionSchema>;
 export type TWalkthroughTarget = z.infer<typeof TargetSchema>;
 

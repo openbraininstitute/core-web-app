@@ -218,7 +218,6 @@ export type TOpenableSession = Extract<
   TNotebookSession,
   { kind: typeof NotebookSessionKind.Notebook }
 >;
-export type TNotebookSessionState = TNotebookSession['state'];
 export type TNotebookSessionsResponse = z.infer<typeof NotebookSessionsResponseSchema>;
 
 export interface INotebookSessionResponse {

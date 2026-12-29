@@ -46,7 +46,6 @@ export const clearDiffStateAtom = atom(null, (_get, set) => {
 
 export const configHighlightsAtom = atom((get) => get(diffStateAtom).highlights);
 export const configDiffsAtom = atom((get) => get(diffStateAtom).diffs);
-export const oldConfigAtom = atom((get) => get(diffStateAtom).oldConfig);
 export const expandedRootElementsAtom = atom(
   (get) => get(diffStateAtom).expandedRootElements,
   (_get, set, update: Set<string> | ((prev: Set<string>) => Set<string>)) => {

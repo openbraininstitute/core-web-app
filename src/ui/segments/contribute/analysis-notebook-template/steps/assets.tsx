@@ -13,14 +13,10 @@ export interface INotebookFiles {
   zip?: File;
 }
 
-let notebookFilesStore: INotebookFiles = {};
+const notebookFilesStore: INotebookFiles = {};
 
 export function getNotebookFiles(): INotebookFiles {
   return notebookFilesStore;
-}
-
-export function resetNotebookFiles(): void {
-  notebookFilesStore = {};
 }
 
 const FILE_CONFIGS = [

@@ -13,7 +13,7 @@ import { Task, type TTaskFlowTypes } from '@/entity-configuration/domain/task-fu
 
 import type { ITaskConfig, ITaskConfigFilter } from '@/api/entitycore/types/entities/task-config';
 import type { EntityCoreTypeConfig } from '@/entity-configuration/domain/types';
-import type { AwaitedType, WorkspaceContext } from '@/types/common';
+import type { WorkspaceContext } from '@/types/common';
 
 export type TTaskConfigMeta = {
   scan_parameters?: Record<string, unknown>;
@@ -113,8 +113,6 @@ async function resolve({ id, context }: { id: string; context?: WorkspaceContext
     recordingIds,
   };
 }
-
-export type TExtendedEFeatureExtractionCampaignsType = AwaitedType<ReturnType<typeof list>>;
 
 export type TResolvedEFeatureExtractionByCampaign = Awaited<ReturnType<typeof resolve>>;
 export type TResolvedEFeatureExtractionByCampaigns = Awaited<ReturnType<typeof list>>;

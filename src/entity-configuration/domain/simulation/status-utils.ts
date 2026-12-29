@@ -75,27 +75,3 @@ export function getSimulationStatusMap<TStatus extends string>({
     return map;
   }, new Map());
 }
-
-export function getSimulationStatusCountMap<TStatus extends string>({
-  simulations,
-  executions,
-  createdStatus = 'created' as TStatus,
-  errorStatus = 'error' as TStatus,
-}: {
-  simulations: Array<SimulationLike>;
-  executions: Array<ExecutionLike<TStatus>>;
-  createdStatus?: TStatus;
-  errorStatus?: TStatus;
-}) {
-  const statusMap = getSimulationStatusMap({
-    simulations,
-    executions,
-    createdStatus,
-    errorStatus,
-  });
-
-  return Array.from(statusMap.values()).reduce<Map<TStatus, number>>((map, status) => {
-    map.set(status, (map.get(status) ?? 0) + 1);
-    return map;
-  }, new Map());
-}

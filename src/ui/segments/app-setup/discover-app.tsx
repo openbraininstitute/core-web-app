@@ -190,7 +190,6 @@ export const defaultWorkspaceTour = 'workspace';
 export const projectTour = `${defaultWorkspaceTour}-project`;
 export const dataTour = `${defaultWorkspaceTour}-data`;
 export const workflowTour = `${defaultWorkspaceTour}-workflow`;
-export const notebookTour = `${defaultWorkspaceTour}-notebook`;
 export const spikeReplayTour = OnboardingFeature.SimulationSpikeReplay;
 
 export const OnboardingDiscoverSteps: Tour[] = [

@@ -13,17 +13,6 @@ function getChannel(): BroadcastChannel | null {
   return channel;
 }
 
-export function readLastOfflineTokenConsentEvent(): OfflineTokenConsentEvent | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_EVENT_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as OfflineTokenConsentEvent;
-  } catch {
-    return null;
-  }
-}
-
 export function publishOfflineTokenConsentEvent(event: OfflineTokenConsentEvent) {
   if (typeof window === 'undefined') return;
 

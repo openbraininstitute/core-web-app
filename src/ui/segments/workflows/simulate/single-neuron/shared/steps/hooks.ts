@@ -63,18 +63,6 @@ export function useCurrentSimulationConfig(sessionId: string) {
   return state;
 }
 
-export function useFullscreenSwitcher() {
-  const refContainer = React.useRef<HTMLDivElement | null>(null);
-
-  const toggleFullscreen = React.useCallback(async () => {
-    if (typeof window === 'undefined') return;
-    const { tgdFullscreenToggle } = await import('@tolokoban/tgd');
-    tgdFullscreenToggle(refContainer.current);
-  }, []);
-
-  return { refContainer, toggleFullscreen };
-}
-
 export function useCleanMorphology(meModelId: string, sessionId: string) {
   const { virtualLabId, projectId } = useWorkspace();
   const setSecNames = useSetAtom(neuronSectionNamesAtomFamily(sessionId));

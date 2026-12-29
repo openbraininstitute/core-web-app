@@ -154,5 +154,3 @@ export const HELP = {
     text: 'The GLB as stored, in nanometres and not recentred.',
   },
 } satisfies Record<string, HelpText>;
-
-export type HelpKey = keyof typeof HELP;

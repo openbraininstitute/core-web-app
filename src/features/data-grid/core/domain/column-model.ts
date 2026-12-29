@@ -33,8 +33,6 @@ export const FilterOptionsKind = {
   Async: 'async',
 } as const;
 
-export type TFilterOptionsKind = (typeof FilterOptionsKind)[keyof typeof FilterOptionsKind];
-
 /** An option shown as an icon and its label in a tone; the rendering adapter resolves both names. */
 export interface IFilterOptionBadge {
   icon: string;

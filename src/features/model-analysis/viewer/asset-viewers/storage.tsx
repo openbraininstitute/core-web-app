@@ -10,7 +10,6 @@ import { log } from '@/utils/logger';
 import { ProjectDataCache } from '@/utils/project-data-caches';
 
 export const AllowedTypes = [ContentType.pdf, ContentType.png, ContentType.jpeg] as const;
-export type TAllowedTypes = (typeof AllowedTypes)[number];
 
 const DEFAULT_CACHE_NAME = ProjectDataCache.AnalysisAssets;
 const DEFAULT_CACHE_EXPIRE_AFTER = 1 * 60 * 60 * 1000; // 1 Hour
@@ -135,27 +134,3 @@ export const useClientCachedUrl = ({
 
   return { cachedUrl, loading, error };
 };
-
-/**
- * Clear all PDF cache entries
- * @returns {Promise<boolean>} - True if the cache was cleared successfully
- */
-const clearAllCache = async (cacheKey: string = DEFAULT_CACHE_NAME): Promise<boolean> => {
-  try {
-    return await caches.delete(cacheKey);
-  } catch (error) {
-    log('error', 'Failed to clear all cache:', error);
-    return false;
-  }
-};
-
-/**
- * Clear all cache when the component unmounts
- */
-export function useClearClientStorageCacheByKey(cacheKey: string = DEFAULT_CACHE_NAME) {
-  useEffect(() => {
-    return () => {
-      clearAllCache(cacheKey);
-    };
-  }, [cacheKey]);
-}

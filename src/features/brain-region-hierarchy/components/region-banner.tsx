@@ -398,5 +398,3 @@ export function PortalRegionBanner({
     </>
   );
 }
-
-export const ModalRegionBanner = PortalRegionBanner;

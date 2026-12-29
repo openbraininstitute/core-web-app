@@ -24,7 +24,6 @@ export const WorkflowSimulatePanels = {
 export type WorkflowSimulatePanelKeys =
   (typeof WorkflowSimulatePanels)[keyof typeof WorkflowSimulatePanels];
 
-export const threeDVisualizerQueryParam = '3d';
 export const threeDVisualizerState = {
   Collapsed: 'collapsed',
   Expanded: 'expanded',

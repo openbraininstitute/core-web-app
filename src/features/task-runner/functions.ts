@@ -8,11 +8,7 @@ import type {
   ITaskActivity,
   TTaskActivityType,
 } from '@/api/entitycore/types/entities/task-activity';
-import type {
-  ITaskConfig,
-  ITaskConfigFilter,
-  TTaskConfigType,
-} from '@/api/entitycore/types/entities/task-config';
+import type { TTaskConfigType } from '@/api/entitycore/types/entities/task-config';
 import type { EntityCoreResponse } from '@/api/entitycore/types/shared/response';
 import type { WorkspaceContext } from '@/types/common';
 
@@ -220,49 +216,4 @@ export async function listTaskConfigsByGeneratorIdAnyType<TMeta extends Record<s
   });
 
   return paginate(data, pageSize);
-}
-
-export async function listTaskConfigsPageByIds<TMeta extends Record<string, unknown>>({
-  context,
-  taskConfigType,
-  ids,
-  page,
-  pageSize = TASK_PAGE_SIZE,
-}: {
-  context?: WorkspaceContext | null;
-  taskConfigType: TTaskConfigType;
-  ids: string[];
-  page: number;
-  pageSize?: number;
-}) {
-  const uniqueIds = uniq(ids);
-  const pageIds = uniqueIds.slice((page - 1) * pageSize, page * pageSize);
-
-  if (pageIds.length === 0) {
-    return {
-      ...paginate<ITaskConfig<TMeta>>([], pageSize),
-      pagination: { page, page_size: pageSize, total_items: uniqueIds.length },
-    };
-  }
-
-  const response = await getTaskConfigs<TMeta>({
-    context,
-    withFacets: false,
-    filters: {
-      task_config_type: taskConfigType,
-      id__in: pageIds,
-      page: 1,
-      page_size: pageSize,
-    } satisfies Partial<ITaskConfigFilter>,
-  });
-
-  return {
-    ...response,
-    pagination: {
-      ...response.pagination,
-      page,
-      page_size: pageSize,
-      total_items: uniqueIds.length,
-    },
-  };
 }

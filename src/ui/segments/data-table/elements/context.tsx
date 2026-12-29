@@ -17,7 +17,6 @@ import {
 import { EntityCoreFields } from '@/entity-configuration/definitions/fields-defs/enums';
 import { buildFieldListingContext } from '@/entity-configuration/definitions/listing';
 import { SortOrder } from '@/entity-configuration/definitions/types';
-import { ViewsDefinitionRegistry } from '@/entity-configuration/definitions/view-defs';
 import {
   speciesSelectionModeAtom,
   workspaceHierarchySpeciesAtom,
@@ -53,22 +52,6 @@ function readFieldListingContext(
     workspaceSpecies: get(workspaceHierarchySpeciesAtom),
   });
 }
-
-type DataAtomBinding = {
-  key: string;
-  dataType: TExtendedEntitiesTypeDict;
-  dataScope: TWorkspaceScope;
-};
-
-// TODO: this should be removed for the sake of coreActiveColumnsAtom
-export const activeColumnsAtom = atomFamily(
-  (scope: DataAtomBinding) =>
-    atomWithDefault<Promise<string[]> | string[]>(async () => {
-      const { columns } = { ...ViewsDefinitionRegistry[scope.dataType] };
-      return ['index', ...(columns || [])];
-    }),
-  (a: DataAtomBinding, b: DataAtomBinding): boolean => a.key === b.key
-);
 
 export const coreActiveColumnsAtom = atomFamily(
   ({ dataType, key }: { key: string; dataType: TExtendedEntitiesTypeDict }) =>

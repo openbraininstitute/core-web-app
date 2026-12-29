@@ -5,10 +5,7 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
 
 import { getAdoptersContent } from '@/content/website/shared';
 import { optimizedMedia } from '@/ui/segments/landing/optimized-media';
-import {
-  useWalkthroughActions,
-  useWalkthroughEntered,
-} from '@/ui/segments/project/walkthrough/walkthrough';
+import { useWalkthroughActions } from '@/ui/segments/project/walkthrough/walkthrough';
 import { cn } from '@/utils/css-class';
 
 import getStarted from './get-started.module.css';
@@ -63,83 +60,6 @@ export function VirtualLabsPreview({ near = true }: { near?: boolean }) {
         className={labs.video}
       />
     </figure>
-  );
-}
-
-/** The recording of a simulation being set up, in a column of words, coming in once the intro is over. */
-export function ConfigurationRecording({ className }: { className?: string }) {
-  const entered = useWalkthroughEntered();
-  return (
-    <video
-      src={CONFIGURATION_VIDEO.src}
-      poster={CONFIGURATION_VIDEO.poster}
-      autoPlay
-      muted
-      loop
-      playsInline
-      className={cn(
-        labs.blendedVideo,
-        'transition-opacity duration-700 ease-out',
-        entered ? 'opacity-100' : 'opacity-0',
-        className
-      )}
-    />
-  );
-}
-
-const VIRTUAL_LABS_POINTS = [
-  {
-    title: 'Explore data across species',
-    detail: 'Discover neurons, circuits and whole-brain models.',
-  },
-  {
-    title: 'Build and simulate brain models',
-    detail: 'Go from a scientific question to a simulation.',
-  },
-  {
-    title: 'Share the results with your team',
-    detail: 'Keep your data and discoveries in one shared lab.',
-  },
-];
-/**
- * When the first point comes after the landing starts to leave, as the page comes to rest, and the gap to the next, ms.
- * For now, the three spread over the video's 9 s, not yet in time with what it shows.
- */
-const POINTS_MS = { first: 1000, gap: 3000 };
-
-/** What a Virtual Lab is for, as bullets coming one after another once the intro is over, and again if it comes back. */
-export function VirtualLabsPoints() {
-  const entered = useWalkthroughEntered();
-  const actions = useWalkthroughActions();
-  return (
-    <div className={labs.content}>
-      <p className={labs.introduction} data-chapter-introduction>
-        A shared workspace for exploring, building and simulating the brain.
-      </p>
-      <ul className={labs.benefits}>
-        {VIRTUAL_LABS_POINTS.map(({ title, detail }, i) => (
-          <li
-            key={title}
-            className={labs.benefit}
-            style={
-              entered
-                ? {
-                    animation: `fade-in 600ms ease-out ${POINTS_MS.first + i * POINTS_MS.gap}ms both`,
-                  }
-                : { opacity: 0 }
-            }
-          >
-            <p className={labs.benefitTitle}>{title}</p>
-            <p className={labs.detail}>{detail}</p>
-          </li>
-        ))}
-      </ul>
-      <div className={labs.action} data-chapter-action>
-        <button type="button" onClick={actions?.enter} className={labs.button}>
-          Get Started
-        </button>
-      </div>
-    </div>
   );
 }
 

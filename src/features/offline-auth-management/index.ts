@@ -1,9 +1,5 @@
 export { requestOfflineTokenConsent } from './auth-manager-client';
-export {
-  publishOfflineTokenConsentEvent,
-  readLastOfflineTokenConsentEvent,
-  subscribeOfflineTokenConsentEvents,
-} from './bus';
+export { publishOfflineTokenConsentEvent, subscribeOfflineTokenConsentEvents } from './bus';
 export { OfflineTokenConsentModal } from './consent-modal';
 export {
   emitOfflineTokenConsentDenied,
@@ -23,5 +19,4 @@ export type {
   OfflineTokenConsentEvent,
   OfflineTokenConsentState,
   TOfflineTokenConsentEventSource,
-  TOfflineTokenConsentEventType,
 } from './types';

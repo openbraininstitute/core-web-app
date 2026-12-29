@@ -18,12 +18,9 @@ import type { IEModel } from '@/api/entitycore/types/entities/e-model';
 import type { IEMCellMesh } from '@/api/entitycore/types/entities/em-cell-mesh';
 import type { IEntity } from '@/api/entitycore/types/entities/entity';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import type { ActivityStatus } from '@/api/entitycore/types/shared/activity';
 import type { AssetContentType, IAsset } from '@/api/entitycore/types/shared/global';
 import type { NeuronIdListMessage } from '@/features/scan-config/constants';
 import type { Prettify } from '@/utils/type';
-
-export type SetAtom<Args extends unknown[], Result> = (...args: Args) => Result;
 
 type Primitive = null | boolean | number | string;
 export interface ConfigObject {
@@ -138,9 +135,6 @@ export const ScanConfigDefaultTab = {
   id: SimulateScanConfigTabs.configuration,
   __activity: ScanConfigActivity.Simulate,
 } as const;
-
-export type SimExecStatusMap = Map<string, ActivityStatus>;
-export type TabType = 'configuration' | 'simulations';
 
 export const SchemaNameDict = {
   // simulation
@@ -1064,14 +1058,6 @@ export const SectionSchema = z.object({
 
 export const SectionsArraySchema = z.array(SectionSchema);
 export type Sections = z.infer<typeof SectionsArraySchema>;
-
-export type Cell = {
-  id: string;
-  center: [number, number, number];
-  orientation: [number, number, number, number];
-  somaRadius: number;
-  color: string;
-};
 
 export type TSupportedEntitiesForScanConfiguration =
   | ICircuit

@@ -25,60 +25,10 @@ type PortableTextBlock = {
 
 type PortableText = PortableTextBlock[];
 
-export type SingleSectionProps = {
-  name: string;
-  slug: string;
-  children: SingleSectionProps[] | null;
-  disabled: boolean;
-  link: string;
-};
-
 export type StepProps = {
   title: string;
   content: PortableText | null;
   time: number | null;
-};
-
-export type SingleTutorialProps = {
-  _id: string;
-  title: string;
-  slug: string;
-  description: string;
-  url: string;
-  imageURL: string;
-  imageWidth: number;
-  imageHeight: number;
-  content: PortableText | null;
-  videoUrl: string;
-  transcript: PortableText | null;
-  steps: StepProps[] | null | undefined;
-};
-
-export type SingleGuideProps = {
-  title: string;
-  slug: string;
-  description: string;
-  content: PortableText | null;
-  objectOfInterest: string;
-  scale: string | null;
-};
-
-export type SingleWorkshopProps = {
-  title: string;
-  slug: string;
-  description: string;
-  date: string;
-  content: PortableText | null;
-};
-
-export type AITooslsProps = {
-  name: string;
-  name_frontend: string;
-  description: string;
-  description_frontend: string;
-  input_schema: string;
-  hil: boolean;
-  is_online: boolean;
 };
 
 export type TutorialProps = {
@@ -111,22 +61,4 @@ export type ContentForGlossaryItem = {
   Data_Type: string;
   Scale: string;
   Status: string;
-};
-
-export type MTypesItem = {
-  id: string;
-  creation_date: string;
-  update_date: string;
-  pref_label: string;
-  alt_label: string;
-  definition: string;
-};
-
-export type ETypesItem = {
-  id: string;
-  creation_date: string;
-  update_date: string;
-  pref_label: string;
-  alt_label: string;
-  definition: string;
 };

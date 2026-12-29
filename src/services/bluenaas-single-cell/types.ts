@@ -1,23 +1,3 @@
-export const SecMarkerType = {
-  Recording: 'recording',
-  Stimulus: 'stimulus',
-} as const;
-
-interface SecMarkerConfigCommon {
-  secName: string;
-}
-
-interface RecordingSecMarkerConfig extends SecMarkerConfigCommon {
-  type: typeof SecMarkerType.Recording;
-  segIdx: number;
-}
-
-interface StimulusSecMarkerConfig extends SecMarkerConfigCommon {
-  type: typeof SecMarkerType.Stimulus;
-}
-
-export type SecMarkerConfig = RecordingSecMarkerConfig | StimulusSecMarkerConfig;
-
 export type NeuronSectionInfo = {
   index: number;
   name: string;

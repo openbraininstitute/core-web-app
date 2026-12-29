@@ -1,104 +1,12 @@
 import {
   Color,
   type ColorRepresentation,
-  CylinderGeometry,
-  DoubleSide,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
-  type Material,
   Mesh,
-  MeshLambertMaterial,
-  Quaternion,
   ShaderMaterial,
   SphereGeometry,
-  Vector3,
 } from 'three';
-
-import type { NeuronSectionInfo } from './types';
-
-export type NeuronSegmentInfo = {
-  segIdx: number;
-  section: string;
-  section_nseg: number;
-  offset: number;
-  distance_from_soma: string;
-} & {
-  [key: string]: any;
-};
-
-export function createSegmentMesh(
-  sec: NeuronSectionInfo,
-  segIdx: number,
-  openEnded: boolean,
-  color: number
-) {
-  const v = new Vector3(sec.xcenter[segIdx], sec.ycenter[segIdx], sec.zcenter[segIdx]);
-
-  const axis = new Vector3(sec.xdirection[segIdx], sec.ydirection[segIdx], sec.zdirection[segIdx]);
-  axis.normalize();
-
-  const rotQuat = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), axis);
-
-  const length = sec.length[segIdx];
-  const distance = sec.distance[segIdx];
-  const scaleLength = distance / length;
-
-  const geometry = new CylinderGeometry(
-    sec.diam[segIdx] / 2,
-    sec.diam[segIdx] / 2,
-    length,
-    12,
-    1,
-    openEnded
-  );
-  const material = new MeshLambertMaterial({ color, side: DoubleSide });
-
-  const mesh = new Mesh(geometry, material);
-  mesh.userData = {
-    segIdx,
-    section: sec.name,
-    section_nseg: sec.nseg,
-    offset: sec.neuron_segments_offset[segIdx],
-    distance_from_soma: sec.segment_distance_from_soma[segIdx].toFixed(2),
-  } as NeuronSegmentInfo;
-
-  mesh.scale.setY(scaleLength);
-  mesh.setRotationFromQuaternion(rotQuat);
-  mesh.position.copy(v);
-
-  return mesh;
-}
-
-export function createSegMarkerMesh(sec: any, segIdx: number, material: Material) {
-  const v = new Vector3(sec.xcenter[segIdx], sec.ycenter[segIdx], sec.zcenter[segIdx]);
-
-  const axis = new Vector3(sec.xdirection[segIdx], sec.ydirection[segIdx], sec.zdirection[segIdx]);
-  axis.normalize();
-
-  const rotQuat = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), axis);
-
-  const length = sec.length[segIdx];
-  const distance = sec.distance[segIdx];
-  const scaleLength = distance / length;
-
-  const d = sec.diam[segIdx] / 2;
-
-  const dDelta = 3 / Math.ceil(Math.sqrt(d));
-  const markerD = d * 1.2 + dDelta;
-
-  const geometry = new CylinderGeometry(markerD, markerD, length, 12, 1, true);
-
-  const mesh = new Mesh(geometry, material.clone());
-
-  mesh.scale.setY(scaleLength);
-  mesh.setRotationFromQuaternion(rotQuat);
-  mesh.position.copy(v);
-
-  mesh.updateMatrix();
-  mesh.matrixAutoUpdate = false;
-
-  return mesh;
-}
 
 export function createBubblesInstanced(
   positions: [number, number, number][],

@@ -135,8 +135,6 @@ export const BaseSetupSchema = z.object({
   location: LocationSchema,
 });
 
-export type TBaseSetup = z.infer<typeof BaseSetupSchema>;
-
 export const SubjectIdSchema = z.uuid().nonempty({
   error: 'Subject is required',
 });

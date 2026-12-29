@@ -15,29 +15,6 @@ function getPlotlyAsCsv(trace: PlotDataEntry) {
   return csvContent;
 }
 
-export async function exportSingleSimulationResultAsZip({
-  name,
-  type,
-  result,
-}: {
-  name: string;
-  type: TExportedPlot;
-  result: PlotData;
-}) {
-  const zip = new JSZip();
-  const folder = zip.folder(name);
-  if (folder) {
-    result.forEach((trace) => {
-      folder.file(
-        `${type === ExportedPlot.Stimulus ? 'stimulus' : trace.recording}_${trace.name}.csv`,
-        getPlotlyAsCsv(trace)
-      );
-    });
-    const zipBlob = await zip.generateAsync({ type: 'blob' });
-    saveAs(zipBlob, `${name}.zip`);
-  }
-}
-
 function getPlotInstanceAsCsv(instance: PlotInstance, line: { x: number[]; y: number[] }) {
   const csvContent = `${instance.xaxis},${instance.yaxis}\n${line.x.map((x, i) => `${x},${line.y[i]}`).join('\n')}`;
   return csvContent;

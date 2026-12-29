@@ -38,10 +38,7 @@ import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { keyBuilderHierarchy } from '@/ui/use-query-keys/atlas';
 
 import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brain-region';
-import type {
-  BrainRegionHierarchySelection,
-  IWorkspaceSpecies,
-} from '@/features/brain-region-hierarchy/types';
+import type { BrainRegionHierarchySelection } from '@/features/brain-region-hierarchy/types';
 
 /**
  * manages and synchronizes the workspace-local selection of a species and a brain-region hierarchy.
@@ -833,12 +830,4 @@ export function useWorkspaceHierarchyRegistry() {
     changeBulkStoreHierarchySpecies,
     changeBrainRegion,
   };
-}
-
-/**
- * lightweight hook to just get the current species selection
- * use this when you only need to read the species, not change it
- */
-export function useWorkspaceHierarchySpecies(): IWorkspaceSpecies | null {
-  return useAtomValue(workspaceHierarchySpeciesAtom);
 }

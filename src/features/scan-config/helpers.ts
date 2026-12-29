@@ -29,10 +29,7 @@ import {
 
 import type { TSchemaMappingConfiguration } from '@/features/scan-config/components/hooks/schema';
 
-export {
-  buildActivityStatusMap,
-  findLatestExecutionForEntity,
-} from '@/features/task-runner/status';
+export { findLatestExecutionForEntity } from '@/features/task-runner/status';
 
 import { omit } from 'es-toolkit';
 import { get, set } from 'es-toolkit/compat';

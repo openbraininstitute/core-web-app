@@ -1,24 +1,7 @@
 'use client';
 
-import React from 'react';
-
 export function getLocalStorageHelper() {
   return new LocalStorageHelper();
-}
-
-export function useLocalStorage<T>(
-  key: string,
-  defaultValue: T,
-  typeGuard: (data: unknown) => data is T
-): [value: T, setValue: (value: T) => void] {
-  const [value, setValue] = React.useState(
-    getLocalStorageHelper().get(key, defaultValue, typeGuard)
-  );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: typeGuard re-writes the stored value when it changes
-  React.useEffect(() => {
-    getLocalStorageHelper().set(key, value);
-  }, [value, key, typeGuard]);
-  return [value, setValue];
 }
 
 interface StorageHelperInterface {
