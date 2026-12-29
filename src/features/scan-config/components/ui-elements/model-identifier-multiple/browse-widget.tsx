@@ -23,6 +23,7 @@ import {
   useSelectionCap,
 } from '@/features/scan-config/workflow/selection-cap-ui';
 import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
+import { ListingSelectionType } from '@/features/views/listing/types';
 import { MiniDetailKeepOpenTestId } from '@/ui/segments/mini-detail-view/constants';
 import { useMiniDetailView } from '@/ui/segments/mini-detail-view/event';
 import { BrowseLoaderKind } from '@/ui/segments/workflows/browse/browse-config';
@@ -332,7 +333,9 @@ export function ModelIdentifierBrowseWidget({
             listQueryFn={loaderListQueryFn}
             facetsQueryFn={loaderFacetsQueryFn}
             mainTableProps={{
-              selectionType: isSingleSelect ? 'radio' : 'checkbox',
+              selectionType: isSingleSelect
+                ? ListingSelectionType.Radio
+                : ListingSelectionType.Checkbox,
               selectedRows: activeSelectedRows,
               onRowsSelected: handleRowsSelected,
               isRowSelectable: isSingleSelect ? undefined : isRowSelectable,

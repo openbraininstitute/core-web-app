@@ -8,6 +8,7 @@ import {
   type NodesOpenParams,
   nodesWorkerRegistry,
 } from '@/features/circuit-nodes/hooks/nodes-worker-manager';
+import { NodesSessionStatus } from '@/features/circuit-nodes/types';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 
 import type { IDatasource } from 'ag-grid-community';
@@ -103,7 +104,7 @@ export function useNodesWorker({ enabled, circuitId, circuitAssetId, population 
   const filteredCount = filtered && filtered.key === key ? filtered.count : null;
 
   const datasource = useMemo<IDatasource | null>(() => {
-    if (!key || state.status !== 'ready' || !state.columns) return null;
+    if (!key || state.status !== NodesSessionStatus.Ready || !state.columns) return null;
     const columns = state.columns;
     return {
       rowCount: state.rowCount,
@@ -215,7 +216,7 @@ export function useNodesWorker({ enabled, circuitId, circuitAssetId, population 
     getRowIndex,
     getRowOrder,
     status: state.status,
-    isLoading: state.status === 'loading',
+    isLoading: state.status === NodesSessionStatus.Loading,
     progress: state.progress,
     error: state.error,
     retry,

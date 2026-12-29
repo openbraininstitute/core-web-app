@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { PickAllState } from '@/features/circuit-nodes/types';
 import { logError } from '@/utils/logger';
 
 import type { Dispatch, SetStateAction } from 'react';
-import type { PickAllState, PickedRows } from '@/features/circuit-nodes/components/nodes-grid';
-import type { FilterModel } from '@/features/circuit-nodes/types';
+import type { PickedRows } from '@/features/circuit-nodes/components/nodes-grid';
+import type { FilterModel, TPickAllState } from '@/features/circuit-nodes/types';
 
 /**
  * A table's ticks, kept with the scope they were made in: every row but those
@@ -145,19 +146,19 @@ export function useTableTicks({
   }, [filterRows, within, rowCount]);
 
   // Whether the tick atop the column holds: walked once per change, not per render.
-  const pickAllState = useMemo<PickAllState>(() => {
-    if (listed === undefined) return ticked.size === 0 ? 'none' : 'some';
+  const pickAllState = useMemo<TPickAllState>(() => {
+    if (listed === undefined) return ticked.size === 0 ? PickAllState.None : PickAllState.Some;
     let count = ticked.size;
     if (listed !== null) {
       count = 0;
       for (const row of listed) count += ticked.has(row) ? 1 : 0;
     }
     const total = listed === null ? rowCount : listed.length;
-    return count === 0 ? 'none' : count === total ? 'all' : 'some';
+    return count === 0 ? PickAllState.None : count === total ? PickAllState.All : PickAllState.Some;
   }, [listed, ticked, rowCount]);
   const toggleTickAll = useCallback(() => {
     if (listed === undefined) return;
-    const tick = pickAllState !== 'all';
+    const tick = pickAllState !== PickAllState.All;
     setTicks((previous) => {
       // Every row at once is a flag, whatever was ticked before.
       if (listed === null) return { scope, all: tick, flipped: NO_FLIPS };

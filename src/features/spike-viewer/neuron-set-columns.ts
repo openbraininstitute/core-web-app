@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { ColumnKindDict } from '@/features/circuit-nodes/types';
+import { ColumnFilterType, ColumnKindDict, NumberFilterOp } from '@/features/circuit-nodes/types';
 import { useSimulation } from '@/features/spike-viewer/simulation-context';
 
 import type {
@@ -187,18 +187,27 @@ function propertyFilter(
     if (!column || values.some((v) => typeof v === 'object' || v === undefined)) return null;
     const texts = values.map(String);
     let filter: ColumnFilter;
-    if (column.kind === ColumnKindDict.Categorical) filter = { filterType: 'set', values: texts };
+    if (column.kind === ColumnKindDict.Categorical)
+      filter = { filterType: ColumnFilterType.Set, values: texts };
     else if (column.kind === ColumnKindDict.Numeric) {
       filter = {
-        filterType: 'number',
+        filterType: ColumnFilterType.Number,
         operator: 'OR',
-        conditions: texts.map((t) => ({ filterType: 'number', type: 'equals', filter: t })),
+        conditions: texts.map((t) => ({
+          filterType: ColumnFilterType.Number,
+          type: NumberFilterOp.Equals,
+          filter: t,
+        })),
       };
     } else {
       filter = {
-        filterType: 'text',
+        filterType: ColumnFilterType.Text,
         operator: 'OR',
-        conditions: texts.map((t) => ({ filterType: 'text', type: 'equals', filter: t })),
+        conditions: texts.map((t) => ({
+          filterType: ColumnFilterType.Text,
+          type: 'equals',
+          filter: t,
+        })),
       };
     }
     model[property] = filter;

@@ -56,6 +56,7 @@ import {
   useGridStateSlice,
 } from '@/features/data-grid/react';
 import { AgGridRenderer, DATA_GRID_LOCALE_TEXT } from '@/features/data-grid/renderers/aggrid';
+import { ListingSelectionType } from '@/features/views/listing/types';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { EmptyInline } from '@/ui/molecules/feedback-card';
 import { GenericError } from '@/ui/molecules/generic-error';
@@ -269,7 +270,8 @@ export function EntityDataGrid({
         ? (row: EntityCoreIdentifiableNamed) => gate(row) && pickerIsRowSelectable(row)
         : (gate ?? pickerIsRowSelectable);
     return {
-      mode: selectionType === 'radio' ? SelectionMode.Single : SelectionMode.Multi,
+      mode:
+        selectionType === ListingSelectionType.Radio ? SelectionMode.Single : SelectionMode.Multi,
       selectedRows: controlledSelectedRows,
       onChange: onRowsSelected,
       isRowSelectable: composedIsRowSelectable,

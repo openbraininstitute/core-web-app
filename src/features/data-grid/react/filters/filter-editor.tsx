@@ -7,6 +7,7 @@ import { match, P } from 'ts-pattern';
 
 import { getEtypes } from '@/api/entitycore/queries/annotations/etype';
 import { getMtypes } from '@/api/entitycore/queries/annotations/mtype';
+import { AnnotationType } from '@/api/entitycore/types/shared/annotation';
 import {
   DEFAULT_FILTER_COMMIT_MODE,
   FilterCommitMode,
@@ -57,6 +58,7 @@ import { hasSubSupMarkup, stripHtmlTags } from '@/utils/safe-html-markup';
 
 import type { ReactNode } from 'react';
 import type { DateRange } from 'react-day-picker';
+import type { TAnnotationType } from '@/api/entitycore/types/shared/annotation';
 import type { IFilterEditorContext } from '@/features/data-grid/react/filters/context';
 import type { IIdTokenSplit } from '@/features/data-grid/react/filters/id-tokens';
 import type { ISetOption } from '@/features/data-grid/react/filters/use-set-options';
@@ -777,7 +779,7 @@ function SetEditor({
                   </span>
                 )}
               </label>
-              {(o.type === 'mtype' || o.type === 'etype') && (
+              {(o.type === AnnotationType.MType || o.type === AnnotationType.EType) && (
                 <div className="pl-6 text-[11px] text-gray-400">
                   <CheckListDescription id={o.id} type={o.type} />
                 </div>
@@ -854,14 +856,14 @@ function OptionLabel({ option }: { option: ISetOption }) {
 }
 
 /** All definitions of one type, read once. Fetching per option was one request per option. */
-function useAnnotationDefinitions(type: 'mtype' | 'etype') {
+function useAnnotationDefinitions(type: TAnnotationType) {
   const { data } = useQuery({
     queryKey: keyBuilder.annotationDefinitions({ type }),
     queryFn: async () => {
       const entries = await fetchAllPaginatedData({
         fn: (page, pageSize) => {
           const filters = { page, page_size: pageSize };
-          return type === 'mtype' ? getMtypes({ filters }) : getEtypes({ filters });
+          return type === AnnotationType.MType ? getMtypes({ filters }) : getEtypes({ filters });
         },
       });
       return new Map(entries.map((entry) => [entry.id, entry.definition]));
@@ -877,7 +879,7 @@ function useAnnotationDefinitions(type: 'mtype' | 'etype') {
 }
 
 /** An m-type/e-type definition, clamped to two lines behind a See more/See less toggle. */
-export function CheckListDescription({ id, type }: { id: string; type: 'mtype' | 'etype' }) {
+export function CheckListDescription({ id, type }: { id: string; type: TAnnotationType }) {
   const definition = useAnnotationDefinitions(type)?.get(id) ?? '';
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);

@@ -4,9 +4,10 @@ import { classNames } from '@/util/utils';
 
 import { IconCircular } from './icons/circular';
 import { IconStraight } from './icons/straight';
-import { usePainterDendrogram } from './painter/painter';
+import { DendrogramMode, usePainterDendrogram } from './painter/painter';
 
 import type { Morphology } from '@/services/bluenaas-single-cell/types';
+import type { TDendrogramMode } from './painter/painter';
 
 import styles from './viewer-dendrogram.module.css';
 
@@ -17,19 +18,19 @@ export interface ViewerDendrogramProps {
 
 export function ViewerDendrogram({ className, morphology }: ViewerDendrogramProps) {
   const { painter, hoveredItem } = usePainterDendrogram(morphology);
-  const [mode, setMode] = React.useState<'straight' | 'circular'>('straight');
+  const [mode, setMode] = React.useState<TDendrogramMode>(DendrogramMode.Straight);
   React.useEffect(() => {
     painter.mode = mode;
   }, [mode, painter]);
   const toggleMode = () => {
-    setMode(mode === 'circular' ? 'straight' : 'circular');
+    setMode(mode === DendrogramMode.Circular ? DendrogramMode.Straight : DendrogramMode.Circular);
   };
 
   return (
     <div className={classNames(className, styles.viewerDendrogram)}>
       <canvas ref={painter.init} />
       <button type="button" onClick={toggleMode}>
-        {mode === 'circular' ? <IconStraight /> : <IconCircular />}
+        {mode === DendrogramMode.Circular ? <IconStraight /> : <IconCircular />}
       </button>
       {hoveredItem && (
         <div className={[styles.hover, styles.top].join(' ')}>

@@ -17,6 +17,7 @@ import {
 import { useMatrixPin } from '@/features/circuit-nodes/connectivity/use-matrix-pin';
 import { nodesSessionKey, useNodesWorker } from '@/features/circuit-nodes/hooks/use-nodes-worker';
 import { useTableTicks } from '@/features/circuit-nodes/hooks/use-table-ticks';
+import { NodesSessionStatus } from '@/features/circuit-nodes/types';
 import { useNeuronSetColumns } from '@/features/spike-viewer/neuron-set-columns';
 import { pcaBins } from '@/features/spike-viewer/spike-statistics/pca';
 import { pcaFigure } from '@/features/spike-viewer/spike-statistics/pca-figure';
@@ -197,7 +198,7 @@ export function SpikeStatisticsView({
     circuitAssetId: circuitConfig?.circuitAssetId ?? '',
     population: nodePopulation,
   });
-  const ready = status === 'ready';
+  const ready = status === NodesSessionStatus.Ready;
 
   // Over the raster's span of time where it is zoomed to one, else the run's,
   // worked out by the file's worker and kept with what they were worked out for.

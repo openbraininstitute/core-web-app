@@ -3,6 +3,7 @@ import React from 'react';
 import { cellColorsOf, pointingOut } from '@/features/circuit-viewer/morphologies/cell-colors';
 import { LazyCircuitCells } from '@/features/circuit-viewer/morphologies/lazy-circuit-cells';
 import { MorphologiesStatus } from '@/features/circuit-viewer/morphologies/load-status';
+import { MorphologiesLoadStatus } from '@/features/circuit-viewer/morphologies/types';
 import { useCellClick } from '@/features/circuit-viewer/morphologies/use-cell-click';
 import {
   type PackFile,
@@ -155,7 +156,8 @@ export function LargeCircuitPreview({
     [wantsMorphologies, drawable, circuit.id, somas, speciesRadius, packSize, packSha256]
   );
   const morphologies = useCircuitMorphologies(morphologiesSource, () => onMorphologiesStopped?.());
-  const shown = morphologies.load.status === 'ready' ? morphologies.load.data : null;
+  const shown =
+    morphologies.load.status === MorphologiesLoadStatus.Ready ? morphologies.load.data : null;
   const [leftOut, setLeftOut] = React.useState(false);
   const [fallback, setFallback] = React.useState<Fallback | null>(null);
 

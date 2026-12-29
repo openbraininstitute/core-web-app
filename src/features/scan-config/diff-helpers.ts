@@ -5,8 +5,10 @@
  * original UI components stay free of diff-specific logic.
  */
 
+import { DiffType } from '@/utils/diff';
+
 import type { ActiveFlash, ConfigHighlight } from '@/state/config-highlights';
-import type { DiffType } from '@/utils/diff';
+import type { TDiffType } from '@/utils/diff';
 
 // ── Dominant type resolution ─────────────────────────────────────────────────
 
@@ -14,11 +16,11 @@ import type { DiffType } from '@/utils/diff';
  * Given a set of diff types, resolve to a single dominant type.
  * 'replace' wins when there are mixed types.
  */
-export function resolveDominantType(types: Set<DiffType>): DiffType | null {
+export function resolveDominantType(types: Set<TDiffType>): TDiffType | null {
   if (types.size === 0) return null;
-  if (types.size > 1 || types.has('replace')) return 'replace';
-  if (types.has('add')) return 'add';
-  return 'remove';
+  if (types.size > 1 || types.has(DiffType.Replace)) return DiffType.Replace;
+  if (types.has(DiffType.Add)) return DiffType.Add;
+  return DiffType.Remove;
 }
 
 // ── Root-element helpers ─────────────────────────────────────────────────────
@@ -32,8 +34,8 @@ export function hasHighlightsForRoot(highlights: ConfigHighlight[], rootElement:
 export function resolveRootHighlightType(
   highlights: ConfigHighlight[],
   rootElement: string
-): DiffType | null {
-  const types = new Set<DiffType>();
+): TDiffType | null {
+  const types = new Set<TDiffType>();
   for (const h of highlights) {
     if (h.path[0] === rootElement) types.add(h.type);
   }
@@ -47,8 +49,8 @@ export function resolveEntryHighlightType(
   highlights: ConfigHighlight[],
   rootElement: string,
   entry: string
-): DiffType | null {
-  const types = new Set<DiffType>();
+): TDiffType | null {
+  const types = new Set<TDiffType>();
   for (const h of highlights) {
     if (h.path.length >= 2 && h.path[0] === rootElement && h.path[1] === entry) {
       types.add(h.type);
@@ -61,7 +63,7 @@ export function resolveEntryHighlightType(
 export function highlightedEntries(
   highlights: ConfigHighlight[],
   rootElement: string,
-  type: DiffType,
+  type: TDiffType,
   exclude?: Set<string>
 ): string[] {
   const set = new Set<string>();
@@ -84,16 +86,16 @@ export function lookupFieldType(
   fieldName: string,
   rootElement: string | undefined,
   selectedEntry: string | undefined,
-  entryLookup: (entry: string) => { type: DiffType } | undefined,
-  fieldLookup: (key: string) => { type: DiffType } | undefined
-): DiffType | null {
+  entryLookup: (entry: string) => { type: TDiffType } | undefined,
+  fieldLookup: (key: string) => { type: TDiffType } | undefined
+): TDiffType | null {
   if (!rootElement) return null;
 
   if (selectedEntry) {
     const fieldResult = fieldLookup(`${selectedEntry}/${fieldName}`);
     if (fieldResult) return fieldResult.type;
     const entryResult = entryLookup(selectedEntry);
-    if (entryResult && entryResult.type !== 'replace') return entryResult.type;
+    if (entryResult && entryResult.type !== DiffType.Replace) return entryResult.type;
     return null;
   }
 

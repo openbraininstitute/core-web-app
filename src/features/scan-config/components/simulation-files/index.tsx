@@ -39,7 +39,7 @@ import {
   prependLogStreamFile,
 } from '@/features/task-logs-stream/descriptor';
 import { useLastTruthyValue } from '@/hooks/hooks';
-import { createLoadableAtom } from '@/utils/jotai-loadable';
+import { createLoadableAtom, LoadableState } from '@/utils/jotai-loadable';
 
 import type { ReactNode } from 'react';
 import type { ISimulation } from '@/api/entitycore/types/entities/simulation';
@@ -392,8 +392,8 @@ export function useSimulationResultFiles(
   const simResultLoadable = useAtomValue(simResultLoadableAtom);
 
   return useMemo(() => {
-    const loading = simResultLoadable.state === 'loading';
-    const hasData = simResultLoadable.state === 'hasData';
+    const loading = simResultLoadable.state === LoadableState.Loading;
+    const hasData = simResultLoadable.state === LoadableState.HasData;
 
     const simResultEntity = hasData ? simResultLoadable.data : simResult;
 

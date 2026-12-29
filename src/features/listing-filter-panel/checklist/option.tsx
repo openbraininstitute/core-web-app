@@ -5,10 +5,12 @@ import { format } from 'date-fns';
 
 import { getEtype } from '@/api/entitycore/queries/annotations/etype';
 import { getMtype } from '@/api/entitycore/queries/annotations/mtype';
+import { AnnotationType } from '@/api/entitycore/types/shared/annotation';
 import { Checkbox } from '@/ui/molecules/checkbox';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 
 import type { ReactNode } from 'react';
+import type { TAnnotationType } from '@/api/entitycore/types/shared/annotation';
 
 const DisplayLabel = (filterField: string, key: string): string | null => {
   switch (filterField) {
@@ -59,11 +61,11 @@ export function CheckListOption({
   );
 }
 
-export function CheckListDescription({ id, type }: { id: string; type: 'mtype' | 'etype' }) {
+export function CheckListDescription({ id, type }: { id: string; type: TAnnotationType }) {
   const { data } = useQuery({
     queryKey: keyBuilder.annotation({ entityId: id }),
     queryFn: async () => {
-      if (type === 'mtype') return await getMtype({ id });
+      if (type === AnnotationType.MType) return await getMtype({ id });
       return await getEtype({ id });
     },
     refetchOnMount: false,

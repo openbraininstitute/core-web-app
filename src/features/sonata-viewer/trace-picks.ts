@@ -2,12 +2,11 @@ import { atom, useAtom } from 'jotai';
 import { useCallback, useMemo } from 'react';
 import { match } from 'ts-pattern';
 
-import { ColumnKindDict } from '@/features/circuit-nodes/types';
+import { ColumnKindDict, PickAllState } from '@/features/circuit-nodes/types';
 import { TRACE_COLORS } from '@/features/sonata-viewer/constants';
 import { compareGroupNames } from '@/features/spike-viewer/spike-statistics/statistics';
 
-import type { PickAllState } from '@/features/circuit-nodes/components/nodes-grid';
-import type { ColumnValues } from '@/features/circuit-nodes/types';
+import type { ColumnValues, TPickAllState } from '@/features/circuit-nodes/types';
 import type { PickedTrace, PopulationMetadata } from '@/features/sonata-viewer/types';
 
 /**
@@ -40,11 +39,11 @@ export function togglePickIn(cells: readonly Pick[], nodeId: number, traceIndex?
   return [...cells, traceIndex === undefined ? { nodeId, slot } : { nodeId, slot, traceIndex }];
 }
 
-export const pickAllStateOf = (ticked: number, total: number): PickAllState =>
+export const pickAllStateOf = (ticked: number, total: number): TPickAllState =>
   match(ticked)
-    .with(0, () => 'none' as const)
-    .with(total, () => 'all' as const)
-    .otherwise(() => 'some' as const);
+    .with(0, () => PickAllState.None)
+    .with(total, () => PickAllState.All)
+    .otherwise(() => PickAllState.Some);
 
 /** Every cell of `table` ticked, in node order, each taking the next slot free; or, all ticked, unticked. */
 export function togglePicksOf(
@@ -213,7 +212,7 @@ export function useTracePicks({
       cells: togglePicksOf(
         previous?.key === pickKey ? previous.cells : NO_PICKS,
         tableCells,
-        pickAllState === 'all'
+        pickAllState === PickAllState.All
       ),
     }));
   };

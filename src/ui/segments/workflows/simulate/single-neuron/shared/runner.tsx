@@ -237,11 +237,11 @@ export const launchSimulationAtom = atom<
     notify: NotificationInstance,
     reportLowCredits: () => void
   ) => {
-    if (simulationType === 'single-neuron-simulation') {
+    if (simulationType === SimulationType.SingleNeuron) {
       if (!stimulationConfiguration) {
         throw new Error(messages.CurrentInjectionConfigMissingError);
       }
-    } else if (simulationType === 'synaptome-simulation') {
+    } else if (simulationType === SimulationType.SingleNeuronSynaptome) {
       if (!stimulationConfiguration && !synaptomeConfiguration?.length) {
         throw new Error(messages.SynaptomeConfigurationError);
       }
@@ -379,7 +379,9 @@ export const launchSimulationAtom = atom<
             conditions: experimentalSetupConfiguration,
             currentInjection: stimulationConfiguration,
             synapses:
-              simulationType === 'synaptome-simulation' ? synaptomeConfiguration : undefined,
+              simulationType === SimulationType.SingleNeuronSynaptome
+                ? synaptomeConfiguration
+                : undefined,
             type: simulationType,
             duration,
           },

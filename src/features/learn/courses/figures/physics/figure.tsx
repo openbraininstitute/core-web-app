@@ -149,18 +149,27 @@ interface IPose {
   others: number;
 }
 
+const LayoutMode = {
+  Full: 'full',
+  Panel: 'panel',
+  Cable: 'cable',
+  Gone: 'gone',
+} as const;
+type TLayoutMode = (typeof LayoutMode)[keyof typeof LayoutMode];
+
 /** Where the dendrite and the panel go: the dendrite alone in the middle; above a panel; or thin, as a cable. */
-function layout(R: IRoom, mode: 'full' | 'panel' | 'cable' | 'gone') {
+function layout(R: IRoom, mode: TLayoutMode) {
   const H = R.foot - R.top;
-  if (mode === 'full')
+  if (mode === LayoutMode.Full)
     return { cy: R.top + H * 0.52, half: Math.max(52, Math.min(86, 0.17 * H)), panelTop: R.foot };
-  if (mode === 'cable') return { cy: R.top + H * 0.22, half: 16, panelTop: R.top + H * 0.42 };
+  if (mode === LayoutMode.Cable)
+    return { cy: R.top + H * 0.22, half: 16, panelTop: R.top + H * 0.42 };
   const half = Math.max(40, Math.min(66, 0.11 * H));
   return { cy: R.top + Math.max(half + 46, H * 0.25), half, panelTop: R.top + H * 0.5 };
 }
 
 const blank = (R: IRoom): IPose => ({
-  ...layout(R, 'full'),
+  ...layout(R, LayoutMode.Full),
   lipids: 1,
   skin: 1,
   ions: 1,
@@ -242,7 +251,7 @@ function poseFor(step: TPhysicsStep, t: number, R: IRoom): IPose {
       P.few = shown(300);
     })
     .with('neutral', () => {
-      at('panel');
+      at(LayoutMode.Panel);
       P.charge = 0.78;
       P.volts = -70;
       P.neutral = shown(300);
@@ -271,7 +280,7 @@ function poseFor(step: TPhysicsStep, t: number, R: IRoom): IPose {
       P.balance = shown(400) * 0.5;
     })
     .with('nernst', () => {
-      at('panel');
+      at(LayoutMode.Panel);
       P.chan = 1;
       P.open = 1;
       P.kOnly = 1;
@@ -286,7 +295,7 @@ function poseFor(step: TPhysicsStep, t: number, R: IRoom): IPose {
       P.balance = 1;
     })
     .with('field', () => {
-      at('panel');
+      at(LayoutMode.Panel);
       P.close = shown(0, 1500);
       P.chan = 1;
       P.open = 1;
@@ -296,7 +305,7 @@ function poseFor(step: TPhysicsStep, t: number, R: IRoom): IPose {
       P.field = shown(1200);
     })
     .with('crossing', () => {
-      at('panel');
+      at(LayoutMode.Panel);
       P.close = 1;
       P.chan = 1;
       P.open = 1;
@@ -310,20 +319,20 @@ function poseFor(step: TPhysicsStep, t: number, R: IRoom): IPose {
       P.charge = liningFor(P.volts);
     })
     .with('reversal', () => {
-      at('panel');
+      at(LayoutMode.Panel);
       P.charge = liningFor(V_REST);
       P.volts = V_REST;
       P.axis = shown(200);
     })
     .with('driving', () => {
-      at('panel');
+      at(LayoutMode.Panel);
       P.charge = liningFor(V_REST);
       P.volts = V_REST;
       P.axis = 1;
       P.driving = shown(300);
     })
     .with('rest', () => {
-      at('panel');
+      at(LayoutMode.Panel);
       P.charge = liningFor(V_REST);
       P.volts = V_REST;
       P.meter = 1;
@@ -331,7 +340,7 @@ function poseFor(step: TPhysicsStep, t: number, R: IRoom): IPose {
       P.weights = shown(300);
     })
     .with('circuit', () => {
-      at('panel');
+      at(LayoutMode.Panel);
       P.charge = liningFor(V_REST);
       P.volts = V_REST;
       P.chan = 1;
@@ -339,7 +348,7 @@ function poseFor(step: TPhysicsStep, t: number, R: IRoom): IPose {
       P.circuit = shown(200);
     })
     .with('rc', () => {
-      at('panel');
+      at(LayoutMode.Panel);
       P.rc = shown(200);
       P.meter = 1;
       // the step of current, played at 1 ms of it every 20 ms of the slide, round and round
@@ -349,20 +358,20 @@ function poseFor(step: TPhysicsStep, t: number, R: IRoom): IPose {
       P.charge = liningFor(P.volts);
     })
     .with('cable', () => {
-      at('cable');
+      at(LayoutMode.Cable);
       P.lipids = 0;
       P.ions = 0;
       P.cable = shown(300);
     })
     .with('length', () => {
-      at('cable');
+      at(LayoutMode.Cable);
       P.lipids = 0;
       P.ions = 0;
       P.cable = 1;
       P.space = shown(300);
     })
     .with('gated', () => {
-      at('panel');
+      at(LayoutMode.Panel);
       P.chan = 1;
       P.open = 0.3;
       P.charge = liningFor(HH.rest);
@@ -370,7 +379,7 @@ function poseFor(step: TPhysicsStep, t: number, R: IRoom): IPose {
       P.gates = shown(200);
     })
     .with('spike', () => {
-      at('panel');
+      at(LayoutMode.Panel);
       P.chan = 1;
       P.spike = shown(200);
       P.meter = 1;
@@ -385,7 +394,7 @@ function poseFor(step: TPhysicsStep, t: number, R: IRoom): IPose {
       P.flowK = clamp01(SPIKE.gK[k] / 25) * 3;
     })
     .with('equation', () => {
-      at('gone');
+      at(LayoutMode.Gone);
       P.skin = 0.3;
       P.ions = 0;
       P.equation = shown(200);

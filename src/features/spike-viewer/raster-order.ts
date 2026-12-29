@@ -4,7 +4,7 @@ import { atom, useAtom } from 'jotai';
 import { useEffect, useMemo, useState } from 'react';
 
 import { useNodesWorker } from '@/features/circuit-nodes/hooks/use-nodes-worker';
-import { ColumnKindDict, NEURON_HEADING } from '@/features/circuit-nodes/types';
+import { ColumnKindDict, NEURON_HEADING, NodesSessionStatus } from '@/features/circuit-nodes/types';
 import {
   compareGroupNames,
   SPIKE_STATISTICS,
@@ -103,7 +103,7 @@ export function useRasterOrder({
           statistic.key
         ];
         next = rankedOrder(values, label, statistic.format);
-      } else if (status === 'ready') {
+      } else if (status === NodesSessionStatus.Ready) {
         next = orderOf(await getColumn(value), label);
       }
       if (next && !cancelled) setOrder({ key, spikes, order: next });

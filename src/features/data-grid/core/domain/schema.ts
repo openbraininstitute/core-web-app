@@ -3,6 +3,12 @@ import type { IColumnModel } from '@/features/data-grid/core/domain/column-model
 import type { TContextualValue } from '@/features/data-grid/core/domain/grid-context';
 import type { TSortModel } from '@/features/data-grid/core/domain/sort-model';
 
+export const RowSelectionMode = {
+  Single: 'single',
+  MultiRow: 'multiRow',
+} as const;
+export type TRowSelectionMode = (typeof RowSelectionMode)[keyof typeof RowSelectionMode];
+
 /**
  * Expandable full-width detail rows. The `rendererKey` selects a React renderer
  * from the detail-renderer registry; the optional {@link IDetailProvider} port
@@ -22,7 +28,7 @@ export interface ISelectionSpec {
   /** contextual enablement (default: false — selection is opt-in) */
   enabled: TContextualValue<boolean>;
   /** single vs multi-row checkboxes (default: 'multiRow') */
-  mode?: 'single' | 'multiRow';
+  mode?: TRowSelectionMode;
   /** show the header "select all (current page)" checkbox (default: true, multiRow only) */
   headerCheckbox?: boolean;
   /** checkbox column width in px (default: 48) */
