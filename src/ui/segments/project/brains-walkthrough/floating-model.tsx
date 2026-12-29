@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { mediaPathUrl } from '@/features/media/helpers';
 import { cn } from '@/utils/css-class';
 
 import type { CSSProperties, ReactNode } from 'react';
@@ -84,7 +85,10 @@ const driftIn = (ms: number) => `transform 20s cubic-bezier(0.2, 0.55, 0.3, 1) $
  * which the landing would stay for. Made by harness/phone_stills in the group, from those views, turning.
  */
 const stillSet = (name: string, small: number, large: number) =>
-  `/images/start/walkthrough/${name}.webp ${small}w, /images/start/walkthrough/${name}-large.webp ${large}w`;
+  [
+    `${mediaPathUrl(`/media/website/landing/${name}.webp`)} ${small}w`,
+    `${mediaPathUrl(`/media/website/landing/${name}-large.webp`)} ${large}w`,
+  ].join(', ');
 const L6_SET = stillSet('landing-microcircuit', 970, 1796);
 const CNS_SET = stillSet('landing-male-cns', 574, 1148);
 

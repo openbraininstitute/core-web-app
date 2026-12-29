@@ -22,3 +22,19 @@ it('lists every media file the tile renderer loads in the media manifest', () =>
     expect(path.slice(MEDIA_LOCAL_PATH.length + 1) in manifest, path).toBe(true);
   }
 });
+
+it('lists every shine frame of the page hero tiles in the media manifest', () => {
+  const frames = Object.keys(manifest).filter((name) =>
+    /^website\/hexa-tiles\/shine-\d{2}\.png$/.test(name)
+  );
+
+  expect(frames).toHaveLength(20);
+});
+
+it('loads every page hero tile picture with CORS so WebGL can read it from the media domain', () => {
+  const source = readFileSync('src/ui/segments/landing/layout/hero/hexa-tile-renderer.js', 'utf8');
+  const images = source.match(/new Image\(\)/g) ?? [];
+
+  expect(images.length).toBeGreaterThan(0);
+  expect(source.match(/crossOrigin = 'anonymous'/g)).toHaveLength(images.length);
+});
