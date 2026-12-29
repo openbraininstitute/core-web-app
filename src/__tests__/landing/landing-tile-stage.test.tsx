@@ -6,7 +6,7 @@ const renderer = vi.hoisted(() => ({
   layouts: [] as boolean[],
 }));
 
-vi.mock('./landing-tile-renderer', () => ({
+vi.mock('@/ui/segments/landing/landing-tile-renderer', () => ({
   createLandingTileRenderer: (
     _canvas: unknown,
     _picks: unknown,
@@ -27,7 +27,7 @@ vi.mock('./landing-tile-renderer', () => ({
   },
 }));
 
-import { LANDING_WAY_IN, LandingTileStage } from './landing-tile-stage';
+import { LANDING_WAY_IN, LandingTileStage } from '@/ui/segments/landing/landing-tile-stage';
 
 class NoObserver {
   observe() {}

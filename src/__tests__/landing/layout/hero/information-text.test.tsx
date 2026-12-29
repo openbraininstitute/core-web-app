@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 
-import { InformationDescription, InformationTitle } from './information-text';
-import { randomTileImageOrder } from './tile-image-order';
+import {
+  InformationDescription,
+  InformationTitle,
+} from '@/ui/segments/landing/layout/hero/information-text';
+import { randomTileImageOrder } from '@/ui/segments/landing/layout/hero/tile-image-order';
 
 it('preserves a long page title and its accessible name across image flips', () => {
   const title = 'The Real Digital Brain Story';

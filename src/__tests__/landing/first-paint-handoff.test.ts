@@ -5,7 +5,7 @@ import {
   firstPaintShown,
   LANDING_WORDS_IN_MS,
   wordsBegan,
-} from './first-paint-handoff';
+} from '@/ui/segments/landing/first-paint-handoff';
 
 beforeEach(() => {
   vi.useFakeTimers();

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { limitTileOverlap, TILE_AXES } from './tile-overlap';
+import { limitTileOverlap, TILE_AXES } from '@/ui/segments/landing/tile-overlap';
 
 it('keeps the main icon at full size and clears an empty tile beneath it', () => {
   expect(

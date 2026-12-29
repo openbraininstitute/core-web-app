@@ -1,7 +1,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { SlidingStage } from './sliding-stage';
+import { SlidingStage } from '@/ui/segments/project/walkthrough/sliding-stage';
 
 afterEach(() => {
   cleanup();

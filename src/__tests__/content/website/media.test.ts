@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { expect, it } from 'vitest';
 
-import manifest from './media-manifest.json';
+import manifest from '@/content/website/media-manifest.json';
 
 it('serves every migrated media URL from a complete local file', () => {
   const moved = manifest.assets.filter((asset) => 'local' in asset);

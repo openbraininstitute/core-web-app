@@ -1,9 +1,11 @@
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./chapters', () => ({ BRAIN_THEMES: ['Virtual Labs', 'Explore'] }));
+vi.mock('@/ui/segments/project/brains-walkthrough/chapters', () => ({
+  BRAIN_THEMES: ['Virtual Labs', 'Explore'],
+}));
 
-import { ThemeLine } from './landing-themes';
+import { ThemeLine } from '@/ui/segments/project/brains-walkthrough/landing-themes';
 
 afterEach(() => vi.restoreAllMocks());
 

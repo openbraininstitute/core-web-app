@@ -2,8 +2,8 @@ import { existsSync } from 'node:fs';
 
 import { expect, it } from 'vitest';
 
-import { INFO_PICTURES, pagePicture } from './info-pictures';
-import { randomTileImageOrder } from './tile-image-order';
+import { INFO_PICTURES, pagePicture } from '@/ui/segments/landing/layout/hero/info-pictures';
+import { randomTileImageOrder } from '@/ui/segments/landing/layout/hero/tile-image-order';
 
 it('opens each named information page on its supplied illustration', () => {
   for (const slug of [

@@ -1,16 +1,18 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LANDING_MODELS } from './landing-models';
+import { LANDING_MODELS } from '@/ui/segments/landing/landing-models';
 
 vi.mock('@/ui/segments/project/brains-walkthrough/chapters', () => ({
   BRAIN_THEMES: ['Virtual Labs', 'Explore'],
   BRAIN_THEME_LINKS: { 'Virtual Labs': 'start', Explore: 'analysis' },
 }));
 
-vi.mock('./information-font', () => ({ informationFont: { variable: 'information-font' } }));
+vi.mock('@/ui/segments/landing/information-font', () => ({
+  informationFont: { variable: 'information-font' },
+}));
 
-vi.mock('./landing-tile-stage', () => ({
+vi.mock('@/ui/segments/landing/landing-tile-stage', () => ({
   LANDING_WAY_IN: 'landing-way-in',
   LandingTileStage: ({
     scene,
@@ -43,7 +45,11 @@ vi.mock('./landing-tile-stage', () => ({
   ),
 }));
 
-import { FIRST_SCENE, LANDING_AUTO_CONTINUE_MS, LivingHero } from './living-hero';
+import {
+  FIRST_SCENE,
+  LANDING_AUTO_CONTINUE_MS,
+  LivingHero,
+} from '@/ui/segments/landing/living-hero';
 
 let reduced = false;
 beforeEach(() => {

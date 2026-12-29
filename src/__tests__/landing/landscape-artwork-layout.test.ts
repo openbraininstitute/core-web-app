@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { landscapeArtworkLayout } from './landscape-artwork-layout';
+import { landscapeArtworkLayout } from '@/ui/segments/landing/landscape-artwork-layout';
 
 it('keeps equal clear space on either side of the tile field on sideways phones', () => {
   for (const [width, height] of [

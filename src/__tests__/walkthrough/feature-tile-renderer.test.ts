@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { createFeatureTileRenderer } from './feature-tile-renderer';
+import { createFeatureTileRenderer } from '@/ui/segments/project/walkthrough/feature-tile-renderer';
 
 let host: HTMLDivElement;
 let canvas: HTMLCanvasElement;

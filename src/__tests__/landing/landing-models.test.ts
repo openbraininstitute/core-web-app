@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
-import { LANDING_MODELS, landingModelsForViewport } from './landing-models';
-import manifest from './optimized-media.json';
+import { LANDING_MODELS, landingModelsForViewport } from '@/ui/segments/landing/landing-models';
+import manifest from '@/ui/segments/landing/optimized-media.json';
 
 it('preserves the desktop master while using a much smaller full-length column on phones', () => {
   expect(landingModelsForViewport(false)).toBe(LANDING_MODELS);
