@@ -29,6 +29,7 @@ vi.mock('@/api/entitycore/utils', async (importOriginal) => ({
 }));
 
 const context = { virtualLabId: 'lab', projectId: 'project' };
+const OTHER_ASSET = { id: 'other-file', label: 'other' };
 const CONFIG_ASSET = { id: 'config-file', label: AssetLabel.campaign_generation_config };
 const LEGACY_CONFIG = { form: { type: 'SimulationsForm', initialize: { type: 'old' } } };
 const MIGRATED_CONFIG = {
@@ -76,7 +77,7 @@ describe.each(SIMULATIONS)('%s simulation campaign', (_name, entity, kind) => {
     seed(
       {
         'simulation-campaign': [
-          { id: 'campaign', entity_id: 'model', assets: [CONFIG_ASSET], ...kind },
+          { id: 'campaign', entity_id: 'model', assets: [OTHER_ASSET, CONFIG_ASSET], ...kind },
           { id: 'no-config', entity_id: 'deleted-model', assets: [], ...kind },
           { id: 'other', entity_id: 'model', entity: { type: 'x' }, circuit: { scale: 'x' } },
         ],
@@ -84,19 +85,21 @@ describe.each(SIMULATIONS)('%s simulation campaign', (_name, entity, kind) => {
         circuit: models,
         memodel: models,
       },
-      { 'config-file': LEGACY_CONFIG }
+      { 'config-file': LEGACY_CONFIG, 'other-file': {} }
     );
   });
 
   it('lists and counts only its own campaigns', async () => {
-    const listed = await query.list?.({ context });
+    const listed = await query.list?.({ context, withFacets: true });
 
     expect(listed?.data.map((row: { id: string }) => row.id)).toEqual(['campaign', 'no-config']);
+    expect(listed?.pagination.total_items).toBe(2);
+    expect(listed?.facets).toEqual({});
     expect(await query.count?.({ context })).toBe(2);
   });
 
   it('narrows the list and the count with a filter', async () => {
-    const filters = { id__in: ['no-config'] };
+    const filters = { id__in: ['no-config'], within_brain_region_brain_region_id: 'ca1' };
     const listed = await query.list?.({ context, filters });
 
     expect(listed?.data.map((row: { id: string }) => row.id)).toEqual(['no-config']);
@@ -137,7 +140,7 @@ describe('campaigns on a model', () => {
         circuit: [{ id: 'model', type: 'circuit' }],
         memodel: [{ id: 'model', type: 'memodel' }],
       },
-      { 'config-file': LEGACY_CONFIG }
+      { 'config-file': LEGACY_CONFIG, 'other-file': {} }
     );
   });
 
@@ -180,11 +183,11 @@ describe('SimulationCampaign', () => {
         circuit: [{ id: 'model', scale }],
         memodel: [{ id: 'model', name: 'ME-model' }],
       },
-      { 'config-file': LEGACY_CONFIG }
+      { 'config-file': LEGACY_CONFIG, 'other-file': {} }
     );
 
   it('renames the config of campaigns made before scan configs', async () => {
-    seedCampaign('circuit', 'single', [CONFIG_ASSET]);
+    seedCampaign('circuit', 'single', [OTHER_ASSET, CONFIG_ASSET]);
 
     expect(await resolve?.({ id: 'campaign', context })).toMatchObject({ config: MIGRATED_CONFIG });
   });

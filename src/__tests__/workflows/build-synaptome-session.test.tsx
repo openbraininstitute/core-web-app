@@ -63,6 +63,7 @@ const synapseSet = (changes: Partial<TSingleNeuronSynaptomeConfiguration> = {}) 
   }) as TSingleNeuronSynaptomeConfiguration;
 const session = (sets: TSingleNeuronSynaptomeConfiguration[]) => ({
   name: 'my synaptome',
+  description: 'mine',
   seed: 100,
   memodel: { id: MEMODEL, brain_region: { id: 'region' } },
   synapseSets: new Map(sets.map((set, i) => [`${i}`, set])),
@@ -102,7 +103,7 @@ describe('useBuildSynaptome', () => {
       ctx: { virtualLabId: 'lab', projectId: 'project' },
       modelInfo: {
         name: 'my synaptome',
-        description: '',
+        description: 'mine',
         seed: 100,
         memodel_id: MEMODEL,
         brain_region_id: 'region',
@@ -115,7 +116,7 @@ describe('useBuildSynaptome', () => {
         expect(h.navigate).toHaveBeenCalledWith(
           expect.stringMatching(/\/lab\/project\/data\/view\/single-neuron-synaptome\/created$/)
         ),
-      { timeout: 5000 }
+      { timeout: 3000 }
     );
   });
 
@@ -149,7 +150,11 @@ describe('useApplyChangesHandler', () => {
   });
 
   const apply = async (config: TSingleNeuronSynaptomeConfiguration | undefined) => {
-    saveSession(session([]));
+    saveSession({
+      ...session([]),
+      synapseSets: new Map([['earlier', synapseSet({ id: 'earlier' })]]),
+      synapseCount: new Map([['earlier', 7]]),
+    });
     const { result } = renderHook(
       () => {
         const state = useBuildSingleNeuronSynaptomeSessionState({ sessionId: SESSION });
@@ -168,14 +173,31 @@ describe('useApplyChangesHandler', () => {
     return result.current.sessionValue;
   };
 
-  it('places the synapses, saves the set with its count and shows it', async () => {
+  it('places the synapses, saves the set next to the earlier ones and shows it', async () => {
     h.place.mockResolvedValue({ synapses: [section([0, 0, 0], [1, 1, 1]), section([2, 2, 2])] });
 
-    const saved = await apply(synapseSet());
+    const set = synapseSet({
+      target: 'dend',
+      formula: '0.1*x',
+      color: '#ff0000',
+      exclusion_rules: [{ id: 'rule', distance_soma_gte: 10 }],
+    });
 
-    expect(h.place).toHaveBeenCalledWith(expect.objectContaining({ modelId: MEMODEL }));
-    expect(saved?.synapseSets?.get(SET)).toMatchObject({ name: 'on the soma' });
-    expect(saved?.synapseCount?.get(SET)).toBe(3);
+    const saved = await apply(set);
+
+    expect(h.place).toHaveBeenCalledExactlyOnceWith({
+      modelId: MEMODEL,
+      ctx: { virtualLabId: 'lab', projectId: 'project' },
+      payload: { seed: 1, config: set },
+    });
+    expect([...(saved?.synapseSets ?? [])]).toEqual([
+      ['earlier', synapseSet({ id: 'earlier' })],
+      [SET, set],
+    ]);
+    expect([...(saved?.synapseCount ?? [])]).toEqual([
+      ['earlier', 7],
+      [SET, 3],
+    ]);
     expect(store.get(placement)?.[SET]).toMatchObject({ count: 3, visible: true });
     expect(setLoading.mock.calls).toEqual([[true], [false]]);
   });
@@ -189,7 +211,7 @@ describe('useApplyChangesHandler', () => {
     const saved = await apply(synapseSet());
 
     expect(h.error).toHaveBeenCalledOnce();
-    expect(saved?.synapseSets?.size).toBe(0);
+    expect([...(saved?.synapseSets?.keys() ?? [])]).toEqual(['earlier']);
     expect(store.get(placement)?.[SET]).toMatchObject({ count: undefined, visible: false });
     expect(setLoading).toHaveBeenLastCalledWith(false);
   });

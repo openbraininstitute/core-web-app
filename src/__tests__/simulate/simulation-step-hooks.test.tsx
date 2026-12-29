@@ -75,6 +75,10 @@ describe('useCleanMorphology', () => {
 
     await waitFor(() => expect(Object.keys(result.current.morphology)).toEqual(['soma', 'axon']));
     expect(store.get(neuronSectionNamesAtomFamily(SESSION))).toEqual(['soma', 'axon']);
+    expect(getSingleNeuronMorphology).toHaveBeenCalledWith({
+      ctx: { virtualLabId: 'lab', projectId: 'project' },
+      meModelId: 'memodel',
+    });
   });
 
   it('gives the error and an empty morphology when it cannot load', async () => {

@@ -63,6 +63,20 @@ describe('AmperageConfiguration', () => {
     expect(savedAmplitudes()).toEqual(DEFAULTS);
   });
 
+  it('takes the amperages of the chosen protocol', () => {
+    const key = getSessionKey(STIMULATION_PROTOCOL_CONFIGURATION_SESSION_KEY, sessionId);
+    const configuration = StimulationConfigurationAtomFamily(key);
+    const current = store.get(configuration);
+    store.set(configuration, {
+      ...current,
+      stimulus: { ...current.stimulus, stimulus_protocol: 'iv' },
+    });
+    renderForm();
+
+    expect(start()).toHaveValue('-0.5');
+    expect(savedAmplitudes()).toEqual([-0.5, -0.35, -0.2, -0.05, 0.1]);
+  });
+
   it('saves the amperages spread evenly over the typed range', () => {
     renderForm();
     type(start(), '0');

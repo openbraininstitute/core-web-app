@@ -1,7 +1,7 @@
 import { get, omit } from 'es-toolkit/compat';
 
 type TRow = { id: string } & Record<string, unknown>;
-type TRequest = { path: string; query: Record<string, unknown>; headers: Record<string, string> };
+type TRequest = { path: string; query: Record<string, unknown> };
 
 const NOT_FILTERS = ['page', 'page_size', 'with_facets', 'expand', 'order_by', 'ilike_search'];
 const DEFAULT_PAGE_SIZE = 100;
@@ -9,7 +9,7 @@ const DEFAULT_PAGE_SIZE = 100;
 let tables: Record<string, TRow[]> = {};
 let files: Record<string, unknown> = {};
 
-export const requests: TRequest[] = [];
+const requests: TRequest[] = [];
 
 export function seed(rows: Record<string, TRow[]>, assetFiles: Record<string, unknown> = {}) {
   tables = rows;
@@ -39,8 +39,10 @@ export const fakeEntityCoreApi = {
     path: string,
     options: { queryParams?: Record<string, unknown>; headers?: Record<string, string> } = {}
   ) {
-    const query = options.queryParams ?? {};
-    requests.push({ path, query, headers: options.headers ?? {} });
+    const { headers = {}, queryParams: query = {} } = options;
+    if (headers['virtual-lab-id'] !== 'lab' || headers['project-id'] !== 'project')
+      throw new Error(`403 ${path}`);
+    requests.push({ path, query });
 
     const [route, id, , assetId] = path.slice(1).split('/');
 

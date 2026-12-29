@@ -10,7 +10,7 @@ import { CircuitSimplificationCampaign } from '@/entity-configuration/domain/pro
 import { SkeletonizationCampaign } from '@/entity-configuration/domain/processing/skeletonization-campaign';
 import { EModelValidationCampaign } from '@/entity-configuration/domain/validation/emodel-validation-campaign';
 
-import { requests, seed } from './fake-entitycore';
+import { seed } from './fake-entitycore';
 
 import type { EntityCoreTypeConfig } from '@/entity-configuration/domain/types';
 
@@ -100,10 +100,20 @@ describe.each(CAMPAIGNS)('%s campaign', (_name, entity, type, inputs, noInputs) 
   });
 
   it('lists and counts only its own campaigns', async () => {
-    const listed = await query.list?.({ context });
+    const listed = await query.list?.({ context, withFacets: true });
 
     expect(listed?.data.map((row: { id: string }) => row.id)).toEqual(['campaign', 'empty']);
+    expect(listed?.pagination.total_items).toBe(2);
+    expect(listed?.facets).toEqual({});
     expect(await query.count?.({ context })).toBe(2);
+  });
+
+  it('narrows the list and the count with a filter', async () => {
+    const filters = { id__in: ['empty'], within_brain_region_brain_region_id: 'ca1' };
+    const listed = await query.list?.({ context, filters });
+
+    expect(listed?.data.map((row: { id: string }) => row.id)).toEqual(['empty']);
+    expect(await query.count?.({ context, filters })).toBe(1);
   });
 
   it('resolves the campaign with its config file and inputs', async () => {
@@ -128,13 +138,5 @@ describe.each(CAMPAIGNS)('%s campaign', (_name, entity, type, inputs, noInputs) 
 
     expect(status).toEqual(new Map([[ActivityStatus.DONE, 1]]));
     expect(rows).toEqual([expect.objectContaining({ id: 'config:run' })]);
-  });
-
-  it('sends the lab and project with every request', async () => {
-    await query.resolve?.({ id: 'campaign', context });
-
-    expect(requests.length).toBeGreaterThan(1);
-    for (const { headers } of requests)
-      expect(headers).toMatchObject({ 'virtual-lab-id': 'lab', 'project-id': 'project' });
   });
 });
