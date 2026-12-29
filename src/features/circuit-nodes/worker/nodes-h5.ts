@@ -11,6 +11,7 @@ import {
 } from '@/features/circuit-nodes/row-filters';
 import {
   type ColumnFilter,
+  ColumnFilterType,
   type ColumnKind,
   ColumnKindDict,
   type ColumnMeta,
@@ -23,6 +24,7 @@ import {
   type NodeGeometry,
   type NodeGeometryOptions,
   type NumberFilter,
+  NumberFilterOp,
   POSITION_COLUMNS,
   type SortItem,
   type TextFilter,
@@ -109,8 +111,12 @@ type LoadedColumn = NumericColumn | Uint32Array | string[];
 type GenericFilter =
   | TextFilter
   | NumberFilter
-  | { filterType: 'text'; operator: 'AND' | 'OR'; conditions: TextFilter[] }
-  | { filterType: 'number'; operator: 'AND' | 'OR'; conditions: NumberFilter[] };
+  | { filterType: typeof ColumnFilterType.Text; operator: 'AND' | 'OR'; conditions: TextFilter[] }
+  | {
+      filterType: typeof ColumnFilterType.Number;
+      operator: 'AND' | 'OR';
+      conditions: NumberFilter[];
+    };
 
 type RowTest = (row: number) => boolean;
 
@@ -462,7 +468,8 @@ export class NodesSession {
     const filterKey = filterEntries
       .map(([col, f]) => {
         // Set filters are order-independent — canonicalize so reordered selections hit the cache.
-        const norm = f.filterType === 'set' ? { ...f, values: [...f.values].sort() } : f;
+        const norm =
+          f.filterType === ColumnFilterType.Set ? { ...f, values: [...f.values].sort() } : f;
         return `${col}:${JSON.stringify(norm)}`;
       })
       .sort()
@@ -498,7 +505,7 @@ export class NodesSession {
       const handle = this.columnIndex.get(col);
       if (!handle) return [];
       const data = this.loadColumn(col);
-      if (f.filterType === 'set') {
+      if (f.filterType === ColumnFilterType.Set) {
         // Set filter is meaningful only on categorical columns; ignore otherwise.
         if (
           handle.kind !== ColumnKindDict.Categorical &&
@@ -913,7 +920,7 @@ function rowTest(handle: ColumnHandle, data: LoadedColumn, filter: GenericFilter
       filter.conditions.map((c) => rowTest(handle, data, c))
     );
   }
-  if (filter.filterType === 'text') {
+  if (filter.filterType === ColumnFilterType.Text) {
     const test = textTest(filter);
     return (row) => test(textAt(handle, data, row));
   }
@@ -958,7 +965,7 @@ function numberAt(handle: ColumnHandle, data: LoadedColumn, row: number): number
  * side of it, since as a number it would round. Null when a bound is not a decimal ("Infinity").
  */
 function integerTest(f: NumberFilter): ((v: bigint) => boolean) | null {
-  if (f.type === 'equals') {
+  if (f.type === NumberFilterOp.Equals) {
     const bounds = listedValues(f.filter).map(wholeBounds);
     if (bounds.length === 0 || bounds.some((b) => b === null)) return null;
     // A value between two whole numbers is no id.
@@ -974,12 +981,12 @@ function integerTest(f: NumberFilter): ((v: bigint) => boolean) | null {
   const lo = a[1] < b[1] ? a[1] : b[1];
   const hi = a[0] > b[0] ? a[0] : b[0];
   return match(f.type)
-    .with('notEqual', () => (floor === ceil ? (v: bigint) => v !== floor : () => true))
-    .with('lessThan', () => (v: bigint) => v < ceil)
-    .with('lessThanOrEqual', () => (v: bigint) => v <= floor)
-    .with('greaterThan', () => (v: bigint) => v > floor)
-    .with('greaterThanOrEqual', () => (v: bigint) => v >= ceil)
-    .with('inRange', () => (v: bigint) => v >= lo && v <= hi)
+    .with(NumberFilterOp.NotEqual, () => (floor === ceil ? (v: bigint) => v !== floor : () => true))
+    .with(NumberFilterOp.LessThan, () => (v: bigint) => v < ceil)
+    .with(NumberFilterOp.LessThanOrEqual, () => (v: bigint) => v <= floor)
+    .with(NumberFilterOp.GreaterThan, () => (v: bigint) => v > floor)
+    .with(NumberFilterOp.GreaterThanOrEqual, () => (v: bigint) => v >= ceil)
+    .with(NumberFilterOp.InRange, () => (v: bigint) => v >= lo && v <= hi)
     .exhaustive();
 }
 

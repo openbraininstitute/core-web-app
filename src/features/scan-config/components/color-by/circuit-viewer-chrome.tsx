@@ -21,6 +21,7 @@ import { ColorByDropdown } from './color-by-dropdown';
 import { ColorLegend } from './color-legend';
 import { panelStyle } from './contrast';
 import { type IViewerModeOption, ModeToggle } from './mode-toggle';
+import { ColorModeDict } from './types';
 import { ViewerControlsMenu } from './viewer-controls-menu';
 
 import type { CSSProperties, ReactNode } from 'react';
@@ -142,7 +143,7 @@ export function CircuitViewerChrome({
     selectedProperty &&
     !colorBy?.legendLoading &&
     colorBy?.mapping &&
-    colorBy.mapping.mode !== 'none';
+    colorBy.mapping.mode !== ColorModeDict.None;
   const showLegendToggle = !!selectedProperty;
   const noun = selection?.noun ?? 'neuron';
   // Two states the checklist can leave the scene in, worked out here rather

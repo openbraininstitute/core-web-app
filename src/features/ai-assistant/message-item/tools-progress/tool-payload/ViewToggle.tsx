@@ -5,7 +5,7 @@
 import { RiCodeSSlashLine, RiListCheck } from '@remixicon/react';
 import { useCallback } from 'react';
 
-import { useViewMode } from './use-view-mode';
+import { PayloadViewMode, useViewMode } from './use-view-mode';
 
 import styles from './tool-payload.module.css';
 
@@ -13,7 +13,7 @@ export function ViewToggle() {
   const [mode, setMode] = useViewMode();
 
   const handleToggle = useCallback(() => {
-    setMode(mode === 'display' ? 'raw' : 'display');
+    setMode(mode === PayloadViewMode.Display ? PayloadViewMode.Raw : PayloadViewMode.Display);
   }, [mode, setMode]);
 
   return (
@@ -21,9 +21,11 @@ export function ViewToggle() {
       type="button"
       className={styles.viewToggle}
       onClick={handleToggle}
-      aria-label={mode === 'display' ? 'Switch to JSON view' : 'Switch to Display view'}
+      aria-label={
+        mode === PayloadViewMode.Display ? 'Switch to JSON view' : 'Switch to Display view'
+      }
     >
-      {mode === 'display' ? (
+      {mode === PayloadViewMode.Display ? (
         <>
           <RiCodeSSlashLine size={12} className={styles.viewToggleIcon} />
           <span>JSON</span>

@@ -11,7 +11,13 @@ export type CacheConfiguration = {
   staleWhileRevalidateSeconds?: number;
 };
 
-export type CacheState = 'fresh' | 'stale' | 'expired' | 'miss';
+export const CacheState = {
+  Fresh: 'fresh',
+  Stale: 'stale',
+  Expired: 'expired',
+  Miss: 'miss',
+} as const;
+export type TCacheState = (typeof CacheState)[keyof typeof CacheState];
 
 // Defaults: 1 day fresh, 6 days stale-while-revalidate. Tuned for slow-changing
 // reference data (meshes, point clouds, composition summary).
@@ -48,9 +54,9 @@ export function shouldUseCache(url: string, cacheConfig?: CacheConfiguration): b
 export async function checkCache(
   url: string,
   cacheConfig: CacheConfiguration
-): Promise<{ state: CacheState; response: Response | null }> {
+): Promise<{ state: TCacheState; response: Response | null }> {
   if (typeof caches === 'undefined') {
-    return { state: 'miss', response: null };
+    return { state: CacheState.Miss, response: null };
   }
 
   try {
@@ -58,31 +64,31 @@ export async function checkCache(
     const cachedResponse = await cache.match(url);
 
     if (!cachedResponse) {
-      return { state: 'miss', response: null };
+      return { state: CacheState.Miss, response: null };
     }
 
     const cacheDate = cachedResponse.headers.get('x-cache-timestamp');
 
     if (!cacheDate) {
-      return { state: 'expired', response: cachedResponse };
+      return { state: CacheState.Expired, response: cachedResponse };
     }
 
     const cacheTimestamp = parseInt(cacheDate, 10);
     const ageInSeconds = (Date.now() - cacheTimestamp) / 1000;
 
     if (ageInSeconds < cacheConfig.ttlInSeconds) {
-      return { state: 'fresh', response: cachedResponse };
+      return { state: CacheState.Fresh, response: cachedResponse };
     }
 
     const swrWindow = cacheConfig.staleWhileRevalidateSeconds ?? 0;
     if (ageInSeconds < cacheConfig.ttlInSeconds + swrWindow) {
-      return { state: 'stale', response: cachedResponse };
+      return { state: CacheState.Stale, response: cachedResponse };
     }
 
-    return { state: 'expired', response: cachedResponse };
+    return { state: CacheState.Expired, response: cachedResponse };
   } catch (e) {
     log('warn', 'Cache API access failed:', e);
-    return { state: 'miss', response: null };
+    return { state: CacheState.Miss, response: null };
   }
 }
 

@@ -1,6 +1,7 @@
 import { initial, join, last, split } from 'es-toolkit/compat';
 
 import { ApiError } from '@/api/error';
+import { StepValidationStatus } from '@/ui/segments/contribute/shared/types';
 import { cn } from '@/utils/css-class';
 
 import type { FormInstance } from 'antd';
@@ -12,6 +13,12 @@ import type {
   IProgressStep,
   TStepValidationStatus,
 } from '@/ui/segments/contribute/shared/types';
+
+const LabelType = {
+  Main: 'main',
+  Secondary: 'secondary',
+} as const;
+type TLabelType = (typeof LabelType)[keyof typeof LabelType];
 
 export class CustomFormError extends Error {
   public readonly cause?: unknown;
@@ -47,7 +54,7 @@ export class CustomFormError extends Error {
 
 export function renderLabel(
   text: string,
-  type: 'main' | 'secondary' = 'main',
+  type: TLabelType = LabelType.Main,
   extra?: ReactNode,
   cls?: ComponentProps<'span'>['className']
 ): ReactNode {
@@ -55,8 +62,8 @@ export function renderLabel(
     <span
       className={cn(
         'text-base font-light',
-        type === 'main' && 'text-primary-8  font-bold!',
-        type === 'secondary' && 'text-label',
+        type === LabelType.Main && 'text-primary-8  font-bold!',
+        type === LabelType.Secondary && 'text-label',
         cls
       )}
     >
@@ -130,9 +137,9 @@ export function getValidationStatus<T>(
   fieldKey: string,
   dirtyFields: Array<string>
 ): TStepValidationStatus {
-  if (validator.success) return 'valid';
-  if (dirtyFields.includes(fieldKey)) return 'invalid';
-  return 'non-touched';
+  if (validator.success) return StepValidationStatus.Valid;
+  if (dirtyFields.includes(fieldKey)) return StepValidationStatus.Invalid;
+  return StepValidationStatus.NonTouched;
 }
 
 /**

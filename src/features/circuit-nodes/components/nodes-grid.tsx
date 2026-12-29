@@ -84,7 +84,9 @@ function markFilterPopup({ type, ePopup }: PostProcessPopupParams) {
   if (type === 'columnFilter') ePopup.classList.add(styles.filterPopup);
 }
 
-import { ColumnKindDict } from '@/features/circuit-nodes/types';
+import { ColumnKindDict, PickAllState } from '@/features/circuit-nodes/types';
+
+import type { TPickAllState } from '@/features/circuit-nodes/types';
 
 import styles from '@/features/circuit-nodes/circuit-nodes-table.module.css';
 
@@ -146,7 +148,7 @@ type Props = {
    * A tick atop that column for every row the table shows at once: whether all,
    * some or none of them are picked, and what a click on it should do.
    */
-  pickAll?: { state: PickAllState; onToggle: () => void };
+  pickAll?: { state: TPickAllState; onToggle: () => void };
   /**
    * Called with the node id of the row under the pointer, and a nested row's key after its
    * row's, once per row, and null when it leaves the grid.
@@ -244,7 +246,6 @@ function pinnedFit(width: number, share: number, count: number) {
 /** The synthetic row-index column, which names a clicked row. */
 const NODE_ID_COLUMN = 'node_id';
 
-export type PickAllState = 'all' | 'some' | 'none';
 /** Picked rows by node id: a set, or what answers as one without holding every id. */
 export type PickedRows = Pick<ReadonlySet<number>, 'has' | 'size'>;
 
@@ -276,7 +277,7 @@ type GridContext = {
   isPicked: (nodeId: number) => boolean;
   isNestedPicked: (key: number) => boolean;
   toggleNesting: (nodeId: number) => void;
-  pickAll: () => { state: PickAllState; onToggle: () => void } | undefined;
+  pickAll: () => { state: TPickAllState; onToggle: () => void } | undefined;
 };
 
 const PICKED_ROW_CLASS = 'nodes-row-picked';
@@ -304,16 +305,18 @@ function isRowPicked(context: GridContext | undefined, data: unknown): boolean {
   return nested ? !!context?.isNestedPicked(nested.key) : !!context?.isPicked(nodeIdOf(data));
 }
 
-function PickBox({ state }: { state: PickAllState }) {
+function PickBox({ state }: { state: TPickAllState }) {
   return (
     <span
       className={cn(
         'flex size-4 items-center justify-center rounded border transition-colors',
-        state === 'none' ? 'border-neutral-3 bg-white' : 'border-primary-8 bg-primary-8 text-white'
+        state === PickAllState.None
+          ? 'border-neutral-3 bg-white'
+          : 'border-primary-8 bg-primary-8 text-white'
       )}
     >
-      {state === 'all' && <RiCheckLine className="size-3" />}
-      {state === 'some' && <RiSubtractLine className="size-3" />}
+      {state === PickAllState.All && <RiCheckLine className="size-3" />}
+      {state === PickAllState.Some && <RiSubtractLine className="size-3" />}
     </span>
   );
 }
@@ -323,7 +326,7 @@ function PickCell(params: ICellRendererParams) {
   const picked = isRowPicked(params.context as GridContext | undefined, params.data);
   return (
     <span aria-hidden className="flex h-full items-center justify-center">
-      <PickBox state={picked ? 'all' : 'none'} />
+      <PickBox state={picked ? PickAllState.All : PickAllState.None} />
     </span>
   );
 }
@@ -417,8 +420,8 @@ function PickHeader(params: IHeaderParams) {
       // The latest handler, not the one this header was drawn with: it only
       // redraws when the state changes.
       onClick={() => context?.pickAll()?.onToggle()}
-      aria-label={pickAll.state === 'all' ? 'Untick every row' : 'Tick every row'}
-      title={pickAll.state === 'all' ? 'Untick every row' : 'Tick every row'}
+      aria-label={pickAll.state === PickAllState.All ? 'Untick every row' : 'Tick every row'}
+      title={pickAll.state === PickAllState.All ? 'Untick every row' : 'Tick every row'}
       className="flex h-full w-full cursor-pointer items-center justify-center"
     >
       <PickBox state={pickAll.state} />

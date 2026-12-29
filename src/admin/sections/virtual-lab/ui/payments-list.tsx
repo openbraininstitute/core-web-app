@@ -11,12 +11,16 @@ import { shallow, useListFilters } from './list-filters';
 import type { Dayjs } from 'dayjs';
 import type { PaymentFilters } from '../api/admin-types';
 
-const TYPES = ['any', 'subscription', 'standalone'] as const;
-type PaymentTypeFilter = (typeof TYPES)[number];
+const PaymentTypeFilter = {
+  Any: 'any',
+  Subscription: 'subscription',
+  Standalone: 'standalone',
+} as const;
+type TPaymentTypeFilter = (typeof PaymentTypeFilter)[keyof typeof PaymentTypeFilter];
 const TYPE_OPTIONS = [
-  { value: 'any', label: 'Any type' },
-  { value: 'subscription', label: 'Subscription' },
-  { value: 'standalone', label: 'Standalone' },
+  { value: PaymentTypeFilter.Any, label: 'Any type' },
+  { value: PaymentTypeFilter.Subscription, label: 'Subscription' },
+  { value: PaymentTypeFilter.Standalone, label: 'Standalone' },
 ];
 
 // The payment date column is naive UTC, and the API fails on a date with an offset. A picked
@@ -30,7 +34,7 @@ export function paymentFilters({
   to,
 }: {
   card?: string;
-  type: PaymentTypeFilter;
+  type: TPaymentTypeFilter;
   from: string;
   to: string;
 }): PaymentFilters {
@@ -38,7 +42,7 @@ export function paymentFilters({
   const toDay = parseDay(to);
   return {
     card_last4: card,
-    payment_type: type === 'any' ? undefined : type,
+    payment_type: type === PaymentTypeFilter.Any ? undefined : type,
     start_date: fromDay ? naiveUtc(fromDay.startOf('day')) : undefined,
     end_date: toDay ? naiveUtc(toDay.endOf('day')) : undefined,
   };
@@ -50,7 +54,9 @@ export const isCardSearchable = (card?: string) => !card || /^\d{4}$/.test(card)
 export function PaymentsList() {
   const [type, setType] = useQueryState(
     'type',
-    parseAsStringLiteral(TYPES).withDefault('any').withOptions(shallow)
+    parseAsStringLiteral(Object.values(PaymentTypeFilter))
+      .withDefault(PaymentTypeFilter.Any)
+      .withOptions(shallow)
   );
   const range = useDayRange();
   const { params, controls } = useListFilters({ placeholder: 'Last 4 digits of the card' });
@@ -63,7 +69,7 @@ export function PaymentsList() {
         <Segmented
           value={type}
           options={TYPE_OPTIONS}
-          onChange={(value) => setType(value as PaymentTypeFilter)}
+          onChange={(value) => setType(value as TPaymentTypeFilter)}
         />
         {range.control}
       </div>

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NodesGrid } from '@/features/circuit-nodes/components/nodes-grid';
 import { csvLines } from '@/features/circuit-nodes/nodes-csv';
 import { combinedTest, numberTest, textTest } from '@/features/circuit-nodes/row-filters';
-import { ColumnKindDict } from '@/features/circuit-nodes/types';
+import { ColumnFilterType, ColumnKindDict, PickAllState } from '@/features/circuit-nodes/types';
 import { pickAllStateOf } from '@/features/sonata-viewer/trace-picks';
 
 import type { IDatasource } from 'ag-grid-community';
@@ -69,11 +69,11 @@ function valueTest(filter: ColumnFilter): (value: TValue) => boolean {
   if ('operator' in filter) {
     return combinedTest(filter.operator, filter.conditions.map(valueTest));
   }
-  if (filter.filterType === 'set') {
+  if (filter.filterType === ColumnFilterType.Set) {
     const values = new Set(filter.values);
     return (value) => values.has(String(value ?? ''));
   }
-  if (filter.filterType === 'text') {
+  if (filter.filterType === ColumnFilterType.Text) {
     const test = textTest(filter);
     return (value) => test(String(value ?? ''));
   }
@@ -294,7 +294,7 @@ export function ElectrodesTable({
         pickColumn
         pickAll={{
           state: pickAllState,
-          onToggle: () => onTickAll(inTable, pickAllState === 'all'),
+          onToggle: () => onTickAll(inTable, pickAllState === PickAllState.All),
         }}
         selectedNodeIds={selected}
         onRowClick={onTick}

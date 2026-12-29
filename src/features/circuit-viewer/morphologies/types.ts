@@ -6,6 +6,12 @@ import type { MortonSorted } from './load/morton';
 import type { TreeMorphology } from './load/tree';
 import type { LocationOptions } from './pointer';
 
+export const MorphologiesLoadStatus = {
+  Idle: 'idle',
+  Loading: 'loading',
+  Ready: 'ready',
+} as const;
+
 export type Vec3 = [number, number, number];
 
 /** A box in µm in the data's frame. */

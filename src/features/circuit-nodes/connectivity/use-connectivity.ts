@@ -10,6 +10,7 @@ import {
 import { EntityTypeDict } from '@/api/entitycore/types';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { LatestOnly } from '@/features/circuit-nodes/connectivity/latest-only';
+import { ConnectivityStatus } from '@/features/circuit-nodes/types';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { hasEntry } from '@/utils/asset-cache';
 import { CONNECTIVITY_H5_CACHE } from '@/utils/h5/caches';
@@ -84,12 +85,12 @@ export function useConnectivityEntries(circuit: ICircuit, enabled: boolean) {
 }
 
 export type ConnectivityState =
-  | { status: 'idle' }
-  | { status: 'loading'; progress: DownloadProgress | null }
-  | { status: 'ready'; summary: ConnectivitySummary }
-  | { status: 'error'; error: Error };
+  | { status: typeof ConnectivityStatus.Idle }
+  | { status: typeof ConnectivityStatus.Loading; progress: DownloadProgress | null }
+  | { status: typeof ConnectivityStatus.Ready; summary: ConnectivitySummary }
+  | { status: typeof ConnectivityStatus.Error; error: Error };
 
-const IDLE: ConnectivityState = Object.freeze({ status: 'idle' });
+const IDLE: ConnectivityState = Object.freeze({ status: ConnectivityStatus.Idle });
 
 /** How long a matrix is kept once nothing shows it, for a quick way back from the nodes. */
 const KEEP_MS = 60_000;
@@ -146,7 +147,7 @@ class ConnectivitySessions {
     session.disposeTimer = null;
     session.users += 1;
     session.buildRequest = buildRequest;
-    if (session.state.status === 'idle') this.open(key, session);
+    if (session.state.status === ConnectivityStatus.Idle) this.open(key, session);
   }
 
   release(key: string): void {
@@ -163,7 +164,7 @@ class ConnectivitySessions {
 
   retry(key: string): void {
     const session = this.sessions.get(key);
-    if (session?.state.status === 'error') this.open(key, session);
+    if (session?.state.status === ConnectivityStatus.Error) this.open(key, session);
   }
 
   /**
@@ -215,7 +216,7 @@ class ConnectivitySessions {
 
   private async open(key: string, session: Session): Promise<void> {
     this.teardown(session);
-    this.setState(session, { status: 'loading', progress: null });
+    this.setState(session, { status: ConnectivityStatus.Loading, progress: null });
     const worker = new Worker(new URL('./connectivity.worker.ts', import.meta.url), {
       type: 'module',
     });
@@ -229,15 +230,15 @@ class ConnectivitySessions {
       const summary = await proxy.open(
         { url, headers, fileKey: key.replaceAll('/', '_') },
         Comlink.proxy((progress: DownloadProgress) => {
-          if (current()) this.setState(session, { status: 'loading', progress });
+          if (current()) this.setState(session, { status: ConnectivityStatus.Loading, progress });
         })
       );
-      if (current()) this.setState(session, { status: 'ready', summary });
+      if (current()) this.setState(session, { status: ConnectivityStatus.Ready, summary });
     } catch (e) {
       if (!current()) return;
       this.teardown(session);
       this.setState(session, {
-        status: 'error',
+        status: ConnectivityStatus.Error,
         error: e instanceof Error ? e : new Error(String(e)),
       });
     }

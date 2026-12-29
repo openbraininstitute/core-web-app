@@ -1,4 +1,5 @@
 import {
+  CacheState,
   checkCache,
   scheduleRevalidation,
   shouldUseCache,
@@ -32,8 +33,8 @@ export async function fetchPointCloud(
 
   if (shouldUseCache(urlString, pointCloudCacheConfig)) {
     const { state, response: cachedResponse } = await checkCache(urlString, pointCloudCacheConfig);
-    if (cachedResponse && (state === 'fresh' || state === 'stale')) {
-      if (state === 'stale') {
+    if (cachedResponse && (state === CacheState.Fresh || state === CacheState.Stale)) {
+      if (state === CacheState.Stale) {
         scheduleRevalidation(urlString, pointCloudCacheConfig, async () => {
           const r = await fetcher();
           if (!r.ok) throw new Error(`Point cloud revalidation failed: ${r.status}`);

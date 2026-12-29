@@ -9,6 +9,7 @@ import {
   useServiceAiAgentSuggestionFromUserJourney,
 } from '@/services/ai-agent';
 import { useAiAssistant } from '@/services/ai-agent/assistant';
+import { AgentChatStatus, ToolCallState } from '@/services/ai-agent/constants';
 import {
   activeDiffMessageIdAtom,
   clearDiffStateAtom,
@@ -149,14 +150,14 @@ export default function Chat({
   const hasUnresolvedApprovals = React.useMemo(
     () =>
       messages.some((msg) =>
-        msg.parts.some((p) => isToolUIPart(p) && p.state === 'approval-requested')
+        msg.parts.some((p) => isToolUIPart(p) && p.state === ToolCallState.ApprovalRequested)
       ),
     [messages]
   );
 
   // Clear active diff view when a new message is submitted
   React.useEffect(() => {
-    if (status === 'submitted') {
+    if (status === AgentChatStatus.Submitted) {
       setActiveDiffMessageId(null);
       clearDiffBarData();
       clearDiffState();
@@ -211,11 +212,12 @@ export default function Chat({
     (p) => (p.type === 'text' && 'text' in p && p.text !== '') || isToolUIPart(p)
   );
   const hasApprovalResponded = lastMessage?.parts.some(
-    (p) => isToolUIPart(p) && p.state === 'approval-responded'
+    (p) => isToolUIPart(p) && p.state === ToolCallState.ApprovalResponded
   );
   // Don't show "Thinking" when the SDK auto-sends after tool approval
   const showThinking =
-    (status === 'submitted' || (status === 'streaming' && !hasVisibleContent)) &&
+    (status === AgentChatStatus.Submitted ||
+      (status === AgentChatStatus.Streaming && !hasVisibleContent)) &&
     !hasApprovalResponded;
 
   return (
@@ -245,7 +247,7 @@ export default function Chat({
               )}
 
               {showThinking && !pendingUserMessage && <ThinkingIndicator />}
-              {status === 'ready' && messages.length > 0 && (
+              {status === AgentChatStatus.Ready && messages.length > 0 && (
                 <div className={styles.footerButtons}></div>
               )}
               {(!threadId || isEmptyThread) && (
@@ -254,22 +256,25 @@ export default function Chat({
                     onClick={handlePrompt}
                     suggestions={suggestions}
                     clearSuggestions={clearSuggestions}
-                    isLoading={status !== 'ready' || !!pendingUserMessage}
+                    isLoading={status !== AgentChatStatus.Ready || !!pendingUserMessage}
                     isRefreshing={isRefreshing}
                   />
                 </div>
               )}
-              {threadId && !isEmptyThread && status === 'ready' && !pendingUserMessage && (
-                <div className={styles.suggestedQuestionsContainerInChat}>
-                  <SuggestedQuestions
-                    onClick={handlePrompt}
-                    suggestions={suggestions}
-                    clearSuggestions={clearSuggestions}
-                    isLoading={status !== 'ready'}
-                    isRefreshing={isRefreshing}
-                  />
-                </div>
-              )}
+              {threadId &&
+                !isEmptyThread &&
+                status === AgentChatStatus.Ready &&
+                !pendingUserMessage && (
+                  <div className={styles.suggestedQuestionsContainerInChat}>
+                    <SuggestedQuestions
+                      onClick={handlePrompt}
+                      suggestions={suggestions}
+                      clearSuggestions={clearSuggestions}
+                      isLoading={status !== AgentChatStatus.Ready}
+                      isRefreshing={isRefreshing}
+                    />
+                  </div>
+                )}
               {error && <ErrorPanel value={error} />}
               {healthError && <ErrorPanel value={healthError} />}
             </>
@@ -278,7 +283,7 @@ export default function Chat({
         </div>
         <OverlayScrollbar containerRef={refContainer} />
       </div>
-      {showExhaustedNotification && status === 'ready' && (
+      {showExhaustedNotification && status === AgentChatStatus.Ready && (
         <div className={styles.notificationOverlay}>
           <FreeCreditsNotification
             onDismiss={() => setShowExhaustedNotification(false)}
@@ -286,7 +291,7 @@ export default function Chat({
           />
         </div>
       )}
-      {rateLimit && rateLimit.remaining === 0 && status === 'ready' && (
+      {rateLimit && rateLimit.remaining === 0 && status === AgentChatStatus.Ready && (
         <div
           className={styles.creditBalanceIndicator}
           style={{ marginTop: messages.length === 0 ? '-1.2em' : '0em' }}

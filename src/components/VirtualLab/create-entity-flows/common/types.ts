@@ -5,6 +5,12 @@ export const MemberRoleMap = {
   admin: 'administrator',
 };
 
+export const InviteStatus = {
+  Pending: 'pending',
+  Accept: 'accept',
+} as const;
+export type TInviteStatus = (typeof InviteStatus)[keyof typeof InviteStatus];
+
 export type TMember = {
   index: number;
   id: string;
@@ -12,7 +18,7 @@ export type TMember = {
   initials: string;
   name: string;
   email: string;
-  status?: 'pending' | 'accept' | null;
+  status?: TInviteStatus | null;
 };
 
 export const SIZE_MAP = {

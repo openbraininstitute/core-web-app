@@ -52,8 +52,10 @@ export function deriveCompatibilityState(
   if (!result) return { kind: CompatibilityKind.Idle };
 
   // Older simulators don't return `status`.
-  const status = result.status ?? (result.compatible ? 'compatible' : 'incompatible');
-  if (status === 'compatible') return { kind: CompatibilityKind.Compatible };
+  const status =
+    result.status ??
+    (result.compatible ? CompatibilityKind.Compatible : CompatibilityKind.Incompatible);
+  if (status === CompatibilityKind.Compatible) return { kind: CompatibilityKind.Compatible };
 
   return { kind: status, detail: result.details ?? result.error ?? undefined };
 }

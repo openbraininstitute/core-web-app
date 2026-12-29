@@ -12,6 +12,12 @@ import { useWorkspace } from '@/ui/hooks/use-workspace';
 import type { Dispatch, SetStateAction } from 'react';
 import type { SchemaName } from '@/features/scan-config/types';
 
+const TargetDecision = {
+  None: 'none',
+  Set: 'set',
+  Clear: 'clear',
+} as const;
+
 const TARGET_BLOCK = 'target_efeatures';
 const TARGET_FIELD = 'task_result';
 const TASK_RESULT_FROM_ID = 'TaskResultFromID';
@@ -50,17 +56,22 @@ export function decideTarget({
   currentTargetId: string | null;
   applied: TApplied | null;
   defaultTargetId: string | null | undefined;
-}): { type: 'none' } | { type: 'set'; id: string } | { type: 'clear' } {
+}):
+  | { type: typeof TargetDecision.None }
+  | { type: typeof TargetDecision.Set; id: string }
+  | { type: typeof TargetDecision.Clear } {
   const ownsTarget = applied !== null && currentTargetId === applied.targetId;
   if (ownsTarget && applied.emodelId !== emodelId) {
     // never leave the previous e-model's e-features behind
-    return emodelId && defaultTargetId ? { type: 'set', id: defaultTargetId } : { type: 'clear' };
+    return emodelId && defaultTargetId
+      ? { type: TargetDecision.Set, id: defaultTargetId }
+      : { type: TargetDecision.Clear };
   }
   // an empty field is filled once per e-model, so a user who clears it is not fought
   if (!currentTargetId && emodelId && defaultTargetId && applied?.emodelId !== emodelId) {
-    return { type: 'set', id: defaultTargetId };
+    return { type: TargetDecision.Set, id: defaultTargetId };
   }
-  return { type: 'none' };
+  return { type: TargetDecision.None };
 }
 
 /**
@@ -117,8 +128,8 @@ export function useDefaultValidationTargets({
       applied,
       defaultTargetId,
     });
-    if (decision.type === 'none') return;
-    const nextId = decision.type === 'set' ? decision.id : null;
+    if (decision.type === TargetDecision.None) return;
+    const nextId = decision.type === TargetDecision.Set ? decision.id : null;
     setConfig((previous) => {
       // a write since this render (the user's own pick) wins
       if ((readRef(previous, TARGET_BLOCK, TARGET_FIELD)?.id_str ?? null) !== currentTargetId) {

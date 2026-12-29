@@ -1,12 +1,15 @@
 import { getClient } from '@/services/sanity/client';
+import { MediaType } from '@/services/sanity/media-type';
 import { tryType } from '@/services/sanity/type-utils';
 import { getSanityPagesSlugPredicate } from '@/ui/segments/landing/utils';
 import { logError } from '@/utils/logger';
 
+import type { TMediaType } from '@/services/sanity/media-type';
+
 export interface ContentForHero {
   title: string;
   content: string | null;
-  backgroundType: 'video' | 'image';
+  backgroundType: TMediaType;
   imageURL: string | null;
   videoURL: string | null;
   next: string | null;
@@ -32,7 +35,7 @@ function isContentForHero(data: unknown): data is ContentForHero {
 const DEFAULT_CONTENT_FOR_HERO: ContentForHero = {
   title: '',
   content: '',
-  backgroundType: 'image',
+  backgroundType: MediaType.Image,
   imageURL: '',
   videoURL: '',
   next: '',

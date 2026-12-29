@@ -22,6 +22,12 @@ import { ScanHint, ScanHintTooltip } from '@/features/scan-config/components/sha
 import { ScanConfigUIElementDict } from '@/features/scan-config/types';
 import { cn } from '@/utils/css-class';
 
+const SweepMode = {
+  Single: 'single',
+  Multiple: 'multiple',
+} as const;
+type TSweepMode = (typeof SweepMode)[keyof typeof SweepMode];
+
 /**
  * Marks the form subtree whose parameter sweeps may pick one active value.
  *
@@ -185,7 +191,7 @@ export default function ParameterSweep({
   allowMultiple?: boolean;
   k: string;
 }) {
-  const mode: 'single' | 'multiple' = Array.isArray(value) ? 'multiple' : 'single';
+  const mode: TSweepMode = Array.isArray(value) ? SweepMode.Multiple : SweepMode.Single;
 
   const multipleValues = (() => {
     if (Array.isArray(value)) return value;
@@ -243,7 +249,7 @@ export default function ParameterSweep({
       return `Value should be less than ${exclusiveMax}`;
   }
 
-  if (mode === 'single' && !Array.isArray(value)) {
+  if (mode === SweepMode.Single && !Array.isArray(value)) {
     const errorMessage = !isNil(value) ? error(value) : undefined;
     return (
       <div data-scan-config-block-element={`${ScanConfigUIElementDict.FloatParameterSweep}_single`}>
@@ -287,7 +293,7 @@ export default function ParameterSweep({
     );
   }
 
-  if (mode === 'multiple') {
+  if (mode === SweepMode.Multiple) {
     return (
       <div
         data-scan-config-block-element={`${ScanConfigUIElementDict.FloatParameterSweep}_multiple`}

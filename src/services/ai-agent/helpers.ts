@@ -1,5 +1,7 @@
 import { isToolUIPart } from 'ai';
 
+import { ToolCallState } from '@/services/ai-agent/constants';
+
 import type { ChatStatus, UIMessage } from 'ai';
 
 const BUSY_CHAT_STATUSES: ReadonlySet<ChatStatus> = new Set(['submitted', 'streaming']);
@@ -14,7 +16,9 @@ export function hasToolOutput(messages: UIMessage[], toolCallId: string): boolea
   return messages.some((message) =>
     message.parts.some(
       (part) =>
-        isToolUIPart(part) && part.toolCallId === toolCallId && part.state === 'output-available'
+        isToolUIPart(part) &&
+        part.toolCallId === toolCallId &&
+        part.state === ToolCallState.OutputAvailable
     )
   );
 }

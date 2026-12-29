@@ -11,7 +11,13 @@ export const MutationStatusDict = {
   Error: 'error',
 } as const satisfies Record<string, MutationStatus>;
 
-export type TStepValidationStatus = 'valid' | 'invalid' | 'non-touched';
+export const StepValidationStatus = {
+  Valid: 'valid',
+  Invalid: 'invalid',
+  NonTouched: 'non-touched',
+} as const;
+export type TStepValidationStatus =
+  (typeof StepValidationStatus)[keyof typeof StepValidationStatus];
 
 export type TStepIconRenderer = (status: TStepValidationStatus) => ReactNode;
 

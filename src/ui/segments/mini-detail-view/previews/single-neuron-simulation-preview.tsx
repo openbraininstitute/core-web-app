@@ -1,6 +1,7 @@
 import { Image } from 'antd';
 
 import { hasAssets } from '@/api/entitycore/guards';
+import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { DETAIL_PREVIEW_DPI } from '@/api/thumbnail-svc';
 import { EmptyPreview, renderPreview } from '@/entity-configuration/definitions/renderer';
 import { cn } from '@/utils/css-class';
@@ -17,8 +18,8 @@ export function SingleNeuronSimulationPreview({
 }) {
   if (
     !hasAssets(record) ||
-    (record.type !== 'single_neuron_synaptome_simulation' &&
-      record.type !== 'single_neuron_simulation')
+    (record.type !== EntityTypeDict.SingleNeuronSynaptomeSimulation &&
+      record.type !== EntityTypeDict.SingleNeuronSimulation)
   )
     return EmptyPreview;
 

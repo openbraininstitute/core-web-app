@@ -16,6 +16,11 @@ import {
 import { useMatrixPin } from '@/features/circuit-nodes/connectivity/use-matrix-pin';
 import { nodesSessionKey, useNodesWorker } from '@/features/circuit-nodes/hooks/use-nodes-worker';
 import {
+  ColumnFilterType,
+  NodesSessionStatus,
+  NumberFilterOp,
+} from '@/features/circuit-nodes/types';
+import {
   compartmentHeaderRow,
   compartmentRow,
   compartmentsOf,
@@ -29,7 +34,7 @@ import { PILL_CLASS } from '@/ui/molecules/select/pill-select';
 import type { IDatasource } from 'ag-grid-community';
 import type { ReactNode } from 'react';
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
-import type { PickAllState, PinnedColumn } from '@/features/circuit-nodes/components/nodes-grid';
+import type { PinnedColumn } from '@/features/circuit-nodes/components/nodes-grid';
 import type { SceneMatrix } from '@/features/circuit-nodes/connectivity/table-matrix';
 import type {
   ColumnMeta,
@@ -37,6 +42,7 @@ import type {
   FilterModel,
   ParsedCircuitConfig,
   SortItem,
+  TPickAllState,
 } from '@/features/circuit-nodes/types';
 import type { CompartmentNote, NestedLayout } from '@/features/sonata-viewer/compartment-rows';
 import type { PopulationMetadata, TCompartmentPlaces } from '@/features/sonata-viewer/types';
@@ -47,7 +53,11 @@ const RECORDED_COLUMN = 'report:recorded';
 
 /** Merged into every read but All's, so the grid pages the cells the report recorded. */
 const RECORDED_ONLY: FilterModel = {
-  [RECORDED_COLUMN]: { filterType: 'number', type: 'equals', filter: '1' },
+  [RECORDED_COLUMN]: {
+    filterType: ColumnFilterType.Number,
+    type: NumberFilterOp.Equals,
+    filter: '1',
+  },
 };
 
 const NO_FILTER: FilterModel = {};
@@ -90,7 +100,7 @@ type Props = {
   /** Compartments' rows drawn as ticked, by trace: those picked to draw on their own. */
   selectedTraces?: ReadonlySet<number>;
   /** The tick atop the tick column, for every row the table shows at once. */
-  pickAll?: { state: PickAllState; onToggle: () => void };
+  pickAll?: { state: TPickAllState; onToggle: () => void };
   /** Columns the host registered in the session, listed ahead of the file's. */
   extraColumns?: ColumnMeta[];
   /** The cell under the pointer, by node id, and a compartment's trace; null once it leaves the table. */
@@ -204,7 +214,7 @@ export function ReportNodesTable({
     circuitAssetId: circuitConfig?.circuitAssetId ?? '',
     population: nodePopulation,
   });
-  const ready = status === 'ready';
+  const ready = status === NodesSessionStatus.Ready;
 
   // Each recorded cell's traces: one, or several in a compartment report.
   const tracesOfNode = useMemo(() => {

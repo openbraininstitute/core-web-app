@@ -3,6 +3,7 @@ import chroma from 'chroma-js';
 import { ColumnKindDict } from '@/features/circuit-nodes/types';
 
 import { adaptColorToBackground, backgroundIsDark } from './contrast';
+import { ColorModeDict } from './types';
 
 import type { ColumnValues } from '@/features/circuit-nodes/types';
 import type { CategoricalLegendEntry, ColorMapping, ContinuousLegend } from './types';
@@ -317,7 +318,7 @@ function buildCategoricalColumn(
     const slot = indices[i];
     columnByNode[i] = slotToColumn[slot < stray ? slot : stray];
   }
-  return { mode: 'categorical', property, palette, columnByNode, categorical };
+  return { mode: ColorModeDict.Categorical, property, palette, columnByNode, categorical };
 }
 
 /**
@@ -348,7 +349,7 @@ function buildDiscreteKey(
   for (const { key, value } of ordered) columnByKey.set(key, columnByValue.get(value) ?? 0);
   const columnByNode = new Uint16Array(values.length);
   for (let i = 0; i < values.length; i++) columnByNode[i] = columnByKey.get(values[i]) ?? 0;
-  return { mode: 'categorical', property, palette, columnByNode, categorical };
+  return { mode: ColorModeDict.Categorical, property, palette, columnByNode, categorical };
 }
 
 function buildContinuous(
@@ -386,7 +387,7 @@ function buildContinuous(
   }
   const gradient = viridisGradient().map((c) => tune(c, background));
   const continuous: ContinuousLegend = { min, max, gradient };
-  return { mode: 'continuous', property, palette, columnByNode, continuous };
+  return { mode: ColorModeDict.Continuous, property, palette, columnByNode, continuous };
 }
 /**
  * Distinct-value counts, or null once `limit` is exceeded, which is where the

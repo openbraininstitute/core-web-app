@@ -4,9 +4,12 @@ import React from 'react';
 
 import { useSnapshot } from '@/features/ai-assistant/chat/suggested-questions/snapshot';
 import { useAccessToken } from '@/hooks/useAccessToken';
+import { AgentChatStatus } from '@/services/ai-agent/constants';
 import { useParamProjectId, useParamVirtualLabId } from '@/util/params';
 
 import { serviceAiAgentSuggestionFromUserJourney } from '../api/suggestion';
+
+import type { TAgentChatStatus } from '@/services/ai-agent/constants';
 
 const DEBOUNCE_MS = 1200;
 
@@ -34,7 +37,7 @@ function pickRandomDefaults(count: number): string[] {
 
 export function useServiceAiAgentSuggestionFromUserJourney(
   threadId: string,
-  status?: 'submitted' | 'streaming' | 'ready' | 'error',
+  status?: TAgentChatStatus,
   isActiveConversation?: boolean,
   open = true
 ): [
@@ -89,14 +92,20 @@ export function useServiceAiAgentSuggestionFromUserJourney(
     missedWhileClosedRef.current = false;
 
     // While the AI is working, show defaults instead of empty
-    if (status === 'submitted' || status === 'streaming') {
+    if (status === AgentChatStatus.Submitted || status === AgentChatStatus.Streaming) {
       setSuggestions((prev) => (prev.length > 0 ? prev : pickRandomDefaults(3)));
       setIsRefreshing(false);
       prevFrontendUrlRef.current = snapshot.frontendUrl;
       return;
     }
 
-    if (status !== 'ready' || !accessTokenRef.current || !virtualLabId || !projectId || !threadId)
+    if (
+      status !== AgentChatStatus.Ready ||
+      !accessTokenRef.current ||
+      !virtualLabId ||
+      !projectId ||
+      !threadId
+    )
       return;
 
     // In active conversation, ignore URL changes — only react to other dep changes

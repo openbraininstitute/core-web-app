@@ -7,6 +7,7 @@ import { useFetchEntityTypes } from '@/components/documentation/hooks/use-entity
 import { slugifyForUrl } from '@/components/explore-section/utils';
 import { classNames } from '@/util/utils';
 
+import type { TCellType } from '@/components/documentation/constants';
 import type { CellTypeProps } from '@/components/explore-section/Circuit/type';
 
 import styles from './all-types-block.module.css';
@@ -36,7 +37,7 @@ function SectionItem({ item, index, highlightedCellType }: SectionItemProps) {
 }
 
 type AllTypesBlockProps = {
-  cellType: 'm-type' | 'e-type';
+  cellType: TCellType;
   highlightedCellType?: string | null;
   setHighlightedCellType?: (slug: string | null) => void;
 };

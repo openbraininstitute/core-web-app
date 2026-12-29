@@ -18,6 +18,7 @@ import { atomContextTokens, atomRateLimit } from '@/features/ai-assistant/state'
 import { isPlainObject } from '@/features/scan-config/components/utils';
 import { findConfigKeyInState } from '@/features/scan-config/helpers';
 import { useAccessToken } from '@/hooks/useAccessToken';
+import { AgentChatStatus, ToolCallState } from '@/services/ai-agent/constants';
 import { lastConfigUpdateAtom, preMessageConfigAtom } from '@/state/config-highlights';
 import { keyBuilderAI } from '@/ui/use-query-keys/ai-assistant';
 import { useParamProjectId, useParamVirtualLabId } from '@/util/params';
@@ -112,7 +113,7 @@ export function useServiceAiAgentChat(threadId: string) {
         if (lastMessage?.role === 'assistant') {
           const approvalResponses = lastMessage.parts
             .filter(isToolUIPart)
-            .filter((p) => p.state === 'approval-responded' && p.approval)
+            .filter((p) => p.state === ToolCallState.ApprovalResponded && p.approval)
             .map((p) => ({
               approvalId: (p as any).approval.id as string,
               approved: (p as any).approval.approved as boolean,
@@ -198,7 +199,7 @@ export function useServiceAiAgentChat(threadId: string) {
     const editstateResult = lastMessage.parts
       .toReversed()
       .filter(isToolUIPart)
-      .find((p) => getToolName(p) === 'editstate' && p.state === 'output-available');
+      .find((p) => getToolName(p) === 'editstate' && p.state === ToolCallState.OutputAvailable);
 
     // Derive a stable ID for the invocation we found (if any).
     const invocationId = editstateResult?.toolCallId ?? null;
@@ -251,7 +252,7 @@ export function useServiceAiAgentChat(threadId: string) {
       const isLastPartEditState =
         isToolUIPart(lastPart) &&
         getToolName(lastPart) === 'editstate' &&
-        lastPart.state === 'output-available';
+        lastPart.state === ToolCallState.OutputAvailable;
 
       if (isLastPartEditState && newConfig && editstateResult.input) {
         configUpdateCounterRef.current += 1;
@@ -421,10 +422,10 @@ export function useServiceAiAgentChat(threadId: string) {
   }, [chat.status, chat.error, sendMessage, stop]);
 
   /** An unmounted chat streams nothing, so the store must not go on saying a reply is coming in. */
-  useEffect(() => () => AiAssistant.chat.status.set('ready'), []);
+  useEffect(() => () => AiAssistant.chat.status.set(AgentChatStatus.Ready), []);
 
   useEffect(() => {
-    if (chat.status === 'ready') {
+    if (chat.status === AgentChatStatus.Ready) {
       AiAssistant.chat.messages.set(chat.messages);
     }
   }, [chat.status, chat.messages]);

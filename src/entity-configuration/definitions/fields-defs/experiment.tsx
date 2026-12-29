@@ -1,6 +1,7 @@
 import get from 'es-toolkit/compat/get';
 
 import { hasAssets } from '@/api/entitycore/guards';
+import { EntityTypeDict } from '@/api/entitycore/types/entity-type';
 import { EntityCoreFields } from '@/entity-configuration/definitions/fields-defs/enums';
 import {
   EmptyPreview,
@@ -67,7 +68,8 @@ export const FieldsDefinition: Partial<FieldsDefinitionRegistry<EntityCoreObject
     render: (r) => {
       if (
         !hasAssets(r) ||
-        (r.type !== 'single_neuron_synaptome_simulation' && r.type !== 'single_neuron_simulation')
+        (r.type !== EntityTypeDict.SingleNeuronSynaptomeSimulation &&
+          r.type !== EntityTypeDict.SingleNeuronSimulation)
       )
         return EmptyPreview;
 
@@ -96,7 +98,8 @@ export const FieldsDefinition: Partial<FieldsDefinitionRegistry<EntityCoreObject
     render: (r) => {
       if (
         !hasAssets(r) ||
-        (r.type !== 'single_neuron_synaptome_simulation' && r.type !== 'single_neuron_simulation')
+        (r.type !== EntityTypeDict.SingleNeuronSynaptomeSimulation &&
+          r.type !== EntityTypeDict.SingleNeuronSimulation)
       )
         return EmptyPreview;
 

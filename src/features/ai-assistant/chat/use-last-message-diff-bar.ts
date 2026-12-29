@@ -3,6 +3,7 @@
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
 import React from 'react';
 
+import { AgentChatStatus } from '@/services/ai-agent/constants';
 import {
   activeDiffMessageIdAtom,
   clearDiffStateAtom,
@@ -20,6 +21,7 @@ import {
 } from '../message-item/use-message-diffs';
 
 import type { UIMessage } from '@ai-sdk/react';
+import type { TAgentChatStatus } from '@/services/ai-agent/constants';
 
 export interface LastMessageDiffBarState {
   diffBarData: DiffBarData | null;
@@ -37,7 +39,7 @@ export const diffBarDataAtom = atom<DiffBarData | null>(null);
  */
 export function useLastMessageDiffBar(
   messages: UIMessage[],
-  status: 'submitted' | 'streaming' | 'ready' | 'error'
+  status: TAgentChatStatus
 ): LastMessageDiffBarState {
   const [activeDiffMessageId] = useAtom(activeDiffMessageIdAtom);
   const setDiffState = useSetAtom(diffStateAtom);
@@ -80,11 +82,12 @@ export function useLastMessageDiffBar(
   const prevStatusRef = React.useRef(status);
   React.useEffect(() => {
     const wasStreaming =
-      prevStatusRef.current === 'streaming' || prevStatusRef.current === 'submitted';
+      prevStatusRef.current === AgentChatStatus.Streaming ||
+      prevStatusRef.current === AgentChatStatus.Submitted;
     prevStatusRef.current = status;
 
     if (!lastMessage || !hasCompletedEditStateCalls) return;
-    if (status !== 'ready' || !wasStreaming) return;
+    if (status !== AgentChatStatus.Ready || !wasStreaming) return;
 
     setDiffBarData({
       messageId: lastMessage.id,
