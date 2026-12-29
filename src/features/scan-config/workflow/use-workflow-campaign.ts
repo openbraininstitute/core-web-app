@@ -22,12 +22,11 @@ export function useWorkflowCampaign({
   const raw = searchParams[searchParam];
   const origin = typeof raw === 'string' ? raw : undefined;
 
-  const { campaignData, initialConfig, error, isLoading, shouldRenderScanConfig } =
-    useScanConfigOriginCampaign({
-      origin,
-      context: workspace,
-      resolve: campaignSource.resolve,
-    });
+  const { campaignData, initialConfig, error, isLoading } = useScanConfigOriginCampaign({
+    origin,
+    context: workspace,
+    resolve: campaignSource.resolve,
+  });
 
   return {
     origin,
@@ -35,6 +34,5 @@ export function useWorkflowCampaign({
     campaignData,
     isLoading,
     error: error ?? null,
-    shouldRender: shouldRenderScanConfig,
   };
 }

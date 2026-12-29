@@ -12,7 +12,6 @@ import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { SimulationColors } from '@/ui/segments/workflows/build/single-neuron-synaptome/helpers';
 import {
-  FREQUENCY_INPUT_CONFIGURATION_SESSION_KEY,
   PROTOCOL_DETAILS,
   STIMULATION_PROTOCOL_CONFIGURATION_SESSION_KEY,
   SYNAPTIC_INPUTS_CONFIGURATION_SESSION_KEY,
@@ -76,17 +75,6 @@ export function SynapticsConfiguration({ sessionId, memodelId, synaptome }: Prop
     return data?.synapses.find((s) => s.id === simConfigForForm?.id);
   };
   const onRemoveSynapseConfig = (synapseConfigKey: number) => {
-    const safeStorage = typeof window !== 'undefined' ? sessionStorage : null;
-    if (safeStorage) {
-      state.forEach((_, index) => {
-        const frequencyKey = getSessionKey(
-          FREQUENCY_INPUT_CONFIGURATION_SESSION_KEY,
-          `${sessionId}_${index}`
-        );
-        safeStorage.removeItem(frequencyKey);
-      });
-    }
-
     const removedConfigId = state[synapseConfigKey]?.config_id;
     if (removedConfigId && synapsesPlacement?.[removedConfigId]) {
       const { [removedConfigId]: _, ...rest } = synapsesPlacement;
@@ -116,6 +104,7 @@ export function SynapticsConfiguration({ sessionId, memodelId, synaptome }: Prop
     update(updatedState);
 
     if (configKey === 'frequency') {
+      form.setFieldValue(['synapses', id, 'frequency'], newValue);
       const hasFrequencyStepper = updatedState.some((s) => Array.isArray(s.frequency));
       const protocol = stimulationState.stimulus.stimulus_protocol;
 

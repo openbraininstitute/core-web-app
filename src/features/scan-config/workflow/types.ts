@@ -138,7 +138,6 @@ export type TResolvedScanConfigCampaign = {
   campaignData: TCampaignWithFormConfig | null | undefined;
   isLoading: boolean;
   error: Error | null;
-  shouldRender: boolean;
 };
 
 export const ScanConfigWorkflowStatus = {

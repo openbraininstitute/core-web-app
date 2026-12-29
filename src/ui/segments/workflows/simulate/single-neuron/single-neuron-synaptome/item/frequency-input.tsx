@@ -3,7 +3,7 @@
 import { WarningFilled } from '@ant-design/icons';
 import { Form, InputNumber } from 'antd';
 import { useAtom } from 'jotai';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { Switch } from '@/components/common/Switch';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
@@ -26,12 +26,14 @@ const defaultStepFrequencies = { start: 5, stop: 20, step: 3 };
 
 export function FrequencyFormItem({
   index,
+  configId,
   formName,
   onChange,
   simIndexWithVariableFrequency,
   sessionId,
 }: {
   index: number;
+  configId: string;
   formName: string;
   simIndexWithVariableFrequency: number;
   sessionId: string;
@@ -40,14 +42,15 @@ export function FrequencyFormItem({
   const breakpoint = useDefaultBreakpoint();
   const frequencyKey = getSessionKey(
     FREQUENCY_INPUT_CONFIGURATION_SESSION_KEY,
-    `${sessionId}_${index}`
+    `${sessionId}_${configId}`
   );
   const [frequencyConfig, setFrequencyConfig] = useAtom(
     FrequencyInputConfigurationAtomFamily(frequencyKey)
   );
 
   const { constantOrSteps, stepFrequencyState } = frequencyConfig;
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const validationError =
+    FrequencyInputConfigSchema.safeParse(frequencyConfig).error?.issues[0].message;
 
   const disableFrequencyStepper =
     simIndexWithVariableFrequency !== -1 && simIndexWithVariableFrequency !== index;
@@ -111,20 +114,14 @@ export function FrequencyFormItem({
       stepFrequencyState: newStepState,
     };
 
-    // Validate using Zod schema
-    const validation = FrequencyInputConfigSchema.safeParse(newConfig);
-    if (!validation.success) {
-      setValidationError(validation.error.issues[0]?.message || 'Invalid frequency configuration');
-    } else {
-      setValidationError(null);
-    }
-
     setFrequencyConfig(newConfig);
     try {
       onChange({
         id: index,
         key: 'frequency',
-        newValue: calculateRangeOutput(start, stop, step),
+        newValue: FrequencyInputConfigSchema.safeParse(newConfig).success
+          ? calculateRangeOutput(start, stop, step)
+          : [],
       });
     } catch (error) {
       log('error', 'Error calculating frequency step range:', error);
@@ -137,7 +134,7 @@ export function FrequencyFormItem({
   };
 
   const calculatedFrequencies = useMemo(() => {
-    if (!stepFrequencyState) {
+    if (!stepFrequencyState || validationError) {
       return null;
     }
 
@@ -152,7 +149,7 @@ export function FrequencyFormItem({
       log('error', 'Error calculating frequencies for display:', error);
       return [];
     }
-  }, [stepFrequencyState]);
+  }, [stepFrequencyState, validationError]);
 
   const disableStepperContent = (
     <div className="text-left">
@@ -252,13 +249,9 @@ export function FrequencyFormItem({
                     onFrequencyStepChange(v, stepFrequencyState.stop, stepFrequencyState.step)
                   }
                   suffix={<span className="normal-case">[hz]</span>}
-                  status={
-                    validationError && validationError.includes('Start value must be less than')
-                      ? 'error'
-                      : ''
-                  }
+                  status={validationError ? 'error' : ''}
                 />
-                {validationError && validationError.includes('Start value must be less than') && (
+                {validationError && (
                   <div className="mt-1 text-xs text-red-500">{validationError}</div>
                 )}
               </div>
@@ -279,18 +272,14 @@ export function FrequencyFormItem({
                   step={1}
                   placeholder="end"
                   onChange={(v) =>
-                    v &&
+                    v !== null &&
                     stepFrequencyState &&
                     onFrequencyStepChange(stepFrequencyState.start, v, stepFrequencyState.step)
                   }
                   suffix={<span className="normal-case">[hz]</span>}
-                  status={
-                    validationError && validationError.includes('Start value must be less than')
-                      ? 'error'
-                      : ''
-                  }
+                  status={validationError ? 'error' : ''}
                 />
-                {validationError && validationError.includes('Start value must be less than') && (
+                {validationError && (
                   <div className="mt-1 text-xs text-red-500">{validationError}</div>
                 )}
               </div>
@@ -320,7 +309,7 @@ export function FrequencyFormItem({
           <div className="mt-4 max-w-full">
             {label('output values', false, 'pb-2')}
             <div className="flex w-full flex-wrap items-start justify-start gap-x-0.5 gap-y-3">
-              {calculatedFrequencies.sort().map((f) => (
+              {calculatedFrequencies.map((f) => (
                 <div
                   className="border-neutral-2 text-primary-8 mx-2 rounded-full border bg-white px-2 text-base shadow-md hover:font-bold"
                   key={f}

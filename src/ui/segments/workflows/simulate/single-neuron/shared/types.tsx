@@ -269,6 +269,15 @@ export type SynapseConfiguration = z.infer<typeof SynapseConfigSchema>;
 export const SynapseConfigurationArraySchema = z.array(SynapseConfigSchema);
 export type SynapseConfigurationArray = z.infer<typeof SynapseConfigurationArraySchema>;
 
+const INVALID_FREQUENCY_RANGE = 'Start frequency must be less than stop frequency';
+
+export const RunnableSynapseConfigurationArraySchema = z.array(
+  SynapseConfigSchema.refine(({ frequency }) => !Array.isArray(frequency) || frequency.length > 0, {
+    path: ['frequency'],
+    error: INVALID_FREQUENCY_RANGE,
+  })
+);
+
 export type AmperageStateType = {
   protocol: TStimulusModuleValue;
   start: number;
@@ -313,7 +322,7 @@ export type PlotDataEntry = {
 export type PlotData = PlotDataEntry[];
 
 // Frequency input configuration schema
-export const FrequencyInputConfigSchema = z.object({
+export const FrequencyInputBaseSchema = z.object({
   constantOrSteps: z.enum(['constant', 'step']),
   stepFrequencyState: z
     .object({
@@ -321,11 +330,17 @@ export const FrequencyInputConfigSchema = z.object({
       stop: z.number({ error: 'Stop frequency (Hz) is required and must be a number' }),
       step: z.number({ error: 'Number of frequency steps is required and must be a number' }),
     })
-    .nullable()
-    .refine((value) => value === null || value.start < value.stop, {
+    .nullable(),
+});
+
+export const FrequencyInputConfigSchema = FrequencyInputBaseSchema.extend({
+  stepFrequencyState: FrequencyInputBaseSchema.shape.stepFrequencyState.refine(
+    (value) => value === null || value.start < value.stop,
+    {
       path: ['stepFrequencyState', 'start'],
-      error: 'Start frequency must be less than stop frequency',
-    }),
+      error: INVALID_FREQUENCY_RANGE,
+    }
+  ),
 });
 
 export type FrequencyInputConfig = z.infer<typeof FrequencyInputConfigSchema>;

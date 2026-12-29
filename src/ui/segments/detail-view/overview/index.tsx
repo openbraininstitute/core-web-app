@@ -466,7 +466,7 @@ export default async function Overview({
         projectId={context.projectId}
         origin={config.campaign.id}
         initialConfig={config.config?.form}
-        readOnly={!isWorkflow}
+        readOnly={!isWorkflow || !config.config?.form}
         // This is a temporary solution to show sim campaigns not compliant with obi-one gen config.
         // TODO: remove this after microcircuit scale simulations are fully implemented.
         defaultTab={{
