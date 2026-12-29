@@ -28,12 +28,11 @@ interface IRegionFieldProps {
   value: string;
   place: TTreePlace;
   isInUse: boolean;
-  isListed: boolean;
   isTravelling: boolean;
   className?: string;
   onType: (value: string) => void;
   onFocus: () => void;
-  onBlur?: () => void;
+  onBlur: () => void;
   onKeyDown: KeyboardEventHandler<HTMLInputElement>;
   onClose: () => void;
 }
@@ -46,7 +45,6 @@ export function RegionField({
   value,
   place,
   isInUse,
-  isListed,
   isTravelling,
   className,
   onType,
@@ -57,10 +55,8 @@ export function RegionField({
 }: IRegionFieldProps) {
   const inputId = useId();
   const titleId = useId();
-  const isInline = place === TreePlace.Always;
 
   useEffect(() => {
-    if (isInline) return;
     const focusSearch = (event: globalThis.KeyboardEvent) => {
       if (event.key !== FOCUS_KEY || event.ctrlKey || event.metaKey || event.altKey) return;
       if (isTyping(event.target)) return;
@@ -69,7 +65,7 @@ export function RegionField({
     };
     window.addEventListener('keydown', focusSearch);
     return () => window.removeEventListener('keydown', focusSearch);
-  }, [isInline, inputRef]);
+  }, [inputRef]);
 
   return (
     <label
@@ -79,17 +75,15 @@ export function RegionField({
         if (event.target !== inputRef.current) event.preventDefault();
       }}
       className={cn(
-        'flex cursor-text items-center gap-2.5 rounded-full border border-(--brain-ink)/20 bg-(--brain-pane)/80 pr-3.5 pl-4 text-(--brain-ink) backdrop-blur-md transition-[border-color,box-shadow]',
+        'flex h-12.5 cursor-text items-center gap-2.5 rounded-full border border-(--brain-ink)/20 bg-(--brain-pane)/80 pr-3.5 pl-4 text-(--brain-ink) backdrop-blur-md transition-[border-color,box-shadow]',
         'not-focus-within:hover:border-(--brain-ink)/40 focus-within:border-(--brain-accent) focus-within:ring-1 focus-within:ring-(--brain-accent)/40',
-        isInline ? 'h-10 shrink-0' : cn('h-12.5', className)
+        className
       )}
     >
       <span className="flex min-w-0 flex-1 flex-col">
-        {!isInline && (
-          <span id={titleId} className={CONTROL_TITLE}>
-            {TITLE}
-          </span>
-        )}
+        <span id={titleId} className={CONTROL_TITLE}>
+          {TITLE}
+        </span>
         <Input
           ref={inputRef}
           id={inputId}
@@ -97,10 +91,9 @@ export function RegionField({
           role="combobox"
           value={value}
           placeholder={PLACEHOLDER}
-          aria-label={isInline ? PLACEHOLDER : undefined}
-          aria-labelledby={isInline ? undefined : titleId}
+          aria-labelledby={titleId}
           aria-haspopup="tree"
-          aria-expanded={isListed}
+          aria-expanded={isInUse}
           aria-controls={treeId}
           aria-autocomplete="list"
           aria-activedescendant={activeRowId}
@@ -108,8 +101,8 @@ export function RegionField({
           spellCheck={false}
           data-testid="brain-region-search-input"
           className={cn(
-            'h-5 rounded-none border-0 p-0 text-ellipsis text-(--brain-ink) shadow-none placeholder:font-normal placeholder:text-(--brain-ink)/70 focus-visible:ring-0',
-            isInline ? 'text-sm' : cn(CONTROL_VALUE, 'md:text-base')
+            CONTROL_VALUE,
+            'h-5 rounded-none border-0 p-0 text-ellipsis text-(--brain-ink) shadow-none placeholder:font-normal placeholder:text-(--brain-ink)/70 focus-visible:ring-0 md:text-base'
           )}
           onChange={(event) => onType(event.target.value)}
           onFocus={({ target }) => {
@@ -120,7 +113,7 @@ export function RegionField({
           onKeyDown={onKeyDown}
         />
       </span>
-      {!isInline && !isInUse && (
+      {!isInUse && (
         <kbd
           aria-hidden
           className="hidden h-5 items-center rounded border border-(--brain-ink)/25 px-1.5 text-xs text-(--brain-ink)/60 lg:flex"
@@ -141,10 +134,7 @@ export function RegionField({
           <CloseOutlined />
         </Button>
       ) : (
-        <span
-          aria-hidden
-          className={cn('flex items-center text-(--brain-ink)/70', isInline && 'order-first')}
-        >
+        <span aria-hidden className="flex items-center text-(--brain-ink)/70">
           {isTravelling ? <LoadingOutlined spin /> : <SearchOutlined />}
         </span>
       )}
@@ -152,12 +142,26 @@ export function RegionField({
   );
 }
 
-/** The field with nothing to choose from: no species yet, or data only for the whole brain. */
-export function LockedRegionField({ value, note }: { value?: string; note: string }) {
+/** The field with nothing to choose from: no species yet, data only for the whole brain, or regions that did not load. */
+export function LockedRegionField({
+  value,
+  note,
+  onRetry,
+  className,
+}: {
+  value?: string;
+  note: string;
+  onRetry?: () => void;
+  className?: string;
+}) {
   return (
     <div
+      role={onRetry && 'alert'}
       data-testid="brain-region-locked"
-      className="flex h-12.5 shrink-0 items-center gap-2.5 rounded-full border border-primary-9/10 bg-neutral-1 px-4 text-primary-9"
+      className={cn(
+        'flex h-12.5 shrink-0 items-center gap-2.5 rounded-full border border-primary-9/10 bg-neutral-1 px-4 text-primary-9',
+        className
+      )}
     >
       <span className="flex min-w-0 flex-1 flex-col">
         <span className={SELECTOR_TITLE}>{TITLE}</span>
@@ -166,6 +170,17 @@ export function LockedRegionField({ value, note }: { value?: string; note: strin
           <span className="truncate text-sm leading-5 text-neutral-4">{note}</span>
         </span>
       </span>
+      {onRetry && (
+        <Button
+          type="button"
+          rounded
+          variant="icon"
+          onClick={onRetry}
+          className="-mr-2 h-7 shrink-0 px-2.5 text-sm font-bold text-primary-8 hover:bg-primary-9/10"
+        >
+          Try again
+        </Button>
+      )}
     </div>
   );
 }

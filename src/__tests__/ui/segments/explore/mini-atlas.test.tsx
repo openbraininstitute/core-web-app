@@ -29,6 +29,9 @@ vi.mock('@/features/brain-atlas-viewer/mini-brain-atlas-viewer-gltf', () => ({
 vi.mock('@/features/brain-region-hierarchy', () => ({
   BrainRegionHierarchy: () => <p>region field</p>,
 }));
+vi.mock('@/features/brain-region-hierarchy/components/region-banner', () => ({
+  SpeciesBanner: () => <p>species</p>,
+}));
 vi.mock('@/features/brain-region-hierarchy/context', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useBrainRegionRootHierarchyQuery: () => ({
@@ -55,7 +58,7 @@ const show = (id: string, mode: keyof typeof SpeciesSelectionMode = 'Focused') =
   store.set(speciesSelectionModeAtom, SpeciesSelectionMode[mode]);
   render(
     <Provider store={store}>
-      <MiniAtlas>species</MiniAtlas>
+      <MiniAtlas />
     </Provider>
   );
 };
@@ -84,10 +87,9 @@ describe('MiniAtlas', () => {
     expect(screen.getByText('region field')).toBeInTheDocument();
   });
 
-  it('asks for a species first when all of them are shown', () => {
+  it('shows every brain when all species are shown', () => {
     show('human', 'All');
     expect(smallBrains()).toEqual(['small brain a-human', 'small brain a-mouse']);
-    expect(screen.getByText('Choose a species first')).toBeInTheDocument();
-    expect(screen.queryByText('region field')).not.toBeInTheDocument();
+    expect(screen.getByText('region field')).toBeInTheDocument();
   });
 });

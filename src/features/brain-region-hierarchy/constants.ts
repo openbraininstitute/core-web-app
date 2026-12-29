@@ -13,11 +13,12 @@ export type TBrainRegionUrlBoundaryMode =
 
 export const SELECTOR_TITLE = 'text-neutral-4/85 text-xs leading-none font-normal';
 
-export const WHITE = 'ffffff';
-
 export const WHOLE_BRAIN = 'Whole brain';
 
-/** Where a region search shows its tree: in a panel over the page, always under the box, or unfolded under it while in use. */
-export const TreePlace = { Panel: 'panel', Always: 'always', Unfolded: 'unfolded' } as const;
+export const SPECIES_FIELD_EDGE =
+  'border-primary-9/20 bg-white hover:border-primary-9/40 has-focus-visible:border-primary-7';
+
+/** Where a region search shows its tree while in use: in a panel over the page, or unfolded under the box. */
+export const TreePlace = { Panel: 'panel', Unfolded: 'unfolded' } as const;
 
 export type TTreePlace = (typeof TreePlace)[keyof typeof TreePlace];

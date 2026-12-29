@@ -16,8 +16,6 @@ import { useBrainBackground } from '@/features/brain-atlas-viewer/hooks/use-brai
 import { MiniBrainAtlasViewerGltf } from '@/features/brain-atlas-viewer/mini-brain-atlas-viewer-gltf';
 import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { useAtlasViewer } from '@/features/brain-atlas-viewer/use-atlas-viewer';
-import { BrainRegionHierarchy } from '@/features/brain-region-hierarchy';
-import { LockedRegionField } from '@/features/brain-region-hierarchy/components/region-field';
 import {
   speciesSelectionModeAtom,
   useBrainRegionRootHierarchyQuery,
@@ -28,21 +26,16 @@ import {
   useParentHierarchies,
 } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
 import { SPECIES_IMAGE_MAP, SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
-import { CARD_EDGE_CLASS } from '@/features/data-grid/react/molecules-theme';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { AtlasMorph } from '@/ui/segments/explore/atlas';
+import { type IRegionCardProps, RegionCard } from '@/ui/segments/explore/region-card';
 import { cn } from '@/utils/css-class';
 import { logError } from '@/utils/logger';
 
-import type { CSSProperties, PointerEvent, ReactNode } from 'react';
+import type { CSSProperties, PointerEvent } from 'react';
 import type { TSpeciesRuntimeHierarchy } from '@/features/brain-atlas-viewer/all-species/helpers';
 
-/** The card holding the atlas and the selector under it, edged like the entity selector. */
-const CARD_CLASS = cn('mx-1 mb-1 flex shrink-0 flex-col rounded-3xl', CARD_EDGE_CLASS);
-const UNFOLDS = 'transition-[flex-grow] duration-300 ease-out-expo motion-reduce:transition-none';
-const FIELDS_CLASS =
-  'flex min-h-0 grow flex-col gap-2 rounded-b-3xl bg-white p-2 first:rounded-t-3xl';
 const ATLAS_BOX_CLASS =
   'relative h-40 shrink-0 overflow-hidden rounded-t-3xl [@media(max-height:760px)]:h-28';
 
@@ -137,17 +130,8 @@ function BrainsInARow({ hierarchies }: { hierarchies: TSpeciesRuntimeHierarchy[]
   );
 }
 
-/** The region's brain beside the data table, with `children` and the brain region field under it. */
-export function MiniAtlas({
-  children,
-  isChoosingRegion = false,
-  onChoosingRegionChange,
-}: {
-  children?: ReactNode;
-  /** The card fills the menu, with the brain regions unfolded in it. */
-  isChoosingRegion?: boolean;
-  onChoosingRegionChange?: (isChoosing: boolean) => void;
-}) {
+/** The region's brain beside the data table, on top of the species and brain region fields. */
+export function MiniAtlas(props: IRegionCardProps) {
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const { reset: resetQueries } = useQueryErrorResetBoundary();
@@ -213,7 +197,7 @@ export function MiniAtlas({
           data-testid="mini-atlas"
           role="presentation"
           onMouseDown={(event) => {
-            if (isChoosingRegion) event.preventDefault();
+            if (props.isChoosingRegion) event.preventDefault();
           }}
           className={cn(background.surface, ATLAS_BOX_CLASS, 'group bg-(--brain-backdrop)')}
         >
@@ -253,20 +237,8 @@ export function MiniAtlas({
     ));
 
   return (
-    <div className={cn(CARD_CLASS, UNFOLDS, isChoosingRegion && 'min-h-0 shrink grow')}>
+    <RegionCard {...props} onPreview={setPreviewId}>
       {brain}
-      <div className={FIELDS_CLASS}>
-        {children}
-        {isAllSpeciesMode ? (
-          <LockedRegionField note="Choose a species first" />
-        ) : (
-          <BrainRegionHierarchy
-            isUnfolding
-            onPreview={setPreviewId}
-            onOpenChange={onChoosingRegionChange}
-          />
-        )}
-      </div>
-    </div>
+    </RegionCard>
   );
 }

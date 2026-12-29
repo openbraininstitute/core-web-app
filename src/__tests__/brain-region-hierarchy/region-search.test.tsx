@@ -228,7 +228,7 @@ describe.each(Object.values(TreePlace))('RegionSearch with its tree in place "%s
     expect(isAllowed).toBe(true);
   });
 
-  it.runIf(place !== TreePlace.Always)('takes the focus on "/"', () => {
+  it('takes the focus on "/"', () => {
     fireEvent.keyDown(document.body, { key: '/' });
     expect(box()).toHaveFocus();
     expect(screen.getByRole('tree')).toBeInTheDocument();

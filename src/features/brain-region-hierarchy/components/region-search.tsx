@@ -58,7 +58,6 @@ export function RegionSearch({
   className,
   panelClassName,
 }: IRegionSearchProps) {
-  const isInline = place === TreePlace.Always;
   const isUnfolding = place === TreePlace.Unfolded;
   const treeId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -71,10 +70,11 @@ export function RegionSearch({
   const root = useMemo(
     () => ({
       ...tree,
-      ...(!isInline && { name: WHOLE_BRAIN, acronym: WHOLE_BRAIN }),
+      name: WHOLE_BRAIN,
+      acronym: WHOLE_BRAIN,
       color: WHOLE_BRAIN_COLOR,
     }),
-    [isInline, tree]
+    [tree]
   );
   const text = typed ?? '';
   const asked = useDeferredValue(typed);
@@ -84,11 +84,10 @@ export function RegionSearch({
   const path = pathTo(root, selectedId) ?? [root];
   const opened = isCleared ? atFirst : new Set([...atFirst, ...path.map(({ id }) => id)]);
   const selectedName = normalizeBrainRegionName(path.at(-1)?.name ?? '');
-  const isListed = isInline || isFocused;
   const isOpen = (regionId: string) =>
     (found ? found.open : opened).has(regionId) !== flipped.has(regionId);
 
-  const rows = isListed ? regionsShown(root, found, isOpen) : [];
+  const rows = isFocused ? regionsShown(root, found, isOpen) : [];
   const steps = found
     ? rows.filter(({ id }) => found.matches.has(id) || !found.parents.has(id))
     : rows;
@@ -100,13 +99,13 @@ export function RegionSearch({
   const isMissing = !!found && found.matches.size === 0;
 
   const { previewSoon, stopPreview } = useRegionPreview({
-    regionId: isListed && activeId !== selectedId ? activeId : undefined,
+    regionId: isFocused && activeId !== selectedId ? activeId : undefined,
     shapeless,
     onPreview,
   });
 
   useEffect(() => {
-    if (!isListed) return;
+    if (!isFocused) return;
     const topId = (found ? found.best : !isCleared && selectedId) || root.id;
     const center = () => rowOf(treeId, topId)?.scrollIntoView({ block: 'center' });
     const frame = requestAnimationFrame(center);
@@ -116,7 +115,7 @@ export function RegionSearch({
       cancelAnimationFrame(frame);
       growing.disconnect();
     };
-  }, [isListed, found, isCleared, selectedId, root.id, treeId]);
+  }, [isFocused, found, isCleared, selectedId, root.id, treeId]);
 
   const latestOpenChange = useRef(onOpenChange);
   useEffect(() => {
@@ -124,18 +123,14 @@ export function RegionSearch({
   });
   useEffect(() => () => latestOpenChange.current?.(false), []);
 
-  const startOver = () => {
-    setTyped(null);
-    setSteppedId(null);
-    setFlipped(new Set());
-  };
-
   const leave = () => {
     stopPreview();
     onPreview?.(null);
     onOpenChange?.(false);
     setIsFocused(false);
-    startOver();
+    setTyped(null);
+    setSteppedId(null);
+    setFlipped(new Set());
   };
 
   const close = () => {
@@ -179,13 +174,8 @@ export function RegionSearch({
       })
       .with('Enter', () => choose(active?.id))
       .with('Escape', () => {
-        if (isInline && text === '') return;
         event.stopPropagation();
         event.preventDefault();
-        if (isInline) {
-          startOver();
-          return;
-        }
         close();
       })
       .otherwise(() => undefined);
@@ -195,11 +185,10 @@ export function RegionSearch({
     <RegionField
       inputRef={inputRef}
       treeId={treeId}
-      activeRowId={isListed && activeId && !isMissing ? regionRowId(treeId, activeId) : undefined}
-      value={isInline ? text : (typed ?? selectedName)}
+      activeRowId={isFocused && activeId && !isMissing ? regionRowId(treeId, activeId) : undefined}
+      value={typed ?? selectedName}
       place={place}
       isInUse={isFocused}
-      isListed={isListed}
       isTravelling={isTravelling}
       className={className}
       onType={(value) => {
@@ -211,7 +200,7 @@ export function RegionSearch({
         setIsFocused(true);
         onOpenChange?.(true);
       }}
-      onBlur={isInline ? undefined : leave}
+      onBlur={leave}
       onKeyDown={onKeyDown}
       onClose={close}
     />
@@ -233,18 +222,6 @@ export function RegionSearch({
       onChoose={({ id }) => choose(id)}
     />
   );
-
-  if (isInline) {
-    return (
-      <search
-        data-testid="brain-region-search"
-        className={cn('flex h-full min-h-0 flex-col gap-3 text-(--brain-ink)', className)}
-      >
-        {box}
-        <div className="secondary-scrollbar min-h-0 flex-1 overflow-y-auto px-1 pb-2">{list}</div>
-      </search>
-    );
-  }
 
   if (isUnfolding) {
     return (

@@ -37,7 +37,7 @@ vi.mock('@/ui/segments/explore/circuit/elements/download-panel', () => ({
   DownloadPanel: () => null,
 }));
 vi.mock('@/features/brain-region-hierarchy/components/region-banner', () => ({
-  PortalRegionBanner: () => null,
+  RegionBanner: () => null,
 }));
 
 const DATA_TYPE = ExtendedEntitiesTypeDict.IonChannelRecording;
