@@ -2,6 +2,7 @@ import { Button } from 'antd';
 
 import { Person } from '@/components/icons/EditorIcons';
 import Popover from '@/features/entities/neuron-simulation/experiment/elements/popover';
+import { cn } from '@/utils/css-class';
 
 import type { Author } from '@/api/entitycore/types/entities/publication';
 
@@ -17,7 +18,7 @@ export function Authors({ authors, className, maxVisible = 3 }: Props) {
   const hasHiddenAuthors = hiddenAuthors.length > 0;
 
   return (
-    <div className={`text-paper-author flex items-center gap-2 text-sm ${className || ''}`}>
+    <div className={cn('text-paper-author flex items-center gap-2 text-sm', className)}>
       <div className="border-neutral-2 flex items-center justify-center rounded-full border p-1">
         <Person className="text-white" />
       </div>

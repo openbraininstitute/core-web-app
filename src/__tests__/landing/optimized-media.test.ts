@@ -2,8 +2,8 @@ import { existsSync, statSync } from 'node:fs';
 
 import { expect, it } from 'vitest';
 
-import { optimizedMedia } from './optimized-media';
-import manifest from './optimized-media.json';
+import { optimizedMedia } from '@/ui/segments/landing/optimized-media';
+import manifest from '@/ui/segments/landing/optimized-media.json';
 
 it('ships every optimized asset and reduces the automatic tour to under 1.5 MB', () => {
   let previews = 0;

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { createLandingPlayback } from './landing-video-playback';
+import { createLandingPlayback } from '@/ui/segments/landing/landing-video-playback';
 
 const models = [
   { preview: '/one-preview.mp4', video: '/one-full.mp4' },

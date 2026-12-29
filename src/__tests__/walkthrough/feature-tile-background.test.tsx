@@ -7,9 +7,11 @@ const renderer = vi.hoisted(() => ({
   source: vi.fn(),
   dispose: vi.fn(),
 }));
-vi.mock('./feature-tile-renderer', () => ({ createFeatureTileRenderer: renderer.create }));
+vi.mock('@/ui/segments/project/walkthrough/feature-tile-renderer', () => ({
+  createFeatureTileRenderer: renderer.create,
+}));
 
-import { FeatureTileBackground } from './feature-tile-background';
+import { FeatureTileBackground } from '@/ui/segments/project/walkthrough/feature-tile-background';
 
 beforeEach(() => {
   vi.stubGlobal(

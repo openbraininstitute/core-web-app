@@ -1,7 +1,10 @@
 import { act, cleanup, fireEvent, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CHAPTER_MEDIA_PROGRESS, useChapterPlayback } from './use-chapter-playback';
+import {
+  CHAPTER_MEDIA_PROGRESS,
+  useChapterPlayback,
+} from '@/ui/segments/project/walkthrough/use-chapter-playback';
 
 let hidden = false;
 let reduced = false;

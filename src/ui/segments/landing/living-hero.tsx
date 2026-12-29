@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '@/ui/hooks/use-prefers-reduced-motion';
 import { BRAIN_THEME_LINKS } from '@/ui/segments/project/brains-walkthrough/chapters';
 import { THEME_NAV_RAIL, ThemeLine } from '@/ui/segments/project/brains-walkthrough/landing-themes';
+import { cn } from '@/utils/css-class';
 
 import { informationFont } from './information-font';
 import { LANDING_MODELS } from './landing-models';
@@ -158,7 +159,7 @@ export function LivingHero({
   return (
     <section
       ref={heroRef}
-      className={`${styles.hero} ${informationFont.variable}`}
+      className={cn(styles.hero, informationFont.variable)}
       aria-label="Discover the Open Brain Platform"
       data-walkthrough-intro
       onTouchStart={(event) => {
@@ -177,7 +178,7 @@ export function LivingHero({
     >
       <LandingTileStage scene={scene} reduced={reduced} visible={visible} onSelect={setScene} />
       <nav
-        className={`${THEME_NAV_RAIL} ${styles.homeChapterRail}`}
+        className={cn(THEME_NAV_RAIL, styles.homeChapterRail)}
         aria-label="Platform sections"
         style={lastIn}
       >

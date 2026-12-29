@@ -2,7 +2,7 @@ import { AntdRegistry } from '@ant-design/nextjs-registry';
 
 import { InvitationErrorDialog } from '@/ui/segments/invites/error-dialog';
 import { geistFont } from '@/ui/segments/landing/geist-font';
-import { classNames } from '@/util/utils';
+import { cn } from '@/utils/css-class';
 
 import { informationFont } from './information-font';
 import SectionRail from './layout/section-rail';
@@ -47,12 +47,12 @@ export default function LandingPageShell({
 
   return (
     <div
-      className={classNames(
+      className={cn(
         className,
         geistFont,
         styles.landingPage,
         section === EnumSection.Contact && styles.contactPage,
-        section !== EnumSection.Home && `${informationFont.variable} ${styles.informationPage}`,
+        section !== EnumSection.Home && [informationFont.variable, styles.informationPage],
         snaps && 'landing-page-snap'
       )}
     >

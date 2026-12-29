@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { mobileIconLayout } from './mobile-icon-layout';
+import { mobileIconLayout } from '@/ui/segments/landing/mobile-icon-layout';
 
 it('keeps complete mobile icon tiles and shadows inside the field with readable, varied sizes', () => {
   for (const span of [1000, 1100, 1400, 1800]) {

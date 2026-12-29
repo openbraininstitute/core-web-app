@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { freshFlickOf, GLIDE_EASE, glideEaseFrom, NO_FLICK, reverseOf, stopFrom } from './stops';
+import {
+  freshFlickOf,
+  GLIDE_EASE,
+  glideEaseFrom,
+  NO_FLICK,
+  reverseOf,
+  stopFrom,
+} from '@/ui/segments/project/walkthrough/stops';
 
 const STOPS = [0, 900, 1800, 2700];
 

@@ -1,7 +1,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { GetStartedBrain } from './get-started-brain';
+import { GetStartedBrain } from '@/ui/segments/project/brains-walkthrough/get-started-brain';
 
 let intersect: IntersectionObserverCallback;
 const disconnect = vi.fn();

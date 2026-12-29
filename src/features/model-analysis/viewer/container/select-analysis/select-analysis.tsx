@@ -88,7 +88,7 @@ function ComboItemLabel({ label }: ComboItemLabelProps) {
 
   if (isFlatValidationResult(label)) {
     return (
-      <div className={`${styles.item} item`}>
+      <div className={cn(styles.item, 'item')}>
         <div>{label.name}</div>
         <div
           className={cn(

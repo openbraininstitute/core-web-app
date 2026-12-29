@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { createChapterFrameRenderer } from './chapter-frame-renderer';
+import { createChapterFrameRenderer } from '@/ui/segments/project/walkthrough/chapter-frame-renderer';
 
 let host: HTMLDivElement;
 let canvas: HTMLCanvasElement;

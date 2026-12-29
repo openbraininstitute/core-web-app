@@ -17,6 +17,7 @@ import { DropSeatButton } from '@/ui/segments/project/drop-seat-button';
 import { RemainingCredit } from '@/ui/segments/project/remaining-credit';
 import { SeatRecoverability } from '@/ui/segments/project/seat-recoverability';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { cn } from '@/utils/css-class';
 
 type SortField = 'email' | 'student_id' | 'status' | 'activated' | 'dropped' | 'created' | 'seat';
 type SortOrder = 'asc' | 'desc';
@@ -51,7 +52,14 @@ function SortableHeader({
       <div className="inline-flex items-center gap-2">
         <span className={isActive ? 'text-gray-900' : 'text-gray-700'}>{label}</span>
         <svg
-          className={`size-4 transition-transform ${isActive ? (sortOrder === 'asc' ? 'text-primary-9' : 'rotate-180 text-primary-9') : 'text-gray-400'}`}
+          className={cn(
+            'size-4 transition-transform',
+            isActive
+              ? sortOrder === 'asc'
+                ? 'text-primary-9'
+                : 'rotate-180 text-primary-9'
+              : 'text-gray-400'
+          )}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -238,13 +246,14 @@ export default function CoursePage() {
 
               return (
                 <span
-                  className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
+                  className={cn(
+                    'inline-flex rounded-full px-3 py-1 text-xs font-semibold',
                     isPast
                       ? 'bg-red-100 text-red-800'
                       : isActive
                         ? 'bg-green-100 text-green-800'
                         : 'bg-blue-100 text-blue-800'
-                  }`}
+                  )}
                 >
                   {isPast ? 'Course ended' : isActive ? 'Course active' : 'Course upcoming'}
                 </span>
@@ -295,9 +304,10 @@ export default function CoursePage() {
 
                 return (
                   <span
-                    className={`mt-2 inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
+                    className={cn(
+                      'mt-2 inline-flex rounded-full px-2 py-1 text-xs font-semibold',
                       isPeriod1Past ? 'bg-orange-100 text-orange-800' : 'bg-blue-100 text-blue-800'
-                    }`}
+                    )}
                   >
                     {isPeriod1Past ? 'Ended' : 'Active'}
                   </span>
@@ -436,11 +446,12 @@ export default function CoursePage() {
                     <td className="px-4 py-3 text-sm text-gray-600">{enrolment.student_id}</td>
                     <td className="px-4 py-3 text-sm">
                       <span
-                        className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
+                        className={cn(
+                          'inline-flex rounded-full px-2 py-1 text-xs font-semibold',
                           enrolment.claimed_by
                             ? 'bg-blue-100 text-blue-800'
                             : 'bg-yellow-100 text-yellow-800'
-                        }`}
+                        )}
                       >
                         {enrolment.claimed_by ? 'Claimed' : 'Unclaimed'}
                       </span>
@@ -452,11 +463,12 @@ export default function CoursePage() {
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <span
-                        className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
+                        className={cn(
+                          'inline-flex rounded-full px-2 py-1 text-xs font-semibold',
                           enrolment.is_dropped
                             ? 'bg-red-100 text-red-800'
                             : 'bg-green-100 text-green-800'
-                        }`}
+                        )}
                       >
                         {enrolment.is_dropped ? 'Yes' : 'No'}
                       </span>
@@ -466,11 +478,12 @@ export default function CoursePage() {
                     </td>
                     <td className="px-4 py-3 text-sm">
                       <span
-                        className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${
+                        className={cn(
+                          'inline-flex rounded-full px-2 py-1 text-xs font-semibold',
                           enrolment.seat?.id
                             ? 'bg-green-100 text-green-800'
                             : 'bg-gray-100 text-gray-800'
-                        }`}
+                        )}
                       >
                         {enrolment.seat?.id ? 'Yes' : 'No'}
                       </span>

@@ -8,8 +8,8 @@ const cms = vi.hoisted(() => ({ hero: vi.fn(), body: vi.fn() }));
 vi.mock('@/services/sanity/api/get-hero-content', () => ({ getHeroContent: cms.hero }));
 vi.mock('@/services/sanity/api/get-rtf-content', () => ({ getRTFContent: cms.body }));
 
-import { getHeroContent, getPricingContent, getRTFContent } from './content';
-import { usesSanityContent } from './sources';
+import { getHeroContent, getPricingContent, getRTFContent } from '@/content/website/content';
+import { usesSanityContent } from '@/content/website/sources';
 
 beforeEach(() => vi.clearAllMocks());
 

@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { AccountFlow } from './account-flow';
+import { AccountFlow } from '@/ui/segments/project/walkthrough/account-flow';
 
 const showModal = vi.fn(function (this: HTMLDialogElement) {
   this.setAttribute('open', '');

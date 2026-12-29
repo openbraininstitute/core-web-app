@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { ColumnKindDict, NEURON_HEADING } from '@/features/circuit-nodes/types';
 import { PaneResizeHandle } from '@/features/circuit-viewer/pane-resize-handle';
-import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
+import { BOX_CLASS, TABLE_BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import {
   barFigure,
   densityFigure,
@@ -491,9 +491,6 @@ export function StatisticsPlots({
     </>
   );
 }
-
-/** The box a table sits in, with room inside so the table clears its corners. */
-export const TABLE_BOX_CLASS = `${BOX_CLASS} px-3 pt-1 pb-2`;
 
 /** The table's share of the view until its grab bar is dragged. */
 const DEFAULT_TABLE_SHARE = 0.6;
