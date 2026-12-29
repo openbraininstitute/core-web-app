@@ -10,3 +10,7 @@ export const BrainRegionUrlBoundaryMode = {
 
 export type TBrainRegionUrlBoundaryMode =
   (typeof BrainRegionUrlBoundaryMode)[keyof typeof BrainRegionUrlBoundaryMode];
+
+export const SELECTOR_TITLE = 'text-neutral-4/85 text-xs leading-none font-normal';
+
+export const WHITE = 'ffffff';

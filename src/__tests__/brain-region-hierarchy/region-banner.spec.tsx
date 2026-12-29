@@ -192,6 +192,12 @@ describe('SelectedRegionPill', () => {
     const dot = container.querySelector('.rounded-full');
     expect(dot).toHaveStyle({ backgroundColor: '#00ff00' });
   });
+
+  it('leaves out a white dot, which nobody can see', () => {
+    const { container } = render(<SelectedRegionPill region={brainRegion('root', 'FFFFFF')} />);
+
+    expect(container.querySelector('.rounded-full')).toBeNull();
+  });
 });
 
 describe('HierarchyToggleButton', () => {

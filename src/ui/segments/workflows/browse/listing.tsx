@@ -35,6 +35,7 @@ import {
   getPrimaryConfigurationInput,
   getWorkflowInitialStage,
   WORKFLOW_SESSION_ID_SEARCH_PARAM,
+  WORKFLOW_WITHIN_REGION_SEARCH_PARAM,
   WorkflowConfigureRoutingDict,
   WorkflowInitialStageDict,
   workflowHasMultipleSources,
@@ -153,6 +154,7 @@ function WorkflowNewBrowsePage({ activity, section, targetType }: WorkflowNewBro
   const { push: navigate } = useRouter();
   const { virtualLabId, projectId } = useWorkspace();
   const searchParams = useSearchParams();
+  const isWithinRegion = searchParams.get(WORKFLOW_WITHIN_REGION_SEARCH_PARAM) === 'true';
   const { setBreadcrumbState } = useWorkflowBreadcrumbState();
   // confirm prerequisite → swap to the entity browser (lazy chunk + real fetch)
   // startTransition keeps the picker visible until that's ready, avoids an empty page + fallback flash
@@ -587,8 +589,8 @@ function WorkflowNewBrowsePage({ activity, section, targetType }: WorkflowNewBro
     <>
       <BrowseEntityScope
         requireMiniDetailView
-        requireBrainRegion={workflow.requireSpecies}
-        requireSpeciesSelector={workflow.requireSpecies}
+        requireBrainRegion={workflow.requireSpecies || isWithinRegion}
+        requireSpeciesSelector={workflow.requireSpecies || isWithinRegion}
         requireScopeSelector
         allowFilter={workflow.requireFilters}
         framed

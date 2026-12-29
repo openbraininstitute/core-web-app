@@ -1,6 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
+import { fireEvent, render as renderUi, screen, waitFor } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { ReactElement } from 'react';
 
 // The query state is swapped per test; the data hooks are overridden and the
 // leaf Tree/TreeSearch are stubbed so we test BrainRegionHierarchy's own
@@ -47,6 +50,13 @@ vi.mock('@/components/tree/elements/search', () => ({
 import { BrainRegionHierarchy } from '@/features/brain-region-hierarchy';
 import { brainRegionSidebarAtom } from '@/features/brain-region-hierarchy/context';
 
+const render = (ui: ReactElement, client = new QueryClient()) =>
+  renderUi(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+
 const withData = {
   loading: false,
   result: {
@@ -61,18 +71,25 @@ describe('BrainRegionHierarchy (tree view)', () => {
     reg.changeBrainRegion.mockClear();
   });
 
-  it('shows a spinner while the hierarchy is loading', () => {
+  it('shows the loading state while the hierarchy is loading', () => {
     query.value = { result: null, loading: true };
-    const { container } = render(<BrainRegionHierarchy dataKey="test" />);
-
-    expect(container.querySelector('.anticon-loading')).not.toBeNull();
-  });
-
-  it('shows a fallback message when the hierarchy could not be resolved', () => {
-    query.value = { result: null, loading: false };
     render(<BrainRegionHierarchy dataKey="test" />);
 
-    expect(screen.getByText(/target node was not found/i)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading brain regions');
+  });
+
+  it('says that the hierarchy failed and asks for it again', async () => {
+    const queryFn = vi.fn().mockRejectedValue(new Error('down'));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const observer = new QueryObserver(client, { queryKey: ['test'], queryFn });
+    const stop = observer.subscribe(() => undefined);
+    await waitFor(() => expect(observer.getCurrentResult().isError).toBe(true));
+    render(<BrainRegionHierarchy dataKey="test" />, client);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('The brain regions did not arrive');
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    await waitFor(() => expect(queryFn).toHaveBeenCalledTimes(2));
+    stop();
   });
 
   it('renders the search box and the tree once the hierarchy has loaded', () => {

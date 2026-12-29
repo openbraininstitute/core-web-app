@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { speciesAtlasCardTestId } from '@/features/brain-atlas-viewer/all-species/helpers';
@@ -75,6 +75,31 @@ describe('SpeciesSelector (species view)', () => {
     renderSelector({ isAllMode: true, displaySpecies: null });
 
     expect(screen.getAllByText('All').length).toBeGreaterThan(0);
+  });
+
+  it('puts "Hybrid" above "Human-Mouse" in the list and keeps the full name on the button', async () => {
+    const hybrid: IWorkspaceSpecies = {
+      id: 's-hybrid',
+      name: 'Hybrid human-mouse',
+      taxonomyId: 'NA',
+      hierarchId: 'h-hybrid',
+      displayName: 'Hybrid Human-Mouse',
+    };
+    renderSelector({
+      displaySpecies: hybrid,
+      workspaceHierarchyId: 'h-hybrid',
+      remoteAvailableHierarchies: [
+        ...available,
+        { id: 'h-hybrid', name: 'Hybrid hierarchy', species: hybrid },
+      ],
+    });
+    expect(screen.getByText('Hybrid Human-Mouse')).toBeInTheDocument();
+
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+
+    const option = await screen.findByTestId(speciesOptionTestId(hybrid.name));
+    expect(within(option).getByText('Hybrid')).toBeInTheDocument();
+    expect(within(option).getByText('Human-Mouse')).toBeInTheDocument();
   });
 });
 

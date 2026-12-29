@@ -25,11 +25,10 @@
     font-weight: 500;
     letter-spacing: 0.01em;
     line-height: 1;
-    color: rgba(255, 255, 255, 0.92);
+    color: var(--brain-ink);
     padding: 0.5em 0.85em;
     border-radius: 999vmax;
-    background-color: rgba(0, 12, 30, 0.65);
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    background-color: color-mix(in oklab, var(--brain-pane) 70%, transparent);
   }
 
   > header {
@@ -57,7 +56,7 @@
       font: inherit;
       font-size: 120%;
       border: none;
-      color: #fff;
+      color: var(--brain-ink);
       pointer-events: all;
       cursor: pointer;
       display: flex;
@@ -68,11 +67,11 @@
       gap: 1em;
       border-radius: 999vmax;
       padding: 0 1em;
-      background-color: #002766cc;
+      background-color: color-mix(in oklab, var(--brain-pane) 80%, transparent);
       transition: all 0.3s;
 
       &:hover {
-        color: #91d5ff;
+        color: var(--brain-accent);
       }
     }
   }
