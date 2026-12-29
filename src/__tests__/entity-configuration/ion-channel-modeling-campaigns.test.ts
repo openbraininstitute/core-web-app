@@ -17,8 +17,8 @@ vi.mock('@/api/entitycore/utils', async (importOriginal) => ({
 
 const context = { virtualLabId: 'lab', projectId: 'project' };
 
-async function listCampaigns() {
-  const response = await IonChannelModelingCampaign.api.query.list?.({ context });
+async function listCampaigns(filters?: { id__in: string[] }) {
+  const response = await IonChannelModelingCampaign.api.query.list?.({ context, filters });
   return (response?.data ?? []) as Parameters<typeof getStatusCountMap>[0][];
 }
 
@@ -70,6 +70,12 @@ describe('ion channel modeling campaigns', () => {
     expect(getStatusCountMap(data[1])).toEqual(new Map());
   });
 
+  it('are narrowed by a filter', async () => {
+    const data = await listCampaigns({ id__in: ['empty'] });
+
+    expect(data.map(({ id }) => id)).toEqual(['empty']);
+  });
+
   it('ask for no config or execution when there is no campaign', async () => {
     seed({});
 
@@ -93,6 +99,14 @@ describe('resolveIonChannelModelingCampaignConfig', () => {
 
     expect(await resolve({ assets, input_recordings }, { form })).toEqual(expected);
     expect(await resolve({ assets, input_recordings }, form)).toEqual(expected);
+  });
+
+  it('turns the form of an old campaign into the current one', async () => {
+    const old = { form: { minf_eq: { type: 'SigFitMInf' } } };
+
+    expect(await resolve({ assets }, old)).toMatchObject({
+      form: { model_type: { minf_eq: 'sig_fit_minf' } },
+    });
   });
 
   it('has no form or recording for a campaign without them', async () => {

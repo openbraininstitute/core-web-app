@@ -16,7 +16,7 @@ import type { EntityCoreIdentifiableNamed } from '@/api/entitycore/types/shared/
 import type { ConfigValue } from '@/features/scan-config/types';
 
 const { CircuitFromID, MEModelFromID } = ScanConfigFromIdType;
-const { Circuit, Memodel, EFeatureExtractionResult } = ExtendedEntitiesTypeDict;
+const { Circuit, Memodel, EFeatureExtractionResult, SmallMicrocircuit } = ExtendedEntitiesTypeDict;
 
 const A = '0198f7f5-3bd0-7a2a-9c6f-1f6f2b1c9a11';
 const B = '0198f7f5-3bd0-7a2a-9c6f-1f6f2b1c9a22';
@@ -79,6 +79,16 @@ describe('the picked rows', () => {
 
     expect(selectionsByTypeToFromIdRefs(picked)).toEqual([a, b]);
     expect(countSelectedEntities(picked)).toBe(2);
+  });
+
+  it('take the reference the workflow gives for their type', () => {
+    const picked = { [SmallMicrocircuit]: [row(A)] };
+    const binding = {
+      fromIdTypeByBrowseType: { [SmallMicrocircuit]: CircuitFromID },
+    } as unknown as Parameters<typeof selectionsByTypeToFromIdRefs>[1];
+
+    expect(selectionsByTypeToFromIdRefs(picked)).toEqual([]);
+    expect(selectionsByTypeToFromIdRefs(picked, binding)).toEqual([a]);
   });
 
   it('of a kind without a reference are dropped, unless the field names one', () => {
