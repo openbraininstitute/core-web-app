@@ -58,10 +58,10 @@ function highlightText({
       <mark
         key={`${matchId}-${value.length}-${cursor}`}
         data-log-match-id={matchId}
-        className={`
-          rounded px-0.5
-          ${activeMatchId === matchId ? 'bg-primary-1 ring-1 ring-primary-7' : 'bg-yellow-200'}
-        `}
+        className={cn(
+          'rounded px-0.5',
+          activeMatchId === matchId ? 'bg-primary-1 ring-1 ring-primary-7' : 'bg-yellow-200'
+        )}
       >
         {value.slice(range.start, range.end + 1)}
       </mark>

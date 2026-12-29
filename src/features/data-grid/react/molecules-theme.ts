@@ -1,3 +1,4 @@
+import { cn } from '@/utils/css-class';
 /**
  * Shared className overrides pinning the data-grid's `ui/molecules` Select and Input
  * surfaces to a quiet look, without touching the shared components: their semantic
@@ -19,23 +20,29 @@ export const GRID_SELECT_TRIGGER_CLASS =
   'rounded-xl border-gray-200 bg-white text-sm text-primary-8 shadow-none data-placeholder:text-gray-400';
 
 /** Dropdown panel: hairline border, white surface, soft elevation, generous radius. */
-export const GRID_SELECT_CONTENT_CLASS = `rounded-xl border-gray-200 bg-white p-1.5 shadow-lg ${GRID_NESTED_OVERLAY_Z_CLASS}`;
+export const GRID_SELECT_CONTENT_CLASS = cn(
+  'rounded-xl border-gray-200 bg-white p-1.5 shadow-lg',
+  GRID_NESTED_OVERLAY_Z_CLASS
+);
 
 /**
  * Dropdown panel pinned to exactly the trigger's width. The molecule uses Radix's
  * `--radix-select-trigger-width` only as a `min-w`, so a long option makes the panel
  * outgrow its trigger — which looks broken in a fixed-width filter popover.
  */
-export const GRID_SELECT_CONTENT_MATCH_TRIGGER_CLASS = `${GRID_SELECT_CONTENT_CLASS} w-(--radix-select-trigger-width) min-w-(--radix-select-trigger-width)`;
+export const GRID_SELECT_CONTENT_MATCH_TRIGGER_CLASS = cn(
+  GRID_SELECT_CONTENT_CLASS,
+  'w-(--radix-select-trigger-width) min-w-(--radix-select-trigger-width)'
+);
 
 /** Dropdown row: rounded hover/active highlight in a calm gray. */
 export const GRID_SELECT_ITEM_CLASS =
   'rounded-lg py-1.5 focus:bg-gray-100 focus:text-primary-8 data-[state=checked]:font-medium';
 
-export const GRID_ICON_BUTTON_ACTIVE_CLASS = [
+export const GRID_ICON_BUTTON_ACTIVE_CLASS = cn(
   'outline-none transition-colors hover:bg-primary-8 focus-visible:bg-primary-8',
-  '[&_svg]:transition-colors [&:hover_svg]:fill-white [&:focus-visible_svg]:fill-white',
-].join(' ');
+  '[&_svg]:transition-colors [&:hover_svg]:fill-white [&:focus-visible_svg]:fill-white'
+);
 
 /** Text/search input: hairline border, white surface, no ring noise. */
 export const GRID_INPUT_CLASS =

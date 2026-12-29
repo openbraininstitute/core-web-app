@@ -45,6 +45,7 @@ import {
   useLfpSummary,
   useWindowRows,
 } from '@/features/lfp-viewer/use-lfp-summary';
+import { TABLE_BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { useResultsSidePanel } from '@/features/scan-config/components/shared/results-layout';
 import {
   DEFAULT_SCENE_SPEED,
@@ -67,7 +68,6 @@ import {
   PANEL_FLOORS,
   StackedPanes,
 } from '@/features/spike-viewer/spike-statistics/stacked-panes';
-import { TABLE_BOX_CLASS } from '@/features/spike-viewer/spike-statistics/statistics-plots';
 import { StackedSplit } from '@/features/spike-viewer/types';
 import { Button } from '@/ui/molecules/button';
 import { PillSelect } from '@/ui/molecules/select/pill-select';

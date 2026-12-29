@@ -290,7 +290,7 @@ export function CollapsibleMessage({
               </div>
             </div>
             <div
-              className={`${styles.thinkingContent} ${isExpanded ? styles.thinkingContentExpanded : ''}`}
+              className={cn(styles.thinkingContent, isExpanded && styles.thinkingContentExpanded)}
             >
               <div className={styles.thinkingContentInner}>{collapsedChildren}</div>
             </div>

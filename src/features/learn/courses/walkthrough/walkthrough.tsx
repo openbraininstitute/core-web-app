@@ -659,9 +659,10 @@ function SlideText({
   const sayShown = Math.min(count, sayLength);
   // The line and the note are set alike — typeface, size and colour — and told
   // apart only by where they sit.
-  const textStyle = `font-semibold tracking-tight text-slate-100 ${
+  const textStyle = cn(
+    'font-semibold tracking-tight text-slate-100',
     wide ? 'text-xl sm:text-2xl' : 'text-3xl leading-tight sm:text-4xl'
-  }`;
+  );
   // Unless the "quieter notes" setting is on: then the note steps back, a size
   // below the line and in grey.
   const quiet = wide
@@ -693,7 +694,7 @@ function SlideText({
             wide ? 'max-w-3xl' : 'mt-6 max-w-[85%] self-end sm:mt-10 sm:max-w-2xl',
             quiet,
             typing && !typeNote
-              ? `transition-opacity duration-500 ${done ? 'opacity-100' : 'opacity-0'}`
+              ? ['transition-opacity duration-500', done ? 'opacity-100' : 'opacity-0']
               : ''
           )}
         >

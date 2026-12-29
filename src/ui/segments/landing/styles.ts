@@ -1,10 +1,12 @@
+import { cn } from '@/utils/css-class';
+
 import styles from './styles.module.css';
 
 export const styleButtonHoverable = styles.hoverableButton;
 
-export const styleButtonSquare = `${styles.hoverableButton} ${styles.squareButton}`;
+export const styleButtonSquare = cn(styles.hoverableButton, styles.squareButton);
 
-export const styleButtonRounded = `${styles.hoverableButton} ${styles.roundedButton}`;
+export const styleButtonRounded = cn(styles.hoverableButton, styles.roundedButton);
 
 export const styleBlockFullWidth = styles.blockFullWidth;
 

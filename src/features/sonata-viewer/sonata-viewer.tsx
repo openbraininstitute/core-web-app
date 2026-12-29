@@ -12,6 +12,7 @@ import { useCircuitConfig } from '@/features/circuit-nodes/hooks/use-circuit-con
 import { nodesSessionKey, useNodesWorker } from '@/features/circuit-nodes/hooks/use-nodes-worker';
 import { NEURON_HEADING, NodesSessionStatus, tablePaneTitle } from '@/features/circuit-nodes/types';
 import { PaneResizeHandle, ShutPaneBar } from '@/features/circuit-viewer/pane-resize-handle';
+import { TABLE_BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { useResultsSidePanel } from '@/features/scan-config/components/shared/results-layout';
 import { compartmentsOf } from '@/features/sonata-viewer/compartment-rows';
 import {
@@ -75,7 +76,6 @@ import {
   PlotsSlot,
   StackedPanes,
 } from '@/features/spike-viewer/spike-statistics/stacked-panes';
-import { TABLE_BOX_CLASS } from '@/features/spike-viewer/spike-statistics/statistics-plots';
 import { meanTraceFigure } from '@/features/spike-viewer/spike-statistics/time-course-figures';
 import { WindowChip } from '@/features/spike-viewer/spike-statistics/window-chip';
 import { StackedSplit } from '@/features/spike-viewer/types';

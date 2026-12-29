@@ -294,7 +294,10 @@ export default function PythonFigure({
       className={
         embedded
           ? 'flex w-full flex-1 items-stretch'
-          : `flex w-full flex-1 items-start justify-center pt-1 ${back ? 'animate-slide-in-left' : 'animate-slide-in-right'}`
+          : cn(
+              'flex w-full flex-1 items-start justify-center pt-1',
+              back ? 'animate-slide-in-left' : 'animate-slide-in-right'
+            )
       }
     >
       {step === 'notebooks' ? (
@@ -304,7 +307,7 @@ export default function PythonFigure({
           className={cn(
             'grid w-full items-center gap-8',
             Beside
-              ? `${embedded ? '' : 'max-w-5xl '}md:grid-cols-[3fr_2fr]`
+              ? [!embedded && 'max-w-5xl', 'md:grid-cols-[3fr_2fr]']
               : embedded
                 ? ''
                 : CELLS[step].side

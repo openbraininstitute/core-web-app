@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { classNames } from '@/util/utils';
+import { cn } from '@/utils/css-class';
 
 import { IconCircular } from './icons/circular';
 import { IconStraight } from './icons/straight';
@@ -33,7 +34,7 @@ export function ViewerDendrogram({ className, morphology }: ViewerDendrogramProp
         {mode === DendrogramMode.Circular ? <IconStraight /> : <IconCircular />}
       </button>
       {hoveredItem && (
-        <div className={[styles.hover, styles.top].join(' ')}>
+        <div className={cn(styles.hover, styles.top)}>
           <div>Section name:</div>
           <div>{hoveredItem.section.name}</div>
         </div>

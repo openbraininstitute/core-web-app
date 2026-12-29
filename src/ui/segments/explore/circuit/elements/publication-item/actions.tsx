@@ -2,6 +2,7 @@ import { CheckCircleFilled } from '@ant-design/icons';
 
 import { CopyDocumentFill, LinkFill } from '@/components/icons/EditorIcons';
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
+import { cn } from '@/utils/css-class';
 
 interface Props {
   doi?: string | null;
@@ -12,7 +13,7 @@ interface Props {
 export function Actions({ doi, url, className }: Props) {
   const [, copy, , copying] = useCopyToClipboard();
   return (
-    <div className={`flex shrink-0 items-center gap-1 ${className || ''}`}>
+    <div className={cn('flex shrink-0 items-center gap-1', className)}>
       {url && (
         <button
           type="button"

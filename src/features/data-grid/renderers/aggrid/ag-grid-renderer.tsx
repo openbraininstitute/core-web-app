@@ -32,6 +32,7 @@ import {
   dataGridTheme,
   SINGLE_SELECT_RADIO_CLASS,
 } from '@/features/data-grid/renderers/aggrid/theme';
+import { cn } from '@/utils/css-class';
 
 import type {
   CellClickedEvent,
@@ -509,9 +510,10 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
     // our cells are flex, so text-align alone won't centre/right-align them
     <div
       ref={rootRef}
-      className={`ag-data-grid h-full min-h-0 w-full [&_.ag-overlay-loading-center]:border-0! [&_.ag-overlay-loading-center]:bg-transparent! [&_.ag-overlay-loading-center]:shadow-none! [&_.ag-cell.ag-center-aligned-cell]:justify-center! [&_.ag-cell.ag-right-aligned-cell]:justify-end! ${
-        effectiveSelectionMode === RowSelectionMode.Single ? SINGLE_SELECT_RADIO_CLASS : ''
-      }`}
+      className={cn(
+        'ag-data-grid h-full min-h-0 w-full [&_.ag-overlay-loading-center]:border-0! [&_.ag-overlay-loading-center]:bg-transparent! [&_.ag-overlay-loading-center]:shadow-none! [&_.ag-cell.ag-center-aligned-cell]:justify-center! [&_.ag-cell.ag-right-aligned-cell]:justify-end!',
+        effectiveSelectionMode === RowSelectionMode.Single && SINGLE_SELECT_RADIO_CLASS
+      )}
     >
       <AgGridReact<TDisplayRow<Row>>
         key={gridKey}

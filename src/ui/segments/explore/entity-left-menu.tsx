@@ -53,7 +53,7 @@ export function EntityLeftMenu({ dataKey }: Props) {
         container: inCard ? 'ml-0 w-full' : 'ml-0 px-1 w-full pb-1',
         selector: inCard
           ? 'rounded-none rounded-b-3xl border-transparent bg-white'
-          : `border-transparent bg-white ${CARD_EDGE_CLASS}`,
+          : cn('border-transparent bg-white', CARD_EDGE_CLASS),
       }}
     />
   );
@@ -81,11 +81,12 @@ export function EntityLeftMenu({ dataKey }: Props) {
               y: view === ExploreLeftMenuContext.BrainRegionHierarchy ? 0 : -6,
             }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className={`absolute inset-0 ${
+            className={cn(
+              'absolute inset-0',
               view === ExploreLeftMenuContext.BrainRegionHierarchy
                 ? 'pointer-events-auto'
                 : 'pointer-events-none'
-            }`}
+            )}
             aria-hidden={view !== ExploreLeftMenuContext.BrainRegionHierarchy}
           >
             <Suspense fallback={<TreeSkeleton />}>

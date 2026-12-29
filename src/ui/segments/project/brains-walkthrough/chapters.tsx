@@ -1,3 +1,5 @@
+import { cn } from '@/utils/css-class';
+
 import { AgentPrompts } from './agent-prompts';
 import { AiSparkles } from './agent-ready';
 import { ChapterAction } from './chapter-action';
@@ -35,7 +37,7 @@ export const BRAIN_INTRO = 'The Era of brain simulation has arrived...';
 /** Upright on a phone, a screen's words straight under its stage's video, rather than at the foot of the page. */
 const UNDER_VIDEO =
   'stacked:self-start stacked:bg-transparent stacked:pt-[calc(var(--stage-video-top)+var(--stage-video-h)+22px)]';
-const VIDEO_CHAPTER = `${labs.chapter} ${UNDER_VIDEO}`;
+const VIDEO_CHAPTER = cn(labs.chapter, UNDER_VIDEO);
 
 /** A word on the platform, on its first screen. */
 const VIRTUAL_LABS_WORDS = (
@@ -54,7 +56,7 @@ export const BRAIN_CHAPTERS: IBrainChapter[] = [
     scene: 'opening',
     title: 'Bring your research together',
     hero: true,
-    titleClass: `${SERIF_TITLE} ${labs.title}`,
+    titleClass: cn(SERIF_TITLE, labs.title),
     top: true,
     column: labs.words,
     body: VIRTUAL_LABS_WORDS,
@@ -83,7 +85,7 @@ export const BRAIN_CHAPTERS: IBrainChapter[] = [
     title: 'Turn data into brain models',
     hero: true,
     titleClass: SERIF_TITLE,
-    column: `${VIDEO_CHAPTER} ${mosaic.chapter}`,
+    column: cn(VIDEO_CHAPTER, mosaic.chapter),
     body: (
       <p>
         Build neurons and circuits, or skeletonize EM meshes from MICrONS, H01 and your own data.
