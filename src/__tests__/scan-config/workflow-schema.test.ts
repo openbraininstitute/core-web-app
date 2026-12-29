@@ -8,14 +8,17 @@ import {
 } from '@/features/scan-config/components/hooks/schema';
 import { SchemaNameDict } from '@/features/scan-config/types';
 
-vi.mock('next/cache', () => ({ cacheLife: () => undefined }));
+const { cacheLife } = vi.hoisted(() => ({ cacheLife: vi.fn() }));
+vi.mock('next/cache', () => ({ cacheLife }));
 
 const FORM = SchemaNameDict.SkeletonizationScanConfig;
+const VERSION = '2026.12.15';
 
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 
-const openApi = () => ({
+const openApi = (version = VERSION) => ({
   openapi: '3.1.0',
+  info: { title: 'obi-one', version },
   paths: { '/declared/task': { post: { requestBody: ref('Task') } } },
   components: {
     schemas: {
@@ -42,13 +45,22 @@ function stubFetch(answer: (url: string) => Response | Promise<Response>) {
   return fetchMock;
 }
 
+const obiOne = (version: () => Response, document = openApi()) =>
+  stubFetch((url) => (url.endsWith('/version') ? version() : Response.json(document)));
+
+const runs = (app_version: string | null) => () =>
+  Response.json({ app_name: 'obi-one', app_version, commit_sha: 'c8020d9' });
+
 const callRoute = (name: string) =>
   GET(new Request(`https://app.test/api/workflow-schema/${name}`), {
     params: Promise.resolve({ name }),
   });
 
 describe('workflow form schema', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    cacheLife.mockClear();
+  });
 
   it('keeps the form and every schema it refers to, and nothing else', async () => {
     stubFetch(() => Response.json(openApi()));
@@ -95,5 +107,32 @@ describe('workflow form schema', () => {
 
     await expect(loadWorkflowSchema(FORM)).rejects.toThrow('503');
     await expect(fetchSchema({ schemaName: FORM })).rejects.toThrow('503');
+  });
+
+  it('asks for the version each minute and keeps the document of that version', async () => {
+    const fetchMock = obiOne(runs(VERSION));
+
+    await loadWorkflowSchema(FORM);
+
+    expect(fetchMock.mock.calls.map(([url]) => url.split('/').at(-1))).toEqual([
+      'version',
+      'openapi.json',
+    ]);
+    expect(cacheLife.mock.calls).toEqual([['minutes'], ['max']]);
+  });
+
+  it.each([
+    ['comes from another version', runs('2026.12.16'), openApi()],
+    ['has no version', runs(null), openApi('0.0.0')],
+    ['has local changes', runs(`${VERSION}-dirty`), openApi(`${VERSION}-dirty`)],
+    ['comes without an answer to the version', () => new Response('', { status: 404 }), openApi()],
+  ])('gives the form but keeps the document only a minute when it %s', async (_, version, document) => {
+    obiOne(version, document);
+
+    const { components } = await loadWorkflowSchema(FORM);
+
+    expect(components.schemas).toHaveProperty(FORM);
+    expect(cacheLife).toHaveBeenLastCalledWith('minutes');
+    expect(cacheLife).not.toHaveBeenCalledWith('max');
   });
 });
