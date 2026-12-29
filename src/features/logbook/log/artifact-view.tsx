@@ -20,7 +20,6 @@ import {
 } from '@/features/logbook/constants';
 import { CodeView, CsvTable } from '@/features/logbook/editor/blocks/file-view';
 import { withViews } from '@/features/logbook/editor/extensions';
-import { Markdown } from '@/features/logbook/editor/markdown';
 import { IconTip } from '@/features/logbook/elements/icon-tip';
 import { LinesSkeleton } from '@/features/logbook/elements/skeletons';
 import { savedOf } from '@/features/logbook/helpers';
@@ -48,7 +47,7 @@ const TOOL =
 
 function PageReader({ text }: { readonly text: string }) {
   const reader = useEditor({
-    extensions: [...withViews(), Markdown],
+    extensions: withViews(),
     editable: false,
     immediatelyRender: true,
   });

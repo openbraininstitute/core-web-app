@@ -71,6 +71,7 @@ export const withViews = (): AnyExtension[] => [
       : extension.extend({ addNodeView: () => ReactNodeViewRenderer(view) });
   }),
   InnerDragGuard,
+  Markdown,
 ];
 
 const CODE_BLOCK = 'codeBlock';
@@ -171,7 +172,6 @@ export function editorExtensions(options: IEditorOptions): AnyExtension[] {
         style: `background-color: color-mix(in srgb, ${caretColourOf(user)} 22%, transparent)`,
       }),
     }),
-    Markdown,
     CodeHighlight,
     PageLinkKeys,
     PageEdges.configure({ onEdge: options.onEdge }),
