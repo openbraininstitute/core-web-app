@@ -210,7 +210,7 @@ export default async function Configuration({
     );
   }
 
-  if (extendedType === 'single_neuron_synaptome') {
+  if (extendedType === ExtendedEntitiesTypeDict.SingleNeuronSynaptome) {
     let data: AwaitedType<ReturnType<typeof loadExpandedSingleNeuronSynaptome>>;
     try {
       data = await loadExpandedSingleNeuronSynaptome({
@@ -238,7 +238,7 @@ export default async function Configuration({
     );
   }
 
-  if (extendedType === 'single_neuron_simulation') {
+  if (extendedType === ExtendedEntitiesTypeDict.SingleNeuronSimulation) {
     let config: AwaitedType<ReturnType<typeof singleNeuronSimulationApiQueryExpand.config>>;
     try {
       config = await singleNeuronSimulationApiQueryExpand.config(
@@ -257,7 +257,7 @@ export default async function Configuration({
     );
   }
 
-  if (extendedType === 'single_neuron_synaptome_simulation') {
+  if (extendedType === ExtendedEntitiesTypeDict.SingleNeuronSynaptomeSimulation) {
     let config: AwaitedType<
       ReturnType<typeof singleNeuronSynaptomeSimulationApiQueryExpand.config>
     >;

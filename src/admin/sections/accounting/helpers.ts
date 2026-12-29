@@ -8,6 +8,7 @@ import { ADMIN_ROOT } from '../../routes';
 import { changedFields } from '../../shared/changed-fields';
 import { parseDay } from '../../shared/day';
 import { afterDate, REQUIRED } from '../../shared/form-modal';
+import { FormFieldKind } from '../../shared/form-props';
 import { formatDateTime } from '../../shared/format';
 import { gridParams } from '../../shared/grid-params';
 import { MeterTone } from '../../shared/stacked-meter/types';
@@ -226,7 +227,7 @@ export const amountField = ({
 } = {}): FormModalField => ({
   name: 'amount',
   label: 'Amount',
-  kind: 'amount',
+  kind: FormFieldKind.Amount,
   placeholder: '0.00',
   extra,
   rules: [{ required: !optional, message: 'Required' }, schemaRule(Amount)],
@@ -312,7 +313,7 @@ export const WINDOW_STATUSES: Record<TWindowStatus, { label: string; tone: TStat
 export const percentField = (stored?: string): FormModalField => ({
   name: 'percent',
   label: 'Discount (%)',
-  kind: 'amount',
+  kind: FormFieldKind.Amount,
   placeholder: '20',
   rules: [
     REQUIRED,
@@ -338,7 +339,7 @@ const notPast = (stored?: string): Rule => ({
 export const startField = (required: boolean, stored?: string): FormModalField => ({
   name: 'valid_from',
   label: 'Starts',
-  kind: 'datetime',
+  kind: FormFieldKind.Datetime,
   extra: required ? undefined : 'Empty starts it now.',
   rules: [...(required ? [REQUIRED] : []), notPast(stored)],
 });
@@ -354,7 +355,7 @@ export function endField(start?: string, required = false): FormModalField {
   return {
     name: 'valid_to',
     label: 'Ends',
-    kind: 'datetime',
+    kind: FormFieldKind.Datetime,
     extra: required ? undefined : 'Empty never ends.',
     ...(!start && { dependencies: ['valid_from'] }),
     rules: [

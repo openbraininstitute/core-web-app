@@ -3,6 +3,7 @@ import { useGridFilter } from 'ag-grid-react';
 import { Input } from 'antd';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
+import { ColumnFilterType } from '@/features/circuit-nodes/types';
 import { useDebouncedCallback } from '@/hooks/hooks';
 import { Checkbox } from '@/ui/molecules/checkbox';
 
@@ -42,7 +43,7 @@ export function CategoricalFilter({ model, onModelChange, library: rawLibrary }:
 
   const emit = (next: Set<string>) => {
     if (next.size === library.length) onModelChange(null);
-    else onModelChange({ filterType: 'set', values: Array.from(next) });
+    else onModelChange({ filterType: ColumnFilterType.Set, values: Array.from(next) });
   };
 
   const commit = useDebouncedCallback(emit, [library, onModelChange], APPLY_DEBOUNCE_MS);

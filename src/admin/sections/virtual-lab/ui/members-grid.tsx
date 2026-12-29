@@ -26,9 +26,14 @@ const roleLabel = (role: TUserRole) => (role === 'admin' ? 'Admin' : 'Member');
 const memberName = (member: AdminMember) => member.name || member.username || member.email;
 
 type ManagedMember = AdminMember & { id: string };
+const PendingWriteKind = {
+  Role: 'role',
+  Remove: 'remove',
+} as const;
+
 type PendingWrite =
-  | { kind: 'role'; member: ManagedMember; newRole: TUserRole }
-  | { kind: 'remove'; member: ManagedMember };
+  | { kind: typeof PendingWriteKind.Role; member: ManagedMember; newRole: TUserRole }
+  | { kind: typeof PendingWriteKind.Remove; member: ManagedMember };
 
 export function MembersGrid({
   place,
@@ -92,7 +97,7 @@ export function MembersGrid({
               value={member.role}
               options={ROLE_OPTIONS}
               className="w-28"
-              onChange={(newRole) => setPending({ kind: 'role', member, newRole })}
+              onChange={(newRole) => setPending({ kind: PendingWriteKind.Role, member, newRole })}
             />
           </CapabilityGate>
         ) : (
@@ -124,7 +129,7 @@ export function MembersGrid({
               rounded
               variant="outline"
               size="sm"
-              onClick={() => setPending({ kind: 'remove', member })}
+              onClick={() => setPending({ kind: PendingWriteKind.Remove, member })}
             >
               Remove
             </Button>
@@ -145,7 +150,7 @@ export function MembersGrid({
         queryKey={queryKey}
         queryFn={load}
       />
-      {pending?.kind === 'role' && (
+      {pending?.kind === PendingWriteKind.Role && (
         <FormModal
           title={`Make ${memberName(pending.member)} ${roleLabel(pending.newRole).toLowerCase()}?`}
           description={`This changes what they can do in ${place}.`}
@@ -156,7 +161,7 @@ export function MembersGrid({
           onClose={close}
         />
       )}
-      {pending?.kind === 'remove' && (
+      {pending?.kind === PendingWriteKind.Remove && (
         <FormModal
           title={`Remove ${memberName(pending.member)}?`}
           description={`They lose access to ${place}.`}

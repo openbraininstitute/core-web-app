@@ -391,7 +391,7 @@ export function UpdateNotebookModal({
     Array<{
       key: string;
       label: string;
-      status: 'idle' | 'pending' | 'success' | 'error' | 'warning';
+      status: TUpdateStepStatus;
     }>
   >([]);
 
@@ -415,43 +415,65 @@ export function UpdateNotebookModal({
         steps.push({
           key: 'clear-conflict',
           label: `Releasing the assignment ID from ${conflictToClear.name}`,
-          status: 'idle',
+          status: UpdateStepStatus.Idle,
         });
         if (courseId)
           steps.push({
             key: 'sync-conflict',
             label: `Updating student copies of ${conflictToClear.name}`,
-            status: 'idle',
+            status: UpdateStepStatus.Idle,
           });
       }
       if (assignmentIdChanged)
-        steps.push({ key: 'update-details', label: 'Updating notebook details', status: 'idle' });
+        steps.push({
+          key: 'update-details',
+          label: 'Updating notebook details',
+          status: UpdateStepStatus.Idle,
+        });
       if (assetsToRemove.length > 0)
-        steps.push({ key: 'remove-assets', label: 'Removing assets', status: 'idle' });
+        steps.push({
+          key: 'remove-assets',
+          label: 'Removing assets',
+          status: UpdateStepStatus.Idle,
+        });
       if (newAssetFiles.size > 0)
-        steps.push({ key: 'upload-assets', label: 'Uploading assets', status: 'idle' });
+        steps.push({
+          key: 'upload-assets',
+          label: 'Uploading assets',
+          status: UpdateStepStatus.Idle,
+        });
       if (contributionsToRemove.length > 0)
         steps.push({
           key: 'remove-contributions',
           label: 'Removing contributions',
-          status: 'idle',
+          status: UpdateStepStatus.Idle,
         });
       if (newContributions.filter((c) => c.agent_id && c.role_id).length > 0)
-        steps.push({ key: 'add-contributions', label: 'Adding contributions', status: 'idle' });
+        steps.push({
+          key: 'add-contributions',
+          label: 'Adding contributions',
+          status: UpdateStepStatus.Idle,
+        });
 
       setProgressSteps(steps);
 
-      const markStep = (key: string, status: 'pending' | 'success' | 'error' | 'warning') =>
-        setProgressSteps((prev) => prev.map((s) => (s.key === key ? { ...s, status } : s)));
+      const markStep = (
+        key: string,
+        status:
+          | typeof UpdateStepStatus.Pending
+          | typeof UpdateStepStatus.Success
+          | typeof UpdateStepStatus.Error
+          | typeof UpdateStepStatus.Warning
+      ) => setProgressSteps((prev) => prev.map((s) => (s.key === key ? { ...s, status } : s)));
 
       const runStep = async <T,>(key: string, fn: () => Promise<T>) => {
-        markStep(key, 'pending');
+        markStep(key, UpdateStepStatus.Pending);
         try {
           const result = await fn();
-          markStep(key, 'success');
+          markStep(key, UpdateStepStatus.Success);
           return result;
         } catch (_) {
-          markStep(key, 'error');
+          markStep(key, UpdateStepStatus.Error);
           throw new Error(`Failed while: ${steps.find((s) => s.key === key)?.label ?? key}`);
         }
       };
@@ -689,8 +711,10 @@ export function UpdateNotebookModal({
                 {submitMutation.isError && (
                   <p className="text-red-600 text-center text-sm">
                     Error while{' '}
-                    {progressSteps.find((s) => s.status === 'error')?.label.toLowerCase()}. Please
-                    try again later or contact support if the issue persists.
+                    {progressSteps
+                      .find((s) => s.status === UpdateStepStatus.Error)
+                      ?.label.toLowerCase()}
+                    . Please try again later or contact support if the issue persists.
                   </p>
                 )}
               </div>
@@ -1030,12 +1054,14 @@ function ProgressWheel({
   steps: Array<{
     key: string;
     label: string;
-    status: 'idle' | 'pending' | 'success' | 'error' | 'warning';
+    status: TUpdateStepStatus;
   }>;
 }) {
-  const completed = steps.filter((s) => s.status === 'success' || s.status === 'warning').length;
-  const hasError = steps.some((s) => s.status === 'error');
-  const hasWarning = steps.some((s) => s.status === 'warning');
+  const completed = steps.filter(
+    (s) => s.status === UpdateStepStatus.Success || s.status === UpdateStepStatus.Warning
+  ).length;
+  const hasError = steps.some((s) => s.status === UpdateStepStatus.Error);
+  const hasWarning = steps.some((s) => s.status === UpdateStepStatus.Warning);
   const progress = steps.length > 0 ? (completed / steps.length) * 100 : 0;
   const radius = 56;
   const circumference = 2 * Math.PI * radius;
@@ -1079,17 +1105,25 @@ function ProgressWheel({
       <div className="flex flex-col items-start gap-2">
         {steps.map((step) => (
           <div key={step.key} className="flex items-center gap-2">
-            {step.status === 'pending' && <LoadingIcon className="text-primary-6 animate-spin" />}
-            {step.status === 'success' && <CheckOutlined className="text-teal-600" />}
-            {step.status === 'error' && <CloseOutlined className="text-red-600" />}
-            {step.status === 'warning' && <WarningOutlined className="text-orange-600" />}
-            {step.status === 'idle' && <div className="bg-primary-8 ml-1 size-3 rounded-full" />}
+            {step.status === UpdateStepStatus.Pending && (
+              <LoadingIcon className="text-primary-6 animate-spin" />
+            )}
+            {step.status === UpdateStepStatus.Success && (
+              <CheckOutlined className="text-teal-600" />
+            )}
+            {step.status === UpdateStepStatus.Error && <CloseOutlined className="text-red-600" />}
+            {step.status === UpdateStepStatus.Warning && (
+              <WarningOutlined className="text-orange-600" />
+            )}
+            {step.status === UpdateStepStatus.Idle && (
+              <div className="bg-primary-8 ml-1 size-3 rounded-full" />
+            )}
             <span
               className={cn('select-none text-sm', {
-                'text-primary-6': step.status === 'pending',
-                'font-bold text-teal-600': step.status === 'success',
-                'font-bold text-red-600': step.status === 'error',
-                'font-bold text-orange-600': step.status === 'warning',
+                'text-primary-6': step.status === UpdateStepStatus.Pending,
+                'font-bold text-teal-600': step.status === UpdateStepStatus.Success,
+                'font-bold text-red-600': step.status === UpdateStepStatus.Error,
+                'font-bold text-orange-600': step.status === UpdateStepStatus.Warning,
               })}
             >
               {step.label}
@@ -1102,6 +1136,15 @@ function ProgressWheel({
 }
 
 import { SyncProgressWheel } from './sync-progress-wheel';
+
+const UpdateStepStatus = {
+  Idle: 'idle',
+  Pending: 'pending',
+  Success: 'success',
+  Error: 'error',
+  Warning: 'warning',
+} as const;
+type TUpdateStepStatus = (typeof UpdateStepStatus)[keyof typeof UpdateStepStatus];
 
 function NewContributionRow({
   value,

@@ -17,13 +17,11 @@ const ROW_ID = '11111111-1111-1111-1111-111111111111';
 const taskConfigRow: TWorkflowActivityTableRow = {
   id: ROW_ID,
   type: EntityTypeDict.TaskConfig,
-  inputs: [{ id: 'source-entity' }],
 };
 
 const campaignRow: TWorkflowActivityTableRow = {
   id: ROW_ID,
   type: EntityTypeDict.SimulationCampaign,
-  entity_id: 'source-entity',
 };
 
 const resultsHref = (
@@ -104,12 +102,13 @@ describe('workflow activity "View results" action', () => {
       expect(NotAllowedResultsActionEntityTypes).toContain(entityType);
     }
 
-    // a task-config row with no input entity cannot build the editor URL, so nothing opens
+    // they open in the editor instead, from the campaign's stored form
     expect(
-      resultsHref(ActivityValues.Extract, ExtendedEntitiesTypeDict.EFeatureExtractionCampaign, {
-        id: ROW_ID,
-        type: EntityTypeDict.TaskConfig,
-      })
-    ).toBeNull();
+      resultsHref(
+        ActivityValues.Extract,
+        ExtendedEntitiesTypeDict.EFeatureExtractionCampaign,
+        taskConfigRow
+      )
+    ).toContain(`origin=${ROW_ID}`);
   });
 });

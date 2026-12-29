@@ -8,6 +8,7 @@ import {
   getDirtyFields,
   getValidationStatus,
 } from '@/ui/segments/contribute/shared/helpers';
+import { StepValidationStatus } from '@/ui/segments/contribute/shared/types';
 import { cn } from '@/utils/css-class';
 
 import type { FormInstance } from 'antd';
@@ -82,11 +83,11 @@ export function ContributionPipelineProvider<
         const hasErrors = !parseResult.success;
 
         if (!isDirty) {
-          statusMap[step.key] = 'non-touched';
+          statusMap[step.key] = StepValidationStatus.NonTouched;
         } else if (hasErrors) {
-          statusMap[step.key] = 'invalid';
+          statusMap[step.key] = StepValidationStatus.Invalid;
         } else {
-          statusMap[step.key] = 'valid';
+          statusMap[step.key] = StepValidationStatus.Valid;
         }
       } else {
         const partialSchema = schema.pick({ [fieldKey]: true } as Record<string, true>);

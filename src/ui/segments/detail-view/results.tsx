@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 
+import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import SimulationResults from '@/components/simulate/SimulationDetails/recording-tab';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import {
@@ -27,7 +28,7 @@ export default async function Results({
   const entityType = getEntityByExtendedType({ type: extendedType });
   if (!entityType) notFound();
 
-  if (extendedType === 'single_neuron_simulation') {
+  if (extendedType === ExtendedEntitiesTypeDict.SingleNeuronSimulation) {
     let config: AwaitedType<ReturnType<typeof singleNeuronSimulationApiQueryExpand.config>>;
     try {
       config = await singleNeuronSimulationApiQueryExpand.config(
@@ -43,7 +44,7 @@ export default async function Results({
     return <SimulationResults recordings={config.simulation} />;
   }
 
-  if (extendedType === 'single_neuron_synaptome_simulation') {
+  if (extendedType === ExtendedEntitiesTypeDict.SingleNeuronSynaptomeSimulation) {
     let config: AwaitedType<
       ReturnType<typeof singleNeuronSynaptomeSimulationApiQueryExpand.config>
     >;

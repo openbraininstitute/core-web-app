@@ -26,16 +26,17 @@ import { CampaignStatusBadgePopover } from '@/features/data-grid/bindings/entity
 import { ScanConfigItemSearchParam } from '@/features/scan-config/helpers';
 import { TASK_STATUS_QUERY_KEY_HEAD } from '@/features/task-runner/constants';
 import { StatusMap } from '@/ui/segments/project/activities/elements/helpers';
+import { getWorkflowRunTarget } from '@/ui/segments/workflows/config/workflow-run-types';
 import {
   buildWorkflowActivityResultsHref,
   type TWorkflowActivityTableRow,
 } from '@/ui/segments/workflows/elements/workflow-activity-actions';
+import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
-import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import type { IWorkflowRun } from '@/api/entitycore/types/entities/workflow-run';
 import type { ActivityStatus } from '@/api/entitycore/types/shared/activity';
 import type { WorkspaceContext } from '@/types/common';
-import type { TActivityValue } from '@/ui/segments/workflows/config';
 
 type WorkflowTaskCampaignRow = TTaskCampaignRow<{
   scan_parameters: Record<string, unknown>;
@@ -77,6 +78,73 @@ export function toTaskScanCardRows(
   });
 }
 
+const scanRowsFetcherOf = (
+  row: IWorkflowRun,
+  workspace: WorkspaceContext
+): (() => Promise<unknown[]>) | undefined =>
+  match(row)
+    .with(
+      { type: EntityTypeDict.SimulationCampaign },
+      () => () => listSimulationRows({ id: row.id, context: workspace })
+    )
+    .with({ type: EntityTypeDict.TaskConfig }, () => {
+      const expandRow = match(row.task_config_type)
+        .with(
+          TaskConfigType.CircuitExtractionCampaign,
+          () => CircuitExtractionCampaign.api.expandRow
+        )
+        .with(
+          TaskConfigType.CircuitSimplificationCampaign,
+          () => CircuitSimplificationCampaign.api.expandRow
+        )
+        .with(TaskConfigType.SkeletonizationCampaign, () => SkeletonizationCampaign.api.expandRow)
+        .otherwise(() => undefined);
+      if (!expandRow) return undefined;
+      return async () => {
+        const taskRows = (await expandRow(
+          row as unknown as ITaskConfig<Record<string, unknown>>,
+          workspace
+        )) as TTaskCampaignExecutionRow<{ scan_parameters?: Record<string, unknown> }>[];
+        return toTaskScanCardRows(taskRows);
+      };
+    })
+    .otherwise(() => undefined);
+
+/** The Status cell of the workflow-run listing, from the row's `execution_status_counts`. */
+export function WorkflowRunStatusCell({
+  row,
+  workspace,
+}: {
+  row: IWorkflowRun;
+  workspace: WorkspaceContext;
+}) {
+  const target = getWorkflowRunTarget(row.workflow_type);
+  const statusCountMap = new Map(
+    Object.entries(row.execution_status_counts ?? {}) as Array<[ActivityStatus, number]>
+  );
+  const fetchScanRows = scanRowsFetcherOf(row, workspace);
+  const cardHref = (id: string) =>
+    target
+      ? buildWorkflowActivityResultsHref({
+          activity: target.activity,
+          listEntityType: target.targetType,
+          workspace,
+          row: row as unknown as TWorkflowActivityTableRow,
+          query: { [ScanConfigItemSearchParam]: id },
+        })
+      : null;
+
+  return (
+    <CampaignStatusBadgePopover
+      statusCountMap={statusCountMap}
+      fetchScanRows={fetchScanRows}
+      scanQueryKey={keyBuilder.campaignScanRows({ campaignId: row.id, context: workspace })}
+      title={`${row.name ?? 'Campaign'} execution status`}
+      cardHref={fetchScanRows ? cardHref : undefined}
+    />
+  );
+}
+
 /**
  * Status cell for the activity listings. Resolves each row's aggregated `status → count` map
  * by `record.type`; campaign types also get a scan-rows fetcher so the badge's popover shows
@@ -85,32 +153,16 @@ export function toTaskScanCardRows(
 export function WorkflowStatusCell({
   record,
   workspace,
-  activity,
-  entityType,
 }: {
   record: EntityCoreObjectTypes;
   workspace: WorkspaceContext;
-  /** the row's workflow, so a run in the popover leads to itself in the campaign's results */
-  activity?: TActivityValue;
-  entityType?: TExtendedEntitiesTypeDict;
 }) {
   const enabled = Boolean(record.id && workspace.virtualLabId && workspace.projectId);
   const statusQueryKey = [
     TASK_STATUS_QUERY_KEY_HEAD,
     { campaignId: record.id, context: workspace },
   ];
-  const scanQueryKey = ['campaign-scan-rows', { campaignId: record.id, context: workspace }];
-  const cardHref = (id: string) =>
-    activity && entityType
-      ? buildWorkflowActivityResultsHref({
-          activity,
-          listEntityType: entityType,
-          workspace,
-          row: record as unknown as TWorkflowActivityTableRow,
-          query: { [ScanConfigItemSearchParam]: id },
-        })
-      : null;
-
+  const scanQueryKey = keyBuilder.campaignScanRows({ campaignId: record.id, context: workspace });
   return match({ type: record.type })
     .with({ type: EntityTypeDict.SimulationCampaign }, () => (
       <CampaignStatusBadgePopover
@@ -120,7 +172,6 @@ export function WorkflowStatusCell({
         fetchScanRows={() => listSimulationRows({ id: record.id, context: workspace })}
         scanQueryKey={scanQueryKey}
         title={`${record.name ?? 'Simulation'} execution status`}
-        cardHref={cardHref}
       />
     ))
     .with({ type: EntityTypeDict.TaskConfig }, () => {
@@ -163,7 +214,6 @@ export function WorkflowStatusCell({
             }
             scanQueryKey={scanQueryKey}
             title={`${record.name ?? 'Campaign'} execution status`}
-            cardHref={expandRow ? cardHref : undefined}
           />
         );
       }

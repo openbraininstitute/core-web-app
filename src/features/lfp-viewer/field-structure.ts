@@ -2,7 +2,7 @@ import { maxBy } from 'es-toolkit';
 import { match } from 'ts-pattern';
 
 import { extentOf } from '@/features/circuit-viewer/morphologies/extent';
-import { binMiddle } from '@/features/lfp-viewer/summary';
+import { binMiddle, LevelKind } from '@/features/lfp-viewer/summary';
 import { computeTicks } from '@/features/spike-viewer/renderer/axis-overlay';
 
 import type { TLfpField } from '@/features/lfp-viewer/summary';
@@ -327,7 +327,7 @@ export function tracedContacts(rows: readonly TFieldRow[], ticked: readonly numb
 
 export function withoutShared(field: TLfpField): TLfpField {
   const { contacts, bins, kind, data } = field;
-  const perContact = bins * (kind === 'min_max' ? 2 : 1);
+  const perContact = bins * (kind === LevelKind.MinMax ? 2 : 1);
   const mean = new Float64Array(perContact);
   for (let c = 0; c < contacts; c++) {
     for (let i = 0; i < perContact; i++) mean[i] += data[c * perContact + i];
@@ -344,7 +344,7 @@ export function withoutShared(field: TLfpField): TLfpField {
   for (let at = 0; at < data.length; at++) {
     residual[at] = Math.round((data[at] - mean[at % perContact]) * stretch);
   }
-  if (kind === 'min_max') {
+  if (kind === LevelKind.MinMax) {
     for (let low = 0; low < residual.length; low += 2) {
       if (residual[low] > residual[low + 1]) {
         const swap = residual[low];

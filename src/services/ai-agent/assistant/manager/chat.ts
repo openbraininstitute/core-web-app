@@ -1,3 +1,5 @@
+import { AgentChatStatus } from '@/services/ai-agent/constants';
+
 import { Signal } from '../signal';
 
 import type { UIMessage } from '@ai-sdk/react';
@@ -9,7 +11,7 @@ type StopFn = () => Promise<void>;
 export class ChatManager {
   public readonly messages = new Signal<UIMessage[]>([]);
 
-  public readonly status = new Signal<ChatStatus>('ready');
+  public readonly status = new Signal<ChatStatus>(AgentChatStatus.Ready);
 
   public readonly error = new Signal<Error | undefined>(undefined);
 

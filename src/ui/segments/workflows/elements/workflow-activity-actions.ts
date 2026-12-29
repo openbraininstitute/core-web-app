@@ -1,6 +1,5 @@
 import { kebabCase } from 'es-toolkit/compat';
 
-import { EntityTypeDict, type TEntityTypeDict } from '@/api/entitycore/types';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { config } from '@/config';
 import { WorkflowActivityDictValue } from '@/constants';
@@ -13,14 +12,13 @@ import {
   ScanConfigResultsTab,
   ScanConfigTabSearchParam,
 } from '@/features/scan-config/helpers';
-import { ScanConfigEntitySourceMode } from '@/features/scan-config/workflow/types';
 import { getWorkflow } from '@/ui/segments/workflows/config/helpers';
 import { buildConfigureUrlForEntity } from '@/ui/segments/workflows/config/routes';
 
-import type { ITaskConfig } from '@/api/entitycore/types/entities/task-config';
+import type { TEntityTypeDict } from '@/api/entitycore/types';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { WorkspaceContext } from '@/types/common';
-import type { IWorkflowDescriptor, TActivityValue } from '@/ui/segments/workflows/config/types';
+import type { TActivityValue } from '@/ui/segments/workflows/config/types';
 
 /**
  * Campaign and simulation types the detail-view results route cannot open.
@@ -49,8 +47,6 @@ export const NotAllowedResultsActionEntityTypes: TExtendedEntitiesTypeDict[] = [
 export type TWorkflowActivityTableRow = {
   id: string;
   type: TEntityTypeDict;
-  entity_id?: string;
-  inputs?: readonly { id: string; type?: TEntityTypeDict | null }[];
   task_config_type?: string;
 };
 
@@ -58,76 +54,9 @@ type TWorkflowActivityConfigureRequest = {
   activity: TActivityValue;
   targetType: TExtendedEntitiesTypeDict;
   entityId: string;
-  entityType?: TExtendedEntitiesTypeDict;
 };
 
-function usesStaticScanConfigConfigureRoute(workflow: IWorkflowDescriptor | null): boolean {
-  return (
-    workflow?.isScanConfig === true &&
-    workflow.scanConfig?.definition.entity.mode === ScanConfigEntitySourceMode.StaticType
-  );
-}
-
-/**
- * resolves the primary entity reference used to build a scan-config configure URL
- * from a workflow activities-table row
- *
- * this helper only determines whether configure/duplicate is **allowed** and which
- * entity id satisfies the workflow session route. It does **not** seed the editor
- * form: resume and duplicate flows pass {@link ScanConfigOriginSearchParam} so the
- * origin campaign's stored form (including grouped model inputs) is loaded instead
- *
- * @param workflow: registry descriptor for the list's target workflow
- * @param row: selected activities-table record
- * @returns entity id and optional browse type for URL construction, or `null` when
- *   the row cannot be opened in configure (unsupported type or missing linkage)
- *
- * @remarks
- * **Task config rows** (`EntityTypeDict.TaskConfig`):
- * uses `inputs[0].id` as the session primary entity. `entityType` falls back through
- * `configureBinding.browseType`, then `configurationInputs[0].type`, then `sourceType`
- * multi-input workflows (e.g. EM synapse mapping) may list more inputs on the row,
- * those are not reflected here because the origin campaign config is authoritative
- *
- * simulation campaign rows (EntityTypeDict.SimulationCampaign):
- * - static-type scan-config workflows: uses the campaign row id directly
- * - session-based workflows: uses `entity_id` (the underlying model entity) with
- *   `workflow.sourceType`
- */
-function resolveActivityRowEntityRef(
-  workflow: IWorkflowDescriptor,
-  row: TWorkflowActivityTableRow
-): Pick<TWorkflowActivityConfigureRequest, 'entityId' | 'entityType'> | null {
-  if (row.type === EntityTypeDict.TaskConfig) {
-    const inputId = (row as ITaskConfig<Record<string, unknown>>).inputs?.at(0)?.id;
-    if (!inputId) {
-      return null;
-    }
-
-    const entityType =
-      workflow.scanConfig?.configureBinding.browseType ??
-      workflow.configurationInputs?.[0]?.type ??
-      workflow.sourceType;
-
-    return { entityId: inputId, entityType };
-  }
-
-  if (row.type === EntityTypeDict.SimulationCampaign) {
-    if (usesStaticScanConfigConfigureRoute(workflow)) {
-      return { entityId: row.id };
-    }
-
-    if (!row.entity_id) {
-      return null;
-    }
-
-    return { entityId: row.entity_id, entityType: workflow.sourceType };
-  }
-
-  return null;
-}
-
-/** maps an activities-table row to scan-config configure params via the workflow registry */
+/** The scan-config configure request of a row, or `null` when its workflow is not scan-config. */
 export function resolveWorkflowActivityConfigureRequest(opts: {
   activity: TActivityValue;
   listEntityType: TExtendedEntitiesTypeDict;
@@ -140,16 +69,7 @@ export function resolveWorkflowActivityConfigureRequest(opts: {
     return null;
   }
 
-  const entityRef = resolveActivityRowEntityRef(workflow, row);
-  if (!entityRef) {
-    return null;
-  }
-
-  return {
-    activity,
-    targetType: listEntityType,
-    ...entityRef,
-  };
+  return { activity, targetType: listEntityType, entityId: row.id };
 }
 
 /**

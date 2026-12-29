@@ -2,6 +2,7 @@ import { fmt } from '@/features/viewer-3d/chrome/debug-rows';
 import { megabytes } from '@/features/viewer-3d/chrome/status';
 
 import { BLOCK } from '../engine/segment-arena';
+import { MorphologiesLoadStatus } from '../types';
 
 import type { CreatedView, Tier } from '../engine/create-view';
 import type { DetailStats } from '../types';
@@ -34,8 +35,8 @@ function packLine({ pack, load, stopped }: PackLoad): string {
   if (!pack) return 'No pack ready';
   const size = `Pack: ${megabytes(pack.size)} MB`;
   if (stopped) return `${size}, ${STOPS[stopped]}`;
-  if (load.status === 'idle') return `${size}, not loading`;
-  const coming = load.status === 'loading' ? load : load.coming;
+  if (load.status === MorphologiesLoadStatus.Idle) return `${size}, not loading`;
+  const coming = load.status === MorphologiesLoadStatus.Loading ? load : load.coming;
   return coming ? `${size}, ${megabytes(coming.received)} MB received` : `${size}, all in`;
 }
 

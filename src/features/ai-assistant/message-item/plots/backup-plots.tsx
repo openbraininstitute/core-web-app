@@ -1,11 +1,13 @@
 import { isToolUIPart } from 'ai';
 import React from 'react';
 
+import { AgentChatStatus, ToolCallState } from '@/services/ai-agent/constants';
 import { classNames } from '@/util/utils';
 
 import { PlotInChat } from '.';
 
 import type { UIMessage } from '@ai-sdk/react';
+import type { TAgentChatStatus } from '@/services/ai-agent/constants';
 
 import styles from './backup-plots.module.css';
 
@@ -32,7 +34,7 @@ export function extractStorageIdsFromMessage(parts: UIMessage['parts']): string[
   const ids: string[] = [];
 
   parts.forEach((part) => {
-    if (!isToolUIPart(part) || part.state !== 'output-available') return;
+    if (!isToolUIPart(part) || part.state !== ToolCallState.OutputAvailable) return;
 
     try {
       const result = part.output as Record<string, any>;
@@ -51,7 +53,7 @@ export interface BackupPlotsProps {
 export interface BackupPlotsWrapperProps {
   message: UIMessage;
   isLastMessage: boolean;
-  status: 'submitted' | 'streaming' | 'ready' | 'error';
+  status: TAgentChatStatus;
 }
 
 export function BackupPlotsWrapper({ message, isLastMessage, status }: BackupPlotsWrapperProps) {
@@ -69,7 +71,7 @@ export function BackupPlotsWrapper({ message, isLastMessage, status }: BackupPlo
     );
   });
 
-  const shouldShowPlots = !isLastMessage || status === 'ready';
+  const shouldShowPlots = !isLastMessage || status === AgentChatStatus.Ready;
   const plotsWithContent =
     shouldShowPlots && urlLinksWithoutImageLink.length > 0 ? (
       <BackupPlots storageIds={urlLinksWithoutImageLink} />

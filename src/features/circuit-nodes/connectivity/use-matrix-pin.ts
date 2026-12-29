@@ -1,6 +1,7 @@
 import { atom, useAtom } from 'jotai';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
+import { ColumnFilterType, ColumnKindDict } from '@/features/circuit-nodes/types';
 import { logError } from '@/utils/logger';
 
 import type { PathwaySquare } from '@/features/circuit-nodes/connectivity/connectivity-groups';
@@ -17,9 +18,9 @@ const OWNER = 'matrix-pathway';
 const COLUMN = 'matrix:pathway';
 /** What a neuron is to the pathway, by code: one flag for its start, another for its end. */
 const ROLES = ['Outside', 'Presynaptic', 'Postsynaptic', 'Both'];
-const IN_PATHWAY: ColumnFilter = { filterType: 'set', values: ROLES.slice(1) };
+const IN_PATHWAY: ColumnFilter = { filterType: ColumnFilterType.Set, values: ROLES.slice(1) };
 const PINNED_COLUMNS: ColumnMeta[] = [
-  { name: COLUMN, kind: 'categorical', library: ROLES, label: 'Matrix pathway' },
+  { name: COLUMN, kind: ColumnKindDict.Categorical, library: ROLES, label: 'Matrix pathway' },
 ];
 const NO_COLUMNS: ColumnMeta[] = [];
 

@@ -10,7 +10,7 @@ import { useReportTableView } from '@/features/circuit-nodes/connectivity/report
 import { useCircuitConfig } from '@/features/circuit-nodes/hooks/use-circuit-config';
 import { nodesSessionKey, useNodesWorker } from '@/features/circuit-nodes/hooks/use-nodes-worker';
 import { hasPositions } from '@/features/circuit-nodes/population-utils';
-import { tablePaneTitle } from '@/features/circuit-nodes/types';
+import { NodesSessionStatus, tablePaneTitle } from '@/features/circuit-nodes/types';
 import { CircuitScene } from '@/features/circuit-viewer/circuit-scene';
 import {
   PaneResizeHandle,
@@ -204,7 +204,7 @@ export function SpikeReplayView({ data, subject, reportPath, session }: SpikeRep
     circuit && listed
       ? nodesSessionKey(circuit.id, circuitConfig?.circuitAssetId ?? '', listed.name)
       : '';
-  const countedCells = nodesStatus === 'ready' ? rowCount : undefined;
+  const countedCells = nodesStatus === NodesSessionStatus.Ready ? rowCount : undefined;
   // A hovered spike's cell, as the table has it: the file's columns and the statistics it pins.
   const cellRows = useMemo(
     () =>
@@ -226,13 +226,14 @@ export function SpikeReplayView({ data, subject, reportPath, session }: SpikeRep
 
   // Read off the same nodes session. Unknown until it is ready, and replayed in
   // the meantime: switching population mid-play should not pause on a download.
-  const positioned = nodesStatus === 'ready' && nodeColumns ? hasPositions(nodeColumns) : undefined;
+  const positioned =
+    nodesStatus === NodesSessionStatus.Ready && nodeColumns ? hasPositions(nodeColumns) : undefined;
   // Where the 3D view has nothing to show for these spikes at all, it drops
   // away and the raster has the panel, the way it does with no subject.
   const rasterOnly =
     recorded === undefined
       ? undefined
-      : rasterOnlyReason(listed, nodesStatus === 'error', positioned);
+      : rasterOnlyReason(listed, nodesStatus === NodesSessionStatus.Error, positioned);
   const offers3D = !!subject && rasterOnly === undefined;
 
   // Decided against the host's own copy of the circuit config — the same

@@ -1,5 +1,6 @@
 'use client';
 
+import { CellType } from '@/components/documentation/constants';
 import AllTypesBlock from '@/components/documentation/glossary/cell-types/all-types-block';
 // import { useFetchEntityTypes } from '@/components/documentation/hooks/use-entitycore-cell_type-for-glossary';
 // import { CellTypeProps } from '@/components/explore-section/Circuit/type';
@@ -26,8 +27,8 @@ export default function CellTypePage() {
         <h1 className="text-primary-3 mb-4 text-xl font-bold">Cell Types</h1>
       </header>
       <div className="flex flex-col gap-4 text-white">
-        <AllTypesBlock cellType="m-type" />
-        <AllTypesBlock cellType="e-type" />
+        <AllTypesBlock cellType={CellType.MType} />
+        <AllTypesBlock cellType={CellType.EType} />
       </div>
     </div>
   );

@@ -26,6 +26,7 @@ import { HOVER_CARD_CLASS } from '@/features/scan-config/components/shared/box-c
 import { useCopyToClipboard } from '@/hooks/useCopyClipboard';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
+import { getWorkflowRunTarget } from '@/ui/segments/workflows/config';
 import {
   buildWorkflowActivityConfigurationHref,
   buildWorkflowActivityDuplicateHref,
@@ -35,16 +36,15 @@ import {
 } from '@/ui/segments/workflows/elements/workflow-activity-actions';
 import { descriptionOf } from '@/ui/segments/workflows/elements/workflow-details-dialog';
 import { useEditWorkflowDetails } from '@/ui/segments/workflows/elements/workflow-details-editor';
-import { WorkflowStatusCell } from '@/ui/segments/workflows/elements/workflow-status-cell';
+import { WorkflowRunStatusCell } from '@/ui/segments/workflows/elements/workflow-status-cell';
 import { renderDateAndHour } from '@/util/date';
 import { cn } from '@/utils/css-class';
 
 import type { ReactNode } from 'react';
 import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
-import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import type { IWorkflowRun } from '@/api/entitycore/types/entities/workflow-run';
 import type { ICellRendererProps } from '@/features/data-grid/react';
 import type { WorkspaceContext } from '@/types/common';
-import type { TActivityValue } from '@/ui/segments/workflows/config';
 
 /** Cell-renderer registry keys owned by the workflow-activity grid. */
 export const WORKFLOW_ACTIVITY_DATE_RENDERER = 'workflowActivityDate';
@@ -123,9 +123,6 @@ function ActionButton({
 /** `cellRendererParams` the Status cell reads; supplied by the schema factory. */
 interface IStatusCellParams {
   workspace?: WorkspaceContext;
-  /** the listing's workflow, for the runs' links */
-  activity?: TActivityValue;
-  entityType?: TExtendedEntitiesTypeDict;
 }
 
 /** Creation date as `dd.MM.yyyy | HHhMM`. */
@@ -140,23 +137,10 @@ export function WorkflowActivityDateCell({
 export function WorkflowActivityStatusCell({
   row,
   params,
-}: ICellRendererProps<EntityCoreObjectTypes>): ReactNode {
-  const { workspace, activity, entityType } = (params ?? {}) as IStatusCellParams;
-  if (!workspace) return null;
-  return (
-    <WorkflowStatusCell
-      record={row}
-      workspace={workspace}
-      activity={activity}
-      entityType={entityType}
-    />
-  );
-}
-
-/** `cellRendererParams` the actions cell reads; supplied by the schema factory. */
-interface IActionsCellParams {
-  activity?: TActivityValue;
-  entityType?: TExtendedEntitiesTypeDict;
+}: ICellRendererProps<IWorkflowRun>): ReactNode {
+  const { workspace } = (params ?? {}) as IStatusCellParams;
+  if (!workspace || !row) return null;
+  return <WorkflowRunStatusCell row={row} workspace={workspace} />;
 }
 
 /**
@@ -167,11 +151,10 @@ interface IActionsCellParams {
  * `cellRendererParams`: a callback passed through params changes identity on every
  * render, which would rebuild the grid controller.
  */
-export function WorkflowActivityActionsCell({
-  row,
-  params,
-}: ICellRendererProps<EntityCoreObjectTypes>): ReactNode {
-  const { activity, entityType } = (params ?? {}) as IActionsCellParams;
+export function WorkflowActivityActionsCell({ row }: ICellRendererProps<IWorkflowRun>): ReactNode {
+  const target = getWorkflowRunTarget(row.workflow_type);
+  const activity = target?.activity;
+  const entityType = target?.targetType;
   const { push: navigate } = useRouter();
   const { virtualLabId, projectId } = useWorkspace();
   const searchParams = useSearchParams();
@@ -190,7 +173,7 @@ export function WorkflowActivityActionsCell({
       row: tableRow,
     });
     if (!href) return null;
-    // carry the listing's own query params so Back returns to the same activity/type
+    // carry the listing's own query params so Back returns to the listing as it was
     const current = searchParams.toString();
     if (!current) return href;
     return `${href}${href.includes('?') ? '&' : '?'}${current}`;
@@ -233,7 +216,7 @@ export function WorkflowActivityActionsCell({
       key: 'edit',
       label: 'Edit name and description',
       icon: <RiPencilLine size={ACTION_ICON_SIZE} />,
-      onClick: () => editDetails(row, entityType),
+      onClick: () => editDetails(row as unknown as EntityCoreObjectTypes, entityType),
     },
     {
       key: 'configuration',

@@ -12,6 +12,7 @@ import React from 'react';
 
 import { useDismissOnOutsideInteraction } from '@/hooks/use-dismiss-on-outside-interaction';
 import { useAiAssistant } from '@/services/ai-agent/assistant';
+import { AgentChatStatus } from '@/services/ai-agent/constants';
 import { classNames } from '@/util/utils';
 
 import Chat from './chat';
@@ -64,7 +65,7 @@ export default function AiAssistant({
     setTab('chat');
     clearSuggestionsRef.current?.();
     refetchSuggestionsRef.current?.();
-    if (status !== 'ready') {
+    if (status !== AgentChatStatus.Ready) {
       await assistant.chat.stop();
     }
     if (!isEmptyThread) {

@@ -11,6 +11,7 @@ import { withErrorConfig } from '@/components/GenericErrorFallback';
 import { WorkspaceSection } from '@/constants';
 import { resolveViewerFeaturesForEntityType } from '@/entity-configuration/domain/helpers';
 import { ELECTRODE_FOCUSED_NEURON_OPACITY } from '@/features/scan-config/components/color-by/use-viewer-config';
+import { ElectrodeOverlayKind } from '@/features/scan-config/components/model-preview/electrode-locations-overlay';
 import { usePlacedElectrodeOverlays } from '@/features/scan-config/components/model-preview/use-electrode-overlays';
 import useWorkspace from '@/ui/hooks/use-workspace';
 import { Checkbox } from '@/ui/molecules/checkbox';
@@ -139,7 +140,7 @@ function summariseElectrodes(
   const byId = new Map<string, ElectrodeSummary>();
   for (const group of overlays) {
     const existing = byId.get(group.id);
-    const contacts = group.kind === 'origin' ? 0 : group.coordinates.length / 3;
+    const contacts = group.kind === ElectrodeOverlayKind.Origin ? 0 : group.coordinates.length / 3;
     if (existing) {
       existing.contacts += contacts;
       continue;

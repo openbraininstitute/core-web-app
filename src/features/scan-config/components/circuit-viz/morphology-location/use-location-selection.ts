@@ -62,9 +62,15 @@ const NO_LOCATIONS: ITaggedLocation[] = [];
  */
 const MAX_LABELLED_MARKERS = 200;
 
+export const LocationHoverKind = {
+  Selected: 'selected',
+  Preview: 'preview',
+} as const;
+export type TLocationHoverKind = (typeof LocationHoverKind)[keyof typeof LocationHoverKind];
+
 /** The morphology location under the pointer: one stored, or one a click would add. */
 export interface LocationHover {
-  kind: 'selected' | 'preview';
+  kind: TLocationHoverKind;
   sectionType?: SectionType;
   sonataSectionId?: number;
   offset: number;
@@ -406,7 +412,7 @@ function hoverOf(
     const { spot } = hit;
     const node = nodeOf(spot.cell);
     return {
-      kind: 'preview',
+      kind: LocationHoverKind.Preview,
       sectionType: spot.type,
       sonataSectionId: spot.sonataId ?? undefined,
       offset: spot.offset,
@@ -418,7 +424,7 @@ function hoverOf(
   const location = stored[hit.marker];
   if (!location) return null;
   return {
-    kind: 'selected',
+    kind: LocationHoverKind.Selected,
     sectionType: hit.type,
     sonataSectionId: location.sonataId,
     offset: location.offset,

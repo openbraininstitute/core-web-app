@@ -6,6 +6,7 @@ import { Button } from '@/ui/molecules/button';
 
 import { adminQueryKeys } from '../../../query-keys';
 import { REQUIRED, typedNameField } from '../../../shared/form-modal';
+import { FormFieldKind } from '../../../shared/form-props';
 import {
   assignBudget,
   depleteProject,
@@ -58,7 +59,13 @@ function MoveButton({ account, vlabId }: { account: TAccount; vlabId: string }) 
         title: `Move credits from ${account.name}`,
         description: 'Moves credits from this project to another project of the same lab.',
         fields: [
-          { name: 'credited_to', label: 'To project', kind: 'select', options, rules: [REQUIRED] },
+          {
+            name: 'credited_to',
+            label: 'To project',
+            kind: FormFieldKind.Select,
+            options,
+            rules: [REQUIRED],
+          },
           amountField(),
         ],
         okText: 'Move',

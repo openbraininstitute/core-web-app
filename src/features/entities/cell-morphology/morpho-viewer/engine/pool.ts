@@ -36,6 +36,12 @@ import type { BatchResult, BigPatchInfo, HybridBatch, HybridParams } from './hyb
 import type { MeshParams, MeshResult, SlabJob, SlabResult } from './mesher';
 import type { MesherApi } from './mesher-api';
 
+const TaskKind = {
+  Slab: 'slab',
+  Finish: 'finish',
+  Batch: 'batch',
+} as const;
+
 /** Most workers a pool gets by default: past a dozen the plan and the merge, which are serial, take over. */
 const MAX_DEFAULT_WORKERS = 12;
 
@@ -277,18 +283,18 @@ export class MeshPool {
 
     // The slabs of the big patches go first: each patch still needs stitching and clipping once its last slab is in.
     type Task =
-      | { kind: 'slab'; patch: number; job: SlabJob }
-      | { kind: 'finish'; patch: BigPatchInfo; results: SlabResult[] }
-      | { kind: 'batch'; batch: HybridBatch };
+      | { kind: typeof TaskKind.Slab; patch: number; job: SlabJob }
+      | { kind: typeof TaskKind.Finish; patch: BigPatchInfo; results: SlabResult[] }
+      | { kind: typeof TaskKind.Batch; batch: HybridBatch };
     const tasks: Task[] = [];
     const patchInfo: BigPatchInfo[] = [];
     const patchSlabs: SlabResult[][] = [];
     bigPatches.forEach(({ jobs, ...info }, k) => {
       patchInfo.push(info);
       patchSlabs.push([]);
-      for (const job of jobs) tasks.push({ kind: 'slab', patch: k, job });
+      for (const job of jobs) tasks.push({ kind: TaskKind.Slab, patch: k, job });
     });
-    for (const batch of batches) tasks.push({ kind: 'batch', batch });
+    for (const batch of batches) tasks.push({ kind: TaskKind.Batch, batch });
     const total = tasks.length + bigPatches.length;
 
     const results: BatchResult[] = [];
@@ -302,15 +308,15 @@ export class MeshPool {
         task !== undefined && !build.cancelled && !failed;
         task = tasks.shift()
       ) {
-        if (task.kind === 'slab') {
+        if (task.kind === TaskKind.Slab) {
           const { job } = task;
           const slabs = patchSlabs[task.patch];
           slabs.push(
             await this.call(w, (api) => api.slab(Comlink.transfer(job, jobTransfer(job)), backend))
           );
           if (slabs.length === patchInfo[task.patch].slabs)
-            tasks.unshift({ kind: 'finish', patch: patchInfo[task.patch], results: slabs });
-        } else if (task.kind === 'finish') {
+            tasks.unshift({ kind: TaskKind.Finish, patch: patchInfo[task.patch], results: slabs });
+        } else if (task.kind === TaskKind.Finish) {
           const { patch, results: slabs } = task;
           results.push(
             await this.call(w, (api) =>

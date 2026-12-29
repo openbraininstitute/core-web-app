@@ -9,6 +9,12 @@ import { createTreeStructure, type TreeItem } from './tree';
 
 import type { Morphology } from '@/services/bluenaas-single-cell/types';
 
+export const DendrogramMode = {
+  Straight: 'straight',
+  Circular: 'circular',
+} as const;
+export type TDendrogramMode = (typeof DendrogramMode)[keyof typeof DendrogramMode];
+
 const MARGIN = 32;
 
 interface Segment {
@@ -31,7 +37,7 @@ class PainterDendrogram {
 
   private grid: TreeItem[][] = [];
 
-  private _mode: 'straight' | 'circular' = 'straight';
+  private _mode: TDendrogramMode = DendrogramMode.Straight;
 
   private _morphology: Morphology = {};
 
@@ -53,7 +59,7 @@ class PainterDendrogram {
     return this._mode;
   }
 
-  set mode(value: 'straight' | 'circular') {
+  set mode(value: TDendrogramMode) {
     this._mode = value;
     this.paint();
   }
@@ -89,7 +95,7 @@ class PainterDendrogram {
   };
 
   private readonly actualPaint = () => {
-    if (this.mode === 'straight') this.paintStraight();
+    if (this.mode === DendrogramMode.Straight) this.paintStraight();
     else this.paintCircular();
   };
 
@@ -284,7 +290,7 @@ class PainterDendrogram {
     const rect = canvas.getBoundingClientRect();
     const x = (evt.clientX - rect.left) / rect.width;
     const y = (evt.clientY - rect.top) / rect.height;
-    if (this.mode === 'straight') return [x, y];
+    if (this.mode === DendrogramMode.Straight) return [x, y];
 
     // Circular
     let xx = 2 * x - 1;

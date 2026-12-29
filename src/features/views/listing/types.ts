@@ -9,6 +9,13 @@ import type { IDataGridToolbarSlots } from '@/features/data-grid/react';
 import type { WorkspaceContext } from '@/types/common';
 import type { MiniDetailView } from '@/ui/segments/mini-detail-view';
 
+export const ListingSelectionType = {
+  Checkbox: 'checkbox',
+  Radio: 'radio',
+} as const;
+export type TListingSelectionType =
+  (typeof ListingSelectionType)[keyof typeof ListingSelectionType];
+
 /**
  * Row-interaction options for a listing. Previously derived from the antd table's own
  * props; declared explicitly here so the listing contract does not depend on a
@@ -16,7 +23,7 @@ import type { MiniDetailView } from '@/ui/segments/mini-detail-view';
  */
 export type ListingTableProps<Row = EntityCoreIdentifiableNamed> = {
   /** renders a selection column: radio for single-select pickers, checkbox for multi */
-  selectionType?: 'checkbox' | 'radio';
+  selectionType?: TListingSelectionType;
   /** controlled selection; pair with {@link onRowsSelected} */
   selectedRows?: Row[];
   onRowsSelected?: (rows: Row[]) => void;

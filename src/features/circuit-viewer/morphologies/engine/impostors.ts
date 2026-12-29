@@ -465,6 +465,13 @@ void main() {
 }
 `;
 
+export const ImpostorKind = {
+  Segment: 'segment',
+  Tube: 'tube',
+  Soma: 'soma',
+  Disc: 'disc',
+} as const;
+
 const KINDS = { segment: SEGMENT, soma: SOMA };
 type KindName = keyof typeof KINDS;
 
@@ -549,7 +556,7 @@ export function idMaterial(
   segments?: { uSegments: { value: number } }
 ): THREE.ShaderMaterial {
   const { vertex, fragment } = KINDS[kind];
-  const declared = segments && kind === 'soma' ? 'uniform uint uSegments;\n' : '';
+  const declared = segments && kind === ImpostorKind.Soma ? 'uniform uint uSegments;\n' : '';
   const material = new THREE.ShaderMaterial({
     uniforms: {
       uCells: uniforms.uCells,

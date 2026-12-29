@@ -1,10 +1,12 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { ButtonType } from '@/ui/segments/landing/components/news-page/constants';
+
 import type { ButtonBlockValue } from '../news-page-client';
 
 export default function ButtonComponent({ value }: { value: ButtonBlockValue }) {
-  const link = value.buttonType === 'file' ? value.file : value.link;
+  const link = value.buttonType === ButtonType.File ? value.file : value.link;
 
   return (
     <Link
@@ -24,7 +26,7 @@ export default function ButtonComponent({ value }: { value: ButtonBlockValue }) 
       <div className="flex w-1/2 flex-col p-12">
         <div className="mb-px text-4xl leading-tight font-semibold">{value.label}</div>
         <div className="text-lg text-gray-500">
-          {value.buttonType === 'file' ? 'Download File' : 'Read more'}
+          {value.buttonType === ButtonType.File ? 'Download File' : 'Read more'}
         </div>
       </div>
     </Link>

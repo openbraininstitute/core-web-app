@@ -1,4 +1,4 @@
-import type { DiffType } from './diff';
+import type { TDiffType } from './diff';
 
 /**
  * Maps a diff type to the corresponding global CSS class name from diff-highlights.css.
@@ -11,14 +11,14 @@ import type { DiffType } from './diff';
  */
 type DiffClassVariant = 'highlight' | 'highlight-selected' | 'flash-slow' | 'flash-fast';
 
-const LABEL: Record<DiffType, string> = {
+const LABEL: Record<TDiffType, string> = {
   add: 'added',
   remove: 'removed',
   replace: 'modified',
 };
 
 export function getDiffClassName(
-  type: DiffType | null | undefined,
+  type: TDiffType | null | undefined,
   variant: DiffClassVariant
 ): string | undefined {
   if (!type) return undefined;

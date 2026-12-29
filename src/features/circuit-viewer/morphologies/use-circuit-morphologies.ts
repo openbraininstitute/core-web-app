@@ -10,6 +10,7 @@ import { logError } from '@/utils/logger';
 
 import { fillSomas } from './load/cells';
 import { loadCircuitMorphologies } from './load/load';
+import { MorphologiesLoadStatus } from './types';
 
 import type { WorkspaceContext } from '@/types/common';
 import type { PackRequest } from './load/download';
@@ -35,11 +36,15 @@ export interface MorphologiesSource {
 }
 
 export type MorphologiesLoad =
-  | { status: 'idle' }
+  | { status: typeof MorphologiesLoadStatus.Idle }
   /** `total` is the pack's size. */
-  | { status: 'loading'; received: number; total: number }
+  | { status: typeof MorphologiesLoadStatus.Loading; received: number; total: number }
   /** `coming`, while the rest of the pack comes in. */
-  | { status: 'ready'; data: CircuitMorphologyData; coming?: { received: number; total: number } };
+  | {
+      status: typeof MorphologiesLoadStatus.Ready;
+      data: CircuitMorphologyData;
+      coming?: { received: number; total: number };
+    };
 
 /**
  * Why a load stopped: it failed, with nothing to show; the rest of the pack did not come in, what had shown kept
@@ -47,7 +52,7 @@ export type MorphologiesLoad =
  */
 export type MorphologiesStop = 'failed' | 'cut' | 'changed';
 
-const IDLE: MorphologiesLoad = { status: 'idle' };
+const IDLE: MorphologiesLoad = { status: MorphologiesLoadStatus.Idle };
 
 async function packRequest(
   { pack, circuitId }: MorphologiesSource,
@@ -93,7 +98,7 @@ export function useCircuitMorphologies(
     const { signal } = controller;
     const setLoad = (load: MorphologiesLoad) => setCurrent({ source, load });
     let last = { received: 0, total: source.pack.size };
-    setLoad({ status: 'loading', ...last });
+    setLoad({ status: MorphologiesLoadStatus.Loading, ...last });
     setStopped(null);
 
     const stop = (why: MorphologiesStop) => {
@@ -105,8 +110,8 @@ export function useCircuitMorphologies(
     const show = (data: CircuitMorphologyData, coming: typeof last | null) =>
       setLoad(
         coming && coming.received < coming.total
-          ? { status: 'ready', data, coming }
-          : { status: 'ready', data }
+          ? { status: MorphologiesLoadStatus.Ready, data, coming }
+          : { status: MorphologiesLoadStatus.Ready, data }
       );
     const run = async () => {
       const request = await packRequest(source, workspace);
@@ -119,7 +124,7 @@ export function useCircuitMorphologies(
           if (signal.aborted) return;
           last = { received, total };
           if (ready) show(ready, last);
-          else setLoad({ status: 'loading', received, total });
+          else setLoad({ status: MorphologiesLoadStatus.Loading, received, total });
         },
       });
       if (signal.aborted) return;

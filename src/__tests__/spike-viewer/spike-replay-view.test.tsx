@@ -1,13 +1,16 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { NodesSessionStatus } from '@/features/circuit-nodes/hooks/nodes-worker-manager';
-import type { ColumnMeta, NodePopulation } from '@/features/circuit-nodes/types';
+import type {
+  ColumnMeta,
+  NodePopulation,
+  TNodesSessionStatus,
+} from '@/features/circuit-nodes/types';
 
 const fixtures = vi.hoisted(() => ({
   nodes: [] as NodePopulation[],
   session: { status: 'ready', columns: [] } as {
-    status: NodesSessionStatus;
+    status: TNodesSessionStatus;
     columns: ColumnMeta[] | undefined;
   },
   scene: vi.fn(),

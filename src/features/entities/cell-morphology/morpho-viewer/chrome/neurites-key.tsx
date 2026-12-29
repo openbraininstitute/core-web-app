@@ -3,6 +3,7 @@ import { RiEyeLine, RiEyeOffLine, RiResetLeftLine } from '@remixicon/react';
 import { mutedStyle, panelStyle } from '@/features/scan-config/components/color-by/contrast';
 import { ColorDot } from '@/features/viewer-3d/chrome/color-dot';
 import { ColorSwatch } from '@/features/viewer-3d/chrome/color-swatch';
+import { LegendKind } from '@/features/viewer-3d/engine/looks';
 import { cn } from '@/utils/css-class';
 
 import { DISTANCE_RAMP, PALETTE_KEYS } from '../engine/colors';
@@ -201,7 +202,7 @@ function LookKey({
         <span className="font-medium">{title}</span>
         <HelpButton topic="look-key" title={title} />
       </div>
-      {legend.kind === 'swatches' ? (
+      {legend.kind === LegendKind.Swatches ? (
         <ul className="flex flex-col gap-0.5">
           {legend.items.map((item) => (
             <li key={item.label} className="flex min-h-6 items-center gap-2">
