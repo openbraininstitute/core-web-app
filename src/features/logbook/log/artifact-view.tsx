@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Markdown } from '@tiptap/markdown';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { clamp, isNil, isNotNil } from 'es-toolkit';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -21,6 +20,7 @@ import {
 } from '@/features/logbook/constants';
 import { CodeView, CsvTable } from '@/features/logbook/editor/blocks/file-view';
 import { withViews } from '@/features/logbook/editor/extensions';
+import { Markdown } from '@/features/logbook/editor/markdown';
 import { IconTip } from '@/features/logbook/elements/icon-tip';
 import { LinesSkeleton } from '@/features/logbook/elements/skeletons';
 import { savedOf } from '@/features/logbook/helpers';

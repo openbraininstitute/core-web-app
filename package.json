@@ -116,6 +116,7 @@
     "jotai-family": "^1.0.1",
     "jszip": "^3.10.1",
     "katex": "^0.16.45",
+    "marked": "~17.0.6",
     "memoize-one": "^6.0.0",
     "meshoptimizer": "^1.2.0",
     "motion": "^12.38.0",
