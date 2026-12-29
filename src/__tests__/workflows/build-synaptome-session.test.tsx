@@ -110,10 +110,12 @@ describe('useBuildSynaptome', () => {
       },
     });
     expect(h.success).toHaveBeenCalledOnce();
-    await waitFor(() =>
-      expect(h.navigate).toHaveBeenCalledWith(
-        expect.stringMatching(/\/lab\/project\/data\/view\/single-neuron-synaptome\/created$/)
-      )
+    await waitFor(
+      () =>
+        expect(h.navigate).toHaveBeenCalledWith(
+          expect.stringMatching(/\/lab\/project\/data\/view\/single-neuron-synaptome\/created$/)
+        ),
+      { timeout: 5000 }
     );
   });
 

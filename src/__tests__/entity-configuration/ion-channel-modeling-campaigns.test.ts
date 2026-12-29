@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ActivityStatus } from '@/api/entitycore/types/entities/task-activity';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import {
   getStatusCountMap,
@@ -36,8 +37,8 @@ describe('ion channel modeling campaigns', () => {
         { id: 'never-ran', ion_channel_modeling_campaign_id: 'campaign' },
       ],
       'ion-channel-modeling-execution': [
-        execution('latest', 'done', 2),
-        execution('first', 'error', 1),
+        execution('latest', ActivityStatus.DONE, 2),
+        execution('first', ActivityStatus.ERROR, 1),
       ],
     });
   });
@@ -62,8 +63,8 @@ describe('ion channel modeling campaigns', () => {
 
     expect(getStatusCountMap(data[0])).toEqual(
       new Map([
-        ['done', 1],
-        ['created', 1],
+        [ActivityStatus.DONE, 1],
+        [ActivityStatus.CREATED, 1],
       ])
     );
     expect(getStatusCountMap(data[1])).toEqual(new Map());

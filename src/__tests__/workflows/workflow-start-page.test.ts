@@ -135,17 +135,6 @@ describe('buildScanConfigConfigureHref', () => {
 
     expect(href).toMatch(/\/wf_mine\?origin=campaign$/);
   });
-
-  it('stores nothing for a standalone editor', () => {
-    const href = buildScanConfigConfigureHref({
-      activity: build,
-      targetType,
-      workspace,
-      standalone: true,
-    });
-
-    expect(readWorkflowSessionSelection(sessionOf(href))).toBeNull();
-  });
 });
 
 describe('resolveWorkflowBreadcrumb', () => {

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ActivityStatus } from '@/api/entitycore/types/entities/task-activity';
 import { TaskConfigType } from '@/api/entitycore/types/entities/task-config';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { EFeatureExtractionCampaign } from '@/entity-configuration/domain/extraction/efeature-extraction-campaign';
@@ -88,7 +89,7 @@ describe.each(CAMPAIGNS)('%s campaign', (_name, entity, type, inputs, noInputs) 
         'task-activity': [
           {
             id: 'run',
-            status: 'done',
+            status: ActivityStatus.DONE,
             creation_date: '2026-01-01T00:00:00Z',
             used: [{ id: 'config' }],
           },
@@ -125,7 +126,7 @@ describe.each(CAMPAIGNS)('%s campaign', (_name, entity, type, inputs, noInputs) 
     const status = await query.status?.({ id: 'campaign', context });
     const rows = await expandRow?.({ id: 'campaign' }, context);
 
-    expect(status).toEqual(new Map([['done', 1]]));
+    expect(status).toEqual(new Map([[ActivityStatus.DONE, 1]]));
     expect(rows).toEqual([expect.objectContaining({ id: 'config:run' })]);
   });
 

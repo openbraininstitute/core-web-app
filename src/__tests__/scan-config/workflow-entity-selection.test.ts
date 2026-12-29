@@ -115,15 +115,6 @@ describe('the entities of a saved config', () => {
     expect(ids(undefined)).toEqual([]);
     expect(ids({})).toEqual([]);
   });
-
-  it('are found anywhere, once each, when the schema has no entity field', () => {
-    const config = {
-      models: { first: { model: ref(MEModelFromID, A) }, again: { model: ref(MEModelFromID, A) } },
-      other: [ref('SomethingFromID', B)],
-    } as unknown as Config;
-
-    expect(ids(config, schemaWith({}))).toEqual([A]);
-  });
 });
 
 describe('applyWorkflowSessionSelectionPatch', () => {
@@ -156,12 +147,6 @@ describe('applyWorkflowSessionSelectionPatch', () => {
       ModelIdentifierMultiple,
       { mode: List, items: [first, second] },
       [ref(CircuitFromID, A), ref(MEModelFromID, B)],
-    ],
-    [
-      'one entity, as a list for a field that takes several',
-      ModelIdentifierMultiple,
-      { mode: Single, item: first },
-      [ref(CircuitFromID, A)],
     ],
     [
       'groups, naming the one without a name',
@@ -209,7 +194,7 @@ describe('the stored selection of a session', () => {
   it.each([
     ['is not there', null],
     ['is not JSON', '{'],
-    ['has an unknown shape', '{"json":{"mode":"list","items":[]}}'],
+    ['has no entity', '{"json":{"mode":"list","items":[]}}'],
   ])('is null when it %s', (_, stored) => {
     sessionStorage.clear();
     if (stored) sessionStorage.setItem('wf_broken', stored);

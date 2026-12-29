@@ -19,7 +19,7 @@ const campaignConfigType = TaskConfigType.CircuitExtractionCampaign;
 const campaign = (id: string) => ({ id, task_config_type: campaignConfigType });
 const config = (id: string, campaignId: string | null) => ({
   id,
-  task_config_type: 'circuit_extraction__config',
+  task_config_type: TaskConfigType.CircuitExtractionConfig,
   task_config_generator_id: campaignId,
 });
 const run = (id: string, configId: string, status: string, day: number) => ({
@@ -189,7 +189,13 @@ describe('Task.campaignIdOf', () => {
   });
 
   it('is null when no execution generated the entity', async () => {
-    seed({});
+    seed({
+      'task-activity': [
+        activity(executionType, 'another-emodel', [{ id: 'config' }]),
+        activity(configGenerationType, 'emodel', [{ id: 'config' }]),
+      ],
+      'task-config': [config('config', 'campaign')],
+    });
 
     expect(await trace()).toBeNull();
   });

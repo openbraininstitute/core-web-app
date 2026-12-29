@@ -43,13 +43,12 @@ export const fakeEntityCoreApi = {
     requests.push({ path, query, headers: options.headers ?? {} });
 
     const [route, id, , assetId] = path.slice(1).split('/');
-    if (assetId) return new Response(JSON.stringify(files[assetId]));
 
     const rows = tables[route] ?? [];
     if (id) {
       const row = rows.find((candidate) => candidate.id === id);
       if (!row) throw new Error(`404 ${path}`);
-      return row;
+      return assetId ? new Response(JSON.stringify(files[assetId])) : row;
     }
 
     const found = rows.filter((row) =>

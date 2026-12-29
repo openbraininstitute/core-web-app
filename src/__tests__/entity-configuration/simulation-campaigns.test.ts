@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CircuitScaleDictionary } from '@/api/entitycore/types/entities/circuit';
+import { ActivityStatus } from '@/api/entitycore/types/entities/task-activity';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { IonChannelModelSimulation } from '@/entity-configuration/domain/simulation/ion-channel-model-simulation';
 import { MEModelCircuitSimulation } from '@/entity-configuration/domain/simulation/memodel-circuit-simulation';
@@ -37,6 +38,12 @@ const MIGRATED_CONFIG = {
   },
 };
 
+const SIMULATION_ROWS = [
+  { id: 'elsewhere', simulation_campaign_id: 'other', entity_id: 'model' },
+  { id: 'sim', simulation_campaign_id: 'campaign', entity_id: 'model' },
+];
+const NOT_RENAMED: unknown[] = [MicrocircuitSimulation, MEModelCircuitSimulation];
+
 const ofScale = (scale: string) => ({
   entity: { type: 'circuit' },
   circuit: { scale },
@@ -44,7 +51,9 @@ const ofScale = (scale: string) => ({
 const MEMODEL = { entity: { type: 'memodel' } };
 const ION_CHANNEL = { entity: { type: 'ion_channel_model' } };
 
-const SIMULATIONS: [string, EntityCoreTypeConfig<any, any, any>, object][] = [
+type TKind = { entity: { type: string }; circuit?: { scale: string } };
+
+const SIMULATIONS: [string, EntityCoreTypeConfig<any, any, any>, TKind][] = [
   ['single neuron circuit', SingeNeuronCircuitSimulation, ofScale(CircuitScaleDictionary.Single)],
   ['paired neurons', PairedNeuronCircuitSimulation, ofScale(CircuitScaleDictionary.PairNeuron)],
   [
@@ -71,7 +80,7 @@ describe.each(SIMULATIONS)('%s simulation campaign', (_name, entity, kind) => {
           { id: 'no-config', entity_id: 'deleted-model', assets: [], ...kind },
           { id: 'other', entity_id: 'model', entity: { type: 'x' }, circuit: { scale: 'x' } },
         ],
-        simulation: [{ id: 'sim', simulation_campaign_id: 'campaign', entity_id: 'model' }],
+        simulation: SIMULATION_ROWS,
         circuit: models,
         memodel: models,
       },
@@ -86,11 +95,19 @@ describe.each(SIMULATIONS)('%s simulation campaign', (_name, entity, kind) => {
     expect(await query.count?.({ context })).toBe(2);
   });
 
+  it('narrows the list and the count with a filter', async () => {
+    const filters = { id__in: ['no-config'] };
+    const listed = await query.list?.({ context, filters });
+
+    expect(listed?.data.map((row: { id: string }) => row.id)).toEqual(['no-config']);
+    expect(await query.count?.({ context, filters })).toBe(1);
+  });
+
   it('resolves the campaign with its first simulation and its config', async () => {
     expect(await query.resolve?.({ id: 'campaign', context })).toMatchObject({
       campaign: { id: 'campaign' },
       simulation: { id: 'sim' },
-      config: { form: expect.any(Object) },
+      config: NOT_RENAMED.includes(entity) ? LEGACY_CONFIG : MIGRATED_CONFIG,
     });
   });
 
@@ -117,35 +134,33 @@ describe('campaigns on a model', () => {
           simulation_campaign_id: id,
           entity_id: 'model',
         })),
-        circuit: [{ id: 'model' }],
-        memodel: [{ id: 'model' }],
+        circuit: [{ id: 'model', type: 'circuit' }],
+        memodel: [{ id: 'model', type: 'memodel' }],
       },
       { 'config-file': LEGACY_CONFIG }
     );
   });
 
-  it.each(withModel)('%s: the list carries the model, or null once it is gone', async (_, e) => {
+  it.each(
+    withModel
+  )('%s: the list carries the model, or null once it is gone', async (_, e, kind) => {
     const listed = await e.api.query.list?.({ context });
 
     expect(listed?.data.map((row: { circuit: unknown }) => row.circuit)).toEqual([
-      { id: 'model' },
+      { id: 'model', type: kind.entity.type },
       null,
     ]);
   });
 
-  it.each(withModel)('%s: resolves the model it ran on', async (name, e) => {
+  it.each(withModel)('%s: resolves the model it ran on', async (name, e, kind) => {
     const resolved = await e.api.query.resolve?.({ id: `${name} kept`, context });
 
-    expect(resolved).toMatchObject({ entity: { id: 'model' } });
+    expect(resolved).toMatchObject({ entity: { id: 'model', type: kind.entity.type } });
   });
 });
 
 describe('simulation config file', () => {
-  const required = SIMULATIONS.filter(
-    ([, entity]) => ![MicrocircuitSimulation, RegionCircuitSimulation].includes(entity as never)
-  );
-
-  it.each(required)('%s: a campaign without one fails with a clear error', async (_, e) => {
+  it.each(SIMULATIONS)('%s: a campaign without one fails with a clear error', async (_, e) => {
     seed({ 'simulation-campaign': [{ id: 'campaign', entity_id: 'model', assets: [] }] });
 
     await expect(e.api.query.resolve?.({ id: 'campaign', context })).rejects.toThrow(
@@ -160,7 +175,7 @@ describe('SimulationCampaign', () => {
     seed(
       {
         'simulation-campaign': [{ id: 'campaign', entity_id: 'model', assets }],
-        simulation: [{ id: 'sim', simulation_campaign_id: 'campaign', entity_id: 'model' }],
+        simulation: SIMULATION_ROWS,
         entity: [{ id: 'model', type }],
         circuit: [{ id: 'model', scale }],
         memodel: [{ id: 'model', name: 'ME-model' }],
@@ -174,10 +189,11 @@ describe('SimulationCampaign', () => {
     expect(await resolve?.({ id: 'campaign', context })).toMatchObject({ config: MIGRATED_CONFIG });
   });
 
-  it('loads the model from the right place for its type', async () => {
+  it('loads its first simulation, and the model from the right place for its type', async () => {
     seedCampaign('memodel', 'single', [CONFIG_ASSET]);
 
     expect(await resolve?.({ id: 'campaign', context })).toMatchObject({
+      simulation: { id: 'sim' },
       entity: { name: 'ME-model' },
     });
     expect(queriesTo('circuit')).toHaveLength(0);
@@ -227,8 +243,8 @@ describe('simulations of a campaign', () => {
         { ...simulation('elsewhere'), simulation_campaign_id: 'other' },
       ],
       'simulation-execution': [
-        execution('retry', 'sim 2', 'running', 2),
-        execution('failed', 'sim 2', 'error', 1),
+        execution('retry', 'sim 2', ActivityStatus.RUNNING, 2),
+        execution('failed', 'sim 2', ActivityStatus.ERROR, 1),
       ],
     });
   });
@@ -243,26 +259,26 @@ describe('simulations of a campaign', () => {
     const list = await rows({ id: 'campaign', context });
 
     expect(list.map((row) => [row.name, row.status])).toEqual([
-      ['sim 1', 'error'],
-      ['sim 2', 'running'],
-      ['sim 10', 'created'],
+      ['sim 1', ActivityStatus.ERROR],
+      ['sim 2', ActivityStatus.RUNNING],
+      ['sim 10', ActivityStatus.CREATED],
     ]);
   });
 
   it('are counted by status', async () => {
     expect(await status({ id: 'campaign', context })).toEqual(
       new Map([
-        ['error', 1],
-        ['running', 1],
-        ['created', 1],
+        [ActivityStatus.ERROR, 1],
+        [ActivityStatus.RUNNING, 1],
+        [ActivityStatus.CREATED, 1],
       ])
     );
   });
 
   it.each([
-    ['sim 1', 'error'],
-    ['sim 2', 'running'],
-    ['sim 10', 'created'],
+    ['sim 1', ActivityStatus.ERROR],
+    ['sim 2', ActivityStatus.RUNNING],
+    ['sim 10', ActivityStatus.CREATED],
   ])('statusById(%s) is %s', async (id, expected) => {
     expect(await statusById({ id, context })).toBe(expected);
   });

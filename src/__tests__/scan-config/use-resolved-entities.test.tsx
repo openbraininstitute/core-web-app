@@ -83,7 +83,7 @@ describe('useResolvedModelIdentifierEntities', () => {
     await waitFor(() => expect(result.current.entities).toHaveLength(2));
   });
 
-  it('stops waiting for an entity that fails or does not exist', async () => {
+  it('stops waiting for an entity that fails or has an unknown type', async () => {
     vi.mocked(retrieveEntities).mockRejectedValue(new Error('server error'));
     const { result } = resolve([circuit(1), { type: 'UnknownFromID', id_str: uuid(2) }]);
 

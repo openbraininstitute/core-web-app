@@ -11,10 +11,16 @@ vi.mock('@/api/entitycore/utils', async (importOriginal) => ({
   entityCoreApi: async () => (await import('./fake-entitycore')).fakeEntityCoreApi,
 }));
 
-const resolve = (assets: object[], file?: object) => {
+const resolve = (assets: object[], file?: object, emodel = 'emodel') => {
   seed(
     {
       'task-activity': [
+        {
+          id: 'config-generation',
+          task_activity_type: TaskActivityType.EModelOptimizationConfigGeneration,
+          generated: [{ id: 'emodel' }],
+          used: [{ id: 'other-config' }],
+        },
         {
           id: 'optimisation',
           task_activity_type: TaskActivityType.EModelOptimizationExecution,
@@ -26,15 +32,14 @@ const resolve = (assets: object[], file?: object) => {
     },
     { file }
   );
-  return resolveOptimisationTargetEFeaturesId('emodel', { virtualLabId: 'l', projectId: 'p' });
+  return resolveOptimisationTargetEFeaturesId(emodel, { virtualLabId: 'l', projectId: 'p' });
 };
 const CONFIG_FILE = [{ id: 'file', label: AssetLabel.task_config }];
+const OPTIMISED = { target_efeatures: { task_result: { id_str: 'efeatures' } } };
 
 describe('resolveOptimisationTargetEFeaturesId', () => {
   it('finds the e-features the e-model was optimised on', async () => {
-    const file = { target_efeatures: { task_result: { id_str: 'efeatures' } } };
-
-    expect(await resolve(CONFIG_FILE, file)).toBe('efeatures');
+    expect(await resolve(CONFIG_FILE, OPTIMISED)).toBe('efeatures');
   });
 
   it.each([
@@ -46,10 +51,6 @@ describe('resolveOptimisationTargetEFeaturesId', () => {
   });
 
   it('is null for an e-model that was not optimised on the platform', async () => {
-    seed({});
-
-    expect(
-      await resolveOptimisationTargetEFeaturesId('uploaded', { virtualLabId: 'l', projectId: 'p' })
-    ).toBeNull();
+    expect(await resolve(CONFIG_FILE, OPTIMISED, 'uploaded')).toBeNull();
   });
 });
