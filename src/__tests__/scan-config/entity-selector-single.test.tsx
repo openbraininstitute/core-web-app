@@ -81,12 +81,16 @@ describe('EntitySelectorSingle', () => {
     expect(screen.queryByText('pick B')).toBeNull();
   });
 
-  it("stores the field's own reference type over the picked one", () => {
-    renderSelector({ valueType: 'MyFromID' });
+  it("stores the field's own reference type, and previews as the type it asks for", () => {
+    renderSelector({ valueType: 'MyFromID', resolveAsType: EFeatureExtractionResult });
     fireEvent.click(screen.getByRole('button', { name: /select e-model/i }));
     fireEvent.click(screen.getByText('pick B'));
 
     expect(onChange).toHaveBeenCalledWith({ type: 'MyFromID', id_str: B });
+    expect(store.get(scanConfigEntityPreviewAtom)).toMatchObject({
+      dataType: EFeatureExtractionResult,
+      id: B,
+    });
   });
 
   it('changes nothing when the list is closed without a pick', async () => {

@@ -32,7 +32,10 @@ const resolve = (assets: object[], file?: object, emodel = 'emodel') => {
     },
     { file }
   );
-  return resolveOptimisationTargetEFeaturesId(emodel, { virtualLabId: 'l', projectId: 'p' });
+  return resolveOptimisationTargetEFeaturesId(emodel, {
+    virtualLabId: 'lab',
+    projectId: 'project',
+  });
 };
 const CONFIG_FILE = [{ id: 'file', label: AssetLabel.task_config }];
 const OPTIMISED = { target_efeatures: { task_result: { id_str: 'efeatures' } } };
