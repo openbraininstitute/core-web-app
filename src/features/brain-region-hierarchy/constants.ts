@@ -15,6 +15,8 @@ export const SELECTOR_TITLE = 'text-neutral-4/85 text-xs leading-none font-norma
 
 export const WHITE = 'ffffff';
 
+export const WHOLE_BRAIN = 'Whole brain';
+
 /** Where a region search shows its tree: in a panel over the page, always under the box, or unfolded under it while in use. */
 export const TreePlace = { Panel: 'panel', Always: 'always', Unfolded: 'unfolded' } as const;
 

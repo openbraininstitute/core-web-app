@@ -84,4 +84,14 @@ describe('BrainRegionHierarchy', () => {
     expect(onChoose).toHaveBeenCalledWith(cortex);
     expect(screen.getByRole('tree')).toBeInTheDocument();
   });
+
+  it('says so when there is only the whole brain to choose', () => {
+    query.root = cortex;
+    render(<BrainRegionHierarchy isUnfolding />);
+
+    expect(screen.getByTestId('brain-region-locked')).toHaveTextContent(
+      'Brain regionWhole brainNo data by region yet'
+    );
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  });
 });

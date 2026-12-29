@@ -6,7 +6,11 @@ import { match, P } from 'ts-pattern';
 import { GLASS_PANEL, WHOLE_BRAIN_COLOR } from '@/features/brain-atlas-viewer/constants';
 import { RegionField } from '@/features/brain-region-hierarchy/components/region-field';
 import { RegionTree } from '@/features/brain-region-hierarchy/components/region-tree';
-import { TreePlace, type TTreePlace } from '@/features/brain-region-hierarchy/constants';
+import {
+  TreePlace,
+  type TTreePlace,
+  WHOLE_BRAIN,
+} from '@/features/brain-region-hierarchy/constants';
 import { normalizeBrainRegionName } from '@/features/brain-region-hierarchy/helpers';
 import { useRegionPreview } from '@/features/brain-region-hierarchy/hooks/use-region-preview';
 import {
@@ -23,7 +27,6 @@ import type { KeyboardEvent } from 'react';
 import type { ITreeRegion } from '@/features/brain-region-hierarchy/types';
 
 const VIEW_EDGE = { top: 12, right: 12, bottom: 24, left: 12 };
-const WHOLE_BRAIN = 'Whole brain';
 
 const rowOf = (treeId: string, regionId: string) =>
   document.getElementById(regionRowId(treeId, regionId))?.querySelector('[data-row]');

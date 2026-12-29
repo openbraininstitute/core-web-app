@@ -2,7 +2,11 @@ import { CloseOutlined, LoadingOutlined, SearchOutlined } from '@ant-design/icon
 import { type KeyboardEventHandler, type Ref, type RefObject, useEffect, useId } from 'react';
 
 import { CONTROL_TITLE, CONTROL_VALUE } from '@/features/brain-atlas-viewer/constants';
-import { TreePlace, type TTreePlace } from '@/features/brain-region-hierarchy/constants';
+import {
+  SELECTOR_TITLE,
+  TreePlace,
+  type TTreePlace,
+} from '@/features/brain-region-hierarchy/constants';
 import { Button } from '@/ui/molecules/button';
 import { Input } from '@/ui/molecules/input';
 import { cn } from '@/utils/css-class';
@@ -145,5 +149,23 @@ export function RegionField({
         </span>
       )}
     </label>
+  );
+}
+
+/** The field with nothing to choose from: no species yet, or data only for the whole brain. */
+export function LockedRegionField({ value, note }: { value?: string; note: string }) {
+  return (
+    <div
+      data-testid="brain-region-locked"
+      className="flex h-12.5 shrink-0 items-center gap-2.5 rounded-full border border-primary-9/10 bg-neutral-1 px-4 text-primary-9"
+    >
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className={SELECTOR_TITLE}>{TITLE}</span>
+        <span className="flex items-baseline gap-2">
+          {value && <span className={cn(CONTROL_VALUE, 'shrink-0')}>{value}</span>}
+          <span className="truncate text-sm leading-5 text-neutral-4">{note}</span>
+        </span>
+      </span>
+    </div>
   );
 }

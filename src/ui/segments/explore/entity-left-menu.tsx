@@ -64,7 +64,7 @@ function DataMenu({ isChoosingRegion = false, onChoosingRegionChange }: TMenuPro
           isChoosingRegion={isChoosingRegion}
           onChoosingRegionChange={onChoosingRegionChange}
         >
-          {(inCard) => <SpeciesBanner classNames={inCard ? IN_CARD : ALONE} />}
+          <SpeciesBanner classNames={IN_CARD} />
         </MiniAtlas>
       ) : (
         <SpeciesBanner classNames={BESIDE_BRAIN} />

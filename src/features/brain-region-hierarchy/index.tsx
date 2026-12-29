@@ -4,8 +4,9 @@ import { userJourneyTracker } from '@/components/explore-section/Literature/user
 import { BACKGROUNDS, BrainBackground } from '@/features/brain-atlas-viewer/constants';
 import { useRegionValues } from '@/features/brain-atlas-viewer/hooks/use-region-values';
 import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
+import { LockedRegionField } from '@/features/brain-region-hierarchy/components/region-field';
 import { RegionSearch } from '@/features/brain-region-hierarchy/components/region-search';
-import { TreePlace } from '@/features/brain-region-hierarchy/constants';
+import { TreePlace, WHOLE_BRAIN } from '@/features/brain-region-hierarchy/constants';
 import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
 import { useWorkspaceHierarchyRegistry } from '@/features/brain-region-hierarchy/hooks';
 import { useHierarchyRuntimeMetadataQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
@@ -45,7 +46,6 @@ export function BrainRegionHierarchy({
   const retry = useRetryFailedQueries();
 
   if (isUnfolding && loading) return <Skeleton className="h-12.5 w-full rounded-full" />;
-  if (isUnfolding && !tree?.children.length) return null;
 
   if (loading) {
     return (
@@ -69,6 +69,10 @@ export function BrainRegionHierarchy({
         onRetry={retry}
       />
     );
+  }
+
+  if (isUnfolding && tree.children.length === 0) {
+    return <LockedRegionField value={WHOLE_BRAIN} note="No data by region yet" />;
   }
 
   const choose = (regionId: string) => {
