@@ -1,4 +1,5 @@
 import { useAtomValue } from 'jotai';
+import dynamic from 'next/dynamic';
 import { Suspense, useEffect, useState } from 'react';
 import { match, P } from 'ts-pattern';
 
@@ -15,6 +16,7 @@ import {
   useSimulationReports,
 } from '@/features/sonata-viewer/simulation-reports-context';
 import { SpikeViewer } from '@/features/spike-viewer';
+import { Skeleton } from '@/ui/molecules/skeleton';
 import { cn } from '@/utils/css-class';
 
 import { jsonFileAtomFamily } from '../atoms';
@@ -22,12 +24,16 @@ import { CodeFileViewer } from './code-viewer';
 import { isDirectoryAsset } from './directory-entries';
 import { DirectoryFileViewer } from './directory-viewer';
 import { ImageFileViewer } from './image-viewer';
-import { PdfFileViewer } from './pdf-viewer';
 
 import type { ReactNode } from 'react';
 import type { ISimulationResult } from '@/api/entitycore/types/entities/simulation-result';
 import type { TActivityCustomFile, TAssetBackedFile } from '@/features/scan-config/types';
 import type { WorkspaceContext } from '@/types/common';
+
+const PdfFileViewer = dynamic(() => import('./pdf-viewer').then((m) => m.PdfFileViewer), {
+  ssr: false,
+  loading: () => <Skeleton className="size-full" />,
+});
 
 type FileViewerProps = {
   file?: TActivityCustomFile;

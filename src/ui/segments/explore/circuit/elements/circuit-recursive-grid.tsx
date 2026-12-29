@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import { OperatorId } from '@/features/data-grid/core';
-import { InMemoryGrid } from '@/features/data-grid/presets/in-memory-grid';
+import { InMemoryGrid } from '@/features/data-grid/presets/in-memory-grid-lazy';
 import { cn } from '@/utils/css-class';
 
 import type { ColumnProps } from 'antd/es/table';

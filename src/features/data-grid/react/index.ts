@@ -17,6 +17,7 @@ export {
   createSelectionPersistence,
   createSessionStatePersistence,
   layoutKeyFor,
+  markSavedViewScript,
   selectionKeyFor,
 } from './persistence/storage-persistence';
 export { ServerGridStateStatus } from './renderer';

@@ -1,6 +1,7 @@
 'use client';
 
 import { useAtom } from 'jotai';
+import { useHydrateAtoms } from 'jotai/utils';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useEffect } from 'react';
@@ -47,6 +48,7 @@ export { getClientSession };
 export default function useSessionState() {
   const currentSession = useSession();
   const pathname = usePathname();
+  useHydrateAtoms([[sessionAtom, currentSession.data]]);
   const [session, setSessionState] = useAtom(sessionAtom);
   const previousSession = usePrevious(currentSession);
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { get } from 'es-toolkit/compat';
+import dynamic from 'next/dynamic';
 import { Activity, Suspense } from 'react';
 import { match, P } from 'ts-pattern';
 
@@ -25,14 +26,6 @@ import {
 } from '@/features/scan-config/template/emodel-optimisation-columns';
 import { useScanConfigTemplate } from '@/features/scan-config/template/use-scan-config-template';
 import { NEURON_SETS_SECTION, ScanConfigActivity } from '@/features/scan-config/types';
-import { BuildTab } from '@/features/scan-config/use-cases/build/results';
-import { ExtractionTab } from '@/features/scan-config/use-cases/extraction/results';
-import {
-  OptimizationTab,
-  type TTaskNoun,
-} from '@/features/scan-config/use-cases/optimization/results';
-import { ProcessingTab } from '@/features/scan-config/use-cases/processing/results';
-import { SimulationsTab } from '@/features/scan-config/use-cases/simulations/results';
 import {
   ScanConfigErrorsProvider,
   ScanConfigStoreProvider,
@@ -46,6 +39,23 @@ import { cn } from '@/utils/css-class';
 import type { ScanConfigTemplateProps } from '@/features/scan-config/template/types';
 import type { ScanConfigTemplateState } from '@/features/scan-config/template/use-scan-config-template';
 import type { Config } from '@/features/scan-config/types';
+import type { TTaskNoun } from '@/features/scan-config/use-cases/optimization/results';
+
+const BuildTab = dynamic(() =>
+  import('@/features/scan-config/use-cases/build/results').then((m) => m.BuildTab)
+);
+const ExtractionTab = dynamic(() =>
+  import('@/features/scan-config/use-cases/extraction/results').then((m) => m.ExtractionTab)
+);
+const OptimizationTab = dynamic(() =>
+  import('@/features/scan-config/use-cases/optimization/results').then((m) => m.OptimizationTab)
+);
+const ProcessingTab = dynamic(() =>
+  import('@/features/scan-config/use-cases/processing/results').then((m) => m.ProcessingTab)
+);
+const SimulationsTab = dynamic(() =>
+  import('@/features/scan-config/use-cases/simulations/results').then((m) => m.SimulationsTab)
+);
 
 /** Optimize and Validate share one results tab; this is the only thing that differs. */
 const TASK_NOUN = {

@@ -7,7 +7,7 @@ export function useGridState<Row>(controller: GridController<Row>): IGridState {
   return useSyncExternalStore(
     controller.store.subscribe,
     controller.store.getSnapshot,
-    controller.store.getSnapshot
+    controller.getServerSnapshot
   );
 }
 
@@ -24,7 +24,11 @@ export function useGridStateSlice<Row, T>(
   select: (state: IGridState) => T
 ): T {
   const read = useCallback(() => select(controller.store.getSnapshot()), [controller, select]);
-  return useSyncExternalStore(controller.store.subscribe, read, read);
+  const readOnServer = useCallback(
+    () => select(controller.getServerSnapshot()),
+    [controller, select]
+  );
+  return useSyncExternalStore(controller.store.subscribe, read, readOnServer);
 }
 
 /**

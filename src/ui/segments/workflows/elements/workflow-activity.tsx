@@ -16,7 +16,7 @@ import {
   useConnectedController,
   useGridStateSlice,
 } from '@/features/data-grid/react';
-import { AgGridRenderer } from '@/features/data-grid/renderers/aggrid';
+import { AgGridRenderer } from '@/features/data-grid/renderers/aggrid/ag-grid-renderer-lazy';
 import { useFlags } from '@/features/feature-flags';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { listActivities } from '@/ui/segments/workflows/config';

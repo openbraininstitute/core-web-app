@@ -12,19 +12,19 @@ import { ErrorData } from '@/components/message-banners/error';
 import { DEFAULT_PAGE_XSMALL_SIZE, type TViewVariant, ViewVariant } from '@/constants';
 import { getFieldsDefinition } from '@/entity-configuration/definitions';
 import { EntityCoreFields } from '@/entity-configuration/definitions/fields-defs/enums';
-import { SimpleGrid } from '@/features/data-grid/presets/simple-grid';
+import { SimpleGrid } from '@/features/data-grid/presets/simple-grid-lazy';
 import { Header } from '@/features/entities/e-model/detail-view/header';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import {
   detailViewInsetPanelClass,
   detailViewPaginationClass,
 } from '@/ui/segments/detail-view/variant-styles';
-import { MiniDetailView } from '@/ui/segments/mini-detail-view';
 import {
   makeSelectEntityClickEvent,
   useMiniDetailView,
   useSelectEntityClickEvent,
 } from '@/ui/segments/mini-detail-view/event';
+import { MiniDetailView } from '@/ui/segments/mini-detail-view/mini-detail-view';
 import { cn } from '@/utils/css-class';
 import { isProjectPrivateRecord } from '@/utils/workspace-scope';
 

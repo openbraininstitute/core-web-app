@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { match } from 'ts-pattern';
 
 import { nodesWorkerRegistry } from '@/features/circuit-nodes/hooks/nodes-worker-manager';
 import { useCircuitConfig } from '@/features/circuit-nodes/hooks/use-circuit-config';
@@ -27,6 +28,7 @@ type Args = {
   withMorphologies?: boolean;
   /** @see NodeGeometryOptions.withOrientations */
   withOrientations?: boolean;
+  inSteps?: boolean;
 };
 
 export type PlacedPopulation = {
@@ -38,7 +40,8 @@ export type PlacedPopulation = {
 type Result = {
   /**
    * In `populations` order, minus those that could not be placed. Empty until
-   * `settled`, so a viewer builds its scene once, when everything has arrived.
+   * `settled`, so a viewer builds its scene once, when everything has arrived,
+   * or with `inSteps` until each population has its first cells or a failure.
    */
   placed: PlacedPopulation[];
   /** Why a population could not be placed, by name. */
@@ -93,18 +96,24 @@ type Result = {
  * released as soon as its positions are read. Two populations stored in one
  * file are opened one after the other: the download URL is stable and
  * `fetchToFS` waits for its cache write, so the second read comes from the
- * first's cache rather than a second copy of a very large file.
+ * first's cache rather than a second copy of a large file. A file read in parts
+ * has no such copy: the second opens once the first has cells to show.
  */
 export function usePopulationsPlacement({
   circuit,
   populations,
   withMorphologies = false,
   withOrientations = false,
+  inSteps = false,
 }: Args): Result {
   const ctx = useWorkspace();
   const { config } = useCircuitConfig(circuit);
   const circuitId = circuit.id;
   const circuitAssetId = config?.circuitAssetId;
+
+  useEffect(() => {
+    if (!circuitAssetId) nodesWorkerRegistry.prepareWorker();
+  }, [circuitAssetId]);
 
   // By session key: the geometry, or the error explaining its absence.
   // Mirrored in a ref so the effect below can read the latest value without
@@ -112,6 +121,9 @@ export function usePopulationsPlacement({
   const [outcomes, setOutcomes] =
     useState<ReadonlyMap<string, NodeGeometry | Error>>(EMPTY_OUTCOMES);
   const outcomesRef = useRef(outcomes);
+
+  const [arriving, setArriving] = useState<ReadonlyMap<string, NodeGeometry>>(EMPTY_ARRIVING);
+  const arrivingRef = useRef(arriving);
 
   // By node file: how far its download has got. Only the files this effect run
   // opened, and every one of them; see `report`. Keyed by the file and not by
@@ -140,6 +152,24 @@ export function usePopulationsPlacement({
       const next = new Map(outcomesRef.current).set(keyOf(population), outcome);
       outcomesRef.current = next;
       setOutcomes(next);
+      if (outcome instanceof Error || !arrivingRef.current.has(keyOf(population))) return;
+      const others = new Map(arrivingRef.current);
+      others.delete(keyOf(population));
+      arrivingRef.current = others;
+      setArriving(others);
+    };
+    const arrive = (population: NodePopulation, geometry: NodeGeometry) => {
+      if (cancelled) return;
+      if (!geometry.missing) {
+        settle(population, geometry);
+        return;
+      }
+      const shown = arrivingRef.current.get(keyOf(population));
+      if (shown?.missing !== undefined && shown.missing <= geometry.missing) return;
+      const next = new Map(arrivingRef.current).set(keyOf(population), geometry);
+      arrivingRef.current = next;
+      setArriving(next);
+      openReady();
     };
     // A failed session is being retried, so drop its recorded outcome.
     const forget = (population: NodePopulation) => {
@@ -168,43 +198,67 @@ export function usePopulationsPlacement({
       const key = keyOf(population);
       nodesWorkerRegistry.acquire(key, nodesOpenParams(ctx, circuitId, circuitAssetId, population));
       let reading = false;
+      const readWhole = () => {
+        const biophysical = isBiophysical(population);
+        return nodesWorkerRegistry
+          .getGeometry(key, {
+            withMorphologies: withMorphologies && biophysical,
+            withOrientations: withOrientations && biophysical,
+          })
+          .then((geometry) => settle(population, geometry));
+      };
+      const readInSteps = () =>
+        nodesWorkerRegistry.getPositions(key, (geometry) => arrive(population, geometry));
+      const hasFailed = () => nodesWorkerRegistry.getState(key).status === NodesSessionStatus.Error;
+      const read = () => {
+        if (reading) return;
+        reading = true;
+        (inSteps ? readInSteps() : readWhole())
+          .catch((reason: unknown) => {
+            if (!hasFailed()) settle(population, asError(reason));
+          })
+          .then(() => {
+            if (outcomesRef.current.has(key) && !hasFailed()) close(population);
+          });
+      };
       const sync = () => {
         const state = nodesWorkerRegistry.getState(key);
         if (state.progress) report(population.file, state.progress);
-        if (state.status === NodesSessionStatus.Error) {
-          // Held open rather than closed: the table and colour-by retry this
-          // same session, and the viewer has to pick up that retry too.
-          settle(
-            population,
-            state.error ?? new Error(`Population '${population.name}' could not be opened`)
-          );
-          // The queue moves on all the same. The outcome is recorded, so this
-          // file is no longer busy, and a population waiting behind it would
-          // otherwise never be opened at all, leaving the placement unsettled
-          // for good, with the viewer on its spinner and the reason unread.
-          openReady();
-        } else if (state.status === NodesSessionStatus.Loading) {
-          forget(population);
-        } else if (state.status === NodesSessionStatus.Ready && !reading) {
-          reading = true;
-          if (state.columns && !hasPositions(state.columns)) {
-            settle(population, new PopulationWithoutPositionsError(population.name));
-            close(population);
-            return;
-          }
-          const biophysical = isBiophysical(population);
-          nodesWorkerRegistry
-            .getGeometry(key, {
-              withMorphologies: withMorphologies && biophysical,
-              withOrientations: withOrientations && biophysical,
-            })
-            .then(
-              (geometry) => settle(population, geometry),
-              (reason: unknown) =>
-                settle(population, reason instanceof Error ? reason : new Error(String(reason)))
-            )
-            .then(() => close(population));
-        }
+        match(state.status)
+          .with(NodesSessionStatus.Error, () => {
+            if (placedBefore(population)) {
+              close(population);
+              return;
+            }
+            reading = false;
+            // Held open rather than closed: the table and colour-by retry this
+            // same session, and the viewer has to pick up that retry too.
+            settle(
+              population,
+              state.error ?? new Error(`Population '${population.name}' could not be opened`)
+            );
+            // The queue moves on all the same. The outcome is recorded, so this
+            // file is no longer busy, and a population waiting behind it would
+            // otherwise never be opened at all, leaving the placement unsettled
+            // for good, with the viewer on its spinner and the reason unread.
+            openReady();
+          })
+          .with(NodesSessionStatus.Loading, () => {
+            if (reading) return;
+            forget(population);
+            if (inSteps) read();
+          })
+          .with(NodesSessionStatus.Ready, () => {
+            if (state.columns && !hasPositions(state.columns)) {
+              reading = true;
+              settle(population, new PopulationWithoutPositionsError(population.name));
+              close(population);
+              return;
+            }
+            read();
+          })
+          .with(NodesSessionStatus.Idle, () => {})
+          .exhaustive();
       };
       const unsubscribe = nodesWorkerRegistry.subscribe(key, sync);
       cleanups.set(population.name, () => {
@@ -215,7 +269,9 @@ export function usePopulationsPlacement({
     };
 
     const pending = (population: NodePopulation) =>
-      cleanups.has(population.name) && !outcomesRef.current.has(keyOf(population));
+      cleanups.has(population.name) &&
+      !outcomesRef.current.has(keyOf(population)) &&
+      !arrivingRef.current.has(keyOf(population));
     const fileBusy = (file: string) =>
       populations.some((other) => other.file === file && pending(other));
     const placedBefore = (population: NodePopulation) => {
@@ -245,7 +301,7 @@ export function usePopulationsPlacement({
       cancelled = true;
       for (const cleanup of cleanups.values()) cleanup();
     };
-  }, [circuitId, circuitAssetId, populations, ctx, withMorphologies, withOrientations]);
+  }, [circuitId, circuitAssetId, populations, ctx, withMorphologies, withOrientations, inSteps]);
 
   // Kept off the memo below so a byte arriving does not hand the caller a new
   // `placed`, which viewers rebuild their scene from.
@@ -270,19 +326,25 @@ export function usePopulationsPlacement({
     const placed: PlacedPopulation[] = [];
     const failures = new Map<string, Error>();
     let positionless: Set<string> | undefined;
+    let settled = true;
     for (const population of populations) {
-      const outcome = outcomes.get(nodesSessionKey(circuitId, circuitAssetId, population.name));
-      if (outcome === undefined) return UNSETTLED;
-      if (outcome instanceof Error) {
-        failures.set(population.name, outcome);
-        if (outcome instanceof PopulationWithoutPositionsError) {
+      const key = nodesSessionKey(circuitId, circuitAssetId, population.name);
+      const outcome = outcomes.get(key);
+      const failure = outcome instanceof Error ? outcome : null;
+      const geometry = outcome instanceof Error || !outcome ? arriving.get(key) : outcome;
+      if (!geometry && !failure) return UNSETTLED;
+      if (failure) {
+        failures.set(population.name, failure);
+        if (failure instanceof PopulationWithoutPositionsError) {
           positionless ??= new Set();
           positionless.add(population.name);
         }
-      } else placed.push({ population, geometry: outcome });
+      }
+      if (geometry) placed.push({ population, geometry });
+      if (!outcome) settled = false;
     }
-    return { placed, failures, positionless: positionless ?? NO_NAMES, settled: true };
-  }, [populations, outcomes, circuitId, circuitAssetId]);
+    return { placed, failures, positionless: positionless ?? NO_NAMES, settled };
+  }, [populations, outcomes, arriving, circuitId, circuitAssetId]);
 
   // The sessions of what failed stay held, so the effect above hears them come back. The registry
   // leaves one that did not fail alone.
@@ -301,7 +363,12 @@ export function usePopulationsPlacement({
   );
 }
 
+function asError(reason: unknown): Error {
+  return reason instanceof Error ? reason : new Error(String(reason));
+}
+
 const EMPTY_OUTCOMES: ReadonlyMap<string, NodeGeometry | Error> = new Map();
+const EMPTY_ARRIVING: ReadonlyMap<string, NodeGeometry> = new Map();
 const EMPTY_DOWNLOADS: ReadonlyMap<string, DownloadProgress> = new Map();
 const EMPTY_FAILURES: ReadonlyMap<string, Error> = new Map();
 const UNSETTLED = { placed: [], failures: EMPTY_FAILURES, positionless: NO_NAMES, settled: false };

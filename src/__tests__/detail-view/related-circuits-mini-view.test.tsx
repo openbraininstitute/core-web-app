@@ -11,7 +11,7 @@ vi.mock('@/ui/hooks/use-workspace', () => ({
   useWorkspace: () => ({ virtualLabId: 'vlab', projectId: 'proj' }),
 }));
 
-vi.mock('@/ui/segments/mini-detail-view', () => ({
+vi.mock('@/ui/segments/mini-detail-view/mini-detail-view', () => ({
   MiniDetailView: () => <div data-testid="mini-detail-view" />,
 }));
 

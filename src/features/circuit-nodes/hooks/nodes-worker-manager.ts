@@ -2,6 +2,7 @@ import * as Comlink from 'comlink';
 
 import { config } from '@/config';
 import { NodesSessionStatus } from '@/features/circuit-nodes/types';
+import { REMOTE_READ_ERROR } from '@/utils/h5/download';
 
 import type {
   ColumnMeta,
@@ -17,8 +18,10 @@ import type {
   NodeGeometryOptions,
   OpenRequest,
   SortItem,
+  TDownloadRequestBuilder,
   TNodesSessionStatus,
   TOfferedProperties,
+  TPositionsHandler,
   TPropertyFilter,
 } from '@/features/circuit-nodes/types';
 import type { NodesWorkerApi } from '@/features/circuit-nodes/worker/nodes.worker';
@@ -31,12 +34,25 @@ export interface NodesSessionState {
   error: Error | null;
 }
 
-/** A call ended because its nodes worker went before answering. */
+/** A call ended because its nodes were closed before it was answered, as when the view is left. */
 export class NodesClosedError extends Error {
   constructor() {
     super('The nodes were closed');
     this.name = 'NodesClosedError';
   }
+}
+
+function isUnreadable(error: unknown): error is Error {
+  return error instanceof Error && error.name === REMOTE_READ_ERROR;
+}
+
+/**
+ * Whether a call failed because its whole session ended: the nodes were closed, or their file can
+ * no longer be read. The session's own state says so, and once it is open again the call can be
+ * made again.
+ */
+export function endedWithSession(error: unknown): boolean {
+  return error instanceof NodesClosedError || isUnreadable(error);
 }
 
 /** stable reference for "no session yet" so React reads don't loop on identity */
@@ -50,8 +66,8 @@ export const IDLE_SESSION_STATE: NodesSessionState = Object.freeze({
 
 export interface NodesOpenParams {
   populationKey: string;
-  /** builds the (short-lived, signed) download request; called once per open */
-  buildRequest: () => Promise<{ url: string; headers: Record<string, string> }>;
+  /** builds the (short-lived, signed) download request; called once per open, and again when a link ends */
+  buildRequest: TDownloadRequestBuilder;
 }
 
 /** keep a released (ref-count 0) session alive briefly so a StrictMode remount
@@ -75,6 +91,10 @@ interface Session {
   callEnders: Set<(error: Error) => void>;
 }
 
+function createWorker(): Worker {
+  return new Worker(new URL('../worker/nodes.worker.ts', import.meta.url), { type: 'module' });
+}
+
 /**
  * app registry of nodes-worker sessions, keyed by circuit + asset +
  * population (which uniquely identifies the SONATA file). The circuit table and
@@ -85,6 +105,7 @@ interface Session {
  */
 class NodesWorkerRegistry {
   private sessions = new Map<string, Session>();
+  private spare: Worker | null = null;
 
   getState(key: string): NodesSessionState {
     return this.sessions.get(key)?.state ?? IDLE_SESSION_STATE;
@@ -101,6 +122,15 @@ class NodesWorkerRegistry {
     return () => {
       session.listeners.delete(listener);
     };
+  }
+
+  prepareWorker(): void {
+    if (this.spare) return;
+    const worker = createWorker();
+    worker.onerror = () => {
+      if (this.spare === worker) this.spare = null;
+    };
+    this.spare = worker;
   }
 
   acquire(key: string, params: NodesOpenParams): void {
@@ -152,7 +182,7 @@ class NodesWorkerRegistry {
     if (!session?.proxy || session.state.status !== NodesSessionStatus.Ready) {
       throw new Error('Nodes worker not ready');
     }
-    return session.proxy.getRows(req);
+    return this.watched(session, session.proxy.getRows(req));
   }
 
   exportCsv(key: string, request: CsvRequest, onPart: CsvPartHandler): Promise<void> {
@@ -180,8 +210,20 @@ class NodesWorkerRegistry {
   private untilClosed<T>(session: Session, call: Promise<T>): Promise<T> {
     return new Promise<T>((resolve, reject) => {
       session.callEnders.add(reject);
-      call.then(resolve, reject).finally(() => session.callEnders.delete(reject));
+      this.watched(session, call)
+        .then(resolve, reject)
+        .finally(() => session.callEnders.delete(reject));
     });
+  }
+
+  private async watched<T>(session: Session, call: Promise<T>): Promise<T> {
+    const { proxy } = session;
+    try {
+      return await call;
+    } catch (error) {
+      if (isUnreadable(error) && session.proxy === proxy) this.fail(session, error);
+      throw error;
+    }
   }
 
   /**
@@ -205,25 +247,33 @@ class NodesWorkerRegistry {
   getFilteredIndices(key: string, filter: FilterModel): Promise<Uint32Array | null> {
     const session = this.sessions.get(key);
     if (!session?.proxy) return Promise.reject(new Error('Nodes worker not ready'));
-    return session.proxy.getFilteredIndices(filter);
+    return this.watched(session, session.proxy.getFilteredIndices(filter));
   }
 
   getRowIndex(key: string, nodeId: number, sort: SortItem[], filter: FilterModel): Promise<number> {
     const session = this.sessions.get(key);
     if (!session?.proxy) return Promise.reject(new Error('Nodes worker not ready'));
-    return session.proxy.getRowIndex(nodeId, sort, filter);
+    return this.watched(session, session.proxy.getRowIndex(nodeId, sort, filter));
   }
 
   getRowOrder(key: string, sort: SortItem[], filter: FilterModel): Promise<Uint32Array | null> {
     const session = this.sessions.get(key);
     if (!session?.proxy) return Promise.reject(new Error('Nodes worker not ready'));
-    return session.proxy.getRowOrder(sort, filter);
+    return this.watched(session, session.proxy.getRowOrder(sort, filter));
   }
 
   getGeometry(key: string, options?: NodeGeometryOptions): Promise<NodeGeometry> {
     const session = this.sessions.get(key);
     if (!session?.proxy) return Promise.reject(new Error('Nodes worker not ready'));
-    return this.untilClosed(session, session.proxy.getGeometry(options));
+    return this.untilClosed(session, session.proxy.getGeometry(options)).finally(() => {
+      if (session.state.progress) this.setState(session, { progress: null });
+    });
+  }
+
+  getPositions(key: string, onPart: TPositionsHandler): Promise<void> {
+    const session = this.sessions.get(key);
+    if (!session?.proxy) return Promise.reject(new Error('Nodes worker not ready'));
+    return this.untilClosed(session, session.proxy.getPositions(Comlink.proxy(onPart)));
   }
 
   private setState(session: Session, patch: Partial<NodesSessionState>): void {
@@ -236,26 +286,20 @@ class NodesWorkerRegistry {
     const epoch = session.epoch;
     // discard any previous worker (e.g. on retry) before starting fresh
     this.teardownWorker(session);
-    this.setState(session, {
-      status: NodesSessionStatus.Loading,
-      columns: undefined,
-      rowCount: 0,
-      progress: null,
-      error: null,
-    });
 
     try {
-      const worker = new Worker(new URL('../worker/nodes.worker.ts', import.meta.url), {
-        type: 'module',
-      });
+      const worker = this.spare ?? createWorker();
+      this.spare = null;
       const proxy = Comlink.wrap<NodesWorkerApi>(worker);
-      if (session.disposed || session.epoch !== epoch) {
-        proxy[Comlink.releaseProxy]();
-        worker.terminate();
-        return;
-      }
       session.worker = worker;
       session.proxy = proxy;
+      this.setState(session, {
+        status: NodesSessionStatus.Loading,
+        columns: undefined,
+        rowCount: 0,
+        progress: null,
+        error: null,
+      });
 
       const { url, headers } = await session.buildRequest();
       if (session.disposed || session.epoch !== epoch) return;
@@ -271,7 +315,8 @@ class NodesWorkerRegistry {
         Comlink.proxy((next: DownloadProgress) => {
           if (session.disposed || session.epoch !== epoch) return;
           this.setState(session, { progress: next });
-        })
+        }),
+        Comlink.proxy(() => session.buildRequest())
       );
       if (session.disposed || session.epoch !== epoch) return;
 
@@ -284,15 +329,21 @@ class NodesWorkerRegistry {
       });
     } catch (e) {
       if (session.disposed || session.epoch !== epoch) return;
-      this.teardownWorker(session);
-      this.setState(session, {
-        status: NodesSessionStatus.Error,
-        columns: undefined,
-        rowCount: 0,
-        progress: null,
-        error: e instanceof Error ? e : new Error(String(e)),
-      });
+      this.fail(session, e);
     }
+  }
+
+  private fail(session: Session, reason: unknown): void {
+    const error = reason instanceof Error ? reason : new Error(String(reason));
+    session.epoch += 1;
+    this.teardownWorker(session, error);
+    this.setState(session, {
+      status: NodesSessionStatus.Error,
+      columns: undefined,
+      rowCount: 0,
+      progress: null,
+      error,
+    });
   }
 
   private dispose(session: Session): void {
@@ -305,14 +356,14 @@ class NodesWorkerRegistry {
     this.sessions.delete(session.key);
   }
 
-  private teardownWorker(session: Session): void {
+  private teardownWorker(session: Session, reason: Error = new NodesClosedError()): void {
     const { proxy, worker } = session;
     session.proxy = null;
     session.worker = null;
-    for (const end of session.callEnders) end(new NodesClosedError());
+    for (const end of session.callEnders) end(reason);
     session.callEnders.clear();
-    // terminating the worker frees the whole WASM heap (the ~700MB file); a
-    // release of the comlink proxy first avoids dangling message ports.
+    // terminating the worker frees the whole WASM heap and what was read of the
+    // file; a release of the comlink proxy first avoids dangling message ports.
     if (proxy) {
       try {
         proxy[Comlink.releaseProxy]();

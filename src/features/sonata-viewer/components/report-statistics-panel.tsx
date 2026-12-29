@@ -4,7 +4,7 @@ import { Spin } from 'antd';
 import { useMemo } from 'react';
 import { createPortal } from 'react-dom';
 
-import { KeptTablePlaceholder } from '@/features/circuit-nodes/connectivity/table-matrix';
+import { KeptTablePlaceholder } from '@/features/circuit-nodes/components/kept-table';
 import { ReportNodesTable } from '@/features/sonata-viewer/components/report-nodes-table';
 import {
   PlotsOverTable,

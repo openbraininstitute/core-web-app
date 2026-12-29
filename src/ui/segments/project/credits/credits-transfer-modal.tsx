@@ -11,6 +11,7 @@ import { StripePaymentFlow } from '@/features/payments/standalone';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { Modal } from '@/ui/molecules/modal';
+import { CreditsAction } from '@/ui/segments/project/credits/credits-actions';
 import {
   type ManageCreditsStepHandle,
   TransferCredits,
@@ -24,23 +25,10 @@ import { PromotionCode } from '@/ui/segments/virtual-lab-settings/elements/promo
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
-export const CreditsAction = {
-  Transfer: {
-    key: 'transfer',
-    label: 'Transfer credits between your virtual lab and projects.',
-  },
-  Buy: {
-    key: 'buy',
-    label: 'Buy credits for your virtual lab and projects.',
-  },
-  Selection: {
-    key: 'selection',
-    label: 'Buy or transfer credits for your virtual lab and projects.',
-  },
-} as const;
-
-export type TCreditsAction = (typeof CreditsAction)[keyof typeof CreditsAction]['key'];
-export type TCreditsFlowAction = Exclude<TCreditsAction, typeof CreditsAction.Selection.key>;
+import type {
+  TCreditsAction,
+  TCreditsFlowAction,
+} from '@/ui/segments/project/credits/credits-actions';
 
 const CREDITS_ACTION_LABEL: Record<TCreditsAction, string> = {
   transfer: CreditsAction.Transfer.label,

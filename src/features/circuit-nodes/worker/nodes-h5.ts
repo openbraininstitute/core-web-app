@@ -27,6 +27,7 @@ import {
   NumberFilterOp,
   POSITION_COLUMNS,
   type SortItem,
+  type TColumnSource,
   type TextFilter,
   type TOfferedProperties,
   type TPropertyFilter,
@@ -42,6 +43,7 @@ const ORIENTATION_COLUMNS = [
 ] as const;
 const MORPHOLOGY_COLUMN = 'morphology';
 
+const LONG_LIST_VALUES = 1000;
 const LOADED_COLUMN_CACHE_SIZE = 12;
 const VIEW_CACHE_SIZE = 8;
 /** Rows to a part of a CSV: a few megabytes of text. */
@@ -57,8 +59,7 @@ type CategoricalHandle = {
   name: string;
   dataset: Dataset;
   dtype: string;
-  library: string[];
-  librarySortRank: Uint32Array;
+  values: ValueList;
 };
 
 type NumericHandle = {
@@ -92,8 +93,7 @@ type DerivedCategoricalHandle = {
   kind: typeof DerivedKind.DerivedCategorical;
   name: string;
   indices: Uint32Array;
-  library: string[];
-  librarySortRank: Uint32Array;
+  values: ValueList;
 };
 
 type ColumnHandle =
@@ -120,6 +120,11 @@ type GenericFilter =
 
 type RowTest = (row: number) => boolean;
 
+type TReads = { whole: string[]; page: string[] };
+
+/** A part of a CSV file, with how many rows are written so far and how many there are. */
+export type TCsvPart = { part: Uint8Array<ArrayBuffer>; done: number; total: number };
+
 const CompiledKind = {
   Generic: 'generic',
   Set: 'set',
@@ -129,7 +134,7 @@ type Compiled =
   | { kind: typeof CompiledKind.Generic; test: RowTest }
   | { kind: typeof CompiledKind.Set; data: Uint32Array; mask: Uint8Array };
 
-function classifyDtype(dtype: string): ColumnKind {
+export function classifyDtype(dtype: string): ColumnKind {
   // h5wasm encodes dtypes using Python `struct` codes (after an optional `<`/`>`/`|` byte-order):
   //   e/f/d        → float16/32/64
   //   b/h/i/q      → int8/16/32/64
@@ -157,15 +162,57 @@ function alphabeticRank(library: string[]): Uint32Array {
   return rank;
 }
 
-function readLibrary(group: Group, name: string): string[] | null {
-  const libGroup = group.get('@library');
-  if (!(libGroup instanceof Group)) return null;
-  const ds = libGroup.get(name);
-  if (!(ds instanceof Dataset)) return null;
-  const value = ds.value;
-  if (Array.isArray(value)) return value.map((v) => String(v));
-  if (typeof value === 'string') return [value];
-  return null;
+class ValueList {
+  readonly dataset: Dataset | null;
+  private list: string[] | null;
+  private ranks: Uint32Array | null = null;
+
+  constructor(source: Dataset | string[]) {
+    this.dataset = source instanceof Dataset ? source : null;
+    this.list = source instanceof Dataset ? null : source;
+  }
+
+  get loaded(): boolean {
+    return this.list !== null;
+  }
+
+  get all(): string[] {
+    this.list ??= ensureStringArray(this.dataset?.value);
+    return this.list;
+  }
+
+  get sortRank(): Uint32Array {
+    this.ranks ??= alphabeticRank(this.all);
+    return this.ranks;
+  }
+}
+
+function valueListOf(group: Group, name: string): Dataset | null {
+  const lists = group.get('@library');
+  const list = lists instanceof Group ? lists.get(name) : null;
+  if (!(list instanceof Dataset) || list.shape === null) return null;
+  return classifyDtype(String(list.dtype)) === ColumnKindDict.String ? list : null;
+}
+
+/**
+ * The HDF5 group that holds the columns of a node population.
+ *
+ * @throws Error when the file has no such population
+ */
+export function columnsGroup(file: File, populationKey: string): Group {
+  const nodesRoot = file.get('nodes');
+  if (!(nodesRoot instanceof Group)) {
+    throw new Error('Invalid SONATA file: /nodes group not found');
+  }
+  const popGroup = nodesRoot.get(populationKey);
+  if (!(popGroup instanceof Group)) {
+    throw new Error(`Population '${populationKey}' not found under /nodes`);
+  }
+  const group = popGroup.get('0');
+  if (!(group instanceof Group)) {
+    throw new Error(`Group '/nodes/${populationKey}/0' not found`);
+  }
+  return group;
 }
 
 export class NodesSession {
@@ -185,18 +232,7 @@ export class NodesSession {
     this.populationKey = populationKey;
     this.file = new File(filename, 'r');
 
-    const nodesRoot = this.file.get('nodes');
-    if (!(nodesRoot instanceof Group)) {
-      throw new Error('Invalid SONATA file: /nodes group not found');
-    }
-    const popGroup = nodesRoot.get(populationKey);
-    if (!(popGroup instanceof Group)) {
-      throw new Error(`Population '${populationKey}' not found under /nodes`);
-    }
-    const group = popGroup.get('0');
-    if (!(group instanceof Group)) {
-      throw new Error(`Group '/nodes/${populationKey}/0' not found`);
-    }
+    const group = columnsGroup(this.file, populationKey);
     this.group = group;
 
     const handles: ColumnHandle[] = [];
@@ -214,18 +250,11 @@ export class NodesSession {
       const rowCount = shape && shape.length > 0 ? Number(shape[0]) : 0;
       if (detectedRowCount === null && rowCount > 0) detectedRowCount = rowCount;
 
-      const library = readLibrary(group, key);
-      if (library) {
-        const librarySortRank = alphabeticRank(library);
-        const handle: CategoricalHandle = {
-          kind: ColumnKindDict.Categorical,
-          name: key,
-          dataset: node,
-          dtype,
-          library,
-          librarySortRank,
-        };
-        handles.push(handle);
+      const list = valueListOf(group, key);
+      if (list) {
+        const values = new ValueList(list);
+        handles.push({ kind: ColumnKindDict.Categorical, name: key, dataset: node, dtype, values });
+        const library = Number(list.shape?.[0] ?? 1) > LONG_LIST_VALUES ? undefined : values.all;
         columnMeta.push({ name: key, kind: ColumnKindDict.Categorical, dtype, library });
         continue;
       }
@@ -297,6 +326,52 @@ export class NodesSession {
   }
 
   /**
+   * The columns a table request reads: `whole` for every row, `page` for the rows it shows only. A
+   * sort or a filter needs whole columns.
+   */
+  readsOf({ sort = [], filter = {}, columns = [] }: Partial<CsvRequest>): TReads {
+    const ordering = [...sort.map(({ column }) => column), ...Object.keys(filter)].filter((name) =>
+      this.columnIndex.has(name)
+    );
+    if (ordering.length > 0) return { whole: [...ordering, ...columns], page: [] };
+    const isWhole = (name: string) => {
+      const handle = this.columnIndex.get(name);
+      return handle !== undefined && isVariableLengthString(handle);
+    };
+    return {
+      whole: columns.filter(isWhole),
+      page: columns.filter((name) => !isWhole(name)),
+    };
+  }
+
+  /** The columns that `getGeometry` reads with these options. */
+  geometryColumns({
+    withMorphologies = false,
+    withOrientations = false,
+  }: NodeGeometryOptions = {}): string[] {
+    return [
+      ...POSITION_COLUMNS,
+      ...(withOrientations ? ORIENTATION_COLUMNS : []),
+      ...(withMorphologies ? [MORPHOLOGY_COLUMN] : []),
+    ];
+  }
+
+  /** What to load from the file for these columns, without what is already in memory. */
+  sourcesOf(names: readonly string[]): TColumnSource[] {
+    return [...new Set(names)].flatMap((name) => {
+      const handle = this.columnIndex.get(name);
+      if (!handle || !('dataset' in handle)) return [];
+      const list = handle.kind === ColumnKindDict.Categorical && !handle.values.loaded;
+      return [
+        {
+          column: this.loaded.has(name) ? null : handle.dataset,
+          list: list ? handle.values.dataset : null,
+        },
+      ];
+    });
+  }
+
+  /**
    * Replace one owner's columns computed outside the file, which page, sort and
    * filter like the file's own once set.
    *
@@ -323,8 +398,7 @@ export class NodesSession {
               kind: DerivedKind.DerivedCategorical,
               name,
               indices: column.indices,
-              library: column.library,
-              librarySortRank: alphabeticRank(column.library),
+              values: new ValueList(column.library),
             }
       );
       names.push(name);
@@ -413,7 +487,7 @@ export class NodesSession {
   *csvParts(
     { sort, filter, columns }: CsvRequest,
     blockRows = CSV_BLOCK_ROWS
-  ): Generator<{ part: Uint8Array<ArrayBuffer>; done: number; total: number }> {
+  ): Generator<TCsvPart> {
     const sortItems = (sort ?? []).filter((s) => this.columnIndex.has(s.column));
     const filterEntries = Object.entries(filter ?? {}).filter(([col]) => this.columnIndex.has(col));
     const viewKey = this.buildViewKey(sortItems, filterEntries);
@@ -512,10 +586,11 @@ export class NodesSession {
           handle.kind !== DerivedKind.DerivedCategorical
         )
           return [];
-        const mask = new Uint8Array(handle.library.length);
+        const library = handle.values.all;
+        const mask = new Uint8Array(library.length);
         const allowed = new Set(f.values);
-        for (let i = 0; i < handle.library.length; i++) {
-          if (allowed.has(handle.library[i])) mask[i] = 1;
+        for (let i = 0; i < library.length; i++) {
+          if (allowed.has(library[i])) mask[i] = 1;
         }
         return [{ kind: CompiledKind.Set, data: data as Uint32Array, mask }];
       }
@@ -690,9 +765,10 @@ export class NodesSession {
       return out;
     }
     if (handle.kind === DerivedKind.DerivedCategorical) {
+      const library = handle.values.all;
       const out = new Array<string>(indices.length);
       for (let i = 0; i < indices.length; i++) {
-        out[i] = handle.library[handle.indices[indices[i]]] ?? '';
+        out[i] = library[handle.indices[indices[i]]] ?? '';
       }
       return out;
     }
@@ -706,7 +782,7 @@ export class NodesSession {
     const out = new Array<string | number>(indices.length);
     if (handle.kind === ColumnKindDict.Categorical) {
       const arr = data as Uint32Array;
-      const lib = handle.library;
+      const lib = handle.values.all;
       for (let i = 0; i < indices.length; i++) {
         const idx = (indices as Uint32Array)[i] ?? (indices as number[])[i];
         const libIdx = arr[idx];
@@ -737,7 +813,7 @@ export class NodesSession {
       columns: this.columns,
       offered,
       read: (name) => ({
-        library: (this.columnIndex.get(name) as CategoricalHandle).library,
+        library: (this.columnIndex.get(name) as CategoricalHandle).values.all,
         indices: this.loadColumn(name) as Uint32Array,
       }),
     });
@@ -765,7 +841,7 @@ export class NodesSession {
     if (handle.kind === DerivedKind.DerivedCategorical) {
       return {
         kind: ColumnKindDict.Categorical,
-        library: handle.library,
+        library: handle.values.all,
         indices: handle.indices.slice(),
       };
     }
@@ -774,7 +850,7 @@ export class NodesSession {
     if (handle.kind === ColumnKindDict.Categorical) {
       return {
         kind: ColumnKindDict.Categorical,
-        library: handle.library,
+        library: handle.values.all,
         indices: (data as Uint32Array).slice(),
       };
     }
@@ -857,7 +933,7 @@ function ensureUint32(raw: unknown): Uint32Array {
 }
 
 /** 64-bit integers stay BigInt when any is past 2^53, so that ids such as FlyWire's stay exact. */
-function ensureNumericArray(raw: unknown): NumericColumn {
+export function ensureNumericArray(raw: unknown): NumericColumn {
   if (raw instanceof Float64Array) return raw;
   if (raw instanceof Float32Array) return raw;
   if (isSmallIntegerArray(raw)) return Float64Array.from(raw);
@@ -894,7 +970,7 @@ function compareAt(handle: ColumnHandle, data: LoadedColumn, a: number, b: numbe
     handle.kind === DerivedKind.DerivedCategorical
   ) {
     const arr = data as Uint32Array;
-    const rank = handle.librarySortRank;
+    const rank = handle.values.sortRank;
     return rank[arr[a]] - rank[arr[b]];
   }
   if (handle.kind === ColumnKindDict.Numeric || handle.kind === DerivedKind.Derived) {
@@ -937,7 +1013,7 @@ function textAt(handle: ColumnHandle, data: LoadedColumn, row: number): string {
     handle.kind === ColumnKindDict.Categorical ||
     handle.kind === DerivedKind.DerivedCategorical
   ) {
-    return handle.library[(data as Uint32Array)[row]] ?? '';
+    return handle.values.all[(data as Uint32Array)[row]] ?? '';
   }
   if (handle.kind === ColumnKindDict.String) return (data as string[])[row] ?? '';
   if (handle.kind === ColumnKindDict.Numeric || handle.kind === DerivedKind.Derived) {
@@ -1057,7 +1133,7 @@ function decodeSliceForPage(handle: ColumnHandle, sliced: unknown): (string | nu
   if (handle.kind === ColumnKindDict.SyntheticNodeId) return [];
   if (handle.kind === ColumnKindDict.Categorical) {
     const arr = ensureUint32(sliced);
-    const lib = handle.library;
+    const lib = handle.values.all;
     const out = new Array<string>(arr.length);
     for (let i = 0; i < arr.length; i++) out[i] = lib[arr[i]] ?? String(arr[i]);
     return out;

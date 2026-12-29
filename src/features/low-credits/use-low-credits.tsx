@@ -8,11 +8,9 @@ import { useAppNotification } from '@/components/notification';
 import { useWorkspaceMembership } from '@/hooks/use-user-membership';
 import { getProjectAccountBalance } from '@/services/virtual-lab/projects';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
-import {
-  CreditsAction,
-  CreditsTransferModal,
-} from '@/ui/segments/project/credits/credits-transfer-modal';
+import { CreditsAction } from '@/ui/segments/project/credits/credits-actions';
 import { keyBuilder } from '@/ui/use-query-keys/workspace';
+import { preloadable } from '@/utils/preloadable';
 
 import { isLowCreditsError } from './error-detection';
 import {
@@ -23,6 +21,10 @@ import {
 
 import type { ReactNode } from 'react';
 import type { WorkspaceContext } from '@/types/common';
+
+const creditsTransferModal = preloadable(() =>
+  import('@/ui/segments/project/credits/credits-transfer-modal').then((m) => m.CreditsTransferModal)
+);
 
 const NOTIFICATION_KEY = 'low-credits';
 
@@ -75,6 +77,7 @@ export function useLowCredits(options: UseLowCreditsOptions = {}): UseLowCredits
 
   const notification = useAppNotification();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isModalMounted, setIsModalMounted] = useState(false);
 
   const { isVirtualLabAdmin } = useWorkspaceMembership({ virtualLabId });
 
@@ -94,7 +97,10 @@ export function useLowCredits(options: UseLowCreditsOptions = {}): UseLowCredits
   const balance = balanceData?.balance != null ? Number(balanceData.balance) : null;
   const hasNoCredits = balance !== null && balance <= 0;
 
-  const openCreditsModal = useCallback(() => setIsModalOpen(true), []);
+  const openCreditsModal = useCallback(() => {
+    setIsModalMounted(true);
+    setIsModalOpen(true);
+  }, []);
 
   const notifyLowCredits = useCallback(
     (overrides?: Partial<LowCreditsMessages>) => {
@@ -106,6 +112,7 @@ export function useLowCredits(options: UseLowCreditsOptions = {}): UseLowCredits
       const contactHref = adminEmail
         ? `mailto:${adminEmail}?subject=${encodeURIComponent(LOW_CREDITS_EMAIL_SUBJECT)}`
         : undefined;
+      if (isVirtualLabAdmin) void creditsTransferModal.preload();
 
       notification.error({
         key: NOTIFICATION_KEY,
@@ -171,14 +178,15 @@ export function useLowCredits(options: UseLowCreditsOptions = {}): UseLowCredits
   );
 
   const creditsModal = useMemo(
-    () => (
-      <CreditsTransferModal
-        open={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        action={CreditsAction.Selection.key}
-      />
-    ),
-    [isModalOpen]
+    () =>
+      isModalMounted ? (
+        <creditsTransferModal.Component
+          open={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          action={CreditsAction.Selection.key}
+        />
+      ) : null,
+    [isModalMounted, isModalOpen]
   );
 
   return {

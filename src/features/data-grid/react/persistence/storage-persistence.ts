@@ -30,6 +30,8 @@ const SESSION_VERSION = '202611091';
 /** sessionStorage key prefix of the session slice; the full key appends the `instanceKey`. */
 export const SESSION_NAMESPACE = `data-grid:${SESSION_VERSION}:state:`;
 
+const LAYOUT_NAMESPACE = 'data-grid:v1:l:';
+
 /** sessionStorage key prefix of the workspace that saved a Data listing's session slice. */
 const WORKSPACE_NAMESPACE = `data-grid:${SESSION_VERSION}:workspace:`;
 
@@ -182,10 +184,43 @@ export function createLocalLayoutPersistence(layoutKey?: string): IStatePersiste
   if (!PERSIST_COLUMN_LAYOUT) return NO_PERSISTENCE;
   return createStoragePersistence(
     () => (typeof window !== 'undefined' ? window.localStorage : undefined),
-    'data-grid:v1:l:',
+    LAYOUT_NAMESPACE,
     LOCAL_KEYS,
     { fixedKey: layoutKey }
   );
+}
+
+/**
+ * A script that marks its parent element with `data-saved` when this browser holds a view of the
+ * listing other than `first`. In the server's HTML it runs before the listing is painted.
+ */
+export function markSavedViewScript({
+  stateKey,
+  layoutKey,
+  first,
+}: {
+  stateKey: string;
+  layoutKey: string;
+  first: IGridState;
+}): string {
+  const slices = [
+    [
+      'sessionStorage',
+      `${SESSION_NAMESPACE}${stateKey}`,
+      JSON.stringify(pick(first, SESSION_KEYS)),
+    ],
+    ...(PERSIST_COLUMN_LAYOUT
+      ? [
+          [
+            'localStorage',
+            `${LAYOUT_NAMESPACE}${layoutKey}`,
+            JSON.stringify(pick(first, LOCAL_KEYS)),
+          ],
+        ]
+      : []),
+  ];
+  const json = JSON.stringify(slices).replaceAll('<', '\\u003c');
+  return `try{${json}.some(function(s){var v=window[s[0]].getItem(s[1]);return v!==null&&v!==s[2]})&&(document.currentScript.parentElement.dataset.saved='')}catch(e){}`;
 }
 
 /**

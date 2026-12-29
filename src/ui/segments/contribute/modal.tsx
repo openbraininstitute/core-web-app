@@ -3,23 +3,16 @@ import { isNil } from 'es-toolkit/compat';
 import { useState } from 'react';
 import { match, P } from 'ts-pattern';
 
-import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { EntityCoreConfiguration } from '@/entity-configuration/domain';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import { Button } from '@/ui/molecules/button';
 import { Modal } from '@/ui/molecules/modal';
 import { SelectPopover } from '@/ui/molecules/select-popover';
-import { AnalysisNotebookTemplate } from '@/ui/segments/contribute/analysis-notebook-template';
-import { CellMorphology } from '@/ui/segments/contribute/cell-morphology';
-import { ElectricalCellRecording } from '@/ui/segments/contribute/electrical-cell-recording';
-import { EMCellMesh } from '@/ui/segments/contribute/em-cell-mesh';
 import {
   makeSelectContributionEntityClickEvent,
   useContributionEntityClickEvent,
 } from '@/ui/segments/contribute/event';
-import { ExperimentalBoutonDensity } from '@/ui/segments/contribute/experimental-bouton-density';
-import { ExperimentalNeuronDensity } from '@/ui/segments/contribute/experimental-neuron-density';
-import { ExperimentalSynapsesPerConnection } from '@/ui/segments/contribute/synapses-per-connection';
+import { ContributionForms } from '@/ui/segments/contribute/forms';
 import { cn } from '@/utils/css-class';
 
 import type { EntityCoreObjectTypes } from '@/api/entitycore/types';
@@ -83,38 +76,16 @@ interface IRenderEntityTypeContentProps {
 
 function RenderEntityTypeContent({
   type,
-  sessionId: sId,
+  sessionId,
   onCreateSuccess,
   onClose,
 }: IRenderEntityTypeContentProps) {
-  return match({ type })
-    .with(
-      {
-        type: ExtendedEntitiesTypeDict.CellMorphology,
-      },
-      () => <CellMorphology sessionId={sId} />
-    )
-    .with({ type: ExtendedEntitiesTypeDict.ElectricalCellRecording }, () => (
-      <ElectricalCellRecording sessionId={sId} />
-    ))
-    .with({ type: ExtendedEntitiesTypeDict.ExperimentalNeuronDensity }, () => (
-      <ExperimentalNeuronDensity sessionId={sId} />
-    ))
-    .with({ type: ExtendedEntitiesTypeDict.ExperimentalBoutonDensity }, () => (
-      <ExperimentalBoutonDensity sessionId={sId} />
-    ))
-    .with({ type: ExtendedEntitiesTypeDict.ExperimentalSynapsesPerConnection }, () => (
-      <ExperimentalSynapsesPerConnection sessionId={sId} />
-    ))
-    .with({ type: ExtendedEntitiesTypeDict.EMCellMesh }, () => <EMCellMesh sessionId={sId} />)
-    .with({ type: ExtendedEntitiesTypeDict.AnalysisNotebookTemplate }, () => (
-      <AnalysisNotebookTemplate
-        sessionId={sId}
-        onCreateSuccess={onCreateSuccess}
-        onClose={onClose}
-      />
-    ))
-    .otherwise(() => null);
+  const form = ContributionForms[type];
+  if (!form) return null;
+
+  return (
+    <form.Component sessionId={sessionId} onCreateSuccess={onCreateSuccess} onClose={onClose} />
+  );
 }
 
 export function ContributionModal({

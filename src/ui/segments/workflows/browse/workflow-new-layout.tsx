@@ -42,11 +42,11 @@ export function WorkflowNewLayout({ children }: { children: ReactNode }) {
     <div
       className={cn(
         'mx-2 flex h-full min-h-0 w-[calc(100%-10px)] flex-col',
-        'has-[[data-toolbar-breadcrumb]]:[&>[data-slot=top-bar]]:hidden'
+        'has-[[data-toolbar-breadcrumb]]:[&>.workflow-top-bar]:hidden'
       )}
     >
       <WorkflowBreadcrumbProvider key={type}>
-        <TopBar start={<WorkflowBreadcrumb />} />
+        <TopBar start={<WorkflowBreadcrumb />} className="workflow-top-bar" />
         <div className="flex min-h-0 flex-1 flex-col">
           <motion.div
             id="browse-workflow-new-inner-layout"

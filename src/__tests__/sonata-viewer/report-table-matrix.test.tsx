@@ -24,7 +24,6 @@ vi.mock('@/features/circuit-nodes/components/kept-nodes-grid', () => ({
     h.grid = props;
     return <div data-testid="rows">{props.headerStart}</div>;
   },
-  KeptNodesGridPlaceholder: () => null,
 }));
 vi.mock('@/features/circuit-nodes/components/nodes-toolbar', () => ({
   NodesViewSelect: ({ onViewChange }: { onViewChange: (view: ViewMode) => void }) => (

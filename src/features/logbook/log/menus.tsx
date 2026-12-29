@@ -162,7 +162,12 @@ function SourceChoice({
                 <Icon name="sparkle" size={9} stroke={2.6} />
               </span>
             </span>
-            <span className="grid size-4 place-items-center rounded-full border border-neutral-2 bg-white text-white group-has-checked:border-primary-6 group-has-checked:bg-primary-6">
+            <span
+              className={cn(
+                'grid size-4 place-items-center rounded-full border border-neutral-2 bg-white text-white',
+                from === source && 'border-primary-6 bg-primary-6'
+              )}
+            >
               <Icon name="check" size={10} stroke={3} />
             </span>
           </span>

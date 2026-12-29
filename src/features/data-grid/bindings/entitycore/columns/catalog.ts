@@ -126,16 +126,16 @@ export function yesNo(value: Nullable<boolean>): string {
   return value ? 'Yes' : 'No';
 }
 
+const DATE_FORMAT = new Intl.DateTimeFormat(undefined, {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+});
+
 export function formatDate(iso?: Nullable<string>): string {
   if (!iso) return '';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? ''
-    : d.toLocaleDateString(undefined, {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-      });
+  return Number.isNaN(d.getTime()) ? '' : DATE_FORMAT.format(d);
 }
 
 function joinLabels(values: Array<Nullable<string>>): string {

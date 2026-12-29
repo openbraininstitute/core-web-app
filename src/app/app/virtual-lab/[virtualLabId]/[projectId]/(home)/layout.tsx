@@ -2,9 +2,9 @@ import { RedirectType, redirect } from 'next/navigation';
 
 import { tryCatch } from '@/api/utils';
 import { getProject } from '@/api/virtual-lab-svc/queries/project';
-import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
 import { config } from '@/config';
 import { TUTORIALS } from '@/features/learn/tutorials/content';
+import { addFirstQueries } from '@/query-provider/first-data';
 import { getQueryClient } from '@/query-provider/server';
 import { getClient } from '@/services/sanity/client';
 import { ProjectInnerLayout } from '@/ui/layouts/project-inner-layout';
@@ -29,22 +29,22 @@ export default async function Layout({
     getQueryClient(),
   ]);
   const client = getClient();
-  queryClient.prefetchQuery({
-    queryKey: keyBuilder.membership(),
-    queryFn: getUserGroups,
-  });
-
-  queryClient.prefetchQuery({
-    queryKey: keyBuilderExternal.quickAccessList(),
-    queryFn: () =>
-      client.fetch<Array<IQuickAccessList>>(getQuickAccessQuery(), {}, { next: { revalidate: 0 } }),
-  });
-
-  queryClient.prefetchQuery({
-    queryKey: keyBuilderExternal.projectHomeGetStarted(),
-    queryFn: () =>
-      client.fetch<TProjectHomeData>(ProjectHomeGetStartedQuery, {}, { next: { revalidate: 0 } }),
-  });
+  await addFirstQueries([
+    {
+      queryKey: keyBuilderExternal.quickAccessList(),
+      queryFn: () =>
+        client.fetch<Array<IQuickAccessList>>(
+          getQuickAccessQuery(),
+          {},
+          { next: { revalidate: 0 } }
+        ),
+    },
+    {
+      queryKey: keyBuilderExternal.projectHomeGetStarted(),
+      queryFn: () =>
+        client.fetch<TProjectHomeData>(ProjectHomeGetStartedQuery, {}, { next: { revalidate: 0 } }),
+    },
+  ]);
 
   const { data, error } = await tryCatch(
     queryClient.fetchQuery({

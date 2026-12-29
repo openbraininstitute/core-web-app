@@ -4,12 +4,12 @@ import { Empty, Spin } from 'antd';
 import { atom, useAtom } from 'jotai';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { KeptNodesGrid } from '@/features/circuit-nodes/components/kept-nodes-grid';
 import {
-  KeptNodesGrid,
   KeptNodesGridPlaceholder,
-} from '@/features/circuit-nodes/components/kept-nodes-grid';
-import {
   KeptTablePlaceholder,
+} from '@/features/circuit-nodes/components/kept-table';
+import {
   TableOrMatrix,
   useTableMatrixView,
 } from '@/features/circuit-nodes/connectivity/table-matrix';

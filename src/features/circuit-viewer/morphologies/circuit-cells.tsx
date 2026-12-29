@@ -1,5 +1,6 @@
 'use client';
 
+import { isEqual } from 'es-toolkit';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
@@ -34,6 +35,7 @@ import type { CircuitDebugLoad } from './debug/detail-lines';
 import type {
   CellColors,
   CircuitMorphologyData,
+  CircuitMorphologyView,
   CircuitSomas,
   ElectrodeGroup,
   ElectrodeTransform,
@@ -116,6 +118,17 @@ export interface CircuitCellsProps {
 const SORTED_HERE_CELLS = 100_000;
 /** After this many lost graphics, the view is not made again. */
 const MOST_LOSSES = 3;
+
+type TDrawn = { viewer: CircuitMorphologyView; somas: CircuitSomas };
+
+function grows(drawn: TDrawn | null, viewer: CircuitMorphologyView, somas: CircuitSomas): boolean {
+  return (
+    drawn?.viewer === viewer &&
+    drawn.somas !== somas &&
+    Boolean(drawn.somas.missing) &&
+    isEqual(drawn.somas.populations, somas.populations)
+  );
+}
 
 /**
  * A circuit's cells in one three.js view: the somas as the page placed them, and their morphologies in their place
@@ -211,11 +224,13 @@ export function CircuitCells({
   // crowding's worker set going before the somas are drawn, half crowded until it is done; the somas with the colours
   // they come with, painted once where both change; the morphologies over them, framed with the axons as drawn.
   const colors = useLatest(cellColors);
+  const crowded = useLatest(crowding);
+  const drawn = useRef<TDrawn | null>(null);
   useEffect(() => viewer?.setDark(theme.isDark), [viewer, theme.isDark]);
   useEffect(() => viewer?.setDefaultColor(defaultColor), [viewer, defaultColor]);
   useEffect(() => viewer?.setSomaRadius(somaRadius), [viewer, somaRadius]);
   useEffect(() => {
-    if (!viewer || !crowding) return;
+    if (!viewer || !crowding || grows(drawn.current, viewer, somas)) return;
     const controller = new AbortController();
     loadCrowding(somas.positions, controller.signal).then(
       (crowding) => {
@@ -230,15 +245,35 @@ export function CircuitCells({
   }, [viewer, somas, crowding]);
   useEffect(() => {
     if (!viewer) return;
-    // Cut into pieces once their Morton order is worked out off the page, where there are enough to take a while.
     const controller = new AbortController();
+    const { signal } = controller;
+    if (grows(drawn.current, viewer, somas)) {
+      Promise.all([
+        loadMortonSorted(somas.positions, signal),
+        crowded.current ? loadCrowding(somas.positions, signal) : null,
+      ])
+        .then(([sorted, crowding]) => {
+          if (!signal.aborted) viewer.growSomas(somas, sorted, crowding);
+        })
+        .catch((e: unknown) => {
+          if (signal.aborted) return;
+          logError('Could not add the somas that came in', e);
+          viewer.setSomas(somas, colors.current);
+        })
+        .then(() => {
+          if (!signal.aborted) drawn.current = { viewer, somas };
+        });
+      return () => controller.abort();
+    }
+    // Cut into pieces once their Morton order is worked out off the page, where there are enough to take a while.
     const ordered =
-      somas.positions.length / 3 > SORTED_HERE_CELLS
-        ? loadMortonSorted(somas.positions, controller.signal)
+      somas.positions.length / 3 - (somas.missing ?? 0) > SORTED_HERE_CELLS
+        ? loadMortonSorted(somas.positions, signal)
         : undefined;
     viewer.setSomas(somas, colors.current, ordered);
+    drawn.current = { viewer, somas };
     return () => controller.abort();
-  }, [viewer, somas, colors]);
+  }, [viewer, somas, colors, crowded]);
   useEffect(() => viewer?.setCellColors(cellColors), [viewer, cellColors]);
   const following = useLatest(follow);
   useEffect(() => viewer?.setAxons(axons), [viewer, axons]);

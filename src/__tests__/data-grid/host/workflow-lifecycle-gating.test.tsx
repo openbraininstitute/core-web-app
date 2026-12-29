@@ -24,13 +24,13 @@ vi.mock('@/ui/hooks/use-workspace', () => ({
 vi.mock('@/features/brain-region-hierarchy/hooks', () => ({
   useWorkspaceHierarchyRegistry: () => ({ selectedBrainRegion: undefined }),
 }));
-vi.mock('@/features/data-grid/renderers/aggrid', () => ({
+vi.mock('@/features/data-grid/renderers/aggrid/ag-grid-renderer-lazy', () => ({
   AgGridRenderer: (props: IGridRendererProps<EntityCoreIdentifiableNamed>) => {
     lastRendererProps = props;
     return null;
   },
 }));
-vi.mock('@/ui/segments/mini-detail-view', () => ({ MiniDetailView: () => null }));
+vi.mock('@/ui/segments/mini-detail-view/mini-detail-view', () => ({ MiniDetailView: () => null }));
 vi.mock('@/ui/segments/explore/circuit/elements/download-panel', () => ({
   DownloadPanel: () => null,
 }));

@@ -98,4 +98,17 @@ describe('points in the Morton order', () => {
       ]);
     }
   });
+
+  it('are only those that have a position, under the numbers they came with', () => {
+    const points = Float32Array.of(10, 10, 10, NaN, NaN, NaN, 0, 0, 0, NaN, NaN, NaN, 10, 0, 0);
+    const { order, sorted } = mortonSorted(points);
+    expect([...order]).toEqual([2, 4, 0]);
+    expect([...sorted]).toEqual([0, 0, 0, 10, 0, 0, 10, 10, 10]);
+  });
+
+  it('are none where no point has a position', () => {
+    const { order, sorted } = mortonSorted(new Float32Array(6).fill(Number.NaN));
+    expect(order).toHaveLength(0);
+    expect(sorted).toHaveLength(0);
+  });
 });

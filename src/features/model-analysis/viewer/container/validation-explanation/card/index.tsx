@@ -4,7 +4,7 @@ import React from 'react';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { type TViewVariant, ViewVariant } from '@/constants';
 import ImageViewer from '@/features/model-analysis/viewer/asset-viewers/image-viewer';
-import PDFViewer from '@/features/model-analysis/viewer/asset-viewers/pdf-viewer';
+import { PDFViewer } from '@/features/model-analysis/viewer/asset-viewers/pdf-viewer-lazy';
 import { cn } from '@/utils/css-class';
 
 import Documentation from './documentation/documentation';

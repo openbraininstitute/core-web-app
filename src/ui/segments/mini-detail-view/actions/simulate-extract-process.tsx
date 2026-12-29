@@ -14,6 +14,7 @@ import { resolveSimulateConfigureSegment } from '@/features/scan-config/workflow
 import { createWorkflowSessionId } from '@/features/scan-config/workflow/session';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
+import { HoverPrefetchLink } from '@/ui/molecules/hover-prefetch-link';
 import { WORKFLOW_SESSION_ID_SEARCH_PARAM } from '@/ui/segments/workflows/config';
 import { WorkflowUseModelButton } from '@/ui/segments/workflows/elements/use-model-button';
 import {
@@ -95,9 +96,12 @@ export function WorkflowActions<T extends EntityCoreObjectTypes>({
         variant="default"
         className="hover:bg-primary-7/40 h-12 border border-white/16 px-10 font-bold shadow-[8px_8px_20px_0px_#0000005C,-12px_-8px_32px_0px_#FFFFFF1F]"
       >
-        <Link href={detailUrl} target={openDetailsInNewTab ? '_blank' : undefined}>
+        <HoverPrefetchLink
+          href={`${detailUrl}/overview`}
+          target={openDetailsInNewTab ? '_blank' : undefined}
+        >
           View details
-        </Link>
+        </HoverPrefetchLink>
       </Button>
       {!hideUseModelAction &&
         (workflowTargetType && activity ? (

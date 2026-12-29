@@ -30,7 +30,7 @@ describe('WorkflowBuildActions "View details" link (mini-detail-view, section: B
 
     expect(screen.getByRole('button', { name: 'View details' })).toHaveAttribute(
       'href',
-      `${ROOT_ROUTE}/vl-1/proj-1/data/view/memodel/memodel-1`
+      `${ROOT_ROUTE}/vl-1/proj-1/data/view/memodel/memodel-1/overview`
     );
   });
 
@@ -39,7 +39,7 @@ describe('WorkflowBuildActions "View details" link (mini-detail-view, section: B
 
     expect(screen.getByRole('button', { name: 'View details' })).toHaveAttribute(
       'href',
-      `${ROOT_ROUTE}/vl-1/proj-1/data/view/circuit/circuit-1`
+      `${ROOT_ROUTE}/vl-1/proj-1/data/view/circuit/circuit-1/overview`
     );
   });
 
@@ -48,7 +48,7 @@ describe('WorkflowBuildActions "View details" link (mini-detail-view, section: B
 
     expect(screen.getByRole('button', { name: 'View details' })).toHaveAttribute(
       'href',
-      `${ROOT_ROUTE}/vl-1/proj-1/data/view/single-neuron-circuit/circuit-single-1`
+      `${ROOT_ROUTE}/vl-1/proj-1/data/view/single-neuron-circuit/circuit-single-1/overview`
     );
   });
 });

@@ -46,6 +46,10 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
   return { ...actual, useQueryClient: () => client };
 });
 
+vi.mock('@/features/circuit-viewer/morphologies/load-circuit-cells', () => ({
+  preloadCircuitCells: () => {},
+}));
+
 vi.mock('@/features/circuit-viewer/morphologies/lazy-circuit-cells', () => ({
   LazyCircuitCells: (props: CircuitCellsProps) => {
     h.cells = props;
@@ -172,6 +176,50 @@ describe('LargeCircuitPreview morphologies', () => {
     expect(loads).toHaveLength(0);
     expect(screen.getByTestId('somas')).toBeInTheDocument();
     expect(status()).toBeNull();
+  });
+
+  describe('while part of the somas is in', () => {
+    const inPart = () => {
+      const all = h.placement;
+      const first = { ...placement([0, 0, 0, Number.NaN, Number.NaN, Number.NaN]), missing: 1 };
+      h.placement = {
+        ...all,
+        placed: [{ population: CORTEX, geometry: first }, all.placed[1]],
+        settled: false,
+      };
+      return all;
+    };
+
+    it('draws them, and asks for no morphologies until all of them are in', async () => {
+      const all = inPart();
+      const { rerender } = render(<Hosted start="morphologies" />);
+      await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+      expect(screen.getByTestId('somas')).toBeInTheDocument();
+      expect(h.cells?.somas.missing).toBe(1);
+      expect(status()).toBeNull();
+      expect(loads).toHaveLength(0);
+
+      h.placement = all;
+      rerender(<Hosted start="morphologies" />);
+      await started();
+      expect(h.cells?.somas.missing).toBe(0);
+      expect(h.mounts).toBe(1);
+    });
+
+    it('keeps them where the rest could not be read, and offers to try again', () => {
+      inPart();
+      const retry = vi.fn();
+      Object.assign(h.placement, {
+        failures: new Map([['cortex', new Error('Asset fetch failed (404)')]]),
+        settled: true,
+        retry,
+      });
+      render(<Hosted start="somas" />);
+      expect(screen.getByTestId('somas')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t load cortex');
+      fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+      expect(retry).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('keeps the somas on show while the morphologies load, saying how far the pack has come', async () => {

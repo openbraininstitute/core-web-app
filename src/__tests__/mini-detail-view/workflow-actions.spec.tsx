@@ -50,7 +50,7 @@ describe.each([
 
     expect(screen.getByRole('button', { name: 'View details' })).toHaveAttribute(
       'href',
-      `${ROOT_ROUTE}/vl-1/proj-1/data/view/cell-morphology/cell-morphology-1`
+      `${ROOT_ROUTE}/vl-1/proj-1/data/view/cell-morphology/cell-morphology-1/overview`
     );
   });
 
@@ -59,7 +59,7 @@ describe.each([
 
     expect(screen.getByRole('button', { name: 'View details' })).toHaveAttribute(
       'href',
-      `${ROOT_ROUTE}/vl-1/proj-1/data/view/circuit/circuit-1`
+      `${ROOT_ROUTE}/vl-1/proj-1/data/view/circuit/circuit-1/overview`
     );
   });
 
@@ -68,7 +68,7 @@ describe.each([
 
     expect(screen.getByRole('button', { name: 'View details' })).toHaveAttribute(
       'href',
-      `${ROOT_ROUTE}/vl-1/proj-1/data/view/single-neuron-circuit/circuit-single-1`
+      `${ROOT_ROUTE}/vl-1/proj-1/data/view/single-neuron-circuit/circuit-single-1/overview`
     );
   });
 });

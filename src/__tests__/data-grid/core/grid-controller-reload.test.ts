@@ -132,3 +132,25 @@ describe('a new grid with a stored selection', () => {
     again.dispose();
   });
 });
+
+describe('a grid that starts from what the server drew', () => {
+  it('knows whether this browser saved another query', () => {
+    const first = makeController();
+    expect(first.hasSavedQuery).toBe(false);
+    first.store.dispatch(select('r1'));
+    first.store.dispatch({ type: GridActionType.SetHiddenColumns, hidden: ['owner'] });
+    first.dispose();
+
+    const again = makeController();
+    expect(again.hasSavedQuery).toBe(false);
+    again.store.dispatch(filterOn('name'));
+    again.dispose();
+
+    const filtered = makeController();
+    expect(filtered.hasSavedQuery).toBe(true);
+    expect(filtered.store.getSnapshot().filters).toHaveProperty('name');
+    expect(filtered.getServerSnapshot()).toEqual(first.getServerSnapshot());
+    expect(filtered.getServerSnapshot().filters).toEqual({});
+    filtered.dispose();
+  });
+});

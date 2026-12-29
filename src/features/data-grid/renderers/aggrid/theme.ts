@@ -2,6 +2,8 @@ import { themeQuartz } from 'ag-grid-community';
 
 import { cn } from '@/utils/css-class';
 
+export { DATA_GRID_LOCALE_TEXT, dataGridLocaleText } from '@/features/data-grid/renderers/locale';
+
 /**
  * AG Grid v35 theme, driven by the app's design tokens (CSS variables) so light/dark
  * mode flows through automatically.
@@ -76,17 +78,6 @@ export const dataGridTheme = themeQuartz.withParams({
   checkboxBorderRadius: 4,
   checkboxCheckedBackgroundColor: 'var(--color-primary-9, #101828)',
 });
-
-/** AG's built-in strings are Title Case; the app writes UI copy in sentence case. */
-export const DATA_GRID_LOCALE_TEXT = {
-  noRowsToShow: 'No entities to show',
-} as const;
-
-export function dataGridLocaleText(noRowsText?: string) {
-  return noRowsText
-    ? { ...DATA_GRID_LOCALE_TEXT, noRowsToShow: noRowsText }
-    : DATA_GRID_LOCALE_TEXT;
-}
 
 /**
  * Restyles AG's selection control as a radio: AG renders the same checkbox widget for

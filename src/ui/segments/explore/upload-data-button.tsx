@@ -5,6 +5,7 @@ import { PlusOutlined } from '@ant-design/icons';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { Button } from '@/ui/molecules/button';
 import { makeSelectContributionEntityClickEvent } from '@/ui/segments/contribute/event';
+import { ContributionForms } from '@/ui/segments/contribute/forms';
 import { cn } from '@/utils/css-class';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
@@ -23,6 +24,10 @@ export function UploadDataButton({
 }) {
   const breakpoint = useDefaultBreakpoint();
 
+  const preloadForm = () => {
+    if (entityType) void ContributionForms[entityType]?.preload();
+  };
+
   const onContribute = () => {
     makeSelectContributionEntityClickEvent({
       display: true,
@@ -39,6 +44,8 @@ export function UploadDataButton({
         size={breakpoint === 'xl' && !compact ? 'lg' : 'md'}
         type="button"
         onClick={onContribute}
+        onPointerEnter={preloadForm}
+        onFocus={preloadForm}
         className={cn(
           'relative overflow-hidden border border-white/20 font-semibold',
           compact ? 'h-10 px-4' : 'h-12 w-full px-6',

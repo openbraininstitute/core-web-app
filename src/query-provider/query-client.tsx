@@ -28,6 +28,7 @@ export function makeQueryClient() {
       },
       hydrate: {
         deserializeData: superjson.deserialize,
+        queries: { retry: 1, retryDelay: 0 },
       },
     },
   });

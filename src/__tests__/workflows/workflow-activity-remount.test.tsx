@@ -13,8 +13,11 @@ vi.mock('@/features/feature-flags', () => ({ useFlags: () => ({}) }));
 vi.mock('@/ui/hooks/use-workspace', () => ({
   useWorkspace: () => ({ virtualLabId: 'vlab', projectId: 'proj' }),
 }));
-vi.mock('@/features/data-grid/renderers/aggrid', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/features/data-grid/renderers/aggrid')>();
+vi.mock('@/features/data-grid/renderers/aggrid/ag-grid-renderer-lazy', async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import('@/features/data-grid/renderers/aggrid/ag-grid-renderer-lazy')
+    >();
   return {
     ...actual,
     AgGridRenderer: (props: Parameters<typeof actual.AgGridRenderer>[0]) => {

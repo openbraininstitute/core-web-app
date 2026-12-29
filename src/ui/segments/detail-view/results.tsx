@@ -1,12 +1,12 @@
 import { notFound } from 'next/navigation';
 
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import SimulationResults from '@/components/simulate/SimulationDetails/recording-tab';
 import { getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
 import {
   singleNeuronSimulationApiQueryExpand,
   singleNeuronSynaptomeSimulationApiQueryExpand,
 } from '@/entity-configuration/domain/simulation';
+import { SimulationResults } from '@/ui/segments/detail-view/lazy-views';
 
 import type {
   ISingleNeuronSimulation,

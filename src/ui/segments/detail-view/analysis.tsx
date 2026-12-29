@@ -6,11 +6,10 @@ import {
   type TExtendedEntitiesTypeDict,
 } from '@/api/entitycore/types/extended-entity-type';
 import { circuitTypes, getEntityByExtendedType } from '@/entity-configuration/domain/helpers';
-import Analysis from '@/features/model-analysis/explorer/container';
 import { EmptyInline } from '@/ui/molecules/feedback-card';
 import IonChannelModelAnalysis from '@/ui/segments/detail-view/analysis/ion-channel-model';
+import { CircuitOverview, ModelAnalysis } from '@/ui/segments/detail-view/lazy-views';
 import { detailViewVariantFromGroup } from '@/ui/segments/detail-view/variant-styles';
-import Overview from '@/ui/segments/explore/circuit/elements/overview';
 
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
 import type { IonChannelModel } from '@/api/entitycore/types/entities/ion-channel';
@@ -35,10 +34,10 @@ export default async function AnalysisSection({
     match(extendedType)
       .when(
         (type) => circuitTypes.includes(type),
-        () => <Overview circuit={entity as ICircuit} variant={fieldVariant} />
+        () => <CircuitOverview circuit={entity as ICircuit} variant={fieldVariant} />
       )
       .with(P.union(ExtendedEntitiesTypeDict.Memodel, ExtendedEntitiesTypeDict.Emodel), () => (
-        <Analysis entity={entity} variant={fieldVariant} />
+        <ModelAnalysis entity={entity} variant={fieldVariant} />
       ))
       .with(ExtendedEntitiesTypeDict.IonChannelModel, () => (
         <IonChannelModelAnalysis

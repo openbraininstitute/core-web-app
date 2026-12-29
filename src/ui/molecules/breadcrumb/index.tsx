@@ -3,11 +3,11 @@
 import { MoreOutlined, RightOutlined } from '@ant-design/icons';
 import { Slot } from '@radix-ui/react-slot';
 import { RiArrowDownSLine } from '@remixicon/react';
-import Link from 'next/link';
 import { Fragment } from 'react';
 
 import { ChevronRightStroke } from '@/components/icons';
 import { ButtonCopyId } from '@/ui/molecules/button-copy-id';
+import { HoverPrefetchLink } from '@/ui/molecules/hover-prefetch-link';
 import { MiddleEllipsis } from '@/ui/molecules/middle-ellipsis';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
@@ -319,7 +319,7 @@ function BreadcrumbTrailLink({
   if (item.href) {
     return (
       <BreadcrumbLink asChild className={cn(className, 'hover:bg-gray-200 hover:text-primary-7')}>
-        <Link
+        <HoverPrefetchLink
           {...rest}
           href={item.href}
           onClick={item.onClick}
@@ -327,7 +327,7 @@ function BreadcrumbTrailLink({
           aria-current={ariaCurrent}
         >
           {label}
-        </Link>
+        </HoverPrefetchLink>
       </BreadcrumbLink>
     );
   }

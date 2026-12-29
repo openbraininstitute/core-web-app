@@ -19,7 +19,9 @@ vi.mock('@/ui/segments/workflows/elements/workflow-details-editor', () => ({
 vi.mock('@/ui/hooks/use-workspace', () => ({
   useWorkspace: () => ({ virtualLabId: 'vlab', projectId: 'proj' }),
 }));
-vi.mock('@/features/data-grid/renderers/aggrid', () => ({ AgGridRenderer: () => null }));
+vi.mock('@/features/data-grid/renderers/aggrid/ag-grid-renderer-lazy', () => ({
+  AgGridRenderer: () => null,
+}));
 vi.mock('@/features/data-grid/react', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   DataGrid: ({

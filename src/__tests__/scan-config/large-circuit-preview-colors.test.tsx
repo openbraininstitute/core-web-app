@@ -53,6 +53,10 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
   return { ...actual, useQueryClient: () => client };
 });
 
+vi.mock('@/features/circuit-viewer/morphologies/load-circuit-cells', () => ({
+  preloadCircuitCells: () => {},
+}));
+
 vi.mock('@/features/circuit-viewer/morphologies/lazy-circuit-cells', () => ({
   LazyCircuitCells: (props: CircuitCellsProps) => {
     fixtures.rendered.push(props);

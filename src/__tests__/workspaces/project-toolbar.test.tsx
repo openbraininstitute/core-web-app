@@ -1,4 +1,6 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FlagsProvider } from '@/features/feature-flags';
@@ -26,12 +28,16 @@ vi.mock('@/ui/segments/feedbacks/feedback-modal', () => ({
   default: () => <div data-testid="feedback-modal-stub" />,
 }));
 
-function renderToolbar(flags: Record<string, boolean> = {}) {
-  render(
+const toolbar = (flags: Record<string, boolean> = {}) => (
+  <QueryClientProvider client={new QueryClient()}>
     <FlagsProvider flags={{ ...defaultFlags, ...flags }}>
       <ProjectToolbar />
     </FlagsProvider>
-  );
+  </QueryClientProvider>
+);
+
+function renderToolbar(flags: Record<string, boolean> = {}) {
+  render(toolbar(flags));
 }
 
 const tabs = () => screen.getAllByRole('link').map((link) => link.textContent);
@@ -67,6 +73,14 @@ describe('ProjectToolbar', () => {
     renderToolbar({ logbook: true });
     const current = screen.getAllByRole('link').filter((link) => link.ariaCurrent === 'page');
     expect(current).toEqual([screen.getByTestId(id)]);
+  });
+
+  it('is complete in the HTML of the server', () => {
+    const html = document.createElement('div');
+    html.innerHTML = renderToString(toolbar());
+    renderToolbar();
+    expect([...html.querySelectorAll('a')].map((link) => link.textContent)).toEqual(tabs());
+    expect(html.querySelectorAll('button')).toHaveLength(screen.getAllByRole('button').length);
   });
 
   it('opens the feedback form from its button', async () => {

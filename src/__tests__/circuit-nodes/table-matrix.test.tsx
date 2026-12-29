@@ -4,14 +4,16 @@ import { useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  KeptTablePlaceholder,
+  useKeptTableTitle,
+} from '@/features/circuit-nodes/components/kept-table';
+import {
   reportTableViewAtom,
   useReportTableView,
 } from '@/features/circuit-nodes/connectivity/report-table-view';
 import {
-  KeptTablePlaceholder,
   TableMatrixKeeper,
   TableOrMatrix,
-  useKeptTableTitle,
   useTableMatrixView,
 } from '@/features/circuit-nodes/connectivity/table-matrix';
 

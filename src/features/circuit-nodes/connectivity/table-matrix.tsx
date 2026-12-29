@@ -1,21 +1,11 @@
 'use client';
 
 import { useSetAtom } from 'jotai';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import {
-  KeptGridSlot,
-  KeptNodesGridPlaceholder,
-} from '@/features/circuit-nodes/components/kept-nodes-grid';
+import { KeptGridSlot } from '@/features/circuit-nodes/components/kept-table';
+import { MatrixKeeperContext } from '@/features/circuit-nodes/components/kept-table-context';
 import { NodesViewSelect } from '@/features/circuit-nodes/components/nodes-toolbar';
 import { PopulationSelect } from '@/features/circuit-nodes/components/population-select';
 import { connectsItself } from '@/features/circuit-nodes/connectivity/connectivity-groups';
@@ -28,7 +18,6 @@ import {
   connectivityAsset,
   useConnectivityEntries,
 } from '@/features/circuit-nodes/connectivity/use-connectivity';
-import { tablePaneTitle } from '@/features/circuit-nodes/types';
 
 import type { ReactNode } from 'react';
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
@@ -83,18 +72,8 @@ type MatrixProps = {
   headerStart?: ReactNode;
 };
 
-type KeptMatrixProps = MatrixProps & { menu: ReactNode };
-
-type MatrixKeeper = {
-  /** The box the kept matrix is drawn in, moved into whichever view gives it room. */
-  node: HTMLDivElement;
-  /** The nodes session the kept matrix is over, while it is up. */
-  session: string | null;
-  show: (session: string, props: KeptMatrixProps) => void;
-  drop: () => void;
-};
-
-const MatrixKeeperContext = createContext<MatrixKeeper | null>(null);
+/** What a view gives the kept matrix to show. */
+export type TKeptMatrixProps = MatrixProps & { menu: ReactNode };
 
 /**
  * One connectivity matrix for the report views under it, kept mounted while they come and go,
@@ -110,12 +89,12 @@ export function TableMatrixKeeper({ children }: { children: ReactNode }) {
   }, []);
   const [shown, setShown] = useState<{
     session: string;
-    props: KeptMatrixProps;
+    props: TKeptMatrixProps;
     /** The cells last given, which `props` may hold an equal array in place of. */
-    given: KeptMatrixProps['cells'];
+    given: TKeptMatrixProps['cells'];
   } | null>(null);
   const show = useCallback(
-    (session: string, props: KeptMatrixProps) =>
+    (session: string, props: TKeptMatrixProps) =>
       setShown((kept) => {
         if (kept?.session !== session) return { session, props, given: props.cells };
         // The next report's filter gives the same cells anew: the matrix groups by the array.
@@ -151,30 +130,6 @@ function sameCells(a: Uint32Array | null | undefined, b: Uint32Array | null | un
   if (!a || !b || a.length !== b.length) return false;
   for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false;
   return true;
-}
-
-/**
- * Where a report view's table goes while it is not ready: the kept matrix while that is up,
- * over `session` where it is given, else the kept nodes grid, else `fallback`.
- */
-export function KeptTablePlaceholder({
-  session,
-  fallback,
-}: {
-  session?: string;
-  fallback: ReactNode;
-}) {
-  const keeper = useContext(MatrixKeeperContext);
-  if (keeper?.session && (session === undefined || keeper.session === session)) {
-    return <KeptGridSlot node={keeper.node} />;
-  }
-  return <KeptNodesGridPlaceholder session={session} fallback={fallback} />;
-}
-
-/** The title of a loading view's table pane. */
-export function useKeptTableTitle(): string {
-  const keeper = useContext(MatrixKeeperContext);
-  return tablePaneTitle(keeper?.session ? 'connectivity' : 'nodes');
 }
 
 /**
@@ -239,7 +194,7 @@ function TableMatrix({
   pin,
   headerStart,
   menu,
-}: KeptMatrixProps) {
+}: TKeptMatrixProps) {
   const { asset, entries, isLoading, error } = useConnectivityEntries(circuit, true);
   const [chosen, setChosen] = useState<string>();
   const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null);

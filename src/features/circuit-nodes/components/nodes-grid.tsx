@@ -482,7 +482,8 @@ function buildColumnDefs({
     const isNumeric = c.kind === ColumnKindDict.Numeric;
     const useSetFilter =
       c.kind === ColumnKindDict.Categorical &&
-      (c.library?.length ?? 0) < CATEGORICAL_SET_FILTER_MAX;
+      c.library !== undefined &&
+      c.library.length < CATEGORICAL_SET_FILTER_MAX;
     const preferred = PREFERRED_WIDTH_BY_NAME.get(c.name);
     const width = preferred ?? (isNumeric ? 100 : 120);
     if (nesting && c.name === NODE_ID_COLUMN) {

@@ -385,6 +385,7 @@ struct Draws { kept: Args, seen: Args }
 @group(0) @binding(5) var<storage, read_write> kept: array<u32>;
 @group(0) @binding(6) var<storage, read_write> seen: array<u32>;
 @group(0) @binding(7) var<storage, read_write> draws: Draws;
+const INFINITE = 0x7f800000u;
 
 // 0 out of view, or hidden by more than KEEP_UM; 1 hidden by no more; 2 seen. c: its centre; r: its radius.
 fn sphereSeen(c: vec3f, r: f32) -> u32 {
@@ -420,7 +421,9 @@ fn sphereSeen(c: vec3f, r: f32) -> u32 {
   let i = id.y * n.x * 64u + id.x;
   if (i >= view.counts.w) { return; }
   if (textureLoad(cells, cellXY(i), 0).a == 0.0) { return; }
-  let v = sphereSeen(vec3f(positions[3u * i], positions[3u * i + 1u], positions[3u * i + 2u]), view.more.w);
+  let c = vec3f(positions[3u * i], positions[3u * i + 1u], positions[3u * i + 2u]);
+  if (any((bitcast<vec3u>(c) & vec3u(INFINITE)) == vec3u(INFINITE))) { return; }
+  let v = sphereSeen(c, view.more.w);
   if (v == 0u) { return; }
   kept[atomicAdd(&draws.kept.instances, 1u)] = i;
   if (v == 2u) { seen[atomicAdd(&draws.seen.instances, 1u)] = i; }

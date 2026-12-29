@@ -91,6 +91,7 @@ export function PreviewThumbnail({
   const {
     data: thumbnail,
     isLoading,
+    isPending,
     error,
   } = useQuery({
     queryKey: keyBuilder.preview(
@@ -141,10 +142,12 @@ export function PreviewThumbnail({
     enabled: inView && !!entity,
   });
 
-  const component = match({ isLoading, error, thumbnail })
-    .with({ isLoading: true }, () => (
+  const isWaiting = isLoading || (isPending && !inView);
+
+  const component = match({ isWaiting, error, thumbnail })
+    .with({ isWaiting: true }, () => (
       <Skeleton.Image
-        active
+        active={inView}
         key={`thumbnail-loader-${entity.id}`}
         className={cn('h-full! w-full! rounded-none!', loadingClassName)}
         rootClassName={cn(
@@ -166,7 +169,7 @@ export function PreviewThumbnail({
       />
     ))
     .with(
-      { isLoading: false, thumbnail: P.string.minLength(1).select() },
+      { isWaiting: false, thumbnail: P.string.minLength(1).select() },
       (thmb) =>
         customRender?.(thmb) ?? (
           <Image

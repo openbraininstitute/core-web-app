@@ -35,7 +35,7 @@ import {
   OperatorId,
 } from '@/features/data-grid/core';
 import { RowSelectionMode } from '@/features/data-grid/core/domain/schema';
-import { CircuitGridBody } from '@/features/data-grid/host/circuit-grid-body';
+import { CircuitGridBody } from '@/features/data-grid/host/circuit-grid-body-lazy';
 import {
   CIRCUIT_VIEW_FACTOR,
   CircuitRepresentationView,

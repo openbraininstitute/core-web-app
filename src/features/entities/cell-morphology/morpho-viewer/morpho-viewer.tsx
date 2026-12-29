@@ -1,6 +1,5 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 
 import { useSceneSync, useWheelHint, ViewerFrame } from '@/features/viewer-3d/viewer-frame';
@@ -24,7 +23,7 @@ interface MorphoViewerProps {
   name: string;
 }
 
-function MorphoViewerComponent({ className, swc, name }: MorphoViewerProps) {
+export function MorphoViewer({ className, swc, name }: MorphoViewerProps) {
   const refHost = useRef<HTMLDivElement | null>(null);
   const [engine, setEngine] = useState<Engine | null>(null);
   const { settings, ...actions } = useViewerSettings();
@@ -101,9 +100,3 @@ function useViewerSync(
   useEffect(() => viewer?.setWireframe(settings.wireframe), [viewer, settings.wireframe]);
   useEffect(() => viewer?.showSkeleton(settings.skeleton), [viewer, settings.skeleton]);
 }
-
-const MorphoViewer = dynamic(() => Promise.resolve(MorphoViewerComponent), {
-  ssr: false,
-});
-
-export { MorphoViewer };

@@ -7,7 +7,7 @@ import type { TAnyEntityGridDefinition } from '@/features/data-grid/bindings/ent
 import type { TSelectionScope } from '@/features/data-grid/core';
 import type { IDataGridToolbarSlots } from '@/features/data-grid/react';
 import type { WorkspaceContext } from '@/types/common';
-import type { MiniDetailView } from '@/ui/segments/mini-detail-view';
+import type { MiniDetailView } from '@/ui/segments/mini-detail-view/mini-detail-view';
 
 export const ListingSelectionType = {
   Checkbox: 'checkbox',

@@ -1,6 +1,17 @@
 import { ready } from 'h5wasm';
 
 import { type CacheBounds, deleteEntry, openEntry, writeEntry } from '@/utils/asset-cache';
+import {
+  AssetFetchError,
+  contentLength,
+  HDF5_SIGNATURE,
+  isHDF5Signature,
+  watchForStall,
+} from '@/utils/h5/download';
+import { MAX_ASSET_BYTES } from '@/utils/h5/limits';
+import { fetchRest, fetchStart, RemoteFile, type TDownloadRequest } from '@/utils/h5/remote-file';
+
+export { STALL_MS } from '@/utils/h5/download';
 
 /**
  * Download progress reported from a worker's fetch loop. `total` is null when the response
@@ -11,41 +22,8 @@ export type DownloadProgress = {
   total: number | null;
 };
 
-class AssetFetchError extends Error {
-  status: number;
-
-  constructor(status: number, message: string) {
-    super(message);
-    this.name = 'AssetFetchError';
-    this.status = status;
-  }
-}
-
 /** Throttle progress emits so a 1 GB file doesn't flood the Comlink channel. */
 const PROGRESS_BYTE_STEP = 2 * 1024 * 1024;
-
-/** The eight bytes every HDF5 file begins with. */
-const HDF5_SIGNATURE = [0x89, 0x48, 0x44, 0x46, 0x0d, 0x0a, 0x1a, 0x0a];
-
-function isHDF5Signature(head: Uint8Array): boolean {
-  return (
-    head.length === HDF5_SIGNATURE.length && HDF5_SIGNATURE.every((byte, i) => head[i] === byte)
-  );
-}
-
-/**
- * The largest asset we will pull into the WASM filesystem.
- *
- * h5wasm is a 32-bit build, so the whole heap — this file, plus every column
- * h5wasm materialises out of it while reading — shares a 4 GiB address space,
- * and MEMFS holds the file as one contiguous allocation. Past a certain size
- * the download does not fail so much as the tab dies, several layers from
- * anything that names a cause.
- *
- * A ceiling here turns that into a sentence. It is deliberately not the
- * theoretical maximum: leaving room for h5wasm's own working set is the point.
- */
-export const MAX_ASSET_BYTES = 2 * 1024 * 1024 * 1024;
 
 function formatSize(bytes: number): string {
   return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GiB`;
@@ -64,41 +42,8 @@ function tooLargeError(bytes: number, exact: boolean): AssetFetchError {
   );
 }
 
-/**
- * How long a download may go with nothing arriving before it is given up on. A connection that
- * dies mid-transfer, as a phone's hotspot can, often never says so: the read just never returns,
- * and whatever waits on it waits for good. A slow download that keeps arriving is left alone.
- */
-export const STALL_MS = 30_000;
-
-/** Aborts a download with an error saying why once `STALL_MS` pass without `alive` being called. */
-function watchForStall() {
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const alive = () => {
-    clearTimeout(timer);
-    timer = setTimeout(
-      () =>
-        controller.abort(
-          new AssetFetchError(
-            0,
-            `The download stopped: nothing arrived for ${STALL_MS / 1000} seconds`
-          )
-        ),
-      STALL_MS
-    );
-  };
-  alive();
-  return { signal: controller.signal, alive, stop: () => clearTimeout(timer) };
-}
-
 type EmscriptenFS = Awaited<typeof ready>['FS'];
 type FSStream = ReturnType<EmscriptenFS['open']>;
-
-/** The body length a response promises, or null where it doesn't say. */
-function contentLength(response: Response): number | null {
-  return Number(response.headers.get('content-length')) || null;
-}
 
 /**
  * Whether the file behind an open stream starts with HDF5's signature.
@@ -273,14 +218,12 @@ async function restoreFromCache({
  * Memory profile: peak ~chunk size + final file size in the worker; the main thread never sees
  * the bytes.
  */
-export async function fetchToFS({
-  url,
-  headers,
-  fileKey,
-  cache,
-  extension = '.h5',
-  onProgress,
-}: {
+export async function fetchToFS(asset: TAsset): Promise<{ filename: string }> {
+  const { filename } = await openInFS(asset);
+  return { filename };
+}
+
+type TAsset = {
   url: string;
   headers: Record<string, string>;
   fileKey: string;
@@ -288,7 +231,31 @@ export async function fetchToFS({
   cache: CacheBounds;
   extension?: string;
   onProgress?: (progress: DownloadProgress) => void;
-}): Promise<{ filename: string }> {
+};
+
+type TInParts = {
+  aboveBytes: number;
+  reader: string;
+  request: () => Promise<TDownloadRequest>;
+};
+
+/**
+ * Opens an HDF5 file in h5wasm's file system, from the cache when it is there.
+ *
+ * @param inParts - read a file above `aboveBytes` in parts. Left out: always download it whole
+ * @returns the `filename` for `new h5wasm.File(...)`, and `remote` for a file that is read in
+ * parts, else null
+ * @throws AssetFetchError when the download fails or the file is too large for the browser
+ */
+export async function openInFS({
+  url,
+  headers,
+  fileKey,
+  cache,
+  extension = '.h5',
+  onProgress,
+  inParts,
+}: TAsset & { inParts?: TInParts }): Promise<{ filename: string; remote: RemoteFile | null }> {
   const { FS } = await ready;
   if (!FS) throw new Error('h5wasm FS not initialized');
 
@@ -297,22 +264,38 @@ export async function fetchToFS({
   // finding one is enough on its own.
   try {
     FS.stat(filename);
-    return { filename };
+    return { filename, remote: null };
   } catch {
     /* not in FS yet */
   }
 
-  if (await restoreFromCache({ FS, cache, url, filename })) return { filename };
+  if (await restoreFromCache({ FS, cache, url, filename })) return { filename, remote: null };
+
+  const entry = inParts && RemoteFile.entryOf(cache, url, inParts.reader);
+  const restored = entry && (await RemoteFile.restore(entry, inParts.request));
+  if (restored) {
+    restored.mount(FS, filename);
+    return { filename, remote: restored };
+  }
 
   const stall = watchForStall();
   // Apart from the stall's, so that stopping the download for another reason isn't reported as a stall.
   const abort = new AbortController();
+  const signal = AbortSignal.any([stall.signal, abort.signal]);
   let stored: Promise<boolean> | null = null;
   try {
-    const fresh = await fetch(url, {
-      headers,
-      signal: AbortSignal.any([stall.signal, abort.signal]),
-    });
+    const start = entry
+      ? await fetchStart({ url, headers }, inParts.aboveBytes, signal, stall.alive)
+      : null;
+    stall.alive();
+    if (start && start.size > MAX_ASSET_BYTES) throw tooLargeError(start.size, true);
+    if (entry && start && start.size > inParts.aboveBytes) {
+      const remote = RemoteFile.begin(start, entry, inParts.request);
+      remote.mount(FS, filename);
+      return { filename, remote };
+    }
+    const fresh =
+      (start && (await fetchRest(start, signal))) ?? (await fetch(url, { headers, signal }));
     stall.alive();
     if (!fresh.ok) {
       throw new AssetFetchError(fresh.status, `Asset fetch failed (${fresh.status})`);
@@ -365,7 +348,7 @@ export async function fetchToFS({
   // first costs a second download of the whole file.
   await stored;
 
-  return { filename };
+  return { filename, remote: null };
 }
 
 /**

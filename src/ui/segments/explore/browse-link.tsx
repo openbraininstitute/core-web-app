@@ -4,7 +4,6 @@ import { PlusOutlined, WarningOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { kebabCase, snakeCase } from 'es-toolkit/compat';
 import { useAtomValue } from 'jotai';
-import Link from 'next/link';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import { match, P } from 'ts-pattern';
 
@@ -22,11 +21,13 @@ import {
   savedListingParams,
   useSavedListingFilters,
 } from '@/features/data-grid/saved-listing-filters';
+import { useWarmFirstRows } from '@/features/views/listing/hooks/use-warm-first-rows';
 import { listingInstanceId } from '@/features/views/listing/variants/scope-listing';
 import { useDefaultBreakpoint } from '@/ui/hooks/create-break-point';
 import { useTableQueryCount } from '@/ui/hooks/use-table-query-count';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
+import { HoverPrefetchLink } from '@/ui/molecules/hover-prefetch-link';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { makeSelectContributionEntityClickEvent } from '@/ui/segments/contribute/event';
 import { useDataNav } from '@/ui/segments/explore/data-nav-context';
@@ -35,7 +36,6 @@ import { keyBuilder } from '@/ui/use-query-keys/data';
 import { cn } from '@/utils/css-class';
 import { formatCount } from '@/utils/format';
 import { getWorkspaceScopeFilters } from '@/utils/workspace-scope';
-import { HydrateWrapper } from '@/wrappers/hydrate-wrapper';
 
 import type { MouseEvent, ReactNode } from 'react';
 import type { EntityCoreResponse } from '@/api/entitycore/types/shared/response';
@@ -69,6 +69,7 @@ type BrowseLinkContentProps = {
   active: boolean;
   testIdKey: string;
   onNavigate?: (event: MouseEvent<HTMLElement>) => void;
+  onIntent?: () => void;
   /** renders the row as a button: the host opens the listing itself, so there is no route to link (or prefetch) */
   asButton?: boolean;
 };
@@ -84,6 +85,7 @@ export function BrowseLinkContent({
   active,
   testIdKey,
   onNavigate,
+  onIntent,
   asButton,
 }: BrowseLinkContentProps) {
   const breakpoint = useDefaultBreakpoint();
@@ -152,15 +154,17 @@ export function BrowseLinkContent({
                 {label}
               </button>
             ) : (
-              <Link
+              <HoverPrefetchLink
                 href={{
                   pathname: href,
                   query: searchParams.toString(),
                 }}
                 className={rowClassName}
+                onlyOnHover
+                onIntent={onIntent}
               >
                 {label}
-              </Link>
+              </HoverPrefetchLink>
             )}
           </Button>
         </div>
@@ -306,6 +310,7 @@ export function BrowseLink({
   const { type, variant: variantSlug } = useParams<{ type?: string; variant?: string }>();
   const speciesSelectionMode = useAtomValue(speciesSelectionModeAtom);
   const isAllMode = speciesSelectionMode === SpeciesSelectionMode.All;
+  const warmFirstRows = useWarmFirstRows();
 
   const entity = getEntityByExtendedType({ type: extendedType });
   const href = buildDataUrl({ virtualLabId, projectId, extendedType, variant });
@@ -462,23 +467,28 @@ export function BrowseLink({
 
   if (!entity) return null;
   return (
-    <HydrateWrapper>
-      <BrowseLinkContent
-        key={`${href.replace('/', '-')}`}
-        {...{
-          extendedType,
-          href,
-          isLoading,
-          active: isActiveEntity,
-          onNavigate: nav ? () => nav.onListingChange(extendedType, variant) : onClick,
-          asButton: Boolean(nav),
-          testIdKey,
-          isUploadable: !nav && entity?.isContributable && !variant,
-          title: variant?.label ?? entity?.title,
-          legacy: entity?.legacy,
-          count: countRenderer,
-        }}
-      />
-    </HydrateWrapper>
+    <BrowseLinkContent
+      key={`${href.replace('/', '-')}`}
+      {...{
+        extendedType,
+        href,
+        isLoading,
+        active: isActiveEntity,
+        onNavigate: nav ? () => nav.onListingChange(extendedType, variant) : onClick,
+        onIntent: variant
+          ? undefined
+          : () =>
+              warmFirstRows(extendedType, {
+                mode: speciesSelectionMode,
+                brainRegionId: currentBrainRegionId,
+              }),
+        asButton: Boolean(nav),
+        testIdKey,
+        isUploadable: !nav && entity?.isContributable && !variant,
+        title: variant?.label ?? entity?.title,
+        legacy: entity?.legacy,
+        count: countRenderer,
+      }}
+    />
   );
 }

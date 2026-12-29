@@ -2,6 +2,7 @@ import React from 'react';
 
 import { cellColorsOf, pointingOut } from '@/features/circuit-viewer/morphologies/cell-colors';
 import { LazyCircuitCells } from '@/features/circuit-viewer/morphologies/lazy-circuit-cells';
+import { preloadCircuitCells } from '@/features/circuit-viewer/morphologies/load-circuit-cells';
 import { MorphologiesStatus } from '@/features/circuit-viewer/morphologies/load-status';
 import { MorphologiesLoadStatus } from '@/features/circuit-viewer/morphologies/types';
 import { useCellClick } from '@/features/circuit-viewer/morphologies/use-cell-click';
@@ -125,6 +126,8 @@ export function LargeCircuitPreview({
   });
   const subjectName = population?.name;
 
+  React.useEffect(preloadCircuitCells, []);
+
   usePublishAnchor(anchor);
 
   const handleCellClick = useCellClick(
@@ -143,9 +146,10 @@ export function LargeCircuitPreview({
   // are, so a morphology's cell is the soma of the same index.
   // By its fields: the status asked again is the same pack.
   const { size: packSize, sha256: packSha256 } = pack ?? {};
+  const complete = drawable && !somas.missing;
   const morphologiesSource = React.useMemo(
     () =>
-      wantsMorphologies && drawable && packSize !== undefined && packSha256 !== undefined
+      wantsMorphologies && complete && packSize !== undefined && packSha256 !== undefined
         ? {
             circuitId: circuit.id,
             ...somas,
@@ -153,7 +157,7 @@ export function LargeCircuitPreview({
             pack: { size: packSize, sha256: packSha256 },
           }
         : null,
-    [wantsMorphologies, drawable, circuit.id, somas, speciesRadius, packSize, packSha256]
+    [wantsMorphologies, complete, circuit.id, somas, speciesRadius, packSize, packSha256]
   );
   const morphologies = useCircuitMorphologies(morphologiesSource, () => onMorphologiesStopped?.());
   const shown =

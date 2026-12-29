@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 
 import { buildGridQuery } from '@/features/data-grid/core';
+import { useHydrated } from '@/ui/hooks/use-hydrated';
 
 import type { UseQueryOptions } from '@tanstack/react-query';
 import type {
@@ -72,10 +73,11 @@ export function useDataGrid<Row>(args: IUseDataGridArgs<Row>): IUseDataGridResul
     queryOptions,
   } = args;
 
+  const isHydrated = useHydrated();
   const state = useSyncExternalStore(
     controller.store.subscribe,
     controller.store.getSnapshot,
-    controller.store.getSnapshot
+    controller.getServerSnapshot
   );
 
   // Derive from the reactive `state`, never `controller.buildQuery()`: that reads the
@@ -133,7 +135,7 @@ export function useDataGrid<Row>(args: IUseDataGridArgs<Row>): IUseDataGridResul
     facetsUnavailable: fetchFacets
       ? facetsResult.isError && !facetsResult.data
       : result.isSuccess && !result.data?.facets,
-    loading: result.isFetching,
+    loading: isHydrated ? result.isFetching : result.isLoading,
     error: result.error,
     status: result.status,
     fetchStatus: result.fetchStatus,

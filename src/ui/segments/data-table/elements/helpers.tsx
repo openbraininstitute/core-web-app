@@ -1,8 +1,6 @@
 'use client';
 
-import { compact } from 'es-toolkit/compat';
-
-import { DEFAULT_PAGE_NUMBER, WorkspaceSection } from '@/constants';
+import { DEFAULT_PAGE_NUMBER } from '@/constants';
 import { getFieldDefinition } from '@/entity-configuration/definitions';
 import { EntityCoreFields } from '@/entity-configuration/definitions/fields-defs/enums';
 import {
@@ -28,7 +26,9 @@ import {
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { TWorkspaceScope, TWorkspaceSection } from '@/constants';
-import type { Nullable } from '@/utils/type';
+import type { TDataKeyParts } from '@/ui/segments/data-table/elements/data-key';
+
+export { makeDataKey, makeListingStateKey } from '@/ui/segments/data-table/elements/data-key';
 
 type TDefaultListingContext = TFieldApiContext;
 
@@ -70,54 +70,11 @@ export const makeDataListStateSnapshotAtomsInitialValue = (
   View: CircuitRepresentationView.Hierarchy,
 });
 
-type DataKeyParts = {
-  virtualLabId?: string;
-  projectId?: string;
-  section?: TWorkspaceSection;
-  dataType?: TExtendedEntitiesTypeDict;
-  scope?: TWorkspaceScope;
-  id?: string;
-  extra?: string | null;
-};
-
-export const makeDataKey = ({
-  virtualLabId,
-  projectId,
-  section,
-  dataType,
-  scope,
-  id,
-  extra,
-}: Partial<
-  Nullable<
-    Omit<Required<DataKeyParts>, 'scope' | 'id' | 'extra'> & {
-      scope?: TWorkspaceScope | null;
-      id?: string | null;
-      extra?: string | undefined | null;
-    }
-  >
->) => {
-  const dataKey = compact([virtualLabId, projectId, section, dataType, scope, id, extra]).join('/');
-  return { dataKey };
-};
-
-/**
- * Key a grid's browse state (filters, sort, search, page) is saved under. In Data it leaves
- * out the vlab and project, so a listing keeps its filters when the workspace changes;
- * elsewhere it is the full {@link makeDataKey}.
- */
-export const makeListingStateKey = (parts: Parameters<typeof makeDataKey>[0]) =>
-  makeDataKey(
-    parts.section === WorkspaceSection.Data
-      ? { ...parts, virtualLabId: null, projectId: null }
-      : parts
-  ).dataKey;
-
 /**
  * safely extract parts from a dataKey created by makeDataKey().
  * returns undefined for parts that were omitted.
  */
-export function extractPartsFromDataKey(dataKey: string): DataKeyParts {
+export function extractPartsFromDataKey(dataKey: string): TDataKeyParts {
   const parts = dataKey.split('/');
   const [virtualLabId, projectId, section, dataType, scope, id, extra] = [
     parts[0] ?? undefined,
