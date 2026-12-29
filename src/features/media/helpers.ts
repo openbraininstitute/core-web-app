@@ -1,4 +1,4 @@
-import { match } from 'ts-pattern';
+import { match, P } from 'ts-pattern';
 
 import {
   MEDIA_LOCAL_PATH,
@@ -50,3 +50,43 @@ export const mediaUrl = (name: TMediaName) => {
       : ((process.env.MEDIA_SOURCE as TMediaSource | undefined) ?? MediaSource.Production);
   return buildMediaUrl(name, hash, source);
 };
+
+/**
+ * URL of a file given by its local path, the form content files and the landing code store.
+ *
+ * @param path - `/media/<name>` for a file in `public/media/`, or any other path or URL.
+ * @returns `mediaUrl(<name>)` for a `/media/` path, `path` unchanged otherwise.
+ * @throws {Error} When `path` starts with `/media/` and `manifest.json` does not list its name.
+ *
+ * @example
+ * mediaPathUrl('/media/website/landing/fly-brain.jpg');
+ * // 'https://media.openbraininstitute.org/<hash>/website/landing/fly-brain.jpg'
+ * mediaPathUrl('/images/obi_logo.svg'); // '/images/obi_logo.svg'
+ */
+export const mediaPathUrl = (path: string) =>
+  path.startsWith(`${MEDIA_LOCAL_PATH}/`)
+    ? mediaUrl(path.slice(MEDIA_LOCAL_PATH.length + 1) as TMediaName)
+    : path;
+
+/**
+ * Copy of a JSON value with every string passed through {@link mediaPathUrl}.
+ *
+ * @param value - Parsed JSON, such as a content file.
+ * @returns The same shape, each `/media/<name>` string replaced by its URL.
+ * @throws {Error} When a `/media/` string names a file that `manifest.json` does not list.
+ *
+ * @example
+ * withMediaUrls({ imageURL: '/media/website/images/a.jpg', title: 'A' });
+ * // { imageURL: 'https://media.openbraininstitute.org/<hash>/website/images/a.jpg', title: 'A' }
+ */
+export function withMediaUrls<T>(value: T): T {
+  return match(value as unknown)
+    .with(P.string, mediaPathUrl)
+    .with(P.array(), (list) => list.map(withMediaUrls))
+    .with(
+      P.when((item): item is object => typeof item === 'object' && item !== null),
+      (object) =>
+        Object.fromEntries(Object.entries(object).map(([key, item]) => [key, withMediaUrls(item)]))
+    )
+    .otherwise(() => value) as T;
+}

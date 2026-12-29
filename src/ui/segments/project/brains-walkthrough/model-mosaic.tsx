@@ -43,6 +43,7 @@ export function ModelMosaic({ near = true }: { near?: boolean }) {
     <div ref={host} data-chapter-media className={styles.gallery}>
       <figure className={styles.movie}>
         <video
+          crossOrigin="anonymous"
           ref={videoRef}
           className={labs.blendedVideo}
           src={

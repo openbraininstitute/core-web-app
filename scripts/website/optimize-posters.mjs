@@ -13,19 +13,14 @@ for (const source of Object.keys(manifest)) {
     source.endsWith('/education.mp4') ? '-poster.jpg' : '.jpg'
   );
   const input = await fs.readFile(`public${poster}`);
-  const buffer = await sharp(input).webp({ quality: 90 }).toBuffer();
-  if (buffer.length >= input.length) {
-    manifest[poster] = {
-      poster: { src: poster, bytes: input.length, originalBytes: input.length },
-    };
-    continue;
-  }
+  const webp = await sharp(input).webp({ quality: 90 }).toBuffer();
+  const [buffer, extension] = webp.length < input.length ? [webp, 'webp'] : [input, 'jpg'];
   const digest = crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 12);
   const name = poster
     .split('/')
     .pop()
-    .replace(/\.jpg$/, `-${digest}.webp`);
-  const src = `/static/website-optimized/${name}`;
+    .replace(/\.jpg$/, `-${digest}.${extension}`);
+  const src = `/media/website/optimized/${name}`;
   await fs.writeFile(`public${src}`, buffer);
   manifest[poster] = { poster: { src, bytes: buffer.length, originalBytes: input.length } };
 }

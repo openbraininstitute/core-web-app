@@ -50,6 +50,7 @@ export function VirtualLabsPreview({ near = true }: { near?: boolean }) {
   return (
     <figure data-chapter-media className={labs.preview}>
       <video
+        crossOrigin="anonymous"
         ref={videoRef}
         src={near ? VIRTUAL_LABS_VIDEO.src : undefined}
         poster={VIRTUAL_LABS_VIDEO.poster}
@@ -71,6 +72,7 @@ export function ConfigurationRecording({ className }: { className?: string }) {
   const entered = useWalkthroughEntered();
   return (
     <video
+      crossOrigin="anonymous"
       src={CONFIGURATION_VIDEO.src}
       poster={CONFIGURATION_VIDEO.poster}
       autoPlay
@@ -258,6 +260,7 @@ export function StageVideo({
   const title = useVideoTitle(videoRef, video.titles);
   const film = (
     <video
+      crossOrigin="anonymous"
       ref={videoRef}
       src={near ? video.src : undefined}
       preload="none"

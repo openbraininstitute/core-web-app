@@ -1,3 +1,5 @@
+import { mediaPathUrl } from '@/features/media/helpers';
+
 /**
  * Visual renderer adapted from the user-supplied HexaTile_Export_V2.
  * Its UI, text, global layout, embedded scripts and font loaders are intentionally excluded.
@@ -97,6 +99,7 @@ export function createHexaTileRenderer(
   // pictures, each loaded once; the page and the turns point at them by index
   const layers = pictures.map((l) => {
     const img = new Image();
+    img.crossOrigin = 'anonymous';
     img.src = l.src;
     return { ...l, initialWidth: l.w ?? 1300, img, h: 0, x: 0, y: 0, tex: null };
   });
@@ -515,7 +518,8 @@ void main() {
   // all shine sequence frames in one texture array (one layer per frame)
   const seqImgs = Array.from({ length: SEQ_FRAMES }, (_, i) => {
     const img = new Image();
-    img.src = `/static/hexa-tiles/shine-${String(i).padStart(2, '0')}.png`;
+    img.crossOrigin = 'anonymous';
+    img.src = mediaPathUrl(`/media/website/hexa-tiles/shine-${String(i).padStart(2, '0')}.png`);
     return img;
   });
   let seqTex = null;

@@ -1,3 +1,5 @@
+import { mediaPathUrl } from '@/features/media/helpers';
+
 import { optimizedMedia } from './optimized-media';
 
 type LandingModel = {
@@ -19,8 +21,8 @@ type LandingModel = {
 const MODELS: readonly LandingModel[] = [
   {
     label: 'Experiment with neural circuits',
-    img: '/static/landing-v1/microcircuits.jpg?v=2',
-    video: '/static/landing-v1/microcircuits.mp4?v=2',
+    img: '/media/website/landing/microcircuits.jpg',
+    video: '/media/website/landing/microcircuits.mp4',
     originalVideo: true,
     heroBounds: { x: 0.09212, y: 0.02963, width: 0.86349, height: 0.94259 },
     zoom: 1.7,
@@ -29,9 +31,9 @@ const MODELS: readonly LandingModel[] = [
   },
   {
     label: 'Simulate whole-brain activity',
-    img: '/static/landing-v1/fly-brain.jpg',
+    img: '/media/website/landing/fly-brain.jpg',
     // a turning loop: the tile shows its frames as it plays, the picture until then
-    video: '/static/landing-v1/fly-brain.mp4',
+    video: '/media/website/landing/fly-brain.mp4',
     // small enough that the whole brain and nerve cord sit inside the hexagon, seen from any side
     zoom: 0.68,
     hero: 700,
@@ -39,10 +41,10 @@ const MODELS: readonly LandingModel[] = [
   },
   {
     label: 'Extract skeletons and spines',
-    img: '/static/landing-v1/dendrite-ride.jpg?v=3',
+    img: '/media/website/landing/dendrite-ride.jpg',
     // the learn branch's fly-through down the cell's spiniest dendrite, its mesh opaque in the fly model's blue, its
     // sections' spines each a colour of their own, there and back (a loop with no jump), stepped at half the ride's pace
-    video: '/static/landing-v1/dendrite-ride.mp4?v=3',
+    video: '/media/website/landing/dendrite-ride.mp4',
     // it fills its frame to the edges: a white fade round them
     feather: true,
     zoom: 1.15,
@@ -57,12 +59,12 @@ export const LANDING_MODELS: readonly LandingModel[] = MODELS.map((model) => ({
   img: optimizedMedia(model.img, 'poster'),
   video: model.video
     ? model.originalVideo
-      ? model.video
+      ? mediaPathUrl(model.video)
       : optimizedMedia(model.video, 'full')
     : undefined,
   preview: model.video
     ? model.originalVideo
-      ? model.video
+      ? mediaPathUrl(model.video)
       : optimizedMedia(model.video, 'preview')
     : undefined,
 }));

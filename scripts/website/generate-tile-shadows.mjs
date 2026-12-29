@@ -21,7 +21,7 @@ const sprites = await Promise.all(
     return { input, left, top: 0, size };
   })
 );
-const directory = 'public/static/landing-v1/shadows';
+const directory = 'public/media/website/landing/shadows';
 await fs.mkdir(directory, { recursive: true });
 const { data, info } = await sharp({
   create: {

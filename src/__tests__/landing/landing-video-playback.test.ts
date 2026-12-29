@@ -59,6 +59,11 @@ it('keeps the video while it is not yet playing', () => {
   expect(playback.update(0, true)).toBe(video);
 });
 
+it('loads the video with CORS so its frames can be read from the media domain', () => {
+  const playback = createLandingPlayback(models, () => {});
+  expect(playback.update(0, true)?.crossOrigin).toBe('anonymous');
+});
+
 it('draws the video once its frames have pixels', () => {
   const playback = createLandingPlayback(models, () => {});
   const video = playingVideo(playback);

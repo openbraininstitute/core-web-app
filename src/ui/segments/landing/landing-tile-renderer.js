@@ -1,3 +1,5 @@
+import { mediaPathUrl } from '@/features/media/helpers';
+
 import { landingModelsForViewport } from './landing-models';
 import { LANDING_SUBJECTS } from './landing-tile-icons';
 import { createLandingPlayback } from './landing-video-playback';
@@ -332,7 +334,7 @@ export function createLandingTileRenderer(
   // One pre-blurred atlas gives every browser the same pixels, without canvas filter support.
   const shadowAtlas = new Image();
   shadowAtlas.onload = kick;
-  shadowAtlas.src = '/static/landing-v1/shadows/tile-shadows-v1.webp';
+  shadowAtlas.src = mediaPathUrl('/media/website/landing/shadows/tile-shadows-v1.webp');
   let shadowX = 0;
   const shadowSprites = SH_LEVELS.map((b) => {
     const size = 2 * (SH_R + Math.ceil(b * 3));
@@ -414,7 +416,7 @@ export function createLandingTileRenderer(
   // rest, unseen on the small tiles near the floor and stronger the bigger and nearer the tile, up to 60% on the
   // biggest one (user: 60%). Multiplied in, so it shades the white and leaves the icons as dark as they are.
   const TILE_SHADOW = {
-    src: '/static/landing-v1/tile-shadow.png',
+    src: mediaPathUrl('/media/website/landing/tile-shadow.png'),
     max: 0.6,
     // tile radius at which it starts to show (a normal tile on the floor) and reaches `max` (the central tile)
     from: R * SMALL_K,

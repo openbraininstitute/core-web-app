@@ -1,3 +1,6 @@
+import { once } from 'es-toolkit';
+
+import { withMediaUrls } from '@/features/media/helpers';
 import { normalizePricingPlan } from '@/services/pricing/normalize-plan';
 
 import { usesSanityContent, websiteSlug } from './sources';
@@ -8,8 +11,9 @@ import type { ContentForRichText } from '@/services/sanity/types/rtf-content';
 
 /** Local content snapshots are lazy loaded on the server; the browser does not receive the whole website. */
 type PageContent = { hero: ContentForHero; content: ContentForRichText };
-const pages = async () =>
-  (await import('./pages.json')).default as unknown as Record<string, PageContent>;
+const pages = once(async () =>
+  withMediaUrls((await import('./pages.json')).default as unknown as Record<string, PageContent>)
+);
 
 export async function getHeroContent(slug: string): Promise<ContentForHero> {
   if (usesSanityContent(slug))
@@ -55,9 +59,9 @@ interface WidgetContent {
   >;
   emails: Record<EmailType, ContentForEmail | null>;
 }
-async function widgets(): Promise<WidgetContent> {
-  return (await import('./widgets.json')).default as unknown as WidgetContent;
-}
+const widgets = once(async () =>
+  withMediaUrls((await import('./widgets.json')).default as unknown as WidgetContent)
+);
 
 export async function getMissionDownload() {
   return (await widgets()).getMissionDownload;
@@ -104,7 +108,7 @@ export async function getFeaturesContent(): Promise<
     ReturnType<typeof import('@/services/sanity/api/get-features-content').getFeaturesContent>
   >
 > {
-  return (await import('./features.json')).default;
+  return withMediaUrls((await import('./features.json')).default);
 }
 export async function getSinglePrices(): Promise<
   Awaited<ReturnType<typeof import('@/services/sanity/api/get-single-prices').getSinglePrices>>
@@ -122,6 +126,6 @@ export async function getPricingContent(): Promise<
   return (await import('./pricing.json')).default.plans.map(normalizePricingPlan);
 }
 export async function getLocalMetadata(slug: string) {
-  const metadata = (await import('./metadata.json')).default;
+  const metadata = withMediaUrls((await import('./metadata.json')).default);
   return metadata[websiteSlug(slug) as keyof typeof metadata] ?? null;
 }

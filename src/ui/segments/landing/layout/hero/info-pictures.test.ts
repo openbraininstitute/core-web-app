@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-
 import { expect, it } from 'vitest';
 
 import { INFO_PICTURES, pagePicture } from './info-pictures';
@@ -27,8 +25,7 @@ it('rotates through the latest batch alone, with no earlier versions', () => {
   expect(INFO_PICTURES).toHaveLength(9);
   expect(new Set(INFO_PICTURES.map(({ src }) => src)).size).toBe(9);
   for (const picture of INFO_PICTURES) {
-    expect(picture.src).toMatch(/^\/static\/hexa-tiles\/info\/.+-v2-[0-9a-f]{12}\.webp$/);
-    expect(existsSync(`public${picture.src}`)).toBe(true);
+    expect(picture.src).toMatch(/\/website\/hexa-tiles\/info\/.+-v2-[0-9a-f]{12}\.webp$/);
     expect(picture.full).toBe(true);
   }
   const order = randomTileImageOrder(0, () => 0.5, INFO_PICTURES.length);
