@@ -26,12 +26,14 @@ const defaultStepFrequencies = { start: 5, stop: 20, step: 3 };
 
 export function FrequencyFormItem({
   index,
+  configId,
   formName,
   onChange,
   simIndexWithVariableFrequency,
   sessionId,
 }: {
   index: number;
+  configId: string;
   formName: string;
   simIndexWithVariableFrequency: number;
   sessionId: string;
@@ -40,7 +42,7 @@ export function FrequencyFormItem({
   const breakpoint = useDefaultBreakpoint();
   const frequencyKey = getSessionKey(
     FREQUENCY_INPUT_CONFIGURATION_SESSION_KEY,
-    `${sessionId}_${index}`
+    `${sessionId}_${configId}`
   );
   const [frequencyConfig, setFrequencyConfig] = useAtom(
     FrequencyInputConfigurationAtomFamily(frequencyKey)

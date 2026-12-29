@@ -4,9 +4,6 @@
  * loads an existing campaign when `origin` is on the URL (or passed in)
  *
  * plug in a `resolve` function per workflow (simulate, extract, build, ...)
- * `shouldRenderScanConfig` tells when it's OK to show the editor
- * - no campaign id → show it (fresh config)
- * - campaign id → wait until we've got `config.form`
  */
 
 import { useQuery } from '@tanstack/react-query';
@@ -68,7 +65,6 @@ export type UseScanConfigOriginCampaignParams<T extends CampaignWithFormConfig> 
  *
  * @returns
  * - `initialConfig`, `config.form` from the campaign, pass into `useScanConfiguration`
- * - `shouldRenderScanConfig`, false while loading an existing campaign that has no form yet
  */
 export function useScanConfigOriginCampaign<T extends CampaignWithFormConfig>({
   origin,
@@ -92,13 +88,11 @@ export function useScanConfigOriginCampaign<T extends CampaignWithFormConfig>({
     () => originCampaignForm(data?.config, campaign),
     [data?.config, campaign]
   );
-  const shouldRenderScanConfig = !origin || (!isLoading && Boolean(initialConfig));
 
   return {
     campaignData: data,
     initialConfig,
     error,
     isLoading,
-    shouldRenderScanConfig,
   };
 }

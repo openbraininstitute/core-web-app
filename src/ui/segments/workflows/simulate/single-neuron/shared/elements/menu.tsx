@@ -195,6 +195,7 @@ export function Menu({ sessionId, simulationType, modelId, memodelId }: Props) {
   const warnStimulationProtocol = {
     ...fieldErrors(StimulationConfigurationSchema.safeParse(stimulationConfiguration)),
     ...fieldErrors(AmperageStateSchema.safeParse(amperageConfiguration)),
+    ...(amperageConfiguration.error && { computed: [amperageConfiguration.error] }),
   };
 
   const warnSynaptome =

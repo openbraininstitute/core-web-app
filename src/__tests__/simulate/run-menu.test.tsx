@@ -4,10 +4,12 @@ import { createStore, Provider } from 'jotai';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  AMPERAGE_CONFIGURATION_SESSION_KEY,
   OVERVIEW_CONFIGURATION_SESSION_KEY,
   SYNAPTIC_INPUTS_CONFIGURATION_SESSION_KEY,
 } from '@/ui/segments/workflows/simulate/single-neuron/shared/constant';
 import {
+  AmperageStateAtomFamily,
   OverviewConfigurationAtomFamily,
   SynaptomeConfigurationAtomFamily,
 } from '@/ui/segments/workflows/simulate/single-neuron/shared/context';
@@ -71,5 +73,14 @@ describe('the run button of a synaptome simulation', () => {
 
   it('is disabled while a frequency range is invalid', () => {
     expect(runButton([])).toBeDisabled();
+  });
+
+  it('is disabled while the amperages have an error', () => {
+    const amperages = AmperageStateAtomFamily(
+      getSessionKey(AMPERAGE_CONFIGURATION_SESSION_KEY, SESSION)
+    );
+    store.set(amperages, { ...store.get(amperages), error: 'too many amperages' });
+
+    expect(runButton(20)).toBeDisabled();
   });
 });

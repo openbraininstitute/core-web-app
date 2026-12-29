@@ -299,6 +299,7 @@ export function SynapticInputItem({
           <ConfigInputList index={index} formName={formName} onChange={onChange} />
           <FrequencyFormItem
             index={index}
+            configId={currentConfigId}
             formName={formName}
             onChange={onChange}
             simIndexWithVariableFrequency={synapseWithFrequencyStep}

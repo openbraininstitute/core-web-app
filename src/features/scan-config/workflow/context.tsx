@@ -2,7 +2,11 @@
 
 import { createContext, useContext, useMemo } from 'react';
 
-import { parseScanConfigMode, ScanConfigModeSearchParam } from '@/features/scan-config/helpers';
+import {
+  parseScanConfigMode,
+  ScanConfigCampaignOriginActionDict,
+  ScanConfigModeSearchParam,
+} from '@/features/scan-config/helpers';
 import { ScanConfigWorkflowEntityProvider } from '@/features/scan-config/workflow/entity-provider';
 import {
   ScanConfigEntitySourceMode,
@@ -20,10 +24,12 @@ function resolveWorkflowStatus({
   entity,
   campaign,
   needsSelection,
+  isDuplicate,
 }: {
   entity: TResolvedScanConfigEntity;
   campaign: TScanConfigWorkflowContextValue['campaign'];
   needsSelection: boolean;
+  isDuplicate: boolean;
 }): TScanConfigWorkflowStatus {
   if (campaign.error) {
     return ScanConfigWorkflowStatus.Blocked;
@@ -35,13 +41,13 @@ function resolveWorkflowStatus({
     return ScanConfigWorkflowStatus.Blocked;
   }
 
-  // resume URL had a campaign id, but it has no config to open → 404 (not a blank pending screen).
-  if (campaign.origin && !campaign.isLoading && !campaign.initialConfig) {
-    return ScanConfigWorkflowStatus.Blocked;
+  if (campaign.isLoading) {
+    return ScanConfigWorkflowStatus.Pending;
   }
 
-  if (!campaign.shouldRender) {
-    return ScanConfigWorkflowStatus.Pending;
+  // resume URL had a campaign id, but resolve returned nothing, or no config to duplicate → 404.
+  if (campaign.origin && !(isDuplicate ? campaign.initialConfig : campaign.campaignData)) {
+    return ScanConfigWorkflowStatus.Blocked;
   }
 
   return ScanConfigWorkflowStatus.Ready;
@@ -64,12 +70,13 @@ function ScanConfigWorkflowContextValueProvider({
   const needsSelection =
     definition.entity.mode === ScanConfigEntitySourceMode.Session &&
     !definition.entity.picksEntitiesInEditor;
-  const status = resolveWorkflowStatus({ entity, campaign, needsSelection });
-
   // the configure route is shared by view and duplicate actions; the duplicate flow flags
   // itself with `?mode=duplicate`, which overrides the definition's default action so the
   // editor opens editable instead of the read-only campaign view
   const modeOverride = parseScanConfigMode(searchParams[ScanConfigModeSearchParam]);
+  const isDuplicate = modeOverride === ScanConfigCampaignOriginActionDict.Duplicate;
+  const status = resolveWorkflowStatus({ entity, campaign, needsSelection, isDuplicate });
+  const isMissingConfig = Boolean(campaign.origin) && !campaign.initialConfig;
 
   const value = useMemo<TScanConfigWorkflowContextValue>(
     () => ({
@@ -82,9 +89,10 @@ function ScanConfigWorkflowContextValueProvider({
       editor: {
         ...(definition.editor ?? {}),
         ...(modeOverride ? { campaignOriginAction: modeOverride } : {}),
+        ...(isMissingConfig ? { readOnly: true } : {}),
       },
     }),
-    [campaign, definition, entity, modeOverride, scanConfig, status, workspace]
+    [campaign, definition, entity, isMissingConfig, modeOverride, scanConfig, status, workspace]
   );
 
   return (

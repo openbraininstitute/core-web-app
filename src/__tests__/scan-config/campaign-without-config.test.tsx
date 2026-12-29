@@ -3,6 +3,10 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  ScanConfigCampaignOriginActionDict,
+  ScanConfigModeSearchParam,
+} from '@/features/scan-config/helpers';
+import {
   ScanConfigWorkflowProvider,
   useScanConfigWorkflow,
 } from '@/features/scan-config/workflow/context';
@@ -20,9 +24,17 @@ vi.mock('@/features/scan-config/workflow/entity-provider', () => ({
     children({}),
 }));
 
-const Status = () => <p>{useScanConfigWorkflow().status}</p>;
+function Status() {
+  const { status, editor } = useScanConfigWorkflow();
+  return (
+    <>
+      <p>{status}</p>
+      <p>{editor.readOnly ? 'read-only' : 'editable'}</p>
+    </>
+  );
+}
 
-const open = (config: object | null) =>
+const open = (config: object | null, mode?: string) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ScanConfigWorkflowProvider
@@ -35,7 +47,7 @@ const open = (config: object | null) =>
         scanConfig={{} as TProps['scanConfig']}
         workspace={{ virtualLabId: 'lab', projectId: 'project' }}
         routeParams={{}}
-        searchParams={{ origin: 'campaign' }}
+        searchParams={{ origin: 'campaign', [ScanConfigModeSearchParam]: mode }}
       >
         <Status />
       </ScanConfigWorkflowProvider>
@@ -48,10 +60,18 @@ describe('the editor opened from a campaign', () => {
 
     expect(screen.getByText(ScanConfigWorkflowStatus.Pending)).toBeInTheDocument();
     expect(await screen.findByText(ScanConfigWorkflowStatus.Ready)).toBeInTheDocument();
+    expect(screen.getByText('editable')).toBeInTheDocument();
   });
 
-  it('is blocked, not left waiting, when the campaign has no config', async () => {
+  it('opens read-only when the campaign has no config', async () => {
     open(null);
+
+    expect(await screen.findByText(ScanConfigWorkflowStatus.Ready)).toBeInTheDocument();
+    expect(screen.getByText('read-only')).toBeInTheDocument();
+  });
+
+  it('is blocked when there is no config to duplicate', async () => {
+    open(null, ScanConfigCampaignOriginActionDict.Duplicate);
 
     expect(await screen.findByText(ScanConfigWorkflowStatus.Blocked)).toBeInTheDocument();
   });

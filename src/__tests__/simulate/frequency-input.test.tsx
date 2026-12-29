@@ -21,6 +21,7 @@ const ui = (varyingInput: number) => (
     <Form>
       <FrequencyFormItem
         index={INDEX}
+        configId="config"
         formName="synapses"
         sessionId={`frequency-${sessions}`}
         simIndexWithVariableFrequency={varyingInput}
