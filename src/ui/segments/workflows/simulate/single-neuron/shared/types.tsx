@@ -269,6 +269,15 @@ export type SynapseConfiguration = z.infer<typeof SynapseConfigSchema>;
 export const SynapseConfigurationArraySchema = z.array(SynapseConfigSchema);
 export type SynapseConfigurationArray = z.infer<typeof SynapseConfigurationArraySchema>;
 
+const INVALID_FREQUENCY_RANGE = 'Start frequency must be less than stop frequency';
+
+export const RunnableSynapseConfigurationArraySchema = z.array(
+  SynapseConfigSchema.refine(({ frequency }) => !Array.isArray(frequency) || frequency.length > 0, {
+    path: ['frequency'],
+    error: INVALID_FREQUENCY_RANGE,
+  })
+);
+
 export type AmperageStateType = {
   protocol: TStimulusModuleValue;
   start: number;
@@ -324,22 +333,17 @@ export const FrequencyInputBaseSchema = z.object({
     .nullable(),
 });
 
-const INVALID_FREQUENCY_RANGE = 'Start frequency must be less than stop frequency';
+export const FrequencyInputConfigSchema = FrequencyInputBaseSchema.extend({
+  stepFrequencyState: FrequencyInputBaseSchema.shape.stepFrequencyState.refine(
+    (value) => value === null || value.start < value.stop,
+    {
+      path: ['stepFrequencyState', 'start'],
+      error: INVALID_FREQUENCY_RANGE,
+    }
+  ),
+});
 
-export const FrequencyInputConfigSchema = FrequencyInputBaseSchema.refine(
-  ({ stepFrequencyState: steps }) => steps === null || steps.start < steps.stop,
-  { path: ['stepFrequencyState', 'start'], error: INVALID_FREQUENCY_RANGE }
-);
-
-export type FrequencyInputConfig = z.infer<typeof FrequencyInputBaseSchema>;
-
-/** The synaptic inputs a simulation can run with: an empty frequency list stands for an invalid range. */
-export const RunnableSynapseConfigurationArraySchema = z.array(
-  SynapseConfigSchema.refine(({ frequency }) => !Array.isArray(frequency) || frequency.length > 0, {
-    path: ['frequency'],
-    error: INVALID_FREQUENCY_RANGE,
-  })
-);
+export type FrequencyInputConfig = z.infer<typeof FrequencyInputConfigSchema>;
 
 // Base amperage schema without refinements
 export const AmperageBaseSchema = z.object({
