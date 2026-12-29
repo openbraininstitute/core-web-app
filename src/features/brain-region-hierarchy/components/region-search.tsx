@@ -1,16 +1,12 @@
 'use client';
 
-import { LoadingOutlined, SearchOutlined } from '@ant-design/icons';
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { match, P } from 'ts-pattern';
 
-import {
-  CONTROL_TITLE,
-  CONTROL_VALUE,
-  GLASS_PANEL,
-  WHOLE_BRAIN_COLOR,
-} from '@/features/brain-atlas-viewer/constants';
+import { GLASS_PANEL, WHOLE_BRAIN_COLOR } from '@/features/brain-atlas-viewer/constants';
+import { RegionField } from '@/features/brain-region-hierarchy/components/region-field';
 import { RegionTree } from '@/features/brain-region-hierarchy/components/region-tree';
+import { TreePlace, type TTreePlace } from '@/features/brain-region-hierarchy/constants';
 import { normalizeBrainRegionName } from '@/features/brain-region-hierarchy/helpers';
 import { useRegionPreview } from '@/features/brain-region-hierarchy/hooks/use-region-preview';
 import {
@@ -20,22 +16,14 @@ import {
   regionsShown,
   searchRegions,
 } from '@/features/brain-region-hierarchy/region-tree';
-import { Input } from '@/ui/molecules/input';
 import { Popover, PopoverAnchor, PopoverContent } from '@/ui/molecules/popover';
 import { cn } from '@/utils/css-class';
 
 import type { KeyboardEvent } from 'react';
 import type { ITreeRegion } from '@/features/brain-region-hierarchy/types';
 
-const FOCUS_KEY = '/';
-const TITLE = 'Brain region';
-const PLACEHOLDER = 'Find a brain region';
 const VIEW_EDGE = { top: 12, right: 12, bottom: 24, left: 12 };
 const WHOLE_BRAIN = 'Whole brain';
-
-const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
 const rowOf = (treeId: string, regionId: string) =>
   document.getElementById(regionRowId(treeId, regionId))?.querySelector('[data-row]');
@@ -46,9 +34,9 @@ interface IRegionSearchProps {
   selectedId?: string;
   onChoose: (regionId: string) => void;
   onPreview?: (regionId: string | null) => void;
+  onOpenChange?: (isOpen: boolean) => void;
   isTravelling?: boolean;
-  /** The tree stays open under the box, in place of a panel that floats. */
-  isInline?: boolean;
+  place?: TTreePlace;
   className?: string;
   panelClassName?: string;
 }
@@ -59,14 +47,17 @@ export function RegionSearch({
   selectedId,
   onChoose,
   onPreview,
+  onOpenChange,
   isTravelling = false,
-  isInline = false,
+  place = TreePlace.Panel,
   className,
   panelClassName,
 }: IRegionSearchProps) {
+  const isInline = place === TreePlace.Always;
+  const isUnfolding = place === TreePlace.Unfolded;
   const treeId = useId();
-  const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const unfoldedRef = useRef<HTMLDivElement>(null);
   const [typed, setTyped] = useState<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
   const [steppedId, setSteppedId] = useState<string | null>(null);
@@ -112,23 +103,21 @@ export function RegionSearch({
   useEffect(() => {
     if (!isListed) return;
     const topId = (found ? found.best : !isCleared && selectedId) || root.id;
-    const frame = requestAnimationFrame(() => {
-      rowOf(treeId, topId)?.scrollIntoView({ block: 'center' });
-    });
-    return () => cancelAnimationFrame(frame);
+    const center = () => rowOf(treeId, topId)?.scrollIntoView({ block: 'center' });
+    const frame = requestAnimationFrame(center);
+    const growing = new ResizeObserver(center);
+    if (unfoldedRef.current) growing.observe(unfoldedRef.current);
+    return () => {
+      cancelAnimationFrame(frame);
+      growing.disconnect();
+    };
   }, [isListed, found, isCleared, selectedId, root.id, treeId]);
 
+  const latestOpenChange = useRef(onOpenChange);
   useEffect(() => {
-    if (isInline) return;
-    const focusSearch = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== FOCUS_KEY || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (isTyping(event.target)) return;
-      event.preventDefault();
-      inputRef.current?.focus();
-    };
-    window.addEventListener('keydown', focusSearch);
-    return () => window.removeEventListener('keydown', focusSearch);
-  }, [isInline]);
+    latestOpenChange.current = onOpenChange;
+  });
+  useEffect(() => () => latestOpenChange.current?.(false), []);
 
   const startOver = () => {
     setTyped(null);
@@ -139,15 +128,20 @@ export function RegionSearch({
   const leave = () => {
     stopPreview();
     onPreview?.(null);
+    onOpenChange?.(false);
     setIsFocused(false);
     startOver();
+  };
+
+  const close = () => {
+    leave();
+    inputRef.current?.blur();
   };
 
   const choose = (regionId?: string) => {
     if (!regionId) return;
     onChoose(regionId);
-    leave();
-    inputRef.current?.blur();
+    close();
   };
 
   const toggle = (regionId: string) => {
@@ -187,76 +181,35 @@ export function RegionSearch({
           startOver();
           return;
         }
-        leave();
-        inputRef.current?.blur();
+        close();
       })
       .otherwise(() => undefined);
   };
 
   const box = (
-    <label
-      htmlFor={inputId}
-      onMouseDown={(event) => {
-        if (event.target !== inputRef.current) event.preventDefault();
+    <RegionField
+      inputRef={inputRef}
+      treeId={treeId}
+      activeRowId={isListed && activeId && !isMissing ? regionRowId(treeId, activeId) : undefined}
+      value={isInline ? text : (typed ?? selectedName)}
+      place={place}
+      isInUse={isFocused}
+      isListed={isListed}
+      isTravelling={isTravelling}
+      className={className}
+      onType={(value) => {
+        setTyped(value);
+        setSteppedId(null);
+        setFlipped(new Set());
       }}
-      className={cn(
-        'flex cursor-text items-center gap-2.5 rounded-full border border-(--brain-ink)/20 bg-(--brain-pane)/80 pr-3.5 pl-4 text-(--brain-ink) backdrop-blur-md transition-[border-color,box-shadow]',
-        'not-focus-within:hover:border-(--brain-ink)/40 focus-within:border-(--brain-accent) focus-within:ring-1 focus-within:ring-(--brain-accent)/40',
-        isInline ? 'h-10 shrink-0' : cn('h-12.5', className)
-      )}
-    >
-      <span className="flex min-w-0 flex-1 flex-col">
-        {!isInline && <span className={CONTROL_TITLE}>{TITLE}</span>}
-        <Input
-          ref={inputRef}
-          id={inputId}
-          type="text"
-          role="combobox"
-          value={isInline ? text : (typed ?? selectedName)}
-          placeholder={PLACEHOLDER}
-          aria-label={isInline ? PLACEHOLDER : undefined}
-          aria-haspopup="tree"
-          aria-expanded={isListed}
-          aria-controls={treeId}
-          aria-autocomplete="list"
-          aria-activedescendant={
-            isListed && activeId && !isMissing ? regionRowId(treeId, activeId) : undefined
-          }
-          autoComplete="off"
-          spellCheck={false}
-          data-testid="brain-region-search-input"
-          className={cn(
-            'h-5 rounded-none border-0 p-0 text-ellipsis text-(--brain-ink) shadow-none placeholder:font-normal placeholder:text-(--brain-ink)/70 focus-visible:ring-0',
-            isInline ? 'text-sm' : cn(CONTROL_VALUE, 'md:text-base')
-          )}
-          onChange={(event) => {
-            setTyped(event.target.value);
-            setSteppedId(null);
-            setFlipped(new Set());
-          }}
-          onFocus={({ target }) => {
-            setIsFocused(true);
-            requestAnimationFrame(() => target.select());
-          }}
-          onBlur={isInline ? undefined : leave}
-          onKeyDown={onKeyDown}
-        />
-      </span>
-      {!isInline && !isFocused && (
-        <kbd
-          aria-hidden
-          className="hidden h-5 items-center rounded border border-(--brain-ink)/25 px-1.5 text-xs text-(--brain-ink)/60 lg:flex"
-        >
-          {FOCUS_KEY}
-        </kbd>
-      )}
-      <span
-        aria-hidden
-        className={cn('flex items-center text-(--brain-ink)/70', isInline && 'order-first')}
-      >
-        {isTravelling ? <LoadingOutlined spin /> : <SearchOutlined />}
-      </span>
-    </label>
+      onFocus={() => {
+        setIsFocused(true);
+        onOpenChange?.(true);
+      }}
+      onBlur={isInline ? undefined : leave}
+      onKeyDown={onKeyDown}
+      onClose={close}
+    />
   );
 
   const list = isMissing ? (
@@ -285,6 +238,28 @@ export function RegionSearch({
         {box}
         <div className="secondary-scrollbar min-h-0 flex-1 overflow-y-auto px-1 pb-2">{list}</div>
       </search>
+    );
+  }
+
+  if (isUnfolding) {
+    return (
+      <>
+        {box}
+        {isFocused && (
+          <div
+            ref={unfoldedRef}
+            data-testid="brain-region-search-panel"
+            onMouseDown={(event) => event.preventDefault()}
+            className={cn(
+              'quiet-scrollbar min-h-0 grow basis-0 overflow-y-auto overscroll-contain px-2 pt-1 pb-5 text-(--brain-ink)',
+              'transition-[opacity,translate] duration-300 ease-out-expo starting:-translate-y-2 starting:opacity-0 motion-reduce:transition-none',
+              panelClassName
+            )}
+          >
+            {list}
+          </div>
+        )}
+      </>
     );
   }
 

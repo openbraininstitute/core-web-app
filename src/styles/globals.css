@@ -487,6 +487,20 @@
   }
 }
 
+/* its bar shows only under the pointer; the fading edge tells that there is more */
+@utility quiet-scrollbar {
+  @apply secondary-scrollbar;
+  mask-image: linear-gradient(black calc(100% - 1.5rem), transparent);
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &:not(:hover)::-webkit-scrollbar-thumb {
+    background: transparent;
+  }
+}
+
 /* AG Grid draws its scroll bars in these viewports */
 .ag-body-horizontal-scroll-viewport,
 .ag-body-vertical-scroll-viewport {

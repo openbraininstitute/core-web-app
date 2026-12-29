@@ -157,7 +157,7 @@ export function EntityLinkCount() {
       <div
         id="data-type-items-container"
         data-testid="data-type-items-container"
-        className="secondary-scrollbar mt-2 -mr-2 flex min-h-0 flex-1 flex-col items-center gap-2 overflow-x-hidden overflow-y-auto py-1 pr-0.5 [scrollbar-gutter:stable]"
+        className="quiet-scrollbar mt-2 -mr-2 flex min-h-0 flex-1 flex-col items-center gap-2 overflow-x-hidden overflow-y-auto pt-1 pr-0.5 pb-5 [scrollbar-gutter:stable]"
       >
         {content}
       </div>

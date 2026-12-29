@@ -5,6 +5,7 @@ import { BACKGROUNDS, BrainBackground } from '@/features/brain-atlas-viewer/cons
 import { useRegionValues } from '@/features/brain-atlas-viewer/hooks/use-region-values';
 import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
 import { RegionSearch } from '@/features/brain-region-hierarchy/components/region-search';
+import { TreePlace } from '@/features/brain-region-hierarchy/constants';
 import { useBrainRegionRootHierarchyQuery } from '@/features/brain-region-hierarchy/context';
 import { useWorkspaceHierarchyRegistry } from '@/features/brain-region-hierarchy/hooks';
 import { useHierarchyRuntimeMetadataQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
@@ -14,17 +15,20 @@ import { PanelStatus } from '@/ui/molecules/panel-state/constants';
 import { Skeleton } from '@/ui/molecules/skeleton';
 import { cn } from '@/utils/css-class';
 
+import type { ComponentProps } from 'react';
 import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brain-region';
 
 const SURFACE = BACKGROUNDS[BrainBackground.Glass].surface;
 
 export function BrainRegionHierarchy({
   onChoose,
-  isFloating = false,
-}: {
+  onPreview,
+  onOpenChange,
+  isUnfolding = false,
+}: Pick<ComponentProps<typeof RegionSearch>, 'onPreview' | 'onOpenChange'> & {
   onChoose?: (region: IBrainRegionHierarchy) => void;
-  /** A field named after the region, which opens the tree over the page. */
-  isFloating?: boolean;
+  /** A field named after the region, with the tree under it while in use. */
+  isUnfolding?: boolean;
 }) {
   const {
     result: { root, options, workspaceHierarchyId },
@@ -40,8 +44,8 @@ export function BrainRegionHierarchy({
   });
   const retry = useRetryFailedQueries();
 
-  if (isFloating && loading) return <Skeleton className="h-12.5 w-full rounded-full" />;
-  if (isFloating && !tree?.children.length) return null;
+  if (isUnfolding && loading) return <Skeleton className="h-12.5 w-full rounded-full" />;
+  if (isUnfolding && !tree?.children.length) return null;
 
   if (loading) {
     return (
@@ -81,9 +85,11 @@ export function BrainRegionHierarchy({
       shapeless={shapeless}
       selectedId={selectedBrainRegion?.id}
       onChoose={choose}
-      isInline={!isFloating}
-      className={cn(SURFACE, isFloating && 'bg-white not-focus-within:hover:bg-gray-100')}
+      onPreview={onPreview}
+      onOpenChange={onOpenChange}
+      place={isUnfolding ? TreePlace.Unfolded : TreePlace.Always}
       panelClassName={SURFACE}
+      className={cn(SURFACE, isUnfolding && 'shrink-0 bg-white not-focus-within:hover:bg-gray-100')}
     />
   );
 }

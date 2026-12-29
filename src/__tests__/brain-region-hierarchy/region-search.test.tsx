@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RegionSearch } from '@/features/brain-region-hierarchy/components/region-search';
+import { TreePlace } from '@/features/brain-region-hierarchy/constants';
 
 import type { ITreeRegion } from '@/features/brain-region-hierarchy/types';
 
@@ -157,5 +158,79 @@ describe('RegionSearch', () => {
     expect(box()).toHaveValue('Temporal lobe');
     expect(spies.onPreview).toHaveBeenLastCalledWith(null);
     expect(spies.onChoose).not.toHaveBeenCalled();
+  });
+});
+
+describe('RegionSearch unfolding under its field', () => {
+  const onOpenChange = vi.fn();
+  const show = () =>
+    render(
+      <RegionSearch
+        tree={root}
+        shapeless={new Set()}
+        selectedId="TL"
+        place={TreePlace.Unfolded}
+        onOpenChange={onOpenChange}
+        {...spies}
+      />
+    );
+
+  beforeEach(() => {
+    onOpenChange.mockClear();
+    spies.onChoose.mockClear();
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('unfolds on focus, and folds again once a region is chosen', () => {
+    show();
+    expect(screen.queryByRole('tree')).not.toBeInTheDocument();
+    act(() => box().focus());
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    fireEvent.click(within(screen.getByRole('tree')).getByText('Thalamus'));
+    expect(spies.onChoose).toHaveBeenCalledWith('TH');
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(screen.queryByRole('tree')).not.toBeInTheDocument();
+  });
+
+  it('folds with its close button, choosing nothing', () => {
+    show();
+    act(() => box().focus());
+    fireEvent.click(screen.getByRole('button', { name: 'Close the brain regions' }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(spies.onChoose).not.toHaveBeenCalled();
+    expect(box()).toHaveValue('Temporal lobe');
+  });
+
+  it('says it is closed when it goes away while open', () => {
+    const { unmount } = show();
+    act(() => box().focus());
+    unmount();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe.each(Object.values(TreePlace))('RegionSearch with its tree in place "%s"', (place) => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+    render(
+      <RegionSearch
+        tree={root}
+        shapeless={new Set()}
+        selectedId="TL"
+        place={place}
+        onChoose={vi.fn()}
+      />
+    );
+  });
+
+  it('lets a click into its text box', () => {
+    const isAllowed = fireEvent.mouseDown(screen.getByRole('combobox'));
+    expect(isAllowed).toBe(true);
+  });
+
+  it.runIf(place !== TreePlace.Always)('takes the focus on "/"', () => {
+    fireEvent.keyDown(document.body, { key: '/' });
+    expect(box()).toHaveFocus();
+    expect(screen.getByRole('tree')).toBeInTheDocument();
   });
 });

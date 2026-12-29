@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import { DATA_PANEL_MAX_HEIGHT } from '@/constants';
 import { PaneSideResizeHandle, ShutPaneBar } from '@/features/circuit-viewer/pane-resize-handle';
 import { Card } from '@/ui/molecules/card';
@@ -19,6 +21,7 @@ type TProps = {
 
 export function DefaultContent({ children, menu, gridRef }: TProps) {
   const { mdv, setMdv } = useMiniDetailView();
+  const [isChoosingRegion, setIsChoosingRegion] = useState(false);
 
   useSelectEntityClickEvent((ev) => {
     setMdv(ev.detail.display);
@@ -48,7 +51,10 @@ export function DefaultContent({ children, menu, gridRef }: TProps) {
             borderless
             className="h-full w-full gap-0 py-0 shadow-none px-0"
           >
-            <EntityLeftMenu />
+            <EntityLeftMenu
+              isChoosingRegion={isChoosingRegion}
+              onChoosingRegionChange={setIsChoosingRegion}
+            />
           </Card>
         </div>
       )}
@@ -58,7 +64,10 @@ export function DefaultContent({ children, menu, gridRef }: TProps) {
           role="presentation"
           data-testid="data-menu-edge"
           onDoubleClick={menu.reset}
-          className={cn('relative z-20 -ml-2 w-0 [grid-area:body]', { hidden: mdv })}
+          className={cn('relative z-20 -ml-2 w-0 [grid-area:body]', {
+            hidden: mdv,
+            invisible: isChoosingRegion,
+          })}
         >
           <PaneSideResizeHandle
             containerRef={gridRef}

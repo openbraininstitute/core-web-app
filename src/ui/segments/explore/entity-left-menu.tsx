@@ -50,22 +50,41 @@ function MenuWithRegions() {
   );
 }
 
-function DataMenu() {
+type TMenuProps = {
+  isChoosingRegion?: boolean;
+  onChoosingRegionChange?: (isChoosing: boolean) => void;
+};
+
+function DataMenu({ isChoosingRegion = false, onChoosingRegionChange }: TMenuProps) {
   const isTableShowing = !!getEntityTypeFromUrlOnEntityScope(usePathname());
   return (
     <>
       {isTableShowing ? (
-        <MiniAtlas>{(inCard) => <SpeciesBanner classNames={inCard ? IN_CARD : ALONE} />}</MiniAtlas>
+        <MiniAtlas
+          isChoosingRegion={isChoosingRegion}
+          onChoosingRegionChange={onChoosingRegionChange}
+        >
+          {(inCard) => <SpeciesBanner classNames={inCard ? IN_CARD : ALONE} />}
+        </MiniAtlas>
       ) : (
         <SpeciesBanner classNames={BESIDE_BRAIN} />
       )}
-      <EntityLinkCount />
+      <div
+        inert={isChoosingRegion}
+        data-testid="data-types"
+        className={cn(
+          'flex min-h-0 basis-0 flex-col transition-[flex-grow,opacity,visibility] duration-300 ease-out-expo motion-reduce:transition-none',
+          isChoosingRegion ? 'invisible grow-0 overflow-clip opacity-0' : 'grow'
+        )}
+      >
+        <EntityLinkCount />
+      </div>
       {!isTableShowing && <UploadDataButton className="shrink-0 px-1 pt-2" />}
     </>
   );
 }
 
-export function EntityLeftMenu() {
+export function EntityLeftMenu(props: TMenuProps) {
   const nav = useDataNav();
   return (
     <div
@@ -73,7 +92,7 @@ export function EntityLeftMenu() {
       data-testid="data-entity-left-menu"
       id="data-entity-left-menu"
     >
-      {nav ? <MenuWithRegions /> : <DataMenu />}
+      {nav ? <MenuWithRegions /> : <DataMenu {...props} />}
     </div>
   );
 }

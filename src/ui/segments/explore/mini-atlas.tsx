@@ -34,8 +34,9 @@ import type { CSSProperties, PointerEvent, ReactNode } from 'react';
 import type { TSpeciesRuntimeHierarchy } from '@/features/brain-atlas-viewer/all-species/helpers';
 
 /** The card holding the atlas and the selector under it, edged like the entity selector. */
-const CARD_CLASS = cn('mx-1 mb-1 shrink-0 rounded-3xl', CARD_EDGE_CLASS);
-const FIELDS_CLASS = 'flex flex-col gap-2 rounded-b-3xl bg-white p-2';
+const CARD_CLASS = cn('mx-1 mb-1 flex shrink-0 flex-col rounded-3xl', CARD_EDGE_CLASS);
+const UNFOLDS = 'transition-[flex-grow] duration-300 ease-out-expo motion-reduce:transition-none';
+const FIELDS_CLASS = 'flex min-h-0 grow flex-col gap-2 rounded-b-3xl bg-white p-2';
 const ATLAS_BOX_CLASS =
   'relative h-40 shrink-0 overflow-hidden rounded-t-3xl [@media(max-height:760px)]:h-28';
 
@@ -136,7 +137,17 @@ function AllSpeciesBrains() {
 }
 
 /** The region's atlas beside the data table; `children` is its lower part, or stands alone. */
-export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactNode }) {
+export function MiniAtlas({
+  children,
+  isChoosingRegion = false,
+  onChoosingRegionChange,
+}: {
+  children?: (inCard: boolean) => ReactNode;
+  /** The card fills the menu, with the brain regions unfolded in it. */
+  isChoosingRegion?: boolean;
+  onChoosingRegionChange?: (isChoosing: boolean) => void;
+}) {
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const { reset: resetQueries } = useQueryErrorResetBoundary();
   const { viewer, error: viewerError } = useAtlasViewer();
@@ -192,11 +203,15 @@ export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactN
   const standIn = picture ?? <BrainUnavailable className="text-(--brain-ink)" />;
 
   return (
-    <div className={CARD_CLASS}>
+    <div className={cn(CARD_CLASS, UNFOLDS, isChoosingRegion && 'min-h-0 shrink grow')}>
       <AtlasMorph>
         <div
           id="mini-atlas"
           data-testid="mini-atlas"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (isChoosingRegion) event.preventDefault();
+          }}
           className={cn(background.surface, ATLAS_BOX_CLASS, 'group bg-(--brain-backdrop)')}
         >
           {/* the picture stands in for a viewer that failed to load or to draw */}
@@ -211,6 +226,7 @@ export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactN
                 {viewer && (
                   <viewer.BrainAtlasViewerGltf
                     compact
+                    previewId={previewId}
                     className="h-full w-full"
                     onLoading={setIsLoading}
                   />
@@ -233,7 +249,11 @@ export function MiniAtlas({ children }: { children?: (inCard: boolean) => ReactN
       </AtlasMorph>
       <div className={FIELDS_CLASS}>
         {children?.(true)}
-        <BrainRegionHierarchy isFloating />
+        <BrainRegionHierarchy
+          isUnfolding
+          onPreview={setPreviewId}
+          onOpenChange={onChoosingRegionChange}
+        />
       </div>
     </div>
   );

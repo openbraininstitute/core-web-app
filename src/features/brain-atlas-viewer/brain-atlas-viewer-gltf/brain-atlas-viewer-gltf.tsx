@@ -43,6 +43,8 @@ interface IBrainAtlasViewerGltfProps {
   isWorldOpen?: boolean;
   isFullScreen?: boolean;
   onFullScreenToggle?: () => void;
+  /** A region to show in place of the selected one. */
+  previewId?: string | null;
   onExplore?: () => void;
   onLoading(loading: boolean): void;
 }
@@ -59,6 +61,7 @@ export function BrainAtlasViewerGltf({
   isWorldOpen = false,
   isFullScreen = false,
   onFullScreenToggle,
+  previewId: givenPreviewId = null,
   onExplore,
   onLoading,
 }: IBrainAtlasViewerGltfProps) {
@@ -73,7 +76,8 @@ export function BrainAtlasViewerGltf({
   const stored = origin?.stored;
   const atlasLabel = stored?.label ?? ATLAS_LABELS[hierarchyMeta?.species.taxonomyId ?? ''];
   const { selectedId, selectRegion } = useSelectedRegion({ storedFile: stored?.file, isWorldOpen });
-  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [searchPreviewId, setSearchPreviewId] = useState<string | null>(null);
+  const previewId = givenPreviewId ?? searchPreviewId;
   const { toColor } = useBrainLook();
   const { tree, regions, shapeless, values } = useRegionValues({
     origin,
@@ -181,9 +185,9 @@ export function BrainAtlasViewerGltf({
                 shapeless={shapeless}
                 selectedId={selectedId}
                 isTravelling={isTravelling}
-                onPreview={setPreviewId}
+                onPreview={setSearchPreviewId}
                 onChoose={(regionId) => {
-                  setPreviewId(null);
+                  setSearchPreviewId(null);
                   selectRegion(regionId);
                 }}
                 className="w-96 min-w-0 shrink"
