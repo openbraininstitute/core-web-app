@@ -12,7 +12,6 @@ import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { SimulationColors } from '@/ui/segments/workflows/build/single-neuron-synaptome/helpers';
 import {
-  FREQUENCY_INPUT_CONFIGURATION_SESSION_KEY,
   PROTOCOL_DETAILS,
   STIMULATION_PROTOCOL_CONFIGURATION_SESSION_KEY,
   SYNAPTIC_INPUTS_CONFIGURATION_SESSION_KEY,
@@ -77,10 +76,6 @@ export function SynapticsConfiguration({ sessionId, memodelId, synaptome }: Prop
   };
   const onRemoveSynapseConfig = (synapseConfigKey: number) => {
     const removedConfigId = state[synapseConfigKey]?.config_id;
-    sessionStorage.removeItem(
-      getSessionKey(FREQUENCY_INPUT_CONFIGURATION_SESSION_KEY, `${sessionId}_${removedConfigId}`)
-    );
-
     if (removedConfigId && synapsesPlacement?.[removedConfigId]) {
       const { [removedConfigId]: _, ...rest } = synapsesPlacement;
       setSynapsesPlacement(rest);
