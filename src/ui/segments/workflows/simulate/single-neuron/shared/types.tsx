@@ -313,7 +313,7 @@ export type PlotDataEntry = {
 export type PlotData = PlotDataEntry[];
 
 // Frequency input configuration schema
-export const FrequencyInputConfigSchema = z.object({
+export const FrequencyInputBaseSchema = z.object({
   constantOrSteps: z.enum(['constant', 'step']),
   stepFrequencyState: z
     .object({
@@ -321,14 +321,25 @@ export const FrequencyInputConfigSchema = z.object({
       stop: z.number({ error: 'Stop frequency (Hz) is required and must be a number' }),
       step: z.number({ error: 'Number of frequency steps is required and must be a number' }),
     })
-    .nullable()
-    .refine((value) => value === null || value.start < value.stop, {
-      path: ['stepFrequencyState', 'start'],
-      error: 'Start frequency must be less than stop frequency',
-    }),
+    .nullable(),
 });
 
-export type FrequencyInputConfig = z.infer<typeof FrequencyInputConfigSchema>;
+const INVALID_FREQUENCY_RANGE = 'Start frequency must be less than stop frequency';
+
+export const FrequencyInputConfigSchema = FrequencyInputBaseSchema.refine(
+  ({ stepFrequencyState: steps }) => steps === null || steps.start < steps.stop,
+  { path: ['stepFrequencyState', 'start'], error: INVALID_FREQUENCY_RANGE }
+);
+
+export type FrequencyInputConfig = z.infer<typeof FrequencyInputBaseSchema>;
+
+/** The synaptic inputs a simulation can run with: an empty frequency list stands for an invalid range. */
+export const RunnableSynapseConfigurationArraySchema = z.array(
+  SynapseConfigSchema.refine(({ frequency }) => !Array.isArray(frequency) || frequency.length > 0, {
+    path: ['frequency'],
+    error: INVALID_FREQUENCY_RANGE,
+  })
+);
 
 // Base amperage schema without refinements
 export const AmperageBaseSchema = z.object({

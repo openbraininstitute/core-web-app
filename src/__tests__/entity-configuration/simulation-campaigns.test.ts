@@ -172,6 +172,18 @@ describe('simulation config file', () => {
       'No campaign config asset found'
     );
   });
+
+  it('microcircuit: a campaign without one still resolves', async () => {
+    seed({
+      'simulation-campaign': [{ id: 'campaign', entity_id: 'model', assets: [] }],
+      simulation: SIMULATION_ROWS,
+      circuit: [{ id: 'model' }],
+    });
+
+    expect(
+      await MicrocircuitSimulation.api.query.resolve?.({ id: 'campaign', context })
+    ).toMatchObject({ simulation: { id: 'sim' }, entity: { id: 'model' }, config: null });
+  });
 });
 
 describe('SimulationCampaign', () => {

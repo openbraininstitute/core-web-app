@@ -1,4 +1,3 @@
-import range from 'es-toolkit/compat/range';
 import round from 'es-toolkit/compat/round';
 import z from 'zod';
 
@@ -27,8 +26,8 @@ export function calculateRangeOutput(start: number, end: number, step: number) {
   } else if (step === 2) {
     values = [start, end];
   } else {
-    const steps = (end - start) / (step - 1);
-    values = [...range(start, end, steps), end];
+    const gap = (end - start) / (step - 1);
+    values = [...Array.from({ length: Math.ceil(step) - 1 }, (_, i) => start + i * gap), end];
   }
 
   return values.map((v) => roundToSignificantFigures(v, 4));

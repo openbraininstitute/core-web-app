@@ -16,7 +16,7 @@ import {
 import {
   AmperageStateSchema,
   ExperimentalSetupConfigurationSchema,
-  FrequencyInputConfigSchema,
+  FrequencyInputBaseSchema,
   NeuronLocationArraySchema,
   OverviewConfigurationSchema,
   StimulationConfigurationSchema,
@@ -57,7 +57,7 @@ export const OverviewConfigurationAtomFamily = makeStorageAtomWithValidationFami
 );
 
 export const FrequencyInputConfigurationAtomFamily = makeStorageAtomWithValidationFamily(
-  FrequencyInputConfigSchema,
+  FrequencyInputBaseSchema,
   { constantOrSteps: 'constant', stepFrequencyState: null },
   safeStorage
 );

@@ -3,7 +3,6 @@ import { useAtom } from 'jotai';
 import {
   AMPERAGE_CONFIGURATION_SESSION_KEY,
   EXPERIMENTAL_SETUP_CONFIGURATION_SESSION_KEY,
-  FREQUENCY_INPUT_CONFIGURATION_SESSION_KEY,
   OVERVIEW_CONFIGURATION_SESSION_KEY,
   RECORDING_LOCATION_CONFIGURATION_SESSION_KEY,
   STIMULATION_PROTOCOL_CONFIGURATION_SESSION_KEY,
@@ -12,7 +11,6 @@ import {
 import {
   AmperageStateAtomFamily,
   ExperimentalSetupConfigurationAtomFamily,
-  FrequencyInputConfigurationAtomFamily,
   genericSingleNeuronSimulationPlotDataAtomFamily,
   OverviewConfigurationAtomFamily,
   RecordLocationConfigurationAtomFamily,
@@ -26,7 +24,6 @@ export function makeSimulationAtoms(sessionId: string) {
   const spcKey = getSessionKey(STIMULATION_PROTOCOL_CONFIGURATION_SESSION_KEY, sessionId);
   const sesKey = getSessionKey(EXPERIMENTAL_SETUP_CONFIGURATION_SESSION_KEY, sessionId);
   const rlcKey = getSessionKey(RECORDING_LOCATION_CONFIGURATION_SESSION_KEY, sessionId);
-  const freqKey = getSessionKey(FREQUENCY_INPUT_CONFIGURATION_SESSION_KEY, sessionId);
   const sscKey = getSessionKey(SYNAPTIC_INPUTS_CONFIGURATION_SESSION_KEY, sessionId);
   const infoKey = getSessionKey(OVERVIEW_CONFIGURATION_SESSION_KEY, sessionId);
   const ampKey = getSessionKey(AMPERAGE_CONFIGURATION_SESSION_KEY, sessionId);
@@ -37,7 +34,6 @@ export function makeSimulationAtoms(sessionId: string) {
     experimentalSetupConfigurationAtom: ExperimentalSetupConfigurationAtomFamily(sesKey),
     recordLocationConfigurationAtom: RecordLocationConfigurationAtomFamily(rlcKey),
     synaptomeConfigurationAtom: SynaptomeConfigurationAtomFamily(sscKey),
-    frequencyConfigurationAtom: FrequencyInputConfigurationAtomFamily(freqKey),
     amperageConfigurationAtom: AmperageStateAtomFamily(ampKey),
     simulationResultsAtom: genericSingleNeuronSimulationPlotDataAtomFamily(sessionId),
     simulationStatusAtom: simulationStatusAtomFamily(sessionId),
@@ -51,7 +47,6 @@ export function useSingleNeuronSimulationAtoms(sessionId: string) {
     experimentalSetupConfigurationAtom,
     recordLocationConfigurationAtom,
     synaptomeConfigurationAtom,
-    frequencyConfigurationAtom,
     amperageConfigurationAtom,
     simulationResultsAtom,
     simulationStatusAtom,
@@ -70,9 +65,6 @@ export function useSingleNeuronSimulationAtoms(sessionId: string) {
   const [synaptomeConfiguration, updateSynaptomeConfiguration] = useAtom(
     synaptomeConfigurationAtom
   );
-  const [frequencyConfiguration, updateFrequencyConfiguration] = useAtom(
-    frequencyConfigurationAtom
-  );
   const [amperageConfiguration, updateAmperageConfiguration] = useAtom(amperageConfigurationAtom);
 
   const [simulationResults, updateSimulationResult] = useAtom(simulationResultsAtom);
@@ -84,7 +76,6 @@ export function useSingleNeuronSimulationAtoms(sessionId: string) {
     experimentalSetupConfiguration,
     recordLocationConfiguration,
     synaptomeConfiguration,
-    frequencyConfiguration,
     amperageConfiguration,
     simulationStatus,
     simulationResults,
@@ -93,7 +84,6 @@ export function useSingleNeuronSimulationAtoms(sessionId: string) {
     updateExperimentalSetupConfiguration,
     updateRecordLocationConfiguration,
     updateSynaptomeConfiguration,
-    updateFrequencyConfiguration,
     updateAmperageConfiguration,
     updateSimulationResult,
     updateSimulationStatus,

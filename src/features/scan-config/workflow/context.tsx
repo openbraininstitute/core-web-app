@@ -35,8 +35,8 @@ function resolveWorkflowStatus({
     return ScanConfigWorkflowStatus.Blocked;
   }
 
-  // resume URL had a campaign id, but resolve returned nothing → 404 (not a blank pending screen).
-  if (campaign.origin && !campaign.isLoading && !campaign.campaignData) {
+  // resume URL had a campaign id, but it has no config to open → 404 (not a blank pending screen).
+  if (campaign.origin && !campaign.isLoading && !campaign.initialConfig) {
     return ScanConfigWorkflowStatus.Blocked;
   }
 

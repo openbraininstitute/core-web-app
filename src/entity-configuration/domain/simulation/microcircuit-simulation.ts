@@ -54,8 +54,6 @@ export async function resolveSimulationByCampaignId({
     filter: (asset) => asset.label === AssetLabel.campaign_generation_config,
   });
 
-  if (!configAsset) throw Error('No campaign config asset found');
-
   let config = null;
   let entity: ICircuit | null = null;
 
@@ -63,11 +61,11 @@ export async function resolveSimulationByCampaignId({
     entity = await getCircuit({ id: simulation?.entity_id, context });
   }
 
-  if (populate.includes('config')) {
+  if (configAsset && populate.includes('config')) {
     const rawConfig = await downloadAsset({
       entityId: campaign.id,
       entityType: EntityTypeDict.SimulationCampaign,
-      id: configAsset?.id,
+      id: configAsset.id,
       ctx: context,
       asRawResponse: true,
     });

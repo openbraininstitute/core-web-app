@@ -25,13 +25,12 @@ import { launchSimulationAtom } from '@/ui/segments/workflows/simulate/single-ne
 import {
   AmperageStateSchema,
   ExperimentalSetupConfigurationSchema,
-  FrequencyInputConfigSchema,
   NeuronLocationArraySchema,
   OverviewConfigurationSchema,
   type PlotData,
+  RunnableSynapseConfigurationArraySchema,
   SimulationType,
   StimulationConfigurationSchema,
-  SynapseConfigurationArraySchema,
   type TSimulationType,
   type TStimulusModuleValue,
 } from '@/ui/segments/workflows/simulate/single-neuron/shared/types';
@@ -92,7 +91,6 @@ export function Menu({ sessionId, simulationType, modelId, memodelId }: Props) {
     experimentalSetupConfiguration,
     recordLocationConfiguration,
     synaptomeConfiguration,
-    frequencyConfiguration,
     stimulationConfiguration,
   } = useSingleNeuronSimulationAtoms(sessionId);
 
@@ -202,8 +200,7 @@ export function Menu({ sessionId, simulationType, modelId, memodelId }: Props) {
   const warnSynaptome =
     simulationType === SimulationType.SingleNeuronSynaptome
       ? {
-          ...fieldErrors(SynapseConfigurationArraySchema.safeParse(synaptomeConfiguration)),
-          ...fieldErrors(FrequencyInputConfigSchema.safeParse(frequencyConfiguration)),
+          ...fieldErrors(RunnableSynapseConfigurationArraySchema.safeParse(synaptomeConfiguration)),
         }
       : {};
 
