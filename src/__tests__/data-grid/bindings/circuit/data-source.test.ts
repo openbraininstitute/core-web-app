@@ -93,9 +93,15 @@ describe('createCircuitDataSource — flat branch', () => {
 describe('createCircuitDataSource — hierarchy branch (gray-out tree)', () => {
   // Tree:  A → B ,  C   (roots A and C; B is A's subcircuit)
   const tree = {
+    derivation_type: 'circuit_extraction',
     data: [
-      { id: 'A', children: [{ id: 'B', children: [] }] },
-      { id: 'C', children: [] },
+      {
+        id: 'A',
+        name: 'Alpha',
+        parent_id: null,
+        children: [{ id: 'B', name: 'Beta', parent_id: 'A', children: [] }],
+      },
+      { id: 'C', name: 'Gamma', parent_id: null, children: [] },
     ],
   };
   const circuit = (id: string, name: string) => ({ id, name, type: 'circuit' });

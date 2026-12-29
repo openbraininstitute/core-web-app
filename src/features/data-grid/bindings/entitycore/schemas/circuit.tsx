@@ -140,7 +140,7 @@ export const circuitSchema: IGridSchema<Row> = {
     nameColumn<Row>({ id: EntityCoreFields.Name }),
     {
       id: EntityCoreFields.CircuitSubCircuit,
-      header: 'Subcircuits',
+      header: 'Derived circuits',
       available: byContext<boolean>({
         default: false,
         rules: [
@@ -156,7 +156,7 @@ export const circuitSchema: IGridSchema<Row> = {
       align: Align.Left,
       movable: false,
       alwaysVisible: true,
-      width: { width: 110, minWidth: 90 },
+      width: { width: 150, minWidth: 130 },
       getValue: (row) => {
         const enriched = row as ICircuitEnriched;
         return 'sub_circuits' in row ? countDeepSubCircuits(enriched) || '' : '';

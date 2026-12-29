@@ -2,34 +2,30 @@
 
 import { getCircuitDerivationLabel } from '@/api/entitycore/types/entities/derivation';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
-import { ArrowReturnRight } from '@/components/icons/ArrowReturnRight';
 import { EntityCoreFields } from '@/entity-configuration/definitions/fields-defs/enums';
 import { CircuitRecursiveGrid } from '@/ui/segments/explore/circuit/elements/circuit-recursive-grid';
 import { RELATED_CIRCUIT_COLUMNS } from '@/ui/segments/explore/circuit/elements/related-circuits/columns';
+import { DerivationCaption } from '@/ui/segments/explore/circuit/elements/related-circuits/derivation-caption';
 import { selectRelatedCircuit } from '@/ui/segments/explore/circuit/elements/related-circuits/select-circuit';
 
-import type { DerivedFromGroup } from '@/ui/segments/explore/circuit/use-hierarchy';
+import type { TViewVariant } from '@/constants';
+import type { IDerivedFromGroup } from '@/ui/segments/explore/circuit/helpers';
 
 type Props = {
-  groups: DerivedFromGroup[];
+  groups: IDerivedFromGroup[];
+  variant: TViewVariant;
 };
 
-/**
- * One labelled section per derivation type, each holding that type's source circuit. These rows
- * are never enriched with a subtree, so there is no expander here to carry the label.
- */
-export function DerivedFrom({ groups }: Props) {
+export function DerivedFrom({ groups, variant }: Props) {
   return (
     <div className="flex flex-col gap-5">
       {groups.map(({ derivationType, circuit }) => (
-        <div key={derivationType} className="flex flex-col gap-2">
-          <div className="ml-2 flex flex-row items-center gap-2">
-            <ArrowReturnRight className="text-neutral-3 text-3xl" />
-            <div className="text-neutral-3 text-lg font-semibold uppercase">
-              {getCircuitDerivationLabel(derivationType)}
-            </div>
-          </div>
+        <div key={derivationType} className="flex flex-col gap-3">
+          <DerivationCaption variant={variant}>
+            {getCircuitDerivationLabel(derivationType)} from
+          </DerivationCaption>
           <CircuitRecursiveGrid
+            testId="related-circuits-grid"
             gridId={`derived-from-${derivationType}`}
             simpleColumns={RELATED_CIRCUIT_COLUMNS}
             expandColumnId={EntityCoreFields.CircuitSubCircuit}

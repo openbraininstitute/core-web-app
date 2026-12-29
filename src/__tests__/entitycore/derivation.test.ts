@@ -87,6 +87,7 @@ describe('CircuitDerivationColumnExpand', () => {
       'generated_from_derivations:circuit_customization',
       'generated_from_derivations:circuit_extraction',
       'generated_from_derivations:circuit_rewiring',
+      'generated_from_derivations:circuit_simplification',
     ]);
   });
 });

@@ -869,6 +869,7 @@ export function InMemoryGrid<Row>({
         className={cn(
           'ag-data-grid w-full',
           !autoHeight && 'min-h-0 flex-1',
+          displayRows.length > 0 && '[&_.ag-center-cols-viewport]:min-h-0!',
           // strip the AG overlay's default card so our GridLoader blends in
           '[&_.ag-overlay-loading-center]:border-0! [&_.ag-overlay-loading-center]:bg-transparent! [&_.ag-overlay-loading-center]:shadow-none!',
           // center/right aligned cells must justify (flex cells ignore text-align)

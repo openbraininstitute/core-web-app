@@ -1,14 +1,8 @@
 import { chunk, flatMap } from 'es-toolkit/compat';
 import pMap from 'p-map';
 
-import {
-  getCircuitHierarchyByDerivation,
-  getCircuits,
-} from '@/api/entitycore/queries/model/circuit';
-import {
-  CircuitDerivationColumnExpand,
-  DerivationTypeDictionary,
-} from '@/api/entitycore/types/entities/derivation';
+import { getCircuits } from '@/api/entitycore/queries/model/circuit';
+import { CircuitDerivationColumnExpand } from '@/api/entitycore/types/entities/derivation';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { DEFAULT_PAGE_SIZE } from '@/constants';
 import { circuitScaleFilter } from '@/entity-configuration/domain/model/circuit';
@@ -16,7 +10,9 @@ import {
   buildFilteredHierarchyTree,
   CircuitRepresentationView,
   getAllCircuitIds,
+  mergeHierarchyTrees,
 } from '@/ui/segments/explore/circuit/helpers';
+import { fetchCircuitHierarchyTrees } from '@/ui/segments/explore/circuit/use-hierarchy';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 
 import { createEntitycorePagedDataSource } from '../entitycore/data-source.paged';
@@ -24,7 +20,6 @@ import { serializeQuery } from '../entitycore/query-serializer';
 
 import type { QueryClient } from '@tanstack/react-query';
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
-import type { HierarchyTreeResponse } from '@/api/entitycore/types/shared/hierarchy';
 import type { EntityCoreResponse } from '@/api/entitycore/types/shared/response';
 import type { WorkspaceContext } from '@/types/common';
 import type { IGridDataSource, IGridPage, IGridQuery, IGridSchema } from '../../core';
@@ -73,7 +68,7 @@ function withoutViewParam(params: Record<string, unknown> | undefined): Record<s
  *
  * - **flat** delegates to {@link createEntitycorePagedDataSource}, so server params are
  *   identical to every standard entity.
- * - **hierarchy** does 3 fetches (reusing the `use-hierarchy` cache keys) and returns the
+ * - **hierarchy** does 3 steps (reusing the `use-hierarchy` cache keys) and returns the
  *   root nodes as a single page, `sub_circuits` riding along for the recursive detail.
  *   `order_by` is ignored — tree order is fixed.
  */
@@ -92,19 +87,7 @@ export function createCircuitDataSource(
     const { virtualLabId, projectId } = workspace;
 
     // 1. derivation tree
-    const tree = await queryClient.fetchQuery<HierarchyTreeResponse>({
-      queryKey: keyBuilder.circuitsByDerivationTree({
-        virtualLabId,
-        projectId,
-        derivationType: DerivationTypeDictionary.CircuitExtraction,
-      }),
-      queryFn: () =>
-        getCircuitHierarchyByDerivation({
-          context: workspace,
-          derivation_type: DerivationTypeDictionary.CircuitExtraction,
-        }),
-      staleTime: Number.POSITIVE_INFINITY,
-    });
+    const tree = mergeHierarchyTrees(await fetchCircuitHierarchyTrees(queryClient, workspace));
 
     // 2. every circuit in the tree, enriched with derivations
     const ids = getAllCircuitIds(tree);

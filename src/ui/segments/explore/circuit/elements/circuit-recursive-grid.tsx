@@ -110,10 +110,10 @@ export function adaptCircuitColumns(
   });
 }
 
-/** The "↳ SUBCIRCUITS" detail wrapper shared by every expanded level. */
+/** The "↳ DERIVED CIRCUITS" detail wrapper shared by every expanded level. */
 export function SubcircuitsDetail({
   children,
-  label = 'subcircuits',
+  label = 'derived circuits',
 }: {
   children: ReactNode;
   label?: string;
@@ -160,8 +160,8 @@ export type CircuitRecursiveGridProps = {
   /** Column id whose cell hosts the expander; omit for a fixed leading expander column. */
   expandColumnId?: string;
   /**
-   * Renames the expanded panel's "↳ SUBCIRCUITS" label at every depth. The derived tabs nest
-   * derivation children there, not subcircuits. The column header is untouched.
+   * Renames the expanded panel's "↳ DERIVED CIRCUITS" label at every depth. The column header
+   * is untouched.
    */
   expandLabel?: string;
   /** Resolves schema columns' `cellRenderer` keys; threaded down every level. */

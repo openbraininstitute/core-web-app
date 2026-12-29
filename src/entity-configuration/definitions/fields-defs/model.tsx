@@ -455,7 +455,7 @@ export const FieldsDefinition: Partial<FieldsDefinitionRegistry<EntityCoreObject
   },
   [EntityCoreFields.CircuitSubCircuit]: {
     className: 'text-left',
-    title: 'Subcircuits',
+    title: 'Derived circuits',
     filter: null,
     isDisplayable: true,
     render: (r) => {
@@ -465,8 +465,8 @@ export const FieldsDefinition: Partial<FieldsDefinitionRegistry<EntityCoreObject
       return EmptyValue;
     },
     vocabulary: {
-      plural: 'Subcircuits',
-      singular: 'Subcircuit',
+      plural: 'Derived circuits',
+      singular: 'Derived circuit',
     },
     style: { width: 80, align: 'left' },
   },
