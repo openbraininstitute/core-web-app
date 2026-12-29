@@ -33,6 +33,7 @@ import {
   GLOW_WIDTH,
   HOLE,
   HOLE_WORD,
+  ImpostorKind,
   MIN_RADIUS,
   QUAD_REACH,
   TYPE_SHIFT,
@@ -361,9 +362,9 @@ fn roughnessOf(n: vec3f, roughness: f32) -> f32 {
  */
 type Kind = 'segment' | 'tube' | 'soma' | 'disc';
 
-const isSoma = (kind: Kind) => kind === 'soma' || kind === 'disc';
+const isSoma = (kind: Kind) => kind === ImpostorKind.Soma || kind === ImpostorKind.Disc;
 /** Whether a kind's fragments write their own depth, in place of their quad's. */
-const ownDepth = (kind: Kind) => kind === 'tube' || kind === 'soma';
+const ownDepth = (kind: Kind) => kind === ImpostorKind.Tube || kind === ImpostorKind.Soma;
 
 /**
  * What a segment is drawn from: its cell-and-type word, its ends, and its ends in the dendrogram. `round` is the least
@@ -401,13 +402,20 @@ type List = 'kept' | 'seen';
  * in for it. The culling chose each seen segment's kind, and its draw keeps that choice. A kept segment is drawn by
  * its kind now, so a kept segment whose kind changed is left out, which is allowed.
  */
-function fromArena(u: GpuUniforms, arena: ArenaStorage, kind: 'segment' | 'tube', list: List) {
+function fromArena(
+  u: GpuUniforms,
+  arena: ArenaStorage,
+  kind: typeof ImpostorKind.Segment | typeof ImpostorKind.Tube,
+  list: List
+) {
   const { capacity, end } = arena;
   const listed = arena.listed.equal(uint(1));
   const first = list === 'kept' ? uint(0) : capacity;
   const length = list === 'kept' ? capacity : arena.seenRoom;
   const at =
-    kind === 'tube' ? first.add(length).sub(uint(1)).sub(instanceIndex) : first.add(instanceIndex);
+    kind === ImpostorKind.Tube
+      ? first.add(length).sub(uint(1)).sub(instanceIndex)
+      : first.add(instanceIndex);
   const i = select(listed, arena.lists.element(at), instanceIndex).toVar();
   const { packing } = arena;
   const packed = (k: number) =>
@@ -418,7 +426,9 @@ function fromArena(u: GpuUniforms, arena: ArenaStorage, kind: 'segment' | 'tube'
   const endB = typed<'vec4'>(packedFar({ a: endA, d: packed(3), e: packed(4), packing })).toVar();
   const word = typed<'uint'>(select(i.lessThan(end), arena.words.element(i), uint(HOLE_WORD)));
   const round =
-    list === 'kept' ? u.tubeFrom : select(listed, float(kind === 'tube' ? 0 : 1e30), u.tubeFrom);
+    list === 'kept'
+      ? u.tubeFrom
+      : select(listed, float(kind === ImpostorKind.Tube ? 0 : 1e30), u.tubeFrom);
   return { word, endA, endB, chartA: endA, chartB: endB, round } satisfies SegmentInputs;
 }
 
@@ -469,7 +479,7 @@ function impostorOf(
         chart: attribute('aSomaChart', 'vec4'),
         morph: u.mix,
         shift: u.shift,
-        ball: float(kind === 'soma' ? 1 : 0),
+        ball: float(kind === ImpostorKind.Soma ? 1 : 0),
         round: inputs.round ?? u.ballFrom,
         view: cameraViewMatrix,
         world: cameraWorldMatrix,
@@ -506,7 +516,7 @@ function impostorOf(
       segmentQuad({
         corner: positionGeometry,
         ends,
-        tube: float(kind === 'tube' ? 1 : 0),
+        tube: float(kind === ImpostorKind.Tube ? 1 : 0),
         round: inputs.round ?? u.tubeFrom,
         world: cameraWorldMatrix,
         projection: cameraProjectionMatrix,
@@ -515,7 +525,7 @@ function impostorOf(
     ).toVar();
     const radii = flat(col(ends, 2));
     shape =
-      kind === 'tube'
+      kind === ImpostorKind.Tube
         ? tubeSurface({
             p: varying(col(quad, 2).xyz),
             a: flat(col(ends, 0)),
@@ -681,7 +691,8 @@ function lookMaterial(
     roughnessOf({ n: col(surface, 0).xyz, roughness: studio.roughness })
   );
   const on = col(surface, 0).w.greaterThan(0.5);
-  material.maskNode = kind === 'tube' && arena ? on.and(behindOf(arena, viewZ).not()) : on;
+  material.maskNode =
+    kind === ImpostorKind.Tube && arena ? on.and(behindOf(arena, viewZ).not()) : on;
   if (ownDepth(kind)) material.depthNode = depth;
   const spike = spikes ? spikeLit(kind, colour, col(surface, 0).z, u) : null;
   let shown = toneMapped(spike ? mix(output.rgb, spike, spiking) : output.rgb);
@@ -721,7 +732,7 @@ function idMaterial(
  * same depth as the look's material.
  */
 function depthMaterial(
-  kind: 'segment' | 'tube',
+  kind: typeof ImpostorKind.Segment | typeof ImpostorKind.Tube,
   u: GpuUniforms,
   inputs: SegmentInputs
 ): THREE.MeshBasicNodeMaterial {
@@ -735,16 +746,14 @@ function depthMaterial(
 }
 
 /** A segment's materials for its two draws: the flat segments and the tubes. */
-const segments = <M extends THREE.Material>(of: (kind: 'segment' | 'tube') => M) => [
-  of('segment'),
-  of('tube'),
-];
+const segments = <M extends THREE.Material>(
+  of: (kind: typeof ImpostorKind.Segment | typeof ImpostorKind.Tube) => M
+) => [of(ImpostorKind.Segment), of(ImpostorKind.Tube)];
 
 /** A soma's materials for its two draws: the flat discs and the balls. */
-const somas = <M extends THREE.Material>(of: (kind: 'disc' | 'soma') => M) => [
-  of('disc'),
-  of('soma'),
-];
+const somas = <M extends THREE.Material>(
+  of: (kind: typeof ImpostorKind.Disc | typeof ImpostorKind.Soma) => M
+) => [of(ImpostorKind.Disc), of(ImpostorKind.Soma)];
 
 /**
  * The impostors' materials on WebGPU: in the look, in their cells' numbers, in their segments' numbers, and lit through
@@ -768,7 +777,7 @@ export function impostorMaterials(u: GpuUniforms, look: Look) {
     },
     through: {
       segment: segments((kind) => throughMaterial(kind, u)),
-      soma: throughMaterial('soma', u, { ...fromAttributes(), round: float(0) }),
+      soma: throughMaterial(ImpostorKind.Soma, u, { ...fromAttributes(), round: float(0) }),
     },
   };
   drawBySpikes(materials, false);

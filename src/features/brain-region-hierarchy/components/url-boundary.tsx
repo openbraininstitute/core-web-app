@@ -167,10 +167,10 @@ export function BrainRegionUrlBoundary({ mode, children }: Props) {
         !urlState.hierarchyId &&
         !urlState.brainRegionId
       ) {
-        urlOverride = { kind: 'all' };
+        urlOverride = { kind: SpeciesSelectionMode.All };
       } else if (urlState.hierarchyId) {
         urlOverride = {
-          kind: 'focused',
+          kind: SpeciesSelectionMode.Focused,
           hierarchyId: urlState.hierarchyId,
           brainRegionId: urlState.brainRegionId,
         };

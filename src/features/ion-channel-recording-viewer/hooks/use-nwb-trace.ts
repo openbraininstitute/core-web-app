@@ -2,7 +2,7 @@ import { useAtomValue } from 'jotai';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { nwbArrayBufferAtomFamily } from '@/features/ephys-viewer/atoms';
-import { createLoadableAtom } from '@/utils/jotai-loadable';
+import { createLoadableAtom, LoadableState } from '@/utils/jotai-loadable';
 
 import { IonChannelRecordingParser } from '../ion-channel-recording-parser';
 
@@ -30,11 +30,11 @@ export default function useTrace({
   const initialized = useRef<boolean>(false);
   const traceRef = useRef<IonChannelRecordingParser | null>(null);
 
-  const nwbArrayBuffer = nwb.state === 'hasData' ? nwb.data : null;
-  const loading = nwb.state === 'loading';
+  const nwbArrayBuffer = nwb.state === LoadableState.HasData ? nwb.data : null;
+  const loading = nwb.state === LoadableState.Loading;
 
   useEffect(() => {
-    if (nwb.state === 'hasError') {
+    if (nwb.state === LoadableState.HasError) {
       setError(nwb.error as Error);
     }
   }, [nwb]);

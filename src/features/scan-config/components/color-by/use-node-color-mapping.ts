@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { useCircuitConfig } from '@/features/circuit-nodes/hooks/use-circuit-config';
 import { nodesSessionKey, useNodesWorker } from '@/features/circuit-nodes/hooks/use-nodes-worker';
+import { NodesSessionStatus } from '@/features/circuit-nodes/types';
 
 import { buildColorMapping } from './palette';
 
@@ -72,7 +73,13 @@ export function useNodeColorMapping(
 
   useEffect(() => {
     setBuildError(null);
-    if (!property || populationKey === undefined || column !== null || status !== 'ready') return;
+    if (
+      !property ||
+      populationKey === undefined ||
+      column !== null ||
+      status !== NodesSessionStatus.Ready
+    )
+      return;
 
     let cancelled = false;
     getColumn(property)
@@ -102,7 +109,8 @@ export function useNodeColorMapping(
   return {
     mapping,
     columns,
-    loading: !!property && !column && (isLoading || (status === 'ready' && !buildError)),
+    loading:
+      !!property && !column && (isLoading || (status === NodesSessionStatus.Ready && !buildError)),
     error: error ?? buildError,
     status,
     retry,

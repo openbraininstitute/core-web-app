@@ -9,6 +9,7 @@ import { adminQueryKeys } from '../../../query-keys';
 import { AdminTabs } from '../../../shared/admin-tabs';
 import { saveChanges } from '../../../shared/changed-fields';
 import { DESCRIPTION_FIELD, FormModal, NAME_FIELD } from '../../../shared/form-modal';
+import { FormFieldKind } from '../../../shared/form-props';
 import { AdminQueryGrid } from '../../../shared/grid';
 import { PageHeader } from '../../../shared/page-header';
 import { StatusPill } from '../../../shared/status-pill';
@@ -70,25 +71,25 @@ function PlanEdit({ plan, onClose }: { plan: AdminPlan; onClose: () => void }) {
       fields={[
         NAME_FIELD,
         DESCRIPTION_FIELD,
-        { name: 'active', label: 'Active', kind: 'switch' },
+        { name: 'active', label: 'Active', kind: FormFieldKind.Switch },
         {
           name: 'monthly_credits',
           label: 'Monthly credits',
-          kind: 'integer',
+          kind: FormFieldKind.Integer,
           min: 0,
           rules: [{ required: true, message: 'Give a number' }],
         },
         {
           name: 'yearly_credits',
           label: 'Yearly credits',
-          kind: 'integer',
+          kind: FormFieldKind.Integer,
           min: 0,
           rules: [{ required: true, message: 'Give a number' }],
         },
         {
           name: 'monthly_discount',
           label: 'Monthly discount, in cents',
-          kind: 'integer',
+          kind: FormFieldKind.Integer,
           min: 0,
           max: plan.monthly_amount,
           extra: DISCOUNT_WARNING,
@@ -96,7 +97,7 @@ function PlanEdit({ plan, onClose }: { plan: AdminPlan; onClose: () => void }) {
         {
           name: 'yearly_discount',
           label: 'Yearly discount, in cents',
-          kind: 'integer',
+          kind: FormFieldKind.Integer,
           min: 0,
           max: plan.yearly_amount,
           extra: DISCOUNT_WARNING,
@@ -194,7 +195,7 @@ function CreditRateEdit({ rate, onClose }: { rate: AdminCreditRate; onClose: () 
         {
           name: 'discount_pct',
           label: 'Discount %',
-          kind: 'integer',
+          kind: FormFieldKind.Integer,
           min: 0,
           max: 100,
           rules: [{ required: true, message: 'Give a number from 0 to 100' }],
@@ -202,11 +203,11 @@ function CreditRateEdit({ rate, onClose }: { rate: AdminCreditRate; onClose: () 
         {
           name: 'max_credits',
           label: 'Up to credits',
-          kind: 'integer',
+          kind: FormFieldKind.Integer,
           min: Math.max(rate.min_credits, 1),
           placeholder: 'No upper limit',
         },
-        { name: 'active', label: 'Active', kind: 'switch' },
+        { name: 'active', label: 'Active', kind: FormFieldKind.Switch },
       ]}
       initialValues={rate}
       okText="Save"

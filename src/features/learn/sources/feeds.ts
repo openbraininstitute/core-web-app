@@ -203,9 +203,15 @@ const MEETING_FIELDS = [
   ['neuro', 'Neuroscience'],
 ] as const;
 
+const MeetingKind = {
+  Conferences: 'conferences',
+  Workshops: 'workshops',
+} as const;
+type TMeetingKind = (typeof MeetingKind)[keyof typeof MeetingKind];
+
 /** One of World Wide Neuro's listings of meetings, read again once if it comes back empty, as it
  * sometimes does when asked for several at once. */
-async function wwnMeetings(field: string, kind: 'conferences' | 'workshops') {
+async function wwnMeetings(field: string, kind: TMeetingKind) {
   for (let attempt = 0; attempt < 2; attempt++) {
     const html = await text(`${WWN}/${field}/${kind}${attempt ? '?retry=1' : ''}`);
     const cards = html ? wwnCards(html) : [];
@@ -219,7 +225,7 @@ async function wwnMeetings(field: string, kind: 'conferences' | 'workshops') {
 export async function conferences(): Promise<TFeedItem[]> {
   const lists = await Promise.all(
     MEETING_FIELDS.flatMap(([field, label]) =>
-      (['conferences', 'workshops'] as const).map(async (kind) =>
+      Object.values(MeetingKind).map(async (kind) =>
         (await wwnMeetings(field, kind)).map(({ href, title, paras }): TFeedItem => {
           const [what = '', when = '', body = ''] = paras;
           // "Conference · Machine LearningNeurIPS 2026Sydney, Atlanta and Paris · Hybrid"
@@ -232,7 +238,7 @@ export async function conferences(): Promise<TFeedItem[]> {
             body,
             href,
             hrefLabel: 'See it on World Wide Neuro',
-            tags: [kind === 'workshops' ? 'Workshop' : 'Conference', label],
+            tags: [kind === MeetingKind.Workshops ? 'Workshop' : 'Conference', label],
           };
         })
       )

@@ -22,7 +22,12 @@ import {
   TARGETS,
   TERMINAL,
 } from '@/features/learn/courses/simulation/neuron/morphology';
-import { drawNeuron, drawTraces, pickAt } from '@/features/learn/courses/simulation/neuron/render';
+import {
+  drawNeuron,
+  drawTraces,
+  PickKind,
+  pickAt,
+} from '@/features/learn/courses/simulation/neuron/render';
 import { NeuronSim, SpikeSource } from '@/features/learn/courses/simulation/neuron/sim';
 import { cn } from '@/utils/css-class';
 
@@ -222,8 +227,8 @@ export default function NeuronWidget() {
   const onCanvasMove = (ev: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = ev.currentTarget.getBoundingClientRect();
     const hit = pickAt(ev.clientX - rect.left, ev.clientY - rect.top, rect.width, rect.height);
-    setHoverComp(hit?.kind === 'comp' ? hit.index : null);
-    setHoverElectrode(hit?.kind === 'electrode' ? hit.index : null);
+    setHoverComp(hit?.kind === PickKind.Compartment ? hit.index : null);
+    setHoverElectrode(hit?.kind === PickKind.Electrode ? hit.index : null);
   };
 
   const toggleHold = (idx: number) => setHolds((h) => h.map((v, i) => (i === idx ? !v : v)));
@@ -239,7 +244,7 @@ export default function NeuronWidget() {
     const rect = ev.currentTarget.getBoundingClientRect();
     const hit = pickAt(ev.clientX - rect.left, ev.clientY - rect.top, rect.width, rect.height);
     if (!hit) return;
-    if (hit.kind === 'electrode') {
+    if (hit.kind === PickKind.Electrode) {
       if (ev.shiftKey) toggleHold(hit.index);
       else fire(hit.index);
     } else {

@@ -7,10 +7,12 @@ import { ErrorData } from '@/components/message-banners/error';
 import AnalysisTab from '@/components/simulate/SimulationDetails/AnalysisTab';
 import SimulationConfigurationTab from '@/components/simulate/SimulationDetails/configuration-tab';
 import ResultsTab from '@/components/simulate/SimulationDetails/recording-tab';
+import { SimulationType } from '@/ui/segments/workflows/simulate/single-neuron/shared/types';
 import { classNames } from '@/util/utils';
 
 import type { IMEModel } from '@/api/entitycore/types';
 import type { SimulationPayload } from '@/types/small-scale-simulator/single-neuron';
+import type { TSimulationType } from '@/ui/segments/workflows/simulate/single-neuron/shared/types';
 
 type TabKeys = 'configuration' | 'results' | 'analysis';
 type Tab = { key: TabKeys; title: string };
@@ -32,7 +34,7 @@ const TABS: Tab[] = [
 
 type Props = {
   experimentSetup: SimulationPayload | null;
-  type: 'single-neuron-simulation' | 'synaptome-simulation';
+  type: TSimulationType;
   meModel: IMEModel | null;
   error: string | null;
   loading: boolean;
@@ -82,7 +84,7 @@ export default function ExperimentSetupTab({
         )}
 
         {activeTab === 'results' && <ResultsTab recordings={_experimentSetup.simulation} />}
-        {activeTab === 'analysis' && type === 'single-neuron-simulation' && (
+        {activeTab === 'analysis' && type === SimulationType.SingleNeuron && (
           <AnalysisTab meModel={meModel} />
         )}
       </>
@@ -93,29 +95,30 @@ export default function ExperimentSetupTab({
     <div className="flex flex-1 flex-col">
       <h1 className="text-primary-8 mt-6 mb-3 text-3xl font-bold">Experiment Setup</h1>
       <ul className="mt-4 flex w-full items-center justify-center">
-        {(type === 'synaptome-simulation' ? TABS.filter((p) => p.key !== 'analysis') : TABS).map(
-          ({ key, title }) => (
-            <li
-              title={title}
-              key={key}
-              className={classNames(
-                'w-1/3 flex-[1_1_33%] border border-gray-300 py-3 text-center text-xl font-semibold transition-all duration-200 ease-out',
-                activeTab === key
-                  ? 'bg-primary-9 border-primary-9 text-white'
-                  : 'text-primary-9 bg-white'
-              )}
+        {(type === SimulationType.SingleNeuronSynaptome
+          ? TABS.filter((p) => p.key !== 'analysis')
+          : TABS
+        ).map(({ key, title }) => (
+          <li
+            title={title}
+            key={key}
+            className={classNames(
+              'w-1/3 flex-[1_1_33%] border border-gray-300 py-3 text-center text-xl font-semibold transition-all duration-200 ease-out',
+              activeTab === key
+                ? 'bg-primary-9 border-primary-9 text-white'
+                : 'text-primary-9 bg-white'
+            )}
+          >
+            <button
+              type="button"
+              className="w-full"
+              onClick={() => setActiveTab(key)}
+              onKeyDown={() => setActiveTab(key)}
             >
-              <button
-                type="button"
-                className="w-full"
-                onClick={() => setActiveTab(key)}
-                onKeyDown={() => setActiveTab(key)}
-              >
-                {title}
-              </button>
-            </li>
-          )
-        )}
+              {title}
+            </button>
+          </li>
+        ))}
       </ul>
       {component}
     </div>

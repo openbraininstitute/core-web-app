@@ -1,6 +1,9 @@
 import chroma from 'chroma-js';
 
+import { ColumnKindDict } from '@/features/circuit-nodes/types';
+
 import { adaptColorToBackground, backgroundIsDark } from './contrast';
+import { ColorModeDict } from './types';
 
 import type { ColumnValues } from '@/features/circuit-nodes/types';
 import type { CategoricalLegendEntry, ColorMapping, ContinuousLegend } from './types';
@@ -204,10 +207,10 @@ export function buildColorMapping({
   overrides,
   background,
 }: BuildArgs): ColorMapping {
-  if (column.kind === 'categorical') {
+  if (column.kind === ColumnKindDict.Categorical) {
     return buildCategoricalColumn(property, column.library, column.indices, overrides, background);
   }
-  if (column.kind === 'numeric') {
+  if (column.kind === ColumnKindDict.Numeric) {
     const counts = countsWithin(column.values, NUMERIC_CATEGORICAL_MAX);
     return counts
       ? buildDiscreteKey(property, column.values, overrides, background, counts)
@@ -315,7 +318,7 @@ function buildCategoricalColumn(
     const slot = indices[i];
     columnByNode[i] = slotToColumn[slot < stray ? slot : stray];
   }
-  return { mode: 'categorical', property, palette, columnByNode, categorical };
+  return { mode: ColorModeDict.Categorical, property, palette, columnByNode, categorical };
 }
 
 /**
@@ -346,7 +349,7 @@ function buildDiscreteKey(
   for (const { key, value } of ordered) columnByKey.set(key, columnByValue.get(value) ?? 0);
   const columnByNode = new Uint16Array(values.length);
   for (let i = 0; i < values.length; i++) columnByNode[i] = columnByKey.get(values[i]) ?? 0;
-  return { mode: 'categorical', property, palette, columnByNode, categorical };
+  return { mode: ColorModeDict.Categorical, property, palette, columnByNode, categorical };
 }
 
 function buildContinuous(
@@ -384,7 +387,7 @@ function buildContinuous(
   }
   const gradient = viridisGradient().map((c) => tune(c, background));
   const continuous: ContinuousLegend = { min, max, gradient };
-  return { mode: 'continuous', property, palette, columnByNode, continuous };
+  return { mode: ColorModeDict.Continuous, property, palette, columnByNode, continuous };
 }
 /**
  * Distinct-value counts, or null once `limit` is exceeded, which is where the

@@ -27,13 +27,15 @@ import {
   betaN,
 } from '@/features/learn/courses/simulation/neuron/sim';
 
+export const IonKind = { K: 'K', Na: 'Na', Cl: 'Cl' } as const;
+export type TIon = (typeof IonKind)[keyof typeof IonKind];
+
 /** Concentrations, mM, outside and in. */
 export const IONS = {
   K: { z: 1, out: 5, in: 140 },
   Na: { z: 1, out: 145, in: 12 },
   Cl: { z: -1, out: 110, in: 10 },
-} as const;
-export type TIon = keyof typeof IONS;
+} as const satisfies Record<TIon, { z: number; out: number; in: number }>;
 
 /** The thermal voltage kT/e, mV: the energy of an ion's thermal jiggling, per charge, at 37 °C. */
 export const KT = thermalVoltageMv(37);

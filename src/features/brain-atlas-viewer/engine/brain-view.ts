@@ -5,6 +5,7 @@ import {
   BACKGROUNDS,
   BRAIN_ANGLES,
   BrainBackground,
+  CLICK_PX,
   ColorTone,
   DEFAULT_BRAIN_LOOK,
   Hemisphere,
@@ -64,7 +65,6 @@ const SOLID_GLASS = 0.4;
 const RESIZE_SETTLES_MS = 150;
 const canvasSize = new THREE.Vector2();
 const SPANNING_RADIUS = 0.85;
-const CLICK_PX = 5;
 const HOVER_EVERY_MS = 60;
 const SLOW_FRAME_MS = 22;
 const MOTION_RATIO = 1.5;
@@ -406,12 +406,13 @@ export class BrainView extends SceneView {
       });
     }
     if (isMoving) {
-      this.fade('spread', 0, world ? 1 : 0, 1700, (value) => {
+      const spreadParts = (value: number) => {
         this.spread = value;
         for (const drawn of this.parts) this.placePart(drawn);
-      });
+      };
+      this.fade('spread', 0, world ? 1 : 0, 1700, spreadParts, world ? 700 : 0);
     }
-    if (this.settled) this.fly(1900, world ? -0.35 : 0.25);
+    if (this.settled) this.fly(1900, 0.4);
   }
 
   override setSpin(on: boolean) {

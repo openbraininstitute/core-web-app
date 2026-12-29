@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { getUserActiveSubscription } from '@/api/virtual-lab-svc/queries/subscription';
-import { SubscriptionStatus } from '@/api/virtual-lab-svc/queries/types';
+import { SubscriptionBilling, SubscriptionStatus } from '@/api/virtual-lab-svc/queries/types';
 import { keyBuilder } from '@/ui/use-query-keys/user';
 
 export function useActiveSubscription() {
@@ -30,7 +30,7 @@ export function useActiveSubscription() {
     type,
   };
   if (
-    result?.subscription.type === 'free' ||
+    result?.subscription.type === SubscriptionBilling.Free ||
     result?.subscription.status !== SubscriptionStatus.ACTIVE ||
     isError
   )

@@ -4,9 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { getEtypes } from '@/api/entitycore/queries/annotations/etype';
 import { getMtypes } from '@/api/entitycore/queries/annotations/mtype';
+import { CellType } from '@/components/documentation/constants';
 
 import type { IEType, IMType, TypeFilter } from '@/api/entitycore/types/shared/global';
 import type { EntityCoreResponse } from '@/api/entitycore/types/shared/response';
+import type { TCellType } from '@/components/documentation/constants';
 
 export const useFetchEntityTypes = ({
   cellType,
@@ -14,7 +16,7 @@ export const useFetchEntityTypes = ({
   activePage = 1,
   pageSize = 100,
 }: {
-  cellType: 'e-type' | 'm-type';
+  cellType: TCellType;
   filter?: TypeFilter | undefined;
   activePage?: number;
   pageSize?: number;
@@ -41,7 +43,7 @@ export const useFetchEntityTypes = ({
         },
       };
 
-      const response = await (cellType === 'm-type' ? getMtypes(args) : getEtypes(args));
+      const response = await (cellType === CellType.MType ? getMtypes(args) : getEtypes(args));
 
       let normalizedResponse: EntityCoreResponse<IEType> | EntityCoreResponse<IMType>;
 

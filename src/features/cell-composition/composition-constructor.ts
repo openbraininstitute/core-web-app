@@ -1,5 +1,6 @@
 /* eslint-disable no-param-reassign */
 
+import { CompositionType } from '@/features/cell-composition/types';
 import { memoize } from '@/util/utils';
 import { log } from '@/utils/logger';
 
@@ -11,7 +12,11 @@ import type {
   ICellCompositionRoot,
 } from '@/api/entitycore/types/entities/cell-composition';
 import type { TBrainRegionHierarchyAtomReturnType } from '@/features/brain-region-hierarchy/types';
-import type { NeuronComposition, RawTreeNode } from '@/features/cell-composition/types';
+import type {
+  NeuronComposition,
+  RawTreeNode,
+  TCompositionType,
+} from '@/features/cell-composition/types';
 
 const NEURON_DENSITY_SCALE = 1e-9;
 
@@ -44,7 +49,7 @@ function getLeaves(hierarchy: TBrainRegionHierarchyAtomReturnType, id: string): 
  */
 function buildTreeNode(
   data: CellCompositionBrainRegion | CellCompositionMType | CellCompositionBrainRegionEType,
-  type: 'MType' | 'EType',
+  type: TCompositionType,
   id: string,
   parentId: string | null, // for eType: mTypeId. for mType: null
   parentBrainRegionId: string, // the leaf brain region id this mType/eType instance belong to
@@ -60,7 +65,7 @@ function buildTreeNode(
   const leaves: string[] = [parentBrainRegionId];
   let label: string;
 
-  if (type === 'MType') {
+  if (type === CompositionType.MType) {
     const mt = data as CellCompositionMType;
     label = mt.label;
 
@@ -72,7 +77,7 @@ function buildTreeNode(
 
       return buildTreeNode(
         etData,
-        'EType',
+        CompositionType.EType,
         compositeEtId, // use composite id for the eType node
         id, // parent of this eType node is the current mType node (using its id)
         parentBrainRegionId,
@@ -115,7 +120,7 @@ function buildTreeNode(
     return {
       node: {
         id, // mType's id
-        about: 'MType',
+        about: CompositionType.MType,
         cellCounts,
         compositeId: id, // mType's id
         label,
@@ -127,7 +132,7 @@ function buildTreeNode(
       mTypeChildrenAsEType: eTypesOfMType,
     };
   }
-  if (type === 'EType') {
+  if (type === CompositionType.EType) {
     const et = data as CellCompositionBrainRegionEType;
     label = et.label;
 
@@ -154,7 +159,7 @@ function buildTreeNode(
     return {
       node: {
         id: originalETypeId || id, // store original eType id
-        about: 'EType',
+        about: CompositionType.EType,
         cellCounts,
         compositeId: id, // composite id: mTypeID__eTypeId
         label,
@@ -248,7 +253,7 @@ function resolveBrainRegionCellCompositionFn({
       // it will recursively call for its eTypes.
       const { node: mTypeNode, mTypeChildrenAsEType: eTypeNodesUnderMType } = buildTreeNode(
         mTypeData,
-        'MType',
+        CompositionType.MType,
         mTypeId,
         null, // mTypes are top-level in this local build relative to the leaf
         leafId, // the brain region leaf for this mType
@@ -300,7 +305,10 @@ function resolveBrainRegionCellCompositionFn({
           );
           // if currentNode.composition was based on a single leaf, and it's correct, this might be redundant.
           // however, if it's the first time and it's an aggregation of one, this ensures consistency.
-          if (currentNode.about === 'MType' || currentNode.about === 'EType') {
+          if (
+            currentNode.about === CompositionType.MType ||
+            currentNode.about === CompositionType.EType
+          ) {
             currentNode.composition.neuron = {
               density: resolveNeuronDensity(initialVolumeForNode, currentNode),
               count: currentNode.cellCounts.neuron * NEURON_DENSITY_SCALE,
@@ -337,7 +345,7 @@ function resolveBrainRegionCellCompositionFn({
 
   const links: { source: string; target: string }[] = [];
   for (const node of nodes) {
-    if (node.about === 'MType') {
+    if (node.about === CompositionType.MType) {
       // only mTypes have relatedNodes (eTypes)
       for (const childId of node.relatedNodes) {
         // childId is a composite eType id
@@ -379,14 +387,14 @@ export const resolveBrainRegionCellComposition = memoize(
 
 function resolveNeuronDensity(initialVolumeForNode: number, currentNode: RawTreeNode) {
   if (initialVolumeForNode > 0) return currentNode.cellCounts.neuron / initialVolumeForNode;
-  return currentNode.about === 'EType'
+  return currentNode.about === CompositionType.EType
     ? ((currentNode as RawTreeNode).composition?.neuron.density ?? 0)
     : 0;
 }
 
 function resolveGliaDensity(initialVolumeForNode: number, currentNode: RawTreeNode) {
   if (initialVolumeForNode > 0) return currentNode.cellCounts.glia / initialVolumeForNode;
-  return currentNode.about === 'EType'
+  return currentNode.about === CompositionType.EType
     ? ((currentNode as RawTreeNode).composition?.glia.density ?? 0)
     : 0;
 }

@@ -2,25 +2,26 @@ import { useGridFilter } from 'ag-grid-react';
 import { Input, InputNumber, Select } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 
+import { ColumnFilterType, NumberFilterOp } from '@/features/circuit-nodes/types';
 import { useDebouncedCallback } from '@/hooks/hooks';
 import { fullscreenPopupContainer } from '@/utils/fullscreen';
 
 import type { CustomFilterProps } from 'ag-grid-react';
 import type { GetRef, InputNumber as InputNumberType, InputRef } from 'antd';
-import type { NumberFilter, NumberFilterOp } from '@/features/circuit-nodes/types';
+import type { NumberFilter, TNumberFilterOp } from '@/features/circuit-nodes/types';
 
 import popover from './filter-popover.module.css';
 
 const APPLY_DEBOUNCE_MS = 150;
 
-const OPERATOR_OPTIONS: { value: NumberFilterOp; label: string }[] = [
-  { value: 'equals', label: 'Equals' },
-  { value: 'notEqual', label: 'Not equal' },
-  { value: 'lessThan', label: 'Less than' },
-  { value: 'lessThanOrEqual', label: 'Less than or equal' },
-  { value: 'greaterThan', label: 'Greater than' },
-  { value: 'greaterThanOrEqual', label: 'Greater than or equal' },
-  { value: 'inRange', label: 'In range' },
+const OPERATOR_OPTIONS: { value: TNumberFilterOp; label: string }[] = [
+  { value: NumberFilterOp.Equals, label: 'Equals' },
+  { value: NumberFilterOp.NotEqual, label: 'Not equal' },
+  { value: NumberFilterOp.LessThan, label: 'Less than' },
+  { value: NumberFilterOp.LessThanOrEqual, label: 'Less than or equal' },
+  { value: NumberFilterOp.GreaterThan, label: 'Greater than' },
+  { value: NumberFilterOp.GreaterThanOrEqual, label: 'Greater than or equal' },
+  { value: NumberFilterOp.InRange, label: 'In range' },
 ];
 
 type Params = CustomFilterProps<unknown, unknown, NumberFilter | null>;
@@ -34,26 +35,33 @@ function listed(value: string): string[] {
   return value.split(/[\s,;]+/).filter(isNumber);
 }
 
-function toModel(op: NumberFilterOp, value: string, valueTo: string): NumberFilter | null {
-  if (op === 'equals') {
+function toModel(op: TNumberFilterOp, value: string, valueTo: string): NumberFilter | null {
+  if (op === NumberFilterOp.Equals) {
     const values = listed(value);
-    return values.length > 0 ? { filterType: 'number', type: op, filter: values.join(', ') } : null;
+    return values.length > 0
+      ? { filterType: ColumnFilterType.Number, type: op, filter: values.join(', ') }
+      : null;
   }
   if (!isNumber(value)) return null;
-  if (op === 'inRange') {
+  if (op === NumberFilterOp.InRange) {
     if (!isNumber(valueTo)) return null;
-    return { filterType: 'number', type: op, filter: value.trim(), filterTo: valueTo.trim() };
+    return {
+      filterType: ColumnFilterType.Number,
+      type: op,
+      filter: value.trim(),
+      filterTo: valueTo.trim(),
+    };
   }
-  return { filterType: 'number', type: op, filter: value.trim() };
+  return { filterType: ColumnFilterType.Number, type: op, filter: value.trim() };
 }
 
 export function NumericFilter({ model, onModelChange }: Params) {
-  const [op, setOp] = useState<NumberFilterOp>(model?.type ?? 'equals');
+  const [op, setOp] = useState<TNumberFilterOp>(model?.type ?? NumberFilterOp.Equals);
   const [value, setValue] = useState<string>(model?.filter ?? '');
   const [valueTo, setValueTo] = useState<string>(model?.filterTo ?? '');
 
   useEffect(() => {
-    setOp(model?.type ?? 'equals');
+    setOp(model?.type ?? NumberFilterOp.Equals);
     setValue(model?.filter ?? '');
     setValueTo(model?.filterTo ?? '');
   }, [model]);
@@ -72,7 +80,7 @@ export function NumericFilter({ model, onModelChange }: Params) {
   });
 
   const commit = useDebouncedCallback(
-    (nextOp: NumberFilterOp, nextValue: string, nextValueTo: string) => {
+    (nextOp: TNumberFilterOp, nextValue: string, nextValueTo: string) => {
       onModelChange(toModel(nextOp, nextValue, nextValueTo));
     },
     [onModelChange],
@@ -81,14 +89,14 @@ export function NumericFilter({ model, onModelChange }: Params) {
 
   useEffect(() => () => commit.cancel(), [commit]);
 
-  const applyImmediate = (nextOp: NumberFilterOp, nextValue: string, nextValueTo: string) => {
+  const applyImmediate = (nextOp: TNumberFilterOp, nextValue: string, nextValueTo: string) => {
     commit.cancel();
     onModelChange(toModel(nextOp, nextValue, nextValueTo));
   };
 
-  const onOpChange = (next: NumberFilterOp) => {
+  const onOpChange = (next: TNumberFilterOp) => {
     // Only Equals takes several values; the others keep the first.
-    const kept = next === 'equals' ? value : (listed(value)[0] ?? '');
+    const kept = next === NumberFilterOp.Equals ? value : (listed(value)[0] ?? '');
     setOp(next);
     setValue(kept);
     commit(next, kept, valueTo);
@@ -106,7 +114,7 @@ export function NumericFilter({ model, onModelChange }: Params) {
 
   const reset = () => {
     commit.cancel();
-    setOp('equals');
+    setOp(NumberFilterOp.Equals);
     setValue('');
     setValueTo('');
     onModelChange(null);
@@ -119,7 +127,7 @@ export function NumericFilter({ model, onModelChange }: Params) {
 
   return (
     <div ref={containerRef} className={popover.popover}>
-      <Select<NumberFilterOp>
+      <Select<TNumberFilterOp>
         size="small"
         value={op}
         onChange={onOpChange}
@@ -127,7 +135,7 @@ export function NumericFilter({ model, onModelChange }: Params) {
         getPopupContainer={getPopupContainer}
       />
       <div className={popover.row}>
-        {op === 'equals' ? (
+        {op === NumberFilterOp.Equals ? (
           <Input
             ref={listInputRef}
             size="small"
@@ -150,7 +158,7 @@ export function NumericFilter({ model, onModelChange }: Params) {
             style={{ width: '100%' }}
           />
         )}
-        {op === 'inRange' && (
+        {op === NumberFilterOp.InRange && (
           <>
             <span className={popover.rangeLabel}>to</span>
             <InputNumber

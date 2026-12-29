@@ -6,6 +6,8 @@ import { messages } from '@/i18n/en/me-model';
 import { Button } from '@/ui/molecules/button';
 import { cn } from '@/utils/css-class';
 
+import { CompatibilityKind } from './compatibility-state';
+
 import type { CompatibilityState } from './compatibility-state';
 
 type Props = {
@@ -15,7 +17,7 @@ type Props = {
 };
 
 export function CompatibilityNotice({ state, onRetry, className }: Props) {
-  if (state.kind === 'checking') {
+  if (state.kind === CompatibilityKind.Checking) {
     return (
       <div className={cn('text-primary-9 flex items-center gap-3 font-semibold', className)}>
         <LoadingOutlined />
@@ -24,7 +26,7 @@ export function CompatibilityNotice({ state, onRetry, className }: Props) {
     );
   }
 
-  if (state.kind === 'incompatible') {
+  if (state.kind === CompatibilityKind.Incompatible) {
     return (
       <Notice
         className={cn('text-destructive', className)}
@@ -35,7 +37,7 @@ export function CompatibilityNotice({ state, onRetry, className }: Props) {
     );
   }
 
-  if (state.kind === 'check_failed') {
+  if (state.kind === CompatibilityKind.CheckFailed) {
     return (
       <Notice
         className={cn('text-warning', className)}

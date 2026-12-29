@@ -13,7 +13,12 @@ const CLOSE_DELAY = 120;
 /** The card's width (`w-75`), px. */
 const CARD_WIDTH = 300;
 
-type State = 'closed' | 'peek' | 'pinned';
+const HelpState = {
+  Closed: 'closed',
+  Peek: 'peek',
+  Pinned: 'pinned',
+} as const;
+type THelpState = (typeof HelpState)[keyof typeof HelpState];
 
 /** What the help card of a control says. */
 export interface HelpText {
@@ -39,7 +44,7 @@ export function HelpButton({
   title: string;
   help: HelpText;
 }) {
-  const [state, setState] = useState<State>('closed');
+  const [state, setState] = useState<THelpState>(HelpState.Closed);
   const button = useRef<HTMLButtonElement>(null);
   const timer = useRef<number | undefined>(undefined);
   // Offsets from the button that put the card beside its row: a custom Radix anchor would do
@@ -48,28 +53,31 @@ export function HelpButton({
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const open = (next: 'peek' | 'pinned') => {
+  const open = (next: typeof HelpState.Peek | typeof HelpState.Pinned) => {
     if (button.current) setPlace(besideRow(button.current, CARD_WIDTH));
     setState(next);
   };
-  const later = (next: State, ms: number) => {
+  const later = (next: THelpState, ms: number) => {
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => (next === 'closed' ? setState(next) : open(next)), ms);
+    timer.current = window.setTimeout(
+      () => (next === HelpState.Closed ? setState(next) : open(next)),
+      ms
+    );
   };
-  const peek = () => state !== 'pinned' && later('peek', OPEN_DELAY);
+  const peek = () => state !== HelpState.Pinned && later(HelpState.Peek, OPEN_DELAY);
   const unpeek = () => {
-    if (state === 'peek') later('closed', CLOSE_DELAY);
+    if (state === HelpState.Peek) later(HelpState.Closed, CLOSE_DELAY);
     // Left before the card came up: it does not.
-    else if (state === 'closed') window.clearTimeout(timer.current);
+    else if (state === HelpState.Closed) window.clearTimeout(timer.current);
   };
 
   return (
     <Popover
-      open={state !== 'closed'}
+      open={state !== HelpState.Closed}
       onOpenChange={(open) => {
         if (open) return;
         window.clearTimeout(timer.current);
-        setState('closed');
+        setState(HelpState.Closed);
       }}
     >
       <PopoverTrigger asChild>
@@ -78,20 +86,21 @@ export function HelpButton({
           type="button"
           className={styles.help}
           data-help={topic}
-          data-pinned={state === 'pinned' || undefined}
+          data-pinned={state === HelpState.Pinned || undefined}
           aria-label={`About ${title}`}
           onPointerEnter={(e) => e.pointerType === 'mouse' && peek()}
           onPointerLeave={(e) => e.pointerType === 'mouse' && unpeek()}
           onFocus={(e) => {
-            if (state === 'closed' && e.currentTarget.matches(':focus-visible')) open('peek');
+            if (state === HelpState.Closed && e.currentTarget.matches(':focus-visible'))
+              open(HelpState.Peek);
           }}
           onBlur={unpeek}
           onClick={(e) => {
             // Ours, not the trigger's toggle: a click pins a peeking card.
             e.preventDefault();
             window.clearTimeout(timer.current);
-            if (state === 'pinned') setState('closed');
-            else open('pinned');
+            if (state === HelpState.Pinned) setState(HelpState.Closed);
+            else open(HelpState.Pinned);
           }}
         >
           ?
@@ -104,7 +113,7 @@ export function HelpButton({
         className="w-75 border-neutral-2 bg-white px-3.5 py-3 text-[12.5px] leading-[1.45] text-neutral-9"
         onOpenAutoFocus={(e) => e.preventDefault()}
         onCloseAutoFocus={(e) => e.preventDefault()}
-        onPointerEnter={() => state === 'peek' && window.clearTimeout(timer.current)}
+        onPointerEnter={() => state === HelpState.Peek && window.clearTimeout(timer.current)}
         onPointerLeave={unpeek}
       >
         <HelpCard title={title} help={help} />

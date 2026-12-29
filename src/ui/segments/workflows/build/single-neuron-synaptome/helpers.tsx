@@ -59,12 +59,18 @@ export function useBuildSingleNeuronSynaptomeSessionState(props: Props) {
   };
 }
 
-export const label = (text: string, type: 'main' | 'secondary' = 'main', extra?: ReactNode) => (
+const LabelType = {
+  Main: 'main',
+  Secondary: 'secondary',
+} as const;
+type TLabelType = (typeof LabelType)[keyof typeof LabelType];
+
+export const label = (text: string, type: TLabelType = LabelType.Main, extra?: ReactNode) => (
   <span
     className={cn(
       'text-base font-light uppercase',
-      type === 'main' && 'text-primary-8 !font-bold',
-      type === 'secondary' && 'text-label'
+      type === LabelType.Main && 'text-primary-8 !font-bold',
+      type === LabelType.Secondary && 'text-label'
     )}
   >
     {text} {extra}

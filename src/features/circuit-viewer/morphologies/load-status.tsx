@@ -1,5 +1,7 @@
 import { megabytes, StatusAction, StatusPill } from '@/features/viewer-3d/chrome/status';
 
+import { MorphologiesLoadStatus } from './types';
+
 import type { CSSProperties, ReactNode } from 'react';
 import type { ViewerTheme } from '@/features/scan-config/components/color-by/contrast';
 import type { Fallback, Lost } from './engine/create-view';
@@ -60,7 +62,7 @@ export function MorphologiesStatus({
       place={place}
     />
   );
-  if (load.status === 'loading') {
+  if (load.status === MorphologiesLoadStatus.Loading) {
     pill = busy(load);
   } else if (stopped) {
     pill = (
@@ -69,16 +71,16 @@ export function MorphologiesStatus({
         <StatusAction onClick={onDismiss}>Dismiss</StatusAction>
       </StatusPill>
     );
-  } else if (load.status === 'ready' && leftOut) {
+  } else if (load.status === MorphologiesLoadStatus.Ready && leftOut) {
     const text = fallback === 'missing' ? `${LEFT_OUT}. ${WITH_WEBGPU}` : LEFT_OUT;
     pill = <StatusPill text={text} kind="info" theme={theme} place={place} />;
-  } else if (load.status === 'ready' && gaveOut) {
+  } else if (load.status === MorphologiesLoadStatus.Ready && gaveOut) {
     pill = (
       <StatusPill text={gaveOut} kind="info" theme={theme} place={place}>
         <StatusAction onClick={onFallbackDismiss}>Dismiss</StatusAction>
       </StatusPill>
     );
-  } else if (load.status === 'ready' && load.coming) {
+  } else if (load.status === MorphologiesLoadStatus.Ready && load.coming) {
     pill = busy(load.coming);
   }
   return pill && <div className="pointer-events-none absolute inset-0 z-10">{pill}</div>;

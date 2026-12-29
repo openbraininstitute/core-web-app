@@ -4,17 +4,22 @@
 
 import { compare } from 'fast-json-patch';
 
-export type DiffType = 'add' | 'remove' | 'replace';
+export const DiffType = {
+  Add: 'add',
+  Remove: 'remove',
+  Replace: 'replace',
+} as const;
+export type TDiffType = (typeof DiffType)[keyof typeof DiffType];
 
 interface JSONPatchOperation {
-  op: DiffType;
+  op: TDiffType;
   path: string;
   value?: unknown;
 }
 
 export interface DiffResult {
   path: string[];
-  type: DiffType;
+  type: TDiffType;
   value?: unknown;
   operation: JSONPatchOperation;
 }
@@ -38,7 +43,7 @@ function parseJSONPointer(pointer: string): string[] {
  */
 export function adjustParentTypes(diffs: DiffResult[]): DiffResult[] {
   const pathKey = (path: string[]): string => path.join('/');
-  const addedParents = diffs.filter((diff) => diff.type === 'add');
+  const addedParents = diffs.filter((diff) => diff.type === DiffType.Add);
 
   return diffs.map((diff) => {
     for (const parent of addedParents) {
@@ -53,7 +58,7 @@ export function adjustParentTypes(diffs: DiffResult[]): DiffResult[] {
           }
         }
         if (isDescendant) {
-          return { ...diff, type: 'add' as DiffType };
+          return { ...diff, type: DiffType.Add as TDiffType };
         }
       }
     }
@@ -95,10 +100,10 @@ export function computeLiveDiffs(
     if (patch.op !== 'add' && patch.op !== 'remove' && patch.op !== 'replace') continue;
 
     const path = parseJSONPointer(patch.path);
-    const op = patch.op as DiffType;
+    const op = patch.op as TDiffType;
 
     // Skip empty section removes (schema-defined sections as empty `{}`)
-    if (op === 'remove' && path.length === 1) {
+    if (op === DiffType.Remove && path.length === 1) {
       const sourceObj = currentConfig[path[0]];
       if (
         !sourceObj ||
@@ -129,7 +134,7 @@ export function computeLiveDiffs(
           if (!newKeys.has(key)) {
             childDiffs.push({
               path: [...path, key],
-              type: 'remove',
+              type: DiffType.Remove,
               value: undefined,
               operation: patch as JSONPatchOperation,
             });
@@ -139,7 +144,7 @@ export function computeLiveDiffs(
           if (!oldKeys.has(key)) {
             childDiffs.push({
               path: [...path, key],
-              type: 'add',
+              type: DiffType.Add,
               value: newChildren[key],
               operation: patch as JSONPatchOperation,
             });
@@ -150,7 +155,7 @@ export function computeLiveDiffs(
           if (JSON.stringify(oldChildren[key]) !== JSON.stringify(newChildren[key])) {
             childDiffs.push({
               path: [...path, key],
-              type: 'replace',
+              type: DiffType.Replace,
               value: newChildren[key],
               operation: patch as JSONPatchOperation,
             });
@@ -159,12 +164,12 @@ export function computeLiveDiffs(
 
         if (childDiffs.length > 0) {
           const childTypes = new Set(childDiffs.map((c) => c.type));
-          const parentType: DiffType =
-            childTypes.size > 1 || childTypes.has('replace')
-              ? 'replace'
-              : childTypes.has('add')
-                ? 'add'
-                : 'remove';
+          const parentType: TDiffType =
+            childTypes.size > 1 || childTypes.has(DiffType.Replace)
+              ? DiffType.Replace
+              : childTypes.has(DiffType.Add)
+                ? DiffType.Add
+                : DiffType.Remove;
           results.push({
             path,
             type: parentType,

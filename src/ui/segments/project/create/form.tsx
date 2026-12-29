@@ -21,6 +21,12 @@ import { cn } from '@/utils/css-class';
 
 import type { TProjectPayload } from '@/api/virtual-lab-svc/validation';
 
+const NameStatus = {
+  Valid: 'valid',
+  NonValid: 'non-valid',
+} as const;
+type TNameStatus = (typeof NameStatus)[keyof typeof NameStatus];
+
 type ProjectCreationFormValues = TProjectPayload & { virtual_lab_id: string };
 
 export function CreationForm({
@@ -140,7 +146,7 @@ export function CreationForm({
 
   const [validName, setValidName] = useState<{
     loading: boolean;
-    status: 'valid' | 'non-valid' | null;
+    status: TNameStatus | null;
   }>({
     loading: false,
     status: null,
@@ -153,7 +159,7 @@ export function CreationForm({
     ? values?.virtual_lab_id
     : (selectedVirtualLabId ?? values?.virtual_lab_id);
   const requiredFilled = !!values?.name?.trim() && !!resolvedVirtualLabId;
-  const submittable = requiredFilled && !hasErrors && validName.status === 'valid';
+  const submittable = requiredFilled && !hasErrors && validName.status === NameStatus.Valid;
 
   return (
     <Form
@@ -218,7 +224,7 @@ export function CreationForm({
             {
               validator: async (_rule: unknown, name: string) => {
                 if (!name?.trim()) {
-                  setValidName({ loading: false, status: 'non-valid' });
+                  setValidName({ loading: false, status: NameStatus.NonValid });
                   return Promise.reject();
                 }
                 const virtualLabIdForCheck = showVirtualLabSelect
@@ -226,7 +232,7 @@ export function CreationForm({
                   : (selectedVirtualLabId ?? form.getFieldValue('virtual_lab_id'));
 
                 if (!virtualLabIdForCheck) {
-                  setValidName({ loading: false, status: 'non-valid' });
+                  setValidName({ loading: false, status: NameStatus.NonValid });
                   return Promise.reject(new Error('Please select a virtual lab first.'));
                 }
 
@@ -242,15 +248,15 @@ export function CreationForm({
                     name,
                   });
                   if (exists) {
-                    setValidName({ loading: false, status: 'non-valid' });
+                    setValidName({ loading: false, status: NameStatus.NonValid });
                     return Promise.reject(new Error('This project name is already taken.'));
                   }
                   nameRef.current = validationCacheKey;
-                  setValidName({ loading: false, status: 'valid' });
+                  setValidName({ loading: false, status: NameStatus.Valid });
                   return Promise.resolve();
                 } catch (err) {
                   nameRef.current = null;
-                  setValidName({ loading: false, status: 'non-valid' });
+                  setValidName({ loading: false, status: NameStatus.NonValid });
                   throw err instanceof Error
                     ? err
                     : new Error('Unable to verify project name. Please try again.');

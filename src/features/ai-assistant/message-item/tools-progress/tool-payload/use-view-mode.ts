@@ -4,17 +4,21 @@
  */
 import { useCallback, useSyncExternalStore } from 'react';
 
-type ViewMode = 'display' | 'raw';
+export const PayloadViewMode = {
+  Display: 'display',
+  Raw: 'raw',
+} as const;
+export type TPayloadViewMode = (typeof PayloadViewMode)[keyof typeof PayloadViewMode];
 
-let currentMode: ViewMode = 'display';
+let currentMode: TPayloadViewMode = PayloadViewMode.Display;
 const listeners = new Set<() => void>();
 
-function getSnapshot(): ViewMode {
+function getSnapshot(): TPayloadViewMode {
   return currentMode;
 }
 
-function getServerSnapshot(): ViewMode {
-  return 'display';
+function getServerSnapshot(): TPayloadViewMode {
+  return PayloadViewMode.Display;
 }
 
 function subscribe(callback: () => void): () => void {
@@ -22,13 +26,13 @@ function subscribe(callback: () => void): () => void {
   return () => listeners.delete(callback);
 }
 
-function setMode(mode: ViewMode): void {
+function setMode(mode: TPayloadViewMode): void {
   currentMode = mode;
   for (const cb of listeners) cb();
 }
 
-export function useViewMode(): [ViewMode, (mode: ViewMode) => void] {
+export function useViewMode(): [TPayloadViewMode, (mode: TPayloadViewMode) => void] {
   const mode = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const setter = useCallback((m: ViewMode) => setMode(m), []);
+  const setter = useCallback((m: TPayloadViewMode) => setMode(m), []);
   return [mode, setter];
 }

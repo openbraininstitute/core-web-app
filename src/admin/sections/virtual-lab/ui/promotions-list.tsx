@@ -21,11 +21,12 @@ import { PromotionStatus, promotionUses } from './promotion-status';
 import type { ISimpleColumn } from '@/features/data-grid/presets/simple-grid';
 import type { AdminPromotion } from '../api/admin-types';
 
-const STATUSES = ['any', 'active', 'inactive'] as const;
+const StatusFilter = { Any: 'any', Active: 'active', Inactive: 'inactive' } as const;
+type TStatusFilter = (typeof StatusFilter)[keyof typeof StatusFilter];
 const STATUS_OPTIONS = [
-  { value: 'any', label: 'Any status' },
-  { value: 'active', label: 'Switched on' },
-  { value: 'inactive', label: 'Switched off' },
+  { value: StatusFilter.Any, label: 'Any status' },
+  { value: StatusFilter.Active, label: 'Switched on' },
+  { value: StatusFilter.Inactive, label: 'Switched off' },
 ];
 
 const PROMOTIONS_SOURCE = pagedSource(listPromotions);
@@ -79,7 +80,9 @@ export function PromotionsList() {
   const { params, controls } = useListFilters({ placeholder: 'Search by code' });
   const [status, setStatus] = useQueryState(
     'status',
-    parseAsStringLiteral(STATUSES).withDefault('any').withOptions(shallow)
+    parseAsStringLiteral(Object.values(StatusFilter))
+      .withDefault(StatusFilter.Any)
+      .withOptions(shallow)
   );
   const { data: analytics, error: analyticsError } = useQuery({
     queryKey: adminQueryKeys.promotionAnalytics(),
@@ -105,9 +108,9 @@ export function PromotionsList() {
         <Segmented
           value={status}
           options={STATUS_OPTIONS}
-          onChange={(value) => setStatus(value as (typeof STATUSES)[number])}
+          onChange={(value) => setStatus(value as TStatusFilter)}
         />
-        {status === 'active' && (
+        {status === StatusFilter.Active && (
           <span className="text-neutral-6 text-sm">
             Includes codes outside their dates or used up.
           </span>
@@ -122,7 +125,7 @@ export function PromotionsList() {
         queryKey={adminQueryKeys.promotionList()}
         params={{
           search: params.query,
-          active: status === 'any' ? undefined : status === 'active',
+          active: status === StatusFilter.Any ? undefined : status === StatusFilter.Active,
         }}
       />
       {creating && <PromotionCreate onClose={() => setCreating(false)} />}

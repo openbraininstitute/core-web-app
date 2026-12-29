@@ -1,3 +1,5 @@
+import { ColumnKindDict } from '@/features/circuit-nodes/types';
+
 import type { NodeProperty } from '@/features/circuit-nodes/connectivity/connectivity-groups';
 import type { ColumnMeta, ColumnValues } from '@/features/circuit-nodes/types';
 
@@ -27,11 +29,11 @@ export function nodeColumnOptions(
     ) {
       return [];
     }
-    if (column.kind === 'categorical') {
+    if (column.kind === ColumnKindDict.Categorical) {
       const values = column.library?.length ?? 0;
       return values > 0 && values <= MAX_GROUPS ? [{ name: column.name, ranges: false }] : [];
     }
-    return column.kind === 'numeric' ? [{ name: column.name, ranges: true }] : [];
+    return column.kind === ColumnKindDict.Numeric ? [{ name: column.name, ranges: true }] : [];
   });
 }
 
@@ -45,10 +47,10 @@ function shortNumber(value: number): string {
  * them, kept in order. A neuron with no value has code -1.
  */
 export function nodeProperty(name: string, column: ColumnValues): NodeProperty {
-  if (column.kind === 'categorical') {
+  if (column.kind === ColumnKindDict.Categorical) {
     return { name, library: column.library, codes: Int32Array.from(column.indices) };
   }
-  if (column.kind === 'string') {
+  if (column.kind === ColumnKindDict.String) {
     const index = new Map<string, number>();
     const codes = Int32Array.from(column.values, (value) => {
       let code = index.get(value);

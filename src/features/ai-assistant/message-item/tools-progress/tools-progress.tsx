@@ -9,6 +9,7 @@ import Chevron from '@/components/icons/Chevron';
 import HelpIconI from '@/components/icons/HelpIcon';
 import { useAccessToken } from '@/hooks/useAccessToken';
 import { serviceAiAgentPatchSettings } from '@/services/ai-agent/api/settings';
+import { ToolCallState } from '@/services/ai-agent/constants';
 import { useAITools } from '@/services/ai-agent/tools/tools';
 import { keyBuilderAI } from '@/ui/use-query-keys/ai-assistant';
 import { cn } from '@/utils/css-class';
@@ -74,20 +75,20 @@ export default function ToolsProgress({
   const isSandboxHilTool = Boolean(toolName && SANDBOX_HIL_TOOLS.has(toolName));
 
   // Approval states
-  const isApprovalRequested = state === 'approval-requested';
+  const isApprovalRequested = state === ToolCallState.ApprovalRequested;
   // Auto-expand approval cards so users see what they're approving
   const isEffectivelyExpanded = isExpanded || isApprovalRequested;
-  const isApprovalResponded = state === 'approval-responded';
-  const isOutputDenied = state === 'output-denied';
+  const isApprovalResponded = state === ToolCallState.ApprovalResponded;
+  const isOutputDenied = state === ToolCallState.OutputDenied;
 
   // Running means not in a terminal state AND not in an approval state
   const isRunning =
-    state !== 'output-available' &&
-    state !== 'output-error' &&
+    state !== ToolCallState.OutputAvailable &&
+    state !== ToolCallState.OutputError &&
     !isApprovalRequested &&
     !isApprovalResponded &&
     !isOutputDenied;
-  const isError = state === 'output-error';
+  const isError = state === ToolCallState.OutputError;
 
   const handleApprove = () => {
     if (addToolApprovalResponse && isApprovalRequested && 'approval' in part && part.approval) {
@@ -465,8 +466,8 @@ export default function ToolsProgress({
                 Object.keys(part.input as Record<string, unknown>).length > 0
               }
               hasResult={
-                (part.state === 'output-available' && part.output != null) ||
-                (part.state === 'output-error' && 'errorText' in part)
+                (part.state === ToolCallState.OutputAvailable && part.output != null) ||
+                (part.state === ToolCallState.OutputError && 'errorText' in part)
               }
             />
 
@@ -480,13 +481,17 @@ export default function ToolsProgress({
               </div>
             ) : null}
 
-            {activeTab === 'result' && part.state === 'output-available' && part.output != null ? (
+            {activeTab === 'result' &&
+            part.state === ToolCallState.OutputAvailable &&
+            part.output != null ? (
               <div className={styles.section}>
                 <ToolPayload value={part.output} mode={viewMode} isFirst />
               </div>
             ) : null}
 
-            {activeTab === 'result' && part.state === 'output-error' && 'errorText' in part ? (
+            {activeTab === 'result' &&
+            part.state === ToolCallState.OutputError &&
+            'errorText' in part ? (
               <div className={styles.section}>
                 <pre className={cn(styles.codeBlock, styles.errorText)}>
                   {(part as unknown as { errorText: string }).errorText}

@@ -3,6 +3,7 @@ import { useGridFilter } from 'ag-grid-react';
 import { Input, Select } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 
+import { ColumnFilterType } from '@/features/circuit-nodes/types';
 import { useDebouncedCallback } from '@/hooks/hooks';
 import { fullscreenPopupContainer } from '@/utils/fullscreen';
 
@@ -27,7 +28,7 @@ type Params = CustomFilterProps<unknown, unknown, TextFilterModel | null>;
 function toModel(op: TextFilterOp, value: string): TextFilterModel | null {
   const trimmed = value.trim();
   if (trimmed === '') return null;
-  return { filterType: 'text', type: op, filter: trimmed };
+  return { filterType: ColumnFilterType.Text, type: op, filter: trimmed };
 }
 
 export function TextFilter({ model, onModelChange }: Params) {

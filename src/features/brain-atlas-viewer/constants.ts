@@ -241,6 +241,8 @@ export const PART_BUDGET: Record<TDetailLevel, IPartBudget> = {
 
 export const EMPTY_MESH_BYTES = 512;
 
+export const CLICK_PX = 5;
+
 export const CHILDREN_COVERAGE = 0.5;
 
 export const CALM = {

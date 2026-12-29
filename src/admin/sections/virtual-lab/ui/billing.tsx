@@ -7,6 +7,7 @@ import { Button } from '@/ui/molecules/button';
 
 import { adminQueryKeys } from '../../../query-keys';
 import { FormModal } from '../../../shared/form-modal';
+import { FormFieldKind } from '../../../shared/form-props';
 import { formatDateTime } from '../../../shared/format';
 import { AdminPagedGrid, pagedSource } from '../../../shared/grid';
 import { StatusPill } from '../../../shared/status-pill';
@@ -172,7 +173,7 @@ export function SubscriptionsGrid({ params, acrossOwners }: BillingGridProps<Sub
             {
               name: 'reason',
               label: 'Reason',
-              kind: 'multiline',
+              kind: FormFieldKind.Multiline,
               rules: [{ required: true, whitespace: true, message: 'Give a reason' }],
             },
           ]}

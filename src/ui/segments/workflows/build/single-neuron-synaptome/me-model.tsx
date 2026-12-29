@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { WorkspaceSection } from '@/constants';
 import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
+import { ListingSelectionType } from '@/features/views/listing/types';
 import { useDisableElementOverflow } from '@/ui/hooks/use-disable-element-overflow';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { useMiniDetailView, useSelectEntityClickEvent } from '@/ui/segments/mini-detail-view/event';
@@ -69,7 +70,7 @@ export function MEModel({ sessionId }: Props) {
         dataType={ExtendedEntitiesTypeDict.Memodel}
         miniViewProps={{ section: WorkspaceSection.BuildWorkflow }}
         mainTableProps={{
-          selectionType: 'radio',
+          selectionType: ListingSelectionType.Radio,
           onCellClick: (_, record) => {
             navigate(
               `${resolveExploreDetailsPageUrl({

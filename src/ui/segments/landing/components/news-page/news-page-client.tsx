@@ -11,6 +11,7 @@ import ButtonComponent from './portable-text/button-component';
 import NewsImage from './portable-text/news-image';
 
 import type { ContentForNewsItem } from '@/services/sanity/api/get-news-item';
+import type { TButtonType } from './constants';
 
 import styles from './single-news-page.module.css';
 
@@ -28,7 +29,7 @@ export type FullScreenImageValue = {
 export type ButtonBlockValue = {
   [key: string]: any;
   label: string;
-  buttonType: 'file' | 'link';
+  buttonType: TButtonType;
   link: string;
   file: string;
   image: string;

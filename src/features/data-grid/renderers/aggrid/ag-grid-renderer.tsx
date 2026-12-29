@@ -4,6 +4,7 @@ import { AgGridReact } from 'ag-grid-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { dropPinnedColumns, GridActionType, reconcileColumnOrder } from '@/features/data-grid/core';
+import { RowSelectionMode } from '@/features/data-grid/core/domain/schema';
 import { GridLoaderOverlay } from '@/features/data-grid/react/grid-loader';
 import { buildColDefs, EXPAND_COL_ID } from '@/features/data-grid/renderers/aggrid/col-def-mapper';
 import {
@@ -290,7 +291,7 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
   const rowSelection = useMemo<RowSelectionOptions<TDisplayRow<Row>> | undefined>(() => {
     if (!selectionEnabled) return undefined;
     const isSelectable = (p: { data?: TDisplayRow<Row> }) => rowIsSelectable(p.data);
-    if (effectiveSelectionMode === 'single') {
+    if (effectiveSelectionMode === RowSelectionMode.Single) {
       return {
         mode: 'singleRow',
         checkboxes: (p) => !isDetailRow(p.data),
@@ -509,7 +510,7 @@ function AgGridRendererImpl<Row>(props: IGridRendererProps<Row>) {
     <div
       ref={rootRef}
       className={`ag-data-grid h-full min-h-0 w-full [&_.ag-overlay-loading-center]:border-0! [&_.ag-overlay-loading-center]:bg-transparent! [&_.ag-overlay-loading-center]:shadow-none! [&_.ag-cell.ag-center-aligned-cell]:justify-center! [&_.ag-cell.ag-right-aligned-cell]:justify-end! ${
-        effectiveSelectionMode === 'single' ? SINGLE_SELECT_RADIO_CLASS : ''
+        effectiveSelectionMode === RowSelectionMode.Single ? SINGLE_SELECT_RADIO_CLASS : ''
       }`}
     >
       <AgGridReact<TDisplayRow<Row>>

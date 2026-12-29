@@ -5,6 +5,7 @@ import nth from 'es-toolkit/compat/nth';
 
 import { PendingInvite, StashUsersCrown } from '@/components/icons/EditorIcons';
 import {
+  InviteStatus,
   MemberRoleMap,
   SIZE_MAP,
   type TMember,
@@ -64,15 +65,15 @@ export default function MemberAvatar({
             <h3
               className={cn(
                 'text-primary-8 text-xl font-bold',
-                status !== 'pending' && 'first-letter:uppercase',
+                status !== InviteStatus.Pending && 'first-letter:uppercase',
                 cls?.text
               )}
             >
               {name}
-              {layout === 'horizontal' && status === 'pending' && (
+              {layout === 'horizontal' && status === InviteStatus.Pending && (
                 <ClockCircleOutlined className="ml-2 text-white" />
               )}
-              {layout === 'horizontal' && status === 'accept' && (
+              {layout === 'horizontal' && status === InviteStatus.Accept && (
                 <CheckCircleFilled className="ml-2 text-white" />
               )}
             </h3>
@@ -190,7 +191,7 @@ export function MemberAvatarCasual({
                 <h3
                   className={cn(
                     'text-primary-8! truncate text-xl font-bold',
-                    status !== 'pending' && 'first-letter:uppercase',
+                    status !== InviteStatus.Pending && 'first-letter:uppercase',
                     cls?.text
                   )}
                   title={name}

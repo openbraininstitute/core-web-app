@@ -435,8 +435,8 @@ export const OnboardingDiscoverSteps: Tour[] = [
       {
         icon: null,
         title: 'Workflow filters',
-        content: <>Filter your existing workflows by category and type.</>,
-        selector: '#workflow-category-and-type-selector',
+        content: <>Filter your existing workflows by category and type from the column headers.</>,
+        selector: '#workflow-activities-table .ag-header',
         side: 'bottom',
         showControls: true,
         blockKeyboardControl: true,

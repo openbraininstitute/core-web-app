@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef } from 'react';
 
+import { NodesSessionStatus } from '@/features/circuit-nodes/types';
 import { useCircuitViewerSignals } from '@/features/circuit-viewer/signals';
 import { downloadCircuitImage } from '@/features/scan-config/components/shared/3d-viewer';
 
@@ -203,10 +204,10 @@ export function useCircuitColorBy(
         }));
       },
       properties,
-      propertiesLoading: !columns && status !== 'error',
+      propertiesLoading: !columns && status !== NodesSessionStatus.Error,
       mapping,
       legendLoading: loading,
-      propertiesError: status === 'error',
+      propertiesError: status === NodesSessionStatus.Error,
       onRetryProperties: retry,
       onChangeCategoryColor,
     }),

@@ -10,6 +10,12 @@ import { Input } from '@/ui/molecules/input';
 import { isValidEMail } from '@/util/email';
 import { classNames } from '@/util/utils';
 
+const SubscribeStatus = {
+  Success: 'success',
+  Error: 'error',
+} as const;
+type TSubscribeStatus = (typeof SubscribeStatus)[keyof typeof SubscribeStatus];
+
 interface NewsLetterSubscriptionProps {
   className?: string;
 }
@@ -70,7 +76,7 @@ const errorClassName = classNames(
 export default function NewsLetterSubscription({ className }: NewsLetterSubscriptionProps) {
   const [form] = Form.useForm<FooterNewsletterForm>();
   const [subscribing, setSubscribing] = useState(false);
-  const [status, setStatus] = useState<'success' | 'error' | null>(null);
+  const [status, setStatus] = useState<TSubscribeStatus | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const id = useId();
   const values = Form.useWatch([], form);
@@ -78,7 +84,7 @@ export default function NewsLetterSubscription({ className }: NewsLetterSubscrip
   const canSubmit = Boolean(values?.accept_terms && values?.email && isValidEMail(values.email));
 
   function reportError(message: string) {
-    setStatus('error');
+    setStatus(SubscribeStatus.Error);
     setErrorMessage(message);
   }
 
@@ -113,7 +119,7 @@ export default function NewsLetterSubscription({ className }: NewsLetterSubscrip
         name: 'Subscriber',
         tags: ['newsletter'],
       });
-      setStatus('success');
+      setStatus(SubscribeStatus.Success);
       form.resetFields();
     } catch (error) {
       reportError(
@@ -126,7 +132,7 @@ export default function NewsLetterSubscription({ className }: NewsLetterSubscrip
     }
   }
 
-  if (status === 'success') {
+  if (status === SubscribeStatus.Success) {
     return (
       <div
         className={classNames(

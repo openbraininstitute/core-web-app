@@ -182,9 +182,15 @@ function segmentGeometry(data: CircuitMorphologyData): THREE.InstancedBufferGeom
   );
 }
 
+const FrameKind = {
+  Moving: 'moving',
+  Still: 'still',
+} as const;
+type TFrameKind = (typeof FrameKind)[keyof typeof FrameKind];
+
 /** What a frame is timed for: whether it is moving or still, and the motion it was drawn under, told what it cost. */
 export interface FrameTiming {
-  kind: 'moving' | 'still';
+  kind: TFrameKind;
   motion: MotionQuality;
 }
 
@@ -1148,13 +1154,17 @@ export abstract class CircuitView extends SceneView implements CircuitMorphology
       this.steadyFrames = 0;
     }
     this.steadyFrames = moving ? this.steadyFrames + 1 : 0;
-    const kind = !moving ? 'still' : this.steadyFrames > WAKE_FRAMES ? 'moving' : null;
+    const kind = !moving
+      ? FrameKind.Still
+      : this.steadyFrames > WAKE_FRAMES
+        ? FrameKind.Moving
+        : null;
     this.timing = motion && kind ? { kind, motion } : null;
   }
 
   /** What a frame timed as `timing` cost the GPU, ms. */
   protected measured({ kind, motion }: FrameTiming, ms: number): void {
-    if (kind === 'moving') motion.add(ms);
+    if (kind === FrameKind.Moving) motion.add(ms);
     else motion.still(ms);
   }
 

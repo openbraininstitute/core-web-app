@@ -9,6 +9,7 @@ import { blockTypeOf } from '@/features/logbook/api/entities';
 import { ENTITY_PICKER_GRID_ID } from '@/features/logbook/constants';
 import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
 import { DATA_BROWSE_ALLOWED_ENTITIES } from '@/features/views/listing/data-browse-entities';
+import { ListingSelectionType } from '@/features/views/listing/types';
 import { DataInnerLayout } from '@/ui/layouts/explore-inner-layout';
 import { Icon } from '@/ui/molecules/icon';
 import { Modal } from '@/ui/molecules/modal';
@@ -145,7 +146,9 @@ export function EntityGridPicker({ multiple, onPick, onClose }: IEntityGridPicke
                 allowDownload={false}
                 allowDelete={false}
                 mainTableProps={{
-                  selectionType: multiple ? 'checkbox' : 'radio',
+                  selectionType: multiple
+                    ? ListingSelectionType.Checkbox
+                    : ListingSelectionType.Radio,
                   selectedRows: picked[listingKey]?.rows ?? [],
                   onRowsSelected: chooseRows,
                   hideSelectAll: !multiple,

@@ -1,6 +1,7 @@
 'use client';
 
 import { REQUIRED } from '../../../shared/form-modal';
+import { FormFieldKind } from '../../../shared/form-props';
 import { refundJob } from '../api';
 import { amountField } from '../helpers';
 import { REASON_MAX_LENGTH } from '../schemas';
@@ -27,7 +28,7 @@ export function RefundJob({ job }: { job: TAccountingJobDetail }) {
           {
             name: 'reason',
             label: 'Reason',
-            kind: 'multiline',
+            kind: FormFieldKind.Multiline,
             extra: 'Kept in the journal with the refund.',
             rules: [
               { ...REQUIRED, whitespace: true, message: 'Give a reason' },

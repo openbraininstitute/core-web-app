@@ -51,6 +51,8 @@ const Kind = {
   Dim: 'dim',
 } as const;
 type TKind = (typeof Kind)[keyof typeof Kind];
+
+const RuleKind = { Triple: 'triple', Unit: 'unit' } as const;
 interface IToken {
   kind: TKind;
   text: string;
@@ -66,13 +68,13 @@ function pythonLine(line: string, open: string | null): { tokens: IToken[]; open
     tokens.push({ kind: Kind.String, text: line.slice(0, end + 3) });
     i = end + 3;
   }
-  const rules: [TKind | 'triple', RegExp][] = [
-    ['comment', /#.*/y],
-    ['triple', /[rRbBfFuU]{0,2}("""|''')/y],
-    ['string', /[rRbBfFuU]{0,2}(["'])(?:\\.|(?!\1).)*\1/y],
-    ['number', /(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?j?/y],
-    ['text', /[A-Za-z_]\w*/y],
-    ['dim', /\s+|./y],
+  const rules: [TKind | typeof RuleKind.Triple, RegExp][] = [
+    [Kind.Comment, /#.*/y],
+    [RuleKind.Triple, /[rRbBfFuU]{0,2}("""|''')/y],
+    [Kind.String, /[rRbBfFuU]{0,2}(["'])(?:\\.|(?!\1).)*\1/y],
+    [Kind.Number, /(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?j?/y],
+    [Kind.Text, /[A-Za-z_]\w*/y],
+    [Kind.Dim, /\s+|./y],
   ];
   while (i < line.length) {
     for (const [kind, rule] of rules) {
@@ -80,7 +82,7 @@ function pythonLine(line: string, open: string | null): { tokens: IToken[]; open
       const m = rule.exec(line);
       if (!m) continue;
       let text = m[0];
-      if (kind === 'triple') {
+      if (kind === RuleKind.Triple) {
         const quote = m[1];
         const end = line.indexOf(quote, i + text.length);
         if (end < 0) {
@@ -128,12 +130,12 @@ const NMODL_WORDS = new Set(
 );
 function nmodlLine(line: string): IToken[] {
   const tokens: IToken[] = [];
-  const rules: [TKind | 'unit', RegExp][] = [
-    ['comment', /:.*/y],
-    ['unit', /\([A-Za-z0-9/]*\)/y],
-    ['number', /(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/y],
-    ['text', /[A-Za-z_]\w*'?/y],
-    ['dim', /\s+|./y],
+  const rules: [TKind | typeof RuleKind.Unit, RegExp][] = [
+    [Kind.Comment, /:.*/y],
+    [RuleKind.Unit, /\([A-Za-z0-9/]*\)/y],
+    [Kind.Number, /(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/y],
+    [Kind.Text, /[A-Za-z_]\w*'?/y],
+    [Kind.Dim, /\s+|./y],
   ];
   let i = 0;
   while (i < line.length) {
@@ -141,9 +143,9 @@ function nmodlLine(line: string): IToken[] {
       rule.lastIndex = i;
       const m = rule.exec(line);
       // a unit only where it follows a space: `v (mV)`, not `rates(v)`
-      if (!m || (kind === 'unit' && (i === 0 || line[i - 1] !== ' '))) continue;
+      if (!m || (kind === RuleKind.Unit && (i === 0 || line[i - 1] !== ' '))) continue;
       const text = m[0];
-      if (kind === 'unit') tokens.push({ kind: Kind.Comment, text });
+      if (kind === RuleKind.Unit) tokens.push({ kind: Kind.Comment, text });
       else if (kind === Kind.Text) {
         const next = line.slice(i + text.length).match(/^\s*\(/);
         tokens.push({
@@ -170,7 +172,7 @@ type TLang = (typeof Lang)[keyof typeof Lang];
 function tokenize(code: string, lang: TLang): IToken[][] {
   const lines = code.split('\n');
   if (lang === Lang.Shell) return lines.map(shellLine);
-  if (lang === Lang.Text) return lines.map((text) => [{ kind: 'text' as const, text }]);
+  if (lang === Lang.Text) return lines.map((text) => [{ kind: Kind.Text, text }]);
   if (lang === Lang.Nmodl) return lines.map(nmodlLine);
   let open: string | null = null;
   return lines.map((line) => {

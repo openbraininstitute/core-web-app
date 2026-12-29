@@ -30,6 +30,7 @@ import {
   useConnectivityMatrix,
 } from '@/features/circuit-nodes/connectivity/use-connectivity';
 import { NodesClosedError } from '@/features/circuit-nodes/hooks/nodes-worker-manager';
+import { ColumnKindDict, ConnectivityStatus } from '@/features/circuit-nodes/types';
 import { DOUBLE_CLICK_MS } from '@/features/spike-viewer/spike-statistics/figure-kit';
 import { GenericError } from '@/ui/molecules/generic-error';
 import { PILL_CLASS, PillSelect, ROUND_PILL_CLASS } from '@/ui/molecules/select/pill-select';
@@ -312,7 +313,7 @@ export function ConnectivityView({
       </div>
     );
   }
-  if (state.status === 'error') {
+  if (state.status === ConnectivityStatus.Error) {
     return (
       <div className={cn(styles.centered, 'flex-col gap-3')}>
         <GenericError
@@ -329,8 +330,8 @@ export function ConnectivityView({
       </div>
     );
   }
-  if (state.status !== 'ready') {
-    const progress = state.status === 'loading' ? state.progress : null;
+  if (state.status !== ConnectivityStatus.Ready) {
+    const progress = state.status === ConnectivityStatus.Loading ? state.progress : null;
     // Downloaded, it is being read: the bar has nothing more to say.
     if (progress?.total && progress.received >= progress.total) {
       return <CenteredSpin label="Reading the connectivity matrix…" />;
@@ -376,7 +377,7 @@ function ReadyMatrix({
   headerSlot: HTMLElement | null;
 }) {
   const categorical = useMemo(
-    () => summary.properties.filter((p) => p.kind === 'categorical'),
+    () => summary.properties.filter((p) => p.kind === ColumnKindDict.Categorical),
     [summary.properties]
   );
   const initial = defaultGrouping(summary.properties);

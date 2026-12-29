@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { auth } from '@/auth';
-import { ticketStore } from '@/features/entity-download/ticket-store';
+import { TicketKind, ticketStore } from '@/features/entity-download/ticket-store';
 
 import type { TEntityTypeDict } from '@/api/entitycore/types';
 
@@ -48,7 +48,7 @@ export async function POST(
 
     // Store the download information with creation timestamp
     const ticketId = ticketStore.createTicket({
-      kind: 'entity-batch',
+      kind: TicketKind.EntityBatch,
       entityType,
       virtualLabId: reqData.virtualLabId,
       projectId: reqData.projectId,

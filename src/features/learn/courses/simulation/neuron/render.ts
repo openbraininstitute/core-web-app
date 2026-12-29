@@ -70,7 +70,15 @@ function electrodeTip(idx: number): [number, number] {
   return [c.x + dx * (c.r + 1), c.y + dy * (c.r + 1)];
 }
 
-type TPick = { kind: 'electrode'; index: number } | { kind: 'comp'; index: number } | null;
+export const PickKind = {
+  Electrode: 'electrode',
+  Compartment: 'comp',
+} as const;
+
+type TPick =
+  | { kind: typeof PickKind.Electrode; index: number }
+  | { kind: typeof PickKind.Compartment; index: number }
+  | null;
 
 /** What is under the cursor, given CSS pixel coordinates on the canvas. */
 export function pickAt(px: number, py: number, cssW: number, cssH: number): TPick {
@@ -82,15 +90,16 @@ export function pickAt(px: number, py: number, cssW: number, cssH: number): TPic
   // to win there or it could never be selected.
   for (let i = 0; i < ELECTRODES.length; i++) {
     const [ax, ay] = electrodeAnchor(i);
-    if (Math.hypot(x - ax, y - ay) < 20) return { kind: 'electrode', index: i };
+    if (Math.hypot(x - ax, y - ay) < 20) return { kind: PickKind.Electrode, index: i };
   }
   for (const c of COMPARTMENTS) {
-    if (Math.hypot(x - c.x, y - c.y) < Math.max(c.r + 4, 10)) return { kind: 'comp', index: c.id };
+    if (Math.hypot(x - c.x, y - c.y) < Math.max(c.r + 4, 10))
+      return { kind: PickKind.Compartment, index: c.id };
   }
   for (let i = 0; i < ELECTRODES.length; i++) {
     const [ax, ay] = electrodeAnchor(i);
     const [tx, ty] = electrodeTip(i);
-    if (distToSegment(x, y, tx, ty, ax, ay) < 9) return { kind: 'electrode', index: i };
+    if (distToSegment(x, y, tx, ty, ax, ay) < 9) return { kind: PickKind.Electrode, index: i };
   }
   return null;
 }

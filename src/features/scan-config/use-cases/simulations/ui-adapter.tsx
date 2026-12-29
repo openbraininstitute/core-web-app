@@ -38,6 +38,7 @@ import {
   TASK_STATUS_QUERY_KEY_HEAD,
 } from '@/features/task-runner/constants';
 import { useBalanceRefreshOnTaskCompletion } from '@/features/task-runner/hooks/use-balance-refresh';
+import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
 import type { CSSProperties, ReactNode } from 'react';
@@ -249,6 +250,7 @@ function SimulationListItem({
       queryClient.invalidateQueries({
         queryKey: [TASK_STATUS_QUERY_KEY_HEAD, { campaignId, context }],
       });
+      queryClient.invalidateQueries({ queryKey: keyBuilder.workflowActivities() });
       onStatusLoad(simulation.id, execStatus);
     }
   }, [execStatus, onStatusLoad, simulation.id, campaignId, context, queryClient.invalidateQueries]);

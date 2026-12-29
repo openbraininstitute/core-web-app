@@ -9,6 +9,7 @@ import {
   NO_NAMES,
   PopulationWithoutPositionsError,
 } from '@/features/circuit-nodes/population-utils';
+import { NodesSessionStatus } from '@/features/circuit-nodes/types';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
@@ -170,7 +171,7 @@ export function usePopulationsPlacement({
       const sync = () => {
         const state = nodesWorkerRegistry.getState(key);
         if (state.progress) report(population.file, state.progress);
-        if (state.status === 'error') {
+        if (state.status === NodesSessionStatus.Error) {
           // Held open rather than closed: the table and colour-by retry this
           // same session, and the viewer has to pick up that retry too.
           settle(
@@ -182,9 +183,9 @@ export function usePopulationsPlacement({
           // otherwise never be opened at all, leaving the placement unsettled
           // for good, with the viewer on its spinner and the reason unread.
           openReady();
-        } else if (state.status === 'loading') {
+        } else if (state.status === NodesSessionStatus.Loading) {
           forget(population);
-        } else if (state.status === 'ready' && !reading) {
+        } else if (state.status === NodesSessionStatus.Ready && !reading) {
           reading = true;
           if (state.columns && !hasPositions(state.columns)) {
             settle(population, new PopulationWithoutPositionsError(population.name));

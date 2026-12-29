@@ -7,6 +7,7 @@ import { match, P } from 'ts-pattern';
 
 import { circuitMorphologyPath } from '@/api/one/circuit-visualization';
 import { NodesClosedError } from '@/features/circuit-nodes/hooks/nodes-worker-manager';
+import { ColumnKindDict } from '@/features/circuit-nodes/types';
 import { loadSections } from '@/features/circuit-viewer/morphologies/load/read-sections';
 import { sectionTypeLabel } from '@/features/scan-config/components/circuit-viz/section-type-label';
 import {
@@ -40,8 +41,8 @@ const NO_PLACES: TCompartmentPlacesState = { places: null, unmeasured: null };
 
 function morphologyCount(column: ColumnValues): number {
   return match(column)
-    .with({ kind: 'categorical' }, ({ indices }) => new Set(indices).size)
-    .with({ kind: 'string' }, ({ values }) => new Set(values).size)
+    .with({ kind: ColumnKindDict.Categorical }, ({ indices }) => new Set(indices).size)
+    .with({ kind: ColumnKindDict.String }, ({ values }) => new Set(values).size)
     .otherwise(() => 0);
 }
 
@@ -117,9 +118,9 @@ export function useCompartmentPlaces({
     const measure = async () => {
       const morphologies = await getColumn('morphology');
       const nameOf = (nodeId: number) =>
-        morphologies.kind === 'categorical'
+        morphologies.kind === ColumnKindDict.Categorical
           ? morphologies.library[morphologies.indices[nodeId]]
-          : morphologies.kind === 'string'
+          : morphologies.kind === ColumnKindDict.String
             ? morphologies.values[nodeId]
             : undefined;
       const names = new Set<string>();

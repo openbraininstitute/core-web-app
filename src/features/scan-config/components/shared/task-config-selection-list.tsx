@@ -9,6 +9,7 @@ import {
 import { TASK_STATUS_QUERY_KEY_HEAD } from '@/features/task-runner';
 import { useTaskConfigExecution } from '@/features/task-runner/hooks/queries';
 import { useBalanceRefreshOnTaskCompletion } from '@/features/task-runner/hooks/use-balance-refresh';
+import { keyBuilder } from '@/ui/use-query-keys/workspace';
 import { cn } from '@/utils/css-class';
 
 import type {
@@ -167,6 +168,7 @@ function TaskConfigSelectionCardWithStatus<TMeta extends Record<string, unknown>
       queryClient.invalidateQueries({
         queryKey: [TASK_STATUS_QUERY_KEY_HEAD, { campaignId, context }],
       });
+      queryClient.invalidateQueries({ queryKey: keyBuilder.workflowActivities() });
       onExecutionLoad(config.id, execution);
     }
   }, [config.id, execution, onExecutionLoad, campaignId, context, queryClient.invalidateQueries]);

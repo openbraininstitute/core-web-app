@@ -1,3 +1,5 @@
+import { ColumnKindDict } from '@/features/circuit-nodes/types';
+
 import type { ColumnMeta, ColumnValues } from '@/features/circuit-nodes/types';
 import type { PopulationMetadata, TCompartmentPlaces } from '@/features/sonata-viewer/types';
 import type { CellStatistic } from '@/features/spike-viewer/spike-statistics/statistics';
@@ -70,7 +72,7 @@ export function sectionTypeColumn(places: TCompartmentPlaces | null): ColumnMeta
   return [
     {
       name: SECTION_TYPE_COLUMN,
-      kind: 'categorical',
+      kind: ColumnKindDict.Categorical,
       library: [...new Set(places.types.values())].sort(),
       label: 'Section type',
       heading: COMPARTMENT_HEADING,
@@ -93,7 +95,7 @@ export async function compartmentColumn(
     const library = [...new Set(places?.types.values() ?? [])].sort();
     const unknown = library.length;
     return {
-      kind: 'categorical',
+      kind: ColumnKindDict.Categorical,
       library: [...library, 'Unknown'],
       indices: Uint32Array.from(traces, (_, traceIndex) => {
         const type = places?.types.get(traceIndex);
@@ -102,18 +104,21 @@ export async function compartmentColumn(
     };
   }
   const column = await nodeColumn(name);
-  if (column.kind === 'categorical') {
+  if (column.kind === ColumnKindDict.Categorical) {
     return {
-      kind: 'categorical',
+      kind: ColumnKindDict.Categorical,
       library: column.library,
       indices: Uint32Array.from(traces, (trace) => column.indices[trace.nodeId]),
     };
   }
-  if (column.kind === 'string') {
-    return { kind: 'string', values: traces.map((trace) => column.values[trace.nodeId]) };
+  if (column.kind === ColumnKindDict.String) {
+    return {
+      kind: ColumnKindDict.String,
+      values: traces.map((trace) => column.values[trace.nodeId]),
+    };
   }
   return {
-    kind: 'numeric',
+    kind: ColumnKindDict.Numeric,
     values: Float64Array.from(traces, (trace) => column.values[trace.nodeId]),
   };
 }

@@ -8,6 +8,7 @@ import type { ISingleNeuronSynaptomeSimulationFilter } from '@/api/entitycore/ty
 import type { ITaskActivityFilter } from '@/api/entitycore/types/entities/task-activity';
 import type { ITaskConfigFilter } from '@/api/entitycore/types/entities/task-config';
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import type { TAnnotationType } from '@/api/entitycore/types/shared/annotation';
 import type { IProtocolFilter } from '@/api/entitycore/types/shared/protocol';
 import type { ISubjectFilter } from '@/api/entitycore/types/shared/subject';
 import type { TWorkspaceScope } from '@/constants';
@@ -215,7 +216,7 @@ export const keyBuilder = {
   ],
   simCampaign: ({ entityId }: { entityId: string }) => [`${prefix}-sim-campaign`, { entityId }],
   annotation: ({ entityId }: { entityId: string }) => [`${prefix}-annotation`, { entityId }],
-  annotationDefinitions: ({ type }: { type: 'mtype' | 'etype' }) => [
+  annotationDefinitions: ({ type }: { type: TAnnotationType }) => [
     `${prefix}-annotation-definitions`,
     { type },
   ],

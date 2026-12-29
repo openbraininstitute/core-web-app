@@ -110,6 +110,15 @@ export const keyBuilder = {
     page: number;
     pageSize: number;
   }) => [`${prefix}/virtual-lab-purchases`, { virtualLabId, page, pageSize }],
+  /** every workflow-activity listing, so a row edit can refresh them all */
+  workflowActivities: () => [`${prefix}/workflow-activity`] as const,
+  workflowActivity: ({ virtualLabId, projectId }: WorkspaceContext) =>
+    [`${prefix}/workflow-activity`, virtualLabId, projectId] as const,
+  workflowRunStatusRefresh: (gridQueryKey: ReadonlyArray<unknown>) =>
+    [`${prefix}/workflow-run-status-refresh`, ...gridQueryKey] as const,
+  /** same key as the inline one in `campaign-status-cell.tsx`, so both share the rows */
+  campaignScanRows: ({ campaignId, context }: { campaignId: string; context: WorkspaceContext }) =>
+    ['campaign-scan-rows', { campaignId, context }] as const,
   activities: ({
     virtualLabId,
     projectId,

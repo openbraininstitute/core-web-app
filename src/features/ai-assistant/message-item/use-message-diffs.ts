@@ -10,6 +10,7 @@ import {
   type TAIConfigKey,
   VALID_AI_CONFIG_KEYS,
 } from '@/features/scan-config/helpers';
+import { ToolCallState } from '@/services/ai-agent/constants';
 import { agentStateAtom, configStateAtom } from '@/services/ai-agent/hooks/chat';
 import {
   clearDiffStateAtom,
@@ -30,7 +31,8 @@ export function completedEditStateParts(
   parts: UIMessage['parts']
 ): (ToolUIPart | DynamicToolUIPart)[] {
   return parts.filter(
-    (p) => isToolUIPart(p) && getToolName(p) === 'editstate' && p.state === 'output-available'
+    (p) =>
+      isToolUIPart(p) && getToolName(p) === 'editstate' && p.state === ToolCallState.OutputAvailable
   ) as (ToolUIPart | DynamicToolUIPart)[];
 }
 
@@ -80,7 +82,7 @@ export function findLastNewConfig(
 
   try {
     const last = calls[0];
-    if (last.state === 'output-available') {
+    if (last.state === ToolCallState.OutputAvailable) {
       const result = last.output as Record<string, any>;
       const key = findConfigKeyInState(result?.state ?? {});
       return key ? result.state[key] : null;
@@ -132,7 +134,7 @@ export function useMessageDiffs({ message }: UseMessageDiffsArgs): MessageDiffAc
     const calls = completedEditStateParts(message.parts);
     if (calls.length === 0) return false;
     const lastCall = calls[calls.length - 1];
-    if (lastCall.state !== 'output-available' || !lastCall.output) return false;
+    if (lastCall.state !== ToolCallState.OutputAvailable || !lastCall.output) return false;
     const result = lastCall.output as Record<string, any>;
     const messageKey = findConfigKeyInState(result?.state ?? {});
     const activeKey = findConfigKeyInState(agentState as Record<string, unknown>);

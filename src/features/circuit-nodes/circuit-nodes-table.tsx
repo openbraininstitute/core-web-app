@@ -20,6 +20,7 @@ import { useNodesWorker } from '@/features/circuit-nodes/hooks/use-nodes-worker'
 import { useTableTicks } from '@/features/circuit-nodes/hooks/use-table-ticks';
 import { MAX_ID_SET_CELLS, neuronSetBlock } from '@/features/circuit-nodes/neuron-set-block';
 import { resolvePopulation } from '@/features/circuit-nodes/population-utils';
+import { NodesSessionStatus } from '@/features/circuit-nodes/types';
 import { GenericError } from '@/ui/molecules/generic-error';
 import { PILL_CLASS } from '@/ui/molecules/select/pill-select';
 import { cn } from '@/utils/css-class';
@@ -147,14 +148,14 @@ export default function CircuitNodesTable({
   const ticks = useTableTicks({
     scope,
     // A table with no view beside it asks nothing more of the session.
-    ready: cells !== undefined && status === 'ready',
+    ready: cells !== undefined && status === NodesSessionStatus.Ready,
     rowCount,
     getFilteredIndices,
   });
   const { shown, filterError, clearTicks, setFilterModel } = ticks;
   const matrixPin = useMatrixPin({
     scope,
-    ready: status === 'ready',
+    ready: status === NodesSessionStatus.Ready,
     rowCount,
     filterModel: ticks.filterModel,
     setFilterModel,
