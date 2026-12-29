@@ -344,5 +344,3 @@ export const HELP = {
     applies: 'build',
   },
 } satisfies Record<string, HelpText>;
-
-export type HelpKey = keyof typeof HELP;

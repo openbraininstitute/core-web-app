@@ -142,10 +142,3 @@ export type TBrainRegionHierarchyExtendedOption = {
   label: string;
   data: IBrainRegionHierarchyExtended;
 };
-
-export type TBrainRegionHierarchyExtendedAtomReturnType = {
-  root: IBrainRegionHierarchyExtended;
-  nodes: IBrainRegionHierarchyExtended | null;
-  options: Array<TBrainRegionHierarchyExtendedOption>;
-  leaves: Map<string, IBrainRegionHierarchyExtended[]>;
-} | null;

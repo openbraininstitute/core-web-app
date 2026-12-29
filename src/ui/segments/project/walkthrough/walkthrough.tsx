@@ -91,10 +91,6 @@ export interface IWalkthroughChapter {
 /** Whether the walkthrough's intro is over and its first screen entered: what it shows may come in then. */
 const EnteredContext = createContext(true);
 
-export function useWalkthroughEntered(): boolean {
-  return useContext(EnteredContext);
-}
-
 /** What a chapter's words can do of the walkthrough's own, as its top bar does: enter the platform, or sign up. */
 const ActionsContext = createContext<{ enter: () => void; signUp: () => void } | null>(null);
 

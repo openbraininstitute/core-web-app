@@ -38,16 +38,6 @@ export function isSimulateCircuitSourceType(
   return sourceType in simulateCircuitWorkflowBySourceType;
 }
 
-export function getSimulateCircuitWorkflow(
-  sourceType: TExtendedEntitiesTypeDict
-): TScanConfigWorkflowDefinition | null {
-  if (!isSimulateCircuitSourceType(sourceType)) {
-    return null;
-  }
-
-  return simulateCircuitWorkflowBySourceType[sourceType];
-}
-
 /**
  * Maps a base `Circuit` entity's `scale` to its simulate-workflow `dataType`. Used when the user
  * lands on the base `/data/view/circuit/{id}` detail page (which doesn't carry a scale-specific

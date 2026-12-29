@@ -19,14 +19,6 @@ export function logWarn(...args: LogArgs) {
   log('warn', ...args);
 }
 
-export function logDebug(...args: LogArgs) {
-  log('debug', ...args);
-}
-
-export function logTrace(...args: LogArgs) {
-  log('trace', ...args);
-}
-
 export function logInfo(...args: LogArgs) {
   log('info', ...args);
 }

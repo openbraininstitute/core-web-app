@@ -17,8 +17,6 @@ export const AtlasKindDict = {
   Image: 'image',
 } as const;
 
-export type AtlasKind = (typeof AtlasKindDict)[keyof typeof AtlasKindDict];
-
 export type SpeciesAtlasPreviewSource =
   | { kind: typeof AtlasKindDict.Atlas; atlasId: string; fallbackImageSrc?: string }
   | { kind: typeof AtlasKindDict.Image; imageSrc: string };

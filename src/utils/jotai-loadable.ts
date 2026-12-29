@@ -8,8 +8,6 @@ export const LoadableState = {
   HasError: 'hasError',
 } as const;
 
-export type TLoadableStateType = (typeof LoadableState)[keyof typeof LoadableState];
-
 type TLoadableLoading = { state: typeof LoadableState.Loading };
 type TLoadableHasData<Value> = { state: typeof LoadableState.HasData; data: Awaited<Value> };
 type TLoadableHasError = { state: typeof LoadableState.HasError; error: unknown };

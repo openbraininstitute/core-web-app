@@ -4,19 +4,8 @@ import React from 'react';
 
 import { AppUInterfaceSection, type TAppUInterfaceSection } from '@/utils/key-builder';
 
-const atomCollapsedValue = atomWithStorage('AI-assistant/collapsed-panel', false);
-
-export function useCollapsedPanel(): [value: boolean, setValue: (value: boolean) => void] {
-  return useAtom(atomCollapsedValue);
-}
-
 interface AiContextType {
   section: TAppUInterfaceSection;
-}
-
-export function useAiContext(): AiContextType {
-  const context = React.useContext(AiContext);
-  return context;
 }
 
 export const MINIMAL_PANEL_SIZE = 400;

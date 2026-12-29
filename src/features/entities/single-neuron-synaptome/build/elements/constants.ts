@@ -8,8 +8,3 @@ export const SECTION_TARGET_MAPPING = {
 };
 
 export type SectionTargetMappingKeys = keyof typeof SECTION_TARGET_MAPPING;
-
-export const synapseTypeMapping = {
-  110: 'Excitatory synapses',
-  10: 'Inhibitory synapses',
-};

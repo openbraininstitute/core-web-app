@@ -11,16 +11,6 @@ export type TLegacyWorkflowSessionSearchParams = {
 
 /**
  * resolves session id from legacy workflow configure URL search params (`session`)
- * used by legacy build/simulate pages that pass session in the query string
- */
-export function resolveLegacyWorkflowSessionFromSearchParams(
-  queryParams: Record<string, string | undefined>
-): string {
-  return queryParams[LEGACY_WORKFLOW_SESSION_SEARCH_PARAM] || createWorkflowSessionId();
-}
-
-/**
- * resolves session id from legacy workflow configure URL search params (`session`)
  * if missing, returns a stable `wf_…` id for the component lifetime
  */
 export function useLegacyWorkflowSessionFromSearchParams(

@@ -1,4 +1,4 @@
-import { format, formatDate, formatDistanceToNow, isValid } from 'date-fns';
+import { formatDate, formatDistanceToNow, isValid } from 'date-fns';
 
 export type DateISOString = string;
 
@@ -10,20 +10,6 @@ export type DateISOString = string;
 export default function timeElapsedFromToday(stringDate?: DateISOString) {
   const date = validDate(stringDate);
   return date ? formatDistanceToNow(date, { addSuffix: true }).replace(/^about /, '') : '-';
-}
-
-export function dateColumnInfoToRender(createdAtStr: DateISOString) {
-  const date = validDate(createdAtStr);
-  if (!date)
-    return {
-      tooltip: '-',
-      text: '-',
-    };
-
-  return {
-    tooltip: format(date, 'dd-MM-yyyy HH:mm:ss'),
-    text: timeElapsedFromToday(createdAtStr),
-  };
 }
 
 function validDate(stringDate?: DateISOString) {

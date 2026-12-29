@@ -39,8 +39,6 @@ export const GridActionType = {
   Reset: 'reset',
 } as const;
 
-export type TGridActionType = (typeof GridActionType)[keyof typeof GridActionType];
-
 export type TGridAction =
   | {
       type: typeof GridActionType.SetFilter;

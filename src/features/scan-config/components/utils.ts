@@ -6,8 +6,6 @@ import { isRootBlockElement, ScanConfigUIElementDict } from '../types';
 
 import type { ConfigObject, ConfigSchema, ConfigValue, TBlock, TBlockSchema } from '../types';
 
-export type Primitive = null | boolean | number | string;
-
 type TNumericBounds = {
   min: number | undefined;
   max: number | undefined;

@@ -9,8 +9,6 @@ import { useViewMode } from './use-view-mode';
 
 import styles from './tool-payload.module.css';
 
-export type ViewMode = 'display' | 'raw';
-
 export function ViewToggle() {
   const [mode, setMode] = useViewMode();
 

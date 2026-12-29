@@ -16,7 +16,6 @@ import type {
   TSchemaMappingKey,
   TSupportedEntityTypesForScanConfiguration,
 } from '@/features/scan-config/types';
-import type { IWorkflowDescriptor } from './types';
 
 // re-exported so existing consumers of this module keep their import path
 export { ScanConfigFromIdType, type TScanConfigFromIdType };
@@ -130,12 +129,6 @@ export function resolveScanConfigFromRegistry(config: TScanConfigRegistryConfig)
     schemaMappingKey: config.configureBinding.schemaMappingKey,
     targetType: config.targetType,
   };
-}
-
-export function getScanConfigConfigureBinding(
-  workflow: IWorkflowDescriptor | null | undefined
-): TScanConfigConfigureBinding | null {
-  return workflow?.scanConfig?.configureBinding ?? null;
 }
 
 export function circuitSimulationConfigureBinding(

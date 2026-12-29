@@ -1,9 +1,5 @@
 import { format } from 'date-fns';
-import capitalize from 'es-toolkit/compat/capitalize';
-import isString from 'es-toolkit/compat/isString';
 import _memoize from 'es-toolkit/compat/memoize';
-
-import type { ReactNode } from 'react';
 
 export function createHeaders(
   token: string,
@@ -22,61 +18,10 @@ export function classNames(...classes: Array<string | null | undefined | boolean
   return classes.filter(Boolean).join(' ');
 }
 
-export function getCurrentDate(separator: string = '_', returnAlsoTime = false) {
-  const now = new Date();
-  const timeDisplay = returnAlsoTime ? 'numeric' : undefined;
-  const options = {
-    day: 'numeric',
-    month: 'numeric',
-    year: 'numeric',
-    hour: timeDisplay,
-    minute: timeDisplay,
-    second: timeDisplay,
-  } as const;
-  let formatted = new Intl.DateTimeFormat('en-GB', options).format(now);
-  formatted = formatted.replaceAll('/', separator);
-  return formatted;
-}
-
-export const normalizedDate = (date: string | number | Date) =>
-  date instanceof Date ? date : new Date(date);
-
 export const formatDate = (date: string | Date, formatStr: string = 'dd-MM-yyyy') =>
   format(new Date(date), formatStr);
 
 export const normalizeString = (term: string) => term.trim().toLowerCase();
-
-const conjunctionWords = ['and', 'but', 'or', 'nor', 'for', 'so', 'yet', 'of'];
-const romanNumeralsRegex = /^\(?(?=[MDCLXVI])M*(C[MD]|D?C*)(X[CL]|L?X*)(I[XV]|V?I*)\)?$/;
-
-const checkRomanSeperatedByDash = (str: string) => {
-  const words = str.split('-');
-  return words.every((word) => romanNumeralsRegex.test(word.toUpperCase()));
-};
-
-export function brainRegionTitleCaseExceptConjunctions(phrase: string) {
-  const words = phrase.split(' ');
-  const capitalizedWords = words.map((word) => {
-    const lowerWord = word.toLowerCase();
-    if (
-      conjunctionWords.includes(lowerWord) ||
-      romanNumeralsRegex.test(lowerWord.toUpperCase()) ||
-      checkRomanSeperatedByDash(word)
-    ) {
-      return word;
-    }
-    return capitalize(word);
-  });
-
-  return capitalizedWords.join(' ');
-}
-
-export function fieldTitleSentenceCase(title: string | ReactNode) {
-  const SKIP_LOWER = ['SEM', 'Mean ± STD', 'ME-model', 'Temperature (°C)', 'LJP corrected'];
-  if (!isString(title)) return '';
-
-  return SKIP_LOWER.includes(title) ? title : title.charAt(0) + title.slice(1).toLowerCase();
-}
 
 /* Creates an LRU (Least Recently Used) Map.
 When the size of the map exceeds maxKeys,
@@ -175,82 +120,6 @@ export function memoize<Param, T>(
   return newFamily;
 }
 
-export function formatTimeDifference(differenceInSeconds: number): string {
-  if (differenceInSeconds < 60) {
-    return `${differenceInSeconds} seconds`;
-  }
-
-  if (differenceInSeconds < 3600) {
-    const minutes = Math.floor(differenceInSeconds / 60);
-    const seconds = differenceInSeconds % 60;
-    return `${minutes} minutes ${seconds} seconds`;
-  }
-
-  if (differenceInSeconds < 86400) {
-    const hours = Math.floor(differenceInSeconds / 3600);
-    const minutes = Math.floor((differenceInSeconds % 3600) / 60);
-    return `${hours} hours ${minutes} minutes`;
-  }
-
-  const days = Math.floor(differenceInSeconds / 86400);
-  const hours = Math.floor((differenceInSeconds % 86400) / 3600);
-  return `${days} days ${hours} hours`;
-}
-
-export function getInitializationValue<T>(storageKey: string): T | null {
-  const isClientProcessing = typeof window !== 'undefined';
-  if (!isClientProcessing) return null;
-
-  const queryParams = new URLSearchParams(window.location.search);
-  const brainModelConfigId = queryParams.get('brainModelConfigId');
-
-  const storageKeyWithBrainModelConfigId = `${storageKey}-${brainModelConfigId}`;
-  const lastClicked = window.localStorage.getItem(storageKeyWithBrainModelConfigId);
-
-  if (lastClicked && lastClicked !== 'null') {
-    return JSON.parse(lastClicked) as T;
-  }
-  // first time
-  return null;
-}
-
-export function setInitializationValue<T>(storageKey: string, dataToSave: T) {
-  const isClientProcessing = typeof window !== 'undefined';
-  if (!isClientProcessing) return;
-
-  const queryParams = new URLSearchParams(window.location.search);
-  const brainModelConfigId = queryParams.get('brainModelConfigId');
-
-  const storageKeyWithBrainModelConfigId = `${storageKey}-${brainModelConfigId}`;
-  window.localStorage.setItem(storageKeyWithBrainModelConfigId, JSON.stringify(dataToSave));
-}
-
-/**
- * Checks if the given input is a valid JSON.
- *
- * This function attempts to parse the input as JSON after converting it to a string.
- * If parsing is successful and the input is not falsy, it returns `true`.
- * Otherwise, it returns `false`.
- *
- * @param {*} str - The input to be checked for JSON validity.
- * @returns {boolean} `true` if the input is a valid JSON, otherwise `false`.
- */
-export function isJSON(str: any) {
-  try {
-    JSON.parse(str);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
-  Sign out from the app and keycloak.
-*/
-export function signOut() {
-  window.location.href = `/app/log-out`;
-}
-
 export async function assertApiResponse(res: Response) {
   const data = await res.json();
 
@@ -265,17 +134,6 @@ export async function assertApiResponse(res: Response) {
   }
 
   return data;
-}
-
-export function RemoteAPIErrorResponse(error: any, status: number = 502, defaultMessage?: string) {
-  const message = error.message ?? defaultMessage;
-
-  const resData = {
-    ...(error instanceof Error && typeof error.cause === 'object' ? error.cause : null),
-    message,
-  };
-
-  return Response.json(resData, { status });
 }
 
 export function assertErrorMessage(e: any) {

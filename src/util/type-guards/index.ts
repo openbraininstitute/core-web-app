@@ -20,26 +20,6 @@ export function isBoolean(data: unknown): data is boolean {
   return typeof data === 'boolean';
 }
 
-export function isArrayBuffer(data: unknown): data is ArrayBuffer {
-  if (!data) return false;
-  return data instanceof ArrayBuffer;
-}
-
-export function isStringArray(data: unknown): data is string[] {
-  if (!Array.isArray(data)) return false;
-  // eslint-disable-next-line no-restricted-syntax
-  for (const item of data) {
-    if (!isString(item)) return false;
-  }
-  return true;
-}
-
-export function assertNumber(data: unknown, name = 'data'): asserts data is number {
-  if (!isNumber(data)) {
-    throw Error(`${name} was expected to be a number but we got ${typeof data}!`);
-  }
-}
-
 export function assertArrayNumber(data: unknown, name = 'data'): asserts data is number[] {
   assertType(data, ['array', 'number'], name);
 }
@@ -48,10 +28,6 @@ export function assertString(data: unknown, name = 'data'): asserts data is stri
   if (!isString(data)) {
     throw Error(`${name} was expected to be a string but we got ${typeof data}!`);
   }
-}
-
-export function assertArrayString(data: unknown, name = 'data'): asserts data is string[] {
-  assertType(data, ['array', 'string'], name);
 }
 
 export function assertObject(
@@ -66,15 +42,6 @@ export function assertObject(
 export function assertArray(data: unknown, name = 'data'): asserts data is unknown[] {
   if (!Array.isArray(data)) {
     throw Error(`${name} was expected to be an Array but we got ${typeof data}!`);
-  }
-}
-
-export function assertOptionalArrayBuffer(
-  data: unknown,
-  name = 'data'
-): asserts data is ArrayBuffer | undefined {
-  if (data && !isArrayBuffer(data)) {
-    throw Error(`${name} was expected to be an ArrayBuffer but we got ${typeof data}!`);
   }
 }
 

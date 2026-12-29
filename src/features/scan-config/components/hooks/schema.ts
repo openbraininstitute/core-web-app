@@ -8,7 +8,7 @@ import { match } from 'ts-pattern';
 import { z } from 'zod';
 
 import { EntityTypeDict } from '@/api/entitycore/types';
-import { CircuitScaleDictionary, type ICircuit } from '@/api/entitycore/types/entities/circuit';
+import { CircuitScaleDictionary } from '@/api/entitycore/types/entities/circuit';
 import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { getEntityCoreContext } from '@/api/entitycore/utils';
 import { obioneApi } from '@/api/one/utils';
@@ -179,22 +179,6 @@ export function getBlockUsabilityConfig({ block }: { block: TBlock }) {
     property: usability?.property,
     property_group: usability?.property_group,
   };
-}
-
-export function useDefaultConfig(schemaName: SchemaName) {
-  const { schema } = useObioneJsonSchema({ schemaName });
-
-  return useMemo(() => {
-    if (!schema) return;
-    return buildInitialConfigState(schema, {}, { type: 'circuit' } as ICircuit);
-  }, [schema]);
-}
-
-export function isRootBlockSingle(schema: ConfigSchema, key: string) {
-  return (
-    schema.properties?.[key] &&
-    schema.properties[key].ui_element === ScanConfigUIElementDict.BlockUnion
-  );
 }
 
 const OPENAPI_FIELD_SIBLING_PROPERTIES = ['title', 'description'];

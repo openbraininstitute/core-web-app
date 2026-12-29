@@ -152,27 +152,3 @@ export function createSuperJsonStorage<T>(storage: Storage): {
     },
   };
 }
-
-/**
- * Creates an atom with storage persistence using SuperJSON serialization
- * @template T The type of data being stored in the atom
- * @param {string} key The storage key for the atom
- * @param {T} initialValue The default value if key doesn't exist in storage
- * @param {Storage} storage The storage interface to use (e.g. localStorage, sessionStorage)
- * @returns {Atom} A Jotai atom with storage persistence
- */
-export function makeStorageAtomFamily<T>(initialValue: T, storage: Storage) {
-  const resolvedStorage = typeof window !== 'undefined' ? storage : memoryStorage;
-
-  const family = atomFamily(
-    (key: string) => {
-      const atom = atomWithStorage(key, initialValue, createSuperJsonStorage<T>(resolvedStorage), {
-        getOnInit: true,
-      });
-      atom.debugLabel = key;
-      return atom;
-    },
-    (a, b) => a === b
-  );
-  return family;
-}

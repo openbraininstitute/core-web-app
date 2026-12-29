@@ -1,8 +1,6 @@
-export * from '@/services/sanity/api/get-about-content';
 export * from '@/services/sanity/api/get-credits-packs';
 export * from '@/services/sanity/api/get-email-content';
 export * from '@/services/sanity/api/get-foundations-content';
-export * from '@/services/sanity/api/get-guides-content';
 export * from '@/services/sanity/api/get-hero-content';
 export * from '@/services/sanity/api/get-members';
 export * from '@/services/sanity/api/get-mission-download';
@@ -16,7 +14,6 @@ export * from '@/services/sanity/api/get-rtf-content';
 export * from '@/services/sanity/api/get-sanity-tiers';
 export * from '@/services/sanity/api/get-single-prices';
 export * from '@/services/sanity/api/get-social-media';
-export * from '@/services/sanity/api/get-tutorial-content';
 export * from '@/services/sanity/api/get-virtual-labs-content';
 export * from '@/services/sanity/client';
 export * from '@/services/sanity/hooks';

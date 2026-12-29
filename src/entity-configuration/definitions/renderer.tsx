@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Empty, Modal } from 'antd';
-import { format, formatDistanceToNow, isValid, parseISO } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { filter, find, isEmpty, isNil, isString, reject } from 'es-toolkit/compat';
 import { isValidElement, type JSX, type ReactNode, useEffect, useState } from 'react';
 
@@ -155,10 +155,6 @@ export function RenderCustomField<R extends EntityCoreIdentifiable>({
     <CustomComponent loading={payload?.loading} error={payload?.error} data={payload?.entity} />
   );
 }
-
-export const renderTimestamp = (timestamp: Date) => {
-  if (isValid(timestamp)) return formatDistanceToNow(timestamp, { addSuffix: true });
-};
 
 export const PreviewTarget = {
   Simulation: 'simulation',

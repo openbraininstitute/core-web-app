@@ -38,7 +38,3 @@ export async function authFetchWithoutRetry(
 
 export const authFetch = retry()(authFetchWithoutRetry); // Only retry on exceptions
 export default authFetch;
-
-export const authFetchRetryOnError = retry({
-  shouldRetryOnError: (status: number) => status > 405,
-})(authFetchWithoutRetry); // Retry on exceptions or error statuses > 405

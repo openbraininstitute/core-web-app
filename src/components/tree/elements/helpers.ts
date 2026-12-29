@@ -33,38 +33,6 @@ export const flattenTreeAsObject = <TNode extends TTreeNode>(
 };
 
 /**
- * Finds a node by its ID in a tree structure.
- */
-/**
- * Recursively searches for a node within a tree structure by matching a specified key's value to a given id.
- *
- * @template TNode - The type of the tree node, extending TTreeNode.
- * @param key - The property name of the node to match against the id.
- * @param id - The value to search for within the specified key of each node.
- * @param rootNode - The root node of the tree to start the search from.
- * @returns The node whose specified key matches the given id, or null if no such node is found.
- */
-export function findNodeByKey<TNode extends TTreeNode>(
-  key: string,
-  id: string | number,
-  rootNode: TNode
-): TNode | null {
-  if (rootNode[key as keyof TNode]?.toString() === id.toString()) {
-    return rootNode;
-  }
-
-  if (rootNode.children) {
-    for (const child of rootNode.children as TNode[]) {
-      const found = findNodeByKey(key, id, child);
-      if (found) {
-        return found;
-      }
-    }
-  }
-  return null;
-}
-
-/**
  * Finds and returns the list of parent nodes from the specified target node up to the root node.
  *
  * Traverses the tree starting from the given root node to locate the node with the specified `targetId`.

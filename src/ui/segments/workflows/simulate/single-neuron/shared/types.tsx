@@ -21,11 +21,6 @@ export const StimulationMode = {
   },
 } as const;
 export type TStimulationModeValue = (typeof StimulationMode)[keyof typeof StimulationMode]['value'];
-export const StimulationModeDict = Object.fromEntries(
-  Object.entries(StimulationMode).map(([name, value]) => [name, value.value])
-) as {
-  [K in keyof typeof StimulationMode]: (typeof StimulationMode)[K]['value'];
-};
 
 export const StimulusModule = {
   APWaveform: {
@@ -54,18 +49,6 @@ export const StimulusModuleDict = Object.fromEntries(
   Object.entries(StimulusModule).map(([name, value]) => [name, value.value])
 ) as {
   [K in keyof typeof StimulusModule]: (typeof StimulusModule)[K]['value'];
-};
-
-export type CurrentInjectionGraphRequest = {
-  stimulusProtocol: TStimulusModuleValue;
-  amplitudes: Array<number>;
-};
-
-export type CurrentInjectionGraphResponse = {
-  x: Array<number>;
-  y: Array<number>;
-  name: string;
-  amplitude: number;
 };
 
 export type TProtocolDetails = {
@@ -102,16 +85,6 @@ export const SynapseTypeDictionary = {
     value: 10,
   },
 } as const;
-
-export type TSynapseTypeValue =
-  (typeof SynapseTypeDictionary)[keyof typeof SynapseTypeDictionary]['value'];
-export type TSynapseTypeKey =
-  (typeof SynapseTypeDictionary)[keyof typeof SynapseTypeDictionary]['id'];
-export const SynapseTypeDict = Object.fromEntries(
-  Object.entries(SynapseTypeDictionary).map(([name, value]) => [name, value.value])
-) as {
-  [K in keyof typeof SynapseTypeDictionary]: (typeof SynapseTypeDictionary)[K]['value'];
-};
 
 export const ExperimentalSetupConfigurationSchema = z.object({
   celsius: z
@@ -328,8 +301,6 @@ export const FrequencyInputConfigSchema = z.object({
     }),
 });
 
-export type FrequencyInputConfig = z.infer<typeof FrequencyInputConfigSchema>;
-
 // Base amperage schema without refinements
 export const AmperageBaseSchema = z.object({
   protocol: z.enum([
@@ -362,8 +333,6 @@ export const AmperageStateSchema = AmperageBaseSchema.refine(
     error: 'Start current amplitude must be less than end current amplitude',
   }
 );
-
-export type AmperageState = z.infer<typeof AmperageStateSchema>;
 
 type Coordinates3D = [number, number, number];
 

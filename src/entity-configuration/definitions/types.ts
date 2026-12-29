@@ -11,9 +11,6 @@ import type {
 import type { TSpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
 import type { WorkspaceContext } from '@/types/common';
 
-export type CoreFilterValues = {
-  [field: string]: string | number | string[] | GteLteValue | null | boolean;
-};
 export interface GteLteValue {
   gte: Date | number | null;
   lte: Date | number | null;

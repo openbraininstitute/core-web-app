@@ -2,7 +2,4 @@ export {
   useAvailableHierarchySpeciesQuery,
   useRemoteUserPreferenceHierarchySpeciesQuery,
 } from './use-brain-region-species';
-export {
-  useWorkspaceHierarchyRegistry,
-  useWorkspaceHierarchySpecies,
-} from './use-workspace-hierarchy';
+export { useWorkspaceHierarchyRegistry } from './use-workspace-hierarchy';

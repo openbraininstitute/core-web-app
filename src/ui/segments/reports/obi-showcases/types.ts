@@ -1,19 +1,5 @@
 import { z } from 'zod';
 
-// Re-export types from the main types file for consistency
-export type {
-  EModelListType,
-  EModelTableType,
-  MeModelListType,
-  MeModelTableType,
-  MinimalMeModelType,
-  NotebookType,
-  OBIShowcaseType,
-  ShowcaseAuthorType,
-  SynaptomeTableType,
-  VideosListType,
-} from '@/types/virtual-lab/obi-showcases';
-
 // Type matching the actual Sanity query structure
 export type SanityShowcaseType = {
   name: string;
@@ -436,8 +422,6 @@ const OBIShowcaseTypeSchema = z.object({
   videosList: z.array(VideosListSchema),
 });
 
-const OBIShowcaseTypeArraySchema = z.array(OBIShowcaseTypeSchema);
-
 // Legacy schemas for backward compatibility
 const AuthorListSchema = z.object({
   firstName: z.string(),
@@ -477,13 +461,5 @@ export {
 // Converted from tryType to Zod
 export const isOBIShowcaseProjectProps = (data: unknown): data is OBIShowcaseProjectType[] => {
   const result = OBIShowcaseProjectArraySchema.safeParse(data);
-  return result.success;
-};
-
-// New validation function for OBIShowcaseType
-export const isOBIShowcaseTypeProps = (
-  data: unknown
-): data is import('@/types/virtual-lab/obi-showcases').OBIShowcaseType[] => {
-  const result = OBIShowcaseTypeArraySchema.safeParse(data);
   return result.success;
 };

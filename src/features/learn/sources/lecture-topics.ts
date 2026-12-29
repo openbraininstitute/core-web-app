@@ -34,4 +34,3 @@ export const LECTURE_TOPICS = [
   },
   { id: 'motor', label: 'Movement', match: /motor|movement|locomot/i },
 ] as const;
-export type TLectureTopic = (typeof LECTURE_TOPICS)[number]['id'];

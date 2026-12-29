@@ -33,7 +33,5 @@ export function buildLowCreditsMessages(
   };
 }
 
-export const defaultLowCreditsMessages = buildLowCreditsMessages();
-
 /** subject line used for the "contact administrator" mailto link */
 export const LOW_CREDITS_EMAIL_SUBJECT = 'Insufficient credits';

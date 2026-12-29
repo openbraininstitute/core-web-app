@@ -80,66 +80,6 @@ export const recordIdFilter: TAdvancedFilterDef = {
   description: 'The entity id of the record itself',
 };
 
-/** `name` — only for grids with no Name column, which otherwise owns this field. */
-export const recordNameFilter: TAdvancedFilterDef = {
-  id: 'name',
-  label: 'Name',
-  field: 'name',
-  operators: [OperatorId.Ilike, OperatorId.In, OperatorId.Eq],
-  freeEntry: FreeEntryKind.Text,
-  placeholder: 'Enter a name',
-};
-
-/** `creation_date` range — only for grids with no Registration date column. */
-export const registrationDateFilter: TAdvancedFilterDef = {
-  id: 'registrationDate',
-  label: 'Registration date',
-  field: 'creation_date',
-  operators: [OperatorId.DateRange],
-  description: 'When the record was registered',
-};
-
-/** `update_date__gte` / `update_date__lte`. No listing shows a "last updated" column. */
-export const lastUpdatedFilter: TAdvancedFilterDef = {
-  id: 'lastUpdated',
-  label: 'Last updated',
-  field: 'update_date',
-  operators: [OperatorId.DateRange],
-  description: 'When the record was last modified',
-};
-
-/**
- * `experiment_date` range. ScientificArtifact endpoints only — the density/synapse
- * endpoints do not accept it.
- */
-export const experimentDateFilter: TAdvancedFilterDef = {
-  id: 'experimentDate',
-  label: 'Experiment date',
-  field: 'experiment_date',
-  operators: [OperatorId.DateRange],
-  description: 'When the underlying experiment was performed',
-};
-
-/** `published_in__ilike` / `published_in`. ScientificArtifact endpoints only. */
-export const publishedInFilter: TAdvancedFilterDef = {
-  id: 'publishedIn',
-  label: 'Published in',
-  field: 'published_in',
-  operators: [OperatorId.Ilike, OperatorId.Eq],
-  description: 'Publication the artifact was released in',
-  placeholder: 'Enter part of a publication reference',
-};
-
-/** `contact_email`, bare only — the spec exposes no suffixed form. */
-export const contactEmailFilter: TAdvancedFilterDef = {
-  id: 'contactEmail',
-  label: 'Contact email',
-  field: 'contact_email',
-  operators: [OperatorId.Eq],
-  description: 'Exact contact address recorded on the artifact',
-  placeholder: 'Enter a full email address',
-};
-
 /**
  * The `subject__*` family from `SubjectFilterMixin`. Species is absent because the
  * Species column owns it. `subject__age_value` is absent because the backend types it

@@ -48,16 +48,6 @@ export const FAMILY_BADGE: Record<ContentFamily, string> = {
   other: 'bg-zinc-100 text-zinc-700 border-zinc-200',
 };
 
-export const FAMILY_LABEL: Record<ContentFamily, string> = {
-  structured: 'Structured data',
-  neuro: 'Scientific format',
-  image: 'Image',
-  document: 'Document',
-  archive: 'Archive',
-  directory: 'Directory',
-  other: 'Binary',
-};
-
 const CATEGORY_COLORS: Record<string, string> = {
   foundational: '#6b7280',
   morphology: '#8b5cf6',

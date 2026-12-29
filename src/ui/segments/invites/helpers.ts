@@ -1,21 +1,11 @@
 import { captureException } from '@sentry/nextjs';
 
 import { config } from '@/config';
-import { type InviteData, InviteErrorCodes } from '@/types/virtual-lab/invites';
-import { generateLabUrl } from '@/util/virtual-lab/urls';
+import { InviteErrorCodes } from '@/types/virtual-lab/invites';
 
 import type { ApiErrorCause } from '@/api/error';
 
 const errorPath = '/';
-
-export const getLabUrl = (vlmData: InviteData): string => {
-  const { status, virtual_lab_id: labId, origin } = vlmData;
-  if (status === 'already_accepted') {
-    return `${errorPath}?errorcode=${InviteErrorCodes.INVITE_ALREADY_ACCEPTED}&origin=${origin}&lab_id=${labId}`;
-  }
-
-  return `${generateLabUrl(labId)}/overview?invite_accepted=true`;
-};
 
 export const getErrorUrl = ({
   error,

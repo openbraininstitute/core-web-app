@@ -10,10 +10,8 @@ import { EMPTY_PLACEHOLDER } from '@/features/data-grid/renderers/aggrid/empty-c
 import { CAMPAIGN_STATUS_RENDERER, CampaignStatusCell } from '../renderers/campaign-status-cell';
 import { CIRCUIT_NAME_RENDERER, CircuitNameCell } from '../renderers/circuit-name-cell';
 
-import type { ReactNode } from 'react';
-import type { ListExpandedViewConfig } from '@/entity-configuration/definitions/list-expanded-view-defs/types';
 import type { IColumnModel, IDetailSpec, TColumnOverride } from '@/features/data-grid/core';
-import type { CellRendererRegistry, TDetailRenderFn } from '@/features/data-grid/react';
+import type { CellRendererRegistry } from '@/features/data-grid/react';
 
 /**
  * Row shape shared by the simulation-campaign listings. Every field is optional so one
@@ -136,28 +134,6 @@ export function campaignDetailSpec<Row>(minHeight = 220): IDetailSpec<Row> {
     rendererKey: CAMPAIGN_DETAIL_RENDERER,
     isExpandable: () => true,
     minHeight,
-  };
-}
-
-/**
- * Adapts a {@link ListExpandedViewConfig} into a {@link TDetailRenderFn}. The host
- * lazily fetches the nested rows via `entity.api.expandRow` and passes them as `data`.
- */
-export function makeCampaignRenderDetail(
-  // biome-ignore lint/suspicious/noExplicitAny: viewConfig row type is entity-specific; the row is forwarded verbatim
-  viewConfig: ListExpandedViewConfig<any>
-): TDetailRenderFn<ICampaignRow> {
-  return ({ row, data, loading, error }): ReactNode => {
-    if (error) {
-      return (
-        <div className="px-12 py-4 text-sm text-red-500">Failed to load expanded details.</div>
-      );
-    }
-    if (loading) {
-      return <div className="px-12 py-4 text-sm text-gray-400">Loading…</div>;
-    }
-    const records = Array.isArray(data) ? (data as unknown[]) : [];
-    return viewConfig.render(row, records);
   };
 }
 

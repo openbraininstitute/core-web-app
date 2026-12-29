@@ -4,11 +4,9 @@ export { resolveWorkflowConfigureHrefForEntity } from './entity-entry';
 export { EntityTypeCatalog } from './entity-types';
 export {
   getActivity,
-  getBaseModelType,
   getConfigurationInputs,
   getEntityMeta,
   getPrimaryConfigurationInput,
-  getSourceType,
   getTargetType,
   getWorkflow,
   getWorkflowEntityLabel,
@@ -37,7 +35,6 @@ export {
   buildEmSynapseMappingConfigureBinding,
   circuitSimulationConfigureBinding,
   extractCircuitConfigureBinding,
-  getScanConfigConfigureBinding,
   ionChannelSimulationConfigureBinding,
   memodelCircuitSimulationConfigureBinding,
   processCircuitSimplificationConfigureBinding,

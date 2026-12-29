@@ -56,8 +56,6 @@ export const useSelectEntityClickEvent = <T>(
   }, [cb]);
 };
 
-export const MiniDetailViewSearchParam = 'mdv';
-
 export const miniDetailViewDisplayAtom = atom(false);
 
 export const useMiniDetailView = () => {

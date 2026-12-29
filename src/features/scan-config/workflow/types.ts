@@ -29,8 +29,6 @@ export const ScanConfigEntitySourceMode = {
   StaticType: 'static-type',
   Session: 'session',
 } as const;
-export type TScanConfigEntitySourceMode =
-  (typeof ScanConfigEntitySourceMode)[keyof typeof ScanConfigEntitySourceMode];
 
 /** How the configure step resolves its target entity(ies). */
 export type TScanConfigEntitySource =

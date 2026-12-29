@@ -44,14 +44,8 @@ export interface IHasContributions {
 export interface IHasCreatedBy {
   created_by?: Nullable<{ pref_label?: Nullable<string> }>;
 }
-export interface IHasLicense {
-  license?: Nullable<{ label?: Nullable<string> }>;
-}
 export interface IHasCreationDate {
   creation_date?: Nullable<string>;
-}
-export interface IHasUpdateDate {
-  update_date?: Nullable<string>;
 }
 export interface IHasIonChannel {
   ion_channel?: Nullable<{ name?: Nullable<string> }>;
@@ -380,20 +374,6 @@ export function createdByColumn<Row extends IHasCreatedBy>(
   );
 }
 
-export function licenseColumn<Row extends IHasLicense>(
-  o?: TColumnOverride<Row>
-): IColumnModel<Row> {
-  return mergeColumnDef<Row>(
-    {
-      id: 'license',
-      header: 'License',
-      getValue: (r) => r.license?.label ?? '',
-      width: { minWidth: 120 },
-    },
-    o
-  );
-}
-
 export function registrationDateColumn<Row extends IHasCreationDate>(
   o?: TColumnOverride<Row>
 ): IColumnModel<Row> {
@@ -406,23 +386,6 @@ export function registrationDateColumn<Row extends IHasCreationDate>(
       getValue: (r) => formatDate(r.creation_date),
       width: { minWidth: 150, width: 185 },
       filter: { operators: [OperatorId.DateRange], field: 'creation_date' },
-    },
-    o
-  );
-}
-
-export function updateDateColumn<Row extends IHasUpdateDate>(
-  o?: TColumnOverride<Row>
-): IColumnModel<Row> {
-  return mergeColumnDef<Row>(
-    {
-      id: 'updateDate',
-      header: 'Last updated',
-      sortable: true,
-      sortField: 'update_date',
-      getValue: (r) => formatDate(r.update_date),
-      width: { minWidth: 150 },
-      filter: { operators: [OperatorId.DateRange], field: 'update_date' },
     },
     o
   );

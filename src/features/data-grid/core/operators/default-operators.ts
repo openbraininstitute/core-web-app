@@ -28,8 +28,6 @@ export const OperatorId = {
   Bool: 'bool',
 } as const;
 
-export type TOperatorId = (typeof OperatorId)[keyof typeof OperatorId];
-
 export const DEFAULT_OPERATORS: ReadonlyArray<IOperatorDef> = [
   {
     id: OperatorId.Ilike,

@@ -3,11 +3,7 @@ export {
   ScanConfigWorkflowProvider,
   useScanConfigWorkflow,
 } from '@/features/scan-config/workflow/context';
-export {
-  makeActivityScanConfigConfigureCatchAllPage,
-  makeScanConfigWorkflowPage as createScanConfigWorkflowPage,
-  makeSimulateCircuitScanConfigPage as createSimulateCircuitScanConfigPage,
-} from '@/features/scan-config/workflow/create-page';
+export { makeActivityScanConfigConfigureCatchAllPage } from '@/features/scan-config/workflow/create-page';
 export { defineScanConfigWorkflow } from '@/features/scan-config/workflow/define';
 export * from '@/features/scan-config/workflow/definitions';
 export {
@@ -15,7 +11,6 @@ export {
   type ScanConfigWorkflowConfigurePageProps,
 } from '@/features/scan-config/workflow/page-template';
 export {
-  getSimulateCircuitWorkflow,
   isSimulateCircuitSourceType,
   simulateCircuitWorkflowBySourceType,
 } from '@/features/scan-config/workflow/simulate-circuit-workflows';

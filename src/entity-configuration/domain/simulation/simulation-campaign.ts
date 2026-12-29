@@ -40,7 +40,7 @@ import type {
   TSimulationCampaignEntityTypeDict,
 } from '@/api/entitycore/types/entities/simulation-campaign';
 import type { EntityCoreTypeConfig } from '@/entity-configuration/domain/types';
-import type { AwaitedType, WorkspaceContext } from '@/types/common';
+import type { WorkspaceContext } from '@/types/common';
 
 export type SimulationCampaignListParams = {
   withFacets?: boolean;
@@ -388,8 +388,6 @@ export function getSimulationStatus(simulation: ISimulation) {
     errorStatus: ActivityStatus.ERROR,
   }) as ActivityStatus;
 }
-
-export type ExtendedCampaignsType = AwaitedType<ReturnType<typeof list>>;
 
 type TResolvedSimulationByCampaign = Awaited<ReturnType<typeof resolveSimulationByCampaignId>>;
 type TResolvedSimulationByCampaigns = Awaited<ReturnType<typeof list>>;

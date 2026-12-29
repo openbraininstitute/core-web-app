@@ -2,7 +2,7 @@
 
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { capitalize, isNil } from 'es-toolkit/compat';
-import { atom, useAtomValue, useSetAtom } from 'jotai';
+import { atom, useAtomValue } from 'jotai';
 import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
 import { createContext, useContext } from 'react';
 
@@ -351,11 +351,6 @@ export const usePrimaryExtendedHierarchySpeciesQuery = () => {
     result: { root, nodes, options, leaves },
     loading: loadingRootHierarchy || (!!resolvedAtlasId && loadingAtlas),
   };
-};
-
-export const useSetSelectedBrainRegion = () => {
-  const updateSelectedBrainRegion = useSetAtom(selectedBrainRegionAtom);
-  return { updateSelectedBrainRegion };
 };
 
 export const useGetSelectedBrainRegion = () => {

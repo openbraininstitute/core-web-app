@@ -1,4 +1,3 @@
-export { CreditConverter, creditAtom } from './credit-converter';
 export {
   CreditsAmountInput,
   formatCreditsAmount,

@@ -10,13 +10,6 @@ import {
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { TActivityValue } from '@/ui/segments/workflows/config';
 
-const WorkflowScope = {
-  Public: 'public',
-  Project: 'project',
-} as const;
-
-export type WorkflowScopeKeys = (typeof WorkflowScope)[keyof typeof WorkflowScope];
-
 interface WorkflowMenuProps {
   activity: TActivityValue | null;
   entityType: TExtendedEntitiesTypeDict | null;

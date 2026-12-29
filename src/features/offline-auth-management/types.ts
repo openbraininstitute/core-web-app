@@ -3,9 +3,6 @@ export const OfflineTokenConsentEventType = {
   Denied: 'denied',
 } as const;
 
-export type TOfflineTokenConsentEventType =
-  (typeof OfflineTokenConsentEventType)[keyof typeof OfflineTokenConsentEventType];
-
 export const OfflineTokenConsentEventSource = {
   Callback: 'callback',
   Server: 'server',

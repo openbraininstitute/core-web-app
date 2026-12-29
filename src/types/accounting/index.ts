@@ -90,14 +90,6 @@ export type JobReport = {
   reserved_count: number;
 };
 
-type VirtualLabJobReports = {
-  items: JobReport[];
-  meta: Meta;
-  links: Links;
-};
-
-export type VirtualLabJobReportsResponse = VlmResponse<VirtualLabJobReports>;
-
 type ProjectJobReports = {
   items: JobReport[];
   meta: Meta;
@@ -105,27 +97,3 @@ type ProjectJobReports = {
 };
 
 export type ProjectJobReportsResponse = VlmResponse<ProjectJobReports>;
-
-export type OneshotReservation = {
-  virtualLabId: string;
-  projectId: string;
-  userId: string;
-  type: ServiceType;
-  subtype: ServiceSubtype;
-  count: number;
-};
-
-export type OneshotReservationResponse = VlmResponse<{
-  jobId: string;
-  amount: string;
-}>;
-
-export type OneshotUsage = {
-  virtualLabId: string;
-  projectId: string;
-  type: ServiceType;
-  subtype: ServiceSubtype;
-  count: number;
-  jobId: string;
-  timestamp: number;
-};

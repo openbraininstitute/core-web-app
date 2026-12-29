@@ -4,8 +4,6 @@ type TServiceUrlField = Extract<keyof ServerConfig, `${string}_URL`>;
 
 export const ProbedFrom = { Browser: 'browser', Server: 'server' } as const;
 
-export type TProbedFrom = (typeof ProbedFrom)[keyof typeof ProbedFrom];
-
 export type TServiceDescriptor = {
   key: string;
   label: string;
