@@ -3,16 +3,20 @@
 import { RightOutlined } from '@ant-design/icons';
 import { Collapse } from 'antd';
 
+import {
+  SimulationType,
+  type TSimulationType,
+} from '@/ui/segments/workflows/simulate/single-neuron/shared/types';
+
 import ConditionsDetails from './ConditionsDetails';
 import RecordingLocations from './recording-locations';
 import SynapticInputs from './SynapticInputs';
 import StimulationDetails from './stimulation-details';
 
-import type { SimulationType } from '@/types/small-scale-simulator/common';
 import type { SimulationPayload } from '@/types/small-scale-simulator/single-neuron';
 
 type Props = {
-  type: SimulationType;
+  type: TSimulationType;
   simulation: SimulationPayload;
 };
 
@@ -50,7 +54,7 @@ export default function SimulationConfigurationTab({ simulation, type }: Props) 
   ];
 
   const items =
-    type === 'single-neuron-simulation'
+    type === SimulationType.SingleNeuron
       ? allItems.filter((o) => o.key !== 'synaptic-inputs')
       : allItems;
 

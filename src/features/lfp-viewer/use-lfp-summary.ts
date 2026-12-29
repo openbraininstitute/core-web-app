@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   buildLfpSummaryRequest,
   getLfpSummaryIndex,
+  LfpSummaryState,
   requestLfpSummary,
 } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
 import { contactPositions } from '@/features/lfp-viewer/contacts';
@@ -11,6 +12,7 @@ import {
   datasetOf,
   fieldStats,
   isLfpSummaryChanged,
+  LevelKind,
   levelTiling,
   lfpSummaryIndexSchema,
   overviewAt,
@@ -86,11 +88,11 @@ export type TChosenField = {
 
 /** Whether a chosen field's table is worked out from its overview's bins, not its full rows. */
 export const statsFromOverview = ({ spectra, field }: TChosenField) =>
-  !spectra && field.kind !== 'value';
+  !spectra && field.kind !== LevelKind.Value;
 
 /** Whether its contacts' rows are more than a view may ask for. */
 export const overRowLimit = ({ choice, field }: TChosenField, contacts: number, steps: number) =>
-  field.kind !== 'value' &&
+  field.kind !== LevelKind.Value &&
   contacts * choice.groups.length * steps * Int16Array.BYTES_PER_ELEMENT > MAX_ROW_BYTES;
 
 export function askStatusIfChanged(
@@ -103,7 +105,7 @@ export function askStatusIfChanged(
       const status = queryClient.getQueryData<TLfpSummaryStatus>(
         keyBuilderLfpSummary.status(source)
       );
-      if (status?.state === 'ready' && status.sha256 === sha256) {
+      if (status?.state === LfpSummaryState.Ready && status.sha256 === sha256) {
         queryClient.invalidateQueries(
           { queryKey: keyBuilderLfpSummary.status(source) },
           { cancelRefetch: false }
@@ -121,9 +123,9 @@ export function useLfpSummary(source: TLfpSummarySource) {
     queryFn: () => requestLfpSummary(source),
     refetchInterval: (query) => {
       const status = query.state.data;
-      if (status?.state === 'building') return BUILDING_POLL_MS;
+      if (status?.state === LfpSummaryState.Building) return BUILDING_POLL_MS;
       const open =
-        status?.state === 'ready'
+        status?.state === LfpSummaryState.Ready
           ? queryClient.getQueryState<TLfpSummary>(keyBuilderLfpSummary.data(source, status.sha256))
           : undefined;
       return open?.data?.index.groups_unavailable &&
@@ -133,7 +135,7 @@ export function useLfpSummary(source: TLfpSummarySource) {
     },
     staleTime: Infinity,
   });
-  const ready = status.data?.state === 'ready' ? status.data : null;
+  const ready = status.data?.state === LfpSummaryState.Ready ? status.data : null;
 
   const summary = useQuery<TLfpSummary>({
     queryKey: keyBuilderLfpSummary.data(source, ready?.sha256),
@@ -420,7 +422,7 @@ export function useContactRows(
   const at = { queryClient, source, sha256, index, axis };
   const read = useQueries({
     queries:
-      overview.kind === 'value' || tooMany
+      overview.kind === LevelKind.Value || tooMany
         ? []
         : contacts.flatMap((contact) =>
             choice.groups.map((group) => ({ ...rowQuery(at, group, contact), enabled }))
@@ -429,7 +431,7 @@ export function useContactRows(
   });
   return useMemo(() => {
     if (tooMany) return TOO_MANY_ROWS;
-    if (overview.kind !== 'value') return read;
+    if (overview.kind !== LevelKind.Value) return read;
     if (contacts.length === 0) return NO_ROWS;
     const rows = contacts.map((c) =>
       overview.data.subarray(c * overview.bins, (c + 1) * overview.bins)
@@ -574,9 +576,23 @@ export function useStoredCorrelation(
   });
 }
 
+export const ContactPositionsState = {
+  Loading: 'loading',
+  Failed: 'failed',
+  Absent: 'absent',
+  Ready: 'ready',
+} as const;
+
 export type TContactPositions =
-  | { state: 'loading' | 'failed' | 'absent'; positions: null; blocks: null }
-  | { state: 'ready'; positions: Float32Array; blocks: TContactBlock[] };
+  | {
+      state:
+        | typeof ContactPositionsState.Loading
+        | typeof ContactPositionsState.Failed
+        | typeof ContactPositionsState.Absent;
+      positions: null;
+      blocks: null;
+    }
+  | { state: typeof ContactPositionsState.Ready; positions: Float32Array; blocks: TContactBlock[] };
 
 const NO_POSITIONS = { positions: null, blocks: null };
 
@@ -591,9 +607,11 @@ export function useContactPositions(
     staleTime: Infinity,
   });
   return useMemo(() => {
-    if (isLoading) return { state: 'loading', ...NO_POSITIONS };
-    if (isError) return { state: 'failed', ...NO_POSITIONS };
+    if (isLoading) return { state: ContactPositionsState.Loading, ...NO_POSITIONS };
+    if (isError) return { state: ContactPositionsState.Failed, ...NO_POSITIONS };
     const found = data && contacts !== undefined ? contactPositions(data, contacts) : null;
-    return found ? { state: 'ready', ...found } : { state: 'absent', ...NO_POSITIONS };
+    return found
+      ? { state: ContactPositionsState.Ready, ...found }
+      : { state: ContactPositionsState.Absent, ...NO_POSITIONS };
   }, [data, isError, isLoading, contacts]);
 }

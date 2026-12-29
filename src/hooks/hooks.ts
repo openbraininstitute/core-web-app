@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import { type DependencyList, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import sessionAtom from '@/state/session';
-import { createLoadableAtom } from '@/utils/jotai-loadable';
+import { createLoadableAtom, LoadableState } from '@/utils/jotai-loadable';
 
 import type { Atom } from 'jotai/vanilla';
 import type { Loadable } from 'jotai/vanilla/utils/loadable';
@@ -29,7 +29,7 @@ export function useLoadable<T, DT = T>(loadableAtom: Atom<Loadable<Promise<T>>>,
   const [state, setState] = useState<T | DT>(defaultValue);
 
   useEffect(() => {
-    if (loadableValue.state !== 'hasData' || !loadableValue.data) return;
+    if (loadableValue.state !== LoadableState.HasData || !loadableValue.data) return;
 
     setState(loadableValue.data);
   }, [loadableValue]);

@@ -6,6 +6,7 @@ import { type TViewVariant, ViewVariant } from '@/constants';
 import { fieldsDefinitionRegistry, getFieldDefinition } from '@/entity-configuration/definitions';
 import { EmptyValue } from '@/entity-configuration/definitions/renderer';
 import { getViewDefinitionByExtendedType } from '@/entity-configuration/definitions/view-defs';
+import { cn } from '@/utils/css-class';
 
 import type { ICellMorphologyExpanded } from '@/api/entitycore/types/entities/cell-morphology';
 import type { TypeSummaryProps } from '@/entity-configuration/definitions/view-defs/types';
@@ -43,8 +44,8 @@ export const useMorphometrics = (
             {fieldObj?.title}
           </div>
         )}
-        <div className={`${showLabel ? 'mt-2' : 'mt-0 ml-6'}`}>
-          <div className={`mb-2 h-6 truncate ${field.className}`}>
+        <div className={showLabel ? 'mt-2' : 'mt-0 ml-6'}>
+          <div className={cn('mb-2 h-6 truncate', field.className)}>
             {morphology ? fieldObj?.render?.(morphology) : EmptyValue}
           </div>
         </div>

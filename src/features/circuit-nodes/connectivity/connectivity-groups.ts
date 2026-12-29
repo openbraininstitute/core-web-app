@@ -1,4 +1,5 @@
 import { MAX_GROUPS } from '@/features/circuit-nodes/connectivity/node-properties';
+import { ColumnKindDict } from '@/features/circuit-nodes/types';
 
 import type {
   ConnectivityMatrix,
@@ -105,7 +106,7 @@ const OUT_OF_VIEW = -1;
 
 /** The values a categorical property takes, in order: among the `included` neurons, where given. */
 function valuesInUse(
-  property: Extract<VertexProperty, { kind: 'categorical' }>,
+  property: Extract<VertexProperty, { kind: typeof ColumnKindDict.Categorical }>,
   included: Uint8Array | null = null
 ): string[] {
   const used = new Uint8Array(property.library.length);
@@ -131,7 +132,7 @@ export function summarizeConnectivity(matrix: ConnectivityMatrix): ConnectivityS
     connections: matrix.pre.length,
     synapses,
     properties: matrix.properties.map((p) =>
-      p.kind === 'categorical'
+      p.kind === ColumnKindDict.Categorical
         ? { name: p.name, kind: p.kind, values: valuesInUse(p) }
         : { name: p.name, kind: p.kind }
     ),
@@ -143,7 +144,7 @@ export function summarizeConnectivity(matrix: ConnectivityMatrix): ConnectivityS
  * in use; `LEFT_OUT` for a neuron left out.
  */
 function rankedValues(
-  property: Extract<VertexProperty, { kind: 'categorical' }>,
+  property: Extract<VertexProperty, { kind: typeof ColumnKindDict.Categorical }>,
   included: Uint8Array | null
 ) {
   const values = valuesInUse(property, included);
@@ -176,20 +177,20 @@ function categorical(
   matrix: ConnectivityMatrix,
   name: string | null,
   outside: readonly NodeProperty[]
-): Extract<VertexProperty, { kind: 'categorical' }> | null {
+): Extract<VertexProperty, { kind: typeof ColumnKindDict.Categorical }> | null {
   const node = outside.find((p) => p.name === name);
   if (node) {
     const { codes } = node;
     return {
       name: node.name,
-      kind: 'categorical',
+      kind: ColumnKindDict.Categorical,
       library: node.library,
       ordered: node.ordered,
       codes: Int32Array.from(matrix.nodeIds, (id) => (id < codes.length ? codes[id] : -1)),
     };
   }
   const property = matrix.properties.find((p) => p.name === name);
-  return property?.kind === 'categorical' ? property : null;
+  return property?.kind === ColumnKindDict.Categorical ? property : null;
 }
 
 function countRows(rowOf: Int32Array, rows: number): Float64Array {
@@ -518,7 +519,7 @@ export function possiblePairs(groups: ConnectivityGroups, row: number, column: n
  */
 export function defaultGrouping(properties: readonly PropertySummary[]): string | null {
   const names = properties
-    .filter((p) => p.kind === 'categorical' && (p.values?.length ?? 0) <= MAX_GROUPS)
+    .filter((p) => p.kind === ColumnKindDict.Categorical && (p.values?.length ?? 0) <= MAX_GROUPS)
     .map((p) => p.name);
   return (
     ['mtype', 'layer', 'synapse_class', 'etype'].find((n) => names.includes(n)) ?? names[0] ?? null

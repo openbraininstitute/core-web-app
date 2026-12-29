@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 
+import { CellType } from '@/components/documentation/constants';
 import Slugify from '@/util/slugify';
 import { classNames } from '@/util/utils';
 
@@ -85,7 +86,7 @@ export default function GlossaryTableOfContent() {
             aria-label="Select glossary item "
             className={classNames(
               'text-lg',
-              slug === 'm-type' ? 'font-bold text-white' : 'text-primary-1 font-normal'
+              slug === CellType.MType ? 'font-bold text-white' : 'text-primary-1 font-normal'
             )}
           >
             Morphological types (m-types)
@@ -95,7 +96,7 @@ export default function GlossaryTableOfContent() {
             aria-label="Select glossary item "
             className={classNames(
               'text-lg',
-              slug === 'e-type' ? 'font-bold text-white' : 'text-primary-1 font-normal'
+              slug === CellType.EType ? 'font-bold text-white' : 'text-primary-1 font-normal'
             )}
           >
             Electrical types (e-types)

@@ -4,9 +4,9 @@ import { Empty, Spin } from 'antd';
 import dynamic from 'next/dynamic';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { NEURON_HEADING } from '@/features/circuit-nodes/types';
+import { ColumnKindDict, NEURON_HEADING } from '@/features/circuit-nodes/types';
 import { PaneResizeHandle } from '@/features/circuit-viewer/pane-resize-handle';
-import { BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
+import { BOX_CLASS, TABLE_BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import {
   barFigure,
   densityFigure,
@@ -300,7 +300,10 @@ export function StatisticsPlots({
           const known = new Map(previous?.session === sessionKey ? previous.values : undefined);
           // Kept even when it is not a number, so it is not asked for again.
           for (const [name, column] of loaded) {
-            known.set(name, column.kind === 'numeric' ? column.values : new Float64Array(0));
+            known.set(
+              name,
+              column.kind === ColumnKindDict.Numeric ? column.values : new Float64Array(0)
+            );
           }
           return { session: sessionKey, values: known };
         });
@@ -489,9 +492,6 @@ export function StatisticsPlots({
   );
 }
 
-/** The box a table sits in, with room inside so the table clears its corners. */
-export const TABLE_BOX_CLASS = `${BOX_CLASS} px-3 pt-1 pb-2`;
-
 /** The table's share of the view until its grab bar is dragged. */
 const DEFAULT_TABLE_SHARE = 0.6;
 const MIN_TABLE_HEIGHT = 160;
@@ -579,7 +579,7 @@ function clampTableHeight(chosen: number | null, rootHeight: number): number {
 function groupingColumns(columns: ColumnMeta[] | undefined): ColumnMeta[] {
   return (columns ?? []).filter(
     (c) =>
-      c.kind === 'categorical' &&
+      c.kind === ColumnKindDict.Categorical &&
       (c.library?.length ?? 0) > 1 &&
       (c.library?.length ?? 0) <= MAX_GROUPS
   );
@@ -602,7 +602,7 @@ function scatterAxisOptions(
       heading: s.heading,
     })),
     ...(columns ?? [])
-      .filter((c) => c.kind === 'numeric' && c.name !== 'node_id')
+      .filter((c) => c.kind === ColumnKindDict.Numeric && c.name !== 'node_id')
       .map((c) => ({
         value: c.name,
         label: c.label ?? c.name,

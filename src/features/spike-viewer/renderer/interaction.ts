@@ -15,10 +15,16 @@ export type HoverInfo = {
   pixelY: number;
 };
 
-type DragMode = 'pan' | 'zoom-x' | 'zoom-y' | 'zoom-xy';
+const DragMode = {
+  Pan: 'pan',
+  ZoomX: 'zoom-x',
+  ZoomY: 'zoom-y',
+  ZoomXy: 'zoom-xy',
+} as const;
+type TDragMode = (typeof DragMode)[keyof typeof DragMode];
 
 type DragState = {
-  mode: DragMode;
+  mode: TDragMode;
   startClient: { x: number; y: number };
   lastClient: { x: number; y: number };
   pointerId: number;
@@ -152,7 +158,7 @@ export class InteractionManager {
   }
 
   private updateSelectionRect() {
-    if (!this.drag || this.drag.mode === 'pan') {
+    if (!this.drag || this.drag.mode === DragMode.Pan) {
       this.selectionMask.style.opacity = '0';
       return;
     }
@@ -166,14 +172,14 @@ export class InteractionManager {
     let w: number;
     let h: number;
 
-    if (this.drag.mode === 'zoom-x') {
+    if (this.drag.mode === DragMode.ZoomX) {
       const x1 = this.clamp(start.x, x, x + width);
       const x2 = this.clamp(cur.x, x, x + width);
       left = Math.min(x1, x2);
       w = Math.abs(x2 - x1);
       top = y;
       h = height;
-    } else if (this.drag.mode === 'zoom-y') {
+    } else if (this.drag.mode === DragMode.ZoomY) {
       const y1 = this.clamp(start.y, y, y + height);
       const y2 = this.clamp(cur.y, y, y + height);
       top = Math.min(y1, y2);
@@ -213,13 +219,13 @@ export class InteractionManager {
   private readonly handlePointerDown = (e: PointerEvent) => {
     if (e.button !== 0) return;
 
-    let mode: DragMode | null = null;
+    let mode: TDragMode | null = null;
     if (this.isInPlotArea(e.clientX, e.clientY)) {
-      mode = e.shiftKey ? 'pan' : 'zoom-xy';
+      mode = e.shiftKey ? DragMode.Pan : DragMode.ZoomXy;
     } else if (this.isInXAxisArea(e.clientX, e.clientY)) {
-      mode = 'zoom-x';
+      mode = DragMode.ZoomX;
     } else if (this.isInYAxisArea(e.clientX, e.clientY)) {
-      mode = 'zoom-y';
+      mode = DragMode.ZoomY;
     }
     if (!mode) {
       this.press = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
@@ -234,7 +240,7 @@ export class InteractionManager {
     };
     this.onHover?.(null);
     this.element.setPointerCapture(e.pointerId);
-    this.element.style.cursor = mode === 'pan' ? 'grabbing' : 'crosshair';
+    this.element.style.cursor = mode === DragMode.Pan ? 'grabbing' : 'crosshair';
   };
 
   private readonly handlePointerMove = (e: PointerEvent) => {
@@ -243,7 +249,7 @@ export class InteractionManager {
       const dy = e.clientY - this.drag.lastClient.y;
       this.drag.lastClient = { x: e.clientX, y: e.clientY };
 
-      if (this.drag.mode === 'pan') {
+      if (this.drag.mode === DragMode.Pan) {
         const xRange = this.view.xMax - this.view.xMin;
         const yRange = this.view.yMax - this.view.yMin;
         const dataX = -(dx / this.plotRect.width) * xRange;
@@ -297,16 +303,16 @@ export class InteractionManager {
     }
     this.element.style.cursor = this.cursorForRegion(e.clientX, e.clientY, e.shiftKey);
 
-    if (drag.mode === 'pan') return;
+    if (drag.mode === DragMode.Pan) return;
 
     this.selectionMask.style.opacity = '0';
 
     const dx = Math.abs(drag.lastClient.x - drag.startClient.x);
     const dy = Math.abs(drag.lastClient.y - drag.startClient.y);
     const significant =
-      drag.mode === 'zoom-x'
+      drag.mode === DragMode.ZoomX
         ? dx >= MIN_DRAG_PX
-        : drag.mode === 'zoom-y'
+        : drag.mode === DragMode.ZoomY
           ? dy >= MIN_DRAG_PX
           : dx >= MIN_DRAG_PX || dy >= MIN_DRAG_PX;
     if (!significant) {
@@ -321,7 +327,7 @@ export class InteractionManager {
     const d2 = this.pixelToData(drag.lastClient.x, drag.lastClient.y);
     const next: ViewBounds = { ...this.view };
 
-    if (drag.mode === 'zoom-x' || drag.mode === 'zoom-xy') {
+    if (drag.mode === DragMode.ZoomX || drag.mode === DragMode.ZoomXy) {
       const xMin = Math.min(d1.x, d2.x);
       const xMax = Math.max(d1.x, d2.x);
       if (xMax - xMin >= MIN_RANGE) {
@@ -329,7 +335,7 @@ export class InteractionManager {
         next.xMax = xMax;
       }
     }
-    if (drag.mode === 'zoom-y' || drag.mode === 'zoom-xy') {
+    if (drag.mode === DragMode.ZoomY || drag.mode === DragMode.ZoomXy) {
       const yMin = Math.min(d1.y, d2.y);
       const yMax = Math.max(d1.y, d2.y);
       if (yMax - yMin >= MIN_RANGE) {

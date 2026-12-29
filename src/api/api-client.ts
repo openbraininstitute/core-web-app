@@ -2,6 +2,7 @@ import isNil from 'es-toolkit/compat/isNil';
 import omitBy from 'es-toolkit/compat/omitBy';
 
 import {
+  CacheState,
   checkCache,
   clearCache,
   scheduleRevalidation,
@@ -16,8 +17,14 @@ import { log } from '@/utils/logger';
 
 import type { CacheConfiguration } from '@/api/cache-storage';
 
+const BackoffType = {
+  Exponential: 'exponential',
+  Custom: 'custom',
+} as const;
+type TBackoffType = (typeof BackoffType)[keyof typeof BackoffType];
+
 type BackoffStrategy = {
-  type: 'exponential' | 'custom';
+  type: TBackoffType;
   delay: number;
   fn?: (attempt: number) => number;
 };
@@ -207,9 +214,9 @@ class ApiClient {
     if (useCache && requestCacheConfig) {
       const { state, response: cachedResponse } = await checkCache(urlString, requestCacheConfig);
 
-      if (cachedResponse && (state === 'fresh' || state === 'stale')) {
+      if (cachedResponse && (state === CacheState.Fresh || state === CacheState.Stale)) {
         log('debug', `[cached:${state}] ${urlString}`);
-        if (state === 'stale') {
+        if (state === CacheState.Stale) {
           scheduleRevalidation(urlString, requestCacheConfig, () =>
             this.executeNetworkRequest(method, urlString, options)
           );
@@ -289,10 +296,12 @@ class ApiClient {
    */
   private calculateBackoff(attempt: number, backoff?: BackoffStrategy): number {
     if (!backoff) return 0;
-    if (backoff.type === 'custom' && backoff.fn) {
+    if (backoff.type === BackoffType.Custom && backoff.fn) {
       return backoff.fn(attempt);
     }
-    return backoff.type === 'exponential' ? backoff.delay * 2 ** (attempt - 1) : backoff.delay;
+    return backoff.type === BackoffType.Exponential
+      ? backoff.delay * 2 ** (attempt - 1)
+      : backoff.delay;
   }
 
   async clearCache(url?: string): Promise<boolean> {

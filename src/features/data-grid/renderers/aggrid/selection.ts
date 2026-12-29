@@ -1,3 +1,5 @@
+import { RowSelectionMode } from '@/features/data-grid/core/domain/schema';
+
 import type { ISelectionSpec } from '@/features/data-grid/core';
 
 /** Schema-level selection mode, overridable per render by the picker. */
@@ -14,7 +16,7 @@ export function mergePageSelection(
   pageIds: string[],
   selectedOnPage: string[]
 ): string[] {
-  if (mode === 'single') return selectedOnPage;
+  if (mode === RowSelectionMode.Single) return selectedOnPage;
   const page = new Set(pageIds);
   const offPage = current.filter((id) => !page.has(id));
   return [...offPage, ...selectedOnPage];

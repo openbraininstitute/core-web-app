@@ -1,5 +1,7 @@
 import { themeQuartz } from 'ag-grid-community';
 
+import { cn } from '@/utils/css-class';
+
 export { DATA_GRID_LOCALE_TEXT, dataGridLocaleText } from '@/features/data-grid/renderers/locale';
 
 /**
@@ -81,9 +83,9 @@ export const dataGridTheme = themeQuartz.withParams({
  * Restyles AG's selection control as a radio: AG renders the same checkbox widget for
  * `singleRow` and `multiRow`, with no native radio. Apply on the grid wrapper.
  */
-export const SINGLE_SELECT_RADIO_CLASS = [
+export const SINGLE_SELECT_RADIO_CLASS = cn(
   '[&_.ag-selection-checkbox_.ag-checkbox-input-wrapper]:rounded-full!',
   '[&_.ag-selection-checkbox_.ag-checkbox-input-wrapper.ag-checked::after]:[mask:none]!',
   '[&_.ag-selection-checkbox_.ag-checkbox-input-wrapper.ag-checked::after]:inset-[3px]!',
-  '[&_.ag-selection-checkbox_.ag-checkbox-input-wrapper.ag-checked::after]:rounded-full',
-].join(' ');
+  '[&_.ag-selection-checkbox_.ag-checkbox-input-wrapper.ag-checked::after]:rounded-full'
+);

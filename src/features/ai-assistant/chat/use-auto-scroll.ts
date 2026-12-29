@@ -1,5 +1,7 @@
 import React from 'react';
 
+import { AgentChatStatus } from '@/services/ai-agent/constants';
+
 interface UseAutoScrollOptions {
   messages: unknown[];
   status: string;
@@ -45,7 +47,10 @@ export function useAutoScroll({
 
   const prevStatusRef = React.useRef(status);
   React.useEffect(() => {
-    if (status === 'streaming' && prevStatusRef.current !== 'streaming') {
+    if (
+      status === AgentChatStatus.Streaming &&
+      prevStatusRef.current !== AgentChatStatus.Streaming
+    ) {
       if (isAutoScrollRef.current) {
         requestAnimationFrame(scrollToBottom);
       }

@@ -5,7 +5,7 @@ import {
   StatusPill,
 } from '@/features/viewer-3d/chrome/status';
 
-import { DRACO_MAX_TRIANGLES } from '../engine/budget';
+import { BudgetKind, DRACO_MAX_TRIANGLES } from '../engine/budget';
 import { useSaveGlb } from '../save-glb';
 import { GpuContext } from '../use-em-mesh';
 
@@ -53,7 +53,7 @@ export function LoadStatus({
       </StatusAlert>
     );
   }
-  if (refused?.kind === 'too-large') {
+  if (refused?.kind === BudgetKind.TooLarge) {
     return (
       <StatusAlert
         title="Too large to view in the browser"
@@ -64,7 +64,7 @@ export function LoadStatus({
       </StatusAlert>
     );
   }
-  if (refused?.kind === 'over-budget') {
+  if (refused?.kind === BudgetKind.OverBudget) {
     return (
       <StatusAlert
         title="This mesh may be too large for this device"

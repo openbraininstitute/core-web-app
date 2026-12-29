@@ -99,7 +99,11 @@ import {
 import { CELL_HASH_PRIMES, cellHash } from './segments';
 
 /** How much of a slab the GPU does: the field only, or also the extraction, the projection and the checks. */
-export type GpuMode = 'gpu-field' | 'gpu';
+export const GpuMode = {
+  GpuField: 'gpu-field',
+  Gpu: 'gpu',
+} as const;
+export type TGpuMode = (typeof GpuMode)[keyof typeof GpuMode];
 
 /** Words per block in the field output: 9³ sample values, then three words per sample row (see Block.packed). */
 const BLOCK_WORDS = BS3 + 3 * ROWS;
@@ -1312,7 +1316,7 @@ export class GpuMesher {
   }
 
   /** `meshSlab` with the field, and in "gpu" mode the extraction, on the GPU. One slab at a time per instance. */
-  async meshSlab(job: SlabJob, mode: GpuMode): Promise<SlabResult> {
+  async meshSlab(job: SlabJob, mode: TGpuMode): Promise<SlabResult> {
     const t0 = performance.now();
     const bins = binSegments(job);
     const stats: GpuFieldStats = {
@@ -1339,7 +1343,7 @@ export class GpuMesher {
     }
     // The extraction reaches into neighbouring blocks, so it needs the whole slab in one batch.
     const result =
-      mode === 'gpu' && bins.count <= this.maxBatch
+      mode === GpuMode.Gpu && bins.count <= this.maxBatch
         ? await this.meshOnGpu(job, input, t0, stats)
         : await this.fieldOnGpu(job, input, t0, stats);
     result.gpu = stats;

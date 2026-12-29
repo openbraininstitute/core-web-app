@@ -23,8 +23,10 @@ import {
   useSelectionCap,
 } from '@/features/scan-config/workflow/selection-cap-ui';
 import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
+import { ListingSelectionType } from '@/features/views/listing/types';
 import { MiniDetailKeepOpenTestId } from '@/ui/segments/mini-detail-view/constants';
 import { useMiniDetailView } from '@/ui/segments/mini-detail-view/event';
+import { BrowseLoaderKind } from '@/ui/segments/workflows/browse/browse-config';
 import { cn } from '@/utils/css-class';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
@@ -175,7 +177,7 @@ export function ModelIdentifierBrowseWidget({
   // derived from the chosen reconstruction dataset). when present we replace the base-entity
   // query and hide the species/filter controls it can't honor, keeping only the scope selector.
   const activeLoader = activeEntityType ? browseConfig?.[activeEntityType]?.loader : undefined;
-  const isCustomLoader = activeLoader?.kind === 'custom';
+  const isCustomLoader = activeLoader?.kind === BrowseLoaderKind.Custom;
 
   // prerequisites are persisted keyed by entity type, so this is a direct lookup
   const activePrerequisite = activeEntityType ? prerequisites?.[activeEntityType] : undefined;
@@ -331,7 +333,9 @@ export function ModelIdentifierBrowseWidget({
             listQueryFn={loaderListQueryFn}
             facetsQueryFn={loaderFacetsQueryFn}
             mainTableProps={{
-              selectionType: isSingleSelect ? 'radio' : 'checkbox',
+              selectionType: isSingleSelect
+                ? ListingSelectionType.Radio
+                : ListingSelectionType.Checkbox,
               selectedRows: activeSelectedRows,
               onRowsSelected: handleRowsSelected,
               isRowSelectable: isSingleSelect ? undefined : isRowSelectable,

@@ -1,6 +1,12 @@
+export const CompositionType = {
+  MType: 'MType',
+  EType: 'EType',
+} as const;
+export type TCompositionType = (typeof CompositionType)[keyof typeof CompositionType];
+
 export type DensityOrCount = 'density' | 'count';
 export interface RawTreeNode {
-  about: 'MType' | 'EType';
+  about: TCompositionType;
   cellCounts: { neuron: number; glia: number };
   compositeId: string; // for eTypes, this will become a composite id: mTypeID__eTypeID
   label: string;
@@ -15,7 +21,7 @@ export interface RawTreeNode {
 }
 
 export interface TreeNode {
-  about: 'MType';
+  about: typeof CompositionType.MType;
   cellCounts: { neuron: number; glia: number };
   children: Array<TreeNode>;
   compositeId: string;

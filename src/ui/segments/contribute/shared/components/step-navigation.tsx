@@ -14,6 +14,7 @@ import { Button } from '@/ui/molecules/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { useContributionPipeline } from '@/ui/segments/contribute/shared/pipeline/context';
 import { DEFAULT_LICENSE_NAME } from '@/ui/segments/contribute/shared/schemas';
+import { StepValidationStatus } from '@/ui/segments/contribute/shared/types';
 import { cn } from '@/utils/css-class';
 
 import type { TStepValidationStatus } from '@/ui/segments/contribute/shared/types';
@@ -29,9 +30,9 @@ function StepLabel({ label, status, isActive }: IStepLabelProps) {
     <div
       // The button turns navy on hover, so the label has to follow it to white.
       className={cn('font-light group-hover:text-white', {
-        'text-error': status === 'invalid',
-        'text-primary-8 font-bold': status === 'valid',
-        'text-primary-6': status !== 'invalid' && isActive,
+        'text-error': status === StepValidationStatus.Invalid,
+        'text-primary-8 font-bold': status === StepValidationStatus.Valid,
+        'text-primary-6': status !== StepValidationStatus.Invalid && isActive,
       })}
     >
       {label}
@@ -47,10 +48,10 @@ interface IStepIconProps {
 
 function StepIcon({ status, hasTooltip, tooltipContent }: IStepIconProps) {
   const icon = useMemo(() => {
-    if (status === 'valid') {
+    if (status === StepValidationStatus.Valid) {
       return <CheckCircleFilled className="text-teal-500!" />;
     }
-    if (hasTooltip && status === 'non-touched') {
+    if (hasTooltip && status === StepValidationStatus.NonTouched) {
       return <InfoCircleFilled className="text-primary-8" />;
     }
     return null;
@@ -62,16 +63,16 @@ function StepIcon({ status, hasTooltip, tooltipContent }: IStepIconProps) {
     return (
       <Tooltip>
         <TooltipTrigger asChild>{icon}</TooltipTrigger>
-        {status !== 'invalid' && (
+        {status !== StepValidationStatus.Invalid && (
           <TooltipContent
             side="bottom"
             sideOffset={0}
             avoidCollisions
             className={cn('bg-primary-8 z-99999', {
-              'bg-teal-500!': status === 'valid',
+              'bg-teal-500!': status === StepValidationStatus.Valid,
             })}
             arrowClassName={cn('text-primary-8', {
-              'text-teal-500!': status === 'valid',
+              'text-teal-500!': status === StepValidationStatus.Valid,
             })}
           >
             {tooltipContent}
@@ -85,7 +86,7 @@ function StepIcon({ status, hasTooltip, tooltipContent }: IStepIconProps) {
 }
 
 function DefaultStepIcon({ status }: { status: TStepValidationStatus }) {
-  if (status === 'valid') {
+  if (status === StepValidationStatus.Valid) {
     return <CheckCircleFilled className="text-teal-500!" />;
   }
   return null;
@@ -104,7 +105,7 @@ export function StepNavigation() {
       <Breadcrumb>
         <BreadcrumbList className="justify-between gap-0.5 sm:gap-0.5">
           {progressSteps.map((step, index) => {
-            const status = stepValidationStatus[step.key] ?? 'non-touched';
+            const status = stepValidationStatus[step.key] ?? StepValidationStatus.NonTouched;
             const isActive = activeStep === step.key;
 
             const IconComponent = step.hasTooltip ? LicenseStepIcon : DefaultStepIcon;

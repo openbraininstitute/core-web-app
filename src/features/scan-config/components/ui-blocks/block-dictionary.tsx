@@ -34,6 +34,7 @@ import { configDiffsAtom } from '@/state/config-highlights';
 import { MarkdownDescription } from '@/ui/molecules/markdown-description';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/molecules/tooltip';
 import { cn } from '@/utils/css-class';
+import { DiffType } from '@/utils/diff';
 
 import type {
   ConfigSchema,
@@ -102,7 +103,7 @@ export default function BlockDictionary({
   // Check if this entry was deleted
   const isDeleted = diffs.some(
     (d) =>
-      d.type === 'remove' &&
+      d.type === DiffType.Remove &&
       d.path.length === 2 &&
       d.path[0] === selectedRootElement &&
       d.path[1] === selectedEntry

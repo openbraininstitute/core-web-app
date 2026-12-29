@@ -15,8 +15,9 @@ import * as Comlink from 'comlink';
 import { type WorkerHandle, wrapWorker } from '@/features/viewer-3d/load/worker-handle';
 import { errorMessage } from '@/utils/error';
 
-import { type Budget, checkBudget, type Device } from './budget';
+import { type Budget, BudgetKind, checkBudget, type Device } from './budget';
 import { chunkArrays, packedBuffers } from './chunks';
+import { DownloadKind } from './download';
 import { readStandIn, storeStandIn } from './stand-in-cache';
 import {
   type BuildApi,
@@ -108,7 +109,14 @@ export interface LoadCallbacks {
   onFull(mesh: PackedMesh, report: LoadReport): void;
 }
 
-export type LoadOutcome = { kind: 'loaded' } | { kind: 'refused'; budget: Budget };
+export const LoadOutcomeKind = {
+  Loaded: 'loaded',
+  Refused: 'refused',
+} as const;
+
+export type LoadOutcome =
+  | { kind: typeof LoadOutcomeKind.Loaded }
+  | { kind: typeof LoadOutcomeKind.Refused; budget: Budget };
 
 const abortError = () => new DOMException('The load was aborted', 'AbortError');
 
@@ -199,8 +207,8 @@ export async function loadEmMesh(
         report.budget = checkBudget(header, options.device);
         tell();
         return (
-          report.budget.kind === 'ok' ||
-          (report.budget.kind === 'over-budget' && options.ignoreBudget === true)
+          report.budget.kind === BudgetKind.Ok ||
+          (report.budget.kind === BudgetKind.OverBudget && options.ignoreBudget === true)
         );
       },
     });
@@ -282,17 +290,18 @@ export async function loadEmMesh(
       report.fullFrom = 'cache';
       tell();
       callbacks.onFull(full, snapshot());
-      return { kind: 'loaded' } as const;
+      return { kind: LoadOutcomeKind.Loaded } as const;
     };
     // Awaited, or the finally would stop the workers making the stand-in.
     if (quick) return await fromCaches(quick);
     const downloaded = await downloading;
-    if (downloaded.kind === 'done') report.glbFrom = downloaded.fromCache ? 'cache' : 'network';
+    if (downloaded.kind === DownloadKind.Done)
+      report.glbFrom = downloaded.fromCache ? 'cache' : 'network';
     const standInFromCache = await cached;
     const full = await Promise.race([fromCache, aborted]);
     if (full) return await fromCaches(full);
-    if (downloaded.kind === 'stopped' && report.budget)
-      return { kind: 'refused', budget: report.budget };
+    if (downloaded.kind === DownloadKind.Stopped && report.budget)
+      return { kind: LoadOutcomeKind.Refused, budget: report.budget };
 
     await whenSeen();
     await oneAtATime(signal, async () => {
@@ -332,7 +341,7 @@ export async function loadEmMesh(
       tell();
       callbacks.onFull(built.mesh, snapshot());
     });
-    return { kind: 'loaded' };
+    return { kind: LoadOutcomeKind.Loaded };
   } finally {
     finished = true;
     signal.removeEventListener('abort', onAbort);

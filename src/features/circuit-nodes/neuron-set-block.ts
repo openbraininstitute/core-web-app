@@ -1,7 +1,7 @@
 import { NodePopulationType } from '@/api/entitycore/types/entities/circuit';
 
 import { canShow } from './property-filter';
-import { ColumnKindDict } from './types';
+import { ColumnFilterType, ColumnKindDict } from './types';
 
 import type {
   ColumnMeta,
@@ -67,7 +67,7 @@ function filterAsProperties(
   );
   const dict: Record<string, string[]> = {};
   for (const [column, filter] of entries) {
-    if (filter.filterType !== 'set' || !categorical.has(column)) return null;
+    if (filter.filterType !== ColumnFilterType.Set || !categorical.has(column)) return null;
     if (!canShow(offered, column, filter.values)) return null;
     dict[column] = [...filter.values];
   }

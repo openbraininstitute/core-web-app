@@ -6,15 +6,13 @@ import { usePopulationsPlacement } from '@/features/circuit-nodes/hooks/use-popu
 import { PopulationWithoutPositionsError } from '@/features/circuit-nodes/population-utils';
 
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
-import type {
-  NodesSessionState,
-  NodesSessionStatus,
-} from '@/features/circuit-nodes/hooks/nodes-worker-manager';
+import type { NodesSessionState } from '@/features/circuit-nodes/hooks/nodes-worker-manager';
 import type {
   ColumnMeta,
   NodeGeometry,
   NodeGeometryOptions,
   NodePopulation,
+  TNodesSessionStatus,
   TPositionsHandler,
 } from '@/features/circuit-nodes/types';
 
@@ -96,7 +94,7 @@ const { registry, circuitConfig } = vi.hoisted(() => {
     /** Test control: move a session on and tell its listeners. */
     settle(
       key: string,
-      status: NodesSessionStatus,
+      status: TNodesSessionStatus,
       geometry: NodeGeometry | null = null,
       columns?: ColumnMeta[]
     ) {

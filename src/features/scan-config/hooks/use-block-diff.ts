@@ -12,7 +12,7 @@ import { getDiffClassName } from '@/utils/diff-class';
 
 import { lookupFieldType } from '../diff-helpers';
 
-import type { DiffType } from '@/utils/diff';
+import type { TDiffType } from '@/utils/diff';
 
 export interface BlockDiffHelpers {
   /**
@@ -29,7 +29,7 @@ export function useBlockDiff(rootElement?: string, selectedEntry?: string): Bloc
   const getFieldDiffClass = (fieldName: string): string | undefined => {
     // Flash type (temporary animation)
     const flash = rootElement ? activeFlashes.get(rootElement) : undefined;
-    const flashType: DiffType | null = flash?.fields
+    const flashType: TDiffType | null = flash?.fields
       ? lookupFieldType(
           fieldName,
           rootElement,
@@ -40,7 +40,7 @@ export function useBlockDiff(rootElement?: string, selectedEntry?: string): Bloc
       : null;
 
     // Persistent diff type
-    const changeType: DiffType | null =
+    const changeType: TDiffType | null =
       diffs.length === 0
         ? null
         : lookupFieldType(

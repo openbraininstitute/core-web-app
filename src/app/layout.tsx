@@ -1,4 +1,5 @@
 import 'server-only';
+import { cn } from '@/utils/css-class';
 
 import '@ant-design/v5-patch-for-react-19';
 
@@ -44,10 +45,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   const config = getClientEnvInjectionConfig();
 
   return (
-    <html
-      lang="en"
-      className={`${titilliumWeb.variable} ${gabarito.variable} ${DMSerifText.variable}`}
-    >
+    <html lang="en" className={cn(titilliumWeb.variable, gabarito.variable, DMSerifText.variable)}>
       <body>
         <ConfigProvider config={config}>
           <div {...{ [APP_ROOT_ATTRIBUTE]: '' }} className="contents">

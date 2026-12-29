@@ -9,6 +9,7 @@ import { syncTemplateNotebooksToStudents } from '@/services/notebooks/sync-templ
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { Button } from '@/ui/molecules/button';
 import { Modal } from '@/ui/molecules/modal';
+import { cn } from '@/utils/css-class';
 
 interface AssignSeatsModalProps {
   open: boolean;
@@ -319,7 +320,7 @@ export function AssignSeatsModal({
               <Button
                 onClick={handleUpload}
                 disabled={isDisabled}
-                className={`flex-1 ${isDisabled ? '!opacity-50 !bg-gray-300 !text-gray-500' : ''}`}
+                className={cn('flex-1', isDisabled && '!opacity-50 !bg-gray-300 !text-gray-500')}
               >
                 {assignMutation.isPending ? 'Assigning...' : 'Assign'}
               </Button>

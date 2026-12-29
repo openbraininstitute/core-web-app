@@ -1,14 +1,17 @@
 import { useAtom } from 'jotai';
 
+import { AgentChatStatus } from '@/services/ai-agent/constants';
+
 import { useFileAttachments } from '../../hooks/use-file-attachments';
 import { promptAtom } from '../../state';
 import Prompt from '../prompt';
 
+import type { TAgentChatStatus } from '@/services/ai-agent/constants';
 import type { FileAttachment } from '../../hooks/use-file-attachments';
 
 interface FooterProps {
   className?: string;
-  status: 'ready' | 'error' | 'streaming' | 'submitted';
+  status: TAgentChatStatus;
   threadId: string | undefined;
   onPrompt(prompt: string, files?: File[]): void;
   messagesCount: number;
@@ -20,7 +23,7 @@ interface FooterProps {
 }
 
 const isStreaming = (status: FooterProps['status']) =>
-  status === 'streaming' || status === 'submitted';
+  status === AgentChatStatus.Streaming || status === AgentChatStatus.Submitted;
 
 export default function Footer({
   className,

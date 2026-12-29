@@ -52,7 +52,10 @@ export function PaneResizeHandle({
   return (
     <div
       onPointerDown={onPointerDown}
-      className={`group absolute left-0 right-0 ${edge === 'bottom' ? '-bottom-2' : '-top-2'} z-10 flex h-4 cursor-ns-resize select-none items-center justify-center`}
+      className={cn(
+        'group absolute left-0 right-0 z-10 flex h-4 cursor-ns-resize select-none items-center justify-center',
+        edge === 'bottom' ? '-bottom-2' : '-top-2'
+      )}
       style={{ touchAction: 'none' }}
     >
       <div className="h-1 w-14 rounded-full bg-neutral-400 transition-all group-hover:w-16 group-hover:bg-neutral-600" />

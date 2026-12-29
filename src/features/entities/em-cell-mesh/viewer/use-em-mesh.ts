@@ -9,7 +9,13 @@ import { errorMessage } from '@/utils/error';
 import { logError } from '@/utils/logger';
 
 import { type Budget, deviceOf } from './engine/budget';
-import { keepFullMesh, type LoadReport, loadEmMesh, type Stage } from './engine/load';
+import {
+  keepFullMesh,
+  LoadOutcomeKind,
+  type LoadReport,
+  loadEmMesh,
+  type Stage,
+} from './engine/load';
 import { readStandIn } from './engine/stand-in-cache';
 import { clearLoading, markLoading, stoppedLoading } from './load-mark';
 
@@ -273,7 +279,7 @@ export function useEmMesh(
           },
         }
       );
-      if (outcome.kind === 'refused') patch(() => ({ refused: outcome.budget }));
+      if (outcome.kind === LoadOutcomeKind.Refused) patch(() => ({ refused: outcome.budget }));
     })().catch((e: unknown) => {
       if (signal.aborted) return;
       unmark();

@@ -23,9 +23,16 @@ const blocksSchema = z.object({
   predictors: z.string(),
 });
 
+export const LevelKind = {
+  Value: 'value',
+  Mean: 'mean',
+  MinMax: 'min_max',
+} as const;
+export type TLevelKind = (typeof LevelKind)[keyof typeof LevelKind];
+
 const levelSchema = z.object({
   step: z.number().int().positive(),
-  kind: z.enum(['value', 'mean', 'min_max']),
+  kind: z.enum(LevelKind),
   dataset: z.string(),
   blocks: blocksSchema,
 });
@@ -83,7 +90,7 @@ export type TLfpField = {
   binMs: number;
   start: number;
   /** A value per step, or per bin as a mean. A min/max level holds two per bin, the lower first. */
-  kind: 'value' | 'mean' | 'min_max';
+  kind: TLevelKind;
   data: Int16Array;
   scale: number;
 };
@@ -388,7 +395,7 @@ export function levelTiling(index: TLfpSummaryIndex, axis: TLfpAxis, levelAt: nu
     bins,
     tileBins,
     count: Math.ceil(bins / tileBins),
-    width: level.kind === 'min_max' ? 2 : 1,
+    width: level.kind === LevelKind.MinMax ? 2 : 1,
   };
 }
 
@@ -465,7 +472,7 @@ const fullField = ({ time }: TLfpSummaryIndex, scale: number, data: Int16Array):
   bins: time.steps,
   binMs: time.dt,
   start: time.start,
-  kind: 'value',
+  kind: LevelKind.Value,
   data,
   scale,
 });
@@ -568,7 +575,7 @@ export function fieldStats(field: TLfpField, names: readonly string[]): Float32A
 /** A contact's value in a bin, in µV: of a min/max bin, the one further from zero. */
 export function fieldValue(field: TLfpField, contact: number, bin: number): number {
   const at = contact * field.bins + bin;
-  if (field.kind !== 'min_max') return field.data[at] * field.scale;
+  if (field.kind !== LevelKind.MinMax) return field.data[at] * field.scale;
   const low = field.data[at * 2];
   const high = field.data[at * 2 + 1];
   return (Math.abs(high) > Math.abs(low) ? high : low) * field.scale;
@@ -576,7 +583,7 @@ export function fieldValue(field: TLfpField, contact: number, bin: number): numb
 
 /** A bin's value as stored, by the field's scale: of a min/max bin, the middle of the two. */
 export function binMiddle({ kind, data }: TLfpField, at: number): number {
-  return kind === 'min_max' ? (data[at * 2] + data[at * 2 + 1]) / 2 : data[at];
+  return kind === LevelKind.MinMax ? (data[at * 2] + data[at * 2 + 1]) / 2 : data[at];
 }
 
 /** The bin a time falls in, clamped to the run. */

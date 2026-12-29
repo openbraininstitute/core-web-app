@@ -18,6 +18,13 @@ import type {
  */
 export const ELECTRODE_LOCATIONS_CONFIG_KEY = 'electrode_locations';
 
+export const ElectrodeOverlayKind = {
+  Electrodes: 'electrodes',
+  Origin: 'origin',
+} as const;
+export type TElectrodeOverlayKind =
+  (typeof ElectrodeOverlayKind)[keyof typeof ElectrodeOverlayKind];
+
 /**
  * One coloured point-cloud group of the viewer's electrodes.
  *
@@ -43,7 +50,7 @@ export interface ICircuitOverlayGroup {
   /** A second colour, in a band round each contact drawn over everything. */
   band?: string;
   /** `electrodes` = contact sites; `origin` = placement pivot marker. */
-  kind?: 'electrodes' | 'origin';
+  kind?: TElectrodeOverlayKind;
   /** Placement origin (rotation pivot) in world XYZ. */
   origin?: [number, number, number];
   /** Absolute placement rotations in degrees (Obi-One extrinsic ZXY). */
@@ -202,7 +209,7 @@ export function electrodeSummaryToOverlays(
     groups.push({
       name,
       id: name,
-      kind: 'electrodes',
+      kind: ElectrodeOverlayKind.Electrodes,
       color: colorForElectrodeBlock(name),
       coordinates: flattenLocations(locations as ElectrodeLocationPoint[]),
       ...placement,
@@ -212,7 +219,7 @@ export function electrodeSummaryToOverlays(
       groups.push({
         name: `${name} (origin)`,
         id: name,
-        kind: 'origin',
+        kind: ElectrodeOverlayKind.Origin,
         color: colorForElectrodeOrigin(name),
         coordinates: Float32Array.from(origin),
         ...placement,
@@ -322,7 +329,7 @@ export function electrodeDictionaryToPlaceholderOverlays(
     groups.push({
       name,
       id: name,
-      kind: 'electrodes',
+      kind: ElectrodeOverlayKind.Electrodes,
       color: colorForElectrodeBlock(name),
       coordinates: coords,
       ...placement,
@@ -330,7 +337,7 @@ export function electrodeDictionaryToPlaceholderOverlays(
     groups.push({
       name: `${name} (origin)`,
       id: name,
-      kind: 'origin',
+      kind: ElectrodeOverlayKind.Origin,
       color: colorForElectrodeOrigin(name),
       coordinates: Float32Array.from(origin),
       ...placement,
@@ -374,7 +381,9 @@ export function mergeElectrodeOverlays(
   if (fromApi.length === 0) return placeholders;
 
   const apiIds = new Set(
-    fromApi.filter((group) => group.kind === 'electrodes' || !group.kind).map((group) => group.id)
+    fromApi
+      .filter((group) => group.kind === ElectrodeOverlayKind.Electrodes || !group.kind)
+      .map((group) => group.id)
   );
   const pending = placeholders.filter((group) => !apiIds.has(group.id));
   if (pending.length === 0) return fromApi;

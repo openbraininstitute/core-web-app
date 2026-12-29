@@ -10,6 +10,7 @@ import { useAppNotification } from '@/components/notification';
 import { config } from '@/config';
 import { useFlags } from '@/features/feature-flags';
 import { ScanConfigCampaignOriginActionDict } from '@/features/scan-config/helpers';
+import { MediaType } from '@/services/sanity/media-type';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { HoverPrefetchLink } from '@/ui/molecules/hover-prefetch-link';
 import {
@@ -26,7 +27,7 @@ import { parseYouTubeId, youTubeEmbedUrl } from '@/utils/youtube';
 import type { WorkspaceContext } from '@/types/common';
 
 function CardMedia({ card }: { card: TProjectHomeGetStartedCard }) {
-  if (card.thumbnailType === 'video' && card.video) {
+  if (card.thumbnailType === MediaType.Video && card.video) {
     const youTubeId = parseYouTubeId(card.video);
     if (youTubeId) {
       // a silent looping preview like the file below: muted (so autoplay is allowed), no controls, not clickable

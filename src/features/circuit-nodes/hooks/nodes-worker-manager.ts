@@ -1,6 +1,7 @@
 import * as Comlink from 'comlink';
 
 import { config } from '@/config';
+import { NodesSessionStatus } from '@/features/circuit-nodes/types';
 import { REMOTE_READ_ERROR } from '@/utils/h5/download';
 
 import type {
@@ -18,16 +19,15 @@ import type {
   OpenRequest,
   SortItem,
   TDownloadRequestBuilder,
+  TNodesSessionStatus,
   TOfferedProperties,
   TPositionsHandler,
   TPropertyFilter,
 } from '@/features/circuit-nodes/types';
 import type { NodesWorkerApi } from '@/features/circuit-nodes/worker/nodes.worker';
 
-export type NodesSessionStatus = 'idle' | 'loading' | 'ready' | 'error';
-
 export interface NodesSessionState {
-  status: NodesSessionStatus;
+  status: TNodesSessionStatus;
   columns?: ColumnMeta[];
   rowCount: number;
   progress: DownloadProgress | null;
@@ -57,7 +57,7 @@ export function endedWithSession(error: unknown): boolean {
 
 /** stable reference for "no session yet" so React reads don't loop on identity */
 export const IDLE_SESSION_STATE: NodesSessionState = Object.freeze({
-  status: 'idle',
+  status: NodesSessionStatus.Idle,
   columns: undefined,
   rowCount: 0,
   progress: null,
@@ -159,7 +159,7 @@ class NodesWorkerRegistry {
     session.refCount += 1;
     // keep the freshest request builder around for retries (re-signs the URL)
     session.buildRequest = params.buildRequest;
-    if (session.state.status === 'idle') this.open(session);
+    if (session.state.status === NodesSessionStatus.Idle) this.open(session);
   }
 
   release(key: string): void {
@@ -173,13 +173,13 @@ class NodesWorkerRegistry {
 
   retry(key: string): void {
     const session = this.sessions.get(key);
-    if (!session || session.state.status !== 'error') return;
+    if (!session || session.state.status !== NodesSessionStatus.Error) return;
     this.open(session);
   }
 
   async getRows(key: string, req: GetRowsRequest): Promise<GetRowsResponse> {
     const session = this.sessions.get(key);
-    if (!session?.proxy || session.state.status !== 'ready') {
+    if (!session?.proxy || session.state.status !== NodesSessionStatus.Ready) {
       throw new Error('Nodes worker not ready');
     }
     return this.watched(session, session.proxy.getRows(req));
@@ -294,7 +294,7 @@ class NodesWorkerRegistry {
       session.worker = worker;
       session.proxy = proxy;
       this.setState(session, {
-        status: 'loading',
+        status: NodesSessionStatus.Loading,
         columns: undefined,
         rowCount: 0,
         progress: null,
@@ -321,7 +321,7 @@ class NodesWorkerRegistry {
       if (session.disposed || session.epoch !== epoch) return;
 
       this.setState(session, {
-        status: 'ready',
+        status: NodesSessionStatus.Ready,
         columns: result.columns,
         rowCount: result.rowCount,
         progress: null,
@@ -338,7 +338,7 @@ class NodesWorkerRegistry {
     session.epoch += 1;
     this.teardownWorker(session, error);
     this.setState(session, {
-      status: 'error',
+      status: NodesSessionStatus.Error,
       columns: undefined,
       rowCount: 0,
       progress: null,

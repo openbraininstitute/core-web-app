@@ -10,6 +10,7 @@ import {
   NO_NAMES,
   PopulationWithoutPositionsError,
 } from '@/features/circuit-nodes/population-utils';
+import { NodesSessionStatus } from '@/features/circuit-nodes/types';
 import { useWorkspace } from '@/ui/hooks/use-workspace';
 
 import type { ICircuit } from '@/api/entitycore/types/entities/circuit';
@@ -208,7 +209,7 @@ export function usePopulationsPlacement({
       };
       const readInSteps = () =>
         nodesWorkerRegistry.getPositions(key, (geometry) => arrive(population, geometry));
-      const hasFailed = () => nodesWorkerRegistry.getState(key).status === 'error';
+      const hasFailed = () => nodesWorkerRegistry.getState(key).status === NodesSessionStatus.Error;
       const read = () => {
         if (reading) return;
         reading = true;
@@ -224,7 +225,7 @@ export function usePopulationsPlacement({
         const state = nodesWorkerRegistry.getState(key);
         if (state.progress) report(population.file, state.progress);
         match(state.status)
-          .with('error', () => {
+          .with(NodesSessionStatus.Error, () => {
             if (placedBefore(population)) {
               close(population);
               return;
@@ -242,12 +243,12 @@ export function usePopulationsPlacement({
             // for good, with the viewer on its spinner and the reason unread.
             openReady();
           })
-          .with('loading', () => {
+          .with(NodesSessionStatus.Loading, () => {
             if (reading) return;
             forget(population);
             if (inSteps) read();
           })
-          .with('ready', () => {
+          .with(NodesSessionStatus.Ready, () => {
             if (state.columns && !hasPositions(state.columns)) {
               reading = true;
               settle(population, new PopulationWithoutPositionsError(population.name));
@@ -256,7 +257,7 @@ export function usePopulationsPlacement({
             }
             read();
           })
-          .with('idle', () => {})
+          .with(NodesSessionStatus.Idle, () => {})
           .exhaustive();
       };
       const unsubscribe = nodesWorkerRegistry.subscribe(key, sync);

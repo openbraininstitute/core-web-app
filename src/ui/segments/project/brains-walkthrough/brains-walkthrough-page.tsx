@@ -10,6 +10,7 @@ import FooterPanel from '@/ui/segments/landing/layout/footer/footer-panel';
 import { LivingHero } from '@/ui/segments/landing/living-hero';
 import { SlidingStage } from '@/ui/segments/project/walkthrough/sliding-stage';
 import { Walkthrough } from '@/ui/segments/project/walkthrough/walkthrough';
+import { cn } from '@/utils/css-class';
 
 import { AgentPromptsStage } from './agent-prompts';
 import { AgentReady } from './agent-ready';
@@ -185,7 +186,7 @@ function MeasuredFooter({ placed }: { placed: 'absolute' | 'fixed' }) {
     <div
       ref={footer}
       data-public-footer
-      className={`pointer-events-auto inset-x-0 bottom-0 z-[67] ${placed}`}
+      className={cn('pointer-events-auto inset-x-0 bottom-0 z-[67]', placed)}
     >
       <FooterPanel socialMediaLinks={socialMediaLinks} />
     </div>

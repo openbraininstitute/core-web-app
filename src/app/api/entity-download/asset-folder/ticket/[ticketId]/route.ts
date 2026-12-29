@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { auth } from '@/auth';
 import { createDownloadStream } from '@/features/entity-download/download-stream';
-import { ticketStore } from '@/features/entity-download/ticket-store';
+import { TicketKind, ticketStore } from '@/features/entity-download/ticket-store';
 import { getDownloadStreamHeaders } from '@/features/entity-download/utils';
 
 /**
@@ -29,7 +29,7 @@ export async function GET(
       return NextResponse.json({ error: 'Download ticket not found or expired' }, { status: 404 });
     }
 
-    if (ticket.kind !== 'asset-folder') {
+    if (ticket.kind !== TicketKind.AssetFolder) {
       return NextResponse.json({ error: 'Invalid ticket kind for this route' }, { status: 400 });
     }
 

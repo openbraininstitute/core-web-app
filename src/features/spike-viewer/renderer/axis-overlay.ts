@@ -1,3 +1,5 @@
+import { TimelineEventKind } from '@/features/spike-viewer/config-timeline';
+
 import type { TimelineEvent } from '@/features/spike-viewer/config-timeline';
 
 export type ViewBounds = {
@@ -336,7 +338,7 @@ export function drawChangeRules(
   ctx.setLineDash([4, 3]);
   ctx.beginPath();
   for (const e of events) {
-    if (e.kind !== 'manipulation') continue;
+    if (e.kind !== TimelineEventKind.Manipulation) continue;
     const px = Math.round(xAt(e.start)) + 0.5;
     ctx.moveTo(px, top);
     ctx.lineTo(px, bottom);
@@ -386,7 +388,7 @@ export function markerGroupAt(
     (g) =>
       g.edge === 'start' &&
       Math.abs(x - g.x) <= RULE_HIT_PX &&
-      g.events.some((e) => e.kind === 'manipulation')
+      g.events.some((e) => e.kind === TimelineEventKind.Manipulation)
   );
 }
 
@@ -402,7 +404,7 @@ function markerGroups(
   const xAt = (t: number) => ((t - view.xMin) / (view.xMax - view.xMin)) * width;
   const marks: { event: TimelineEvent; edge: 'start' | 'end'; top: boolean; time: number }[] = [];
   for (const event of events) {
-    const top = event.kind !== 'recording';
+    const top = event.kind !== TimelineEventKind.Recording;
     marks.push({ event, edge: 'start', top, time: event.start });
     if (event.end !== undefined && event.end > event.start) {
       marks.push({ event, edge: 'end', top, time: event.end });
@@ -434,9 +436,9 @@ function groupColor(group: MarkerGroup): string {
   const kinds = new Set(group.events.map((e) => e.kind));
   if (kinds.size > 1) return MIXED_COLOR;
   const [kind] = kinds;
-  return kind === 'stimulus'
+  return kind === TimelineEventKind.Stimulus
     ? TIMELINE_COLORS.stimulus
-    : kind === 'recording'
+    : kind === TimelineEventKind.Recording
       ? TIMELINE_COLORS.recording
       : TIMELINE_COLORS.manipulation;
 }
@@ -469,12 +471,12 @@ export function drawEventMarks(
     const x0 = xAt(e.start);
     const x1 = e.end === undefined ? width : xAt(e.end);
     const w = Math.max(2, x1 - x0);
-    if (e.kind === 'stimulus') {
+    if (e.kind === TimelineEventKind.Stimulus) {
       ctx.fillStyle = TIMELINE_COLORS.stimulusBand;
       ctx.fillRect(x0, 0, w, height);
       ctx.fillStyle = TIMELINE_COLORS.stimulus;
       ctx.fillRect(x0, 0, w, 3);
-    } else if (e.kind === 'recording') {
+    } else if (e.kind === TimelineEventKind.Recording) {
       ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
       ctx.fillRect(x0, 0, w, height);
       ctx.fillStyle = TIMELINE_COLORS.recording;

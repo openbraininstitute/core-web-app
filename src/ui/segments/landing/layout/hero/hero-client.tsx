@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import React from 'react';
 
+import { MediaType } from '@/services/sanity/media-type';
 import ProgressiveImage from '@/ui/segments/landing/components/progressive-image/progressive-image';
 import { EnumSection } from '@/ui/segments/landing/sections/sections';
 import { getSection } from '@/ui/segments/landing/utils';
@@ -50,8 +51,8 @@ export default function HeroClient({
   const tileAnimation = section !== EnumSection.Home;
   const hasMedia =
     tileAnimation ||
-    backgroundType === 'video' ||
-    (backgroundType === 'image' && Boolean(imageURL));
+    backgroundType === MediaType.Video ||
+    (backgroundType === MediaType.Image && Boolean(imageURL));
   const sectionSlug = getSection(section).slug.replace(/^\//, '') || 'home';
   const heroTestIdPrefix = `landing-${sectionSlug}-hero`;
   return (
@@ -69,7 +70,7 @@ export default function HeroClient({
       {hasMedia && (
         <div className={classNames(styles.media, tileAnimation && styles.hexagonMedia)}>
           {tileAnimation && <HexaTileHero key={sectionSlug} page={sectionSlug} />}
-          {!tileAnimation && backgroundType === 'video' && (
+          {!tileAnimation && backgroundType === MediaType.Video && (
             <>
               {posterURL && posterWidth && posterHeight && (
                 <ProgressiveImage
@@ -93,7 +94,7 @@ export default function HeroClient({
               />
             </>
           )}
-          {!tileAnimation && backgroundType === 'image' && imageURL && (
+          {!tileAnimation && backgroundType === MediaType.Image && imageURL && (
             <Image
               src={imageURL}
               alt=""

@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { COLOUR_TABLE } from '@/features/lfp-viewer/colour-scale';
 import { contactColour } from '@/features/lfp-viewer/contact-colours';
 import { rowTicks } from '@/features/lfp-viewer/field-structure';
-import { binAt, fieldValue } from '@/features/lfp-viewer/summary';
+import { binAt, fieldValue, LevelKind } from '@/features/lfp-viewer/summary';
 import { TIME_CURSOR_COLOR } from '@/features/sonata-viewer/time-cursor';
 import { nextEventsHover, TimelineCard } from '@/features/spike-viewer/components/timeline-card';
 import {
@@ -98,7 +98,7 @@ function extent(field: TLfpField, contact: number, from: number, to: number): [n
   let low = Infinity;
   let high = -Infinity;
   const row = contact * field.bins;
-  if (field.kind !== 'min_max') {
+  if (field.kind !== LevelKind.MinMax) {
     for (let b = from; b < to; b++) {
       const v = field.data[row + b];
       if (v < low) low = v;

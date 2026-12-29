@@ -7,7 +7,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { match, P } from 'ts-pattern';
 
-import { NoSummaryReason } from '@/api/small-scale-simulator/simulation-result/lfp-summary';
+import {
+  LfpSummaryState,
+  NoSummaryReason,
+} from '@/api/small-scale-simulator/simulation-result/lfp-summary';
 import { ShutPaneBar } from '@/features/circuit-viewer/pane-resize-handle';
 import { colourScale, fieldLimit, formatUv, traceLimit } from '@/features/lfp-viewer/colour-scale';
 import { lineColour, pickColours } from '@/features/lfp-viewer/contact-colours';
@@ -34,6 +37,7 @@ import {
 import { LfpScene } from '@/features/lfp-viewer/lfp-scene';
 import { LfpStatistics } from '@/features/lfp-viewer/lfp-statistics';
 import {
+  ContactPositionsState,
   statsFromOverview,
   TOTAL_FIELD,
   useChosenField,
@@ -41,6 +45,7 @@ import {
   useLfpSummary,
   useWindowRows,
 } from '@/features/lfp-viewer/use-lfp-summary';
+import { TABLE_BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { useResultsSidePanel } from '@/features/scan-config/components/shared/results-layout';
 import {
   DEFAULT_SCENE_SPEED,
@@ -63,7 +68,6 @@ import {
   PANEL_FLOORS,
   StackedPanes,
 } from '@/features/spike-viewer/spike-statistics/stacked-panes';
-import { TABLE_BOX_CLASS } from '@/features/spike-viewer/spike-statistics/statistics-plots';
 import { StackedSplit } from '@/features/spike-viewer/types';
 import { Button } from '@/ui/molecules/button';
 import { PillSelect } from '@/ui/molecules/select/pill-select';
@@ -125,10 +129,10 @@ export function LfpViewer({
       />
     );
   }
-  if (status.data?.state === 'building' && !summary) {
+  if (status.data?.state === LfpSummaryState.Building && !summary) {
     return <Summarising queuePosition={status.data.queue_position ?? null} />;
   }
-  if (status.data?.state === 'refused') {
+  if (status.data?.state === LfpSummaryState.Refused) {
     return (
       <Empty
         className="p-2em"
@@ -136,7 +140,7 @@ export function LfpViewer({
       />
     );
   }
-  if (status.data?.state === 'failed') {
+  if (status.data?.state === LfpSummaryState.Failed) {
     return <Empty className="p-2em" description="Summarising this LFP report failed" />;
   }
   if (!summary) {
@@ -296,7 +300,9 @@ function LfpReportView({
     return traces.slice(Math.max(0, first - perScreen), first + 3 * perScreen + 1);
   }, [traces, lanesInView]);
   const readsTraces =
-    mode === FieldPlotMode.Traces && !removeShared && contacts.state !== 'loading';
+    mode === FieldPlotMode.Traces &&
+    !removeShared &&
+    contacts.state !== ContactPositionsState.Loading;
   const traceRows = useWindowRows(
     source,
     summary,

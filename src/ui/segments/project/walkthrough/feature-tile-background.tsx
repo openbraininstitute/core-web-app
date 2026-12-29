@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { cn } from '@/utils/css-class';
+
 import styles from './public-tour.module.css';
 
 const loadRenderer = () => import('./feature-tile-renderer');
@@ -223,7 +225,7 @@ export function FeatureTileBackground({
       aria-hidden="true"
       data-feature-tiles
       data-entered={active || undefined}
-      className={`pointer-events-none fixed inset-0 z-0 ${styles.chapterEntrance}`}
+      className={cn('pointer-events-none fixed inset-0 z-0', styles.chapterEntrance)}
     >
       <canvas ref={canvas} className="absolute block" />
     </div>

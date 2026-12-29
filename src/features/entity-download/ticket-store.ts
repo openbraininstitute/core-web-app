@@ -4,8 +4,13 @@ import { logError, logInfo } from '@/utils/logger';
 
 import type { TEntityTypeDict } from '@/api/entitycore/types';
 
+export const TicketKind = {
+  EntityBatch: 'entity-batch',
+  AssetFolder: 'asset-folder',
+} as const;
+
 export type EntityBatchDownloadTicket = {
-  kind: 'entity-batch';
+  kind: typeof TicketKind.EntityBatch;
   entityType: TEntityTypeDict;
   virtualLabId?: string | null;
   projectId?: string | null;
@@ -16,7 +21,7 @@ export type EntityBatchDownloadTicket = {
 };
 
 export type AssetFolderDownloadTicket = {
-  kind: 'asset-folder';
+  kind: typeof TicketKind.AssetFolder;
   entityType: TEntityTypeDict;
   entityId: string;
   assetId: string;

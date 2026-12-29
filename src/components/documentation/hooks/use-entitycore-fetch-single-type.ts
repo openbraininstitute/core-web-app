@@ -4,17 +4,13 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { getEtypes } from '@/api/entitycore/queries/annotations/etype';
 import { getMtypes } from '@/api/entitycore/queries/annotations/mtype';
+import { CellType } from '@/components/documentation/constants';
 
 import type { IEType, IMType } from '@/api/entitycore/types/shared/global';
 import type { EntityCoreResponse } from '@/api/entitycore/types/shared/response';
+import type { TCellType } from '@/components/documentation/constants';
 
-export const useFetchSingleType = ({
-  cellType,
-  name,
-}: {
-  cellType: 'e-type' | 'm-type';
-  name: string;
-}) => {
+export const useFetchSingleType = ({ cellType, name }: { cellType: TCellType; name: string }) => {
   const [state, setState] = useState<{
     data: EntityCoreResponse<IEType> | EntityCoreResponse<IMType> | null;
     loading: boolean;
@@ -37,7 +33,7 @@ export const useFetchSingleType = ({
         },
       };
 
-      const response = await (cellType === 'm-type' ? getMtypes(args) : getEtypes(args));
+      const response = await (cellType === CellType.MType ? getMtypes(args) : getEtypes(args));
 
       let normalizedResponse: EntityCoreResponse<IEType> | EntityCoreResponse<IMType>;
 

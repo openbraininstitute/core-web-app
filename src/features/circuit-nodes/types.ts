@@ -14,6 +14,24 @@ export const ColumnKindDict = {
 
 export type ColumnKind = (typeof ColumnKindDict)[keyof typeof ColumnKindDict];
 
+export const NodesSessionStatus = {
+  Idle: 'idle',
+  Loading: 'loading',
+  Ready: 'ready',
+  Error: 'error',
+} as const;
+export type TNodesSessionStatus = (typeof NodesSessionStatus)[keyof typeof NodesSessionStatus];
+
+export const ConnectivityStatus = {
+  Idle: 'idle',
+  Loading: 'loading',
+  Ready: 'ready',
+  Error: 'error',
+} as const;
+
+export const PickAllState = { All: 'all', Some: 'some', None: 'none' } as const;
+export type TPickAllState = (typeof PickAllState)[keyof typeof PickAllState];
+
 export const POSITION_COLUMNS = ['x', 'y', 'z'] as const;
 
 /** What a menu lists a node's own properties under, its neuron sets among them. */
@@ -39,44 +57,52 @@ export type SortItem = {
 
 export type TextFilterOp = 'contains' | 'equals' | 'notEqual' | 'startsWith' | 'endsWith';
 
+export const ColumnFilterType = {
+  Text: 'text',
+  Number: 'number',
+  Set: 'set',
+} as const;
+
 export type TextFilter = {
-  filterType: 'text';
+  filterType: typeof ColumnFilterType.Text;
   type: TextFilterOp;
   filter: string;
 };
 
-export type NumberFilterOp =
-  | 'equals'
-  | 'notEqual'
-  | 'lessThan'
-  | 'lessThanOrEqual'
-  | 'greaterThan'
-  | 'greaterThanOrEqual'
-  | 'inRange';
+export const NumberFilterOp = {
+  Equals: 'equals',
+  NotEqual: 'notEqual',
+  LessThan: 'lessThan',
+  LessThanOrEqual: 'lessThanOrEqual',
+  GreaterThan: 'greaterThan',
+  GreaterThanOrEqual: 'greaterThanOrEqual',
+  InRange: 'inRange',
+} as const;
+export type TNumberFilterOp = (typeof NumberFilterOp)[keyof typeof NumberFilterOp];
 
 export type NumberFilter = {
-  filterType: 'number';
-  type: NumberFilterOp;
+  filterType: typeof ColumnFilterType.Number;
+  type: TNumberFilterOp;
   /** As typed, since a number would round a 64-bit id. */
   filter: string;
   filterTo?: string;
 };
 
 export type SetFilter = {
-  filterType: 'set';
+  filterType: typeof ColumnFilterType.Set;
   values: string[];
 };
 
 export type FilterOperator = 'AND' | 'OR';
 
 export type CombinedTextFilter = {
-  filterType: 'text';
+  filterType: typeof ColumnFilterType.Text;
   operator: FilterOperator;
   conditions: TextFilter[];
 };
 
 export type CombinedNumberFilter = {
-  filterType: 'number';
+  filterType: typeof ColumnFilterType.Number;
   operator: FilterOperator;
   conditions: NumberFilter[];
 };
@@ -140,9 +166,9 @@ export type OpenResponse = {
  * boundary instead of structured-cloning per-node values.
  */
 export type ColumnValues =
-  | { kind: 'numeric'; values: Float32Array | Float64Array | Uint32Array }
-  | { kind: 'categorical'; library: string[]; indices: Uint32Array }
-  | { kind: 'string'; values: string[] };
+  | { kind: typeof ColumnKindDict.Numeric; values: Float32Array | Float64Array | Uint32Array }
+  | { kind: typeof ColumnKindDict.Categorical; library: string[]; indices: Uint32Array }
+  | { kind: typeof ColumnKindDict.String; values: string[] };
 
 /**
  * A per-node column computed outside the node file, in node-index order: a

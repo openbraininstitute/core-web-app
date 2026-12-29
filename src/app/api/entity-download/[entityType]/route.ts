@@ -5,6 +5,7 @@ import z from 'zod';
 
 import { auth } from '@/auth';
 import { createDownloadStream } from '@/features/entity-download/download-stream';
+import { TicketKind } from '@/features/entity-download/ticket-store';
 import { getDownloadStreamHeaders } from '@/features/entity-download/utils';
 
 import type { TEntityTypeDict } from '@/api/entitycore/types';
@@ -49,7 +50,7 @@ export async function POST(
 
   const downloadStream = await createDownloadStream(
     {
-      kind: 'entity-batch',
+      kind: TicketKind.EntityBatch,
       entityType,
       ...reqData,
     },

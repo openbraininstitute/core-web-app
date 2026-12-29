@@ -1,5 +1,7 @@
 import { memo } from 'react';
 
+import { cn } from '@/utils/css-class';
+
 export const VerticalIndentationLine = memo(
   ({
     left,
@@ -13,7 +15,7 @@ export const VerticalIndentationLine = memo(
     lineStyle: string;
   }) => (
     <div
-      className={`absolute border-l ${lineStyle}`}
+      className={cn('absolute border-l', lineStyle)}
       style={{
         left: `${left}px`,
         top,
@@ -37,7 +39,7 @@ export const HorizontalIndentationLine = memo(
     lineStyle: string;
   }) => (
     <div
-      className={`absolute border-t ${lineStyle}`}
+      className={cn('absolute border-t', lineStyle)}
       style={{
         left: `${left}px`,
         top: `${top}px`,

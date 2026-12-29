@@ -88,10 +88,10 @@ const api = {
     // column travels as its library plus one Uint32 per node, not a string per
     // node. `getColumnValues` returns fresh arrays, so detaching them does not
     // touch the session's column cache.
-    if (column.kind === 'categorical') {
+    if (column.kind === ColumnKindDict.Categorical) {
       return Comlink.transfer(column, [column.indices.buffer as ArrayBuffer]);
     }
-    if (column.kind === 'numeric') {
+    if (column.kind === ColumnKindDict.Numeric) {
       return Comlink.transfer(column, [column.values.buffer as ArrayBuffer]);
     }
     return column;

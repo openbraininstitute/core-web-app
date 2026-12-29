@@ -34,6 +34,7 @@ import {
   FreeEntryKind,
   OperatorId,
 } from '@/features/data-grid/core';
+import { RowSelectionMode } from '@/features/data-grid/core/domain/schema';
 import { CircuitGridBody } from '@/features/data-grid/host/circuit-grid-body-lazy';
 import {
   CIRCUIT_VIEW_FACTOR,
@@ -112,7 +113,7 @@ export const circuitSchema: IGridSchema<Row> = {
   getRowId: (row) => row.id,
   // One circuit at a time on the Data page, to open its download panel; nested
   // subcircuit grids stay unselectable. Pickers supply their own `selectionType`.
-  selection: { ...dataBrowseSelection, mode: 'single' },
+  selection: { ...dataBrowseSelection, mode: RowSelectionMode.Single },
   // Sorting is off in the hierarchy view: rows there are a derivation tree and the
   // view-aware data source ignores `order_by`.
   sortable: byContext<boolean>({

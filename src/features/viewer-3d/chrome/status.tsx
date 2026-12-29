@@ -8,7 +8,14 @@ import type { ViewerTheme } from '@/features/scan-config/components/color-by/con
 
 export const megabytes = (bytes: number) => (bytes / 1e6).toFixed(1);
 
-const ICONS = {
+const StatusKind = {
+  Busy: 'busy',
+  Warning: 'warning',
+  Info: 'info',
+} as const;
+type TStatusKind = (typeof StatusKind)[keyof typeof StatusKind];
+
+const ICONS: Record<TStatusKind, ReactNode> = {
   busy: <RiLoader4Line aria-hidden className="size-4 shrink-0 animate-spin" />,
   warning: <RiAlertLine aria-hidden className="size-4 shrink-0 text-warning" />,
   info: <RiInformationLine aria-hidden className="size-4 shrink-0 opacity-70" />,
@@ -29,7 +36,7 @@ export function StatusPill({
 }: {
   text: string;
   detail?: string;
-  kind: keyof typeof ICONS;
+  kind: TStatusKind;
   theme: ViewerTheme;
   place?: CSSProperties;
   children?: ReactNode;
@@ -50,7 +57,7 @@ export function StatusPill({
         )}
         style={{
           ...panelStyle(theme),
-          ...(kind === 'warning' && { boxShadow: '0 0 0 1px var(--color-warning)' }),
+          ...(kind === StatusKind.Warning && { boxShadow: '0 0 0 1px var(--color-warning)' }),
         }}
       >
         {ICONS[kind]}

@@ -3,11 +3,22 @@ import { messages } from '@/i18n/en/me-model';
 import type { CompatibilityCheckResponse } from '@/api/small-scale-simulator/single-neuron/compatibility';
 import type { ApiResponse } from '@/types/small-scale-simulator/common';
 
+export const CompatibilityKind = {
+  Idle: 'idle',
+  Checking: 'checking',
+  Compatible: 'compatible',
+  Incompatible: 'incompatible',
+  CheckFailed: 'check_failed',
+} as const;
+
 export type CompatibilityState =
-  | { kind: 'idle' }
-  | { kind: 'checking' }
-  | { kind: 'compatible' }
-  | { kind: 'incompatible' | 'check_failed'; detail?: string };
+  | { kind: typeof CompatibilityKind.Idle }
+  | { kind: typeof CompatibilityKind.Checking }
+  | { kind: typeof CompatibilityKind.Compatible }
+  | {
+      kind: typeof CompatibilityKind.Incompatible | typeof CompatibilityKind.CheckFailed;
+      detail?: string;
+    };
 
 type CompatibilityQuery = {
   isFetching: boolean;
@@ -30,19 +41,21 @@ export function deriveCompatibilityState(
   { isFetching, isError, data }: CompatibilityQuery,
   emodelName?: string
 ): CompatibilityState {
-  if (!selectionComplete) return { kind: 'idle' };
+  if (!selectionComplete) return { kind: CompatibilityKind.Idle };
   if (emodelName && UNBUILDABLE_EMODEL_NAMES.has(emodelName)) {
-    return { kind: 'incompatible', detail: messages.UnbuildableEModel };
+    return { kind: CompatibilityKind.Incompatible, detail: messages.UnbuildableEModel };
   }
-  if (isFetching) return { kind: 'checking' };
-  if (isError) return { kind: 'check_failed' };
+  if (isFetching) return { kind: CompatibilityKind.Checking };
+  if (isError) return { kind: CompatibilityKind.CheckFailed };
 
   const result = data?.data;
-  if (!result) return { kind: 'idle' };
+  if (!result) return { kind: CompatibilityKind.Idle };
 
   // Older simulators don't return `status`.
-  const status = result.status ?? (result.compatible ? 'compatible' : 'incompatible');
-  if (status === 'compatible') return { kind: 'compatible' };
+  const status =
+    result.status ??
+    (result.compatible ? CompatibilityKind.Compatible : CompatibilityKind.Incompatible);
+  if (status === CompatibilityKind.Compatible) return { kind: CompatibilityKind.Compatible };
 
   return { kind: status, detail: result.details ?? result.error ?? undefined };
 }

@@ -1,3 +1,5 @@
+import { BrainRegionUrlBoundaryMode } from './constants';
+
 import type { TBrainRegionUrlBoundaryMode } from './constants';
 
 export function shouldClearAppliedUrlOverrideState({
@@ -7,5 +9,5 @@ export function shouldClearAppliedUrlOverrideState({
   boundaryMode: TBrainRegionUrlBoundaryMode;
   hasActiveUrlOverride: boolean;
 }) {
-  return boundaryMode !== 'none' && !hasActiveUrlOverride;
+  return boundaryMode !== BrainRegionUrlBoundaryMode.None && !hasActiveUrlOverride;
 }

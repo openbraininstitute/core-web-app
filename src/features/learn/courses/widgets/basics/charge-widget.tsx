@@ -33,13 +33,23 @@ import { mulberry32 } from '@/utils/random';
 
 import { useCanvasFrame } from '../../hooks/use-canvas-frame';
 
+const ScatterKind = {
+  K: 'K',
+  Na: 'Na',
+  A: 'A',
+} as const;
+
 /** Scattered interior ions, fixed once so they do not jitter. */
 const SCATTER = (() => {
   const rnd = mulberry32(7);
   return Array.from({ length: 90 }, () => {
     const a = rnd() * Math.PI * 2;
     const rr = Math.sqrt(rnd());
-    return { a, rr, kind: rnd() < 0.55 ? 'K' : rnd() < 0.6 ? 'Na' : 'A' };
+    return {
+      a,
+      rr,
+      kind: rnd() < 0.55 ? ScatterKind.K : rnd() < 0.6 ? ScatterKind.Na : ScatterKind.A,
+    };
   });
 })();
 
@@ -65,8 +75,13 @@ export default function ChargeWidget() {
       const rr = 0.18 + s.rr * 0.72;
       const x = L.cx + Math.cos(s.a) * inner * rr;
       const y = L.cy + Math.sin(s.a) * inner * rr;
-      const label = s.kind === 'A' ? '−' : '+';
-      const color = s.kind === 'K' ? ION_COLORS.K : s.kind === 'Na' ? ION_COLORS.Na : ION_COLORS.A;
+      const label = s.kind === ScatterKind.A ? '−' : '+';
+      const color =
+        s.kind === ScatterKind.K
+          ? ION_COLORS.K
+          : s.kind === ScatterKind.Na
+            ? ION_COLORS.Na
+            : ION_COLORS.A;
       drawIon(ctx, x, y, 3.4, label, color, 0.5);
       void label;
     }

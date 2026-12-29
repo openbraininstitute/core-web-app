@@ -6,6 +6,7 @@ import tar from 'tar-stream';
 
 import { getEntityFilesHandlerMap } from '@/features/entity-download/file-handlers';
 import { getAssetFolderFiles } from '@/features/entity-download/file-handlers/asset-folder';
+import { TicketKind } from '@/features/entity-download/ticket-store';
 import { logError } from '@/utils/logger';
 
 import type {
@@ -89,7 +90,7 @@ function getFileEntriesGenerator(
       ? { virtualLabId: params.virtualLabId, projectId: params.projectId }
       : undefined;
 
-  if (params.kind === 'asset-folder') {
+  if (params.kind === TicketKind.AssetFolder) {
     return getAssetFolderFiles({
       entityType: params.entityType,
       entityId: params.entityId,

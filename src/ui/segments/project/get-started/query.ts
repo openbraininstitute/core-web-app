@@ -3,6 +3,7 @@ import { defineQuery } from 'next-sanity';
 import { config } from '@/config';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
+import type { TMediaType } from '@/services/sanity/media-type';
 
 export const getQuickAccessQuery = () => {
   const env = config.DEPLOYMENT_ENV;
@@ -104,7 +105,7 @@ export type TProjectHomeGetStartedCard = {
   description: string;
   label: string;
   link: string;
-  thumbnailType: 'video' | 'image';
+  thumbnailType: TMediaType;
   video?: string;
   image?: { url: string; width: number; height: number };
   resources: Array<TProjectHomeResource>;

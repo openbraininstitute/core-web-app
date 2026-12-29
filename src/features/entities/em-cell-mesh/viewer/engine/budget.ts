@@ -39,12 +39,18 @@ export interface Device {
   pixels: number;
 }
 
+export const BudgetKind = {
+  Ok: 'ok',
+  TooLarge: 'too-large',
+  OverBudget: 'over-budget',
+} as const;
+
 export type Budget =
-  | { kind: 'ok'; peakBytes: number; allowedBytes: number }
+  | { kind: typeof BudgetKind.Ok; peakBytes: number; allowedBytes: number }
   /** Draco can't decode it in the browser at all. */
-  | { kind: 'too-large'; triangles: number }
+  | { kind: typeof BudgetKind.TooLarge; triangles: number }
   /** It may not fit this device; the user may load it anyway. */
-  | { kind: 'over-budget'; peakBytes: number; allowedBytes: number };
+  | { kind: typeof BudgetKind.OverBudget; peakBytes: number; allowedBytes: number };
 
 type DeviceNavigator = Pick<Navigator, 'userAgent'> & {
   deviceMemory?: number;
@@ -74,9 +80,13 @@ export function loadPeakBytes({ triangles, vertices, draco }: MeshHeader): numbe
 
 export function checkBudget(header: MeshHeader, device: Device): Budget {
   if (header.draco && header.triangles > DRACO_MAX_TRIANGLES) {
-    return { kind: 'too-large', triangles: header.triangles };
+    return { kind: BudgetKind.TooLarge, triangles: header.triangles };
   }
   const peakBytes = loadPeakBytes(header) + device.pixels * FRAMEBUFFER_BYTES_PER_PIXEL;
   const allowedBytes = device.memoryGB * 2 ** 30 * MEMORY_SHARE;
-  return { kind: peakBytes <= allowedBytes ? 'ok' : 'over-budget', peakBytes, allowedBytes };
+  return {
+    kind: peakBytes <= allowedBytes ? BudgetKind.Ok : BudgetKind.OverBudget,
+    peakBytes,
+    allowedBytes,
+  };
 }

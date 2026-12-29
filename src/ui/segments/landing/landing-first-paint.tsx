@@ -1,4 +1,5 @@
 import ObiLogo from '@/components/logo/obi-logo';
+import { cn } from '@/utils/css-class';
 
 import { informationFont } from './information-font';
 
@@ -12,7 +13,7 @@ import styles from './landing-first-paint.module.css';
 export function LandingFirstPaint() {
   return (
     <div
-      className={`${styles.firstPaint} ${informationFont.variable}`}
+      className={cn(styles.firstPaint, informationFont.variable)}
       data-landing-first-paint
       aria-hidden="true"
     >

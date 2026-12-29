@@ -20,7 +20,7 @@ import {
 } from '@/features/viewer-3d/chrome/debug-rows';
 import { formatCompactNumber } from '@/utils/format';
 
-import { FRAMEBUFFER_BYTES_PER_PIXEL } from '../engine/budget';
+import { BudgetKind, FRAMEBUFFER_BYTES_PER_PIXEL } from '../engine/budget';
 import { MOTION_SCALES, type MotionOptions } from '../engine/motion-quality';
 import { STAND_IN_TRIANGLES } from '../engine/stand-in';
 import { useSaveGlb } from '../save-glb';
@@ -351,7 +351,7 @@ function memoryLines(load: EmMeshLoad, status: ViewStatus): ReactNode[] {
     `WASM at its peak: Draco ${report?.dracoHeapBytes ? MB(report.dracoHeapBytes) : '–'}, ` +
       `meshoptimizer ${report?.meshoptHeapBytes ? MB(report.meshoptHeapBytes) : '–'}`,
   ];
-  if (budget && budget.kind !== 'too-large') {
+  if (budget && budget.kind !== BudgetKind.TooLarge) {
     lines.push(
       `budget: ${fmt(budget.peakBytes / 2 ** 30, 2)} GB at the peak, of ${fmt(budget.allowedBytes / 2 ** 30, 1)} GB allowed ` +
         (deviceMemory ? `(${deviceMemory} GB device)` : '(device memory assumed)')

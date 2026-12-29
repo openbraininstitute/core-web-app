@@ -10,8 +10,9 @@ import SimpleErrorComponent from '@/components/GenericErrorFallback';
 import { useReportTableView } from '@/features/circuit-nodes/connectivity/report-table-view';
 import { useCircuitConfig } from '@/features/circuit-nodes/hooks/use-circuit-config';
 import { nodesSessionKey, useNodesWorker } from '@/features/circuit-nodes/hooks/use-nodes-worker';
-import { NEURON_HEADING, tablePaneTitle } from '@/features/circuit-nodes/types';
+import { NEURON_HEADING, NodesSessionStatus, tablePaneTitle } from '@/features/circuit-nodes/types';
 import { PaneResizeHandle, ShutPaneBar } from '@/features/circuit-viewer/pane-resize-handle';
+import { TABLE_BOX_CLASS } from '@/features/scan-config/components/shared/box-class';
 import { useResultsSidePanel } from '@/features/scan-config/components/shared/results-layout';
 import { compartmentsOf } from '@/features/sonata-viewer/compartment-rows';
 import {
@@ -75,7 +76,6 @@ import {
   PlotsSlot,
   StackedPanes,
 } from '@/features/spike-viewer/spike-statistics/stacked-panes';
-import { TABLE_BOX_CLASS } from '@/features/spike-viewer/spike-statistics/statistics-plots';
 import { meanTraceFigure } from '@/features/spike-viewer/spike-statistics/time-course-figures';
 import { WindowChip } from '@/features/spike-viewer/spike-statistics/window-chip';
 import { StackedSplit } from '@/features/spike-viewer/types';
@@ -233,7 +233,7 @@ export function SonataReportView({
       population: nodePopulation,
     });
   const neuronSetColumns = useNeuronSetColumns({
-    ready: status === 'ready',
+    ready: status === NodesSessionStatus.Ready,
     sessionKey,
     population: nodePopulation?.name,
     rowCount,
@@ -260,7 +260,10 @@ export function SonataReportView({
   const plotsUp = dockedOpen && shuts?.columns !== 'end' && (!voltage || shuts?.panel !== 'end');
   const [sceneOn, setSceneOn] = useAtom(voltageSceneAtom);
   const showScene =
-    (docked ? sceneUp : sceneOn) && voltage && circuit !== undefined && status === 'ready';
+    (docked ? sceneUp : sceneOn) &&
+    voltage &&
+    circuit !== undefined &&
+    status === NodesSessionStatus.Ready;
   // Docked the scene stays once it has been up: building it again costs the circuit's download.
   // Not while the layout slides: building the scene would stall the slide.
   const sliding = sidePanel?.sliding ?? false;
@@ -304,7 +307,7 @@ export function SonataReportView({
     values: ColumnValues;
   }>();
   useEffect(() => {
-    if (status !== 'ready' || groupBy === ALL) return;
+    if (status !== NodesSessionStatus.Ready || groupBy === ALL) return;
     let cancelled = false;
     getColumn(groupBy)
       .then((values) => {
@@ -429,7 +432,7 @@ export function SonataReportView({
     enabled: docked,
     worker,
     populationName,
-    ready: status === 'ready',
+    ready: status === NodesSessionStatus.Ready,
     rowCount,
     timeWindow,
     voltage,
@@ -476,7 +479,7 @@ export function SonataReportView({
     [population]
   );
   const { places: compartmentPlaces, unmeasured: unmeasuredPlaces } = useCompartmentPlaces({
-    enabled: compartmental && status === 'ready',
+    enabled: compartmental && status === NodesSessionStatus.Ready,
     circuitId: circuit?.id,
     circuitConfig,
     populationName,
@@ -1076,7 +1079,7 @@ export function SonataReportView({
                 plots={compartmentPlots}
                 cells={plotCells}
                 columns={tableColumns}
-                ready={status === 'ready'}
+                ready={status === NodesSessionStatus.Ready}
                 sessionKey={sessionKey}
                 getColumn={getColumn}
                 color={CHART_LINE_COLOR}

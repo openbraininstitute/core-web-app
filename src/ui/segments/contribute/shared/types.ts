@@ -12,7 +12,13 @@ export const MutationStatusDict = {
   Error: 'error',
 } as const satisfies Record<string, MutationStatus>;
 
-export type TStepValidationStatus = 'valid' | 'invalid' | 'non-touched';
+export const StepValidationStatus = {
+  Valid: 'valid',
+  Invalid: 'invalid',
+  NonTouched: 'non-touched',
+} as const;
+export type TStepValidationStatus =
+  (typeof StepValidationStatus)[keyof typeof StepValidationStatus];
 
 export type TStepIconRenderer = (status: TStepValidationStatus) => ReactNode;
 
@@ -144,7 +150,11 @@ export interface ICustomFormErrorOptions {
 }
 
 export function isValidStepStatus(status: unknown): status is TStepValidationStatus {
-  return status === 'valid' || status === 'invalid' || status === 'non-touched';
+  return (
+    status === StepValidationStatus.Valid ||
+    status === StepValidationStatus.Invalid ||
+    status === StepValidationStatus.NonTouched
+  );
 }
 
 export type ExtractFormValues<T> =
