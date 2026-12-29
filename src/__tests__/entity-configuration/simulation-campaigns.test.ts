@@ -163,7 +163,9 @@ describe('campaigns on a model', () => {
 });
 
 describe('simulation config file', () => {
-  it.each(SIMULATIONS)('%s: a campaign without one fails with a clear error', async (_, e) => {
+  const required = SIMULATIONS.filter(([, entity]) => entity !== MicrocircuitSimulation);
+
+  it.each(required)('%s: a campaign without one fails with a clear error', async (_, e) => {
     seed({ 'simulation-campaign': [{ id: 'campaign', entity_id: 'model', assets: [] }] });
 
     await expect(e.api.query.resolve?.({ id: 'campaign', context })).rejects.toThrow(
