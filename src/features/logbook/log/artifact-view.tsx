@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Markdown } from '@tiptap/markdown';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { clamp, isNil, isNotNil } from 'es-toolkit';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -48,7 +47,7 @@ const TOOL =
 
 function PageReader({ text }: { readonly text: string }) {
   const reader = useEditor({
-    extensions: [...withViews(), Markdown],
+    extensions: withViews(),
     editable: false,
     immediatelyRender: true,
   });

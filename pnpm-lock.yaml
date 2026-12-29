@@ -269,6 +269,9 @@ importers:
       katex:
         specifier: ^0.16.45
         version: 0.16.45
+      marked:
+        specifier: ~17.0.6
+        version: 17.0.6
       memoize-one:
         specifier: ^6.0.0
         version: 6.0.0

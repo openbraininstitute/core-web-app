@@ -2,7 +2,6 @@ import { Extension } from '@tiptap/core';
 import { Collaboration, isChangeOrigin } from '@tiptap/extension-collaboration';
 import { CollaborationCaret } from '@tiptap/extension-collaboration-caret';
 import { UniqueID } from '@tiptap/extension-unique-id';
-import { Markdown } from '@tiptap/markdown';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { ReactNodeViewRenderer } from '@tiptap/react';
@@ -17,6 +16,7 @@ import { FigureView } from '@/features/logbook/editor/blocks/figure-view';
 import { FileView } from '@/features/logbook/editor/blocks/file-view';
 import { PageLinkView } from '@/features/logbook/editor/blocks/page-link-view';
 import { tokenize } from '@/features/logbook/editor/highlight';
+import { Markdown } from '@/features/logbook/editor/markdown';
 import { PageEdges } from '@/features/logbook/editor/page-edges';
 import { PageLinkKeys } from '@/features/logbook/editor/page-link';
 import { TokenKind } from '@/features/logbook/types';
@@ -71,6 +71,7 @@ export const withViews = (): AnyExtension[] => [
       : extension.extend({ addNodeView: () => ReactNodeViewRenderer(view) });
   }),
   InnerDragGuard,
+  Markdown,
 ];
 
 const CODE_BLOCK = 'codeBlock';
@@ -171,7 +172,6 @@ export function editorExtensions(options: IEditorOptions): AnyExtension[] {
         style: `background-color: color-mix(in srgb, ${caretColourOf(user)} 22%, transparent)`,
       }),
     }),
-    Markdown,
     CodeHighlight,
     PageLinkKeys,
     PageEdges.configure({ onEdge: options.onEdge }),
