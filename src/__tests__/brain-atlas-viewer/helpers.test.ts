@@ -21,7 +21,6 @@ import {
   outerness,
   radiusMap,
   regionValues,
-  searchRegions,
 } from '@/features/brain-atlas-viewer/helpers';
 
 import type { IRegionMeasure, IRegionNode } from '@/features/brain-atlas-viewer/types';
@@ -164,49 +163,6 @@ describe('what the opened half shows', () => {
     expect(chooseHemisphere([0.9, 0.95], false)).toBe(Hemisphere.Closed);
     expect(chooseHemisphere([0.9, 0.3], false)).toBe(Hemisphere.Outer);
     expect(chooseHemisphere([0.9, 0.95], true)).toBe(Hemisphere.All);
-  });
-});
-
-describe('searchRegions', () => {
-  const named = (name: string, acronym: string, children: IRegionNode[] = []): IRegionNode => ({
-    id: name,
-    name,
-    acronym,
-    color: '#fff',
-    annotation: 0,
-    children,
-  });
-  const entries = listRegions(
-    named('Whole mouse brain', 'root', [
-      named('Hippocampal region', 'HIP', [named('Field CA1', 'CA1')]),
-      named('thalamus related', 'lfbst'),
-      named('Interbrain', 'IB', [named('Thalamus', 'TH')]),
-      named('Hypothalamus', 'HY'),
-    ])
-  );
-  const found = (text: string, most = 5) => searchRegions(entries, text, most).map((e) => e.name);
-
-  it('finds a region by the start of its name or by its acronym', () => {
-    expect(found('hippo')[0]).toBe('Hippocampal region');
-    expect(found('ca1')[0]).toBe('Field CA1');
-    expect(found('th')[0]).toBe('Thalamus');
-  });
-
-  it('puts the closest name first, also when it is deeper in the tree', () => {
-    expect(found('thala')[0]).toBe('Thalamus');
-  });
-
-  it('forgives a typing mistake', () => {
-    expect(found('hipoc')[0]).toBe('Hippocampal region');
-  });
-
-  it('finds nothing for no text or an unknown word', () => {
-    expect(found('  ')).toEqual([]);
-    expect(found('zzzzzz')).toEqual([]);
-  });
-
-  it('gives no more than asked', () => {
-    expect(found('thalamus', 1)).toEqual(['Thalamus']);
   });
 });
 

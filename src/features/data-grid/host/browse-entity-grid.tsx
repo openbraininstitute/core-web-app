@@ -18,7 +18,7 @@ import {
   workflowBlockedRowClass,
 } from '@/entity-configuration/domain/workflow-eligibility';
 import { isWorkflowPickerSection } from '@/entity-configuration/domain/workflow-lifecycle-eligibility';
-import { PortalRegionBanner } from '@/features/brain-region-hierarchy/components/region-banner';
+import { RegionBanner } from '@/features/brain-region-hierarchy/components/region-banner';
 import {
   speciesSelectionModeAtom,
   workspaceHierarchySpeciesAtom,
@@ -480,13 +480,9 @@ export function EntityDataGrid({
   const toolbarBrainRegion = useMemo<ReactNode>(
     () =>
       requireSpeciesSelector ? (
-        <PortalRegionBanner
-          compact
-          dataKey={dataKey}
-          className={cn('w-110', classNames?.filterClassNames?.speciesSelector)}
-        />
+        <RegionBanner className={cn('w-130', classNames?.filterClassNames?.speciesSelector)} />
       ) : undefined,
-    [requireSpeciesSelector, dataKey, classNames?.filterClassNames]
+    [requireSpeciesSelector, classNames?.filterClassNames]
   );
 
   return (

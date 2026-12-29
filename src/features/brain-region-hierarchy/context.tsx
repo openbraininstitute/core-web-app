@@ -60,7 +60,6 @@ export const URL_PARAMS = {
 
 export const { APP_DEFAULT__BRAIN_REGION_HIERARCHY_ID, MOUSE_ATLAS__ID } = config;
 
-export const brainRegionSidebarAtom = atom(false);
 export const selectedBrainRegionAtom = atom<BrainRegionHierarchyBase | null>(null);
 
 /** capability flag: whether the "All" species option is shown in the selector. */

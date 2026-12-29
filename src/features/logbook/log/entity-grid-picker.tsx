@@ -10,7 +10,6 @@ import { ENTITY_PICKER_GRID_ID } from '@/features/logbook/constants';
 import { BrowseEntityScope } from '@/features/views/listing/browse-entity';
 import { DATA_BROWSE_ALLOWED_ENTITIES } from '@/features/views/listing/data-browse-entities';
 import { ListingSelectionType } from '@/features/views/listing/types';
-import { useWorkspace } from '@/ui/hooks/use-workspace';
 import { DataInnerLayout } from '@/ui/layouts/explore-inner-layout';
 import { Icon } from '@/ui/molecules/icon';
 import { Modal } from '@/ui/molecules/modal';
@@ -23,7 +22,6 @@ import {
   ModelDataExtendedTypes,
   SimulationDataExtendedTypes,
 } from '@/ui/segments/explore/helpers';
-import { AppUInterfaceSection, resolveDataKey } from '@/utils/key-builder';
 
 import type { TExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import type { EntityCoreIdentifiableNamed } from '@/api/entitycore/types/shared/global';
@@ -66,7 +64,6 @@ const keyOf = (listing: IPickerListing): string =>
 
 /** Picks entities with the Data page's own nav, grid and mini detail view. Its state lives here and goes down with `DataNavContext`, not in the address. */
 export function EntityGridPicker({ multiple, onPick, onClose }: IEntityGridPickerProps) {
-  const { projectId } = useWorkspace();
   const flags = useFlags();
   const [start] = useState(() => firstListing(flags));
   const [group, setGroup] = useState(start.group);
@@ -137,9 +134,7 @@ export function EntityGridPicker({ multiple, onPick, onClose }: IEntityGridPicke
       <div className="min-h-0 flex-1">
         <DataNavContext value={nav}>
           <DataInnerLayout className="h-full bg-white px-3 pb-2">
-            <ExploreDefaultContent
-              dataKey={resolveDataKey({ projectId, section: AppUInterfaceSection.Data })}
-            >
+            <ExploreDefaultContent>
               <BrowseEntityScope
                 key={listingKey}
                 id={ENTITY_PICKER_GRID_ID}

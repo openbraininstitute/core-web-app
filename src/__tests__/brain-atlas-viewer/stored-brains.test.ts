@@ -16,6 +16,8 @@ import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brai
 const PUBLIC = join(process.cwd(), 'public');
 const DIRECTORY = 'images/species-brains';
 const MOUSE_ATLAS = 'd2fe7b47-257c-4068-9d15-ed12fd7d0510';
+const BARE_FLY_ATLAS = 'cc15ae09-ba32-4596-aa8a-0f94d1fee82b';
+const [Y, Z] = [1, 2];
 
 const FILES = readdirSync(join(PUBLIC, DIRECTORY));
 const read = (file: string) => Uint8Array.from(readFileSync(join(PUBLIC, file))).buffer;
@@ -63,6 +65,27 @@ describe('stored brains', () => {
     expect(
       brainOriginOf({ species: { taxonomyId: SPECIES_TAXONOMY_IDS.MUS_MUSCULUS } })
     ).toBeNull();
+  });
+
+  it("shows the stored fly brain, with its areas, over the server's bare one", () => {
+    const species = { taxonomyId: SPECIES_TAXONOMY_IDS.DROSOPHILA_MELANOGASTER };
+    const origin = brainOriginOf({ atlasId: BARE_FLY_ATLAS, species });
+    expect(origin?.atlasId).toBeUndefined();
+    expect(brainOriginOf({ atlasId: 'a-newer-atlas', species })).toEqual({
+      atlasId: 'a-newer-atlas',
+    });
+
+    const { parts } = open('drosophila-melanogaster.brain');
+    const middleOf = (id: string, axis: number) => {
+      const { positions = new Float32Array() } =
+        parts.find((part) => part.id === id)?.surface ?? {};
+      const values = positions.filter((_, i) => i % 3 === axis);
+      return (Math.min(...values) + Math.max(...values)) / 2;
+    };
+    expect(parts).toHaveLength(48);
+    expect(middleOf('SMP', Y)).toBeGreaterThan(middleOf('GNG', Y));
+    expect(middleOf('AL', Z)).toBeGreaterThan(middleOf('CA', Z));
+    expect(middleOf('AL', Y)).toBeLessThan(middleOf('aL', Y));
   });
 
   it.each([

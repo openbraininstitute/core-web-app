@@ -174,13 +174,17 @@ export const BRAIN_BACKGROUND_KEY = `brain-atlas:${STORAGE_VERSION}:state:backgr
 export const DEFAULT_BRAIN_BACKGROUND: TBrainBackground = BrainBackground.Glass;
 
 const FROSTED =
-  '[--brain-ink:var(--color-primary-9)] [--brain-accent:var(--color-primary-7)] [--brain-pane:var(--color-white)] [--brain-tint:9%]';
+  '[--brain-ink:var(--color-primary-9)] [--brain-title:var(--color-neutral-4)] [--brain-accent:var(--color-primary-7)] [--brain-pane:var(--color-white)] [--brain-tint:9%]';
 
 const DARK =
-  '[--brain-ink:var(--color-white)] [--brain-accent:var(--color-primary-3)] [--brain-tint:26%]';
+  '[--brain-ink:var(--color-white)] [--brain-title:var(--color-neutral-2)] [--brain-accent:var(--color-primary-3)] [--brain-tint:26%]';
+
+/** A control's small title, and the value under it. */
+export const CONTROL_TITLE = 'text-xs leading-none font-normal text-(--brain-title)/85';
+export const CONTROL_VALUE = 'text-base leading-5 font-bold';
 
 export const GLASS_PANEL =
-  '[@media(prefers-reduced-transparency:reduce)]:bg-(--brain-pane) rounded-2xl border border-(--brain-pane)/60 shadow-xl inset-shadow-2xs inset-shadow-white/40 backdrop-blur-xl backdrop-saturate-150';
+  '[@media(prefers-reduced-transparency:reduce)]:bg-(--brain-pane) rounded-2xl border-0 bg-(--brain-pane)/60 shadow-lg backdrop-blur-xl backdrop-saturate-150 contrast-more:bg-(--brain-pane)';
 
 export const BACKGROUNDS: Record<TBrainBackground, IBackgroundSettings> = {
   [BrainBackground.Glass]: {
@@ -234,8 +238,6 @@ export const PART_BUDGET: Record<TDetailLevel, IPartBudget> = {
   [DetailLevel.Preview]: { parts: 24, bytes: 2_500_000 },
   [DetailLevel.Card]: { parts: 24, bytes: 2_500_000 },
 };
-
-export const DATA_MENU_ID = 'explore-left-menu';
 
 export const EMPTY_MESH_BYTES = 512;
 

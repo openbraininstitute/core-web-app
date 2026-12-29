@@ -26,13 +26,20 @@ function DataMenuSkeleton({ withAtlas }: { withAtlas: boolean }) {
   return (
     <div className="-mx-2 h-full min-h-0 overflow-x-clip px-1 [grid-area:aside]">
       <div className="flex h-full flex-col">
-        <div className="px-1 pb-1">
+        <div className={cn('px-1 pb-1', !withAtlas && 'pt-3')}>
           <div className="overflow-hidden rounded-3xl bg-white shadow-sm">
             {withAtlas && <div className="h-40 bg-primary-9 [@media(max-height:760px)]:h-28" />}
-            <div className="flex h-12.5 items-center justify-between px-4">
-              <SkeletonLine className="text-base" boneClassName="w-14" />
-              <SkeletonLine className="text-base" boneClassName="w-8" />
-              <Skeleton className="size-4 rounded-full" />
+            <div className={cn(withAtlas && 'flex flex-col gap-2 p-2')}>
+              <div
+                className={cn(
+                  'flex h-12.5 items-center justify-between px-4',
+                  withAtlas && 'rounded-full border border-primary-9/20'
+                )}
+              >
+                <SkeletonLine className="text-base" boneClassName="w-14" />
+                <Skeleton className="size-4 rounded-full" />
+              </div>
+              {withAtlas && <Skeleton className="h-12.5 rounded-full" />}
             </div>
           </div>
         </div>

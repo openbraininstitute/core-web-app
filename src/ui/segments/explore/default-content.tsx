@@ -1,18 +1,27 @@
 'use client';
 
+import { useState } from 'react';
+
 import { DATA_PANEL_MAX_HEIGHT } from '@/constants';
-import { DATA_MENU_ID } from '@/features/brain-atlas-viewer/constants';
+import { PaneSideResizeHandle, ShutPaneBar } from '@/features/circuit-viewer/pane-resize-handle';
 import { Card } from '@/ui/molecules/card';
 import { EntityLeftMenu } from '@/ui/segments/explore/entity-left-menu';
 import { useMiniDetailView, useSelectEntityClickEvent } from '@/ui/segments/mini-detail-view/event';
 import { cn } from '@/utils/css-class';
 
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
+import type { useDataMenu } from '@/ui/segments/explore/use-data-menu';
 
-type TProps = { dataKey: string; children: ReactNode; isMenuHidden?: boolean };
+type TProps = {
+  children: ReactNode;
+  /** Without it the menu stays open at its own width. */
+  menu?: ReturnType<typeof useDataMenu>;
+  gridRef?: RefObject<HTMLDivElement | null>;
+};
 
-export function DefaultContent({ children, dataKey, isMenuHidden = false }: TProps) {
+export function DefaultContent({ children, menu, gridRef }: TProps) {
   const { mdv, setMdv } = useMiniDetailView();
+  const [isChoosingRegion, setIsChoosingRegion] = useState(false);
 
   useSelectEntityClickEvent((ev) => {
     setMdv(ev.detail.display);
@@ -20,27 +29,54 @@ export function DefaultContent({ children, dataKey, isMenuHidden = false }: TPro
 
   return (
     <>
-      <div
-        id={DATA_MENU_ID}
-        data-testid="explore-left-menu"
-        inert={isMenuHidden}
-        className={cn(
-          '-mx-2 h-full min-h-0 overflow-x-clip px-1 [grid-area:aside]',
-          DATA_PANEL_MAX_HEIGHT,
-          'transition-opacity duration-350 ease-out',
-          isMenuHidden && 'opacity-0',
-          { hidden: mdv }
-        )}
-      >
-        <Card
-          id="explore-left-menu-entity-left-menu-card"
-          borderless
-          className="h-full w-full gap-0 py-0 shadow-none px-0"
+      {menu?.isShut ? (
+        <ShutPaneBar
+          upright
+          title="Data"
+          onOpen={menu.open}
+          className={cn('[grid-area:aside]', { hidden: mdv })}
+        />
+      ) : (
+        <div
+          id="explore-left-menu"
+          data-testid="explore-left-menu"
+          className={cn(
+            '-mx-2 h-full min-h-0 overflow-x-clip px-1 [grid-area:aside]',
+            DATA_PANEL_MAX_HEIGHT,
+            { hidden: mdv }
+          )}
         >
-          <EntityLeftMenu dataKey={dataKey} />
-        </Card>
-      </div>
+          <Card
+            id="explore-left-menu-entity-left-menu-card"
+            borderless
+            className="h-full w-full gap-0 py-0 shadow-none px-0"
+          >
+            <EntityLeftMenu
+              isChoosingRegion={isChoosingRegion}
+              onChoosingRegionChange={setIsChoosingRegion}
+            />
+          </Card>
+        </div>
+      )}
       {children}
+      {menu && gridRef && (
+        <div
+          role="presentation"
+          data-testid="data-menu-edge"
+          onDoubleClick={menu.reset}
+          className={cn('relative z-20 -ml-2 w-0 [grid-area:body]', {
+            hidden: mdv,
+            invisible: isChoosingRegion,
+          })}
+        >
+          <PaneSideResizeHandle
+            containerRef={gridRef}
+            minWidth={0}
+            onResize={menu.onDrag}
+            onDragChange={menu.onDragChange}
+          />
+        </div>
+      )}
     </>
   );
 }

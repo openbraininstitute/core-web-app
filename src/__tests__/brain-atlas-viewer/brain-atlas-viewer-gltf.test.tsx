@@ -73,7 +73,9 @@ describe('BrainAtlasViewerGltf', () => {
     show(true);
     fireEvent.click(screen.getByTestId('brain-view-menu'));
     fireEvent.click(screen.getByTestId(`brain-look-${BrainLook.Print}`));
-    expect(screen.getByRole('button', { name: 'View: Print', hidden: true })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Brain style: Print', hidden: true })
+    ).toBeInTheDocument();
   });
 
   it('selects a region of an atlas for the whole workspace', () => {

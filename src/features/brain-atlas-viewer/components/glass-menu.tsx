@@ -1,6 +1,6 @@
 import { CheckOutlined, DownOutlined } from '@ant-design/icons';
 
-import { GLASS_PANEL } from '@/features/brain-atlas-viewer/constants';
+import { CONTROL_TITLE, CONTROL_VALUE, GLASS_PANEL } from '@/features/brain-atlas-viewer/constants';
 import { useBrainBackground } from '@/features/brain-atlas-viewer/hooks/use-brain-background';
 import { Button } from '@/ui/molecules/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/molecules/popover';
@@ -9,7 +9,7 @@ import { cn } from '@/utils/css-class';
 import type { ComponentProps, ReactNode } from 'react';
 
 export const MENU_TRIGGER =
-  'h-10 border border-(--brain-ink)/20 bg-(--brain-pane)/80 px-2.5 text-(--brain-ink) backdrop-blur-md active:scale-[0.97] hover:border-(--brain-ink)/40 focus-visible:border-(--brain-accent) focus-visible:ring-(--brain-accent)/40';
+  'h-12.5 border border-(--brain-ink)/20 bg-(--brain-pane)/80 px-3.5 text-(--brain-ink) backdrop-blur-md active:scale-[0.97] hover:border-(--brain-ink)/40 focus-visible:border-(--brain-accent) focus-visible:ring-(--brain-accent)/40';
 
 function GlassMenuPanel({
   className,
@@ -23,7 +23,7 @@ function GlassMenuPanel({
       className={cn(
         background.surface,
         GLASS_PANEL,
-        'z-[10000] max-h-(--radix-popover-content-available-height) w-80 overflow-y-auto bg-(--brain-pane)/45 p-2 transition-[opacity,scale] duration-150 ease-out starting:scale-[0.97] starting:opacity-0',
+        'z-[10000] max-h-(--radix-popover-content-available-height) w-80 overflow-y-auto p-2 transition-[opacity,scale] duration-150 ease-out starting:scale-[0.97] starting:opacity-0',
         className
       )}
       {...props}
@@ -32,7 +32,7 @@ function GlassMenuPanel({
 }
 
 export function GlassMenu({
-  label,
+  title,
   name,
   swatch,
   testId,
@@ -40,7 +40,7 @@ export function GlassMenu({
   className,
   children,
 }: {
-  label: string;
+  title: string;
   name: string;
   swatch: string;
   testId: string;
@@ -56,15 +56,19 @@ export function GlassMenu({
           rounded
           variant="icon"
           data-testid={testId}
-          aria-label={label}
-          className={MENU_TRIGGER}
+          aria-label={`${title}: ${name}`}
+          title={`${title}: ${name}`}
+          className={cn(MENU_TRIGGER, 'gap-2.5')}
         >
           <span
             aria-hidden
-            className="size-5 rounded-full border border-(--brain-ink)/30"
+            className="size-6 shrink-0 rounded-full border border-(--brain-ink)/30"
             style={{ background: swatch }}
           />
-          <span className={cn('hidden', labelClassName)}>{name}</span>
+          <span className={cn('hidden flex-col items-start', labelClassName)}>
+            <span className={CONTROL_TITLE}>{title}</span>
+            <span className={CONTROL_VALUE}>{name}</span>
+          </span>
           <DownOutlined className="text-xs" />
         </Button>
       </PopoverTrigger>
@@ -119,7 +123,7 @@ export function GlassMenuChoice({
       data-testid={testId}
       onClick={onChoose}
       className={cn(
-        'h-auto w-full justify-start gap-3 rounded-xl px-2.5 py-2 text-left whitespace-normal',
+        'h-auto w-full justify-start gap-3 rounded-xl px-2.5 py-2 text-left whitespace-normal text-(--brain-ink)',
         'hover:bg-(--brain-ink)/8 focus-visible:ring-(--brain-accent)/40',
         isChosen && 'bg-(--brain-ink)/12 hover:bg-(--brain-ink)/12'
       )}
@@ -132,10 +136,10 @@ export function GlassMenuChoice({
         />
       )}
       <span className="flex min-w-0 grow flex-col">
-        <span className="text-sm font-semibold text-(--brain-ink)">{name}</span>
+        <span className="text-sm font-semibold">{name}</span>
         <span className="text-xs font-normal text-(--brain-ink)/75">{about}</span>
       </span>
-      {isChosen && <CheckOutlined className="text-(--brain-ink)" />}
+      {isChosen && <CheckOutlined />}
     </Button>
   );
 }

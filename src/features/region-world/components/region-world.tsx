@@ -204,7 +204,7 @@ export function RegionWorld({
             variant="icon"
             data-testid="region-world-leave"
             aria-label="Close the region page"
-            className={cn(MENU_TRIGGER, 'absolute top-3 right-3 z-10 w-10 px-0 shadow-lg')}
+            className={cn(MENU_TRIGGER, 'absolute top-3 right-3 z-10 w-12.5 px-0 shadow-lg')}
             onClick={onLeave}
           >
             <CloseOutlined />

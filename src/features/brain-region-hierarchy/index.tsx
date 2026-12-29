@@ -1,132 +1,92 @@
 'use client';
 
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useAtomValue } from 'jotai';
 
 import { userJourneyTracker } from '@/components/explore-section/Literature/user-journey';
-import { Tree } from '@/components/tree';
-import { scrollToNode } from '@/components/tree/elements/helpers';
-import { TreeSearch } from '@/components/tree/elements/search';
-import { DEFAULT_PAGE_NUMBER } from '@/constants';
-import { BrainRegionHierarchyNodeRender } from '@/features/brain-region-hierarchy/components/node-render';
+import { BACKGROUNDS, BrainBackground } from '@/features/brain-atlas-viewer/constants';
+import { useRegionValues } from '@/features/brain-atlas-viewer/hooks/use-region-values';
+import { brainOriginOf } from '@/features/brain-atlas-viewer/stored-brains';
+import { LockedRegionField } from '@/features/brain-region-hierarchy/components/region-field';
+import { RegionSearch } from '@/features/brain-region-hierarchy/components/region-search';
+import { WHOLE_BRAIN } from '@/features/brain-region-hierarchy/constants';
 import {
-  brainRegionSidebarAtom,
-  usePrimaryExtendedHierarchySpeciesQuery,
+  speciesSelectionModeAtom,
+  useBrainRegionRootHierarchyQuery,
 } from '@/features/brain-region-hierarchy/context';
-import { makeBrainRegionClickEvent } from '@/features/brain-region-hierarchy/event';
 import { useWorkspaceHierarchyRegistry } from '@/features/brain-region-hierarchy/hooks';
 import { useHierarchyRuntimeMetadataQuery } from '@/features/brain-region-hierarchy/hooks/use-brain-region-species';
+import { SpeciesSelectionMode } from '@/features/brain-region-hierarchy/types';
 import { useRetryFailedQueries } from '@/ui/hooks/use-retry-failed-queries';
-import { PanelState } from '@/ui/molecules/panel-state';
-import { PanelStatus } from '@/ui/molecules/panel-state/constants';
-import { corePageNumberAtom } from '@/ui/segments/data-table/elements/context';
-import { classNames } from '@/util/utils';
-import { HydrateWrapper } from '@/wrappers/hydrate-wrapper';
+import { Skeleton } from '@/ui/molecules/skeleton';
+import { cn } from '@/utils/css-class';
 
-import type { ReactNode } from 'react';
-import type { IBrainRegionHierarchy } from '@/api/entitycore/types/entities/brain-region';
-import type { RenderNodeProps, TTreeNode } from '@/components/tree/types';
+import type { ComponentProps } from 'react';
 
-export function BrainRegionHierarchy({
-  dataKey,
-  onClickCallback,
-}: {
-  dataKey: string;
-  onClickCallback?: (node: TTreeNode) => void;
-}) {
-  const isCollapsed = useAtomValue(brainRegionSidebarAtom);
-  const { result: brainRegionHierarchyResult, loading } = usePrimaryExtendedHierarchySpeciesQuery();
-  const { changeBrainRegion, selectedBrainRegion, workspaceHierarchyId } =
-    useWorkspaceHierarchyRegistry();
+const SURFACE = BACKGROUNDS[BrainBackground.Glass].surface;
+
+type TBrainRegionHierarchyProps = Pick<
+  ComponentProps<typeof RegionSearch>,
+  'place' | 'onOpenChange' | 'onPreview' | 'className'
+>;
+
+function RegionsOfSpecies({ onPreview, className, ...search }: TBrainRegionHierarchyProps) {
+  const {
+    result: { root, options, workspaceHierarchyId },
+    loading,
+  } = useBrainRegionRootHierarchyQuery();
   const { runtimeHierarchyById } = useHierarchyRuntimeMetadataQuery();
-  const setPageNumber = useSetAtom(corePageNumberAtom(dataKey));
+  const { changeBrainRegion, selectedBrainRegion, isUiLoading } = useWorkspaceHierarchyRegistry();
+  const atlasId = brainOriginOf(runtimeHierarchyById.get(workspaceHierarchyId))?.atlasId;
+  const { tree, shapeless } = useRegionValues({
+    origin: atlasId && onPreview ? { atlasId } : null,
+    root,
+    withNeurons: false,
+  });
   const retry = useRetryFailedQueries();
 
-  if (loading) {
+  if (loading || (tree && isUiLoading)) {
+    return <Skeleton className={cn('h-12.5 w-full rounded-full', className)} />;
+  }
+
+  if (!tree) {
     return (
-      <PanelState
-        hasRows
-        className="text-primary-9"
-        status={PanelStatus.Loading}
-        title="Loading brain regions"
-      />
+      <LockedRegionField note="The regions did not arrive" onRetry={retry} className={className} />
     );
   }
 
-  if (!brainRegionHierarchyResult) {
+  if (tree.children.length === 0) {
     return (
-      <PanelState
-        hasRows
-        className="text-primary-9"
-        status={PanelStatus.Failed}
-        title="The brain regions did not arrive"
-        description="Try again in a moment."
-        onRetry={retry}
-      />
+      <LockedRegionField value={WHOLE_BRAIN} note="No data by region yet" className={className} />
     );
   }
-  const fallbackDefaultRegionId =
-    runtimeHierarchyById.get(workspaceHierarchyId)?.fallbackDefaultSelectedRegionId ?? '';
-  const defaultBrainRegion =
-    selectedBrainRegion?.id ||
-    brainRegionHierarchyResult.options.find((option) => option.value === fallbackDefaultRegionId)
-      ?.value ||
-    brainRegionHierarchyResult.options.at(0)?.value;
 
-  const onClick = (clickedNode: TTreeNode) => {
-    changeBrainRegion(clickedNode as IBrainRegionHierarchy);
-    scrollToNode(clickedNode as IBrainRegionHierarchy, 'center');
-    setPageNumber(DEFAULT_PAGE_NUMBER);
-    makeBrainRegionClickEvent({
-      dataKey,
-      node: clickedNode as IBrainRegionHierarchy,
-    });
-    onClickCallback?.(clickedNode);
-    userJourneyTracker.registerBrainRegionClick(clickedNode.name);
+  const choose = (regionId: string) => {
+    const region = options.find(({ value }) => value === regionId)?.data;
+    if (!region) return;
+    changeBrainRegion(region);
+    userJourneyTracker.registerBrainRegionClick(region.name);
   };
 
   return (
-    <div
-      className={classNames(
-        'group flex h-full min-h-0 flex-col transition-all duration-300 ease-in-out',
-        isCollapsed ? 'collapsed w-full' : 'w-full'
-      )}
-    >
-      <div className="flex h-full min-h-0 w-full flex-col gap-4 overflow-hidden p-4 pt-0">
-        <div className="flex h-full min-h-0 flex-col items-center justify-start">
-          <div
-            className={classNames(
-              'flex min-h-0 w-full flex-col gap-4 overflow-hidden transition-all duration-300 ease-in-out',
-              isCollapsed ? 'invisible max-h-0 opacity-0' : 'visible h-full opacity-100'
-            )}
-          >
-            <HydrateWrapper>
-              <TreeSearch options={brainRegionHierarchyResult.options} onSelect={onClick} />
-            </HydrateWrapper>
-            {brainRegionHierarchyResult.nodes && (
-              <HydrateWrapper>
-                <Tree
-                  dataKey={dataKey}
-                  data={brainRegionHierarchyResult.nodes}
-                  height="100%"
-                  defaultExpandedNodes={defaultBrainRegion ? [defaultBrainRegion] : []}
-                  indentation={{
-                    v: true,
-                    h: false,
-                  }}
-                  selectedNode={(selectedBrainRegion as unknown as TTreeNode) ?? null}
-                  onClick={onClick}
-                  renderNode={
-                    BrainRegionHierarchyNodeRender as (
-                      props: RenderNodeProps<TTreeNode>
-                    ) => ReactNode
-                  }
-                />
-              </HydrateWrapper>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+    <RegionSearch
+      {...search}
+      tree={tree}
+      shapeless={shapeless}
+      selectedId={selectedBrainRegion?.id}
+      onChoose={choose}
+      onPreview={onPreview}
+      panelClassName={SURFACE}
+      className={cn(SURFACE, 'shrink-0 bg-white not-focus-within:hover:bg-gray-100', className)}
+    />
+  );
+}
+
+export function BrainRegionHierarchy(props: TBrainRegionHierarchyProps) {
+  const isAllSpecies = useAtomValue(speciesSelectionModeAtom) === SpeciesSelectionMode.All;
+  return isAllSpecies ? (
+    <LockedRegionField note="Choose a species first" className={props.className} />
+  ) : (
+    <RegionsOfSpecies {...props} />
   );
 }
 

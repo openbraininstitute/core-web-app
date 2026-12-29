@@ -183,7 +183,7 @@ function normalsOf(positions: Float32Array, indices: Uint32Array): Float32Array 
   return normals;
 }
 
-function signedVolume(positions: Float32Array, indices: Uint32Array): number {
+export function signedVolume(positions: Float32Array, indices: Uint32Array): number {
   let volume = 0;
   for (let i = 0; i + 2 < indices.length; i += 3) {
     const [a, b, c] = [3 * indices[i], 3 * indices[i + 1], 3 * indices[i + 2]];

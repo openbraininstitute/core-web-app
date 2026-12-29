@@ -9,6 +9,9 @@ import type {
 
 const FROM_DRAWING = 'Shape estimated from a drawing';
 
+/** The server's fly atlas holds only the outside of the brain, so the stored brain with its areas is shown. */
+const FLY_ATLAS_WITHOUT_AREAS = 'cc15ae09-ba32-4596-aa8a-0f94d1fee82b';
+
 const view = (
   azimuth: number,
   elevation: number,
@@ -25,6 +28,11 @@ const view = (
 });
 
 const STORED_BRAINS: Partial<Record<string, IStoredBrain>> = {
+  [SPECIES_TAXONOMY_IDS.DROSOPHILA_MELANOGASTER]: {
+    file: '/images/species-brains/drosophila-melanogaster.brain',
+    label: 'FlyEM Male CNS (Janelia), CC BY 4.0',
+    presentation: view(14, 12, '#F0D2B8'),
+  },
   [SPECIES_TAXONOMY_IDS.FELIS_CATUS]: {
     file: '/images/species-brains/felis-catus.brain',
     label: 'CATLAS cat brain atlas (Stolzberg et al., 2017)',
@@ -58,7 +66,7 @@ export function brainOriginOf(hierarchy?: {
 }): TBrainOrigin | null {
   if (!hierarchy) return null;
   const { atlasId, species } = hierarchy;
-  if (atlasId) return { atlasId };
+  if (atlasId && atlasId !== FLY_ATLAS_WITHOUT_AREAS) return { atlasId };
   const stored = STORED_BRAINS[species.taxonomyId];
   return stored ? { stored } : null;
 }
@@ -79,7 +87,6 @@ const ATLAS_FILES: Partial<Record<string, IAtlasFiles>> = {
   },
   'c053fe44-dcc3-4c35-9c0e-6cca6edde56d': atlasFiles('homo-sapiens'),
   'd604b2e4-17f7-42ca-b67d-5fb11d453caf': atlasFiles('rattus-norvegicus'),
-  'cc15ae09-ba32-4596-aa8a-0f94d1fee82b': atlasFiles('drosophila-melanogaster'),
 };
 
 export const atlasFilesOf = (atlasId?: string): IAtlasFiles | null =>
