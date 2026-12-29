@@ -184,7 +184,7 @@ export const CONTROL_TITLE = 'text-xs leading-none font-normal text-(--brain-tit
 export const CONTROL_VALUE = 'text-base leading-5 font-bold';
 
 export const GLASS_PANEL =
-  '[@media(prefers-reduced-transparency:reduce)]:bg-(--brain-pane) rounded-2xl border border-(--brain-pane)/60 shadow-xl inset-shadow-2xs inset-shadow-white/40 backdrop-blur-xl backdrop-saturate-150';
+  '[@media(prefers-reduced-transparency:reduce)]:bg-(--brain-pane) rounded-2xl border-0 bg-(--brain-pane)/60 shadow-lg backdrop-blur-xl backdrop-saturate-150 contrast-more:bg-(--brain-pane)';
 
 export const BACKGROUNDS: Record<TBrainBackground, IBackgroundSettings> = {
   [BrainBackground.Glass]: {

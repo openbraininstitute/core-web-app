@@ -487,17 +487,33 @@
   }
 }
 
-/* its bar shows only under the pointer; the fading edge tells that there is more */
+/* its bar shows only under the pointer; the fading edges tell that there is more */
 @utility quiet-scrollbar {
+  --thumb: transparent;
   @apply secondary-scrollbar;
-  mask-image: linear-gradient(black calc(100% - 1.5rem), transparent);
+  mask-image: linear-gradient(
+    transparent,
+    black var(--fade-top, 0px),
+    black calc(100% - 1.5rem),
+    transparent
+  );
 
   &::-webkit-scrollbar-track {
+    margin-block: 0.75rem;
     background: transparent;
   }
 
-  &:not(:hover)::-webkit-scrollbar-thumb {
-    background: transparent;
+  &::-webkit-scrollbar-thumb {
+    background: var(--thumb);
+  }
+
+  &:hover {
+    --thumb: color-mix(in oklab, currentColor 35%, transparent);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--thumb) transparent;
   }
 }
 

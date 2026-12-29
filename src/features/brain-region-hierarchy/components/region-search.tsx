@@ -27,6 +27,8 @@ import type { KeyboardEvent } from 'react';
 import type { ITreeRegion } from '@/features/brain-region-hierarchy/types';
 
 const VIEW_EDGE = { top: 12, right: 12, bottom: 24, left: 12 };
+const SCROLLER =
+  'quiet-scrollbar min-h-0 overflow-y-auto overscroll-contain pt-4 pb-5 [--fade-top:--spacing(4)]';
 
 const rowOf = (treeId: string, regionId: string) =>
   document.getElementById(regionRowId(treeId, regionId))?.querySelector('[data-row]');
@@ -254,7 +256,8 @@ export function RegionSearch({
             data-testid="brain-region-search-panel"
             onMouseDown={(event) => event.preventDefault()}
             className={cn(
-              'quiet-scrollbar min-h-0 grow basis-0 overflow-y-auto overscroll-contain px-2 pt-1 pb-5 text-(--brain-ink)',
+              SCROLLER,
+              'grow basis-0 px-2 text-(--brain-ink)',
               'transition-[opacity,translate] duration-300 ease-out-expo starting:-translate-y-2 starting:opacity-0 motion-reduce:transition-none',
               panelClassName
             )}
@@ -279,11 +282,11 @@ export function RegionSearch({
         onMouseDown={(event) => event.preventDefault()}
         className={cn(
           GLASS_PANEL,
-          'secondary-scrollbar [&::-webkit-scrollbar-track]:bg-transparent! z-[10000] max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) overflow-y-auto bg-(--brain-pane)/90 p-2.5 text-(--brain-ink) transition-[opacity,translate] duration-200 ease-out-expo starting:-translate-y-1 starting:opacity-0',
+          'z-[10000] flex max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) flex-col overflow-hidden p-0 text-(--brain-ink) transition-[opacity,translate] duration-200 ease-out-expo starting:-translate-y-1 starting:opacity-0',
           panelClassName
         )}
       >
-        {list}
+        <div className={cn(SCROLLER, 'mr-1 px-2.5')}>{list}</div>
       </PopoverContent>
     </Popover>
   );

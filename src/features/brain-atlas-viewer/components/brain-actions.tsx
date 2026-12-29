@@ -113,7 +113,7 @@ export function BrainActions({
         className={cn(
           background.surface,
           GLASS_PANEL,
-          'z-[10000] w-52 bg-(--brain-pane)/45 p-2 text-(--brain-ink) transition-[opacity,scale] duration-150 ease-out starting:scale-[0.97] starting:opacity-0'
+          'z-[10000] w-52 p-2 text-(--brain-ink) transition-[opacity,scale] duration-150 ease-out starting:scale-[0.97] starting:opacity-0'
         )}
       >
         <Action

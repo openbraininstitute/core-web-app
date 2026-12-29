@@ -153,7 +153,7 @@ export function RegionTree(props: IRegionTreeProps) {
       role="tree"
       aria-label="Brain regions"
       data-testid="region-tree"
-      className="[--branch-curve:--spacing(1.5)] [--branch-dot:--spacing(2)] [--branch-end:--spacing(0.75)] [--branch-gap:0px] [--branch-indent:--spacing(3)] [--branch-line:color-mix(in_oklab,var(--brain-ink)_35%,var(--brain-pane))] [--branch-row:--spacing(8)]"
+      className="[--branch-curve:--spacing(1.5)] [--branch-dot:--spacing(2)] [--branch-end:--spacing(0.75)] [--branch-gap:0px] [--branch-indent:--spacing(3)] [--branch-line:color-mix(in_oklab,var(--brain-ink)_50%,var(--brain-pane))] [--branch-row:--spacing(8)]"
     >
       <RegionBranch {...props} region={props.root} level={1} />
     </div>

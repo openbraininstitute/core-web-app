@@ -23,7 +23,7 @@ function GlassMenuPanel({
       className={cn(
         background.surface,
         GLASS_PANEL,
-        'z-[10000] max-h-(--radix-popover-content-available-height) w-80 overflow-y-auto bg-(--brain-pane)/45 p-2 transition-[opacity,scale] duration-150 ease-out starting:scale-[0.97] starting:opacity-0',
+        'z-[10000] max-h-(--radix-popover-content-available-height) w-80 overflow-y-auto p-2 transition-[opacity,scale] duration-150 ease-out starting:scale-[0.97] starting:opacity-0',
         className
       )}
       {...props}
@@ -123,7 +123,7 @@ export function GlassMenuChoice({
       data-testid={testId}
       onClick={onChoose}
       className={cn(
-        'h-auto w-full justify-start gap-3 rounded-xl px-2.5 py-2 text-left whitespace-normal',
+        'h-auto w-full justify-start gap-3 rounded-xl px-2.5 py-2 text-left whitespace-normal text-(--brain-ink)',
         'hover:bg-(--brain-ink)/8 focus-visible:ring-(--brain-accent)/40',
         isChosen && 'bg-(--brain-ink)/12 hover:bg-(--brain-ink)/12'
       )}
@@ -136,10 +136,10 @@ export function GlassMenuChoice({
         />
       )}
       <span className="flex min-w-0 grow flex-col">
-        <span className="text-sm font-semibold text-(--brain-ink)">{name}</span>
+        <span className="text-sm font-semibold">{name}</span>
         <span className="text-xs font-normal text-(--brain-ink)/75">{about}</span>
       </span>
-      {isChosen && <CheckOutlined className="text-(--brain-ink)" />}
+      {isChosen && <CheckOutlined />}
     </Button>
   );
 }
