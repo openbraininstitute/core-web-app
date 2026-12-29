@@ -19,6 +19,8 @@ export const JobOutcome = {
   Failed: 'failed',
 } as const;
 
+export type TJobOutcome = (typeof JobOutcome)[keyof typeof JobOutcome];
+
 export type TJobLookup =
   | { outcome: typeof JobOutcome.Found; job: TLaunchSystemJob }
   | { outcome: typeof JobOutcome.InvalidId }
