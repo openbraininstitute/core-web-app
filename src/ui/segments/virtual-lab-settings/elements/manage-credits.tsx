@@ -316,7 +316,7 @@ export function TransferCredits({
     [projects, selectedProjectId]
   );
 
-  const { mutateAsync: transferCreditsAsync, isPending } = useMutation({
+  const { mutate, isPending } = useMutation({
     mutationKey: [
       {
         key: 'transfer-credits',
@@ -325,7 +325,6 @@ export function TransferCredits({
         direction: isLabToProject ? 'vlab->proj' : 'proj->vlab',
       },
     ],
-    retry: 1,
     mutationFn: () =>
       transferCredits({
         virtualLabId,
@@ -333,13 +332,7 @@ export function TransferCredits({
         amount: Number(amount),
         direction: isLabToProject ? 'vlab->proj' : 'proj->vlab',
       }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: keyBuilder.accounting({ virtualLabId }) });
-      if (selectedProjectId) {
-        await queryClient.invalidateQueries({
-          queryKey: keyBuilder.wallet({ virtualLabId, projectId: selectedProjectId }),
-        });
-      }
+    onSuccess: () => {
       notify.success({
         message: <span className="text-primary-9 text-lg font-bold">Credits transfer</span>,
         description: (
@@ -384,6 +377,14 @@ export function TransferCredits({
         placement: 'topRight',
         key: 'transfer-credits-error',
       });
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: keyBuilder.accounting({ virtualLabId }) });
+      if (selectedProjectId) {
+        await queryClient.invalidateQueries({
+          queryKey: keyBuilder.wallet({ virtualLabId, projectId: selectedProjectId }),
+        });
+      }
     },
   });
 
@@ -656,7 +657,7 @@ export function TransferCredits({
                   'bg-primary-9 text-white group-hover:bg-primary-8 group-disabled:bg-neutral-2! group-disabled:text-neutral-4! [&_svg]:size-5!',
               }}
               disabled={isPending || !Number(amount)}
-              onClick={() => transferCreditsAsync()}
+              onClick={() => mutate()}
               iconPosition="end"
             />
           </div>
