@@ -4,14 +4,19 @@ import { AssetLabel } from '@/api/entitycore/types/shared/global';
 import { ASSET_BASE_PATH } from '@/features/entity-download/constants';
 import { Metadata } from '@/features/entity-download/metadata';
 import {
-  createAssetFileEntry,
   createTemplateFileEntry,
   getMetadataCsvEntryBase,
+  tryAssetEntry,
 } from '@/features/entity-download/utils';
 
 import type { WorkspaceContext } from '@/types/common';
 
-export async function* getIonChannelModelFiles(entityIds: string[], ctx?: WorkspaceContext) {
+export async function* getIonChannelModelFiles(
+  entityIds: string[],
+  ctx?: WorkspaceContext,
+  signal?: AbortSignal,
+  failed: string[] = []
+) {
   const metadata = new Metadata<Record<string, unknown>>();
 
   try {
@@ -19,6 +24,8 @@ export async function* getIonChannelModelFiles(entityIds: string[], ctx?: Worksp
   } catch {}
 
   for (const entityId of entityIds) {
+    if (signal?.aborted) return;
+
     const icm = await getIonChannelModel({
       id: entityId,
       context: ctx,
@@ -36,15 +43,8 @@ export async function* getIonChannelModelFiles(entityIds: string[], ctx?: Worksp
 
     const configAsset = icm.assets.find((asset) => asset.label === AssetLabel.neuron_mechanisms);
     if (configAsset) {
-      try {
-        const path = `${dataPath}/${configAsset.path}`;
-        yield await createAssetFileEntry({
-          entity: icm,
-          asset: configAsset,
-          path,
-          ctx,
-        });
-      } catch {}
+      const path = `${dataPath}/${configAsset.path}`;
+      yield* tryAssetEntry({ entity: icm, asset: configAsset, path, ctx, signal }, failed);
     }
   }
 

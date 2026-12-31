@@ -3,15 +3,20 @@ import { EntityTypeDict } from '@/api/entitycore/types';
 import { ASSET_BASE_PATH } from '@/features/entity-download/constants';
 import { Metadata } from '@/features/entity-download/metadata';
 import {
-  createAssetFileEntry,
   createTemplateFileEntry,
   getMetadataCsvEntryBase,
+  tryAssetEntry,
 } from '@/features/entity-download/utils';
 
 import type { EmodelJsonMetadata } from '@/features/entity-download/types';
 import type { WorkspaceContext } from '@/types/common';
 
-export async function* getEmodelFiles(entityIds: string[], ctx?: WorkspaceContext) {
+export async function* getEmodelFiles(
+  entityIds: string[],
+  ctx?: WorkspaceContext,
+  signal?: AbortSignal,
+  failed: string[] = []
+) {
   const metadata = new Metadata<EmodelJsonMetadata>();
 
   try {
@@ -19,6 +24,8 @@ export async function* getEmodelFiles(entityIds: string[], ctx?: WorkspaceContex
   } catch {}
 
   for (const entityId of entityIds) {
+    if (signal?.aborted) return;
+
     const emodel = await getEModel({
       id: entityId,
       context: ctx,
@@ -37,15 +44,8 @@ export async function* getEmodelFiles(entityIds: string[], ctx?: WorkspaceContex
     // HOC file
     const hocFileAsset = emodel.assets.find((asset) => asset.label === 'neuron_hoc');
     if (hocFileAsset) {
-      try {
-        const path = `${dataPath}/${hocFileAsset.label}/${hocFileAsset.path}`;
-        yield await createAssetFileEntry({
-          entity: emodel,
-          asset: hocFileAsset,
-          path,
-          ctx,
-        });
-      } catch {}
+      const path = `${dataPath}/${hocFileAsset.label}/${hocFileAsset.path}`;
+      yield* tryAssetEntry({ entity: emodel, asset: hocFileAsset, path, ctx, signal }, failed);
     }
 
     // Emodel optimization output
@@ -53,15 +53,11 @@ export async function* getEmodelFiles(entityIds: string[], ctx?: WorkspaceContex
       (asset) => asset.label === 'emodel_optimization_output'
     );
     if (emodelOptOutputAsset) {
-      try {
-        const path = `${dataPath}/${emodelOptOutputAsset.label}/${emodelOptOutputAsset.path}`;
-        yield await createAssetFileEntry({
-          entity: emodel,
-          asset: emodelOptOutputAsset,
-          path,
-          ctx,
-        });
-      } catch {}
+      const path = `${dataPath}/${emodelOptOutputAsset.label}/${emodelOptOutputAsset.path}`;
+      yield* tryAssetEntry(
+        { entity: emodel, asset: emodelOptOutputAsset, path, ctx, signal },
+        failed
+      );
     }
 
     // Morphologies
@@ -74,14 +70,7 @@ export async function* getEmodelFiles(entityIds: string[], ctx?: WorkspaceContex
 
     for await (const asset of morphAssets) {
       const path = `${dataPath}/${asset.label}/${asset.path}`;
-      try {
-        yield await createAssetFileEntry({
-          entity: exemplarMorphology,
-          asset,
-          path,
-          ctx,
-        });
-      } catch {}
+      yield* tryAssetEntry({ entity: exemplarMorphology, asset, path, ctx, signal }, failed);
     }
 
     // MOD files
@@ -89,14 +78,7 @@ export async function* getEmodelFiles(entityIds: string[], ctx?: WorkspaceContex
       const modAsset = icEntity.assets.find((asset) => asset.label === 'neuron_mechanisms');
       if (modAsset) {
         const path = `${dataPath}/${modAsset.label}/${modAsset.path}`;
-        try {
-          yield await createAssetFileEntry({
-            entity: icEntity,
-            asset: modAsset,
-            path,
-            ctx,
-          });
-        } catch {}
+        yield* tryAssetEntry({ entity: icEntity, asset: modAsset, path, ctx, signal }, failed);
       }
     }
   }

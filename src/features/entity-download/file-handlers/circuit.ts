@@ -3,14 +3,19 @@ import { EntityTypeDict } from '@/api/entitycore/types';
 import { ASSET_BASE_PATH } from '@/features/entity-download/constants';
 import { Metadata } from '@/features/entity-download/metadata';
 import {
-  createAssetFileEntry,
   createTemplateFileEntry,
   getMetadataCsvEntryBase,
+  tryAssetEntry,
 } from '@/features/entity-download/utils';
 
 import type { WorkspaceContext } from '@/types/common';
 
-export async function* getCircuitFiles(entityIds: string[], ctx?: WorkspaceContext) {
+export async function* getCircuitFiles(
+  entityIds: string[],
+  ctx?: WorkspaceContext,
+  signal?: AbortSignal,
+  failed: string[] = []
+) {
   const metadata = new Metadata<Record<string, unknown>>();
 
   try {
@@ -18,6 +23,8 @@ export async function* getCircuitFiles(entityIds: string[], ctx?: WorkspaceConte
   } catch {}
 
   for (const entityId of entityIds) {
+    if (signal?.aborted) return;
+
     const circuit = await getCircuit({
       id: entityId,
       context: ctx,
@@ -39,15 +46,8 @@ export async function* getCircuitFiles(entityIds: string[], ctx?: WorkspaceConte
       const configAsset = circuit.assets.find((asset) => asset.label === assLabel);
 
       if (configAsset) {
-        try {
-          const path = `${dataPath}/${configAsset.path}`;
-          yield await createAssetFileEntry({
-            entity: circuit,
-            asset: configAsset,
-            path,
-            ctx,
-          });
-        } catch {}
+        const path = `${dataPath}/${configAsset.path}`;
+        yield* tryAssetEntry({ entity: circuit, asset: configAsset, path, ctx, signal }, failed);
       }
     }
   }

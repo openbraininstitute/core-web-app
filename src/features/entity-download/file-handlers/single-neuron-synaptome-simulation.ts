@@ -3,16 +3,18 @@ import { EntityTypeDict } from '@/api/entitycore/types';
 import { ASSET_BASE_PATH } from '@/features/entity-download/constants';
 import { Metadata } from '@/features/entity-download/metadata';
 import {
-  createAssetFileEntry,
   createTemplateFileEntry,
   getMetadataCsvEntryBase,
+  tryAssetEntry,
 } from '@/features/entity-download/utils';
 
 import type { WorkspaceContext } from '@/types/common';
 
 export async function* getSingleNeuronSynaptomeSimulationFiles(
   entityIds: string[],
-  ctx?: WorkspaceContext
+  ctx?: WorkspaceContext,
+  signal?: AbortSignal,
+  failed: string[] = []
 ) {
   const metadata = new Metadata<Record<string, unknown>>();
 
@@ -21,6 +23,8 @@ export async function* getSingleNeuronSynaptomeSimulationFiles(
   } catch {}
 
   for (const entityId of entityIds) {
+    if (signal?.aborted) return;
+
     const singleNeuronSimulation = await getSingleNeuronSynaptomeSimulation({
       id: entityId,
       context: ctx,
@@ -40,15 +44,11 @@ export async function* getSingleNeuronSynaptomeSimulationFiles(
       (asset) => asset.label === 'single_neuron_synaptome_simulation_data'
     );
     if (configAsset) {
-      try {
-        const path = `${dataPath}/${configAsset.path}`;
-        yield await createAssetFileEntry({
-          entity: singleNeuronSimulation,
-          asset: configAsset,
-          path,
-          ctx,
-        });
-      } catch {}
+      const path = `${dataPath}/${configAsset.path}`;
+      yield* tryAssetEntry(
+        { entity: singleNeuronSimulation, asset: configAsset, path, ctx, signal },
+        failed
+      );
     }
   }
 

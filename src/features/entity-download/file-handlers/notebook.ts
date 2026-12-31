@@ -3,15 +3,20 @@ import { EntityTypeDict } from '@/api/entitycore/types';
 import { ASSET_BASE_PATH } from '@/features/entity-download/constants';
 import { Metadata } from '@/features/entity-download/metadata';
 import {
-  createAssetFileEntry,
   createTemplateFileEntry,
   getMetadataCsvEntryBase,
+  tryAssetEntry,
 } from '@/features/entity-download/utils';
 
 import type { NotebookJsonMetadata } from '@/features/entity-download/types';
 import type { WorkspaceContext } from '@/types/common';
 
-export async function* getNotebookFiles(entityIds: string[], ctx?: WorkspaceContext) {
+export async function* getNotebookFiles(
+  entityIds: string[],
+  ctx?: WorkspaceContext,
+  signal?: AbortSignal,
+  failed: string[] = []
+) {
   const metadata = new Metadata<NotebookJsonMetadata>();
 
   try {
@@ -19,6 +24,8 @@ export async function* getNotebookFiles(entityIds: string[], ctx?: WorkspaceCont
   } catch {}
 
   for (const entityId of entityIds) {
+    if (signal?.aborted) return;
+
     const notebook = await getAnalysisNotebookTemplate({
       id: entityId,
       context: ctx,
@@ -36,14 +43,7 @@ export async function* getNotebookFiles(entityIds: string[], ctx?: WorkspaceCont
 
     for await (const asset of notebook.assets) {
       const path = `${dataPath}/${asset.path}`;
-      try {
-        yield await createAssetFileEntry({
-          entity: notebook,
-          asset,
-          path,
-          ctx,
-        });
-      } catch {}
+      yield* tryAssetEntry({ entity: notebook, asset, path, ctx, signal }, failed);
     }
   }
 

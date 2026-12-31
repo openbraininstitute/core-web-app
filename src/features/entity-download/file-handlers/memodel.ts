@@ -3,15 +3,20 @@ import { EntityTypeDict } from '@/api/entitycore/types';
 import { ASSET_BASE_PATH } from '@/features/entity-download/constants';
 import { Metadata } from '@/features/entity-download/metadata';
 import {
-  createAssetFileEntry,
   createTemplateFileEntry,
   getMetadataCsvEntryBase,
+  tryAssetEntry,
 } from '@/features/entity-download/utils';
 
 import type { MemodelJsonMetadata } from '@/features/entity-download/types';
 import type { WorkspaceContext } from '@/types/common';
 
-export async function* getMEmodelFiles(entityIds: string[], ctx?: WorkspaceContext) {
+export async function* getMEmodelFiles(
+  entityIds: string[],
+  ctx?: WorkspaceContext,
+  signal?: AbortSignal,
+  failed: string[] = []
+) {
   const metadata = new Metadata<MemodelJsonMetadata>();
 
   try {
@@ -19,6 +24,8 @@ export async function* getMEmodelFiles(entityIds: string[], ctx?: WorkspaceConte
   } catch {}
 
   for (const entityId of entityIds) {
+    if (signal?.aborted) return;
+
     const memodel = await getMEModel({
       id: entityId,
       context: ctx,
@@ -42,15 +49,8 @@ export async function* getMEmodelFiles(entityIds: string[], ctx?: WorkspaceConte
     // HOC file
     const hocFileAsset = emodel.assets.find((asset) => asset.label === 'neuron_hoc');
     if (hocFileAsset) {
-      try {
-        const path = `${dataPath}/${hocFileAsset.label}/${hocFileAsset.path}`;
-        yield await createAssetFileEntry({
-          entity: emodel,
-          asset: hocFileAsset,
-          path,
-          ctx,
-        });
-      } catch {}
+      const path = `${dataPath}/${hocFileAsset.label}/${hocFileAsset.path}`;
+      yield* tryAssetEntry({ entity: emodel, asset: hocFileAsset, path, ctx, signal }, failed);
     }
 
     // Morphologies
@@ -63,14 +63,7 @@ export async function* getMEmodelFiles(entityIds: string[], ctx?: WorkspaceConte
 
     for await (const asset of morphAssets) {
       const path = `${dataPath}/${asset.label}/${asset.path}`;
-      try {
-        yield await createAssetFileEntry({
-          entity: morphology,
-          asset,
-          path,
-          ctx,
-        });
-      } catch {}
+      yield* tryAssetEntry({ entity: morphology, asset, path, ctx, signal }, failed);
     }
 
     // MOD files
@@ -78,14 +71,7 @@ export async function* getMEmodelFiles(entityIds: string[], ctx?: WorkspaceConte
       const asset = icEntity.assets.find((a) => a.label === 'neuron_mechanisms');
       if (asset) {
         const path = `${dataPath}/${asset.label}/${asset.path}`;
-        try {
-          yield await createAssetFileEntry({
-            entity: icEntity,
-            asset,
-            path,
-            ctx,
-          });
-        } catch {}
+        yield* tryAssetEntry({ entity: icEntity, asset, path, ctx, signal }, failed);
       }
     }
   }
