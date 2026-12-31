@@ -48,7 +48,7 @@ export function useFullRawHierarchy({
   const { data: circuitHierarchy, isLoading: isLoadingFullHierarchy } = useQuery({
     queryKey: keyBuilder.fullCircuitHierarchy({ virtualLabId, projectId }),
     queryFn: async () => {
-      const hierarchyByDerivationData = await queryClient.ensureQueryData<HierarchyTreeResponse>({
+      const hierarchyByDerivationData = await queryClient.fetchQuery<HierarchyTreeResponse>({
         queryKey: keyBuilder.circuitsByDerivationTree({
           virtualLabId,
           projectId,
@@ -59,13 +59,14 @@ export function useFullRawHierarchy({
             context: { virtualLabId, projectId },
             derivation_type: DerivationTypeDictionary.CircuitExtraction,
           }),
+        staleTime: Infinity,
       });
       const IDs = getAllCircuitIds(hierarchyByDerivationData);
       const chunks = chunk(IDs, 30);
       const result = await pMap(
         chunks,
         (chunkIDs) =>
-          queryClient.ensureQueryData<EntityCoreResponse<ICircuit>>({
+          queryClient.fetchQuery<EntityCoreResponse<ICircuit>>({
             queryKey: keyBuilder.manyCircuits({
               page: 1,
               page_size: DEFAULT_PAGE_SIZE,
@@ -91,6 +92,7 @@ export function useFullRawHierarchy({
                   ...circuitScaleFilter,
                 },
               }),
+            staleTime: Infinity,
           }),
         { concurrency: 5 }
       );
