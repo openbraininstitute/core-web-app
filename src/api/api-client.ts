@@ -4,7 +4,6 @@ import omitBy from 'es-toolkit/compat/omitBy';
 import {
   CacheState,
   checkCache,
-  clearCache,
   scheduleRevalidation,
   shouldUseCache,
   storeInCache,
@@ -16,26 +15,6 @@ import { compactRecord } from '@/utils/dictionary';
 import { log } from '@/utils/logger';
 
 import type { CacheConfiguration } from '@/api/cache-storage';
-
-const BackoffType = {
-  Exponential: 'exponential',
-  Custom: 'custom',
-} as const;
-type TBackoffType = (typeof BackoffType)[keyof typeof BackoffType];
-
-type BackoffStrategy = {
-  type: TBackoffType;
-  delay: number;
-  fn?: (attempt: number) => number;
-};
-
-type RequestConfiguration = {
-  timeout?: number;
-  attempts?: number;
-  backoff?: BackoffStrategy;
-  retryOnError?: boolean;
-  retryOnException?: boolean;
-};
 
 type RequestOptions = {
   headers?: Record<string, string | undefined>;
@@ -60,50 +39,16 @@ type RequestOptions = {
 type ApiClientOptions = {
   rootUri: string;
   token?: string;
-  headers?: Record<string, string>;
-  config?: RequestConfiguration;
-  cache?: CacheConfiguration;
-};
-
-export type ErrorCause<T extends Record<string, any>> = {
-  status: number;
-  message: string;
-  data: T;
 };
 
 class ApiClient {
   private _rootUrl: string;
 
-  private _headers: Record<string, string>;
-
   private _token?: string;
 
-  private _attempts?: number;
-
-  private _backoff?: BackoffStrategy;
-
-  private _retryOnError?: boolean;
-
-  private _retryOnException?: boolean;
-
-  private _cacheConfig?: CacheConfiguration;
-
-  private requestInterceptors: ((request: Request) => Promise<Request>)[] = [];
-
-  private responseInterceptors: ((response: Response) => Promise<Response>)[] = [];
-
-  constructor({ rootUri: rootUrl, token, headers = {}, config = {}, cache }: ApiClientOptions) {
+  constructor({ rootUri: rootUrl, token }: ApiClientOptions) {
     this._rootUrl = rootUrl;
-    this._headers = headers ?? {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    };
     this._token = token;
-    this._attempts = config.attempts;
-    this._backoff = config.backoff;
-    this._retryOnError = config.retryOnError;
-    this._retryOnException = config.retryOnException;
-    this._cacheConfig = cache;
   }
 
   private async decodeResponse<T>(response: Response, asRawResponse?: boolean): Promise<T> {
@@ -131,10 +76,9 @@ class ApiClient {
     urlString: string,
     options: RequestOptions
   ): Promise<Response> {
-    let request = new Request(urlString, {
+    const request = new Request(urlString, {
       method,
       headers: compactRecord({
-        ...this._headers,
         ...(this._token ? { Authorization: `Bearer ${this._token}` } : {}),
         ...options.headers,
       }),
@@ -157,17 +101,7 @@ class ApiClient {
       next: options.next,
     });
 
-    for (const interceptor of this.requestInterceptors) {
-      request = await interceptor(request);
-    }
-
-    let response = await fetch(request);
-
-    for (const interceptor of this.responseInterceptors) {
-      response = await interceptor(response);
-    }
-
-    return response;
+    return fetch(request);
   }
 
   /**
@@ -177,20 +111,15 @@ class ApiClient {
    * @param {string} method - http method (GET, POST, etc.)
    * @param {string} endpoint -  endpoint to send the request to
    * @param {RequestOptions} [options] - options for the request
-   * @param {RequestConfiguration & { cache?: CacheConfiguration }} [config] - configuration for the request including cache options
-   * @param {() => void} [onAbort] - callback function to execute if the request is aborted
+   * @param {{ cache?: CacheConfiguration; asRawResponse?: boolean }} [config] - cache options, and whether to return the response undecoded
    * @returns {Promise<T>} a promise that resolves to the response data
    */
   private async _request<T>(
     method: string,
     endpoint: string,
     options: RequestOptions = {},
-    config: RequestConfiguration & { cache?: CacheConfiguration; asRawResponse?: boolean } = {},
-    onAbort?: () => void
+    config: { cache?: CacheConfiguration; asRawResponse?: boolean } = {}
   ): Promise<T> {
-    let attempt = 0;
-    const maxAttempts = config.attempts ?? this._attempts ?? 1;
-
     const url = new URL(`${this._rootUrl}${endpoint}`);
 
     Object.entries(omitBy(options.queryParams, isNil) || {}).forEach(([key, value]) => {
@@ -205,7 +134,7 @@ class ApiClient {
 
     const urlString = url.toString();
 
-    const requestCacheConfig = config.cache ?? this._cacheConfig;
+    const requestCacheConfig = config.cache;
     const useCache =
       method.toLowerCase() === 'get' &&
       shouldUseCache(urlString, requestCacheConfig) &&
@@ -229,113 +158,49 @@ class ApiClient {
       }
     }
 
-    const runRequest = async (): Promise<T> => {
-      attempt++;
-      const response = await this.executeNetworkRequest(method, urlString, options);
+    const response = await this.executeNetworkRequest(method, urlString, options);
 
-      if (!response.ok && (config.retryOnError ?? this._retryOnError) && attempt < maxAttempts) {
-        const delay = this.calculateBackoff(attempt, config.backoff ?? this._backoff);
-        log('log', 'Retrying request in', delay, 'ms');
-        await new Promise((resolve) => {
-          setTimeout(resolve, delay);
-        });
-        return runRequest();
-      }
-
-      if (useCache && response.ok && requestCacheConfig) {
-        await storeInCache(urlString, response, requestCacheConfig);
-      }
-
-      const responseData = await this.decodeResponse<T>(response, config.asRawResponse);
-
-      if (!response.ok) {
-        if ((config.retryOnError ?? this._retryOnError) && attempt < maxAttempts) {
-          const delay = this.calculateBackoff(attempt, config.backoff ?? this._backoff);
-
-          await new Promise((resolve) => {
-            setTimeout(resolve, delay);
-          });
-          return runRequest();
-        }
-        log('error', 'Request failed', {
-          url: urlString,
-          status: response.status,
-          message: (responseData as any).message || `Request failed with status ${response.status}`,
-          data: responseData,
-        });
-        throw await parseApiError(urlString, response.status, responseData);
-      }
-
-      return responseData;
-    };
-
-    try {
-      return runRequest();
-    } catch (error: any) {
-      if (error.name === 'AbortError') {
-        onAbort?.();
-        throw new Error(`Request was aborted`);
-      }
-      if ((config.retryOnException ?? this._retryOnException) && attempt < maxAttempts) {
-        const delay = this.calculateBackoff(attempt, config.backoff ?? this._backoff);
-        await new Promise((resolve) => {
-          setTimeout(resolve, delay);
-        });
-        return this._request<T>(method, endpoint, options, { ...config, attempts: attempt + 1 });
-      }
-      throw error;
+    if (useCache && response.ok && requestCacheConfig) {
+      await storeInCache(urlString, response, requestCacheConfig);
     }
-  }
 
-  /**
-   * calculates the backoff delay based on the attempt number and strategy.
-   *
-   * @param {number} attempt - The current attempt number
-   * @param {BackoffStrategy} [backoff] - The backoff strategy
-   * @returns {number} The calculated delay in milliseconds
-   */
-  private calculateBackoff(attempt: number, backoff?: BackoffStrategy): number {
-    if (!backoff) return 0;
-    if (backoff.type === BackoffType.Custom && backoff.fn) {
-      return backoff.fn(attempt);
+    const responseData = await this.decodeResponse<T>(response, config.asRawResponse);
+
+    if (!response.ok) {
+      log('error', 'Request failed', {
+        url: urlString,
+        status: response.status,
+        message: (responseData as any).message || `Request failed with status ${response.status}`,
+        data: responseData,
+      });
+      throw await parseApiError(urlString, response.status, responseData);
     }
-    return backoff.type === BackoffType.Exponential
-      ? backoff.delay * 2 ** (attempt - 1)
-      : backoff.delay;
-  }
 
-  async clearCache(url?: string): Promise<boolean> {
-    if (!this._cacheConfig) return false;
-    const fullUrl = url ? new URL(url, this._rootUrl).toString() : undefined;
-    return clearCache(this._cacheConfig, fullUrl);
+    return responseData;
   }
 
   get<T>(
     endpoint: string,
     options?: RequestOptions,
-    config?: RequestConfiguration & { cache?: CacheConfiguration; asRawResponse?: boolean }
+    config?: { cache?: CacheConfiguration; asRawResponse?: boolean }
   ) {
     return this._request<T>('get', endpoint, options, config);
   }
 
-  post<T>(
-    endpoint: string,
-    options?: RequestOptions,
-    config?: RequestConfiguration & { asRawResponse?: boolean }
-  ) {
+  post<T>(endpoint: string, options?: RequestOptions, config?: { asRawResponse?: boolean }) {
     return this._request<T>('post', endpoint, options, config);
   }
 
-  put<T>(endpoint: string, options?: RequestOptions, config?: RequestConfiguration) {
-    return this._request<T>('put', endpoint, options, config);
+  put<T>(endpoint: string, options?: RequestOptions) {
+    return this._request<T>('put', endpoint, options);
   }
 
-  patch<T>(endpoint: string, options?: RequestOptions, config?: RequestConfiguration) {
-    return this._request<T>('PATCH', endpoint, options, config);
+  patch<T>(endpoint: string, options?: RequestOptions) {
+    return this._request<T>('PATCH', endpoint, options);
   }
 
-  delete<T>(endpoint: string, options?: RequestOptions, config?: RequestConfiguration) {
-    return this._request<T>('delete', endpoint, options, config);
+  delete<T>(endpoint: string, options?: RequestOptions) {
+    return this._request<T>('delete', endpoint, options);
   }
 }
 
@@ -343,17 +208,13 @@ class ApiClient {
  * creates an authenticated API client.
  *
  * @param {string} rootUri - the root url for the api client
- * @param {CacheConfiguration} [cacheConfig] - optional cache configuration
  * @returns {Promise<ApiClient>} a promise that resolves to an instance of ApiClient
  */
-export async function authApiClient(rootUri: string, cacheConfig?: CacheConfiguration) {
+export async function authApiClient(rootUri: string) {
   const session = await getSession();
 
   return new ApiClient({
     rootUri,
     token: session?.accessToken,
-    cache: cacheConfig,
   });
 }
-
-export default authApiClient;

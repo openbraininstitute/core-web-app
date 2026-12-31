@@ -207,7 +207,6 @@ export async function openAsset({
         id: assetId,
         assetPath,
         asRawResponse: true,
-        retryOnError: false,
         signal,
       });
       if (!response.body) throw new Error('Response body is null');

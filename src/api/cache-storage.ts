@@ -154,22 +154,3 @@ export function scheduleRevalidation(
 
   inflightRevalidations.set(url, task);
 }
-
-export async function clearCache(cacheConfig: CacheConfiguration, url?: string): Promise<boolean> {
-  if (!cacheConfig.enabled || typeof caches === 'undefined') {
-    return false;
-  }
-
-  try {
-    if (url) {
-      const cache = await caches.open(cacheConfig.cacheName);
-      await cache.delete(url);
-    } else {
-      await caches.delete(cacheConfig.cacheName);
-    }
-    return true;
-  } catch (e) {
-    log('error', 'Failed to clear cache:', e);
-    return false;
-  }
-}

@@ -121,7 +121,6 @@ export async function downloadAsset(params: {
   assetPath?: string;
   id: string;
   asRawResponse: true;
-  retryOnError?: boolean;
   signal?: AbortSignal;
   cache?: CacheConfiguration;
 }): Promise<Response>;
@@ -133,7 +132,6 @@ export async function downloadAsset<T>(params: {
   assetPath?: string;
   id: string;
   asRawResponse?: false;
-  retryOnError?: boolean;
   signal?: AbortSignal;
   cache?: CacheConfiguration;
 }): Promise<T>;
@@ -153,7 +151,6 @@ export async function downloadAsset<T>({
   entityId,
   id,
   asRawResponse = false,
-  retryOnError = false,
   assetPath = '',
   signal,
   cache,
@@ -164,7 +161,6 @@ export async function downloadAsset<T>({
   assetPath?: string;
   id: string;
   asRawResponse?: boolean;
-  retryOnError?: boolean;
   signal?: AbortSignal;
   cache?: CacheConfiguration;
 }): Promise<T | Response> {
@@ -176,7 +172,7 @@ export async function downloadAsset<T>({
       queryParams: compactRecord({ asset_path: assetPath }),
       signal,
     },
-    { asRawResponse, retryOnError, cache }
+    { asRawResponse, cache }
   );
 }
 
@@ -225,12 +221,7 @@ export async function createJsonAsset({
 
   const api = await entityCoreApi();
   return await api.post<IAsset>(entityAssetsPath(entityType, entityId), {
-    headers: {
-      ...getEntityCoreContext(ctx).headers,
-      // This is required due apiClient is using "application/json" as default content-type
-      // the browser should handle auto the multipart-form
-      'Content-Type': undefined,
-    },
+    ...getEntityCoreContext(ctx),
     body: formData,
   });
 }
@@ -249,14 +240,12 @@ export async function listDirectoryOfAssets({
   entityType,
   entityId,
   id,
-  retryOnError = false,
   signal,
 }: {
   ctx?: WorkspaceContext;
   entityType: TEntityTypeDict;
   entityId: string;
   id: string;
-  retryOnError?: boolean;
   signal?: AbortSignal;
 }): Promise<DirectoryListContent> {
   const api = await entityCoreApi();
@@ -269,8 +258,7 @@ export async function listDirectoryOfAssets({
         'content-type': 'application/json',
       },
       signal,
-    },
-    { retryOnError }
+    }
   );
 }
 
@@ -344,12 +332,7 @@ export async function createAsset({
 
   const api = await entityCoreApi();
   return await api.post<IAsset>(`/${kebabCase(entityType)}/${entityId}/assets`, {
-    headers: {
-      ...getEntityCoreContext(ctx).headers,
-      // This is required due apiClient is using "application/json" as default content-type
-      // the browser should handle auto the multipart-form
-      'Content-Type': undefined,
-    },
+    ...getEntityCoreContext(ctx),
     body: formData,
     signal,
   });
