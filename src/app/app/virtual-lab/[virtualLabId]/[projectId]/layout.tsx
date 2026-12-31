@@ -6,6 +6,7 @@ import { activateEnrolment } from '@/api/virtual-lab-svc/queries/course';
 import { getProject } from '@/api/virtual-lab-svc/queries/project';
 import { getUserGroups } from '@/api/virtual-lab-svc/queries/user';
 import { getVirtualLab } from '@/api/virtual-lab-svc/queries/virtual-lab';
+import CourseNotStartedPage from '@/app/app/virtual-lab/[virtualLabId]/[projectId]/course-not-started/page';
 import { config } from '@/config';
 import { PinnedWalkthrough } from '@/features/learn/walkthroughs/components/pinned-walkthrough';
 import { ProjectPageSkeleton } from '@/features/page-skeletons/components/project-page-skeleton';
@@ -67,10 +68,7 @@ async function ProjectGate({ children, params: promisedParams }: Props) {
     const courseId = lab?.course?.id;
 
     if (!startDate || startDate > new Date()) {
-      redirect(
-        `${config.ROOT_ROUTE}/virtual-lab/${virtualLabId}/${projectId}/course-not-started`,
-        RedirectType.replace
-      );
+      return <CourseNotStartedPage params={promisedParams} />;
     }
 
     if (courseId) {
