@@ -63,12 +63,11 @@ export function CostConfirmationModal({
     return itemsWithCosts.slice(start, start + ITEMS_PER_PAGE);
   }, [itemsWithCosts, currentPage]);
 
-  const totalCredits = useMemo(() => {
-    if (!itemsWithCosts) return 0;
-    return itemsWithCosts
-      .filter((item) => checkedIds.has(item.id))
-      .reduce((sum, item) => sum + (item.cost ?? 0), 0);
-  }, [itemsWithCosts, checkedIds]);
+  const checkedItems = itemsWithCosts?.filter((item) => checkedIds.has(item.id)) ?? [];
+  const totalCredits = checkedItems.reduce<number | null>(
+    (sum, { cost }) => (sum === null || cost === null ? null : sum + cost),
+    0
+  );
 
   const checkedCount = checkedIds.size;
 
@@ -91,7 +90,7 @@ export function CostConfirmationModal({
         data-testid="scan-config-cost-confirm"
         className="bg-primary-9 hover:bg-primary-8 cursor-pointer rounded-full px-8 py-2.5 text-lg text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
         onClick={handleConfirm}
-        disabled={checkedCount === 0 || isLoading}
+        disabled={checkedItems.length === 0 || totalCredits === null}
       >
         Confirm
       </button>
@@ -175,7 +174,7 @@ export function CostConfirmationModal({
             <div className="flex items-center justify-between border-t border-neutral-3 pt-4">
               <span className="text-lg font-bold">Total</span>
               <span data-testid="scan-config-cost-total" className="text-lg font-bold">
-                {formatNumber(totalCredits)} credits
+                {totalCredits !== null ? `${formatNumber(totalCredits)} credits` : '-- credits'}
               </span>
             </div>
           </>
