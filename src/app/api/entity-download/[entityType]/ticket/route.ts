@@ -47,7 +47,7 @@ export async function POST(
     const reqData = createTicketSchema.parse(await request.json());
 
     // Store the download information with creation timestamp
-    const ticketId = ticketStore.createTicket({
+    const ticketId = ticketStore.createTicket(session.user.id, {
       kind: TicketKind.EntityBatch,
       entityType,
       virtualLabId: reqData.virtualLabId,

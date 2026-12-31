@@ -32,6 +32,8 @@ export async function GET(request: NextRequest) {
   }
   const { entityType, entityId, virtualLabId, projectId, configAssetId, assetPath } = parsed.data;
 
+  const storageRequest = new AbortController();
+
   try {
     const response = await downloadAsset({
       entityType,
@@ -40,6 +42,7 @@ export async function GET(request: NextRequest) {
       assetPath,
       asRawResponse: true,
       ctx: { virtualLabId, projectId },
+      signal: storageRequest.signal,
     });
 
     if (response.ok) {
@@ -54,5 +57,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     log('error', error);
     return NextResponse.json({ error: 'Failed to process download request' }, { status: 500 });
+  } finally {
+    storageRequest.abort();
   }
 }
