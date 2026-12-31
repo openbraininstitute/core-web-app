@@ -1,9 +1,12 @@
 import { createHash } from 'crypto';
 
 import { captureException } from '@sentry/nextjs';
+import { match } from 'ts-pattern';
 import { z } from 'zod';
 
 import { serverConfig as config } from '@/config/server';
+
+const MemberStatus = { Subscribed: 'subscribed', Pending: 'pending' } as const;
 
 const newsletterFormSchema = z.object({
   email: z.email({ error: 'Please enter a valid email address.' }),
@@ -11,7 +14,7 @@ const newsletterFormSchema = z.object({
     .string({ error: 'Please enter a name.' })
     .min(2, { error: 'Please a correct name' })
     .optional(),
-  tags: z.array(z.string()).optional(),
+  tags: z.array(z.literal('newsletter')).optional(),
 });
 
 const ErrorMessageMap = {
@@ -92,34 +95,39 @@ export async function POST(req: Request) {
     tags = [...tags, ...formValidation.tags];
   }
 
-  const data = {
-    tags,
-    email_address: formValidation.email,
-    status: 'subscribed',
-    merge_fields: {
-      FNAME: formValidation.name,
-    },
-  };
-
   const subscriberHash = createHash('md5')
     .update(formValidation.email.trim().toLowerCase())
     .digest('hex');
   const mailchimpUri = `${url}/${subscriberHash}`;
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `api_key ${config.MAILCHIMP_API_KEY}`,
+  };
 
   try {
-    const response = await fetch(mailchimpUri, {
-      method: 'put',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `api_key ${config.MAILCHIMP_API_KEY}`,
-      },
-      body: JSON.stringify(data),
-    });
+    const lookup = await fetch(`${mailchimpUri}?fields=status`, { headers });
+    const memberStatus = lookup.ok ? ((await lookup.json()) as { status: string }).status : null;
+
+    const data = {
+      tags,
+      email_address: formValidation.email,
+      status_if_new: MemberStatus.Pending,
+      ...match(memberStatus)
+        .with(null, () => ({ merge_fields: { FNAME: formValidation.name } }))
+        .with(MemberStatus.Subscribed, MemberStatus.Pending, () => ({}))
+        .otherwise(() => ({ status: MemberStatus.Pending })),
+    };
+
+    const response =
+      lookup.ok || lookup.status === 404
+        ? await fetch(mailchimpUri, { method: 'put', headers, body: JSON.stringify(data) })
+        : lookup;
 
     if (response.ok) {
       return Response.json(
         {
-          message: 'Awesome! You have successfully subscribed!',
+          message:
+            'Almost done! If you’re not subscribed yet, click the link in the email we sent you.',
         },
         { status: 200 }
       );

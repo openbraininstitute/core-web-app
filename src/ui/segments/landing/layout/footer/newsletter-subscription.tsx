@@ -152,7 +152,7 @@ export default function NewsLetterSubscription({ className }: NewsLetterSubscrip
           />
         </svg>
         <h2 className={classNames(titleClassName, 'text-center leading-snug')}>
-          You’re all set! Some great news will be coming your way soon!
+          Almost done! If you’re not subscribed yet, click the link in the email we sent you.
         </h2>
       </div>
     );
