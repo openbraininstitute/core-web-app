@@ -392,6 +392,16 @@ export function EntityDataGrid({
     controller.resetState();
   }, [controller, isAllSpeciesMode, workspaceSpecies?.hierarchId]);
 
+  const listedRegionId = isAllSpeciesMode || !requireBrainRegion ? undefined : brainRegionId;
+  const prevListedRegionIdRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (listedRegionId === undefined) return;
+    const prevRegionId = prevListedRegionIdRef.current;
+    prevListedRegionIdRef.current = listedRegionId;
+    if (prevRegionId === undefined || prevRegionId === listedRegionId) return;
+    controller.store.dispatch({ type: GridActionType.SetPage, page: 1 });
+  }, [controller, listedRegionId]);
+
   const params = useMemo(() => {
     const brainRegionQuery =
       !isAllSpeciesMode && requireBrainRegion && hasBrainRegion
