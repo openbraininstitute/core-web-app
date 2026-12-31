@@ -3,16 +3,18 @@ import { EntityTypeDict } from '@/api/entitycore/types';
 import { ASSET_BASE_PATH } from '@/features/entity-download/constants';
 import { Metadata } from '@/features/entity-download/metadata';
 import {
-  createAssetFileEntry,
   createTemplateFileEntry,
   getMetadataCsvEntryBase,
+  tryAssetEntry,
 } from '@/features/entity-download/utils';
 
 import type { WorkspaceContext } from '@/types/common';
 
 export async function* getSimulatableExtracellularRecordingArrayFiles(
   entityIds: string[],
-  ctx?: WorkspaceContext
+  ctx?: WorkspaceContext,
+  signal?: AbortSignal,
+  failed: string[] = []
 ) {
   const metadata = new Metadata<Record<string, unknown>>();
 
@@ -23,6 +25,8 @@ export async function* getSimulatableExtracellularRecordingArrayFiles(
   }
 
   for (const entityId of entityIds) {
+    if (signal?.aborted) return;
+
     const recordingArray = await getSimulatableExtracellularRecordingArray({
       id: entityId,
       context: ctx,
@@ -38,16 +42,10 @@ export async function* getSimulatableExtracellularRecordingArrayFiles(
     });
 
     for (const asset of recordingArray.assets) {
-      try {
-        yield await createAssetFileEntry({
-          entity: recordingArray,
-          asset,
-          path: `${dataPath}/${asset.path}`,
-          ctx,
-        });
-      } catch {
-        // skip assets that fail to download
-      }
+      yield* tryAssetEntry(
+        { entity: recordingArray, asset, path: `${dataPath}/${asset.path}`, ctx, signal },
+        failed
+      );
     }
   }
 

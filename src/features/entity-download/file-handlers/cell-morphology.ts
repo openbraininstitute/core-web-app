@@ -3,15 +3,20 @@ import { EntityTypeDict } from '@/api/entitycore/types';
 import { ASSET_BASE_PATH } from '@/features/entity-download/constants';
 import { Metadata } from '@/features/entity-download/metadata';
 import {
-  createAssetFileEntry,
   createTemplateFileEntry,
   getMetadataCsvEntryBase,
+  tryAssetEntry,
 } from '@/features/entity-download/utils';
 
 import type { ReconstructionMorphologyJsonMetadata } from '@/features/entity-download/types';
 import type { WorkspaceContext } from '@/types/common';
 
-export async function* getCellMorphologyFiles(entityIds: string[], ctx?: WorkspaceContext) {
+export async function* getCellMorphologyFiles(
+  entityIds: string[],
+  ctx?: WorkspaceContext,
+  signal?: AbortSignal,
+  failed: string[] = []
+) {
   const metadata = new Metadata<ReconstructionMorphologyJsonMetadata>();
 
   try {
@@ -19,6 +24,8 @@ export async function* getCellMorphologyFiles(entityIds: string[], ctx?: Workspa
   } catch {}
 
   for (const entityId of entityIds) {
+    if (signal?.aborted) return;
+
     const morphology = await getCellMorphology({
       id: entityId,
       context: ctx,
@@ -36,14 +43,7 @@ export async function* getCellMorphologyFiles(entityIds: string[], ctx?: Workspa
 
     for await (const asset of morphology.assets) {
       const path = `${dataPath}/${asset.path}`;
-      try {
-        yield await createAssetFileEntry({
-          entity: morphology,
-          asset,
-          path,
-          ctx,
-        });
-      } catch {}
+      yield* tryAssetEntry({ entity: morphology, asset, path, ctx, signal }, failed);
     }
   }
 

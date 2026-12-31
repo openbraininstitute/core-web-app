@@ -3,9 +3,9 @@ import { EntityTypeDict } from '@/api/entitycore/types';
 import { ASSET_BASE_PATH } from '@/features/entity-download/constants';
 import { Metadata } from '@/features/entity-download/metadata';
 import {
-  createAssetFileEntry,
   createTemplateFileEntry,
   getMetadataCsvEntryBase,
+  tryAssetEntry,
 } from '@/features/entity-download/utils';
 
 import type { ElectricalCellRecordingJsonMetadata } from '@/features/entity-download/types';
@@ -13,7 +13,9 @@ import type { WorkspaceContext } from '@/types/common';
 
 export async function* getElectricalCellRecordingFiles(
   entityIds: string[],
-  ctx?: WorkspaceContext
+  ctx?: WorkspaceContext,
+  signal?: AbortSignal,
+  failed: string[] = []
 ) {
   const metadata = new Metadata<ElectricalCellRecordingJsonMetadata>();
 
@@ -22,6 +24,8 @@ export async function* getElectricalCellRecordingFiles(
   } catch {}
 
   for (const entityId of entityIds) {
+    if (signal?.aborted) return;
+
     const trace = await getElectricalCellRecording({
       id: entityId,
       context: ctx,
@@ -39,9 +43,7 @@ export async function* getElectricalCellRecordingFiles(
 
     for await (const asset of trace.assets) {
       const path = `${dataPath}/${asset.path}`;
-      try {
-        yield await createAssetFileEntry({ entity: trace, asset, path, ctx });
-      } catch {}
+      yield* tryAssetEntry({ entity: trace, asset, path, ctx, signal }, failed);
     }
   }
 

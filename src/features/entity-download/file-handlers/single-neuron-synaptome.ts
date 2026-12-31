@@ -4,15 +4,20 @@ import { EntityTypeDict } from '@/api/entitycore/types';
 import { ASSET_BASE_PATH } from '@/features/entity-download/constants';
 import { Metadata } from '@/features/entity-download/metadata';
 import {
-  createAssetFileEntry,
   createTemplateFileEntry,
   getMetadataCsvEntryBase,
+  tryAssetEntry,
 } from '@/features/entity-download/utils';
 
 import type { SingleNeuronSynaptomeJsonMetadata } from '@/features/entity-download/types';
 import type { WorkspaceContext } from '@/types/common';
 
-export async function* getSingleNeuronSynaptomeFiles(entityIds: string[], ctx?: WorkspaceContext) {
+export async function* getSingleNeuronSynaptomeFiles(
+  entityIds: string[],
+  ctx?: WorkspaceContext,
+  signal?: AbortSignal,
+  failed: string[] = []
+) {
   const metadata = new Metadata<SingleNeuronSynaptomeJsonMetadata>();
 
   try {
@@ -21,6 +26,8 @@ export async function* getSingleNeuronSynaptomeFiles(entityIds: string[], ctx?: 
 
   // TODO: add emodel assets when supported by the API
   for (const entityId of entityIds) {
+    if (signal?.aborted) return;
+
     const singleNeuronSynaptomeModel = await getSingleNeuronSynaptome({
       id: entityId,
       context: ctx,
@@ -44,15 +51,11 @@ export async function* getSingleNeuronSynaptomeFiles(entityIds: string[], ctx?: 
       (asset) => asset.label === 'single_neuron_synaptome_config'
     );
     if (synaptomeConfigAsset) {
-      try {
-        const path = `${dataPath}/${synaptomeConfigAsset.path}`;
-        yield await createAssetFileEntry({
-          entity: singleNeuronSynaptomeModel,
-          asset: synaptomeConfigAsset,
-          path,
-          ctx,
-        });
-      } catch {}
+      const path = `${dataPath}/${synaptomeConfigAsset.path}`;
+      yield* tryAssetEntry(
+        { entity: singleNeuronSynaptomeModel, asset: synaptomeConfigAsset, path, ctx, signal },
+        failed
+      );
     }
 
     const memodel = await getMEModel({
@@ -68,16 +71,9 @@ export async function* getSingleNeuronSynaptomeFiles(entityIds: string[], ctx?: 
     // HOC file
     const hocFileAsset = emodel.assets.find((asset) => asset.label === 'neuron_hoc');
     if (hocFileAsset) {
-      try {
-        const fileName = hocFileAsset.full_path.split('/').at(-1);
-        const path = `${dataPath}/hoc/${fileName}`;
-        yield await createAssetFileEntry({
-          entity: emodel,
-          asset: hocFileAsset,
-          path,
-          ctx,
-        });
-      } catch {}
+      const fileName = hocFileAsset.full_path.split('/').at(-1);
+      const path = `${dataPath}/hoc/${fileName}`;
+      yield* tryAssetEntry({ entity: emodel, asset: hocFileAsset, path, ctx, signal }, failed);
     }
 
     // Morphologies
@@ -90,14 +86,7 @@ export async function* getSingleNeuronSynaptomeFiles(entityIds: string[], ctx?: 
 
     for await (const asset of morphAssets) {
       const path = `${dataPath}/morphology/${asset.path}`;
-      try {
-        yield await createAssetFileEntry({
-          entity: morphology,
-          asset,
-          path,
-          ctx,
-        });
-      } catch {}
+      yield* tryAssetEntry({ entity: morphology, asset, path, ctx, signal }, failed);
     }
 
     // MOD files
@@ -105,14 +94,7 @@ export async function* getSingleNeuronSynaptomeFiles(entityIds: string[], ctx?: 
       const asset = icEntity.assets.find((a) => a.label === 'neuron_mechanisms');
       if (asset) {
         const path = `${dataPath}/mechanisms/${asset.path}`;
-        try {
-          yield await createAssetFileEntry({
-            entity: icEntity,
-            asset,
-            path,
-            ctx,
-          });
-        } catch {}
+        yield* tryAssetEntry({ entity: icEntity, asset, path, ctx, signal }, failed);
       }
     }
   }
