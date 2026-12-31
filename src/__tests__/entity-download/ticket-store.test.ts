@@ -13,7 +13,7 @@ const ticket = {
 
 describe('ticketStore', () => {
   it('keeps no ticket after it is used', () => {
-    const ticketId = ticketStore.createTicket(ticket);
+    const ticketId = ticketStore.createTicket('user', ticket);
     if (!ticketId) throw new Error('ticket store was unexpectedly full');
 
     expect(ticketStore.getTicket(ticketId)).not.toBeNull();
@@ -25,7 +25,7 @@ describe('ticketStore', () => {
   });
 
   it('drops an expired ticket on read, so the map cannot fill with dead entries', () => {
-    const ticketId = ticketStore.createTicket(ticket);
+    const ticketId = ticketStore.createTicket('user', ticket);
     if (!ticketId) throw new Error('ticket store was unexpectedly full');
 
     vi.setSystemTime(Date.now() + 61_000);

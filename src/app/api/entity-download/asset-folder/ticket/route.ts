@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
   try {
     const reqData = createAssetFolderTicketSchema.parse(await request.json());
 
-    const ticketId = ticketStore.createTicket({
+    const ticketId = ticketStore.createTicket(session.user.id, {
       kind: TicketKind.AssetFolder,
       entityType: snakeCase(reqData.entityType) as TEntityTypeDict,
       entityId: reqData.entityId,

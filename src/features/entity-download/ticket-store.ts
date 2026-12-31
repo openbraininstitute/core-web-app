@@ -44,13 +44,15 @@ const TICKET_EXPIRATION_MS = 60 * 1000;
 // Maximum number of tickets to store
 const MAX_TICKETS = 100;
 
+const MAX_TICKETS_PER_USER = 10;
+
 /**
  * A simple in-memory store for download tickets with automatic expiration
  *
  * TODO: Replace with Redis if more than 1 container is used.
  */
 class TicketStore {
-  private tickets: Map<string, DownloadTicket> = new Map();
+  private tickets: Map<string, DownloadTicket & { userId: string }> = new Map();
 
   private cleanupInterval: NodeJS.Timeout;
 
@@ -61,23 +63,21 @@ class TicketStore {
 
   /**
    * Creates a new download ticket
-   * @param ticketId Unique identifier for the ticket
+   * @param userId Id of the user asking for the download
    * @param ticket Ticket data
-   * @returns true if ticket was created, false if store is full
+   * @returns The ticket ID, or null if the store is full or the user has too many unused tickets
    */
-  createTicket(ticket: DownloadTicketRequest): string | null {
-    // Check if we've reached the maximum number of tickets
-    if (this.tickets.size >= MAX_TICKETS) {
-      this.cleanupExpiredTickets();
-      // If still at capacity after cleanup, reject new tickets
-      if (this.tickets.size >= MAX_TICKETS) {
-        return null;
-      }
+  createTicket(userId: string, ticket: DownloadTicketRequest): string | null {
+    this.cleanupExpiredTickets();
+
+    const userTickets = Array.from(this.tickets.values()).filter((t) => t.userId === userId);
+    if (this.tickets.size >= MAX_TICKETS || userTickets.length >= MAX_TICKETS_PER_USER) {
+      return null;
     }
 
     // Generate a unique ticket ID
     const ticketId = randomUUID();
-    const newTicket = { ...ticket, createdAt: Date.now() };
+    const newTicket = { ...ticket, userId, createdAt: Date.now() };
     this.tickets.set(ticketId, newTicket);
 
     return ticketId;
