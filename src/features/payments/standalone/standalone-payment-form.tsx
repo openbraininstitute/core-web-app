@@ -17,6 +17,7 @@ import {
 
 import {
   BillingQuoteRequestFlowDict,
+  type StandalonePaymentResponse,
   type TBillingAddress,
 } from '@/api/virtual-lab-svc/queries/types';
 import { useAppNotification } from '@/components/notification';
@@ -197,8 +198,9 @@ export function StandalonePaymentForm({
       return;
     }
 
+    let payment: StandalonePaymentResponse | null = null;
     try {
-      await createStandalonePayment.mutateAsync(
+      const response = await createStandalonePayment.mutateAsync(
         {
           quote_id: quote.data.quote_id,
           virtual_lab_id: virtualLabId,
@@ -207,32 +209,13 @@ export function StandalonePaymentForm({
           payment_method_id: paymentMethodId,
         },
         {
-          onSuccess: (res) => {
-            successNotify({
-              message: messages.paymentSuccess
-                .replace('$$credits', credits.toString())
-                .replace('$$price', formatMinorCurrency(res.data.amount_total, res.data.currency)),
-              ...notificationConfig,
-            });
+          onSuccess: () => {
             clearCachedPaymentMethodId();
-            const accountingKey = keyBuilder.accounting({ virtualLabId });
-            window.setTimeout(() => {
-              void queryClient.invalidateQueries({
-                queryKey: accountingKey,
-              });
-            }, 1_000);
-          },
-          onSettled: async (_, __, vars) => {
-            if (vars.sync_billing_address_to_profile) {
-              await queryClient.invalidateQueries({
-                queryKey: userKeyBuilder.profile(),
-              });
-            }
+            onCancel();
           },
         }
       );
-      onCancel();
-      setIsPaying(false);
+      payment = response.data;
     } catch (error) {
       const code = get(error, 'cause.code', 'DEFAULT');
       errorNotify({
@@ -240,8 +223,23 @@ export function StandalonePaymentForm({
         description: getBackendPaymentErrorDescription(code, 'standalone'),
         ...notificationConfig,
       });
-      setIsPaying(false);
     }
+
+    setIsPaying(false);
+    if (saveBillingAddressToProfile) {
+      void queryClient.invalidateQueries({ queryKey: userKeyBuilder.profile() });
+    }
+    if (!payment) return;
+
+    successNotify({
+      message: messages.paymentSuccess
+        .replace('$$credits', credits.toString())
+        .replace('$$price', formatMinorCurrency(payment.amount_total, payment.currency)),
+      ...notificationConfig,
+    });
+    window.setTimeout(() => {
+      void queryClient.invalidateQueries({ queryKey: keyBuilder.accounting({ virtualLabId }) });
+    }, 1_000);
   };
 
   return (
