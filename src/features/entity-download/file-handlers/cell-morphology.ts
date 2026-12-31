@@ -26,10 +26,14 @@ export async function* getCellMorphologyFiles(
   for (const entityId of entityIds) {
     if (signal?.aborted) return;
 
-    const morphology = await getCellMorphology({
-      id: entityId,
-      context: ctx,
-    });
+    let morphology: Awaited<ReturnType<typeof getCellMorphology>>;
+    try {
+      morphology = await getCellMorphology({ id: entityId, context: ctx });
+    } catch {
+      if (signal?.aborted) return;
+      failed.push(`cell morphology ${entityId} (could not be read)`);
+      continue;
+    }
 
     const idx = metadata.entriesCount;
 

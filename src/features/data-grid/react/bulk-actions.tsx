@@ -9,7 +9,7 @@ import type { GridController } from '@/features/data-grid/core';
 export interface IBulkActionsRenderArgs<Row> {
   /** ids of the currently selected rows (across pages) */
   selectedIds: string[];
-  /** full selected rows, including rows selected on other pages or scopes */
+  /** the selected rows loaded since the grid mounted; can be fewer than `selectedIds` */
   selectedRows: Row[];
   /** how many rows are selected; the same number the footer shows */
   selectedCount: number;

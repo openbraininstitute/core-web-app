@@ -79,8 +79,22 @@ describe('BulkActions', () => {
 
     expect(renders.at(-1)?.selectedIds).toEqual(['public', 'project']);
     expect(renders.at(-1)?.selectedRows.map((r) => r.id)).toEqual(['public', 'project']);
-    // the badge number can never disagree with the rows the action receives
     expect(renders.at(-1)?.selectedCount).toBe(renders.at(-1)?.selectedRows.length);
+  });
+
+  it('hands out every selected id after a remount, with only the rows loaded since', () => {
+    const controller = makeController();
+    const renders: Array<IBulkActionsRenderArgs<Row>> = [];
+    const push = (args: IBulkActionsRenderArgs<Row>) => renders.push(args);
+
+    const { unmount } = render(
+      renderActions(controller, [row('a'), row('b')], ['a', 'b', 'c'], push)
+    );
+    unmount();
+    render(renderActions(controller, [row('c')], ['a', 'b', 'c'], push));
+
+    expect(renders.at(-1)?.selectedIds).toEqual(['a', 'b', 'c']);
+    expect(renders.at(-1)?.selectedRows.map((r) => r.id)).toEqual(['c']);
   });
 
   it('deselectRows drops only the given ids, leaving the rest of the basket', () => {

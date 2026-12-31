@@ -37,6 +37,7 @@ type TDownloadState = (typeof DownloadStateDict)[keyof typeof DownloadStateDict]
 
 export function EntityDownloadButton<T extends EntityCoreIdentifiable>({
   children,
+  selectedIds,
   selectedRows,
   dataType,
   clearSelectedRows,
@@ -47,6 +48,7 @@ export function EntityDownloadButton<T extends EntityCoreIdentifiable>({
   onDownload,
 }: RenderButtonProps<T> & {
   children?: ReactNode;
+  selectedIds: string[];
   workspace?: WorkspaceContext;
   className?: string;
   /** Render as the grid's expanding pill (icon at rest, label on hover/focus-visible). */
@@ -57,7 +59,7 @@ export function EntityDownloadButton<T extends EntityCoreIdentifiable>({
   const session = useAtomValue(sessionAtom);
   const [downloadState, setDownloadState] = useState<TDownloadState>(DownloadStateDict.idle);
   const notify = useAppNotification();
-  const entityCount = selectedRows.length;
+  const entityCount = selectedIds.length;
   const badgeCount = selectionCount ?? entityCount;
   const isSingular = entityCount === 1;
 
@@ -77,17 +79,12 @@ export function EntityDownloadButton<T extends EntityCoreIdentifiable>({
     const entity_type = entity?.type;
 
     // a multi-selection has no single name to carry, so the archive keeps the type-only name
-    const [onlyRow] = selectedRows.length === 1 ? selectedRows : [];
+    const [onlyRow] = selectedIds.length === 1 ? selectedRows : [];
     const rowName = (onlyRow as { name?: unknown } | undefined)?.name;
     const archiveName = typeof rowName === 'string' ? rowName : undefined;
 
     try {
-      await downloadArchive(
-        entity_type,
-        selectedRows.map((row) => row.id),
-        workspace,
-        archiveName
-      );
+      await downloadArchive(entity_type, selectedIds, workspace, archiveName);
       setDownloadState(DownloadStateDict.success);
       setTimeout(() => {
         setDownloadState(DownloadStateDict.idle);
@@ -98,7 +95,7 @@ export function EntityDownloadButton<T extends EntityCoreIdentifiable>({
       notify.error(downloadFailedNotification(error));
       setTimeout(() => setDownloadState(DownloadStateDict.idle), 2000);
     }
-  }, [selectedRows, dataType, clearSelectedRows, notify.error, workspace]);
+  }, [selectedIds, selectedRows, dataType, clearSelectedRows, notify.error, workspace]);
 
   const getButtonLabel = (): string => {
     return isSingular ? 'Download entity' : 'Download entities';
@@ -175,7 +172,7 @@ export function EntityDownloadButton<T extends EntityCoreIdentifiable>({
 
   if (expanding) {
     // with nothing picked it stays in place, greyed, rather than appearing on a pick
-    const idle = entityCount === 0;
+    const idle = onDownload ? selectedRows.length === 0 : entityCount === 0;
     return (
       <motion.div
         initial={{ opacity: 0, x: -20 }}
