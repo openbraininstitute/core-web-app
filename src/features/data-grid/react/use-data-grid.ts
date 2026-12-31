@@ -1,9 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
-import { buildGridQuery } from '@/features/data-grid/core';
+import { buildGridQuery, GridActionType } from '@/features/data-grid/core';
 
-import type { UseQueryOptions } from '@tanstack/react-query';
+import type { UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
 import type {
   GridController,
   IGridDataSource,
@@ -56,6 +56,20 @@ export interface IUseDataGridResult<Row> {
   fetchStatus: 'fetching' | 'paused' | 'idle';
 }
 
+function useLastPageWhenPastEnd<Row>(
+  controller: GridController<Row>,
+  { page, pageSize }: IGridState,
+  { data, isFetching, isPlaceholderData }: UseQueryResult<IGridPage<Row>, unknown>
+): void {
+  const lastPage = Math.ceil((data?.total ?? 0) / pageSize);
+  const isPastEnd =
+    !isFetching && !isPlaceholderData && !data?.singlePage && lastPage > 0 && page > lastPage;
+  useEffect(() => {
+    if (!isPastEnd) return;
+    controller.store.dispatch({ type: GridActionType.SetPage, page: lastPage });
+  }, [controller, isPastEnd, lastPage]);
+}
+
 /**
  * Bridges the headless store to React (`useSyncExternalStore`) and the data port to
  * React Query, so the controller stays pure. A state change rebuilds the query, which
@@ -91,6 +105,7 @@ export function useDataGrid<Row>(args: IUseDataGridArgs<Row>): IUseDataGridResul
     queryFn: ({ signal }) => dataSource.fetch(query, signal),
     enabled,
   });
+  useLastPageWhenPastEnd(controller, state, result);
 
   // Facets ride their own request so the rows never wait on them, and are keyed WITHOUT
   // page/sort/search: those change what is shown, never which buckets exist, and
