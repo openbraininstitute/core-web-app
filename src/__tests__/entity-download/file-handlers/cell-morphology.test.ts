@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getCellMorphology } from '@/api/entitycore/queries';
 import { EntityTypeDict } from '@/api/entitycore/types';
 import { AssetLabel } from '@/api/entitycore/types/shared/global';
+import ApiError from '@/api/error';
+import { createDownloadStream } from '@/features/entity-download/download-stream';
 import { getCellMorphologyFiles } from '@/features/entity-download/file-handlers/cell-morphology';
 
 import {
@@ -11,6 +13,7 @@ import {
   makeEntityBase,
   mockSuccessfulDownload,
   pathsOf,
+  readArchivePaths,
   readEntryText,
   TEST_USERNAME,
 } from '../fixtures';
@@ -125,5 +128,74 @@ describe('getCellMorphologyFiles', () => {
     const entries = await collectFileEntries(getCellMorphologyFiles(['m1']));
 
     expect(pathsOf(entries)).toEqual(['README.md', 'metadata.json', 'metadata.csv']);
+  });
+
+  describe('when a selected morphology was deleted', () => {
+    beforeEach(() => {
+      vi.mocked(getCellMorphology).mockImplementation(async ({ id }) => {
+        if (id === 'deleted') throw new ApiError('Not found', { status: 404 });
+        return makeEntityBase({
+          id,
+          type: EntityTypeDict.CellMorphology,
+          assets: [makeAsset({ id: `${id}-swc`, path: `${id}.swc`, label: AssetLabel.morphology })],
+        }) as never;
+      });
+    });
+
+    it('reports it and keeps the files and metadata of the others', async () => {
+      const failed: string[] = [];
+      const entries = await collectFileEntries(
+        getCellMorphologyFiles(['m1', 'deleted', 'm3'], undefined, undefined, failed)
+      );
+
+      expect(failed).toEqual(['cell morphology deleted (could not be read)']);
+      expect(pathsOf(entries)).toEqual([
+        'README.md',
+        'data/0/m1.swc',
+        'data/1/m3.swc',
+        'metadata.json',
+        'metadata.csv',
+      ]);
+      expect(JSON.parse(await readEntryText(entries[3]))).toEqual([
+        expect.objectContaining({ id: 'm1', data_path: 'data/0' }),
+        expect.objectContaining({ id: 'm3', data_path: 'data/1' }),
+      ]);
+    });
+
+    it.each([
+      { entityIds: ['m1', 'deleted', 'm3'], files: ['data/0/m1.swc', 'data/1/m3.swc'] },
+      { entityIds: ['deleted'], files: [] },
+    ])('completes the archive of $entityIds', async ({ entityIds, files }) => {
+      const stream = await createDownloadStream({
+        kind: 'entity-batch',
+        entityType: EntityTypeDict.CellMorphology,
+        entityIds,
+      });
+
+      expect(await readArchivePaths(stream)).toEqual([
+        'README.md',
+        ...files,
+        'metadata.json',
+        'metadata.csv',
+        'download-errors.txt',
+      ]);
+    });
+  });
+
+  it('stops and reports nothing when the user cancels while a morphology is read', async () => {
+    const controller = new AbortController();
+    vi.mocked(getCellMorphology).mockImplementation(async () => {
+      controller.abort();
+      throw new Error('Request was aborted');
+    });
+    const failed: string[] = [];
+
+    const entries = await collectFileEntries(
+      getCellMorphologyFiles(['m1', 'm2'], undefined, controller.signal, failed)
+    );
+
+    expect(pathsOf(entries)).toEqual(['README.md']);
+    expect(failed).toEqual([]);
+    expect(getCellMorphology).toHaveBeenCalledTimes(1);
   });
 });

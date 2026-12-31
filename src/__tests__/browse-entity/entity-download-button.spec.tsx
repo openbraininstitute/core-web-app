@@ -33,12 +33,18 @@ function makeRow(id: string, name?: string): EntityCoreIdentifiable {
 
 function renderDownloadButton({
   selectedRows,
+  selectedIds = selectedRows.map((row) => row.id),
   clearSelectedRows = vi.fn(),
   session = { user: { name: 'tester' } } as Session,
+  expanding,
+  onDownload,
 }: {
   selectedRows: EntityCoreIdentifiable[];
+  selectedIds?: string[];
   clearSelectedRows?: () => void;
   session?: Session | null;
+  expanding?: boolean;
+  onDownload?: (rows: EntityCoreIdentifiable[]) => void;
 }) {
   const store = createStore();
   store.set(sessionAtom, session);
@@ -49,10 +55,13 @@ function renderDownloadButton({
     ...render(
       <Provider store={store}>
         <EntityDownloadButton
+          selectedIds={selectedIds}
           selectedRows={selectedRows}
           clearSelectedRows={clearSelectedRows}
           dataType={ExtendedEntitiesTypeDict.CellMorphology}
           workspace={workspace}
+          expanding={expanding}
+          onDownload={onDownload}
         />
       </Provider>
     ),
@@ -130,6 +139,54 @@ describe('EntityDownloadButton (data listing bulk download)', () => {
         'Morph A'
       );
     });
+  });
+
+  it('downloads every selected id when only one of the rows is loaded', async () => {
+    renderDownloadButton({
+      selectedIds: ['m1', 'm2', 'm3'],
+      selectedRows: [makeRow('m1', 'Morph A')],
+    });
+
+    const button = screen.getByTestId('bulk-download-button');
+    expect(button).toHaveAccessibleName('Download entities (3 selected)');
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(downloadArchive).toHaveBeenCalledWith(
+        EntityTypeDict.CellMorphology,
+        ['m1', 'm2', 'm3'],
+        workspace,
+        undefined
+      );
+    });
+  });
+
+  it('stays enabled in the toolbar when none of the selected rows is loaded', async () => {
+    renderDownloadButton({ selectedIds: ['m1'], selectedRows: [], expanding: true });
+
+    const button = screen.getByTestId('bulk-download-button');
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(downloadArchive).toHaveBeenCalledWith(
+        EntityTypeDict.CellMorphology,
+        ['m1'],
+        workspace,
+        undefined
+      );
+    });
+  });
+
+  it('stays disabled when the page takes over the download and the row is not loaded', () => {
+    renderDownloadButton({
+      selectedIds: ['m1'],
+      selectedRows: [],
+      expanding: true,
+      onDownload: vi.fn(),
+    });
+
+    expect(screen.getByTestId('bulk-download-button')).toBeDisabled();
   });
 
   it('disables the button while a download is in progress', async () => {

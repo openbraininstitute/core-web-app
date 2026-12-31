@@ -543,7 +543,13 @@ export function EntityDataGrid({
             // Merged last so a plugin adds without disturbing the shared controls.
             ...extraToolbarSlots,
           }}
-          renderBulkActions={({ selectedRows, selectedCount, clearSelection, deselectRows }) => (
+          renderBulkActions={({
+            selectedIds,
+            selectedRows,
+            selectedCount,
+            clearSelection,
+            deselectRows,
+          }) => (
             // Buttons only: framed, the grid keeps them beside Upload data with a clear icon,
             // otherwise the "N selected" count and Clear live in the footer. Each
             // badge shows what ITS action will touch: Download takes the whole basket, so
@@ -553,6 +559,7 @@ export function EntityDataGrid({
               {allowDownload && (
                 <EntityDownloadButton<EntityCoreIdentifiableNamed>
                   expanding
+                  selectedIds={selectedIds}
                   selectedRows={selectedRows}
                   selectionCount={selectedCount}
                   dataType={dataType}
