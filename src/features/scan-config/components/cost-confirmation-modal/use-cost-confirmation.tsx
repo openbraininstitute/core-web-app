@@ -37,10 +37,11 @@ export function useCostConfirmation({
   const onClose = useCallback(() => setOpen(false), []);
   const handleConfirm = useCallback(
     (ids: string[]) => {
+      if (!open) return;
       setOpen(false);
       onConfirm(ids);
     },
-    [onConfirm]
+    [open, onConfirm]
   );
 
   const modal = taskType ? (
