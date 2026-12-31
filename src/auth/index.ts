@@ -85,10 +85,13 @@ async function upsertRefreshTokenInAuthManager({
 
 /**
  * Takes a token, and returns a new token with updated
- * `accessToken` and `accessTokenExpires`. If an error occurs,
- * returns the old token and an error property
+ * `accessToken` and `accessTokenExpires`. If Keycloak refuses the refresh token,
+ * or the refresh fails after the access token has expired, returns the old token
+ * and an error property. After any other failure returns the old token as it is.
  */
 export async function refreshAccessToken(token: TokenSet) {
+  let isRefused = false;
+
   try {
     const tokenUrl = `${issuer}/protocol/openid-connect/token`;
 
@@ -104,6 +107,8 @@ export async function refreshAccessToken(token: TokenSet) {
         refresh_token: token.refreshToken as string,
       }),
     });
+
+    isRefused = response.status >= 400 && response.status < 500 && response.status !== 429;
 
     const refreshedTokens = await response.json();
 
@@ -124,10 +129,15 @@ export async function refreshAccessToken(token: TokenSet) {
       accessToken: refreshedTokens.access_token,
       accessTokenExpires: Date.now() + refreshedTokens.expires_in * 1000,
       refreshToken: refreshedTokens.refresh_token ?? token.refreshToken, // Fall back to old refresh token
+      error: undefined,
     };
   } catch (error) {
     // TODO: log to Sentry once it's enabled
     log('error', error);
+
+    const isStillValid =
+      typeof token.accessTokenExpires === 'number' && Date.now() < token.accessTokenExpires;
+    if (isStillValid && !isRefused) return token;
 
     return {
       ...token,
