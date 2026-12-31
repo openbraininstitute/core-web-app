@@ -1,9 +1,14 @@
 import { Octokit } from '@octokit/core';
+import { retry } from 'es-toolkit';
 import { type NextRequest, NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 
 import { serverConfig } from '@/config/server';
 import { log } from '@/utils/logger';
+
+const SCREENSHOT_DATA_URL = /^data:image\/(png|jpeg|webp|gif);base64,/;
+const SAVE_ATTEMPTS = 3;
+const SAVE_RETRY_BASE_DELAY_MS = 500;
 
 export async function POST(req: NextRequest) {
   try {
@@ -230,48 +235,35 @@ export async function POST(req: NextRequest) {
         }
 
         try {
-          // Upload to Imgur (free, reliable image hosting)
-          const base64Data = screenshotData.replace(/^data:image\/\w+;base64,/, '');
+          const [prefix, extension] = SCREENSHOT_DATA_URL.exec(screenshotData) ?? [];
+          if (!prefix) throw new Error('Unsupported image format');
 
-          // eslint-disable-next-line no-console
-          log('info', `Uploading screenshot ${i + 1} to Imgur...`);
+          log('info', `Saving screenshot ${i + 1} in the feedback repository...`);
 
-          // Use Imgur's anonymous upload API
-          // Default client ID for anonymous uploads (can be overridden with env var)
-          const imgurClientId = process.env.IMGUR_CLIENT_ID || '546c25a59c58ad7';
-
-          const uploadResponse = await fetch('https://api.imgur.com/3/image', {
-            method: 'POST',
-            headers: {
-              Authorization: `Client-ID ${imgurClientId}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              image: base64Data,
-              type: 'base64',
-            }),
-          });
-
-          if (uploadResponse.ok) {
-            const responseData = (await uploadResponse.json()) as {
-              data?: { link?: string };
-              success?: boolean;
-            };
-
-            if (responseData.success && responseData.data?.link) {
-              const screenshotUrl = responseData.data.link;
-              uploadedScreenshotUrls.push(screenshotUrl);
-              // eslint-disable-next-line no-console
-              log('info', `Screenshot ${i + 1} uploaded successfully:`, screenshotUrl);
-            } else {
-              throw new Error('No URL returned from Imgur');
+          const savedFile = await retry(
+            () =>
+              octokit.request('PUT /repos/{owner}/{repo}/contents/{path}', {
+                owner: 'openbraininstitute',
+                repo: 'feedback',
+                path: `screenshots/${issueNumber}-${i + 1}.${extension}`,
+                message: `Add screenshot ${i + 1} of issue ${issueNumber}`,
+                content: screenshotData.slice(prefix.length),
+              }),
+            {
+              retries: SAVE_ATTEMPTS - 1,
+              delay: (attempt) => (2 ** attempt + Math.random()) * SAVE_RETRY_BASE_DELAY_MS,
+              shouldRetry: (error) => (error as { status?: number }).status === 409,
             }
-          } else {
-            const errorText = await uploadResponse.text();
-            throw new Error(`Imgur upload failed: ${uploadResponse.status} ${errorText}`);
-          }
+          );
+
+          const screenshotUrl = savedFile.data.content?.html_url;
+          if (!screenshotUrl) throw new Error('No URL returned from GitHub');
+
+          uploadedScreenshotUrls.push(screenshotUrl);
+          log('info', `Screenshot ${i + 1} saved successfully:`, screenshotUrl);
         } catch (screenshotError) {
-          log('error', `Failed to upload screenshot ${i + 1}:`, screenshotError);
+          const error = screenshotError as { status?: number; message?: string };
+          log('error', `Failed to upload screenshot ${i + 1}:`, error.status, error.message);
 
           // Add a warning comment to the issue about failed upload
           try {
@@ -279,7 +271,7 @@ export async function POST(req: NextRequest) {
               owner: 'openbraininstitute',
               repo: 'feedback',
               issue_number: issueNumber,
-              body: `⚠️ Screenshot ${i + 1} failed to upload. Error: ${screenshotError instanceof Error ? screenshotError.message : 'Unknown error'}`,
+              body: `⚠️ Screenshot ${i + 1} failed to upload. Error: ${error.message || 'Unknown error'}`,
             });
           } catch (commentError) {
             log('error', 'Failed to add error comment:', commentError);
@@ -294,9 +286,12 @@ export async function POST(req: NextRequest) {
         // Add screenshots as markdown images
         const screenshotSection =
           uploadedScreenshotUrls.length === 1
-            ? `\n\n## Screenshot\n\n![Screenshot](${uploadedScreenshotUrls[0]})`
+            ? `\n\n## Screenshot\n\n![Screenshot](${uploadedScreenshotUrls[0]}?raw=true)\n\n[Open screenshot](${uploadedScreenshotUrls[0]})`
             : `\n\n## Screenshots\n\n${uploadedScreenshotUrls
-                .map((url, idx) => `![Screenshot ${idx + 1}](${url})`)
+                .map(
+                  (url, idx) =>
+                    `![Screenshot ${idx + 1}](${url}?raw=true)\n\n[Open screenshot ${idx + 1}](${url})`
+                )
                 .join('\n\n')}`;
 
         const updatedBody = `${bodyWithTimestamp}${screenshotSection}`;
@@ -497,12 +492,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.json(
-      {
-        error: errorMessage,
-        details: errorDetails,
-      },
-      { status: 500 }
-    );
+    console.error('Failed to create feedback ticket:', errorMessage, errorDetails);
+
+    return NextResponse.json({ error: errorMessage }, { status: 500 });
   }
 }
