@@ -36,10 +36,8 @@ function isSameOriginTarget(candidate: string): boolean {
 // Pass sync-targeted URLs through unchanged; re-wrapping them under `?redirectUrl=`
 // grows `__Secure-next-auth.callback-url` on every re-auth until it hits 431.
 function resolveCallbackUrl(redirectURL: string | null, onboarding: string): string {
-  if (!redirectURL) return onboarding;
-  if (isSyncTarget(redirectURL)) {
-    return redirectURL.startsWith('http') ? redirectURL : `${window.location.origin}${redirectURL}`;
-  }
+  if (!redirectURL || !isSameOriginTarget(redirectURL)) return onboarding;
+  if (isSyncTarget(redirectURL)) return new URL(redirectURL, window.location.origin).href;
   return `${onboarding}?redirectUrl=${encodeURIComponent(redirectURL)}`;
 }
 

@@ -168,17 +168,19 @@ export const authOptions: NextAuthOptions = {
   ],
   callbacks: {
     async redirect({ url, baseUrl }) {
+      const isSameOrigin = URL.canParse(url, baseUrl) && new URL(url, baseUrl).origin === baseUrl;
+      const target = isSameOrigin ? url : baseUrl;
       // Preview detour: route post-OAuth back through the proxy's
       // redirect-after-signin handler, which reads the redirect-target cookie
       // and bounces to the original subdomain. Skip if no cookie is set
       // (user signed in directly on the proxy domain — nothing to dereference).
-      if (!authProxyHostname || !url.startsWith(baseUrl)) return url;
-      if (new URL(baseUrl).hostname !== authProxyHostname) return url;
+      if (!authProxyHostname || !target.startsWith(baseUrl)) return target;
+      if (new URL(baseUrl).hostname !== authProxyHostname) return target;
       // `next/headers` is server-only but this module is reachable from client
       // bundles via `auth-fetch`; defer the import to keep it out of them.
       const { cookies } = await import('next/headers');
       const cookieStore = await cookies();
-      if (!cookieStore.has(AUTH_PROXY_REDIRECT_TARGET_COOKIE)) return url;
+      if (!cookieStore.has(AUTH_PROXY_REDIRECT_TARGET_COOKIE)) return target;
       return `${config.AUTH_PROXY_URL}/api/auth/redirect-after-signin`;
     },
     async jwt({ token, account, user, profile }) {
