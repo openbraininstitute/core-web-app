@@ -1,3 +1,5 @@
+import { DerivationTypeDictionary } from '@/api/entitycore/types/entities/derivation';
+import { ExtendedEntitiesTypeDict } from '@/api/entitycore/types/extended-entity-type';
 import { WorkspaceScope } from '@/constants';
 import { keyBuilder } from '@/ui/use-query-keys/data';
 
@@ -24,6 +26,18 @@ function countKeyHead(extendedEntityType: TExtendedEntitiesTypeDict) {
   return head as string;
 }
 
+function circuitTreeKeyHeads() {
+  const workspace = { virtualLabId: '', projectId: '' };
+  return [
+    keyBuilder.circuitsByDerivationTree({
+      ...workspace,
+      derivationType: DerivationTypeDictionary.CircuitExtraction,
+    }),
+    keyBuilder.manyCircuits({ ...workspace, page: 1, page_size: 1 }),
+    keyBuilder.fullCircuitHierarchy(workspace),
+  ].map(([head]) => [head]);
+}
+
 /**
  * Refetches the listings of the given entity types — grid rows and facets, the Data
  * sidebar's two counts, the notebook sidebar's totals.
@@ -40,6 +54,10 @@ export function invalidateEntityListings(
 ) {
   const listingTypes = Array.isArray(types) ? types : [types as TExtendedEntitiesTypeDict];
   if (listingTypes.length === 0) return Promise.resolve([]);
+
+  if (listingTypes.includes(ExtendedEntitiesTypeDict.Circuit)) {
+    for (const queryKey of circuitTreeKeyHeads()) void queryClient.invalidateQueries({ queryKey });
+  }
 
   return Promise.all(
     listingTypes.flatMap((type) =>
